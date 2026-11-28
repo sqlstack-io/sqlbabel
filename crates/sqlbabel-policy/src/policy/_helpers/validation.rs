@@ -3,7 +3,9 @@
 use std::collections::BTreeSet;
 
 use crate::policy::_helpers::type_patterns::parse_type_pattern;
-use crate::policy::constants::{SCHEMA_VERSION, SESSION_TIME_ZONE, TIMEZONE_PARAMETER};
+use crate::policy::constants::{
+    MAX_DIVERGENCE_FLOAT64_ULPS, SCHEMA_VERSION, SESSION_TIME_ZONE, TIMEZONE_PARAMETER,
+};
 use crate::policy::models::{
     Divergence, DivergenceFailure, EdgeCaseRequirement, PatternArgument, Policy, SessionProfile,
     SessionValue, TypeEquality, TypePattern,
@@ -179,6 +181,19 @@ fn divergence_problems(name: &str, divergence: &Divergence) -> Vec<String> {
     if divergence.assumption && divergence.failure == DivergenceFailure::Loud {
         found.push(format!(
             "divergence `{name}` is an assumption, whose failure is a wrong value, so it cannot be loud"
+        ));
+    }
+    if divergence.float64_ulps > MAX_DIVERGENCE_FLOAT64_ULPS {
+        found.push(format!(
+            "divergence `{name}` lets floats differ by {} units in the last place; the most is \
+             {MAX_DIVERGENCE_FLOAT64_ULPS}",
+            divergence.float64_ulps
+        ));
+    }
+    if divergence.float64_ulps > 0 && divergence.failure == DivergenceFailure::Loud {
+        found.push(format!(
+            "divergence `{name}` lets floats differ, whose failure is a different value, so it \
+             cannot be loud"
         ));
     }
     found

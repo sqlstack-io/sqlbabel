@@ -55,6 +55,9 @@ pub const SCHEMA_VERSION: u32 = 2;
 /// The fields every `[divergences.<id>]` entry must give.
 pub const DIVERGENCE_FIELDS: [&str; 5] = ["constructs", "replay", "default", "reason", "failure"];
 
+/// The most units in the last place a divergence may let a 64-bit float differ by.
+pub const MAX_DIVERGENCE_FLOAT64_ULPS: u32 = 1;
+
 /// The most character edits between a misspelt divergence id and the one it suggests.
 pub const MAX_SPELLING_DISTANCE: usize = 2;
 

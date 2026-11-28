@@ -135,6 +135,34 @@ fn given_recorded_and_replayed_results_when_comparing_then_only_exact_agreement_
             expected_mismatch: None,
         },
         ReplayTestCase {
+            description: "two ulps apart, below the recorded value, fail a one-ulp tolerance",
+            recorded: vec![column("F", "FLOAT", float64(&[Some(0.1)]))],
+            replayed: vec![column(
+                "f",
+                "",
+                float64(&[Some(f64::from_bits(0.1_f64.to_bits() - 2))]),
+            )],
+            order: RowOrder::Ordered,
+            float64_ulps: 1,
+            expected_mismatch: Some(MismatchKind::Value),
+        },
+        ReplayTestCase {
+            description: "infinity is not one ulp from the largest double, whatever the tolerance",
+            recorded: vec![column("F", "FLOAT", float64(&[Some(f64::INFINITY)]))],
+            replayed: vec![column("f", "", float64(&[Some(f64::MAX)]))],
+            order: RowOrder::Ordered,
+            float64_ulps: 1,
+            expected_mismatch: Some(MismatchKind::Value),
+        },
+        ReplayTestCase {
+            description: "-0.0 is not 0.0, whatever the tolerance",
+            recorded: vec![column("F", "FLOAT", float64(&[Some(0.0)]))],
+            replayed: vec![column("f", "", float64(&[Some(-0.0)]))],
+            order: RowOrder::Ordered,
+            float64_ulps: 1,
+            expected_mismatch: Some(MismatchKind::Value),
+        },
+        ReplayTestCase {
             description: "the same instant at different precisions and zone labels",
             recorded: vec![column(
                 "T",

@@ -69,6 +69,7 @@ fn verdict(shape: Shape, verdict: Verdict) -> CaseVerdict {
         }),
         error_check: None,
         snowflake_message: None,
+        float64_ulps: None,
     }
 }
 

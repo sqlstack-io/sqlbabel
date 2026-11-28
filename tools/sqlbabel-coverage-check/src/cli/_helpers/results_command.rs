@@ -46,12 +46,13 @@ fn percent(part: usize, whole: usize) -> String {
 
 fn tally_line(name: &str, tally: &FormTally) -> String {
     format!(
-        "{name}: {} of {} translatable forms match ({}); {} syntax only, {} refused, {} with unmet \
-         obligations, {} with none declared, {} differ, {} unmeasured; {} of {} catalogued forms \
-         not translatable",
+        "{name}: {} of {} translatable forms match ({}), {} more within 1 unit in the last place; {} \
+         syntax only, {} refused, {} with unmet obligations, {} with none declared, {} differ, {} \
+         unmeasured; {} of {} catalogued forms not translatable",
         tally.matching,
         tally.translatable,
         percent(tally.matching, tally.translatable),
+        tally.matching_within_ulps,
         tally.syntax_only,
         tally.refused,
         tally.unmet_obligations,
@@ -68,10 +69,12 @@ fn report_lines(report: &ResultsReport) -> Vec<String> {
     let mut lines: Vec<String> = vec![
         format!(
             "forms: {} of {} translatable catalogue forms translate to DuckDB with results matching \
-             the recordings ({}); {} syntax only, {} refused, {} differ, {} with no recorded statement",
+             the recordings ({}), and {} more within 1 unit in the last place of their floats; {} \
+             syntax only, {} refused, {} differ, {} with no recorded statement",
             report.forms.matching,
             report.forms.translatable,
             percent(report.forms.matching, report.forms.translatable),
+            report.forms.matching_within_ulps,
             report.forms.syntax_only,
             report.forms.refused,
             report.forms.differs,
@@ -79,11 +82,12 @@ fn report_lines(report: &ResultsReport) -> Vec<String> {
         ),
         format!(
             "statements (our recorded statements, not a sample of real-world SQL): {} of \
-             {} return rows matching the recordings ({}); {} more raise the same kind of error, or are \
-             refused by both sides ({}); {} link to no form",
+             {} return rows matching the recordings ({}), {} more within 1 unit in the last place; {} \
+             more raise the same kind of error, or are refused by both sides ({}); {} link to no form",
             statements.matching_rows,
             statements.recorded,
             percent(statements.matching_rows, statements.recorded),
+            statements.matching_within_ulps,
             statements.matching_errors,
             percent(statements.matching_errors, statements.recorded),
             statements.unlinked,

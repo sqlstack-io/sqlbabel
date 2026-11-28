@@ -15,14 +15,22 @@ pub(crate) fn statement_regresses(
 ) -> bool {
     let was_matching = base.is_some_and(StatementOutcome::matches);
     let differs = head == Some(StatementOutcome::Differs) && base != head;
-    (was_matching && !head.is_some_and(StatementOutcome::matches)) || differs
+    let lost_exactness = base == Some(StatementOutcome::Matching)
+        && head == Some(StatementOutcome::MatchingWithinUlps);
+    (was_matching && !head.is_some_and(StatementOutcome::matches)) || lost_exactness || differs
 }
 
 /// A form drops out of matching, or newly differs.
 pub(crate) fn form_regresses(base: Option<ResultState>, head: Option<ResultState>) -> bool {
-    let was_matching = base == Some(ResultState::Matching);
+    let matching = |state: Option<ResultState>| {
+        matches!(
+            state,
+            Some(ResultState::Matching | ResultState::MatchingWithinUlps)
+        )
+    };
     let differs = head == Some(ResultState::Differs) && base != head;
-    (was_matching && head != Some(ResultState::Matching)) || differs
+    let lost_exactness = base == Some(ResultState::Matching) && head != base && matching(head);
+    (matching(base) && !matching(head)) || lost_exactness || differs
 }
 
 /// Obligation changes: a met one stops being met, or any is dropped that `retired` does not list.

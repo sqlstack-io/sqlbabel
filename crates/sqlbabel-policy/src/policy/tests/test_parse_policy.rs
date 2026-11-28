@@ -127,6 +127,30 @@ fn given_policy_text_when_parsing_then_schema_and_rules_are_enforced() {
             ),
         },
         PolicyTestCase {
+            description: "a divergence may let 64-bit floats differ by one unit in the last place",
+            replace: "failure = \"value\"",
+            with: "failure = \"value\"\nfloat64_ulps = 1",
+            expected_error: None,
+        },
+        PolicyTestCase {
+            description: "no divergence lets floats differ by more than one unit in the last place",
+            replace: "failure = \"value\"",
+            with: "failure = \"value\"\nfloat64_ulps = 2",
+            expected_error: Some(
+                "the policy file is invalid: divergence `hash` lets floats differ by 2 units in the \
+                 last place; the most is 1",
+            ),
+        },
+        PolicyTestCase {
+            description: "a divergence letting floats differ returns a different value, so is not loud",
+            replace: "failure = \"value\"",
+            with: "failure = \"loud\"\nfloat64_ulps = 1",
+            expected_error: Some(
+                "the policy file is invalid: divergence `hash` lets floats differ, whose failure is \
+                 a different value, so it cannot be loud",
+            ),
+        },
+        PolicyTestCase {
             description: "an edge-case category must require something",
             replace: "required = [\"null\", \"zero\"]",
             with: "required = []",

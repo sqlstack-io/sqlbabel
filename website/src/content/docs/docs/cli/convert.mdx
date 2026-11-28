@@ -49,11 +49,11 @@ It reads no project, and `--project`, `--session`, `--overrides`, `--verified-ov
 $ echo "SELECT abs(-7) AS total" | sqlbabel convert --dialect databricks
 SELECT abs(-7) AS "total"
 sqlbabel convert: done, converted
-$ echo "SELECT sin(1.0) AS total" | sqlbabel convert --dialect databricks
-error[SBL0002]: SQLBabel can't convert SIN yet
+$ echo "SELECT tan(1.0) AS total" | sqlbabel convert --dialect databricks
+error[SBL0002]: SQLBabel can't convert TAN yet
  --> <stdin>
   |
-  = note: no rule converts the function SIN
+  = note: no rule converts the function TAN
 sqlbabel convert: refused, 1 refusal
 ```
 

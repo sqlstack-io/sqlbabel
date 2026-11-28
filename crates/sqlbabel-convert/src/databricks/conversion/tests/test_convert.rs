@@ -5,7 +5,7 @@ use crate::databricks::conversion::models::{DatabricksType, Element};
 use sqlbabel_diagnostics::refusals::models::RefusalCategory;
 
 use crate::databricks::conversion::tests::test_types::{
-    CategoryTestCase, ConvertTestCase, RefuseTestCase,
+    CategoryTestCase, ConvertTestCase, DivergenceTestCase, RefuseTestCase,
 };
 
 const FIXTURE: &str = "WITH input AS (SELECT * FROM VALUES (1, CAST(-7 AS INT), CAST('a' AS STRING)), \
@@ -197,6 +197,22 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
                 "WHEN NOT regexp_matches(\"s\", '(?i)[0-9]|inf|nan') THEN CAST(error('text rejected as a number: the text cast to DOUBLE holds no number') AS DOUBLE)",
             ],
             expected_types: &[DatabricksType::Double, DatabricksType::Double],
+        },
+        ConvertTestCase {
+            description: "RINT rounds the DOUBLE half to even, LN and LOG give NULL at or below zero, POW gives Java's NaN where C gives 1",
+            query: "SELECT rint(x1) AS i, ln(x1) AS l, log(s) AS g, pow(x1, 2) AS p FROM input",
+            expected_sql: &[
+                "round_even(CAST(\"x1\" AS DOUBLE), 0) AS \"i\"",
+                "(CASE WHEN CAST(\"x1\" AS DOUBLE) <= 0 THEN NULL ELSE ln(CAST(\"x1\" AS DOUBLE)) END) AS \"l\"",
+                "THEN NULL ELSE ln(",
+                "(CASE WHEN CAST(\"x1\" AS DOUBLE) IS NULL THEN NULL WHEN isnan(CAST(2 AS DOUBLE)) OR (abs(CAST(\"x1\" AS DOUBLE)) = 1 AND isinf(CAST(2 AS DOUBLE))) THEN CAST('NaN' AS DOUBLE) ELSE pow(CAST(\"x1\" AS DOUBLE), CAST(2 AS DOUBLE)) END) AS \"p\"",
+            ],
+            expected_types: &[
+                DatabricksType::Double,
+                DatabricksType::Double,
+                DatabricksType::Double,
+                DatabricksType::Double,
+            ],
         },
         ConvertTestCase {
             description: "a STRING argument to HOUR reads as a timestamp only with an hour below 24, raising where DuckDB cannot read the fields",
@@ -887,9 +903,14 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             expected_reason: "1.7976931348623158e308",
         },
         RefuseTestCase {
-            description: "SIN, whose last bit Databricks rounds unlike DuckDB's libm",
-            query: "SELECT sin(x1) AS r FROM input",
-            expected_reason: "SIN",
+            description: "TAN, whose libm error Table 3 puts above 1 ulp, so its last bit may differ by more",
+            query: "SELECT tan(x1) AS r FROM input",
+            expected_reason: "TAN",
+        },
+        RefuseTestCase {
+            description: "two-argument LOG, a quotient of two logarithms whose rounding can add up beyond 1 ulp",
+            query: "SELECT log(x1, x1) AS r FROM input",
+            expected_reason: "LOG",
         },
         RefuseTestCase {
             description: "EXP, whose last bit Databricks's StrictMath rounds unlike DuckDB",
@@ -1024,7 +1045,7 @@ fn given_arguments_outside_a_rule_when_converted_then_the_refusal_is_a_type_cond
         },
         CategoryTestCase {
             description: "a function no rule converts at all",
-            query: "SELECT sin(x1) AS r FROM input",
+            query: "SELECT tan(x1) AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
         },
     ];
@@ -1034,6 +1055,52 @@ fn given_arguments_outside_a_rule_when_converted_then_the_refusal_is_a_type_cond
             .category;
         assert_eq!(
             category, test_case.expected_category,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_last_place_function_when_converted_then_it_relies_on_that_function_s_divergence() {
+    let test_cases = [
+        DivergenceTestCase {
+            description: "SIN and COS each rely on their own divergence",
+            query: "SELECT sin(x1) AS a, cos(x1) AS b FROM input",
+            expected_divergences: &["cos_last_place", "sin_last_place"],
+        },
+        DivergenceTestCase {
+            description: "ASIN and ATAN each rely on their own divergence",
+            query: "SELECT asin(x1) AS a, atan(x1) AS b FROM input",
+            expected_divergences: &["asin_last_place", "atan_last_place"],
+        },
+        DivergenceTestCase {
+            description: "POW and POWER share one divergence",
+            query: "SELECT pow(x1, 2) AS a, power(x1, 3) AS b FROM input",
+            expected_divergences: &["pow_last_place"],
+        },
+        DivergenceTestCase {
+            description: "LN and one-argument LOG share one divergence",
+            query: "SELECT ln(x1) AS a, log(x1) AS b FROM input",
+            expected_divergences: &["ln_last_place"],
+        },
+        DivergenceTestCase {
+            description: "RINT and DEGREES are exact, relying on none",
+            query: "SELECT rint(x1) AS a, degrees(x1) AS b FROM input",
+            expected_divergences: &[],
+        },
+    ];
+    for test_case in test_cases {
+        let converted =
+            analyze(&format!("{FIXTURE}{}", test_case.query)).expect("the query converts");
+        let relied: Vec<&str> = converted
+            .provenance
+            .divergences
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            relied, test_case.expected_divergences,
             "{}",
             test_case.description
         );

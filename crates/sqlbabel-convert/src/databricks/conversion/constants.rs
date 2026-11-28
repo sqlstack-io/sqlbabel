@@ -192,6 +192,17 @@ pub const STRING_FUNCTION_RULE: &str = "rule.databricks.string_function";
 pub const REGEX_RULE: &str = "rule.databricks.regex";
 /// A number function such as MOD, CEIL or SIGN, typed and bounded as Databricks types and bounds it.
 pub const NUMBER_FUNCTION_RULE: &str = "rule.databricks.number_function";
+/// Each function whose DOUBLE may differ from Databricks's in its last bit, with its divergence.
+pub const LAST_PLACE_DIVERGENCES: [(&str, &str); 8] = [
+    ("SIN", "sin_last_place"),
+    ("COS", "cos_last_place"),
+    ("ASIN", "asin_last_place"),
+    ("ATAN", "atan_last_place"),
+    ("POW", "pow_last_place"),
+    ("POWER", "pow_last_place"),
+    ("LN", "ln_last_place"),
+    ("LOG", "ln_last_place"),
+];
 /// A function taking a 1-based index, such as ELEMENT_AT or SPLIT_PART, raising where Databricks raises.
 pub const INDEX_RULE: &str = "rule.databricks.index";
 /// What a raise for an index of 0 says after the rejected-argument fragment.
@@ -259,6 +270,15 @@ pub const TEXT_READINGS: &[(&str, DatabricksType, &[usize])] = &[
     ("SHIFTRIGHTUNSIGNED", DatabricksType::Int, &[0, 1]),
     ("DEGREES", DatabricksType::Double, &[0]),
     ("RADIANS", DatabricksType::Double, &[0]),
+    ("SIN", DatabricksType::Double, &[0]),
+    ("COS", DatabricksType::Double, &[0]),
+    ("ASIN", DatabricksType::Double, &[0]),
+    ("ATAN", DatabricksType::Double, &[0]),
+    ("RINT", DatabricksType::Double, &[0]),
+    ("LN", DatabricksType::Double, &[0]),
+    ("LOG", DatabricksType::Double, &[0]),
+    ("POW", DatabricksType::Double, &[0, 1]),
+    ("POWER", DatabricksType::Double, &[0, 1]),
     ("SQRT", DatabricksType::Double, &[0]),
     ("CEIL", DatabricksType::Double, &[0]),
     ("CEILING", DatabricksType::Double, &[0]),

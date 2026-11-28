@@ -35,6 +35,8 @@ pub struct RecordedStatement {
 #[serde(rename_all = "snake_case")]
 pub enum StatementOutcome {
     Matching,
+    /// DuckDB returned the recorded rows, with floats within a declared last-place tolerance.
+    MatchingWithinUlps,
     /// DuckDB raised the same kind of error Snowflake recorded.
     MatchingError,
     /// Only types were recorded, or only Snowflake ran: no DuckDB result was compared.
@@ -56,7 +58,10 @@ impl StatementOutcome {
     pub fn matches(self) -> bool {
         matches!(
             self,
-            Self::Matching | Self::MatchingError | Self::MatchingRejection
+            Self::Matching
+                | Self::MatchingWithinUlps
+                | Self::MatchingError
+                | Self::MatchingRejection
         )
     }
 
@@ -251,6 +256,8 @@ pub enum ResultState {
     NotTranslatable,
     /// None of its statements is refused or differs, and at least one returns Snowflake's rows.
     Matching,
+    /// As `Matching`, but some statement returns the rows only within a declared float tolerance.
+    MatchingWithinUlps,
     /// None refused or differs, and none returns compared rows: only types or matching errors.
     SyntaxOnly,
     /// A statement's refusal or guard raise names it, or a statement linked to it cannot be judged.
@@ -289,6 +296,7 @@ pub struct FormTally {
     /// Catalogued less signed-off not-translatable: the form figure's denominator.
     pub translatable: usize,
     pub matching: usize,
+    pub matching_within_ulps: usize,
     pub syntax_only: usize,
     pub refused: usize,
     pub unmet_obligations: usize,
@@ -301,10 +309,12 @@ pub struct FormTally {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct StatementTally {
     pub recorded: usize,
-    /// Rows or errors matching Snowflake: the sum of the next two.
+    /// Rows or errors matching Snowflake: the sum of the next three.
     pub matching: usize,
     /// DuckDB returned Snowflake's recorded rows.
     pub matching_rows: usize,
+    /// DuckDB returned the recorded rows within a declared number of units in the last place.
+    pub matching_within_ulps: usize,
     /// Both sides raised the same kind of error.
     pub matching_errors: usize,
     pub by_outcome: BTreeMap<StatementOutcome, usize>,

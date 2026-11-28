@@ -17,6 +17,13 @@ pub(crate) struct RefuseTestCase {
     pub(crate) expected_reason: &'static str,
 }
 
+/// A query over the fixture and the divergences its conversion relies on.
+pub(crate) struct DivergenceTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_divergences: &'static [&'static str],
+}
+
 /// A refused statement and the category its first refusal has.
 pub(crate) struct CategoryTestCase {
     pub(crate) description: &'static str,

@@ -8,6 +8,8 @@ use serde::Serialize;
 pub enum Outcome {
     /// Converted, and DuckDB returned Snowflake's recorded rows.
     Matching,
+    /// Converted, and DuckDB returned the recorded rows within a relied-on float tolerance.
+    MatchingWithinUlps,
     /// Converted, and DuckDB raised the same kind of error Snowflake recorded.
     MatchingError,
     /// Only column types were recorded, or only Snowflake ran both spellings: no DuckDB result.

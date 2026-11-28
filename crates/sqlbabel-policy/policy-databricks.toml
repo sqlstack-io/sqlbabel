@@ -3,7 +3,6 @@
 # `snowflake` keys name the recording warehouse's side, whichever warehouse that is.
 #
 # Read by the evidence commands with `--evidence crates/sqlbabel-policy/policy-databricks.toml`.
-# It declares no known divergences.
 
 schema_version = 2
 source_dialect = "databricks"
@@ -150,3 +149,65 @@ ANSI_MODE = true
 [edge_cases.translation]
 description = "Per-form translation obligations: each documented form's cases, measured against Databricks SQL's recorded results."
 required = ["type-combination"]
+
+# Known divergences, as in `policy.toml`. A divergence that sets `float64_ulps` lets a DOUBLE result
+# of a case relying on it differ by that many units in the last place, and at most 1. Two doubles
+# each within 1 ulp of the exact value, with errors summing below 2, are at most 1 unit in the last
+# place apart. Databricks's side: Spark computes each such function with one java.lang.Math or
+# java.lang.StrictMath call, whose Java contract is within 1 ulp; each reason cites the line of
+# Spark's mathExpressions.scala at commit e55fe54b5aa6a44b56af1a24124d5b458245324c
+# (https://github.com/apache/spark/blob/e55fe54b5aa6a44b56af1a24124d5b458245324c/sql/catalyst/src/main/scala/org/apache/spark/sql/catalyst/expressions/mathExpressions.scala).
+# Which libm Photon uses when it runs the function is undocumented, so only the recorded rows, each
+# within 1 unit, speak to the warehouse's engine. DuckDB's side: the platform's libm, whose largest
+# known double-precision errors in Table 3 of Gladman, Innocente, Mather, Ozaki and Zimmermann,
+# "Accuracy of Mathematical Functions in Single, Double, Double Extended, and Quadruple Precision"
+# (August 2026, https://members.loria.fr/PZimmermann/papers/accuracy.pdf), are under 1 ulp for GNU
+# libc 2.44, Apple and MSVC.
+
+[divergences.sin_last_place]
+constructs = ["fn:SIN"]
+replay = "warn"
+default = "allow"
+failure = "value"
+float64_ulps = 1
+reason = "SIN computes as java.lang.Math.sin (line 922, case class Sin), within 1 ulp; DuckDB's sin has largest known errors of 0.516 ulp in GNU libc 2.44, 0.944 in Apple and 0.799 in MSVC (Table 3, sin). The two results can differ in their last bit; which libm Photon uses is undocumented."
+
+[divergences.cos_last_place]
+constructs = ["fn:COS"]
+replay = "warn"
+default = "allow"
+failure = "value"
+float64_ulps = 1
+reason = "COS computes as java.lang.Math.cos (line 401, case class Cos), within 1 ulp; DuckDB's cos has largest known errors of 0.516 ulp in GNU libc 2.44, 0.948 in Apple and 0.897 in MSVC (Table 3, cos). The two results can differ in their last bit; which libm Photon uses is undocumented."
+
+[divergences.asin_last_place]
+constructs = ["fn:ASIN"]
+replay = "warn"
+default = "allow"
+failure = "value"
+float64_ulps = 1
+reason = "ASIN computes as java.lang.Math.asin (line 232, case class Asin), within 1 ulp; DuckDB's asin has largest known errors of 0.516 ulp in GNU libc 2.44, 0.711 in Apple and 0.960 in MSVC (Table 3, asin). The two results can differ in their last bit; which libm Photon uses is undocumented."
+
+[divergences.atan_last_place]
+constructs = ["fn:ATAN"]
+replay = "warn"
+default = "allow"
+failure = "value"
+float64_ulps = 1
+reason = "ATAN computes as java.lang.Math.atan (line 253, case class Atan), within 1 ulp; DuckDB's atan has largest known errors of 0.523 ulp in GNU libc 2.44, 0.876 in Apple and 0.863 in MSVC (Table 3, atan). The two results can differ in their last bit; which libm Photon uses is undocumented."
+
+[divergences.pow_last_place]
+constructs = ["fn:POW", "fn:POWER"]
+replay = "warn"
+default = "allow"
+failure = "value"
+float64_ulps = 1
+reason = "POW and POWER compute as java.lang.StrictMath.pow (line 1443, case class Pow), within 1 ulp; DuckDB's pow has largest known errors of 0.523 ulp in GNU libc 2.44, 0.757 in Apple and 0.505 in MSVC (Table 3, pow). The two results can differ in their last bit; which libm Photon uses is undocumented."
+
+[divergences.ln_last_place]
+constructs = ["fn:LN", "fn:LOG"]
+replay = "warn"
+default = "allow"
+failure = "value"
+float64_ulps = 1
+reason = "LN (line 783, case class Log) and one-argument LOG (line 1666, case class Logarithm) compute as java.lang.StrictMath.log, within 1 ulp; DuckDB's ln has largest known errors of 0.520 ulp in GNU libc 2.44, 0.508 in Apple and 0.577 in MSVC (Table 3, log). The two results can differ in their last bit; which libm Photon uses is undocumented."
