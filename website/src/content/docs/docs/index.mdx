@@ -1,12 +1,12 @@
 ---
 title: "Introduction"
-description: "Evidence-backed SQL translation: convert Snowflake and Databricks SQL into DuckDB SQL, or refuse it with coded diagnostics."
+description: "Evidence-backed SQL translation: convert Snowflake, Databricks and PostgreSQL SQL into DuckDB SQL, or refuse it with coded diagnostics."
 ---
 
 import Card from '../../../components/docs/Card.astro';
 import CardGroup from '../../../components/docs/CardGroup.astro';
 
-SQLBabel translates Snowflake and Databricks SQL into DuckDB SQL. Every conversion comes from a
+SQLBabel translates Snowflake, Databricks and PostgreSQL SQL into DuckDB SQL. Every conversion comes from a
 rule proven against results recorded on the source warehouse. Anything no rule covers is refused
 with a code, the exact span and a reason. For Snowflake it also reports, with rustc-style
 diagnostics, the SQL Snowflake would reject. See [Dialects](/docs/coverage/#dialects) for what each

@@ -59,6 +59,21 @@ duckdb = "VARCHAR"
 reason = "Text values compare bytewise, as the C collation the recordings use orders them."
 
 [[comparator.type_equality]]
+snowflake = "NAME"
+duckdb = "VARCHAR"
+reason = "Text values compare bytewise, as the C collation the recordings use orders them."
+
+[[comparator.type_equality]]
+snowflake = "BPCHAR(n)"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text, padded with spaces to the declared length as the conversion pads it."
+
+[[comparator.type_equality]]
+snowflake = "BYTEA"
+duckdb = "BLOB"
+reason = "Both are byte strings, compared bytewise."
+
+[[comparator.type_equality]]
 snowflake = "BOOL"
 duckdb = "BOOLEAN"
 reason = "Same type."

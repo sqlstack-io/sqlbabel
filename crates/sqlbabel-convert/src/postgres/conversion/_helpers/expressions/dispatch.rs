@@ -5,6 +5,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::expressions::bits::{bitwise_not, operator};
 use crate::postgres::conversion::_helpers::expressions::bitstrings::bit_concat;
+use crate::postgres::conversion::_helpers::expressions::bytes::bytea_concat;
 use crate::postgres::conversion::_helpers::expressions::literals::{
     boolean, cast, literal, negated, null,
 };
@@ -12,13 +13,15 @@ use crate::postgres::conversion::_helpers::expressions::operators::{
     arithmetic, between, case, comparison, division, in_list, logical, not, null_test, truth_test,
     unknown_test,
 };
+use crate::postgres::conversion::_helpers::expressions::patterns::{like, similar};
+use crate::postgres::conversion::_helpers::expressions::strings::{collate, text_concat};
 use crate::postgres::conversion::_helpers::functions::calls::call;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     field, identifier, node_kind, outside, quoted, refused, understood,
 };
 use crate::postgres::conversion::constants::COLUMN_RULE;
-use crate::postgres::conversion::models::Emitted;
+use crate::postgres::conversion::models::{Emitted, PostgresType};
 
 /// `node` as DuckDB SQL with its PostgreSQL type, or the refusal of the first unhandled part.
 pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
@@ -77,8 +80,21 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             let concat = understood(payload, "concat", &["left", "right"])?;
             let left = expression(field(concat, "left"), site)?;
             let right = expression(field(concat, "right"), site)?;
-            bit_concat(&left, &right, site)
+            let is = |data_type: fn(PostgresType) -> bool| {
+                data_type(left.data_type) || data_type(right.data_type)
+            };
+            match (
+                is(|data_type| matches!(data_type, PostgresType::Bit { .. })),
+                is(|data_type| data_type == PostgresType::Bytea),
+            ) {
+                (true, _) => bit_concat(&left, &right, site),
+                (false, true) => bytea_concat(&left, &right, site),
+                (false, false) => text_concat(&left, &right, site),
+            }
         }
+        "like" | "i_like" => like(kind, payload, site),
+        "similar_to" => similar(payload, site),
+        "collation" => collate(payload, site),
         _ => Err(refused(kind, format!("no rule converts {kind}"))),
     }
 }

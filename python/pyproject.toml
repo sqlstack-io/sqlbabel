@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "sqlbabel"
-description = "Evidence-backed SQL translation: convert Snowflake and Databricks SQL into DuckDB SQL, or refuse it with coded diagnostics."
+description = "Evidence-backed SQL translation: convert Snowflake, Databricks and PostgreSQL SQL into DuckDB SQL, or refuse it with coded diagnostics."
 requires-python = ">=3.12"
 license = "Apache-2.0 AND MIT"
 # Copies of the repository root files; `make distribution-notices` checks they match.

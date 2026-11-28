@@ -64,6 +64,26 @@ error[SBL0002]: SQLBabel can't convert TAN yet
 sqlbabel convert: refused, 1 refusal
 ```
 
+## Converting PostgreSQL
+
+`--dialect postgres` reads PostgreSQL instead, on the same terms as Databricks: `convert` converts
+only what recorded PostgreSQL results prove and refuses the rest with a coded diagnostic. It reads
+no project, and `--project`, `--session`, `--overrides`, `--verified-override` and
+`--python-runtime` exit 2.
+
+{/* example: no-inputs */}
+```console
+$ echo "SELECT abs(-7) AS total" | sqlbabel convert --dialect postgres
+SELECT abs(-7) AS "total"
+sqlbabel convert: done, converted
+$ echo "SELECT to_char(1, '9') AS t" | sqlbabel convert --dialect postgres
+error[SBL0002]: SQLBabel can't convert TO_CHAR yet
+ --> <stdin>
+  |
+  = note: no rule converts to_char of INT4, TEXT
+sqlbabel convert: refused, 1 refusal
+```
+
 ## Refusals
 
 A refused statement prints its refusals instead, each as a coded diagnostic, and `convert` exits 1.
