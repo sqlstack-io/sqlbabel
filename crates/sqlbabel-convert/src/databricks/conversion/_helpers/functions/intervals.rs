@@ -1,12 +1,20 @@
-//! Interval functions: MAKE_DT_INTERVAL, MAKE_YM_INTERVAL, MAKE_INTERVAL and TRY_MAKE_INTERVAL, and the text Databricks writes for an interval.
+//! Intervals: their literals, casts, arithmetic and aggregates, MAKE_DT_INTERVAL, MAKE_YM_INTERVAL, MAKE_INTERVAL and TRY_MAKE_INTERVAL, and the text Databricks writes for one.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::literals::typed;
+use crate::databricks::conversion::_helpers::functions::dates::date_rewrite;
 use crate::databricks::conversion::_helpers::functions::rewrites::{Rewrite, small_integer};
+use crate::databricks::conversion::_helpers::support::scope::Site;
+use crate::databricks::conversion::_helpers::support::tree::{
+    digits_value, field, node_kind, refused, understood,
+};
 use crate::databricks::conversion::constants::{
-    CALENDAR_FIELDS, DAY_TIME_FIELDS, DAY_TO_SECOND, DAYS_PER_WEEK, INT_RANGE,
-    INTERVAL_OVERFLOW_ERROR, INTERVAL_SECONDS_SCALE, INTERVAL_WHOLE_SECONDS_DIGITS, LAMBDA_ELEMENT,
-    MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MINUTE, MICROS_PER_SECOND, MONTHS_PER_YEAR,
-    YEAR_MONTH_FIELDS, YEAR_TO_MONTH,
+    CALENDAR_FIELDS, DAY_TIME_FIELDS, DAY_TO_SECOND, DAYS_PER_WEEK, INEXACT_INTERVAL_SUM_ERROR,
+    INT_RANGE, INTERVAL_LEADING_DIGITS, INTERVAL_OVERFLOW_ERROR, INTERVAL_SECONDS_SCALE,
+    INTERVAL_WHOLE_SECONDS_DIGITS, LAMBDA_ELEMENT, LITERAL_RULE, MICROS_PER_DAY, MICROS_PER_HOUR,
+    MICROS_PER_MINUTE, MICROS_PER_SECOND, MONTHS_PER_YEAR, YEAR_MONTH_FIELDS, YEAR_TO_MONTH,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, IntervalField};
 
@@ -273,4 +281,308 @@ pub(crate) fn interval_text(emitted: &Emitted) -> Option<String> {
     Some(format!(
         "list_transform([{bound}], lambda {e}: CASE WHEN {e} IS NULL THEN NULL ELSE {text} END)[1]"
     ))
+}
+
+/// An `INTERVAL '<text>' <qualifier>` literal of one ANSI qualifier, its text read as Databricks reads it; any other text is refused.
+pub(crate) fn interval_literal(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let interval = understood(payload, "interval", &["this", "unit"])?;
+    let _rule = site.log.rule(LITERAL_RULE);
+    let unread = || {
+        refused(
+            "interval",
+            "no rule reads this interval literal as Databricks does".to_owned(),
+        )
+    };
+    let text = match node_kind(field(interval, "this")) {
+        Some(("literal", literal)) => {
+            let literal = understood(literal, "literal", &["literal_type", "value"])?;
+            match field(literal, "literal_type").as_str() {
+                Some("string") => field(literal, "value").as_str().unwrap_or_default(),
+                _ => return Err(unread()),
+            }
+        }
+        _ => return Err(unread()),
+    };
+    let unit = field(interval, "unit");
+    let named = |name: &str| {
+        unit.get(name)
+            .and_then(Value::as_str)
+            .and_then(IntervalField::named)
+    };
+    let plural = unit.get("use_plural").and_then(Value::as_bool) == Some(true);
+    let (start, end) = match unit.get("type").and_then(Value::as_str) {
+        Some("simple") if !plural => (named("unit"), named("unit")),
+        Some("span") => (named("this"), named("expression")),
+        _ => (None, None),
+    };
+    let data_type = start
+        .zip(end)
+        .and_then(|(start, end)| DatabricksType::ansi_interval(start, end))
+        .ok_or_else(unread)?;
+    let value = interval_value(text, data_type).ok_or_else(unread)?;
+    Ok(typed(
+        format!("CAST({value} AS {})", data_type.duckdb_name()),
+        data_type,
+    ))
+}
+
+/// The separator before a trailing field, the bound it stays below, and its size in the interval's unit.
+fn field_shape(field: IntervalField) -> (&'static str, i128, i128) {
+    match field {
+        IntervalField::Year => ("", 0, i128::from(MONTHS_PER_YEAR)),
+        IntervalField::Month => ("-", i128::from(MONTHS_PER_YEAR), 1),
+        IntervalField::Day => ("", 0, i128::from(MICROS_PER_DAY)),
+        IntervalField::Hour => (" ", 24, i128::from(MICROS_PER_HOUR)),
+        IntervalField::Minute => (":", 60, i128::from(MICROS_PER_MINUTE)),
+        IntervalField::Second => (":", 60, i128::from(MICROS_PER_SECOND)),
+    }
+}
+
+/// The months or microseconds of an interval text: a sign, the leading field without leading zeros, each trailing field in one or two digits below its bound, and at most six fraction digits on seconds; `None` for other text or a value outside the type.
+fn interval_value(text: &str, data_type: DatabricksType) -> Option<i128> {
+    let (start, end) = match data_type {
+        DatabricksType::DayTimeInterval { start, end }
+        | DatabricksType::YearMonthInterval { start, end } => (start, end),
+        _ => return None,
+    };
+    let (low, high) = interval_bounds(data_type)?;
+    let (negative, mut rest) = match text.as_bytes().first() {
+        Some(b'-') => (true, &text[1..]),
+        Some(b'+') => (false, &text[1..]),
+        _ => (false, text),
+    };
+    let fields = [
+        IntervalField::Year,
+        IntervalField::Month,
+        IntervalField::Day,
+        IntervalField::Hour,
+        IntervalField::Minute,
+        IntervalField::Second,
+    ];
+    let mut total: i128 = 0;
+    for field in fields
+        .into_iter()
+        .filter(|field| start <= *field && *field <= end)
+    {
+        let (separator, bound, size) = field_shape(field);
+        let leading = field == start;
+        if !leading {
+            rest = rest.strip_prefix(separator)?;
+        }
+        let length = rest.bytes().take_while(u8::is_ascii_digit).count();
+        let (whole, after) = rest.split_at(length);
+        let well_formed = match leading {
+            true => {
+                (1..=INTERVAL_LEADING_DIGITS).contains(&length)
+                    && (length == 1 || !whole.starts_with('0'))
+            }
+            false => (1..=2).contains(&length),
+        };
+        let value = i128::from(digits_value(whole).filter(|_| well_formed)?);
+        if !leading && value >= bound {
+            return None;
+        }
+        rest = after;
+        let mut fraction = 0;
+        if let Some(digits) = rest
+            .strip_prefix('.')
+            .filter(|_| field == IntervalField::Second)
+        {
+            let length = digits.bytes().take_while(u8::is_ascii_digit).count();
+            if !(1..=usize::from(INTERVAL_SECONDS_SCALE)).contains(&length) {
+                return None;
+            }
+            let padded = format!("{:0<6}", &digits[..length]);
+            fraction = i128::from(digits_value(&padded)?);
+            rest = &digits[length..];
+        }
+        total += value * size + fraction;
+    }
+    let signed = match negative {
+        true => -total,
+        false => total,
+    };
+    (rest.is_empty() && (low..=high).contains(&signed)).then_some(signed)
+}
+
+/// The smallest and largest value of an interval type as DuckDB holds it: BIGINT microseconds or INT months.
+fn interval_bounds(data_type: DatabricksType) -> Option<(i128, i128)> {
+    match data_type {
+        DatabricksType::DayTimeInterval { .. } => {
+            Some((i128::from(i64::MIN), i128::from(i64::MAX)))
+        }
+        DatabricksType::YearMonthInterval { .. } => {
+            Some((i128::from(i32::MIN), i128::from(i32::MAX)))
+        }
+        _ => None,
+    }
+}
+
+/// The interval type Databricks gives a product, quotient or mean of `data_type`: DAY TO SECOND or YEAR TO MONTH.
+fn widest(data_type: DatabricksType) -> DatabricksType {
+    match data_type {
+        DatabricksType::YearMonthInterval { .. } => YEAR_TO_MONTH,
+        _ => DAY_TO_SECOND,
+    }
+}
+
+/// The HUGEINT `exact` as `data_type`: raising past its range as Databricks's exact arithmetic does, or with `try_` NULL.
+fn fitted(exact: &str, data_type: DatabricksType, try_: bool) -> String {
+    let cast = match try_ {
+        true => "TRY_CAST",
+        false => "CAST",
+    };
+    format!("{cast}({exact} AS {})", data_type.duckdb_name())
+}
+
+/// The HUGEINT `p / n` rounded half away from zero, as Guava's `LongMath.divide` with `HALF_UP` rounds it.
+fn half_up_quotient(p: &str, n: &str) -> String {
+    format!(
+        "({p} // {n} + CASE WHEN 2 * abs({p} % {n}) >= abs({n}) THEN sign({p}) * sign({n}) ELSE 0 END)"
+    )
+}
+
+/// `source` cast to an interval of its own family, the fields past the target's end dropped toward zero as Databricks drops them; `None` for any other cast of an interval.
+pub(crate) fn interval_cast(source: &Emitted, target: DatabricksType) -> Option<Emitted> {
+    use DatabricksType as T;
+    let unit = match (source.data_type, target) {
+        (T::DayTimeInterval { .. }, T::DayTimeInterval { end, .. }) => match end {
+            IntervalField::Day => Some(MICROS_PER_DAY),
+            IntervalField::Hour => Some(MICROS_PER_HOUR),
+            IntervalField::Minute => Some(MICROS_PER_MINUTE),
+            _ => None,
+        },
+        (T::YearMonthInterval { .. }, T::YearMonthInterval { end, .. }) => {
+            (end == IntervalField::Year).then_some(MONTHS_PER_YEAR)
+        }
+        _ => return None,
+    };
+    let sql = match unit {
+        Some(unit) => format!("({x} - {x} % {unit})", x = source.sql),
+        None => source.sql.clone(),
+    };
+    Some(typed(sql, target))
+}
+
+/// An interval times an integer, either way round: exact, raising past the range or with `try_` NULL, as DAY TO SECOND or YEAR TO MONTH.
+pub(crate) fn interval_product(left: &Emitted, right: &Emitted, try_: bool) -> Option<Emitted> {
+    let (interval, number) = match (
+        left.data_type.is_ansi_interval(),
+        right.data_type.is_ansi_interval(),
+    ) {
+        (true, false) => (left, right),
+        (false, true) => (right, left),
+        _ => return None,
+    };
+    if !number.data_type.is_integral() {
+        return None;
+    }
+    let result = widest(interval.data_type);
+    let exact = format!(
+        "(CAST({} AS HUGEINT) * CAST({} AS HUGEINT))",
+        interval.sql, number.sql
+    );
+    Some(typed(fitted(&exact, result, try_), result))
+}
+
+/// An interval divided by an integer, rounded half up: raising on a zero divisor and past the range, or with `try_` NULL for both.
+pub(crate) fn interval_quotient(left: &Emitted, right: &Emitted, try_: bool) -> Option<Emitted> {
+    if !left.data_type.is_ansi_interval() || !right.data_type.is_integral() {
+        return None;
+    }
+    let result = widest(left.data_type);
+    let (p, n) = (
+        format!("CAST({} AS HUGEINT)", left.sql),
+        format!("CAST({} AS HUGEINT)", right.sql),
+    );
+    let rounded = fitted(&half_up_quotient(&p, &n), result, try_);
+    let sql = match try_ {
+        true => format!("(CASE WHEN {n} = 0 THEN NULL ELSE {rounded} END)"),
+        false => format!(
+            "(CASE WHEN {p} IS NULL THEN NULL WHEN {n} = 0 \
+             THEN CAST(0 % CAST({n} AS INTEGER) AS {duckdb}) ELSE {rounded} END)",
+            duckdb = result.duckdb_name()
+        ),
+    };
+    Some(typed(sql, result))
+}
+
+/// SUM, TRY_SUM, AVG, MEAN, TRY_AVG or MEDIAN of the interval `x`; a total whose partial sums may leave the range in some order raises, as no rule shows which order Databricks sums in. MEDIAN interpolates the middle values as DOUBLE, `lo + 0.5 * (hi - lo)` as Spark does, and drops the fraction.
+pub(crate) fn interval_aggregate(
+    name: &str,
+    x: &str,
+    data_type: DatabricksType,
+) -> Option<Emitted> {
+    let (low, high) = interval_bounds(data_type)?;
+    let duckdb = data_type.duckdb_name();
+    let total = format!("sum(CAST({x} AS HUGEINT))");
+    let fits = format!("{total} BETWEEN {low} AND {high}");
+    let unordered = format!(
+        "WHEN sum(abs(CAST({x} AS HUGEINT))) > {high} AND {fits} \
+         THEN CAST(error('{INEXACT_INTERVAL_SUM_ERROR}') AS {duckdb})"
+    );
+    match name {
+        "SUM" | "TRY_SUM" => Some(typed(
+            format!(
+                "(CASE {unordered} ELSE {} END)",
+                fitted(&total, data_type, name == "TRY_SUM")
+            ),
+            data_type,
+        )),
+        "AVG" | "MEAN" | "TRY_AVG" => {
+            let overflowed = match name {
+                "TRY_AVG" => format!("CAST(NULL AS {duckdb})"),
+                _ => fitted(&total, data_type, false),
+            };
+            let mean = fitted(
+                &half_up_quotient(&total, &format!("CAST(count({x}) AS HUGEINT)")),
+                data_type,
+                false,
+            );
+            Some(typed(
+                format!(
+                    "(CASE WHEN count({x}) = 0 THEN CAST(NULL AS {duckdb}) {unordered} \
+                     WHEN NOT ({fits}) THEN {overflowed} ELSE {mean} END)"
+                ),
+                widest(data_type),
+            ))
+        }
+        "MEDIAN" => {
+            let e = LAMBDA_ELEMENT;
+            let median = format!(
+                "list_transform([list_sort(list(CAST({x} AS DOUBLE)) FILTER (WHERE {x} IS NOT NULL))], \
+                 lambda {e}: {e}[(len({e}) + 1) // 2] \
+                 + 0.5 * ({e}[len({e}) // 2 + 1] - {e}[(len({e}) + 1) // 2]))[1]"
+            );
+            Some(typed(
+                format!(
+                    "(CASE WHEN {median} >= {high} THEN CAST({high} AS {duckdb}) \
+                     ELSE CAST(trunc({median}) AS {duckdb}) END)"
+                ),
+                widest(data_type),
+            ))
+        }
+        _ => None,
+    }
+}
+
+/// A date plus an interval, either way round: whole days as DATE_ADD adds them, months as ADD_MONTHS adds them; `None` for an interval with time fields.
+pub(crate) fn date_plus_interval(left: &Emitted, right: &Emitted) -> Option<Emitted> {
+    let (date, interval) = match (left.data_type, right.data_type) {
+        (DatabricksType::Date, _) => (left, right),
+        (_, DatabricksType::Date) => (right, left),
+        _ => return None,
+    };
+    let (function, amount) = match interval.data_type {
+        DatabricksType::DayTimeInterval {
+            start: IntervalField::Day,
+            end: IntervalField::Day,
+        } => (
+            "DATE_ADD",
+            format!("CAST({} // {MICROS_PER_DAY} AS INTEGER)", interval.sql),
+        ),
+        DatabricksType::YearMonthInterval { .. } => ("ADD_MONTHS", interval.sql.clone()),
+        _ => return None,
+    };
+    date_rewrite(function)?(&[date.clone(), typed(amount, DatabricksType::Int)])
 }

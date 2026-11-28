@@ -117,9 +117,12 @@ pub(crate) fn bitwise_not(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
 /// Unary `+`, which returns a number unchanged.
 pub(crate) fn plus(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let operand = single(payload, "pos", site)?;
-    match operand.data_type.is_numeric() {
+    match operand.data_type.is_numeric() || operand.data_type.is_ansi_interval() {
         true => Ok(typed(operand.sql, operand.data_type)),
-        false => Err(refused("pos", "only + of a number converts".to_owned())),
+        false => Err(refused(
+            "pos",
+            "only + of a number or an interval converts".to_owned(),
+        )),
     }
 }
 

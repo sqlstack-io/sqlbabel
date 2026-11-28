@@ -2,7 +2,7 @@
 
 use crate::databricks::analysis::main::analyze::analyze;
 use crate::databricks::conversion::constants::{DAY_TO_SECOND, YEAR_TO_MONTH};
-use crate::databricks::conversion::models::{DatabricksType, Element};
+use crate::databricks::conversion::models::{DatabricksType, Element, IntervalField};
 use sqlbabel_diagnostics::refusals::models::RefusalCategory;
 
 use crate::databricks::conversion::tests::test_types::{
@@ -306,6 +306,60 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
                 "'0 seconds')",
             ],
             expected_types: &[DatabricksType::CalendarInterval],
+        },
+        ConvertTestCase {
+            description: "an interval divided by an integer rounds half up as microseconds, raising on a zero divisor",
+            query: "SELECT INTERVAL '1 02:03:04.5' DAY TO SECOND / x1 AS q FROM input",
+            expected_sql: &[
+                "WHEN CAST(\"x1\" AS HUGEINT) = 0 THEN CAST(0 % CAST(CAST(\"x1\" AS HUGEINT) AS INTEGER) AS BIGINT)",
+                "THEN sign(CAST(CAST(93784500000 AS BIGINT) AS HUGEINT)) * sign(CAST(\"x1\" AS HUGEINT)) ELSE 0 END) AS BIGINT)",
+            ],
+            expected_types: &[DAY_TO_SECOND],
+        },
+        ConvertTestCase {
+            description: "TRY_MULTIPLY of an interval is NULL past INT months, and the smallest YEAR TO MONTH literal reads",
+            query: "SELECT try_multiply(INTERVAL '-1-2' YEAR TO MONTH, x1) AS p, \
+                    INTERVAL '-178956970-8' YEAR TO MONTH AS m FROM input",
+            expected_sql: &[
+                "TRY_CAST((CAST(CAST(-14 AS INTEGER) AS HUGEINT) * CAST(\"x1\" AS HUGEINT)) AS INTEGER)",
+                "CAST(-2147483648 AS INTEGER)",
+            ],
+            expected_types: &[YEAR_TO_MONTH, YEAR_TO_MONTH],
+        },
+        ConvertTestCase {
+            description: "a cast between day-time intervals drops the fields past the target's end toward zero",
+            query: "SELECT CAST(INTERVAL '-1 02:03:04.5' DAY TO SECOND AS INTERVAL HOUR) AS c FROM input",
+            expected_sql: &[
+                "(CAST(-93784500000 AS BIGINT) - CAST(-93784500000 AS BIGINT) % 3600000000)",
+                "''' HOUR'",
+            ],
+            expected_types: &[DatabricksType::DayTimeInterval {
+                start: IntervalField::Hour,
+                end: IntervalField::Hour,
+            }],
+        },
+        ConvertTestCase {
+            description: "a date plus a year-month interval adds months as ADD_MONTHS does",
+            query: "SELECT DATE'2024-01-31' + INTERVAL '1' MONTH AS d FROM input",
+            expected_sql: &["CAST(DATE '2024-01-31' + to_months(CAST(1 AS INTEGER)) AS DATE)"],
+            expected_types: &[DatabricksType::Date],
+        },
+        ConvertTestCase {
+            description: "SUM keeps an interval's qualifier, AVG and MEDIAN give the widest, and MEDIAN interpolates as Spark does",
+            query: "SELECT sum(INTERVAL '3' DAY) AS s, avg(INTERVAL '3' DAY) AS a, \
+                    median(INTERVAL '-0-3' YEAR TO MONTH) AS m FROM input",
+            expected_sql: &[
+                "THEN CAST(error('the partial sums of the intervals may leave their range, in an order no rule shows Databricks summing in') AS BIGINT)",
+                "list_sort(list(CAST(CAST(-3 AS INTEGER) AS DOUBLE))",
+            ],
+            expected_types: &[
+                DatabricksType::DayTimeInterval {
+                    start: IntervalField::Day,
+                    end: IntervalField::Day,
+                },
+                DAY_TO_SECOND,
+                YEAR_TO_MONTH,
+            ],
         },
         ConvertTestCase {
             description: "FROM_UTC_TIMESTAMP keeps the instant only for a zone at offset zero; text no zone ID can be raises, other zones loudly",
@@ -758,6 +812,21 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
 #[test]
 fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
     let test_cases = [
+        RefuseTestCase {
+            description: "an interval literal with a fraction of days, which no rule reads as Databricks does",
+            query: "SELECT INTERVAL '1.5' DAY AS r FROM input",
+            expected_reason: "no rule reads this interval literal",
+        },
+        RefuseTestCase {
+            description: "an interval plus an integer, which Databricks rejects",
+            query: "SELECT INTERVAL '1-2' YEAR TO MONTH + x1 AS r FROM input",
+            expected_reason: "INTERVAL YEAR TO MONTH add INT",
+        },
+        RefuseTestCase {
+            description: "a cast from a day-time to a year-month interval",
+            query: "SELECT CAST(INTERVAL '1' DAY AS INTERVAL YEAR) AS r FROM input",
+            expected_reason: "no rule shows DuckDB casts",
+        },
         RefuseTestCase {
             description: "a date field of an integer, which Databricks would read as text",
             query: "SELECT dayofweek(x1) AS r FROM input",

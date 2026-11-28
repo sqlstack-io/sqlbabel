@@ -6,6 +6,9 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::typed;
+use crate::databricks::conversion::_helpers::functions::intervals::{
+    date_plus_interval, interval_product, interval_quotient,
+};
 use crate::databricks::conversion::_helpers::functions::numbers::{quotient, remainder};
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
@@ -19,10 +22,18 @@ use crate::databricks::conversion::constants::{
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
-/// `+`, `-` or `*` on integers, both cast to the wider type as Databricks widens them.
+/// `+`, `-` or `*` on integers, both cast to the wider type as Databricks widens them, an interval times an integer, or a date plus an interval.
 pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let (left, right) = operands(kind, payload, site)?;
     let _rule = site.log.rule(ARITHMETIC_RULE);
+    let interval = match kind {
+        "mul" => interval_product(&left, &right, false),
+        "add" => date_plus_interval(&left, &right),
+        _ => None,
+    };
+    if let Some(interval) = interval {
+        return Ok(interval);
+    }
     let Some(wider) = wider_integer(left.data_type, right.data_type) else {
         return Err(refused(
             kind,
@@ -48,10 +59,17 @@ pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<
     ))
 }
 
-/// `/` or `%`: by a nonzero integer constant directly, else raising on a zero divisor as Databricks does.
+/// `/` or `%`: by a nonzero integer constant directly, else raising on a zero divisor as Databricks does; an interval `/` an integer rounds half up.
 pub(crate) fn division(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let (left, right) = operands(kind, payload, site)?;
     let _rule = site.log.rule(DIVISION_RULE);
+    let interval = match kind {
+        "div" => interval_quotient(&left, &right, false),
+        _ => None,
+    };
+    if let Some(quotient) = interval {
+        return Ok(quotient);
+    }
     let divisor = match &right.literal {
         Some(Literal::Number(number)) => match number.strip_prefix('-') {
             Some(digits) => digits_value(digits).map(|value| (true, value)),

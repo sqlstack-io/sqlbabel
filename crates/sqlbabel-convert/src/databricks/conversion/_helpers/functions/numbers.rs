@@ -339,7 +339,7 @@ fn null_if_zero(values: &[Emitted]) -> Option<Emitted> {
 /// `NEGATIVE(x)`: the unary minus, raising on overflow in both engines.
 fn negative(values: &[Emitted]) -> Option<Emitted> {
     let [value] = values else { return None };
-    match value.data_type.is_numeric() {
+    match value.data_type.is_numeric() || value.data_type.is_ansi_interval() {
         true => Some(typed(format!("(- {})", value.sql), value.data_type)),
         false => None,
     }
@@ -348,13 +348,13 @@ fn negative(values: &[Emitted]) -> Option<Emitted> {
 /// `POSITIVE(x)`: the number itself.
 fn positive(values: &[Emitted]) -> Option<Emitted> {
     let [value] = values else { return None };
-    match value.data_type.is_numeric() {
+    match value.data_type.is_numeric() || value.data_type.is_ansi_interval() {
         true => Some(typed(format!("({})", value.sql), value.data_type)),
         false => None,
     }
 }
 
-/// `SIGN(x)` as DOUBLE; for a DOUBLE, Java's signum keeps zero's sign and NaN, which DuckDB orders above 0.
+/// `SIGN(x)` of a number or an interval as DOUBLE; for a DOUBLE, Java's signum keeps zero's sign and NaN, which DuckDB orders above 0.
 fn sign(values: &[Emitted]) -> Option<Emitted> {
     let [value] = values else { return None };
     let sql = match value.data_type {
@@ -363,7 +363,7 @@ fn sign(values: &[Emitted]) -> Option<Emitted> {
              WHEN {x} < 0 THEN CAST(-1 AS DOUBLE) ELSE {x} END",
             x = value.sql
         ),
-        data_type if exact(data_type).is_some() => {
+        data_type if exact(data_type).is_some() || data_type.is_ansi_interval() => {
             format!("CAST(sign({}) AS DOUBLE)", value.sql)
         }
         _ => return None,

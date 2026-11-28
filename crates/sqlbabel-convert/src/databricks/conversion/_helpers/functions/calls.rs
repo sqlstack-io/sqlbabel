@@ -9,6 +9,7 @@ use crate::databricks::conversion::_helpers::expressions::operators::{as_type, c
 use crate::databricks::conversion::_helpers::expressions::texts::{
     narrowed_arguments, text_arguments,
 };
+use crate::databricks::conversion::_helpers::functions::intervals::interval_aggregate;
 use crate::databricks::conversion::_helpers::functions::rewrites::small_integer;
 use crate::databricks::conversion::_helpers::functions::rewrites::{applied, rewrite};
 use crate::databricks::conversion::_helpers::support::scope::Site;
@@ -139,6 +140,10 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
         (_, T::Null) => None,
         ("MIN" | "MAX", T::Array(_) | T::CalendarInterval) => None,
         ("MIN" | "MAX", data_type) => Some(typed(call, data_type)),
+        (_, data_type) if data_type.is_ansi_interval() => match (distinct, over) {
+            (false, None) => interval_aggregate(name, &value.sql, data_type),
+            _ => None,
+        },
         ("SUM", T::TinyInt | T::SmallInt | T::Int) => {
             Some(typed(format!("CAST({call} AS BIGINT)"), T::BigInt))
         }
@@ -292,7 +297,9 @@ fn same_function(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, 
             vec![values[0].sql.clone(), "' '".to_owned()],
             DatabricksType::String,
         ),
-        (Signature::SameNumber, [data_type]) if data_type.is_numeric() => {
+        (Signature::SameNumber, [data_type])
+            if data_type.is_numeric() || data_type.is_ansi_interval() =>
+        {
             (vec![values[0].sql.clone()], *data_type)
         }
         (Signature::SameType, [data_type])

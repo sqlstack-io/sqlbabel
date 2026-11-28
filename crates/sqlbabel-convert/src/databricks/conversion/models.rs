@@ -93,6 +93,20 @@ impl IntervalField {
         }
     }
 
+    /// The field a keyword such as `DAY` names, in any case.
+    pub fn named(keyword: &str) -> Option<Self> {
+        [
+            Self::Year,
+            Self::Month,
+            Self::Day,
+            Self::Hour,
+            Self::Minute,
+            Self::Second,
+        ]
+        .into_iter()
+        .find(|field| field.keyword().eq_ignore_ascii_case(keyword))
+    }
+
     /// The qualifier `start TO end` as Databricks writes it, one keyword when both are the same field.
     pub fn qualifier(start: Self, end: Self) -> String {
         match start == end {
@@ -217,6 +231,25 @@ impl DatabricksType {
             Self::BigInt => Some(19),
             _ => None,
         }
+    }
+
+    /// The interval `start TO end`, `None` unless `start` comes first and both are year-month or both day-time fields.
+    pub fn ansi_interval(start: IntervalField, end: IntervalField) -> Option<Self> {
+        let year_month = |field: IntervalField| field <= IntervalField::Month;
+        match (year_month(start), year_month(end)) {
+            _ if start > end => None,
+            (true, true) => Some(Self::YearMonthInterval { start, end }),
+            (false, false) => Some(Self::DayTimeInterval { start, end }),
+            _ => None,
+        }
+    }
+
+    /// Whether the type is a day-time or a year-month interval, which has an order.
+    pub fn is_ansi_interval(self) -> bool {
+        matches!(
+            self,
+            Self::DayTimeInterval { .. } | Self::YearMonthInterval { .. }
+        )
     }
 
     /// Whether the type is one of Databricks's intervals, whose result columns are written as its text.

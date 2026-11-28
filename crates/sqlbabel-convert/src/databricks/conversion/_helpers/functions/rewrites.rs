@@ -11,7 +11,9 @@ use crate::databricks::conversion::_helpers::functions::dates::date_rewrite;
 use crate::databricks::conversion::_helpers::functions::encodings::encoding_rewrite;
 use crate::databricks::conversion::_helpers::functions::formats::format_rewrite;
 use crate::databricks::conversion::_helpers::functions::indexes::index_rewrite;
-use crate::databricks::conversion::_helpers::functions::intervals::interval_rewrite;
+use crate::databricks::conversion::_helpers::functions::intervals::{
+    interval_product, interval_quotient, interval_rewrite,
+};
 use crate::databricks::conversion::_helpers::functions::maths::math_rewrite;
 use crate::databricks::conversion::_helpers::functions::numbers::{number_rewrite, remainder};
 use crate::databricks::conversion::_helpers::functions::regexes::regex_rewrite;
@@ -222,7 +224,8 @@ fn try_subtract(values: &[Emitted]) -> Option<Emitted> {
 }
 
 fn try_multiply(values: &[Emitted]) -> Option<Emitted> {
-    try_integer(values, "*")
+    let [left, right] = values else { return None };
+    try_integer(values, "*").or_else(|| interval_product(left, right, true))
 }
 
 /// `TRY_ADD`, `TRY_SUBTRACT` or `TRY_MULTIPLY` of integers: NULL when the exact result leaves the type, and an argument's own error still raised.
@@ -260,6 +263,9 @@ fn integer_bounds(data_type: DatabricksType) -> Option<(i128, i128)> {
 /// `TRY_DIVIDE` of integers: a DOUBLE quotient, NULL for a zero divisor where DuckDB gives NaN or infinity.
 fn try_divide(values: &[Emitted]) -> Option<Emitted> {
     let [left, right] = values else { return None };
+    if left.data_type.is_ansi_interval() {
+        return interval_quotient(left, right, true);
+    }
     wider_integer(left.data_type, right.data_type)?;
     let divisor = as_type(right, DatabricksType::Double);
     Some(typed(

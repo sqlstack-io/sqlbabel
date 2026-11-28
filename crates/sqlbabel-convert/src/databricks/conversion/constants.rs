@@ -443,6 +443,10 @@ pub const DAY_TIME_FIELDS: usize = 4;
 pub const YEAR_MONTH_FIELDS: usize = 2;
 /// The most fields MAKE_INTERVAL takes: years, months, weeks, days, hours, minutes and seconds.
 pub const CALENDAR_FIELDS: usize = 7;
+/// The most digits an interval literal's leading field has, enough for every value BIGINT microseconds hold.
+pub const INTERVAL_LEADING_DIGITS: usize = 13;
+/// The error a sum of intervals raises when its partial sums may leave the type's range in some order of the rows.
+pub const INEXACT_INTERVAL_SUM_ERROR: &str = "the partial sums of the intervals may leave their range, in an order no rule shows Databricks summing in";
 /// The fraction digits of an interval's seconds argument, DECIMAL(18,6).
 pub const INTERVAL_SECONDS_SCALE: u8 = 6;
 /// The whole digits of an interval's seconds argument, DECIMAL(18,6).
@@ -747,6 +751,7 @@ pub const AGGREGATES: &[(&str, &str)] = &[
     ("AVG", "avg"),
     ("MEAN", "avg"),
     ("TRY_AVG", "avg"),
+    ("TRY_SUM", "sum"),
     ("MEDIAN", "median"),
     ("BIT_AND", "bit_and"),
     ("BIT_OR", "bit_or"),

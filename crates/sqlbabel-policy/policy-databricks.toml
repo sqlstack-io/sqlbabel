@@ -129,6 +129,61 @@ duckdb = "VARCHAR"
 reason = "Compared by Databricks's text, such as INTERVAL '-1-2' YEAR TO MONTH."
 
 [[comparator.type_equality]]
+snowflake = "INTERVAL DAY"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text of the qualifier's fields, as for DAY TO SECOND."
+
+[[comparator.type_equality]]
+snowflake = "INTERVAL HOUR"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text of the qualifier's fields, as for DAY TO SECOND."
+
+[[comparator.type_equality]]
+snowflake = "INTERVAL MINUTE"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text of the qualifier's fields, as for DAY TO SECOND."
+
+[[comparator.type_equality]]
+snowflake = "INTERVAL SECOND"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text of the qualifier's fields, as for DAY TO SECOND."
+
+[[comparator.type_equality]]
+snowflake = "INTERVAL DAY TO HOUR"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text of the qualifier's fields, as for DAY TO SECOND."
+
+[[comparator.type_equality]]
+snowflake = "INTERVAL DAY TO MINUTE"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text of the qualifier's fields, as for DAY TO SECOND."
+
+[[comparator.type_equality]]
+snowflake = "INTERVAL HOUR TO MINUTE"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text of the qualifier's fields, as for DAY TO SECOND."
+
+[[comparator.type_equality]]
+snowflake = "INTERVAL HOUR TO SECOND"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text of the qualifier's fields, as for DAY TO SECOND."
+
+[[comparator.type_equality]]
+snowflake = "INTERVAL MINUTE TO SECOND"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text of the qualifier's fields, as for DAY TO SECOND."
+
+[[comparator.type_equality]]
+snowflake = "INTERVAL YEAR"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text of the qualifier's field, as for YEAR TO MONTH."
+
+[[comparator.type_equality]]
+snowflake = "INTERVAL MONTH"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text of the qualifier's field, as for YEAR TO MONTH."
+
+[[comparator.type_equality]]
 snowflake = "INTERVAL"
 duckdb = "VARCHAR"
 reason = "Compared by Databricks's text, such as 1 years 2 months 1 days."

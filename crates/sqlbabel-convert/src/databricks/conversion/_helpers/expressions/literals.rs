@@ -5,6 +5,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::texts::read_text;
+use crate::databricks::conversion::_helpers::functions::intervals::interval_cast;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{field, refused, understood};
 use crate::databricks::conversion::_helpers::support::typing::{databricks_type, same_cast};
@@ -85,6 +86,9 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
 
 /// `source` cast to `target`, `None` unless DuckDB converts it as Databricks does.
 pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emitted> {
+    if source.data_type.is_ansi_interval() {
+        return interval_cast(source, target);
+    }
     let text_column = source.literal.is_none() && source.data_type == DatabricksType::String;
     if let Some(read) = read_text(source, target).filter(|_| text_column) {
         return Some(read);
@@ -123,12 +127,15 @@ pub(crate) fn negated(operand: Emitted) -> Result<Emitted, Refusal> {
         (Some(Literal::Number(digits)), _) if !digits.starts_with('-') => {
             number(&format!("-{digits}"))
         }
-        (_, data_type) if data_type.is_numeric() => {
+        (_, data_type) if data_type.is_numeric() || data_type.is_ansi_interval() => {
             Ok(typed(format!("(- {})", operand.sql), data_type))
         }
         _ => Err(refused(
             "neg",
-            format!("no rule negates {}, which is not a number", operand.sql),
+            format!(
+                "no rule negates {}, which is neither a number nor an interval",
+                operand.sql
+            ),
         )),
     }
 }
