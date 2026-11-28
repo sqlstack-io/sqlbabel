@@ -401,14 +401,16 @@ pub(crate) fn conditional(values: &[Emitted]) -> Option<Emitted> {
     ))
 }
 
-/// The type a list of values compares or unifies as: one shared type, or the widest integer.
+/// The type a list of values compares or unifies as: one shared type, the widest integer, or DOUBLE for integers beside a DOUBLE.
 pub(crate) fn common_type(values: &[Emitted]) -> Option<DatabricksType> {
-    let mut common = DatabricksType::Null;
+    use DatabricksType as T;
+    let mut common = T::Null;
     for value in values {
         common = match (common, value.data_type) {
-            (common, DatabricksType::Null) => common,
-            (DatabricksType::Null, data_type) => data_type,
+            (common, T::Null) => common,
+            (T::Null, data_type) => data_type,
             (common, data_type) if common == data_type => common,
+            (T::Double, data_type) | (data_type, T::Double) if data_type.is_integral() => T::Double,
             (common, data_type) => wider_integer(common, data_type)?,
         };
     }

@@ -358,6 +358,12 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             ],
         },
         ConvertTestCase {
+            description: "an integer beside a DOUBLE widens to DOUBLE, in GREATEST and in CASE",
+            query: "SELECT greatest(x1, CAST(1.5 AS DOUBLE)) AS g, CASE WHEN x1 > 0 THEN x1 ELSE CAST(0.5 AS DOUBLE) END AS c FROM input",
+            expected_sql: &["greatest(CAST(\"x1\" AS DOUBLE), "],
+            expected_types: &[DatabricksType::Double, DatabricksType::Double],
+        },
+        ConvertTestCase {
             description: "a date plus or minus an INT column is DATE_ADD or DATE_SUB, either way round for plus",
             query: "SELECT DATE'2016-07-30' + x1 AS a, x1 + DATE'2016-07-30' AS b, DATE'2016-07-30' - x1 AS c FROM input",
             expected_sql: &["DATE '1970-01-01' + CAST("],
