@@ -119,6 +119,21 @@ snowflake = "TIME(6)"
 duckdb = "TIME"
 reason = "Both are a time of day to the microsecond."
 
+[[comparator.type_equality]]
+snowflake = "INTERVAL DAY TO SECOND"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text, such as INTERVAL '1 02:30:01.5' DAY TO SECOND."
+
+[[comparator.type_equality]]
+snowflake = "INTERVAL YEAR TO MONTH"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text, such as INTERVAL '-1-2' YEAR TO MONTH."
+
+[[comparator.type_equality]]
+snowflake = "INTERVAL"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text, such as 1 years 2 months 1 days."
+
 [session_profiles.dbx-default-v1]
 description = "Databricks SQL warehouse defaults: the session in UTC with ANSI mode on."
 duckdb_time_zone = "UTC"

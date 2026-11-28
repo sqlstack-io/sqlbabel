@@ -245,6 +245,35 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::BigInt],
         },
         ConvertTestCase {
+            description: "MAKE_DT_INTERVAL adds microseconds in Databricks's order and writes the result as its DAY TO SECOND text",
+            query: "SELECT make_dt_interval(x1, 2, 30, 1.5) AS i FROM input",
+            expected_sql: &[
+                "CAST(CAST(1.5 AS DECIMAL(2, 1)) * 1000000 AS BIGINT) + CAST(\"x1\" AS BIGINT) * 86400000000 + CAST(2 AS BIGINT) * 3600000000",
+                "lpad(CAST((abs(element) % 86400000000) // 3600000000 AS VARCHAR), 2, '0')",
+                "''' DAY TO SECOND'",
+            ],
+            expected_types: &[DatabricksType::DayTimeInterval],
+        },
+        ConvertTestCase {
+            description: "MAKE_YM_INTERVAL raises when the years' months leave INT, before adding the months",
+            query: "SELECT make_ym_interval(x1, 2) AS i FROM input",
+            expected_sql: &[
+                "WHEN CAST(\"x1\" AS BIGINT) * 12 NOT BETWEEN -2147483648 AND 2147483647 OR",
+                "THEN CAST(error('the months or days of the interval are out of range of INT') AS INTEGER)",
+                "''' YEAR TO MONTH'",
+            ],
+            expected_types: &[DatabricksType::YearMonthInterval],
+        },
+        ConvertTestCase {
+            description: "TRY_MAKE_INTERVAL is NULL when the months or days leave INT, and writes 0 seconds for an empty interval",
+            query: "SELECT try_make_interval(x1) AS i FROM input",
+            expected_sql: &[
+                "THEN CAST(NULL AS INTERVAL) ELSE to_months(",
+                "'0 seconds')",
+            ],
+            expected_types: &[DatabricksType::CalendarInterval],
+        },
+        ConvertTestCase {
             description: "PMOD of TINYINT adds in INT before narrowing, so pmod(-1Y, -128Y) stays -1",
             query: "SELECT pmod(CAST(x1 AS TINYINT), CAST(x1 AS TINYINT)) AS p FROM input",
             expected_sql: &[
@@ -857,6 +886,41 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             description: "QUALIFY without a window function, which Databricks rejects",
             query: "SELECT x1 FROM input QUALIFY x1 > 1",
             expected_reason: "QUALIFY without a window function",
+        },
+        RefuseTestCase {
+            description: "ORDER BY a calendar interval, which Databricks does not order",
+            query: "SELECT x1 FROM input ORDER BY make_interval(x1)",
+            expected_reason: "does not order an INTERVAL",
+        },
+        RefuseTestCase {
+            description: "GREATEST of calendar intervals, which Databricks does not order",
+            query: "SELECT greatest(make_interval(x1), make_interval(1)) AS r FROM input",
+            expected_reason: "does not order an INTERVAL",
+        },
+        RefuseTestCase {
+            description: "GROUP BY a calendar interval, where DuckDB counts 30 days equal to a month",
+            query: "SELECT count(*) AS n FROM input GROUP BY make_interval(0, 0, 0, x1)",
+            expected_reason: "30 days equal to a month",
+        },
+        RefuseTestCase {
+            description: "DISTINCT calendar intervals, where DuckDB counts 30 days equal to a month",
+            query: "SELECT DISTINCT make_interval(0, x1) AS i FROM input",
+            expected_reason: "30 days equal to a month",
+        },
+        RefuseTestCase {
+            description: "calendar intervals compared, which Databricks rejects and DuckDB normalises",
+            query: "SELECT make_interval(0, 1) = make_interval(0, 0, 0, 30) AS r FROM input",
+            expected_reason: "INTERVAL",
+        },
+        RefuseTestCase {
+            description: "MAX of a calendar interval, which Databricks does not order",
+            query: "SELECT max(make_interval(x1)) AS r FROM input",
+            expected_reason: "MAX",
+        },
+        RefuseTestCase {
+            description: "seconds as a DOUBLE, which Databricks rounds into DECIMAL(18,6)",
+            query: "SELECT make_dt_interval(1, 0, 0, CAST(x1 AS DOUBLE)) AS r FROM input",
+            expected_reason: "MAKE_DT_INTERVAL",
         },
         RefuseTestCase {
             description: "a window function in WHERE, which Databricks rejects",

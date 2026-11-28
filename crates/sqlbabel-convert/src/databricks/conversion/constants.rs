@@ -230,6 +230,14 @@ pub const TEXT_READINGS: &[(&str, DatabricksType, &[usize])] = &[
     ("FACTORIAL", DatabricksType::Int, &[0]),
     ("ELT", DatabricksType::Int, &[0]),
     ("MAKE_DATE", DatabricksType::Int, &[0, 1, 2]),
+    ("MAKE_DT_INTERVAL", DatabricksType::Int, &[0, 1, 2]),
+    ("MAKE_YM_INTERVAL", DatabricksType::Int, &[0, 1]),
+    ("MAKE_INTERVAL", DatabricksType::Int, &[0, 1, 2, 3, 4, 5]),
+    (
+        "TRY_MAKE_INTERVAL",
+        DatabricksType::Int,
+        &[0, 1, 2, 3, 4, 5],
+    ),
     ("MAKE_TIMESTAMP", DatabricksType::Int, &[0, 1, 2, 3, 4]),
     ("MAKE_TIMESTAMP_LTZ", DatabricksType::Int, &[0, 1, 2, 3, 4]),
     ("MAKE_TIMESTAMP_NTZ", DatabricksType::Int, &[0, 1, 2, 3, 4]),
@@ -282,6 +290,10 @@ pub const TEXT_READINGS: &[(&str, DatabricksType, &[usize])] = &[
 ];
 /// Functions with INT parameters a BIGINT argument narrows to, raising when it does not fit: the argument positions.
 pub const INT_PARAMETERS: &[(&str, &[usize])] = &[
+    ("MAKE_DT_INTERVAL", &[0, 1, 2]),
+    ("MAKE_YM_INTERVAL", &[0, 1]),
+    ("MAKE_INTERVAL", &[0, 1, 2, 3, 4, 5]),
+    ("TRY_MAKE_INTERVAL", &[0, 1, 2, 3, 4, 5]),
     ("FACTORIAL", &[0]),
     ("ELT", &[0]),
     ("MAKE_DATE", &[0, 1, 2]),
@@ -378,11 +390,37 @@ pub const TIMELESS_TEXT_ERROR: &str = "the text holds no time to cast to TIME";
 /// The error text cast to TIME raises when no rule shows how Databricks reads it.
 pub const TIME_READING_ERROR: &str = "no rule reads this text as Databricks reads a time";
 /// What a raise for text without the `:` of the default timestamp format says after the timestamp-text fragment.
-pub const UNFORMATTED_TIMESTAMP_ERROR: &str = "the text holds no time of the format yyyy-MM-dd HH:mm:ss";
+pub const UNFORMATTED_TIMESTAMP_ERROR: &str =
+    "the text holds no time of the format yyyy-MM-dd HH:mm:ss";
 /// The error a time count raises when no rule shows how Databricks rounds it to microseconds.
-pub const TIME_ROUNDING_ERROR: &str = "no rule rounds this count of seconds to microseconds as Databricks does";
+pub const TIME_ROUNDING_ERROR: &str =
+    "no rule rounds this count of seconds to microseconds as Databricks does";
 /// The microseconds in a day, the end of the range of a time of day.
 pub const MICROS_PER_DAY: i64 = 86_400_000_000;
+/// The microseconds in an hour.
+pub const MICROS_PER_HOUR: i64 = 3_600_000_000;
+/// The microseconds in a minute.
+pub const MICROS_PER_MINUTE: i64 = 60_000_000;
+/// Months per year, as an interval counts them.
+pub const MONTHS_PER_YEAR: i64 = 12;
+/// Days per week, as MAKE_INTERVAL counts them.
+pub const DAYS_PER_WEEK: i64 = 7;
+/// The most fields MAKE_DT_INTERVAL takes: days, hours, minutes and seconds.
+pub const DAY_TIME_FIELDS: usize = 4;
+/// The most fields MAKE_YM_INTERVAL takes: years and months.
+pub const YEAR_MONTH_FIELDS: usize = 2;
+/// The most fields MAKE_INTERVAL takes: years, months, weeks, days, hours, minutes and seconds.
+pub const CALENDAR_FIELDS: usize = 7;
+/// The fraction digits of an interval's seconds argument, DECIMAL(18,6).
+pub const INTERVAL_SECONDS_SCALE: u8 = 6;
+/// The whole digits of an interval's seconds argument, DECIMAL(18,6).
+pub const INTERVAL_WHOLE_SECONDS_DIGITS: u8 = 12;
+/// Why grouping or DISTINCT refuses an INTERVAL of months, days and microseconds: DuckDB counts 30 days as a month when comparing, Databricks compares each field.
+pub const CALENDAR_EQUALITY: &str =
+    "no rule groups INTERVAL values as Databricks does: DuckDB counts 30 days equal to a month";
+/// What a raise for an interval whose months or days leave INT says, with no quote in it as it sits in SQL text; Databricks raises an arithmetic overflow.
+pub const INTERVAL_OVERFLOW_ERROR: &str =
+    "the months or days of the interval are out of range of INT";
 /// What a raise for a timestamp text no timestamp reads says after the timestamp-text fragment.
 pub const INVALID_TIMESTAMP_ERROR: &str = "the text is no valid timestamp";
 /// What a raise for text with no digit cast to a timestamp says after the timestamp-text fragment.

@@ -134,9 +134,10 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
     let call = format!("{function}({quantified}){}", over.unwrap_or_default());
     use DatabricksType as T;
     let result = match (name, value.data_type) {
+        ("COUNT", T::CalendarInterval) if distinct => None,
         ("COUNT", _) => Some(typed(call, T::BigInt)),
         (_, T::Null) => None,
-        ("MIN" | "MAX", T::Array(_)) => None,
+        ("MIN" | "MAX", T::Array(_) | T::CalendarInterval) => None,
         ("MIN" | "MAX", data_type) => Some(typed(call, data_type)),
         ("SUM", T::TinyInt | T::SmallInt | T::Int) => {
             Some(typed(format!("CAST({call} AS BIGINT)"), T::BigInt))
@@ -301,6 +302,14 @@ fn same_function(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, 
         }
         (Signature::SameType, types) if types.len() >= MIN_LIST_ARGUMENTS => {
             match common_type(&values) {
+                Some(DatabricksType::CalendarInterval) if ORDERING_FUNCTIONS.contains(&name) => {
+                    return Err(refused_function(
+                        name,
+                        format!(
+                            "Databricks does not order an INTERVAL of months, days and microseconds, so {name} rejects it"
+                        ),
+                    ));
+                }
                 Some(DatabricksType::Array(_)) if ORDERING_FUNCTIONS.contains(&name) => {
                     return Err(refused_function(
                         name,

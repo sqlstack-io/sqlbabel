@@ -40,6 +40,12 @@ pub enum DatabricksType {
     TimestampNtz,
     /// `TIME(6)`, a time of day to the microsecond.
     Time,
+    /// `INTERVAL DAY TO SECOND`, held as a BIGINT count of microseconds.
+    DayTimeInterval,
+    /// `INTERVAL YEAR TO MONTH`, held as an INTEGER count of months.
+    YearMonthInterval,
+    /// `INTERVAL`, Databricks's calendar interval of months, days and microseconds, held as a DuckDB INTERVAL; it has no order.
+    CalendarInterval,
     /// The type of a bare `NULL`, `VOID`.
     Null,
     /// `ARRAY<T>` of a scalar element type.
@@ -113,6 +119,9 @@ impl DatabricksType {
             Self::Timestamp => "TIMESTAMPTZ".to_owned(),
             Self::TimestampNtz => "TIMESTAMP".to_owned(),
             Self::Time => "TIME".to_owned(),
+            Self::DayTimeInterval => "BIGINT".to_owned(),
+            Self::YearMonthInterval => "INTEGER".to_owned(),
+            Self::CalendarInterval => "INTERVAL".to_owned(),
             Self::Null => "\"NULL\"".to_owned(),
             Self::Array(element) => format!("{}[]", element.scalar().duckdb_name()),
         }
@@ -140,6 +149,9 @@ impl DatabricksType {
             Self::Timestamp => "TIMESTAMP".to_owned(),
             Self::TimestampNtz => "TIMESTAMP_NTZ".to_owned(),
             Self::Time => "TIME(6)".to_owned(),
+            Self::DayTimeInterval => "INTERVAL DAY TO SECOND".to_owned(),
+            Self::YearMonthInterval => "INTERVAL YEAR TO MONTH".to_owned(),
+            Self::CalendarInterval => "INTERVAL".to_owned(),
             Self::Null => "VOID".to_owned(),
             Self::Array(element) => format!("ARRAY<{}>", element.scalar().name()),
         }
@@ -154,6 +166,14 @@ impl DatabricksType {
             Self::BigInt => Some(19),
             _ => None,
         }
+    }
+
+    /// Whether the type is one of Databricks's intervals, whose result columns are written as its text.
+    pub fn is_interval(self) -> bool {
+        matches!(
+            self,
+            Self::DayTimeInterval | Self::YearMonthInterval | Self::CalendarInterval
+        )
     }
 
     /// Whether the type is a number: an integer, a float or a decimal.

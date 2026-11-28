@@ -41,7 +41,7 @@ fn given_result_types_when_matching_then_only_declared_equalities_admit_them() {
 }
 
 #[test]
-fn given_databricks_array_types_when_matching_then_only_the_rendered_element_types_admit_text() {
+fn given_databricks_text_types_when_matching_then_only_the_rendered_types_admit_text() {
     let test_cases = [
         TypeEqualityTestCase {
             description: "an array of integers compares by its text",
@@ -52,6 +52,24 @@ fn given_databricks_array_types_when_matching_then_only_the_rendered_element_typ
         TypeEqualityTestCase {
             description: "an array of doubles, whose text the engines write differently",
             snowflake: "ARRAY<DOUBLE>",
+            duckdb: "VARCHAR",
+            expected_reason: None,
+        },
+        TypeEqualityTestCase {
+            description: "a day-time interval compares by its text, its type name holding spaces",
+            snowflake: "INTERVAL DAY TO SECOND",
+            duckdb: "VARCHAR",
+            expected_reason: Some("Databricks's text"),
+        },
+        TypeEqualityTestCase {
+            description: "a day-time interval never compares with a DuckDB INTERVAL",
+            snowflake: "INTERVAL DAY TO SECOND",
+            duckdb: "INTERVAL",
+            expected_reason: None,
+        },
+        TypeEqualityTestCase {
+            description: "a type name with a double space is no pattern",
+            snowflake: "INTERVAL DAY  TO SECOND",
             duckdb: "VARCHAR",
             expected_reason: None,
         },
