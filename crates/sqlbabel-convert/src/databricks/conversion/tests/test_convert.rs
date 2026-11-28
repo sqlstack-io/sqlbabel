@@ -248,11 +248,28 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             description: "MAKE_DT_INTERVAL adds microseconds in Databricks's order and writes the result as its DAY TO SECOND text",
             query: "SELECT make_dt_interval(x1, 2, 30, 1.5) AS i FROM input",
             expected_sql: &[
-                "CAST(CAST(1.5 AS DECIMAL(2, 1)) * 1000000 AS BIGINT) + CAST(\"x1\" AS BIGINT) * 86400000000 + CAST(2 AS BIGINT) * 3600000000",
+                "CAST(CAST(CAST(1.5 AS DECIMAL(2, 1)) AS DECIMAL(38, 6)) * 1000000 AS BIGINT) + CAST(\"x1\" AS BIGINT) * 86400000000 + CAST(2 AS BIGINT) * 3600000000",
                 "lpad(CAST((abs(element) % 86400000000) // 3600000000 AS VARCHAR), 2, '0')",
                 "''' DAY TO SECOND'",
             ],
             expected_types: &[DatabricksType::DayTimeInterval],
+        },
+        ConvertTestCase {
+            description: "TIME_FROM_SECONDS of a DOUBLE truncates it to nanoseconds as Databricks does, converting only whole microseconds",
+            query: "SELECT time_from_seconds(CAST(x1 AS DOUBLE)) AS t FROM input",
+            expected_sql: &[
+                "WHEN trunc(CAST(\"x1\" AS DOUBLE) * 1000000000) < 0 OR trunc(CAST(\"x1\" AS DOUBLE) * 1000000000) >= 86400000000000 THEN",
+                "% 1000 = 0 THEN CAST(make_timestamp(CAST(trunc(CAST(\"x1\" AS DOUBLE) * 1000000000) AS BIGINT) // 1000) AS TIME)",
+            ],
+            expected_types: &[DatabricksType::Time],
+        },
+        ConvertTestCase {
+            description: "PARSE_TIMESTAMP of a DECIMAL widens it before counting microseconds, so DECIMAL(18,6) seconds do not overflow",
+            query: "SELECT parse_timestamp(CAST(x1 AS DECIMAL(18, 6))) AS t FROM input",
+            expected_sql: &[
+                "CAST(CAST(CAST(\"x1\" AS DECIMAL(18, 6)) AS DECIMAL(38, 6)) * 1000000 AS BIGINT)",
+            ],
+            expected_types: &[DatabricksType::Timestamp],
         },
         ConvertTestCase {
             description: "MAKE_YM_INTERVAL raises when the years' months leave INT, before adding the months",
@@ -277,7 +294,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             description: "FROM_UTC_TIMESTAMP keeps the instant only for a zone at offset zero; text no zone ID can be raises, other zones loudly",
             query: "SELECT from_utc_timestamp(CAST(s AS TIMESTAMP), s) AS t FROM input",
             expected_sql: &[
-                "NOT IN ('UTC', 'GMT', 'UT', 'Z', 'Etc/UTC', 'Etc/GMT') THEN CASE WHEN NOT regexp_full_match(\"s\", '[\\x00-\\x20]*([A-Za-z][A-Za-z0-9~/._+-]+|[+-][0-9:]+|Z)[\\x00-\\x20]*')",
+                "NOT IN ('UTC', 'GMT', 'UT', 'Z', 'Etc/UTC', 'Etc/GMT') THEN CASE WHEN NOT regexp_full_match(\"s\", '[\\x00-\\x20]*([A-Za-z][A-Za-z0-9~/._+-]+|(UTC|GMT|UT)[+-][0-9:]+|[+-][0-9:]+|Z)[\\x00-\\x20]*')",
                 "THEN CAST(error('argument rejected: the text names no time zone') AS TIMESTAMPTZ)",
                 "ELSE CAST(error('no rule reads this zone name as Databricks reads a zone') AS TIMESTAMPTZ) END",
             ],
@@ -953,6 +970,16 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             description: "MAX of a calendar interval, which Databricks does not order",
             query: "SELECT max(make_interval(x1)) AS r FROM input",
             expected_reason: "MAX",
+        },
+        RefuseTestCase {
+            description: "calendar intervals in an IN list, which Databricks rejects and DuckDB normalises",
+            query: "SELECT make_interval(0, 1) IN (make_interval(0, 0, 0, 30)) AS r FROM input",
+            expected_reason: "30 days equal to a month",
+        },
+        RefuseTestCase {
+            description: "ORDER BY an interval output, which the query returns as Databricks's text",
+            query: "SELECT make_dt_interval(x1) AS a FROM input ORDER BY a",
+            expected_reason: "names an interval output",
         },
         RefuseTestCase {
             description: "a zone given as a number, whose text no rule reads as Databricks does",

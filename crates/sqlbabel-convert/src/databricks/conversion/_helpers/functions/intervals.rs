@@ -48,7 +48,7 @@ fn micros_field(values: &[Emitted], position: usize) -> Option<String> {
                 && precision - scale <= INTERVAL_WHOLE_SECONDS_DIGITS =>
         {
             Some(format!(
-                "CAST({} * {MICROS_PER_SECOND} AS BIGINT)",
+                "CAST(CAST({} AS DECIMAL(38, {INTERVAL_SECONDS_SCALE})) * {MICROS_PER_SECOND} AS BIGINT)",
                 value.sql
             ))
         }
