@@ -13,5 +13,14 @@ rust-version.workspace = true
 serde.workspace = true
 toml.workspace = true
 
+[features]
+default = []
+# The policy of cases recorded on Databricks SQL, compiled in, and its known differences.
+databricks = []
+
+[dev-dependencies]
+# The tests check every warehouse's known differences.
+sqlbabel-policy = { workspace = true, features = ["databricks"] }
+
 [lints]
 workspace = true

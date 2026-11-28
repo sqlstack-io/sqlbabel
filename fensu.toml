@@ -62,6 +62,11 @@ rule = "FPRSL106"
 path = "crates/sqlbabel-policy/src/policy/constants.rs"
 reason = "compiles in crates/sqlbabel-policy/policy.toml, which sits at the crate root for `cargo package` and the evidence commands"
 
+[[targets.rust.rule_exceptions]]
+rule = "FPRSL106"
+path = "crates/sqlbabel-policy/src/databricks/constants.rs"
+reason = "compiles in crates/sqlbabel-policy/policy-databricks.toml, which sits at the crate root beside policy.toml for the evidence commands"
+
 # Format, lint, fingerprint and evidence take a dialect at run time, so each keeps one registry that maps
 # a dialect value to its src/<dialect>/ profile, with every line behind that dialect's feature.
 [targets.rust.rule_options.XSQ007]

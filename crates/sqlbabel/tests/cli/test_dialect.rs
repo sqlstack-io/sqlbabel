@@ -13,6 +13,13 @@ fn given_databricks_sql_when_converting_with_the_dialect_then_proven_forms_conve
             expected_outcome: convert_outcome(0, true),
         },
         ConvertTestCase {
+            description: "a function whose last bit may differ names the known difference it relies on",
+            sql: "SELECT sin(1.0) AS r",
+            flags: &["--dialect", "databricks"],
+            mention: "done, converted (1 known difference allowed: sin_last_place — sqlbabel explain sin_last_place)\n",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
             description: "a function no Databricks rule proves is refused by name",
             sql: "SELECT tan(1.0) AS r",
             flags: &["--dialect", "databricks"],

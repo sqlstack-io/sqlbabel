@@ -1,0 +1,83 @@
+//! The Databricks policy text and each of its known differences described in plain English.
+
+use crate::known_differences::models::KnownDifference;
+use crate::policy::models::DivergenceFailure;
+
+/// The Databricks policy, compiled in for the known differences its conversions rely on.
+pub const POLICY_TEXT: &str = include_str!("../../policy-databricks.toml");
+
+/// One entry per `[divergences.<name>]` of `policy-databricks.toml`, in its order.
+pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
+    KnownDifference {
+        name: "sin_last_place",
+        title: "SIN can differ from Databricks in the last bit",
+        differs: "Databricks computes SIN with Java's Math.sin and DuckDB with the system's \
+                  maths library. Each is within one unit in the last place of the exact value, so \
+                  the two results can be one unit apart.",
+        details: None,
+        fine_when: "The result is compared or shown to fewer than 15 significant digits.",
+        wrong_when: "An exact comparison or the last digit of the DOUBLE matters: DuckDB can \
+                     return a value one unit in the last place from Databricks's, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
+        name: "cos_last_place",
+        title: "COS can differ from Databricks in the last bit",
+        differs: "Databricks computes COS with Java's Math.cos and DuckDB with the system's \
+                  maths library. Each is within one unit in the last place of the exact value, so \
+                  the two results can be one unit apart.",
+        details: None,
+        fine_when: "The result is compared or shown to fewer than 15 significant digits.",
+        wrong_when: "An exact comparison or the last digit of the DOUBLE matters: DuckDB can \
+                     return a value one unit in the last place from Databricks's, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
+        name: "asin_last_place",
+        title: "ASIN can differ from Databricks in the last bit",
+        differs: "Databricks computes ASIN with Java's Math.asin and DuckDB with the system's \
+                  maths library. Each is within one unit in the last place of the exact value, so \
+                  the two results can be one unit apart.",
+        details: None,
+        fine_when: "The result is compared or shown to fewer than 15 significant digits.",
+        wrong_when: "An exact comparison or the last digit of the DOUBLE matters: DuckDB can \
+                     return a value one unit in the last place from Databricks's, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
+        name: "atan_last_place",
+        title: "ATAN can differ from Databricks in the last bit",
+        differs: "Databricks computes ATAN with Java's Math.atan and DuckDB with the system's \
+                  maths library. Each is within one unit in the last place of the exact value, so \
+                  the two results can be one unit apart.",
+        details: None,
+        fine_when: "The result is compared or shown to fewer than 15 significant digits.",
+        wrong_when: "An exact comparison or the last digit of the DOUBLE matters: DuckDB can \
+                     return a value one unit in the last place from Databricks's, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
+        name: "pow_last_place",
+        title: "POW and POWER can differ from Databricks in the last bit",
+        differs: "Databricks computes POW and POWER with Java's StrictMath.pow and DuckDB with the system's \
+                  maths library. Each is within one unit in the last place of the exact value, so \
+                  the two results can be one unit apart.",
+        details: None,
+        fine_when: "The result is compared or shown to fewer than 15 significant digits.",
+        wrong_when: "An exact comparison or the last digit of the DOUBLE matters: DuckDB can \
+                     return a value one unit in the last place from Databricks's, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
+        name: "ln_last_place",
+        title: "LN and one-argument LOG can differ from Databricks in the last bit",
+        differs: "Databricks computes LN and one-argument LOG with Java's StrictMath.log and DuckDB with the system's \
+                  maths library. Each is within one unit in the last place of the exact value, so \
+                  the two results can be one unit apart.",
+        details: None,
+        fine_when: "The result is compared or shown to fewer than 15 significant digits.",
+        wrong_when: "An exact comparison or the last digit of the DOUBLE matters: DuckDB can \
+                     return a value one unit in the last place from Databricks's, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+];

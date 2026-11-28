@@ -3,5 +3,7 @@
 #![forbid(unsafe_code)]
 
 pub mod config;
+#[cfg(feature = "databricks")]
+pub mod databricks;
 pub mod known_differences;
 pub mod policy;
