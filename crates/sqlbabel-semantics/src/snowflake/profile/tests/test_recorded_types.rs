@@ -138,6 +138,22 @@ fn given_a_query_when_typing_outputs_then_nulls_and_numbers_follow_the_recorded_
             ],
         },
         DialectTypeTestCase {
+            description: "a cast to a timestamp keeps the precision it states, TIMESTAMP's through its mapping",
+            sql: "SELECT CAST(status AS TIMESTAMP_TZ(3)) AS a, status::TIMESTAMPTZ(0) AS b, \
+                  CAST(status AS TIMESTAMP(3)) AS c, CAST(status AS TIMESTAMP_NTZ(3)) AS d, \
+                  CAST(status AS TIMESTAMP_LTZ(3)) AS e, CAST(status AS TIMESTAMP_TZ) AS f FROM orders",
+            dialect: Dialect::Snowflake,
+            profile: &SNOWFLAKE,
+            expected_outputs: &[
+                ("a", Some("TIMESTAMPTZ(3)"), Unknown),
+                ("b", Some("TIMESTAMPTZ(0)"), Unknown),
+                ("c", Some("TIMESTAMP_NTZ(3)"), Unknown),
+                ("d", Some("TIMESTAMPNTZ(3)"), Unknown),
+                ("e", Some("TIMESTAMPLTZ(3)"), Unknown),
+                ("f", Some("TIMESTAMPTZ"), Unknown),
+            ],
+        },
+        DialectTypeTestCase {
             description: "a cast to TIME keeps the precision it states",
             sql: "SELECT CAST(cutoff AS TIME(3)) AS a, cutoff::TIME AS b, '10:00'::TIME(0) AS c \
                   FROM shipments",
