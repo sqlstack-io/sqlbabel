@@ -208,10 +208,10 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::Int],
         },
         ConvertTestCase {
-            description: "a STRING argument to a date field reads as DATE, raising for digitless text as Databricks does",
+            description: "a STRING argument to a date field reads as DATE from year 0001, raising for digitless text as Databricks does",
             query: "SELECT year(s) AS y FROM input",
             expected_sql: &[
-                "WHEN regexp_full_match(\"s\", '[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}') THEN CAST(\"s\" AS DATE)",
+                "WHEN regexp_full_match(\"s\", '([1-9][0-9]{3}|0[1-9][0-9]{2}|00[1-9][0-9]|000[1-9])-[0-9]{2}-[0-9]{2}') THEN CAST(\"s\" AS DATE)",
                 "THEN CAST(error('invalid date field format: the text read as a date holds no date') AS DATE)",
             ],
             expected_types: &[DatabricksType::Int],

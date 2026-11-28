@@ -340,7 +340,7 @@ fn to_timestamp(values: &[Emitted], try_read: bool) -> Option<Emitted> {
             Some(typed(
                 format!(
                     "(CASE WHEN {x} IS NULL OR NOT regexp_matches({x}, '[0-9]') THEN CAST(NULL AS TIMESTAMPTZ) \
-                     WHEN regexp_full_match({x}, '{PLAIN_TIMESTAMP_TEXT}') OR regexp_full_match({x}, '{PLAIN_DATE_TEXT}') \
+                     WHEN regexp_full_match({x}, '{PLAIN_TIMESTAMP_TEXT}') \
                      THEN TRY_CAST({x} AS TIMESTAMPTZ) \
                      ELSE CAST(error('{TIMESTAMP_READING_ERROR}') AS TIMESTAMPTZ) END)"
                 ),
