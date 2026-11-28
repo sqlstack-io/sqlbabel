@@ -77,6 +77,13 @@ fn given_a_recorded_databricks_error_when_read_then_its_class_names_the_kind() {
             expected_kind: Some(ErrorKind::TimestampText),
         },
         FailureKindTestCase {
+            description: "an interval whose fields overflow is a numeric overflow",
+            message: Some(
+                "[INTERVAL_ARITHMETIC_OVERFLOW] Integer overflow while operating with intervals. SQLSTATE: 22015",
+            ),
+            expected_kind: Some(ErrorKind::NumericOverflow),
+        },
+        FailureKindTestCase {
             description: "a zone name no zone has is an invalid argument",
             message: Some(
                 "[INVALID_TIMEZONE] The timezone: x is invalid. The timezone must be either a region-based zone ID or a zone offset. SQLSTATE: 22009",
