@@ -274,6 +274,25 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::CalendarInterval],
         },
         ConvertTestCase {
+            description: "FROM_UTC_TIMESTAMP keeps the instant only for a zone at offset zero; text no zone ID can be raises, other zones loudly",
+            query: "SELECT from_utc_timestamp(CAST(s AS TIMESTAMP), s) AS t FROM input",
+            expected_sql: &[
+                "NOT IN ('UTC', 'GMT', 'UT', 'Z', 'Etc/UTC', 'Etc/GMT') THEN CASE WHEN NOT regexp_full_match(\"s\", '[\\x00-\\x20]*([A-Za-z][A-Za-z0-9~/._+-]+|[+-][0-9:]+|Z)[\\x00-\\x20]*')",
+                "THEN CAST(error('argument rejected: the text names no time zone') AS TIMESTAMPTZ)",
+                "ELSE CAST(error('no rule reads this zone name as Databricks reads a zone') AS TIMESTAMPTZ) END",
+            ],
+            expected_types: &[DatabricksType::Timestamp],
+        },
+        ConvertTestCase {
+            description: "CONVERT_TIMEZONE of a timestamp is its UTC wall clock, and a timestamp as the zone is never one",
+            query: "SELECT convert_timezone(CAST(s AS TIMESTAMP), CAST(s AS TIMESTAMP)) AS t FROM input",
+            expected_sql: &[
+                "WHEN TRUE THEN CAST(error('argument rejected: the text names no time zone') AS TIMESTAMP)",
+                "AS TIMESTAMP) END) AS \"t\"",
+            ],
+            expected_types: &[DatabricksType::TimestampNtz],
+        },
+        ConvertTestCase {
             description: "PMOD of TINYINT adds in INT before narrowing, so pmod(-1Y, -128Y) stays -1",
             query: "SELECT pmod(CAST(x1 AS TINYINT), CAST(x1 AS TINYINT)) AS p FROM input",
             expected_sql: &[
@@ -916,6 +935,11 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             description: "MAX of a calendar interval, which Databricks does not order",
             query: "SELECT max(make_interval(x1)) AS r FROM input",
             expected_reason: "MAX",
+        },
+        RefuseTestCase {
+            description: "a zone given as a number, whose text no rule reads as Databricks does",
+            query: "SELECT to_utc_timestamp(CAST(s AS TIMESTAMP), x1) AS r FROM input",
+            expected_reason: "TO_UTC_TIMESTAMP",
         },
         RefuseTestCase {
             description: "seconds as a DOUBLE, which Databricks rounds into DECIMAL(18,6)",
