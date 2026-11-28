@@ -1,0 +1,298 @@
+//! Text read as another type: a literal folded at convert time by PostgreSQL's input rules, a column guarded.
+
+use sqlbabel_diagnostics::failures::constants::{ARGUMENT_REJECTED, TEXT_NOT_A_NUMBER};
+
+use crate::postgres::conversion::_helpers::expressions::literals::{
+    Decimal, double_constant, float, folded_number, integer, quoted_text, real_constant, typed,
+};
+use crate::postgres::conversion::_helpers::support::typing::CastTarget;
+use crate::postgres::conversion::constants::{
+    BOOLEAN_TEXT_ERROR, DATE_TEXT_LENGTH, FALSE_TEXTS, FLOAT_OVERFLOW_ERROR, FLOAT_SPELLINGS,
+    FLOAT_TEXT_ERROR, FLOAT_UNDERFLOW_ERROR, INPUT_SPACE, INTEGER_SPELLINGS, INTEGER_TEXT_ERROR,
+    PLAIN_FLOAT_TEXT, PLAIN_INTEGER_TEXT, PLAIN_UUID_TEXT, REAL_ZERO, SPECIAL_FLOAT_TEXT,
+    TRUE_TEXTS, UNREAD_FLOAT_ERROR, UNREAD_INTEGER_ERROR, UNREAD_UUID_ERROR, UUID_HEX_DIGITS,
+    UUID_SPELLINGS, UUID_TEXT_ERROR,
+};
+use crate::postgres::conversion::models::{Emitted, PostgresType};
+
+/// The bytes PostgreSQL's input functions skip around a value: C's `isspace`.
+fn is_input_space(character: char) -> bool {
+    matches!(character, ' ' | '\t' | '\n' | '\r' | '\x0B' | '\x0C')
+}
+
+/// The string literal `value` read as `target`, `None` when no rule folds it or PostgreSQL rejects it.
+pub(crate) fn text_value(value: &str, target: CastTarget) -> Option<Emitted> {
+    let trimmed = value.trim_matches(is_input_space);
+    match target {
+        CastTarget::Exact(to @ (PostgresType::Text | PostgresType::Varchar)) => {
+            Some(typed(quoted_text(value), to))
+        }
+        CastTarget::Exact(to) if to.is_integral() => integer(integer_text(trimmed)?, to),
+        CastTarget::Exact(PostgresType::Double) => match special_float(trimmed) {
+            Some(special) => Some(double_constant(special)),
+            None => match plain_float(trimmed)?.parse::<f64>() {
+                Ok(value) => float(value, trimmed),
+                Err(_) => None,
+            },
+        },
+        CastTarget::Exact(PostgresType::Real) => {
+            let value = match special_float(trimmed) {
+                Some(special) => special as f32,
+                None => match plain_float(trimmed)?.parse::<f32>() {
+                    Ok(value) => value,
+                    Err(_) => return None,
+                },
+            };
+            let nonzero = trimmed
+                .split(['e', 'E'])
+                .next()
+                .is_some_and(|mantissa| mantissa.bytes().any(|byte| (b'1'..=b'9').contains(&byte)));
+            match value.is_infinite() && special_float(trimmed).is_none()
+                || (value == REAL_ZERO && nonzero)
+            {
+                true => None,
+                false => Some(real_constant(value)),
+            }
+        }
+        CastTarget::Exact(PostgresType::Boolean) => {
+            let lowered = trimmed.to_ascii_lowercase();
+            let reads = |words: &[(&str, usize)]| {
+                words.iter().any(|(word, shortest)| {
+                    lowered.len() >= *shortest && word.starts_with(lowered.as_str())
+                })
+            };
+            let sql = match (reads(TRUE_TEXTS), reads(FALSE_TEXTS)) {
+                (true, false) => "TRUE",
+                (false, true) => "FALSE",
+                _ => return None,
+            };
+            Some(typed(sql.to_owned(), PostgresType::Boolean))
+        }
+        CastTarget::Exact(PostgresType::Date) => {
+            let bytes = value.as_bytes();
+            let plain = bytes.len() == DATE_TEXT_LENGTH
+                && bytes.iter().enumerate().all(|(index, byte)| match index {
+                    4 | 7 => *byte == b'-',
+                    _ => byte.is_ascii_digit(),
+                })
+                && !value.starts_with("0000");
+            plain.then(|| typed(format!("DATE {}", quoted_text(value)), PostgresType::Date))
+        }
+        CastTarget::Exact(PostgresType::Uuid) => uuid_text(value).map(|uuid| {
+            typed(
+                format!("CAST({} AS UUID)", quoted_text(&uuid)),
+                PostgresType::Uuid,
+            )
+        }),
+        CastTarget::Exact(PostgresType::Numeric { .. }) | CastTarget::Numeric => {
+            folded_number(&numeric_text(trimmed)?.text(), PostgresType::Null, target)
+        }
+        CastTarget::Exact(_) | CastTarget::Bits { .. } => None,
+    }
+}
+
+/// An integer as PostgreSQL's integer input reads it: a sign, then decimal digits or a `0x`, `0o` or `0b` prefix and its digits, with single underscores between digits.
+fn integer_text(text: &str) -> Option<i128> {
+    let (negative, body) = match text.as_bytes().first() {
+        Some(b'-') => (true, &text[1..]),
+        Some(b'+') => (false, &text[1..]),
+        _ => (false, text),
+    };
+    let (radix, digits) = [
+        ("0x", 16),
+        ("0X", 16),
+        ("0o", 8),
+        ("0O", 8),
+        ("0b", 2),
+        ("0B", 2),
+    ]
+    .iter()
+    .find_map(|(prefix, radix)| Some((*radix, body.strip_prefix(prefix)?)))
+    .unwrap_or((10, body));
+    let separated = !digits.is_empty()
+        && !digits.starts_with(['_', '+', '-'])
+        && !digits.ends_with('_')
+        && !digits.contains("__");
+    if !separated {
+        return None;
+    }
+    let Ok(value) = i128::from_str_radix(&digits.replace('_', ""), radix) else {
+        return None;
+    };
+    Some(if negative { -value } else { value })
+}
+
+/// PostgreSQL's spelling of a special float value, read in any case.
+fn special_float(text: &str) -> Option<f64> {
+    match text.to_ascii_lowercase().as_str() {
+        "nan" => Some(f64::NAN),
+        "infinity" | "+infinity" | "inf" | "+inf" => Some(f64::INFINITY),
+        "-infinity" | "-inf" => Some(f64::NEG_INFINITY),
+        _ => None,
+    }
+}
+
+/// `text` when it is a plain decimal float: a sign, digits with at most one point, and an exponent.
+fn plain_float(text: &str) -> Option<&str> {
+    let unsigned = text.strip_prefix(['+', '-']).unwrap_or(text);
+    let (mantissa, exponent) = match unsigned.split_once(['e', 'E']) {
+        Some((mantissa, exponent)) => (mantissa, Some(exponent)),
+        None => (unsigned, None),
+    };
+    let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    let digits = |part: &str| part.bytes().all(|byte| byte.is_ascii_digit());
+    let exponent_plain = exponent.is_none_or(|exponent| {
+        let digits_only = exponent.strip_prefix(['+', '-']).unwrap_or(exponent);
+        !digits_only.is_empty() && digits(digits_only)
+    });
+    (!(whole.is_empty() && fraction.is_empty())
+        && digits(whole)
+        && digits(fraction)
+        && exponent_plain)
+        .then_some(text)
+}
+
+/// A plain `numeric` as PostgreSQL's numeric input reads it: a sign, digits with one point and single underscores between digits, and an exponent.
+fn numeric_text(text: &str) -> Option<Decimal> {
+    let (negative, body) = match text.as_bytes().first() {
+        Some(b'-') => (true, &text[1..]),
+        Some(b'+') => (false, &text[1..]),
+        _ => (false, text),
+    };
+    if body.starts_with('_')
+        || body.ends_with('_')
+        || body.contains("__")
+        || body.contains("_.")
+        || body.contains("._")
+    {
+        return None;
+    }
+    let body = body.replace('_', "");
+    let (mantissa, exponent) = match body.split_once(['e', 'E']) {
+        Some((mantissa, exponent)) => {
+            let Ok(exponent) = exponent.parse::<i64>() else {
+                return None;
+            };
+            (mantissa, exponent)
+        }
+        None => (body.as_str(), 0),
+    };
+    let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    if whole.is_empty() && fraction.is_empty() {
+        return None;
+    }
+    Decimal::from_parts(negative, whole, fraction, exponent)
+}
+
+/// A UUID as PostgreSQL's input reads it, in its canonical lower-case spelling: 32 hex digits, optionally in braces, with a hyphen allowed after any group of four.
+fn uuid_text(text: &str) -> Option<String> {
+    let body = match text.strip_prefix('{') {
+        Some(rest) => rest.strip_suffix('}')?,
+        None => text,
+    };
+    let mut digits = String::with_capacity(UUID_HEX_DIGITS);
+    let mut after_hyphen = false;
+    for character in body.chars() {
+        match character {
+            '-' if !after_hyphen
+                && !digits.is_empty()
+                && digits.len().is_multiple_of(4)
+                && digits.len() < UUID_HEX_DIGITS =>
+            {
+                after_hyphen = true;
+            }
+            hex if hex.is_ascii_hexdigit() => {
+                digits.push(hex.to_ascii_lowercase());
+                after_hyphen = false;
+            }
+            _ => return None,
+        }
+    }
+    if digits.len() != UUID_HEX_DIGITS || after_hyphen {
+        return None;
+    }
+    Some(format!(
+        "{}-{}-{}-{}-{}",
+        &digits[..8],
+        &digits[8..12],
+        &digits[12..16],
+        &digits[16..20],
+        &digits[20..]
+    ))
+}
+
+/// The text column `source` read as `target` as PostgreSQL reads it, raising where it rejects the text.
+pub(crate) fn read_text(source: &Emitted, target: CastTarget) -> Option<Emitted> {
+    let x = &source.sql;
+    let space = INPUT_SPACE;
+    let matches = |pattern: &str| format!("regexp_full_match({x}, '{space}({pattern}){space}')");
+    match target {
+        CastTarget::Exact(to @ (PostgresType::Text | PostgresType::Varchar)) => {
+            Some(typed(x.clone(), to))
+        }
+        CastTarget::Exact(to) if to.is_integral() => {
+            let name = to.duckdb_name();
+            Some(typed(
+                format!(
+                    "(CASE WHEN {} THEN CAST(CAST({x} AS DECIMAL(38, 0)) AS {name}) \
+                     WHEN {} THEN CAST(error('{UNREAD_INTEGER_ERROR}') AS {name}) \
+                     WHEN {x} IS NOT NULL THEN CAST(error('{TEXT_NOT_A_NUMBER}: {INTEGER_TEXT_ERROR}') AS {name}) END)",
+                    matches(PLAIN_INTEGER_TEXT),
+                    matches(INTEGER_SPELLINGS),
+                ),
+                to,
+            ))
+        }
+        CastTarget::Exact(to @ (PostgresType::Double | PostgresType::Real)) => {
+            let name = to.duckdb_name();
+            let read = format!("CAST({x} AS {name})");
+            Some(typed(
+                format!(
+                    "(CASE WHEN {} THEN (CASE WHEN isinf({read}) THEN error('{FLOAT_OVERFLOW_ERROR}') \
+                     WHEN {read} = 0 AND regexp_matches({x}, '^[^eE]*[1-9]') THEN error('{FLOAT_UNDERFLOW_ERROR}') \
+                     ELSE {read} END) \
+                     WHEN {} THEN CAST({x} AS {name}) \
+                     WHEN {} THEN CAST(error('{UNREAD_FLOAT_ERROR}') AS {name}) \
+                     WHEN {x} IS NOT NULL THEN CAST(error('{TEXT_NOT_A_NUMBER}: {FLOAT_TEXT_ERROR}') AS {name}) END)",
+                    matches(PLAIN_FLOAT_TEXT),
+                    matches(SPECIAL_FLOAT_TEXT),
+                    matches(FLOAT_SPELLINGS),
+                ),
+                to,
+            ))
+        }
+        CastTarget::Exact(PostgresType::Boolean) => {
+            let spelled = |words: &[(&str, usize)]| {
+                let mut spellings: Vec<String> = Vec::new();
+                for (word, shortest) in words {
+                    for length in *shortest..=word.len() {
+                        spellings.push(quoted_text(&word[..length]));
+                    }
+                }
+                spellings.join(", ")
+            };
+            let lowered = format!(
+                "lower(regexp_replace({x}, '^{plus}|{plus}$', '', 'g'))",
+                plus = INPUT_SPACE.replace('*', "+")
+            );
+            Some(typed(
+                format!(
+                    "(CASE WHEN {lowered} IN ({}) THEN TRUE WHEN {lowered} IN ({}) THEN FALSE \
+                     WHEN {x} IS NOT NULL THEN CAST(error('{BOOLEAN_TEXT_ERROR}') AS BOOLEAN) END)",
+                    spelled(TRUE_TEXTS),
+                    spelled(FALSE_TEXTS),
+                ),
+                PostgresType::Boolean,
+            ))
+        }
+        CastTarget::Exact(PostgresType::Uuid) => Some(typed(
+            format!(
+                "(CASE WHEN regexp_full_match({x}, '{PLAIN_UUID_TEXT}') THEN CAST({x} AS UUID) \
+                 WHEN regexp_full_match({x}, '{UUID_SPELLINGS}') THEN CAST(error('{UNREAD_UUID_ERROR}') AS UUID) \
+                 WHEN {x} IS NOT NULL THEN CAST(error('{ARGUMENT_REJECTED}: {UUID_TEXT_ERROR}') AS UUID) END)"
+            ),
+            PostgresType::Uuid,
+        )),
+        _ => None,
+    }
+}

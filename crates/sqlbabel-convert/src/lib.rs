@@ -5,5 +5,7 @@
 pub mod analysis;
 #[cfg(feature = "databricks")]
 pub mod databricks;
+#[cfg(feature = "postgres")]
+pub mod postgres;
 #[cfg(feature = "snowflake")]
 pub mod snowflake;

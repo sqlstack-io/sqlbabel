@@ -29,10 +29,12 @@ walkdir.workspace = true
 default = []
 # Cases recorded on Databricks SQL: their source SQL, results kept as text, and journal import.
 databricks = []
+# Cases recorded on PostgreSQL: their source SQL, results kept as text, and journal import.
+postgres = []
 
 [dev-dependencies]
 # The tests read every warehouse's evidence.
-sqlbabel-evidence = { workspace = true, features = ["databricks"] }
+sqlbabel-evidence = { workspace = true, features = ["databricks", "postgres"] }
 
 [lints]
 workspace = true

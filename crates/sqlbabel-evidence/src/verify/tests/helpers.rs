@@ -26,7 +26,7 @@ use crate::verify::_helpers::compile_errors::undeclared_compile_error;
 use crate::verify::main::verify_cases::verify_cases;
 use crate::verify::models::VerifyInputs;
 use crate::verify::tests::test_types::{RoundTrip, Tampering, UnchangedSqlForTests};
-use crate::verify::types::FailureModes;
+use crate::verify::types::{CaseConverter, FailureModes};
 use sqlbabel_compare::comparison::models::RowOrder;
 
 /// Marks every stand-in result: produced by DuckDB in a test, never warehouse evidence.
@@ -368,8 +368,17 @@ pub(crate) fn round_trip(tampering: Tampering, tampered: &str) -> RoundTrip {
 
 /// As `round_trip`, with the account's session defaults recorded as `defaults`.
 pub(crate) fn round_trip_with_defaults(
+    tampering: (Tampering, &str),
+    defaults: Option<SessionDefaults>,
+) -> RoundTrip {
+    round_trip_converted(tampering, defaults, &UnchangedSqlForTests)
+}
+
+/// As `round_trip_with_defaults`, verifying with `converter`.
+pub(crate) fn round_trip_converted(
     (tampering, tampered): (Tampering, &str),
     defaults: Option<SessionDefaults>,
+    converter: &dyn CaseConverter,
 ) -> RoundTrip {
     let directory = tempfile::tempdir().expect("temporary directory");
     let root = directory.path();
@@ -402,7 +411,7 @@ pub(crate) fn round_trip_with_defaults(
         cases: &cases,
         results: &results,
         policy: &policy,
-        converter: &UnchangedSqlForTests,
+        converter,
         claims: &[],
         failure_modes: &FailureModes::new(),
         audit_results: None,
