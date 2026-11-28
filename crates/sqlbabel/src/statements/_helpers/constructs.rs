@@ -11,6 +11,7 @@ use sqlbabel_evidence::cases::models::LoadedCase;
 use sqlbabel_evidence::constants::{INPUT_RELATION, ORDINAL_COLUMN};
 use sqlbabel_parse::databricks::parse::main::parse::parse as parse_databricks;
 use sqlbabel_parse::parsing::main::parse_source::parse_source;
+use sqlbabel_parse::postgres::parse::main::parse::parse as parse_postgres;
 use sqlbabel_policy::policy::models::EvidenceDialect;
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::tokens::models::SourceLines;
@@ -81,6 +82,9 @@ fn parsed(sql: &str, dialect: EvidenceDialect) -> Result<Vec<Expression>, String
             parse_source(sql, Dialect::Snowflake).map_err(|failure| format!("{failure:?}"))
         }
         EvidenceDialect::Databricks => parse_databricks(sql)
+            .map(|parsed| parsed.statements)
+            .map_err(|error| error.message),
+        EvidenceDialect::Postgres => parse_postgres(sql)
             .map(|parsed| parsed.statements)
             .map_err(|error| error.message),
     }

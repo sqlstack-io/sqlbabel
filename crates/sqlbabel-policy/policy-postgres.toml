@@ -1,0 +1,97 @@
+# SQLBabel evidence policy for cases recorded on PostgreSQL: how they replay on DuckDB and compare,
+# and the session they were recorded in. It follows `policy.toml`'s schema and rules; the
+# `snowflake` keys name the recording server's side, whichever engine that is.
+#
+# Read by the evidence commands with `--evidence crates/sqlbabel-policy/policy-postgres.toml`.
+
+schema_version = 2
+source_dialect = "postgres"
+
+[comparator]
+# PostgreSQL keeps a result column's name as the query folds it, which the conversion writes quoted.
+column_names = "exact"
+# PostgreSQL sorts NULLs as larger than every value: last ascending, first descending.
+null_order = "nulls_last_on_asc_first_on_desc"
+timestamp_tz = "instant"
+
+[comparator.float_ulps]
+float32 = 0
+float64 = 0
+
+[[comparator.type_equality]]
+snowflake = "INT2"
+duckdb = "SMALLINT"
+reason = "Both are 16-bit signed integers."
+
+[[comparator.type_equality]]
+snowflake = "INT4"
+duckdb = "INTEGER"
+reason = "Both are 32-bit signed integers."
+
+[[comparator.type_equality]]
+snowflake = "INT8"
+duckdb = "BIGINT"
+reason = "Both are 64-bit signed integers."
+
+[[comparator.type_equality]]
+snowflake = "NUMERIC(p,s)"
+duckdb = "DECIMAL(p,s)"
+reason = "Fixed-point numbers with the same precision and scale hold the same values. An unconstrained numeric column is recorded as NUMERIC(38,s), s its widest value's scale, the decimal its values are read as."
+
+[[comparator.type_equality]]
+snowflake = "FLOAT4"
+duckdb = "FLOAT"
+reason = "Both are 32-bit IEEE 754 floats."
+
+[[comparator.type_equality]]
+snowflake = "FLOAT8"
+duckdb = "DOUBLE"
+reason = "Both are 64-bit IEEE 754 doubles."
+
+[[comparator.type_equality]]
+snowflake = "TEXT"
+duckdb = "VARCHAR"
+reason = "Text values compare bytewise, as the C collation the recordings use orders them."
+
+[[comparator.type_equality]]
+snowflake = "VARCHAR"
+duckdb = "VARCHAR"
+reason = "Text values compare bytewise, as the C collation the recordings use orders them."
+
+[[comparator.type_equality]]
+snowflake = "BOOL"
+duckdb = "BOOLEAN"
+reason = "Same type."
+
+[[comparator.type_equality]]
+snowflake = "DATE"
+duckdb = "DATE"
+reason = "Same type."
+
+[[comparator.type_equality]]
+snowflake = "UUID"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text, the lower-case hyphenated form DuckDB also writes."
+
+[session_profiles.pg-default-v1]
+description = "PostgreSQL defaults in a database created with the C collation, the session in UTC."
+duckdb_time_zone = "UTC"
+
+# A case sets no parameter, so its hash names only its SQL.
+[session_profiles.pg-default-v1.snowflake]
+
+# The settings a result depends on. A result proves them only through the server defaults recorded
+# in session_defaults.json, read from a fresh session of the recording database.
+[session_profiles.pg-default-v1.pinned]
+TIMEZONE = "UTC"
+LC_COLLATE = "C"
+LC_CTYPE = "C"
+DATESTYLE = "ISO, MDY"
+INTERVALSTYLE = "postgres"
+EXTRA_FLOAT_DIGITS = "1"
+BYTEA_OUTPUT = "hex"
+STANDARD_CONFORMING_STRINGS = "on"
+
+[edge_cases.translation]
+description = "Per-form translation obligations: each documented form's cases, measured against PostgreSQL's recorded results."
+required = ["type-combination"]

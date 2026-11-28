@@ -1,0 +1,665 @@
+//! Operators: arithmetic, comparisons, boolean logic, null and truth tests, `BETWEEN`, `IN` and `CASE`.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
+use crate::postgres::conversion::_helpers::expressions::literals::{
+    cast_value, quoted_text, typed,
+};
+use crate::postgres::conversion::_helpers::support::scope::Site;
+use crate::postgres::conversion::_helpers::support::tree::{
+    field, flag, list, node_kind, outside, refused, understood,
+};
+use crate::postgres::conversion::_helpers::support::typing::{
+    CastTarget, as_numeric, covering_numeric, wider_integer,
+};
+use crate::postgres::conversion::constants::{
+    ARITHMETIC_RULE, BETWEEN_RULE, BOOLEAN_RULE, CASE_RULE, COMPARISON_RULE, DIVISION_ERROR,
+    DIVISION_RULE, DOUBLE_EXACT_DIGITS, FLOAT_ARITHMETIC_RULE, FLOAT_OVERFLOW_ERROR,
+    FLOAT_UNDERFLOW_ERROR, IN_LIST_RULE, MAX_DECIMAL_PRECISION, NULL_TEST_RULE,
+};
+use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
+
+/// `+`, `-` or `*`: integers in the wider type, `numeric` exactly, floats raising where PostgreSQL raises.
+pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let (left, right) = operands(kind, payload, site)?;
+    let (left, right) = resolved(kind, left, right)?;
+    let symbol = match kind {
+        "add" => "+",
+        "sub" => "-",
+        _ => "*",
+    };
+    let target = numeric_operands(kind, &left, &right)?;
+    if target.is_float() {
+        return float_arithmetic(symbol, (&left, &right), target, site);
+    }
+    let _rule = site.log.rule(ARITHMETIC_RULE);
+    let result = match target {
+        PostgresType::Numeric { .. } => {
+            let ((left_precision, left_scale), (right_precision, right_scale)) = (
+                as_numeric(left.data_type).unwrap_or((1, 0)),
+                as_numeric(right.data_type).unwrap_or((1, 0)),
+            );
+            let (whole, scale) = match symbol {
+                "*" => (
+                    (left_precision - left_scale) + (right_precision - right_scale),
+                    left_scale + right_scale,
+                ),
+                _ => (
+                    (left_precision - left_scale).max(right_precision - right_scale) + 1,
+                    left_scale.max(right_scale),
+                ),
+            };
+            if whole + scale > MAX_DECIMAL_PRECISION {
+                return Err(outside(
+                    kind,
+                    format!(
+                        "the numeric result may need {} digits, beyond the 38 a DuckDB DECIMAL holds",
+                        whole + scale
+                    ),
+                ));
+            }
+            PostgresType::Numeric {
+                precision: whole + scale,
+                scale,
+                declared: false,
+            }
+        }
+        integer => integer,
+    };
+    let (left_sql, right_sql) = (coerced(&left, target, kind)?, coerced(&right, target, kind)?);
+    Ok(typed(format!("({left_sql} {symbol} {right_sql})"), result))
+}
+
+/// `/` or `%`: integers truncating and raising on a zero divisor, `%` by -1 giving 0, floats raising as PostgreSQL does.
+pub(crate) fn division(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let (left, right) = operands(kind, payload, site)?;
+    divide(kind, left, right, site)
+}
+
+/// `left / right` or `left % right`, for `/`, `%` and `MOD`.
+pub(crate) fn divide(
+    kind: &str,
+    left: Emitted,
+    right: Emitted,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let (left, right) = resolved(kind, left, right)?;
+    let target = numeric_operands(kind, &left, &right)?;
+    if target.is_float() {
+        if kind == "mod" {
+            return Err(outside(
+                kind,
+                "PostgreSQL has no % for floats".to_owned(),
+            ));
+        }
+        return float_arithmetic("/", (&left, &right), target, site);
+    }
+    let _rule = site.log.rule(DIVISION_RULE);
+    let (left_sql, right_sql) = (coerced(&left, target, kind)?, coerced(&right, target, kind)?);
+    match (kind, target) {
+        ("div", PostgresType::Numeric { .. }) => Err(refused(
+            kind,
+            "no rule gives a numeric quotient the scale PostgreSQL chooses for each value"
+                .to_owned(),
+        )),
+        ("div", integer) => Ok(typed(format!("({left_sql} // {right_sql})"), integer)),
+        (_, PostgresType::Numeric { .. }) => {
+            let ((left_precision, left_scale), (right_precision, right_scale)) = (
+                as_numeric(left.data_type).unwrap_or((1, 0)),
+                as_numeric(right.data_type).unwrap_or((1, 0)),
+            );
+            let scale = left_scale.max(right_scale);
+            let whole = (left_precision - left_scale).min(right_precision - right_scale);
+            Ok(typed(
+                format!("({left_sql} % {right_sql})"),
+                PostgresType::Numeric {
+                    precision: (whole + scale).max(1),
+                    scale,
+                    declared: false,
+                },
+            ))
+        }
+        (_, integer) => {
+            let divisor = match &right.literal {
+                Some(Literal::Number(text)) => text.parse::<i128>().ok(),
+                _ => None,
+            };
+            let sql = match divisor {
+                // PostgreSQL gives 0 for any dividend modulo -1, where DuckDB raises for the smallest one.
+                Some(-1) => format!("({left_sql} * 0)"),
+                Some(_) => format!("({left_sql} % {right_sql})"),
+                None => format!(
+                    "(CASE WHEN {right_sql} = -1 THEN {left_sql} * 0 ELSE {left_sql} % {right_sql} END)"
+                ),
+            };
+            Ok(typed(sql, integer))
+        }
+    }
+}
+
+/// A float operation with PostgreSQL's checks: raising on overflow, on underflow to zero and on a zero divisor.
+pub(crate) fn float_arithmetic(
+    symbol: &str,
+    (left, right): (&Emitted, &Emitted),
+    target: PostgresType,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.log.rule(FLOAT_ARITHMETIC_RULE);
+    let kind = match symbol {
+        "+" => "add",
+        "-" => "sub",
+        "*" => "mul",
+        _ => "div",
+    };
+    let (a, b) = (coerced(left, target, kind)?, coerced(right, target, kind)?);
+    let result = format!("({a} {symbol} {b})");
+    let finite = |value: &Emitted, sql: &str| match float_literal(value) {
+        Some(constant) => constant.is_finite().then(String::new),
+        None => Some(format!("isfinite({sql})")),
+    };
+    let nonzero = |value: &Emitted, sql: &str| match float_literal(value) {
+        Some(constant) => (constant != 0.0).then(String::new),
+        None => Some(format!("{sql} <> 0")),
+    };
+    let not_nan = |value: &Emitted, sql: &str| match float_literal(value) {
+        Some(constant) => (!constant.is_nan()).then(String::new),
+        None => Some(format!("NOT isnan({sql})")),
+    };
+    let zero = |value: &Emitted, sql: &str| match float_literal(value) {
+        Some(constant) => (constant == 0.0).then(String::new),
+        None => Some(format!("{sql} = 0")),
+    };
+    // Each check is a list of conditions; `None` means the check can never fire, an empty one always fires.
+    let mut checks: Vec<(Option<Vec<String>>, &str)> = Vec::new();
+    let all = |parts: Vec<Option<String>>| -> Option<Vec<String>> {
+        parts
+            .into_iter()
+            .collect::<Option<Vec<String>>>()
+            .map(|parts| parts.into_iter().filter(|part| !part.is_empty()).collect())
+    };
+    if symbol == "/" {
+        checks.push((all(vec![zero(right, &b), not_nan(left, &a)]), DIVISION_ERROR));
+    }
+    let overflow = match symbol {
+        "/" => all(vec![
+            Some(format!("isinf({result})")),
+            finite(left, &a),
+        ]),
+        _ => all(vec![
+            Some(format!("isinf({result})")),
+            finite(left, &a),
+            finite(right, &b),
+        ]),
+    };
+    checks.push((overflow, FLOAT_OVERFLOW_ERROR));
+    match symbol {
+        "*" => checks.push((
+            all(vec![
+                Some(format!("{result} = 0")),
+                nonzero(left, &a),
+                nonzero(right, &b),
+            ]),
+            FLOAT_UNDERFLOW_ERROR,
+        )),
+        "/" => checks.push((
+            all(vec![
+                Some(format!("{result} = 0")),
+                nonzero(left, &a),
+                finite(right, &b),
+            ]),
+            FLOAT_UNDERFLOW_ERROR,
+        )),
+        _ => {}
+    }
+    let mut whens: Vec<String> = Vec::new();
+    for (conditions, error) in checks {
+        let Some(conditions) = conditions else {
+            continue;
+        };
+        if conditions.is_empty() {
+            return Ok(typed(
+                format!("CAST(error({}) AS {})", quoted_text(error), target.duckdb_name()),
+                target,
+            ));
+        }
+        whens.push(format!(
+            "WHEN {} THEN error({})",
+            conditions.join(" AND "),
+            quoted_text(error)
+        ));
+    }
+    let sql = match whens.is_empty() {
+        true => result,
+        false => format!("(CASE {} ELSE {result} END)", whens.join(" ")),
+    };
+    Ok(typed(sql, target))
+}
+
+/// The value of a float constant folded at convert time.
+pub(crate) fn float_literal(value: &Emitted) -> Option<f64> {
+    match value.literal {
+        Some(Literal::Float(bits)) => Some(f64::from_bits(bits)),
+        _ => None,
+    }
+}
+
+/// The type PostgreSQL computes two numbers in: the wider integer, `numeric`, `real` or `double precision`.
+fn numeric_operands(kind: &str, left: &Emitted, right: &Emitted) -> Result<PostgresType, Refusal> {
+    let number = |value: &Emitted| value.data_type.is_exact() || value.data_type.is_float();
+    let untyped = |value: &Emitted| value.data_type == PostgresType::Null;
+    match (left, right) {
+        (left, right) if untyped(left) || untyped(right) => Err(refused(
+            kind,
+            "no rule types an operation on a bare NULL as PostgreSQL does".to_owned(),
+        )),
+        (left, right) if !number(left) || !number(right) => Err(outside(
+            kind,
+            format!(
+                "PostgreSQL has no {kind} of {} and {}",
+                left.data_type.name(),
+                right.data_type.name()
+            ),
+        )),
+        // PostgreSQL has `real` operators only between two reals; with any other number it computes in DOUBLE.
+        _ if (left.data_type == PostgresType::Real) != (right.data_type == PostgresType::Real) => {
+            Ok(PostgresType::Double)
+        }
+        _ => unified(&[left.data_type, right.data_type]).ok_or_else(|| {
+            refused(
+                kind,
+                format!(
+                    "no rule computes {} {kind} {} as PostgreSQL does",
+                    left.data_type.name(),
+                    right.data_type.name()
+                ),
+            )
+        }),
+    }
+}
+
+/// `=`, `<>`, `<`, `<=`, `>`, `>=` and `IS [NOT] DISTINCT FROM` on values both engines compare the same way.
+pub(crate) fn comparison(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let (left, right) = operands(kind, payload, site)?;
+    let _rule = site.log.rule(COMPARISON_RULE);
+    let symbol = match kind {
+        "eq" => "=",
+        "neq" => "<>",
+        "lt" => "<",
+        "lte" => "<=",
+        "gt" => ">",
+        "gte" => ">=",
+        "null_safe_eq" => "IS NOT DISTINCT FROM",
+        _ => "IS DISTINCT FROM",
+    };
+    let (left_sql, right_sql) = comparable(kind, &left, &right)?;
+    Ok(typed(
+        format!("({left_sql} {symbol} {right_sql})"),
+        PostgresType::Boolean,
+    ))
+}
+
+/// `AND` or `OR` on booleans.
+pub(crate) fn logical(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let (left, right) = operands(kind, payload, site)?;
+    let _rule = site.log.rule(BOOLEAN_RULE);
+    let word = match kind {
+        "and" => "AND",
+        _ => "OR",
+    };
+    Ok(typed(
+        format!(
+            "({} {word} {})",
+            boolean(&left, kind)?,
+            boolean(&right, kind)?
+        ),
+        PostgresType::Boolean,
+    ))
+}
+
+/// `NOT` on a boolean.
+pub(crate) fn not(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let not = understood(payload, "not", &["this"])?;
+    let operand = expression(field(not, "this"), site)?;
+    let _rule = site.log.rule(BOOLEAN_RULE);
+    Ok(typed(
+        format!("(NOT {})", boolean(&operand, "not")?),
+        PostgresType::Boolean,
+    ))
+}
+
+/// `IS [NOT] NULL`, `ISNULL` and `NOTNULL`.
+pub(crate) fn null_test(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let test = understood(payload, "is_null", &["this", "not", "postfix_form"])?;
+    let operand = expression(field(test, "this"), site)?;
+    let _rule = site.log.rule(NULL_TEST_RULE);
+    let not = match flag(test, "not") {
+        true => " NOT",
+        false => "",
+    };
+    Ok(typed(
+        format!("({} IS{not} NULL)", operand.sql),
+        PostgresType::Boolean,
+    ))
+}
+
+/// `IS [NOT] TRUE` and `IS [NOT] FALSE` on a boolean.
+pub(crate) fn truth_test(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let test = understood(payload, kind, &["this", "not"])?;
+    let operand = expression(field(test, "this"), site)?;
+    let _rule = site.log.rule(BOOLEAN_RULE);
+    let not = match flag(test, "not") {
+        true => " NOT",
+        false => "",
+    };
+    let value = match kind {
+        "is_true" => "TRUE",
+        _ => "FALSE",
+    };
+    Ok(typed(
+        format!("({} IS{not} {value})", boolean(&operand, kind)?),
+        PostgresType::Boolean,
+    ))
+}
+
+/// `IS [NOT] UNKNOWN` on a boolean, which is `IS [NOT] NULL`.
+pub(crate) fn unknown_test(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let test = understood(payload, "is", &["left", "right"])?;
+    let not = match node_kind(field(test, "right")) {
+        Some(("var", var)) => match field(understood(var, "var", &["this"])?, "this").as_str() {
+            Some("UNKNOWN") => "",
+            Some("NOT UNKNOWN") => " NOT",
+            _ => return Err(refused("is", "no rule reads this IS test".to_owned())),
+        },
+        _ => return Err(refused("is", "no rule reads this IS test".to_owned())),
+    };
+    let operand = expression(field(test, "left"), site)?;
+    let _rule = site.log.rule(BOOLEAN_RULE);
+    Ok(typed(
+        format!("({} IS{not} NULL)", boolean(&operand, "is")?),
+        PostgresType::Boolean,
+    ))
+}
+
+/// `[NOT] BETWEEN [SYMMETRIC]`: `x >= low AND x <= high`, or either order of the bounds when symmetric.
+pub(crate) fn between(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let between = understood(
+        payload,
+        "between",
+        &["this", "low", "high", "not", "symmetric"],
+    )?;
+    let operand = expression(field(between, "this"), site)?;
+    let low = expression(field(between, "low"), site)?;
+    let high = expression(field(between, "high"), site)?;
+    let _rule = site.log.rule(BETWEEN_RULE);
+    let common = common_type("between", &[operand.clone(), low.clone(), high.clone()])?;
+    let [x, low, high] = [&operand, &low, &high].map(|value| coerced(value, common, "between"));
+    let (x, low, high) = (x?, low?, high?);
+    let range = match flag(between, "symmetric") {
+        true => format!("({x} BETWEEN {low} AND {high} OR {x} BETWEEN {high} AND {low})"),
+        false => format!("({x} BETWEEN {low} AND {high})"),
+    };
+    let sql = match flag(between, "not") {
+        true => format!("(NOT {range})"),
+        false => range,
+    };
+    Ok(typed(sql, PostgresType::Boolean))
+}
+
+/// `[NOT] IN` a list, every value coerced to the type PostgreSQL compares them in.
+pub(crate) fn in_list(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let test = understood(payload, "in", &["this", "expressions", "not"])?;
+    let mut values = vec![expression(field(test, "this"), site)?];
+    for item in list(test, "expressions") {
+        values.push(expression(item, site)?);
+    }
+    let _rule = site.log.rule(IN_LIST_RULE);
+    let common = common_type("in", &values)?;
+    let sqls: Vec<String> = values
+        .iter()
+        .map(|value| coerced(value, common, "in"))
+        .collect::<Result<_, _>>()?;
+    let not = match flag(test, "not") {
+        true => " NOT",
+        false => "",
+    };
+    Ok(typed(
+        format!("({}{not} IN ({}))", sqls[0], sqls[1..].join(", ")),
+        PostgresType::Boolean,
+    ))
+}
+
+/// A `CASE`, simple or searched, whose results share one type.
+pub(crate) fn case(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let case = understood(payload, "case", &["operand", "whens", "else_"])?;
+    let operand = match field(case, "operand") {
+        Value::Null => None,
+        node => Some(expression(node, site)?),
+    };
+    let mut conditions: Vec<String> = Vec::new();
+    let mut results: Vec<Emitted> = Vec::new();
+    for when in list(case, "whens") {
+        let [condition, result] = when.as_array().map_or(&[][..], Vec::as_slice) else {
+            return Err(refused(
+                "case",
+                "a WHEN is not a condition and a result".to_owned(),
+            ));
+        };
+        let condition = expression(condition, site)?;
+        conditions.push(match &operand {
+            Some(operand) => {
+                let (left, right) = comparable("case", operand, &condition)?;
+                format!("{left} = {right}")
+            }
+            None => boolean(&condition, "case")?,
+        });
+        results.push(expression(result, site)?);
+    }
+    let otherwise = match field(case, "else_") {
+        Value::Null => None,
+        node => Some(expression(node, site)?),
+    };
+    let _rule = site.log.rule(CASE_RULE);
+    let all: Vec<Emitted> = results.iter().chain(&otherwise).cloned().collect();
+    let common = common_type("case", &all)?;
+    let mut sql = "CASE".to_owned();
+    for (condition, result) in conditions.iter().zip(&results) {
+        sql.push_str(&format!(
+            " WHEN {condition} THEN {}",
+            coerced(result, common, "case")?
+        ));
+    }
+    if let Some(otherwise) = &otherwise {
+        sql.push_str(&format!(" ELSE {}", coerced(otherwise, common, "case")?));
+    }
+    sql.push_str(" END");
+    Ok(typed(sql, common))
+}
+
+/// The type PostgreSQL resolves values to, as for `CASE`, `IN` and `COALESCE`: their one category's widest type.
+pub(crate) fn common_type(kind: &str, values: &[Emitted]) -> Result<PostgresType, Refusal> {
+    let typed_values: Vec<PostgresType> = values
+        .iter()
+        .filter(|value| {
+            value.data_type != PostgresType::Null
+                && !matches!(value.literal, Some(Literal::Text(_)))
+        })
+        .map(|value| value.data_type)
+        .collect();
+    let untyped_text = values
+        .iter()
+        .any(|value| matches!(value.literal, Some(Literal::Text(_))));
+    if typed_values.is_empty() {
+        return match untyped_text {
+            true => Ok(PostgresType::Text),
+            false => Err(refused(
+                kind,
+                "no rule types values that are all bare NULLs as PostgreSQL does".to_owned(),
+            )),
+        };
+    }
+    unified(&typed_values).ok_or_else(|| {
+        outside(
+            kind,
+            format!(
+                "PostgreSQL resolves no one type for {}",
+                typed_values
+                    .iter()
+                    .map(|data_type| data_type.name())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        )
+    })
+}
+
+/// The one type values of these types resolve to, `None` across categories or beyond a DuckDB DECIMAL.
+pub(crate) fn unified(types: &[PostgresType]) -> Option<PostgresType> {
+    let rank = |data_type: PostgresType| match data_type {
+        PostgresType::SmallInt => Some(0),
+        PostgresType::Integer => Some(1),
+        PostgresType::BigInt => Some(2),
+        PostgresType::Numeric { .. } => Some(3),
+        PostgresType::Real => Some(4),
+        PostgresType::Double => Some(5),
+        _ => None,
+    };
+    let mut common = *types.first()?;
+    for &data_type in &types[1..] {
+        common = match (rank(common), rank(data_type)) {
+            _ if common == data_type => common,
+            (Some(_), Some(_)) if common.is_exact() && data_type.is_exact() => {
+                match wider_integer(common, data_type) {
+                    Some(wider) => wider,
+                    None => covering_numeric(common, data_type)?,
+                }
+            }
+            (Some(left), Some(right)) if left >= right => common,
+            (Some(_), Some(_)) => data_type,
+            _ => return None,
+        };
+    }
+    Some(common)
+}
+
+/// `value`'s SQL as `target`, the type it resolves to implicitly; a refusal when DuckDB would convert it differently.
+pub(crate) fn coerced(value: &Emitted, target: PostgresType, kind: &str) -> Result<String, Refusal> {
+    use PostgresType as T;
+    let unconverted = || {
+        refused(
+            kind,
+            format!(
+                "no rule shows DuckDB converts {} to {} as PostgreSQL does",
+                value.data_type.name(),
+                target.name()
+            ),
+        )
+    };
+    if value.data_type == target || value.data_type == T::Null {
+        return Ok(value.sql.clone());
+    }
+    if value.literal.is_some() {
+        let target_cast = match target {
+            T::Numeric {
+                precision, scale, ..
+            } => CastTarget::Exact(T::Numeric {
+                precision,
+                scale,
+                declared: true,
+            }),
+            other => CastTarget::Exact(other),
+        };
+        return cast_value(value, target_cast)
+            .map(|folded| folded.sql)
+            .ok_or_else(unconverted);
+    }
+    let convertible = match (value.data_type, target) {
+        (from, to) if from.is_integral() && to.is_integral() => true,
+        (from, T::Numeric { .. }) if from.is_exact() => true,
+        (from, T::Double) if from.is_integral() => true,
+        (T::Numeric { precision, .. }, T::Double) => usize::from(precision) <= DOUBLE_EXACT_DIGITS,
+        (T::Real, T::Double) => true,
+        (T::SmallInt | T::Integer | T::BigInt, T::Real) => true,
+        _ => false,
+    };
+    match convertible {
+        true => Ok(format!("CAST({} AS {})", value.sql, target.duckdb_name())),
+        false => Err(unconverted()),
+    }
+}
+
+/// Both sides as DuckDB compares them as PostgreSQL does, a string literal read as the other side's type.
+pub(crate) fn comparable(
+    kind: &str,
+    left: &Emitted,
+    right: &Emitted,
+) -> Result<(String, String), Refusal> {
+    let real = |value: &Emitted| value.data_type == PostgresType::Real;
+    let number = |value: &Emitted| value.data_type.is_exact() || value.data_type.is_float();
+    if real(left) != real(right) && number(left) && number(right) {
+        return Err(refused(
+            kind,
+            "no rule shows which float type PostgreSQL compares a real with another number in"
+                .to_owned(),
+        ));
+    }
+    let common = common_type(kind, &[left.clone(), right.clone()])?;
+    Ok((coerced(left, common, kind)?, coerced(right, common, kind)?))
+}
+
+/// Both operands with a string literal resolved as the other operand's type, as PostgreSQL resolves an unknown.
+fn resolved(kind: &str, left: Emitted, right: Emitted) -> Result<(Emitted, Emitted), Refusal> {
+    let text = |value: &Emitted| matches!(value.literal, Some(Literal::Text(_)));
+    let resolve = |value: Emitted, other: &Emitted| -> Result<Emitted, Refusal> {
+        match (text(&value), text(other)) {
+            (true, false) if other.data_type != PostgresType::Null => {
+                cast_value(&value, CastTarget::Exact(other.data_type)).ok_or_else(|| {
+                    refused(
+                        kind,
+                        format!(
+                            "no rule reads the string as a {} as PostgreSQL does",
+                            other.data_type.name()
+                        ),
+                    )
+                })
+            }
+            _ => Ok(value),
+        }
+    };
+    let left_resolved = resolve(left, &right)?;
+    let right_resolved = resolve(right, &left_resolved)?;
+    Ok((left_resolved, right_resolved))
+}
+
+/// A boolean operand's SQL; a string literal reads as a boolean, any other type is outside the rule.
+pub(crate) fn boolean(operand: &Emitted, kind: &str) -> Result<String, Refusal> {
+    match (operand.data_type, &operand.literal) {
+        (PostgresType::Boolean | PostgresType::Null, _) => Ok(operand.sql.clone()),
+        (_, Some(Literal::Text(_))) => cast_value(operand, CastTarget::Exact(PostgresType::Boolean))
+            .map(|folded| folded.sql)
+            .ok_or_else(|| {
+                refused(
+                    kind,
+                    "no rule reads the string as a boolean as PostgreSQL does".to_owned(),
+                )
+            }),
+        (other, _) => Err(outside(
+            kind,
+            format!("PostgreSQL reads no {} as a boolean", other.name()),
+        )),
+    }
+}
+
+/// The two operands of a binary operator.
+pub(crate) fn operands(
+    kind: &str,
+    payload: &Value,
+    site: Site<'_>,
+) -> Result<(Emitted, Emitted), Refusal> {
+    let operator = understood(payload, kind, &["left", "right"])?;
+    Ok((
+        expression(field(operator, "left"), site)?,
+        expression(field(operator, "right"), site)?,
+    ))
+}

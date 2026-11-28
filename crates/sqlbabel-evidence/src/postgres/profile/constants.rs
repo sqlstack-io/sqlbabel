@@ -1,0 +1,64 @@
+//! How PostgreSQL writes values in its text output and names its errors.
+
+use sqlbabel_diagnostics::failures::models::ErrorKind;
+
+/// How a recorded `NUMERIC` type starts before its precision and scale.
+pub const NUMERIC_START: &str = "NUMERIC(";
+/// The unconstrained `NUMERIC` type, whose values keep the scale they were computed with.
+pub const NUMERIC_TYPE: &str = "NUMERIC";
+/// The most digits a decimal Arrow holds.
+pub const MAX_DECIMAL_DIGITS: u8 = 38;
+/// The recorded types whose values compare as PostgreSQL's text output.
+pub const TEXT_TYPES: &[&str] = &["TEXT", "NAME", "UUID", "VARBIT", "REGTYPE"];
+/// How the text types with a length start.
+pub const TEXT_TYPE_STARTS: &[&str] = &["VARCHAR", "BPCHAR", "BIT("];
+/// The timestamp types, written in UTC with a `+00` offset when zoned.
+pub const TIMESTAMP_TYPES: &[(&str, bool)] = &[("TIMESTAMP", false), ("TIMESTAMPTZ", true)];
+/// The Arrow zone of `TIMESTAMPTZ` values, which the pinned session writes in UTC.
+pub const UTC_ZONE: &str = "UTC";
+/// What ends the text of a `TIMESTAMPTZ` value in the UTC session.
+pub const UTC_OFFSET: &str = "+00";
+/// A true BOOLEAN cell.
+pub const TRUE_TEXT: &str = "t";
+/// A false BOOLEAN cell.
+pub const FALSE_TEXT: &str = "f";
+/// What separates a decimal's fraction.
+pub const DECIMAL_POINT: char = '.';
+/// PostgreSQL's text for the special float values, and the values they are.
+pub const SPECIAL_FLOATS: &[(&str, f64)] = &[
+    ("NaN", f64::NAN),
+    ("Infinity", f64::INFINITY),
+    ("-Infinity", f64::NEG_INFINITY),
+];
+/// The SQLSTATE of input text a type does not read, whose kind depends on the type.
+pub const INPUT_SYNTAX_SQLSTATE: &str = "22P02";
+/// What precedes the type read in an input syntax error's message.
+pub const INPUT_TYPE_MARKER: &str = "invalid input syntax for type ";
+/// The kind of malformed input by the type read.
+pub const INPUT_TYPE_KINDS: &[(&str, ErrorKind)] = &[
+    ("smallint", ErrorKind::NumberText),
+    ("integer", ErrorKind::NumberText),
+    ("bigint", ErrorKind::NumberText),
+    ("numeric", ErrorKind::NumberText),
+    ("real", ErrorKind::NumberText),
+    ("double precision", ErrorKind::NumberText),
+    ("boolean", ErrorKind::BooleanText),
+    ("date", ErrorKind::DateText),
+    ("time", ErrorKind::TimeText),
+    ("timestamp", ErrorKind::TimestampText),
+    ("timestamp with time zone", ErrorKind::TimestampText),
+    ("json", ErrorKind::JsonParse),
+    ("uuid", ErrorKind::InvalidArgument),
+];
+/// The kinds of the SQLSTATEs a conversion may meet.
+pub const SQLSTATE_KINDS: &[(&str, ErrorKind)] = &[
+    ("22012", ErrorKind::DivisionByZero),
+    ("22003", ErrorKind::NumericOverflow),
+    ("2201E", ErrorKind::InvalidArgument),
+    ("2201F", ErrorKind::InvalidArgument),
+    ("2201G", ErrorKind::InvalidArgument),
+    ("22023", ErrorKind::InvalidArgument),
+    ("22011", ErrorKind::InvalidArgument),
+    ("2202E", ErrorKind::InvalidArgument),
+    ("22001", ErrorKind::StringTooLong),
+];

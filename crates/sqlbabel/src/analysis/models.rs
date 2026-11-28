@@ -19,12 +19,13 @@ use sqlbabel_evidence::verify::models::Conversion;
 use sqlbabel_evidence::verify::types::CaseConverter;
 use sqlbabel_format::FormatDialect;
 use sqlbabel_policy::policy::constants::QUOTED_IDENTIFIERS_IGNORE_CASE;
-use sqlbabel_policy::policy::models::SessionValue;
+use sqlbabel_policy::policy::models::{EvidenceDialect, SessionValue};
 use sqlbabel_semantics::snowflake::typing::types::Schema;
 use sqlbabel_syntax::{DataType, Dialect};
 
 use crate::analysis::_helpers::case_functions::case_functions;
 use crate::analysis::_helpers::databricks_conversion::databricks_conversion;
+use crate::analysis::_helpers::postgres_conversion::postgres_conversion;
 use crate::analysis::_helpers::override_definition::load_override;
 use crate::analysis::constants::{
     CASE_SETUP_UNREPLAYED, PYTHON_RUNTIME_MISSING, STATEMENT_REFUSAL,
@@ -57,6 +58,9 @@ pub struct CaseFunctions {
 
 impl CaseConverter for PipelineConverter {
     fn convert(&self, case: &LoadedCase) -> Conversion {
+        if case.source_dialect == EvidenceDialect::Postgres {
+            return postgres_conversion(case);
+        }
         if !case.source_dialect.is_snowflake() {
             return databricks_conversion(case);
         }

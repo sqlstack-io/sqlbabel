@@ -1,15 +1,16 @@
-//! `sqlbabel pending`, and `sqlbabel import-databricks`, which records pending cases from a journal.
+//! `sqlbabel pending`, and `sqlbabel import-databricks` and `import-postgres`, which record pending cases from a journal.
 
 use std::io::Write;
 use std::process::ExitCode;
 
 use sqlbabel_evidence::databricks::journal::main::import_databricks_journal::import_databricks_journal;
+use sqlbabel_evidence::postgres::journal::main::import_postgres_journal::import_postgres_journal;
 use sqlbabel_evidence::pending::main::write_pending::write_pending;
 use sqlbabel_evidence::pending::models::PendingSummary;
 use sqlbabel_evidence::replay::main::engine_version::engine_version;
 
 use crate::cli::_helpers::evidence::load_evidence;
-use crate::cli::models::{ImportDatabricksArguments, PendingArguments};
+use crate::cli::models::{ImportDatabricksArguments, ImportPostgresArguments, PendingArguments};
 
 pub(crate) fn pending_command(arguments: &PendingArguments, stderr: &mut dyn Write) -> ExitCode {
     let _ = writeln!(stderr, "sqlbabel pending: loading the policy and cases…");
@@ -74,6 +75,46 @@ pub(crate) fn import_databricks_command(
     let _ = writeln!(
         stderr,
         "sqlbabel import-databricks: done, {} results with rows and {} with an error written to {}; \
+         {} already recorded, {} left pending, {} statements answer no pending case",
+        summary.rows,
+        summary.errors,
+        arguments.results.display(),
+        summary.already_recorded,
+        summary.not_recordable.len(),
+        summary.unmatched
+    );
+    ExitCode::SUCCESS
+}
+
+pub(crate) fn import_postgres_command(
+    arguments: &ImportPostgresArguments,
+    stderr: &mut dyn Write,
+) -> ExitCode {
+    let _ = writeln!(
+        stderr,
+        "sqlbabel import-postgres: reading {} journals and the pending cases…",
+        arguments.journal.len()
+    );
+    let summary = match import_postgres_journal(
+        &arguments.journal,
+        (&arguments.pending, &arguments.results),
+        &arguments.server_version,
+    ) {
+        Ok(summary) => summary,
+        Err(error) => {
+            let _ = writeln!(stderr, "sqlbabel import-postgres: failed: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
+    for (reference, reason) in &summary.not_recordable {
+        let _ = writeln!(
+            stderr,
+            "sqlbabel import-postgres: left pending {reference}: {reason}"
+        );
+    }
+    let _ = writeln!(
+        stderr,
+        "sqlbabel import-postgres: done, {} results with rows and {} with an error written to {}; \
          {} already recorded, {} left pending, {} statements answer no pending case",
         summary.rows,
         summary.errors,

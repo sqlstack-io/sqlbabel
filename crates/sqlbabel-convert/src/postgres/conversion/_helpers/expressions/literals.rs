@@ -1,0 +1,545 @@
+//! Literals and casts: values typed as PostgreSQL types them, and casts folded or performed alike.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
+use crate::postgres::conversion::_helpers::expressions::texts::{read_text, text_value};
+use crate::postgres::conversion::_helpers::support::scope::Site;
+use crate::postgres::conversion::_helpers::support::tree::{field, node_kind, refused, understood};
+use crate::postgres::conversion::_helpers::support::typing::{
+    CastTarget, as_numeric, cast_target, same_cast,
+};
+use crate::postgres::conversion::constants::{
+    CAST_RULE, DOUBLE_EXACT_DIGITS, LITERAL_RULE, MAX_DECIMAL_PRECISION, MAX_LITERAL_DIGITS,
+};
+use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
+
+/// An exact decimal number: its sign, its digits without leading zeros, and how many follow the point.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Decimal {
+    /// Whether it is below zero; zero never is.
+    pub(crate) negative: bool,
+    /// The digits of the unscaled value, `0` for zero.
+    pub(crate) digits: String,
+    /// The digits after the point.
+    pub(crate) scale: usize,
+}
+
+impl Decimal {
+    /// `-12.50` or `7`: an optional minus, digits, and an optional point and fraction.
+    pub(crate) fn plain(text: &str) -> Option<Self> {
+        let (negative, body) = match text.strip_prefix('-') {
+            Some(body) => (true, body),
+            None => (false, text),
+        };
+        let (whole, fraction) = body.split_once('.').unwrap_or((body, ""));
+        match whole.is_empty() && fraction.is_empty() {
+            true => None,
+            false => Self::from_parts(negative, whole, fraction, 0),
+        }
+    }
+
+    /// A number with an optional sign, point and exponent, such as `-1.5e-3`.
+    pub(crate) fn parse(text: &str) -> Option<Self> {
+        let (negative, body) = match text.strip_prefix('-') {
+            Some(body) => (true, body),
+            None => (false, text.strip_prefix('+').unwrap_or(text)),
+        };
+        let (mantissa, exponent) = match body.split_once(['e', 'E']) {
+            Some((mantissa, exponent)) => (mantissa, exponent.parse::<i64>().ok()?),
+            None => (body, 0),
+        };
+        let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+        match whole.is_empty() && fraction.is_empty() {
+            true => None,
+            false => Self::from_parts(negative, whole, fraction, exponent),
+        }
+    }
+
+    /// `whole.fraction × 10^exponent`, `None` when a part holds a non-digit or the number is beyond reason.
+    pub(crate) fn from_parts(
+        negative: bool,
+        whole: &str,
+        fraction: &str,
+        exponent: i64,
+    ) -> Option<Self> {
+        let digit = |text: &str| text.bytes().all(|byte| byte.is_ascii_digit());
+        let limit = i64::try_from(MAX_LITERAL_DIGITS).ok()?;
+        if !digit(whole)
+            || !digit(fraction)
+            || whole.len() + fraction.len() > MAX_LITERAL_DIGITS
+            || exponent.abs() > limit
+        {
+            return None;
+        }
+        let mut digits = format!("{whole}{fraction}");
+        let scale = i64::try_from(fraction.len()).ok()? - exponent;
+        let scale = match usize::try_from(scale) {
+            Ok(scale) => scale,
+            Err(_) => {
+                digits.push_str(&"0".repeat(usize::try_from(-scale).ok()?));
+                0
+            }
+        };
+        let trimmed = digits.trim_start_matches('0');
+        let digits = match trimmed.is_empty() {
+            true => "0".to_owned(),
+            false => trimmed.to_owned(),
+        };
+        Some(Self {
+            negative: negative && digits != "0",
+            digits,
+            scale,
+        })
+    }
+
+    /// The number as plain text with all its scale's digits, such as `-0.050`.
+    pub(crate) fn text(&self) -> String {
+        let padded = format!("{:0>width$}", self.digits, width = self.scale + 1);
+        let (whole, fraction) = padded.split_at(padded.len() - self.scale);
+        let sign = if self.negative { "-" } else { "" };
+        match fraction.is_empty() {
+            true => format!("{sign}{whole}"),
+            false => format!("{sign}{whole}.{fraction}"),
+        }
+    }
+
+    /// The digits before the point, none for a number below one.
+    pub(crate) fn whole_digits(&self) -> usize {
+        match self.digits == "0" {
+            true => 0,
+            false => self.digits.len().saturating_sub(self.scale),
+        }
+    }
+
+    /// The digits a DECIMAL holding exactly this number needs, at least one.
+    pub(crate) fn precision(&self) -> usize {
+        (self.whole_digits() + self.scale).max(1)
+    }
+
+    /// The number rounded half away from zero to `scale` digits after the point, as PostgreSQL rounds a numeric.
+    pub(crate) fn rounded(&self, scale: usize) -> Self {
+        if scale >= self.scale {
+            return Self {
+                digits: match self.digits.as_str() {
+                    "0" => "0".to_owned(),
+                    digits => format!("{digits}{}", "0".repeat(scale - self.scale)),
+                },
+                scale,
+                ..self.clone()
+            };
+        }
+        let dropped = self.scale - scale;
+        let padded = format!("{:0>width$}", self.digits, width = dropped + 1);
+        let (kept, rest) = padded.split_at(padded.len() - dropped);
+        let mut digits: Vec<u8> = kept.bytes().collect();
+        if rest.as_bytes()[0] >= b'5' {
+            let mut index = digits.len();
+            loop {
+                if index == 0 {
+                    digits.insert(0, b'1');
+                    break;
+                }
+                index -= 1;
+                match digits[index] {
+                    b'9' => digits[index] = b'0',
+                    digit => {
+                        digits[index] = digit + 1;
+                        break;
+                    }
+                }
+            }
+        }
+        let text = String::from_utf8(digits).unwrap_or_default();
+        Self::from_parts(self.negative, &text, "", 0)
+            .map(|whole| Self {
+                scale,
+                ..whole
+            })
+            .unwrap_or_else(|| self.clone())
+    }
+
+    /// The value of a number without a fraction, `None` beyond 38 digits.
+    pub(crate) fn integer(&self) -> Option<i128> {
+        if self.scale != 0 || self.digits.len() > usize::from(MAX_DECIMAL_PRECISION) {
+            return None;
+        }
+        let value: i128 = self.digits.parse().ok()?;
+        Some(if self.negative { -value } else { value })
+    }
+}
+
+/// A literal number or string; a string's type stays unknown until its context resolves it.
+pub(crate) fn literal(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let literal = understood(payload, "literal", &["literal_type", "value"])?;
+    let value = field(literal, "value").as_str().unwrap_or_default();
+    let _rule = site.log.rule(LITERAL_RULE);
+    match field(literal, "literal_type").as_str() {
+        Some("number") => source_number(value),
+        Some("string") => Ok(Emitted {
+            sql: quoted_text(value),
+            data_type: PostgresType::Text,
+            literal: Some(Literal::Text(value.to_owned())),
+        }),
+        Some(kind) => Err(refused(
+            "literal",
+            format!("no rule reads the {kind} literal `{value}`"),
+        )),
+        None => Err(refused("literal", "the literal has no type".to_owned())),
+    }
+}
+
+/// `TRUE` or `FALSE`.
+pub(crate) fn boolean(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let boolean = understood(payload, "boolean", &["value"])?;
+    let _rule = site.log.rule(LITERAL_RULE);
+    let sql = match field(boolean, "value").as_bool() {
+        Some(true) => "TRUE",
+        _ => "FALSE",
+    };
+    Ok(typed(sql.to_owned(), PostgresType::Boolean))
+}
+
+/// A bare `NULL`.
+pub(crate) fn null(site: Site<'_>) -> Emitted {
+    let _rule = site.log.rule(LITERAL_RULE);
+    typed("NULL".to_owned(), PostgresType::Null)
+}
+
+/// `CAST(x AS T)` and `x::T`: folded for a literal, performed when DuckDB converts the value alike.
+pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let cast = understood(payload, "cast", &["this", "to"])?;
+    let target = cast_target(field(cast, "to"))?;
+    if let Some(text) = written_number(field(cast, "this")) {
+        let _literal = site.log.rule(LITERAL_RULE);
+        let _rule = site.log.rule(CAST_RULE);
+        let integral = !text.contains(['.', 'e', 'E']);
+        let from = match integral {
+            true => PostgresType::Integer,
+            false => PostgresType::Null,
+        };
+        return folded_number(&text, from, target).ok_or_else(|| {
+            refused(
+                "cast",
+                format!(
+                    "no rule shows PostgreSQL casts the number {text} to {} without raising",
+                    target.name()
+                ),
+            )
+        });
+    }
+    let source = expression(field(cast, "this"), site)?;
+    let _rule = site.log.rule(CAST_RULE);
+    cast_value(&source, target).ok_or_else(|| {
+        refused(
+            "cast",
+            format!(
+                "no rule shows DuckDB casts {} to {} as PostgreSQL does",
+                source.data_type.name(),
+                target.name()
+            ),
+        )
+    })
+}
+
+/// The text of a decimal number literal as written, with the sign a unary minus gives it.
+fn written_number(node: &Value) -> Option<String> {
+    let (kind, payload) = node_kind(node)?;
+    match kind {
+        "neg" => written_number(payload.get("this")?).map(|text| match text.strip_prefix('-') {
+            Some(positive) => positive.to_owned(),
+            None => format!("-{text}"),
+        }),
+        "literal" if payload.get("literal_type")?.as_str()? == "number" => {
+            let text = payload.get("value")?.as_str()?.replace('_', "");
+            let plain = text
+                .bytes()
+                .all(|byte| byte.is_ascii_digit() || b".eE+-".contains(&byte));
+            plain.then_some(text)
+        }
+        _ => None,
+    }
+}
+
+/// `source` cast to `target`, `None` unless DuckDB converts it as PostgreSQL does.
+pub(crate) fn cast_value(source: &Emitted, target: CastTarget) -> Option<Emitted> {
+    match (&source.literal, source.data_type) {
+        (Some(Literal::Number(text)), from) => folded_number(text, from, target),
+        (Some(Literal::Text(value)), _) => text_value(value, target),
+        (_, PostgresType::Null) => Some(match target {
+            CastTarget::Exact(data_type) => typed(
+                format!("CAST(NULL AS {})", data_type.duckdb_name()),
+                data_type,
+            ),
+            CastTarget::Numeric => {
+                let data_type = PostgresType::Numeric {
+                    precision: 1,
+                    scale: 0,
+                    declared: false,
+                };
+                typed(
+                    format!("CAST(NULL AS {})", data_type.duckdb_name()),
+                    data_type,
+                )
+            }
+        }),
+        (_, PostgresType::Text) => read_text(source, target),
+        (_, from) => match target {
+            CastTarget::Exact(to) if from == to => Some(Emitted {
+                literal: None,
+                ..source.clone()
+            }),
+            CastTarget::Exact(to) if same_cast(from, to) => Some(typed(
+                format!("CAST({} AS {})", source.sql, to.duckdb_name()),
+                to,
+            )),
+            CastTarget::Numeric if from.is_numeric() => Some(typed(
+                source.sql.clone(),
+                PostgresType::Numeric {
+                    precision: as_numeric(from)?.0,
+                    scale: as_numeric(from)?.1,
+                    declared: false,
+                },
+            )),
+            CastTarget::Numeric if from.is_integral() => {
+                let (precision, scale) = as_numeric(from)?;
+                let data_type = PostgresType::Numeric {
+                    precision,
+                    scale,
+                    declared: false,
+                };
+                Some(typed(
+                    format!("CAST({} AS {})", source.sql, data_type.duckdb_name()),
+                    data_type,
+                ))
+            }
+            _ => None,
+        },
+    }
+}
+
+/// A unary minus; on a literal number it folds into the literal, which PostgreSQL then types by its value.
+pub(crate) fn negated(operand: Emitted) -> Result<Emitted, Refusal> {
+    if let Some(Literal::Number(text)) = &operand.literal
+        && let Some(decimal) = Decimal::plain(text)
+    {
+        let flipped = Decimal {
+            negative: !decimal.negative && decimal.digits != "0",
+            ..decimal
+        };
+        return typed_number(flipped, operand.data_type.is_integral());
+    }
+    match operand.data_type {
+        data_type if data_type.is_exact() || data_type.is_float() => {
+            Ok(typed(format!("(- {})", operand.sql), data_type))
+        }
+        other => Err(refused(
+            "neg",
+            format!("no rule negates a {}, which is not a number", other.name()),
+        )),
+    }
+}
+
+/// A number as written: digits, a fraction, an exponent, or a `0x`, `0o` or `0b` integer.
+fn source_number(value: &str) -> Result<Emitted, Refusal> {
+    let unread = || {
+        refused(
+            "literal",
+            format!("no rule reads the number `{value}`"),
+        )
+    };
+    let body = value.replace('_', "");
+    let radix = [("0x", 16), ("0X", 16), ("0o", 8), ("0O", 8), ("0b", 2), ("0B", 2)]
+        .iter()
+        .find_map(|(prefix, radix)| body.strip_prefix(prefix).map(|digits| (digits, *radix)));
+    if let Some((digits, radix)) = radix {
+        let value = u128::from_str_radix(digits, radix).map_err(|_| unread())?;
+        let decimal = Decimal::plain(&value.to_string()).ok_or_else(unread)?;
+        return typed_number(decimal, true);
+    }
+    let (mantissa, exponent) = match body.split_once(['e', 'E']) {
+        Some((mantissa, exponent)) => (mantissa, Some(exponent)),
+        None => (body.as_str(), None),
+    };
+    let exponent_value = match exponent {
+        Some(exponent) => exponent.parse::<i64>().map_err(|_| unread())?,
+        None => 0,
+    };
+    let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
+    if whole.is_empty() && fraction.is_empty() {
+        return Err(unread());
+    }
+    let decimal =
+        Decimal::from_parts(false, whole, fraction, exponent_value).ok_or_else(unread)?;
+    typed_number(decimal, !mantissa.contains('.') && exponent.is_none())
+}
+
+/// A number typed as PostgreSQL types a constant: an integer as INT4, INT8 or NUMERIC by its value, else NUMERIC.
+fn typed_number(decimal: Decimal, integral: bool) -> Result<Emitted, Refusal> {
+    let text = decimal.text();
+    let literal = Some(Literal::Number(text.clone()));
+    if integral && let Some(value) = decimal.integer() {
+        let (sql, data_type) = match value {
+            value if i32::try_from(value).is_ok() => (text.clone(), PostgresType::Integer),
+            value if i64::try_from(value).is_ok() => {
+                (format!("CAST({text} AS BIGINT)"), PostgresType::BigInt)
+            }
+            _ => numeric_sql(&decimal),
+        };
+        return Ok(Emitted {
+            sql,
+            data_type,
+            literal,
+        });
+    }
+    if decimal.precision() > usize::from(MAX_DECIMAL_PRECISION) {
+        return Err(refused(
+            "literal",
+            format!("the number `{text}` needs more digits than a DuckDB DECIMAL holds"),
+        ));
+    }
+    let (sql, data_type) = numeric_sql(&decimal);
+    Ok(Emitted {
+        sql,
+        data_type,
+        literal,
+    })
+}
+
+/// A plain `numeric` constant as a DuckDB DECIMAL holding exactly its digits.
+fn numeric_sql(decimal: &Decimal) -> (String, PostgresType) {
+    let data_type = PostgresType::Numeric {
+        precision: u8::try_from(decimal.precision()).unwrap_or(MAX_DECIMAL_PRECISION),
+        scale: u8::try_from(decimal.scale).unwrap_or(MAX_DECIMAL_PRECISION),
+        declared: false,
+    };
+    (
+        format!("CAST({} AS {})", decimal.text(), data_type.duckdb_name()),
+        data_type,
+    )
+}
+
+/// The literal number `text` of type `from` cast to `target`, folded at convert time.
+pub(crate) fn folded_number(text: &str, from: PostgresType, target: CastTarget) -> Option<Emitted> {
+    let decimal = Decimal::parse(text)?;
+    match target {
+        CastTarget::Numeric => typed_number(decimal, false).ok(),
+        CastTarget::Exact(to) if to.is_integral() => integer(decimal.rounded(0).integer()?, to),
+        CastTarget::Exact(PostgresType::Double) => float(text.parse::<f64>().ok()?, text),
+        CastTarget::Exact(PostgresType::Real) => {
+            let value = text.parse::<f32>().ok()?;
+            real(value, &decimal)
+        }
+        CastTarget::Exact(
+            to @ PostgresType::Numeric {
+                precision, scale, ..
+            },
+        ) => {
+            let rounded = decimal.rounded(usize::from(scale));
+            (rounded.precision() <= usize::from(precision)).then(|| {
+                typed(
+                    format!("CAST({} AS {})", rounded.text(), to.duckdb_name()),
+                    to,
+                )
+            })
+        }
+        CastTarget::Exact(PostgresType::Text) => (decimal.precision()
+            <= usize::from(MAX_DECIMAL_PRECISION))
+        .then(|| typed(quoted_text(&decimal.text()), PostgresType::Text)),
+        CastTarget::Exact(PostgresType::Boolean) if from == PostgresType::Integer => {
+            let sql = match decimal.digits.as_str() {
+                "0" => "FALSE",
+                _ => "TRUE",
+            };
+            Some(typed(sql.to_owned(), PostgresType::Boolean))
+        }
+        CastTarget::Exact(_) => None,
+    }
+}
+
+/// `value` as a constant of the integer type `to`, `None` when it does not fit.
+pub(crate) fn integer(value: i128, to: PostgresType) -> Option<Emitted> {
+    let fits = match to {
+        PostgresType::SmallInt => i16::try_from(value).is_ok(),
+        PostgresType::Integer => i32::try_from(value).is_ok(),
+        PostgresType::BigInt => i64::try_from(value).is_ok(),
+        _ => false,
+    };
+    fits.then(|| {
+        let sql = match to {
+            PostgresType::Integer => value.to_string(),
+            other => format!("CAST({value} AS {})", other.duckdb_name()),
+        };
+        typed(sql, to)
+    })
+}
+
+/// A DOUBLE constant parsed from `text`, `None` when PostgreSQL raises: it overflows, or a nonzero number underflows to zero.
+pub(crate) fn float(value: f64, text: &str) -> Option<Emitted> {
+    let nonzero = text
+        .split(['e', 'E'])
+        .next()
+        .is_some_and(|mantissa| mantissa.bytes().any(|byte| (b'1'..=b'9').contains(&byte)));
+    if value.is_infinite() || (value == 0.0 && nonzero) {
+        return None;
+    }
+    Some(double_constant(value))
+}
+
+/// The DOUBLE `value` as DuckDB SQL: a short decimal cast, an exponent literal, or text.
+pub(crate) fn double_constant(value: f64) -> Emitted {
+    let shown = format!("{value:?}");
+    let digits = shown.bytes().filter(u8::is_ascii_digit).count();
+    let sql = match value {
+        value if value.is_nan() => "CAST('NaN' AS DOUBLE)".to_owned(),
+        value if value.is_infinite() && value > 0.0 => "CAST('Infinity' AS DOUBLE)".to_owned(),
+        value if value.is_infinite() => "CAST('-Infinity' AS DOUBLE)".to_owned(),
+        value if value == 0.0 && value.is_sign_negative() => "CAST('-0' AS DOUBLE)".to_owned(),
+        _ if shown.contains('e') => shown.clone(),
+        _ if digits <= DOUBLE_EXACT_DIGITS => format!("CAST({shown} AS DOUBLE)"),
+        _ => format!("CAST('{shown}' AS DOUBLE)"),
+    };
+    Emitted {
+        sql,
+        data_type: PostgresType::Double,
+        literal: Some(Literal::Float(value.to_bits())),
+    }
+}
+
+/// A REAL constant, `None` when PostgreSQL raises: it overflows, or a nonzero number underflows to zero.
+fn real(value: f32, decimal: &Decimal) -> Option<Emitted> {
+    if value.is_infinite() || (value == 0.0 && decimal.digits != "0") {
+        return None;
+    }
+    Some(real_constant(value))
+}
+
+/// The REAL `value` as DuckDB SQL, cast from its shortest text so no double rounding occurs.
+pub(crate) fn real_constant(value: f32) -> Emitted {
+    let shown = match value {
+        value if value.is_nan() => "NaN".to_owned(),
+        value if value.is_infinite() && value > 0.0 => "Infinity".to_owned(),
+        value if value.is_infinite() => "-Infinity".to_owned(),
+        value => format!("{value:?}"),
+    };
+    Emitted {
+        sql: format!("CAST('{shown}' AS FLOAT)"),
+        data_type: PostgresType::Real,
+        literal: Some(Literal::Float(f64::from(value).to_bits())),
+    }
+}
+
+/// `value` as a DuckDB string literal.
+pub(crate) fn quoted_text(value: &str) -> String {
+    format!("'{}'", value.replace('\'', "''"))
+}
+
+/// An expression of a known type that is no literal.
+pub(crate) fn typed(sql: String, data_type: PostgresType) -> Emitted {
+    Emitted {
+        sql,
+        data_type,
+        literal: None,
+    }
+}
