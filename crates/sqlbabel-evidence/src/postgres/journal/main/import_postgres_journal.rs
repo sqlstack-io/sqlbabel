@@ -27,17 +27,20 @@ pub fn import_postgres_journal(
             let row: JournalRow = serde_json::from_str(line).map_err(|error| {
                 EvidenceError::Io(format!("{}:{}: {error}", journal.display(), number + 1))
             })?;
-            let Some(case) = cases.get(&row.sql_sha256) else {
+            let Some(answered) = cases.get(&row.sql_sha256) else {
                 summary.unmatched += 1;
                 continue;
             };
-            match import_row((case, &row), (results, server_version))? {
-                RowImport::Rows => summary.rows += 1,
-                RowImport::Error => summary.errors += 1,
-                RowImport::AlreadyRecorded => summary.already_recorded += 1,
-                RowImport::NotRecordable(reason) => summary
-                    .not_recordable
-                    .push((case.case_reference.clone(), reason)),
+            // Cases with the same SQL share the statement's answer.
+            for case in answered {
+                match import_row((case, &row), (results, server_version))? {
+                    RowImport::Rows => summary.rows += 1,
+                    RowImport::Error => summary.errors += 1,
+                    RowImport::AlreadyRecorded => summary.already_recorded += 1,
+                    RowImport::NotRecordable(reason) => summary
+                        .not_recordable
+                        .push((case.case_reference.clone(), reason)),
+                }
             }
         }
     }

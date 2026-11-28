@@ -171,13 +171,23 @@ pub(crate) fn gcd_lcm(name: &str, left: &Emitted, right: &Emitted) -> Option<Emi
         "gcd" => a_digits.max(b_digits),
         _ => a_digits + b_digits,
     };
-    if precision > MAX_DECIMAL_PRECISION {
+    // DuckDB keeps a numeric's own scale on its product with the factor, so that product needs both.
+    let product_fits = |data_type: PostgresType, precision: u8| {
+        !data_type.is_numeric() || precision + scale <= MAX_DECIMAL_PRECISION
+    };
+    if precision > MAX_DECIMAL_PRECISION
+        || !product_fits(a_type, a_precision)
+        || !product_fits(b_type, b_precision)
+    {
         return None;
     }
     let factor = format!("1{}", "0".repeat(usize::from(scale)));
     let scaled = |value: &Emitted| match value.data_type {
         PostgresType::Null => "CAST(NULL AS HUGEINT)".to_owned(),
-        _ => format!("CAST({} * {factor} AS HUGEINT)", value.sql),
+        data_type if data_type.is_numeric() => {
+            format!("CAST({} * {factor} AS HUGEINT)", value.sql)
+        }
+        _ => format!("(CAST({} AS HUGEINT) * {factor})", value.sql),
     };
     let data_type = PostgresType::Numeric {
         precision,

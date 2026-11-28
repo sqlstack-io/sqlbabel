@@ -217,7 +217,7 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         let _literal = site.log.rule(LITERAL_RULE);
         let _rule = site.log.rule(CAST_RULE);
         let integral = !text.contains(['.', 'e', 'E']);
-        let from = match integral {
+        let from = match integral && text.parse::<i32>().is_ok() {
             true => PostgresType::Integer,
             false => PostgresType::Null,
         };

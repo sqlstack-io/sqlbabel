@@ -34,12 +34,12 @@ pub(crate) struct Imported {
     pub(crate) arrow: Option<Vec<u8>>,
 }
 
-/// Every PostgreSQL pending case in `pending`, by the SHA-256 of its source SQL.
+/// Every PostgreSQL pending case in `pending`, grouped by the SHA-256 of its source SQL.
 pub(crate) fn pending_by_sql(
     pending: &Path,
-) -> Result<HashMap<String, PendingCase>, EvidenceError> {
+) -> Result<HashMap<String, Vec<PendingCase>>, EvidenceError> {
     let io = |error: std::io::Error| EvidenceError::Io(format!("{}: {error}", pending.display()));
-    let mut cases: HashMap<String, PendingCase> = HashMap::new();
+    let mut cases: HashMap<String, Vec<PendingCase>> = HashMap::new();
     for entry in std::fs::read_dir(pending).map_err(io)? {
         let path = entry.map_err(io)?.path();
         if path.extension().and_then(|extension| extension.to_str()) != Some(METADATA_EXTENSION) {
@@ -49,7 +49,10 @@ pub(crate) fn pending_by_sql(
         let case: PendingCase = serde_json::from_str(&text)
             .map_err(|error| EvidenceError::Io(format!("{}: {error}", path.display())))?;
         if case.source_dialect == EvidenceDialect::Postgres.name() {
-            cases.insert(content_sha256(case.source_sql.as_bytes()), case);
+            cases
+                .entry(content_sha256(case.source_sql.as_bytes()))
+                .or_default()
+                .push(case);
         }
     }
     Ok(cases)
@@ -152,6 +155,13 @@ fn warehouse_column(column: &JournalColumn) -> WarehouseColumn {
 
 /// An Arrow IPC file of `row`'s cells, one text column per result column, and the rows it holds.
 fn text_arrow(row: &JournalRow) -> Result<(Vec<u8>, ResultSet), String> {
+    if row.row_count != Some(row.rows.len()) {
+        return Err(format!(
+            "the journal holds {} rows where the server returned {:?}",
+            row.rows.len(),
+            row.row_count
+        ));
+    }
     let width = row.columns.len();
     if row.rows.iter().any(|cells| cells.len() != width) {
         return Err("a row does not hold one cell per column".to_owned());

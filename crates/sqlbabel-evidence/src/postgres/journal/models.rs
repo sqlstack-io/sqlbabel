@@ -22,6 +22,9 @@ pub struct JournalRow {
     /// The rows as the server wrote them: text cells, NULL as null.
     #[serde(default)]
     pub rows: Vec<Vec<Option<String>>>,
+    /// How many rows the server returned, for succeeded statements; a journal holding fewer is incomplete.
+    #[serde(default)]
+    pub row_count: Option<usize>,
     /// The error, for failed statements.
     #[serde(default)]
     pub error: Option<JournalFailure>,

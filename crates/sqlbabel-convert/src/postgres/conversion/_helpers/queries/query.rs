@@ -87,6 +87,7 @@ fn select(
     if outputs.is_empty() {
         return Err(refused("select", "the query projects nothing".to_owned()));
     }
+    distinct_names(outputs.iter().map(|(name, _)| name))?;
     let items: Vec<String> = outputs
         .iter()
         .map(|(name, emitted)| format!("{} AS {}", rendered(emitted), quoted(name)))
@@ -110,12 +111,35 @@ fn select(
             scope: &scope,
             outputs: true,
         };
-        sql.push_str(&format!(" ORDER BY {}", order(order_by, ordering)?));
+        sql.push_str(&format!(
+            " ORDER BY {}",
+            order(order_by, ordering, flag(select, "distinct"))?
+        ));
     }
     if let Some(limit) = select.get("limit").filter(|limit| !limit.is_null()) {
         sql.push_str(&format!(" LIMIT {}", row_limit(limit)?));
     }
     Ok((sql, columns))
+}
+
+/// A refusal when two names differ only in ASCII case, which DuckDB resolves as one name.
+fn distinct_names<'a>(names: impl Iterator<Item = &'a String>) -> Result<(), Refusal> {
+    let mut seen: Vec<&String> = Vec::new();
+    for name in names {
+        if seen
+            .iter()
+            .any(|other| *other != name && other.eq_ignore_ascii_case(name))
+        {
+            return Err(refused(
+                "identifier",
+                format!(
+                    "no rule tells `{name}` from a name differing only in case, as DuckDB does not"
+                ),
+            ));
+        }
+        seen.push(name);
+    }
+    Ok(())
 }
 
 /// A result column as the recording reads it: a UUID as its lower-case text, a bit string as its digits, an unconstrained numeric as a 38-digit decimal of its scale.
@@ -206,6 +230,7 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
         .iter()
         .map(identifier)
         .collect::<Result<_, _>>()?;
+    distinct_names(names.iter())?;
     let _rule = log.rule(FIXTURE_RULE);
     let empty = Scope::default();
     let site = Site {
@@ -361,13 +386,33 @@ fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Ref
 }
 
 /// `ORDER BY` with each item's null ordering written out as PostgreSQL applies it.
-fn order(order_by: &Value, site: Site<'_>) -> Result<String, Refusal> {
+fn order(order_by: &Value, site: Site<'_>, distinct: bool) -> Result<String, Refusal> {
     let order_by = understood(order_by, "order_by", &["expressions"])?;
     let _rule = site.log.rule(ORDER_RULE);
     let mut items: Vec<String> = Vec::new();
     for ordered in list(order_by, "expressions") {
         let ordered = understood(ordered, "ordered", &["this", "desc", "nulls_first"])?;
-        let key = expression(field(ordered, "this"), site)?;
+        // PostgreSQL reads an output name only as a whole key, and under DISTINCT sorts only by outputs.
+        let output = match node_kind(field(ordered, "this")) {
+            Some(("column", column)) => column
+                .as_object()
+                .filter(|column| field(column, "table").is_null())
+                .and_then(|column| identifier(field(column, "name")).ok())
+                .filter(|name| site.scope.output(name).is_some()),
+            _ => None,
+        };
+        if distinct && output.is_none() {
+            return Err(refused(
+                "order_by",
+                "no rule converts a SELECT DISTINCT key that is not an output name".to_owned(),
+            ));
+        }
+        let key_site = Site {
+            outputs: site.outputs
+                && matches!(node_kind(field(ordered, "this")), Some(("column", _))),
+            ..site
+        };
+        let key = expression(field(ordered, "this"), key_site)?;
         if key.literal.is_some() {
             return Err(refused(
                 "order_by",

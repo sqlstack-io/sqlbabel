@@ -68,9 +68,19 @@ pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<
         }
         integer => integer,
     };
+    // A product's operands keep their own digits, since DuckDB adds both sides' digits for the product's type.
+    let operand_type = |operand: &Emitted| match (symbol, as_numeric(operand.data_type)) {
+        ("*", _) if operand.data_type.is_numeric() && target.is_numeric() => operand.data_type,
+        ("*", Some((precision, scale))) if target.is_numeric() => PostgresType::Numeric {
+            precision,
+            scale,
+            declared: true,
+        },
+        _ => target,
+    };
     let (left_sql, right_sql) = (
-        coerced(&left, target, kind)?,
-        coerced(&right, target, kind)?,
+        coerced(&left, operand_type(&left), kind)?,
+        coerced(&right, operand_type(&right), kind)?,
     );
     Ok(typed(format!("({left_sql} {symbol} {right_sql})"), result))
 }
@@ -431,6 +441,10 @@ pub(crate) fn between(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
     let low = expression(field(between, "low"), site)?;
     let high = expression(field(between, "high"), site)?;
     let _rule = site.log.rule(BETWEEN_RULE);
+    // PostgreSQL resolves each bound's comparison on its own, so a real beside another number compares as it does in `=`.
+    if mixed_real(&[&operand, &low, &high]) {
+        return Err(real_refusal("between"));
+    }
     let common = common_type("between", &[operand.clone(), low.clone(), high.clone()])?;
     let [x, low, high] = [&operand, &low, &high].map(|value| coerced(value, common, "between"));
     let (x, low, high) = (x?, low?, high?);
@@ -453,6 +467,15 @@ pub(crate) fn in_list(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         values.push(expression(item, site)?);
     }
     let _rule = site.log.rule(IN_LIST_RULE);
+    // PostgreSQL compares in the list's common type only two or more constants; any other item takes its own `=`.
+    let constants = values[1..]
+        .iter()
+        .filter(|value| value.literal.is_some() || value.data_type == PostgresType::Null)
+        .count();
+    let unlisted = constants < 2 || constants < values.len() - 1;
+    if unlisted && mixed_real(&values.iter().collect::<Vec<_>>()) {
+        return Err(real_refusal("in"));
+    }
     let common = common_type("in", &values)?;
     let sqls: Vec<String> = values
         .iter()
@@ -537,7 +560,7 @@ pub(crate) fn common_type(kind: &str, values: &[Emitted]) -> Result<PostgresType
             )),
         };
     }
-    unified(&typed_values).ok_or_else(|| {
+    let unresolved = |typed_values: &[PostgresType]| {
         outside(
             kind,
             format!(
@@ -549,7 +572,28 @@ pub(crate) fn common_type(kind: &str, values: &[Emitted]) -> Result<PostgresType
                     .join(", ")
             ),
         )
-    })
+    };
+    let common = unified(&typed_values).ok_or_else(|| unresolved(&typed_values))?;
+    if !common.is_numeric() || !untyped_text {
+        return Ok(common);
+    }
+    // A string beside a `numeric` reads as plain `numeric`, so it keeps its own digits and widens the type.
+    let mut widened = typed_values;
+    widened.extend(values.iter().filter_map(|value| match value.literal {
+        Some(Literal::Text(_)) => {
+            cast_value(value, CastTarget::Numeric).map(|number| number.data_type)
+        }
+        _ => None,
+    }));
+    unified(&widened).ok_or_else(|| unresolved(&widened))
+}
+
+/// The type a string literal beside a value of `data_type` reads as: plain `numeric` beside any `numeric`, as PostgreSQL drops the precision.
+fn unknown_target(data_type: PostgresType) -> CastTarget {
+    match data_type.is_numeric() {
+        true => CastTarget::Numeric,
+        false => CastTarget::Exact(data_type),
+    }
 }
 
 /// The one type values of these types resolve to, `None` across categories or beyond a DuckDB DECIMAL.
@@ -601,6 +645,10 @@ pub(crate) fn coerced(
     if value.data_type == target || value.data_type == T::Null {
         return Ok(value.sql.clone());
     }
+    if matches!(value.literal, Some(Literal::Text(_))) && target.is_numeric() {
+        let number = cast_value(value, CastTarget::Numeric).ok_or_else(unconverted)?;
+        return coerced(&number, target, kind);
+    }
     if value.literal.is_some() {
         let target_cast = match target {
             T::Numeric {
@@ -637,17 +685,30 @@ pub(crate) fn comparable(
     left: &Emitted,
     right: &Emitted,
 ) -> Result<(String, String), Refusal> {
-    let real = |value: &Emitted| value.data_type == PostgresType::Real;
-    let number = |value: &Emitted| value.data_type.is_exact() || value.data_type.is_float();
-    if real(left) != real(right) && number(left) && number(right) {
-        return Err(refused(
-            kind,
-            "no rule shows which float type PostgreSQL compares a real with another number in"
-                .to_owned(),
-        ));
+    if mixed_real(&[left, right]) {
+        return Err(real_refusal(kind));
     }
     let common = common_type(kind, &[left.clone(), right.clone()])?;
     Ok((coerced(left, common, kind)?, coerced(right, common, kind)?))
+}
+
+/// Whether the values are numbers, some `real` and some another number type.
+fn mixed_real(values: &[&Emitted]) -> bool {
+    let numbers: Vec<bool> = values
+        .iter()
+        .filter(|value| value.data_type.is_exact() || value.data_type.is_float())
+        .map(|value| value.data_type == PostgresType::Real)
+        .collect();
+    numbers.contains(&true) && numbers.contains(&false)
+}
+
+/// The refusal of comparing a real with another number type.
+fn real_refusal(kind: &str) -> Refusal {
+    refused(
+        kind,
+        "no rule shows which float type PostgreSQL compares a real with another number in"
+            .to_owned(),
+    )
 }
 
 /// Both operands with a string literal resolved as the other operand's type, as PostgreSQL resolves an unknown.
@@ -656,7 +717,7 @@ fn resolved(kind: &str, left: Emitted, right: Emitted) -> Result<(Emitted, Emitt
     let resolve = |value: Emitted, other: &Emitted| -> Result<Emitted, Refusal> {
         match (text(&value), text(other)) {
             (true, false) if other.data_type != PostgresType::Null => {
-                cast_value(&value, CastTarget::Exact(other.data_type)).ok_or_else(|| {
+                cast_value(&value, unknown_target(other.data_type)).ok_or_else(|| {
                     refused(
                         kind,
                         format!(

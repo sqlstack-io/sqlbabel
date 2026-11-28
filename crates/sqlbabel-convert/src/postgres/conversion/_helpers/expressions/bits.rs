@@ -109,7 +109,7 @@ fn shift(name: &str, value: &Value, count: &Value, site: Site<'_>) -> Result<Emi
             let modulus = 1u128 << bits;
             let half = 1u128 << (bits - 1);
             format!(
-                "CAST(((((CAST({x} AS HUGEINT) & {mask}) << {by}) + {half}) % {modulus}) - {half} AS {name_sql})",
+                "CAST((((((CAST({x} AS HUGEINT) & {mask}) << {by}) & {mask}) + {half}) % {modulus}) - {half} AS {name_sql})",
                 x = left.sql,
                 mask = modulus - 1,
             )

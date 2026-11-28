@@ -68,7 +68,8 @@ pub(crate) fn text_value(value: &str, target: CastTarget) -> Option<Emitted> {
                 && bytes.iter().enumerate().all(|(index, byte)| match index {
                     4 | 7 => *byte == b'-',
                     _ => byte.is_ascii_digit(),
-                });
+                })
+                && !value.starts_with("0000");
             plain.then(|| typed(format!("DATE {}", quoted_text(value)), PostgresType::Date))
         }
         CastTarget::Exact(PostgresType::Uuid) => uuid_text(value).map(|uuid| {
@@ -103,7 +104,7 @@ fn integer_text(text: &str) -> Option<i128> {
     .find_map(|(prefix, radix)| body.strip_prefix(prefix).map(|digits| (*radix, digits)))
     .unwrap_or((10, body));
     let separated = !digits.is_empty()
-        && !digits.starts_with('_')
+        && !digits.starts_with(['_', '+', '-'])
         && !digits.ends_with('_')
         && !digits.contains("__");
     if !separated {

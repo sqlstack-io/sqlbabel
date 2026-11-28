@@ -187,6 +187,20 @@ pub(crate) fn bit_concat(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let _rule = site.log.rule(BIT_STRING_RULE);
+    // A string literal beside a bit string reads as `bit varying`, the preferred type of its category.
+    let unknown = |value: &Emitted, other: &Emitted| -> Result<Emitted, Refusal> {
+        match (&value.literal, other.data_type) {
+            (Some(Literal::Text(_)), PostgresType::Bit { .. }) => cast_bits(value, None, true)
+                .ok_or_else(|| {
+                    refused(
+                        "concat",
+                        "no rule reads the string as a bit varying as PostgreSQL does".to_owned(),
+                    )
+                }),
+            _ => Ok(value.clone()),
+        }
+    };
+    let (left, right) = (&unknown(left, right)?, &unknown(right, left)?);
     let digits = |value: &Emitted| format!("CAST({} AS VARCHAR)", value.sql);
     match (left.data_type, right.data_type) {
         (PostgresType::Text, PostgresType::Bit { .. }) => {

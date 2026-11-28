@@ -67,6 +67,22 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             }],
         },
         ConvertTestCase {
+            description: "a string beside a numeric keeps its own digits, widening the scale",
+            query: "SELECT CAST(x1 AS numeric(10,1)) + '2.25' AS r FROM input",
+            expected_sql: &["+ CAST(2.25 AS DECIMAL(11, 2))"],
+            expected_types: &[PostgresType::Numeric {
+                precision: 12,
+                scale: 2,
+                declared: false,
+            }],
+        },
+        ConvertTestCase {
+            description: "a bigint shift masks before re-signing, so -1 << 63 is the smallest bigint",
+            query: "SELECT CAST(x1 AS bigint) << 63 AS r FROM input",
+            expected_sql: &["<< 63) & 18446744073709551615)"],
+            expected_types: &[PostgresType::BigInt],
+        },
+        ConvertTestCase {
             description: "pg_typeof folds to the type PostgreSQL resolves: smallint + smallint stays smallint",
             query: "SELECT pg_typeof(1::smallint + 1::smallint) AS r FROM input",
             expected_sql: &["SELECT 'smallint' AS \"r\""],
@@ -156,5 +172,50 @@ fn given_an_unconverted_function_or_empty_bit_string_when_converted_then_the_ref
             Some(expected_construct),
             "{description}"
         );
+    }
+}
+
+#[test]
+fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_then_it_is_refused()
+{
+    let test_cases = [
+        (
+            "a second sign in integer text",
+            "SELECT '--5'::int AS r FROM input",
+        ),
+        (
+            "a bigint literal cast to boolean",
+            "SELECT CAST(3000000000 AS boolean) AS r FROM input",
+        ),
+        ("the year zero", "SELECT '0000-01-01'::date AS r FROM input"),
+        (
+            "an output name inside an ORDER BY expression",
+            "SELECT x1 AS r FROM input ORDER BY r + 0",
+        ),
+        (
+            "a SELECT DISTINCT key that is no output",
+            "SELECT DISTINCT x1 AS r FROM input ORDER BY ordinal",
+        ),
+        (
+            "a string that is no bit string beside one",
+            "SELECT 'abc' || B'101' AS r FROM input",
+        ),
+        (
+            "a real between other numbers",
+            "SELECT CAST(d AS real) BETWEEN 0 AND 0.1 AS r FROM input",
+        ),
+        (
+            "a real in a list of one other number",
+            "SELECT CAST(d AS real) IN (x1) AS r FROM input",
+        ),
+        (
+            "outputs differing only in case",
+            "SELECT x1 AS r, x1 AS \"R\" FROM input",
+        ),
+    ];
+    for (description, query) in test_cases {
+        if let Ok(converted) = analyze(&format!("{FIXTURE}{query}")) {
+            panic!("{description}: converted to {}", converted.sql);
+        }
     }
 }
