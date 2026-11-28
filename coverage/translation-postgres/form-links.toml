@@ -64,7 +64,7 @@ forms = ["pg.expressions.math.op-tilde", "pg.expressions.bitstring.op-tilde"]
 
 [[link]]
 constructs = ["node:concat", "spelling:op_bar_bar"]
-forms = ["pg.expressions.bitstring.op-bar-bar"]
+forms = ["pg.expressions.bitstring.op-bar-bar", "pg.expressions.string.op-bar-bar", "pg.expressions.binarystring.op-bar-bar"]
 
 [[link]]
 constructs = ["fn:@", "spelling:op_at"]
@@ -86,6 +86,80 @@ forms = ["pg.functions.bitstring.overlay-placing-from", "pg.functions.string.ove
 [[link]]
 constructs = ["fn:POSITION", "spelling:position_in"]
 forms = ["pg.functions.bitstring.position-in", "pg.functions.string.position-in", "pg.functions.binarystring.position-in"]
+
+[[link]]
+constructs = ["fn:SUBSTRING", "spelling:substring_from"]
+forms = ["pg.functions.string.substring", "pg.functions.bitstring.substring", "pg.functions.binarystring.substring", "pg.functions.string.substring-from"]
+
+[[link]]
+constructs = ["fn:SUBSTRING", "spelling:substring_for"]
+forms = ["pg.functions.string.substring", "pg.functions.bitstring.substring", "pg.functions.binarystring.substring", "pg.functions.string.substring-from-for"]
+
+[[link]]
+constructs = ["fn:BTRIM", "spelling:trim_call"]
+forms = ["pg.functions.string.trim", "pg.functions.binarystring.trim"]
+
+[[link]]
+constructs = ["fn:BTRIM", "spelling:trim_from"]
+forms = ["pg.functions.string.trim-from", "pg.functions.binarystring.trim-from"]
+
+[[link]]
+constructs = ["fn:SUBSTRING", "spelling:substring_similar"]
+forms = ["pg.functions.string.substring-similar-escape"]
+
+# Pattern matches, told apart by their keywords and the operators PostgreSQL names itself.
+[[link]]
+constructs = ["node:like", "spelling:like"]
+forms = ["pg.expressions.matching.like"]
+
+[[link]]
+constructs = ["node:like", "spelling:not_like"]
+forms = ["pg.expressions.matching.not-like"]
+
+[[link]]
+constructs = ["node:i_like", "spelling:ilike"]
+forms = ["pg.expressions.matching.ilike"]
+
+[[link]]
+constructs = ["node:i_like", "spelling:not_ilike"]
+forms = ["pg.expressions.matching.not-ilike"]
+
+[[link]]
+constructs = ["node:similar_to", "spelling:similar_to"]
+forms = ["pg.expressions.matching.similar-to"]
+
+[[link]]
+constructs = ["node:similar_to", "spelling:not_similar_to"]
+forms = ["pg.expressions.matching.not-similar-to"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_tilde"]
+forms = ["pg.expressions.matching.op-tilde"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_tilde_star"]
+forms = ["pg.expressions.matching.op-tilde-star"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_bang_tilde"]
+forms = ["pg.expressions.matching.op-bang-tilde"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_bang_tilde_star"]
+forms = ["pg.expressions.matching.op-bang-tilde-star"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_caret_at"]
+forms = ["pg.expressions.string.op-caret-at"]
+
+# The text predicates and the collation clause; IS NORMALIZED's one form covers NOT and every normal form.
+[[link]]
+constructs = ["fn:IS_NORMALIZED"]
+forms = ["pg.expressions.string.is-not-normalized"]
+
+[[link]]
+constructs = ["node:collation"]
+forms = ["pg.expressions.sql-expressions.collate"]
 
 # Comparisons and the predicates, told apart by their keywords.
 [[link]]
@@ -347,6 +421,30 @@ forms = ["pg.expressions.datatype.date"]
 [[link]]
 constructs = ["spelling:type_uuid"]
 forms = ["pg.expressions.datatype.uuid"]
+
+[[link]]
+constructs = ["cast:BYTEA"]
+forms = ["pg.expressions.datatype.bytea"]
+
+[[link]]
+constructs = ["spelling:type_bytea"]
+forms = ["pg.expressions.datatype.bytea"]
+
+[[link]]
+constructs = ["cast:NAME"]
+forms = ["pg.expressions.datatype-character.name"]
+
+[[link]]
+constructs = ["spelling:type_name"]
+forms = ["pg.expressions.datatype-character.name"]
+
+[[link]]
+constructs = ["cast:CHAR"]
+forms = ["pg.expressions.datatype.character"]
+
+[[link]]
+constructs = ["spelling:type_character"]
+forms = ["pg.expressions.datatype.character"]
 
 [[link]]
 constructs = ["spelling:type_float_precision"]

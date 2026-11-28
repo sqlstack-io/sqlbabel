@@ -43,9 +43,169 @@ pub const SAME_FUNCTION_RULE: &str = "rule.postgres.same_function";
 pub const NUMBER_FUNCTION_RULE: &str = "rule.postgres.number_function";
 /// `pg_typeof(x)`, folded to the name of the type conversion tracks for `x`.
 pub const TYPE_OF_RULE: &str = "rule.postgres.type_of";
+/// A string function DuckDB computes as PostgreSQL does in the C collation, case changing ASCII letters only.
+pub const STRING_FUNCTION_RULE: &str = "rule.postgres.string_function";
+/// `bytea` as DuckDB BLOB: literals, casts, `||` and the binary string functions, bytes addressed through their hex digits.
+pub const BYTEA_RULE: &str = "rule.postgres.bytea";
+/// `LIKE`, `ILIKE`, `SIMILAR TO` and the regular expression matches, a constant pattern read as RE2 reads it.
+pub const PATTERN_RULE: &str = "rule.postgres.pattern_match";
 /// `ORDER BY` with the null ordering written out: PostgreSQL puts NULLs last ascending.
 pub const ORDER_RULE: &str = "rule.postgres.order";
 
+/// The ASCII capital letters, which alone change case in the C collation.
+pub const ASCII_UPPER: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+/// The ASCII small letters, in the order of [`ASCII_UPPER`].
+pub const ASCII_LOWER: &str = "abcdefghijklmnopqrstuvwxyz";
+/// A run of the characters `initcap` starts words after, and a run of the rest, as an RE2 alternation.
+pub const INITCAP_WORDS: &str = "[A-Za-z0-9]+|[^A-Za-z0-9]+";
+/// The most characters `lpad` and `rpad` return, as PostgreSQL's worst case of 4 bytes a character fits its allocation limit.
+pub const MAX_PADDED_LENGTH: i64 = 268_435_454;
+/// The most bytes `repeat` returns within PostgreSQL's allocation limit.
+pub const MAX_REPEATED_BYTES: i64 = 1_073_741_819;
+/// The largest Unicode code point.
+pub const MAX_CODE_POINT: i64 = 0x10_FFFF;
+/// The first UTF-16 surrogate, which no UTF-8 text holds.
+pub const FIRST_SURROGATE: i64 = 0xD800;
+/// The last UTF-16 surrogate.
+pub const LAST_SURROGATE: i64 = 0xDFFF;
+/// The most bytes a `name` holds: NAMEDATALEN less its terminator.
+pub const MAX_NAME_BYTES: usize = 63;
+/// The mask of an `integer`'s 32 bits, which `to_hex`, `to_oct` and `to_bin` write in two's complement.
+pub const INTEGER_BITS_MASK: &str = "4294967295";
+/// The mask of a `bigint`'s 64 bits.
+pub const BIGINT_BITS_MASK: &str = "18446744073709551615";
+/// The hex digits of a byte.
+pub const BYTE_HEX_DIGITS: i64 = 2;
+/// The bits of a byte.
+pub const BYTE_BITS: i64 = 8;
+/// The characters a line of PostgreSQL's base64 output holds before its newline.
+pub const BASE64_LINE: usize = 76;
+/// The most repetitions a bound in a PostgreSQL regular expression takes, RE_DUP_MAX.
+pub const MAX_REGEX_BOUND: u32 = 255;
+/// The longest `character(n)` a string literal is padded to at convert time; a longer one pads in DuckDB.
+pub const MAX_FOLDED_LENGTH: u32 = 1000;
+/// Hex `bytea` input text: `\x` and pairs of hex digits, the one spelling DuckDB's `unhex` reads alike.
+pub const HEX_BYTEA_TEXT: &str = r"\\x([0-9a-fA-F]{2})*";
+/// Hex text `decode` reads without whitespace, which PostgreSQL skips between pairs.
+pub const PLAIN_HEX_TEXT: &str = "([0-9a-fA-F]{2})*";
+/// Text `decode` may read as hex, whitespace included.
+pub const HEX_TEXT_CHARACTERS: &str = r"[0-9a-fA-F \t\n\r]*";
+/// Base64 text in groups of four with its padding, the one spelling DuckDB's `from_base64` reads alike.
+pub const PLAIN_BASE64_TEXT: &str = "([A-Za-z0-9+/]{4})*([A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?";
+/// Text `decode` may read as base64: its alphabet, padding and whitespace.
+pub const BASE64_TEXT_CHARACTERS: &str = r"[A-Za-z0-9+/= \t\n\r]*";
+/// The hex digits of bytes `encode(x, 'escape')` writes as they are: 0x01 to 0x7F but the backslash.
+pub const UNESCAPED_BYTES: &str = "(0[1-9A-F]|[1-4][0-9A-F]|5[0-9ABD-F]|[67][0-9A-F])*";
+/// The characters a pattern a match test reads may not hold: RE2 reads backslash escapes, brackets and bounds unlike ARE.
+pub const UNMATCHED_REGEX_CHARACTERS: &[char] = &['\\', '[', '{'];
+/// The start of an ARE group with options or a lookahead, which RE2 reads otherwise.
+pub const REGEX_GROUP_OPTIONS: &str = "(?";
+/// [`UNMATCHED_REGEX_CHARACTERS`], [`REGEX_GROUP_OPTIONS`], a quantified `^` or `$` and [`ARE_DIRECTOR`] as an RE2 test of a pattern a column holds.
+pub const UNMATCHED_REGEX_TEST: &str = r"[\\\[{]|\(\?|[\^$][*+?]|^\*\*\*";
+/// The prefix of an ARE director, `***=` or `***:`, which RE2 reads as repetitions.
+pub const ARE_DIRECTOR: &str = "***";
+/// The characters that make a pattern more than text, `.`, `^`, `$`, `%` and `_`: a rule reads neither SIMILAR TO nor a regular expression it extracts with holding one.
+pub const PATTERN_OPERATOR_CHARACTERS: &[char] =
+    &['\\', '[', ']', '{', '}', '(', ')', '|', '*', '+', '?'];
+/// [`PATTERN_OPERATOR_CHARACTERS`] as an RE2 test of a pattern a column holds.
+pub const PATTERN_OPERATOR_TEST: &str = r"[\\\[\]{}()|*+?]";
+/// The option RE2 needs for `.` to match a newline, as it does in PostgreSQL's ARE.
+pub const DOT_MATCHES_NEWLINE: &str = "(?s)";
+/// The collations that compare as the database's C collation does.
+pub const C_COLLATIONS: &[&str] = &["C", "POSIX", "default"];
+/// The one normal form DuckDB computes, which `normalize` and `IS NORMALIZED` take by default.
+pub const NFC_FORM: &str = "NFC";
+/// The text functions [`STRING_FUNCTION_RULE`] converts.
+pub const STRING_FUNCTIONS: &[&str] = &[
+    "lower",
+    "casefold",
+    "upper",
+    "initcap",
+    "length",
+    "char_length",
+    "character_length",
+    "octet_length",
+    "bit_length",
+    "ascii",
+    "chr",
+    "btrim",
+    "trim",
+    "ltrim",
+    "rtrim",
+    "left",
+    "right",
+    "lpad",
+    "rpad",
+    "repeat",
+    "replace",
+    "translate",
+    "reverse",
+    "strpos",
+    "position",
+    "starts_with",
+    "split_part",
+    "substr",
+    "substring",
+    "overlay",
+    "concat",
+    "concat_ws",
+    "md5",
+    "to_hex",
+    "to_oct",
+    "to_bin",
+    "format",
+    "quote_literal",
+    "quote_nullable",
+    "normalize",
+    "is_normalized",
+    "unistr",
+];
+/// The functions only `bytea` has, or whose `bytea` form is the only one besides a bit string's.
+pub const BYTEA_FUNCTIONS: &[&str] = &[
+    "get_byte",
+    "set_byte",
+    "get_bit",
+    "set_bit",
+    "encode",
+    "decode",
+    "bit_count",
+    "sha256",
+];
+/// The functions text and `bytea` both have, read as `bytea` when an argument is one.
+pub const SHARED_BYTEA_FUNCTIONS: &[&str] = &[
+    "length",
+    "octet_length",
+    "bit_length",
+    "btrim",
+    "trim",
+    "ltrim",
+    "rtrim",
+    "md5",
+    "position",
+    "substr",
+    "substring",
+    "overlay",
+    "reverse",
+];
+/// The regular expression functions [`PATTERN_RULE`] converts.
+pub const REGEX_FUNCTIONS: &[&str] = &[
+    "regexp_like",
+    "regexp_count",
+    "regexp_instr",
+    "regexp_substr",
+    "regexp_replace",
+];
+/// The most arguments PostgreSQL takes for each regular expression function, and for `substring(x from p)`.
+pub const REGEX_ARITY: &[(&str, usize)] = &[
+    ("regexp_like", 3),
+    ("regexp_count", 4),
+    ("regexp_instr", 7),
+    ("regexp_substr", 6),
+    ("regexp_replace", 6),
+    ("substring", 2),
+];
+/// The operators that match a regular expression or a prefix.
+pub const PATTERN_OPERATORS: &[&str] = &["~", "~*", "!~", "!~*", "^@"];
 /// The most levels deep a statement may nest before conversion refuses it.
 pub const MAX_TREE_DEPTH: usize = 128;
 /// The most digits a decimal DuckDB holds.
@@ -137,6 +297,36 @@ pub const UUID_VERSION_DIGIT: usize = 15;
 pub const UUID_VARIANT_DIGIT: usize = 20;
 /// PostgreSQL's `RADIANS_PER_DEGREE`, as the DOUBLE literal it rounds to.
 pub const RADIANS_PER_DEGREE: &str = "1.7453292519943295e-2";
+/// The error a pattern raises when no rule shows RE2 or LIKE reads it as PostgreSQL does.
+pub const UNREAD_PATTERN_ERROR: &str = "no rule reads this pattern as PostgreSQL reads it";
+/// The error `regexp_replace` raises for a backslash in the replacement, whose escapes no rule reads.
+pub const UNREAD_REPLACEMENT_ERROR: &str = "no rule reads the escapes of this replacement";
+/// The error `decode(x, 'hex')` raises after the rejected-argument fragment for text holding no hex.
+pub const HEX_DATA_ERROR: &str = "invalid hexadecimal data";
+/// The error `decode(x, 'base64')` raises after the rejected-argument fragment for text outside base64's alphabet.
+pub const BASE64_DATA_ERROR: &str = "invalid symbol found while decoding base64 sequence";
+/// The error `decode` raises for whitespace or a base64 spelling no rule reads.
+pub const UNREAD_DECODE_ERROR: &str = "no rule decodes this text as PostgreSQL does";
+/// The error `chr` raises after the rejected-argument fragment for a negative number.
+pub const CHARACTER_NUMBER_ERROR: &str = "character number must be positive";
+/// The error `chr` raises for zero, a surrogate or a number beyond Unicode, a program limit PostgreSQL's SQLSTATE 54000 names.
+pub const CHARACTER_LIMIT_ERROR: &str = "requested character not valid for encoding";
+/// The error `lpad`, `rpad` and `repeat` raise for a result beyond PostgreSQL's allocation limit, SQLSTATE 54000.
+pub const LENGTH_LIMIT_ERROR: &str = "requested length too large";
+/// The error `split_part` raises after the rejected-argument fragment for field 0.
+pub const FIELD_POSITION_ERROR: &str = "field position must not be zero";
+/// The error `format` raises after the rejected-argument fragment for a specifier it has no argument for.
+pub const FORMAT_ARGUMENTS_ERROR: &str = "too few arguments for format()";
+/// The error `get_byte`, `set_byte`, `get_bit` and `set_bit` raise after the rejected-argument fragment for an index outside the bytes.
+pub const BYTE_INDEX_ERROR: &str = "index out of valid range";
+/// The error `encode` raises after the rejected-argument fragment for a format other than hex, base64 and escape.
+pub const ENCODING_ERROR: &str = "unrecognized encoding";
+/// The error text cast to `bytea` raises when no rule reads it: neither hex nor free of backslashes.
+pub const UNREAD_BYTEA_ERROR: &str = "no rule reads this text as PostgreSQL reads a bytea";
+/// The error `encode(x, 'escape')` raises when a byte needs an octal escape, which no rule writes.
+pub const UNREAD_ESCAPE_ERROR: &str = "no rule writes these bytes in escape format";
+/// The error `unistr` of a column raises for a backslash, whose escapes no rule decodes.
+pub const UNREAD_UNISTR_ERROR: &str = "no rule decodes the escapes of this text";
 /// The digits of a zero decimal.
 pub const ZERO_DIGITS: &str = "0";
 /// Zero as a DOUBLE, which both signed zeros equal.
@@ -149,6 +339,16 @@ pub const MODULO_KIND: &str = "mod";
 pub const DIVISION_SYMBOL: &str = "/";
 /// The parser's literal type of a number.
 pub const NUMBER_LITERAL: &str = "number";
+/// The parser's name of the `character(n)` type.
+pub const CHARACTER_TYPE: &str = "char";
+/// The parser's name of an array type.
+pub const ARRAY_TYPE: &str = "array";
+/// The parser's node kind of `ILIKE`.
+pub const ILIKE_KIND: &str = "i_like";
+/// The operator testing a text's prefix.
+pub const PREFIX_OPERATOR: &str = "^@";
+/// The function `substring`, a regular expression extraction when its second argument is text.
+pub const SUBSTRING_FUNCTION: &str = "substring";
 /// The parser's name of the `bit varying` type.
 pub const VARYING_BITS_TYPE: &str = "var_bit";
 /// The fewest constants an `IN` list compares in its common type; with fewer, or any other item, each item takes its own `=`.
@@ -207,6 +407,8 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (SAME_FUNCTION_RULE, &[OVERFLOW]),
     (NUMBER_FUNCTION_RULE, &[OVERFLOW, ARGUMENT]),
     (BIT_STRING_RULE, &[ARGUMENT, OVERFLOW]),
+    (STRING_FUNCTION_RULE, &[ARGUMENT, OVERFLOW]),
+    (BYTEA_RULE, &[ARGUMENT, OVERFLOW]),
     (
         CAST_RULE,
         &[OVERFLOW, NUMBER_TEXT, BOOLEAN_TEXT, DATE_TEXT, ARGUMENT],

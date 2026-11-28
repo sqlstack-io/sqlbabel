@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::expressions::bitstrings::bit_function;
+use crate::postgres::conversion::_helpers::expressions::bytes::bytea_function;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::literals::{
     cast_value, double_constant, quoted_text, typed,
@@ -11,6 +12,8 @@ use crate::postgres::conversion::_helpers::expressions::literals::{
 use crate::postgres::conversion::_helpers::expressions::operators::{
     coerced, common_type, comparable, divide,
 };
+use crate::postgres::conversion::_helpers::expressions::patterns::pattern_function;
+use crate::postgres::conversion::_helpers::expressions::strings::string_function;
 use crate::postgres::conversion::_helpers::functions::maths::{
     degrees, factorial, gcd_lcm, radians, rounding, sign, sqrt,
 };
@@ -63,8 +66,15 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             )),
         };
     }
-    if let Some(converted) = bit_function(&name, &args, site) {
-        return converted;
+    for function in [
+        bit_function,
+        bytea_function,
+        pattern_function,
+        string_function,
+    ] {
+        if let Some(converted) = function(&name, &args, site) {
+            return converted;
+        }
     }
     match name.as_str() {
         "abs" | "@" | "coalesce" | "greatest" | "least" | "nullif" => {
