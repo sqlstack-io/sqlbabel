@@ -96,7 +96,7 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     })
 }
 
-/// `source` cast to `target`, `None` unless DuckDB converts it as Databricks does; a decimal literal reaches DOUBLE through its text, correctly rounded as Java's `BigDecimal.doubleValue`.
+/// `source` cast to `target`, `None` unless DuckDB converts it as Databricks does; a number literal reaches DOUBLE through its text, correctly rounded as Java rounds it.
 pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emitted> {
     if source.data_type.is_ansi_interval() {
         return interval_cast(source, target);
