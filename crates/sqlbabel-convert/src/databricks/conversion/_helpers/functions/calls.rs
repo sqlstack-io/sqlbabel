@@ -5,7 +5,9 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::{cast_value, typed};
-use crate::databricks::conversion::_helpers::expressions::operators::{as_type, common_type};
+use crate::databricks::conversion::_helpers::expressions::operators::{
+    as_type, common_type, conditional, membership,
+};
 use crate::databricks::conversion::_helpers::expressions::texts::{
     narrowed_arguments, text_arguments,
 };
@@ -17,10 +19,10 @@ use crate::databricks::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside, outside_function, refused, refused_function, understood,
 };
 use crate::databricks::conversion::constants::{
-    AGGREGATE_RULE, AGGREGATES, CAST_FUNCTIONS, CAST_RULE, COALESCE_NAME, CONCAT_RULE, COUNT_NAME,
-    DECODE_CHARSET_ARGUMENTS, DOUBLE_EXACT_INTEGERS, EXACT_FRACTION_STEPS, INEXACT_SUM_ERROR,
-    MAX_DECIMAL_PRECISION, MIN_LIST_ARGUMENTS, ORDERING_FUNCTIONS, SAME_FUNCTION_RULE,
-    SAME_FUNCTIONS, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
+    AGGREGATE_RULE, AGGREGATES, CASE_RULE, CAST_FUNCTIONS, CAST_RULE, COALESCE_NAME, CONCAT_RULE,
+    COUNT_NAME, DECODE_CHARSET_ARGUMENTS, DOUBLE_EXACT_INTEGERS, EXACT_FRACTION_STEPS,
+    IN_LIST_RULE, INEXACT_SUM_ERROR, MAX_DECIMAL_PRECISION, MIN_IN_ARGUMENTS, MIN_LIST_ARGUMENTS,
+    ORDERING_FUNCTIONS, SAME_FUNCTION_RULE, SAME_FUNCTIONS, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal, Signature};
 
@@ -61,6 +63,31 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
             format!("{name} is no aggregate DISTINCT applies to"),
         )),
         "CONCAT" => concat(args, site),
+        "IN" => {
+            let values = arguments(args, site)?;
+            let _rule = site.log.rule(IN_LIST_RULE);
+            match values.len() >= MIN_IN_ARGUMENTS {
+                true => membership(&values, false),
+                false => Err(refused_function(
+                    &name,
+                    "only IN of a value and at least one item converts".to_owned(),
+                )),
+            }
+        }
+        "IF" | "IFF" => {
+            let values = arguments(args, site)?;
+            let _rule = site.log.rule(CASE_RULE);
+            conditional(&values).ok_or_else(|| {
+                let names: Vec<String> = values.iter().map(|value| value.data_type.name()).collect();
+                outside_function(
+                    &name,
+                    format!(
+                        "no rule converts {name} of ({}): only a BOOLEAN test and results of one type convert",
+                        names.join(", ")
+                    ),
+                )
+            })
+        }
         "REGR_COUNT" => pair_count(args, site),
         "DECODE" if args.len() != DECODE_CHARSET_ARGUMENTS => Err(refused_function(
             &name,

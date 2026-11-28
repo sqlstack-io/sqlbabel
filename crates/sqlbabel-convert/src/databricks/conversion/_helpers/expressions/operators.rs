@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::failures::constants::TEXT_NOT_A_NUMBER;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
-use crate::databricks::conversion::_helpers::expressions::literals::typed;
+use crate::databricks::conversion::_helpers::expressions::literals::{cast_value, typed};
 use crate::databricks::conversion::_helpers::functions::intervals::{
     date_plus_interval, interval_product, interval_quotient,
 };
@@ -212,10 +212,15 @@ pub(crate) fn in_list(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         values.push(expression(item, site)?);
     }
     let _rule = site.log.rule(IN_LIST_RULE);
-    if common_type(&values).is_none() {
-        return mixed_in_list(&values, flag(test, "not"));
+    membership(&values, flag(test, "not"))
+}
+
+/// Whether the first of `values` is [not] among the rest, as `x IN (...)` and the function `in(x, ...)` test it.
+pub(crate) fn membership(values: &[Emitted], not: bool) -> Result<Emitted, Refusal> {
+    if common_type(values).is_none() {
+        return mixed_in_list(values, not);
     }
-    let common = common_type(&values).ok_or_else(|| {
+    let common = common_type(values).ok_or_else(|| {
         refused(
             "in",
             "no rule shows DuckDB compares the IN list's values as Databricks does".to_owned(),
@@ -226,7 +231,7 @@ pub(crate) fn in_list(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
     }
     let mut sqls = values.iter().map(|value| as_type(value, common));
     let operand_sql = sqls.next().unwrap_or_default();
-    let not = match flag(test, "not") {
+    let not = match not {
         true => " NOT",
         false => "",
     };
@@ -342,6 +347,38 @@ pub(crate) fn case(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     }
     sql.push_str(" END");
     Ok(typed(sql, common))
+}
+
+/// `IF(test, then, otherwise)` and `IFF`: a CASE on a boolean test; a STRING result beside a BOOLEAN one is cast to BOOLEAN, as Databricks coerces it.
+pub(crate) fn conditional(values: &[Emitted]) -> Option<Emitted> {
+    let [test, then, otherwise] = values else {
+        return None;
+    };
+    if !matches!(
+        test.data_type,
+        DatabricksType::Boolean | DatabricksType::Null
+    ) {
+        return None;
+    }
+    let results = [then.clone(), otherwise.clone()];
+    let common = common_type(&results).filter(|common| *common != DatabricksType::Null);
+    let (then, otherwise) = match common {
+        Some(common) => (as_type(then, common), as_type(otherwise, common)),
+        None => {
+            let text_or_truth = |value: &Emitted| match value.data_type {
+                DatabricksType::Boolean => Some(value.sql.clone()),
+                DatabricksType::String => {
+                    cast_value(value, DatabricksType::Boolean).map(|cast| cast.sql)
+                }
+                _ => None,
+            };
+            (text_or_truth(then)?, text_or_truth(otherwise)?)
+        }
+    };
+    Some(typed(
+        format!("(CASE WHEN {} THEN {then} ELSE {otherwise} END)", test.sql),
+        common.unwrap_or(DatabricksType::Boolean),
+    ))
 }
 
 /// The type a list of values compares or unifies as: one shared type, or the widest integer.

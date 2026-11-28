@@ -218,6 +218,8 @@ pub const INDEX_BOUNDS_ERROR: &str = "the index is outside the array";
 pub const COUNT_NAME: &str = "COUNT";
 /// The fewest arguments a variadic function such as COALESCE takes.
 pub const MIN_LIST_ARGUMENTS: usize = 2;
+/// The fewest arguments the function `in(x, item, ...)` takes: the value and one item.
+pub const MIN_IN_ARGUMENTS: usize = 2;
 /// The node kind of an ordered-set aggregate's `WITHIN GROUP (ORDER BY ...)`.
 pub const WITHIN_GROUP_KIND: &str = "within_group";
 /// The steps a percentile fraction moves in for both engines to interpolate integers up to INT exactly.

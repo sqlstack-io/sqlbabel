@@ -308,6 +308,16 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::CalendarInterval],
         },
         ConvertTestCase {
+            description: "the function in(x, ...) is IN, and IFF casts a STRING result beside a BOOLEAN one to BOOLEAN",
+            query: "SELECT in(x1, 3, -7) AS a, iff(x1 > 0, s, x1 = 1) AS b FROM input",
+            expected_sql: &[
+                "(\"x1\" IN (3, -7)) AS \"a\"",
+                "(CASE WHEN (\"x1\" > 0) THEN (CASE WHEN \"s\" IS NULL THEN CAST(NULL AS BOOLEAN)",
+                "ELSE (\"x1\" = 1) END) AS \"b\"",
+            ],
+            expected_types: &[DatabricksType::Boolean, DatabricksType::Boolean],
+        },
+        ConvertTestCase {
             description: "an interval divided by an integer rounds half up as microseconds, raising on a zero divisor",
             query: "SELECT INTERVAL '1 02:03:04.5' DAY TO SECOND / x1 AS q FROM input",
             expected_sql: &[
@@ -821,6 +831,11 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             description: "an interval plus an integer, which Databricks rejects",
             query: "SELECT INTERVAL '1-2' YEAR TO MONTH + x1 AS r FROM input",
             expected_reason: "INTERVAL YEAR TO MONTH add INT",
+        },
+        RefuseTestCase {
+            description: "IF with a test that is not BOOLEAN, which Databricks rejects",
+            query: "SELECT if(CAST(s AS DATE), 1, 2) AS r FROM input",
+            expected_reason: "only a BOOLEAN test",
         },
         RefuseTestCase {
             description: "a cast from a day-time to a year-month interval",
