@@ -410,6 +410,22 @@ pub const EPOCH_DECIMAL_SCALE: u8 = 6;
 /// Text DuckDB reads as the DOUBLE Databricks casts it to: a signed decimal of at most 30 digits and a two-digit exponent, between spaces.
 pub const PLAIN_DOUBLE_TEXT: &str =
     r" *[+-]?([0-9]{1,30}|[0-9]{0,30}\.[0-9]{1,30})([eE][+-]?[0-9]{1,2})? *";
+/// Text DuckDB reads as the DECIMAL Databricks casts it to, rounding half up: a signed decimal of at most 38 digits each side of the point, between spaces.
+pub const PLAIN_DECIMAL_TEXT: &str = r" *[+-]?([0-9]{1,38}\.?[0-9]{0,38}|\.[0-9]{1,38}) *";
+/// What a raise for text with no digit cast to DECIMAL says after the text-not-a-number fragment.
+pub const DIGITLESS_DECIMAL_ERROR: &str = "the text cast to DECIMAL holds no number";
+/// What a raise for a plain decimal outside the DECIMAL it is cast to says after the text-not-a-number fragment.
+pub const DECIMAL_TEXT_RANGE_ERROR: &str = "the text read as a decimal is outside its type";
+/// The error text cast to DECIMAL raises when no rule shows how Databricks reads it.
+pub const DECIMAL_READING_ERROR: &str =
+    "the text cast to DECIMAL is not one no rule reads as Databricks does";
+/// The magnitude below which a DOUBLE's text rounds to a finite FLOAT, under FLOAT's largest value.
+pub const FLOAT_TEXT_LIMIT: &str = "3.4e38";
+/// What a raise for text with no digit cast to FLOAT says after the text-not-a-number fragment.
+pub const DIGITLESS_FLOAT_ERROR: &str = "the text cast to FLOAT holds no number";
+/// The error text cast to FLOAT raises when no rule shows how Databricks reads it, such as a magnitude FLOAT cannot hold.
+pub const FLOAT_READING_ERROR: &str =
+    "the text cast to FLOAT is not one no rule reads as Databricks does";
 /// Text that may hold a number Databricks reads: a digit, or the words of infinity and NaN.
 pub const NUMBER_SHAPED_TEXT: &str = "(?i)[0-9]|inf|nan";
 /// What a raise for text with no digit says after the text-not-a-number fragment.
@@ -716,6 +732,9 @@ pub const WEEKDAY_NAMES: &[&[&str]] = &[
 pub const WEEKDAY_ERROR: &str = "the text names no day of the week";
 /// What a raise for a bit position outside the value's width says after the rejected-argument fragment.
 pub const BIT_POSITION_ERROR: &str = "the bit position is outside the value";
+/// What a shift by a BIGINT count outside INT raises, where no rule shows whether Databricks casts the count or raises.
+pub const SHIFT_COUNT_ERROR: &str =
+    "the shift count is outside INT, where no rule shows how Databricks reads it";
 /// The seconds since 1970 of 0001-01-01 00:00:00 and 9999-12-31 23:59:59, whose years Java writes as four digits.
 pub const UNIX_SECONDS_YEARS_1_TO_9999: (i64, i64) = (-62_135_596_800, 253_402_300_799);
 /// The Java datetime pattern letters DATE_FORMAT takes, by count, with the `strftime` field that writes them alike.

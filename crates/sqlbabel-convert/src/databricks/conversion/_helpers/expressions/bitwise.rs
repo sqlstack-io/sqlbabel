@@ -1,6 +1,7 @@
 //! Bitwise operators, unary plus, `||`, and `IS [NOT] TRUE` or `FALSE`.
 
 use serde_json::Value;
+use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
@@ -14,7 +15,9 @@ use crate::databricks::conversion::_helpers::support::tree::{
     field, flag, outside, refused, understood,
 };
 use crate::databricks::conversion::_helpers::support::typing::wider_integer;
-use crate::databricks::conversion::constants::{BITWISE_RULE, BOOLEAN_RULE, CONCAT_RULE};
+use crate::databricks::conversion::constants::{
+    BITWISE_RULE, BOOLEAN_RULE, CONCAT_RULE, SHIFT_COUNT_ERROR,
+};
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Shift};
 
 /// `&`, `|` or `^` on integers, text read as BIGINT as Databricks casts it; `^` is XOR in Databricks, so it becomes DuckDB's `xor`.
@@ -68,20 +71,27 @@ pub(crate) fn shift(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitt
     })
 }
 
-/// `value` shifted by `count` as Java shifts an int or long: the count masked to the width, bits wrapping.
+/// `value` shifted by `count` as Java shifts an int or long: the count masked to the width, bits wrapping; a BIGINT count outside INT raises.
 pub(crate) fn shifted(value: &Emitted, count: &Emitted, direction: Shift) -> Option<Emitted> {
     use DatabricksType as T;
-    let count_fits = matches!(count.data_type, T::TinyInt | T::SmallInt | T::Int);
     let (result, wide, bits) = match value.data_type {
         T::TinyInt | T::SmallInt | T::Int => (T::Int, "BIGINT", 32_u32),
         T::BigInt => (T::BigInt, "HUGEINT", 64),
         _ => return None,
     };
-    if !count_fits {
-        return None;
-    }
+    let count = match count.data_type {
+        T::TinyInt | T::SmallInt | T::Int => count.sql.clone(),
+        T::BigInt => format!(
+            "(CASE WHEN {c} BETWEEN {low} AND {high} THEN {c} \
+             ELSE CAST(error('{ARGUMENT_REJECTED}: {SHIFT_COUNT_ERROR}') AS BIGINT) END)",
+            c = count.sql,
+            low = i32::MIN,
+            high = i32::MAX
+        ),
+        _ => return None,
+    };
     let x = as_type(value, result);
-    let s = format!("(CAST({} AS INTEGER) & {})", count.sql, bits - 1);
+    let s = format!("(CAST({count} AS INTEGER) & {})", bits - 1);
     let mask = format!("CAST('{}' AS {wide})", (1_u128 << bits) - 1);
     let unsigned = match direction {
         Shift::Right => return Some(typed(format!("({x} >> {s})"), result)),

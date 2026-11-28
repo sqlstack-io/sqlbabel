@@ -56,6 +56,21 @@ fn given_a_databricks_string_column_where_a_number_is_wanted_when_running_then_d
             expected_value: "Null",
         },
         ChainValueTestCase {
+            description: "text cast to DECIMAL(10,0) rounds half up, away from zero",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(' -2.5 ' AS STRING)) AS input(s)) SELECT CAST(s AS DECIMAL(10,0)) AS r FROM input",
+            expected_value: "Decimal(Decimal { width: 10, scale: 0, value: -3 })",
+        },
+        ChainValueTestCase {
+            description: "text cast to FLOAT rounds straight to FLOAT, not through DOUBLE",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('1.00000017881393432617187499' AS STRING)) AS input(s)) SELECT float(s) AS r FROM input",
+            expected_value: "Float(1.0000001)",
+        },
+        ChainValueTestCase {
+            description: "an INT shifted by a BIGINT count stays INT, the count masked to 31",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(-7 AS INT), CAST(-7 AS BIGINT)) AS input(x, n)) SELECT x << n AS r FROM input",
+            expected_value: "Int(-234881024)",
+        },
+        ChainValueTestCase {
             description: "+ beside an integer reads the text as BIGINT",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST('3' AS STRING)) AS input(s)) SELECT s + 1 AS r FROM input",
             expected_value: "BigInt(4)",
@@ -84,6 +99,21 @@ fn given_a_databricks_string_column_no_number_reads_when_running_then_duckdb_rai
             description: "a decimal / a zero integer raises, as Databricks's DIVIDE_BY_ZERO does",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST(3.25 AS DECIMAL(10,2)), CAST(0 AS INT)) AS input(d, i)) SELECT d / i AS r FROM input",
             expected_mention: "Division by zero",
+        },
+        RunErrorTestCase {
+            description: "text cast to DECIMAL raises where rounding passes the type",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('99999999.995' AS STRING)) AS input(s)) SELECT CAST(s AS DECIMAL(10,2)) AS r FROM input",
+            expected_mention: "the text read as a decimal is outside its type",
+        },
+        RunErrorTestCase {
+            description: "text cast to DECIMAL raises as malformed without a digit",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('x' AS STRING)) AS input(s)) SELECT decimal(s) AS r FROM input",
+            expected_mention: "the text cast to DECIMAL holds no number",
+        },
+        RunErrorTestCase {
+            description: "a BIGINT shift count outside INT raises rather than guessing how Databricks reads it",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1 AS INT), CAST(4294967296 AS BIGINT)) AS input(x, n)) SELECT x >> n AS r FROM input",
+            expected_mention: "the shift count is outside INT",
         },
         RunErrorTestCase {
             description: "+ raises where Databricks's cast to BIGINT rejects the text",
