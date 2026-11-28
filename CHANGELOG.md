@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.28.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.27.0...v0.28.0) (2026-11-28)
+
+
+### ⚠ BREAKING CHANGES
+
+* the package, module, command, config file, environment variables and diagnostic codes are renamed, with no aliases for the old names.
+
+### Features
+
+* **databricks-syntax:** tree query tags and NOT NULL on Hive CHANGE and parameters ([38b908f](https://github.com/sqlstack-io/sqlbabel/commit/38b908fa67eab303852b84949dd4855acb87df57))
+* **databricks:** convert window functions and QUALIFY ([596d8f5](https://github.com/sqlstack-io/sqlbabel/commit/596d8f5f89d860e093503bf48c1c51956fad2e98))
+* **databricks:** measure keyword and operator spellings as their own forms ([8f38782](https://github.com/sqlstack-io/sqlbabel/commit/8f387820f4d97e24e100b12190bee7a847c6722a))
+* rename SQLQuack to SQLBabel ([02cafb4](https://github.com/sqlstack-io/sqlbabel/commit/02cafb4926a3c4aad58fd670adb25c5d3a7ee5bb))
+
+
+### Bug Fixes
+
+* **ci:** check SQL sizes against a base in an older format as against none ([297d988](https://github.com/sqlstack-io/sqlbabel/commit/297d98800922be9ced0744000ce2fcae4fb6e9c3))
+* **ci:** name both formats when the SQL size growth check is skipped ([c2cf800](https://github.com/sqlstack-io/sqlbabel/commit/c2cf800185c8a631e78404f9a9188a474ec362dc))
+
 ## [0.27.0](https://github.com/sqlstack-io/sqlquack/compare/v0.26.0...v0.27.0) (2026-11-28)
 
 
