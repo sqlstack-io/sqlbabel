@@ -440,6 +440,12 @@ pub const DIGITLESS_TIMESTAMP_ERROR: &str = "the text read as a timestamp holds 
 pub const TIMESTAMP_READING_ERROR: &str = "no rule reads this text as Databricks reads a timestamp";
 /// The error fragment a malformed date raises, which the evidence reads as malformed date text.
 pub const DATE_TEXT_FRAGMENT: &str = "invalid date field format";
+/// What a raise for a negative count of seconds read as a timestamp says after the timestamp-text fragment.
+pub const NEGATIVE_EPOCH_ERROR: &str = "a Unix timestamp must not be negative";
+/// What a raise for text with no digit read as a timestamp says after the timestamp-text fragment.
+pub const UNPARSED_TIMESTAMP_ERROR: &str = "the text holds no timestamp to parse";
+/// The special datetime words Databricks may read as a timestamp although they hold no digit, compared after lowering and trimming.
+pub const SPECIAL_DATETIME_WORDS: &[&str] = &["epoch", "now", "today", "yesterday", "tomorrow"];
 /// The error fragment a malformed timestamp raises, which the evidence reads as malformed timestamp text.
 pub const TIMESTAMP_TEXT_FRAGMENT: &str = "invalid timestamp field format";
 /// What a raise for text with no digit cast to DATE says after the date-text fragment.
