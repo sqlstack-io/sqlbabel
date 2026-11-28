@@ -293,6 +293,24 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::TimestampNtz],
         },
         ConvertTestCase {
+            description: "PARSE_TIMESTAMP of a number reads seconds from the epoch and raises timestamp text for a negative count",
+            query: "SELECT parse_timestamp(x1) AS t FROM input",
+            expected_sql: &[
+                "WHEN \"x1\" < 0 THEN CAST(error('invalid timestamp field format: a Unix timestamp must not be negative') AS TIMESTAMPTZ)",
+                "THEN CAST(make_timestamp(CAST(\"x1\" AS BIGINT) * 1000000) AS TIMESTAMPTZ)",
+            ],
+            expected_types: &[DatabricksType::Timestamp],
+        },
+        ConvertTestCase {
+            description: "TRY_PARSE_TIMESTAMP of text is NULL for text without a digit, but not for a special datetime word",
+            query: "SELECT try_parse_timestamp(s) AS t FROM input",
+            expected_sql: &[
+                "WHEN NOT regexp_matches(\"s\", '[0-9]') AND lower(trim(\"s\")) NOT IN ('epoch', 'now', 'today', 'yesterday', 'tomorrow') THEN CAST(NULL AS TIMESTAMPTZ)",
+                "ELSE CAST(error('no rule reads this text as Databricks reads a timestamp') AS TIMESTAMPTZ) END",
+            ],
+            expected_types: &[DatabricksType::Timestamp],
+        },
+        ConvertTestCase {
             description: "PMOD of TINYINT adds in INT before narrowing, so pmod(-1Y, -128Y) stays -1",
             query: "SELECT pmod(CAST(x1 AS TINYINT), CAST(x1 AS TINYINT)) AS p FROM input",
             expected_sql: &[
