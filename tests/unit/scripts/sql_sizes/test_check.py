@@ -171,7 +171,10 @@ def test_given_a_base_in_another_format_when_checking_then_only_the_committed_ba
     passed: int = run_sql_size_check(
         [str(sizes), "--baseline", str(current), "--against", str(against)]
     )
-    note: bool = "checking the committed baseline only" in capsys.readouterr().err
+    note: bool = (
+        "in the format other-sql-sizes/1, not sqlbabel-sql-sizes/1, so growth against it is not checked"
+        in capsys.readouterr().err
+    )
     stale: Path = sizes_file(tmp_path / "stale.json", {"a#1": 100})
     failed: int = run_sql_size_check(
         [str(sizes), "--baseline", str(stale), "--against", str(against)]

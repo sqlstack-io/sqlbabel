@@ -26,10 +26,12 @@ def run_sql_size_check(argv: list[str] | None = None) -> int:
     print(f"sql sizes: {summary(sizes=measured)}", file=sys.stderr)
     failures: list[str] = []
     against: Path | None = arguments.against
-    if against is not None and json.loads(against.read_text()).get("format") != SIZES_FORMAT:
+    base_format: object = None if against is None else json.loads(against.read_text()).get("format")
+    if against is not None and base_format != SIZES_FORMAT:
         print(
-            f"sql sizes: {against} is not in the {SIZES_FORMAT} format, as the base branch "
-            "predates it; checking the committed baseline only",
+            f"sql sizes: note: the base branch's baseline {against} is in the format "
+            f"{base_format}, not {SIZES_FORMAT}, so growth against it is not checked; "
+            "checking the committed baseline only",
             file=sys.stderr,
         )
         against = None
