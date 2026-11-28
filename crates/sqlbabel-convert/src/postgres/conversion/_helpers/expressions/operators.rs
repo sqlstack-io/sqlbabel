@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::literals::{
-    cast_value, quoted_text, typed,
+    cast_value, double_constant, quoted_text, typed,
 };
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
@@ -68,7 +68,10 @@ pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<
         }
         integer => integer,
     };
-    let (left_sql, right_sql) = (coerced(&left, target, kind)?, coerced(&right, target, kind)?);
+    let (left_sql, right_sql) = (
+        coerced(&left, target, kind)?,
+        coerced(&right, target, kind)?,
+    );
     Ok(typed(format!("({left_sql} {symbol} {right_sql})"), result))
 }
 
@@ -89,15 +92,15 @@ pub(crate) fn divide(
     let target = numeric_operands(kind, &left, &right)?;
     if target.is_float() {
         if kind == "mod" {
-            return Err(outside(
-                kind,
-                "PostgreSQL has no % for floats".to_owned(),
-            ));
+            return Err(outside(kind, "PostgreSQL has no % for floats".to_owned()));
         }
         return float_arithmetic("/", (&left, &right), target, site);
     }
     let _rule = site.log.rule(DIVISION_RULE);
-    let (left_sql, right_sql) = (coerced(&left, target, kind)?, coerced(&right, target, kind)?);
+    let (left_sql, right_sql) = (
+        coerced(&left, target, kind)?,
+        coerced(&right, target, kind)?,
+    );
     match (kind, target) {
         ("div", PostgresType::Numeric { .. }) => Err(refused(
             kind,
@@ -153,6 +156,11 @@ pub(crate) fn float_arithmetic(
         "*" => "mul",
         _ => "div",
     };
+    if let (PostgresType::Double, Some(x), Some(y)) =
+        (target, float_literal(left), float_literal(right))
+    {
+        return Ok(folded_float(symbol, x, y));
+    }
     let (a, b) = (coerced(left, target, kind)?, coerced(right, target, kind)?);
     let result = format!("({a} {symbol} {b})");
     let finite = |value: &Emitted, sql: &str| match float_literal(value) {
@@ -180,13 +188,13 @@ pub(crate) fn float_arithmetic(
             .map(|parts| parts.into_iter().filter(|part| !part.is_empty()).collect())
     };
     if symbol == "/" {
-        checks.push((all(vec![zero(right, &b), not_nan(left, &a)]), DIVISION_ERROR));
+        checks.push((
+            all(vec![zero(right, &b), not_nan(left, &a)]),
+            DIVISION_ERROR,
+        ));
     }
     let overflow = match symbol {
-        "/" => all(vec![
-            Some(format!("isinf({result})")),
-            finite(left, &a),
-        ]),
+        "/" => all(vec![Some(format!("isinf({result})")), finite(left, &a)]),
         _ => all(vec![
             Some(format!("isinf({result})")),
             finite(left, &a),
@@ -220,7 +228,11 @@ pub(crate) fn float_arithmetic(
         };
         if conditions.is_empty() {
             return Ok(typed(
-                format!("CAST(error({}) AS {})", quoted_text(error), target.duckdb_name()),
+                format!(
+                    "CAST(error({}) AS {})",
+                    quoted_text(error),
+                    target.duckdb_name()
+                ),
                 target,
             ));
         }
@@ -235,6 +247,32 @@ pub(crate) fn float_arithmetic(
         false => format!("(CASE {} ELSE {result} END)", whens.join(" ")),
     };
     Ok(typed(sql, target))
+}
+
+/// `x <symbol> y` of two DOUBLE constants, computed at convert time as IEEE 754 computes it in
+/// both engines, or the error PostgreSQL raises for it, checked in PostgreSQL's order.
+fn folded_float(symbol: &str, x: f64, y: f64) -> Emitted {
+    let result = match symbol {
+        "+" => x + y,
+        "-" => x - y,
+        "*" => x * y,
+        _ => x / y,
+    };
+    let finite_operands = x.is_finite() && (symbol == "/" || y.is_finite());
+    let error = match symbol {
+        "/" if y == 0.0 && !x.is_nan() => Some(DIVISION_ERROR),
+        _ if result.is_infinite() && finite_operands => Some(FLOAT_OVERFLOW_ERROR),
+        "*" if result == 0.0 && x != 0.0 && y != 0.0 => Some(FLOAT_UNDERFLOW_ERROR),
+        "/" if result == 0.0 && x != 0.0 && y.is_finite() => Some(FLOAT_UNDERFLOW_ERROR),
+        _ => None,
+    };
+    match error {
+        Some(error) => typed(
+            format!("CAST(error({}) AS DOUBLE)", quoted_text(error)),
+            PostgresType::Double,
+        ),
+        None => double_constant(result),
+    }
 }
 
 /// The value of a float constant folded at convert time.
@@ -544,7 +582,11 @@ pub(crate) fn unified(types: &[PostgresType]) -> Option<PostgresType> {
 }
 
 /// `value`'s SQL as `target`, the type it resolves to implicitly; a refusal when DuckDB would convert it differently.
-pub(crate) fn coerced(value: &Emitted, target: PostgresType, kind: &str) -> Result<String, Refusal> {
+pub(crate) fn coerced(
+    value: &Emitted,
+    target: PostgresType,
+    kind: &str,
+) -> Result<String, Refusal> {
     use PostgresType as T;
     let unconverted = || {
         refused(
@@ -636,14 +678,16 @@ fn resolved(kind: &str, left: Emitted, right: Emitted) -> Result<(Emitted, Emitt
 pub(crate) fn boolean(operand: &Emitted, kind: &str) -> Result<String, Refusal> {
     match (operand.data_type, &operand.literal) {
         (PostgresType::Boolean | PostgresType::Null, _) => Ok(operand.sql.clone()),
-        (_, Some(Literal::Text(_))) => cast_value(operand, CastTarget::Exact(PostgresType::Boolean))
-            .map(|folded| folded.sql)
-            .ok_or_else(|| {
-                refused(
-                    kind,
-                    "no rule reads the string as a boolean as PostgreSQL does".to_owned(),
-                )
-            }),
+        (_, Some(Literal::Text(_))) => {
+            cast_value(operand, CastTarget::Exact(PostgresType::Boolean))
+                .map(|folded| folded.sql)
+                .ok_or_else(|| {
+                    refused(
+                        kind,
+                        "no rule reads the string as a boolean as PostgreSQL does".to_owned(),
+                    )
+                })
+        }
         (other, _) => Err(outside(
             kind,
             format!("PostgreSQL reads no {} as a boolean", other.name()),

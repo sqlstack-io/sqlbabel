@@ -9,9 +9,9 @@ pub const NUMERIC_TYPE: &str = "NUMERIC";
 /// The most digits a decimal Arrow holds.
 pub const MAX_DECIMAL_DIGITS: u8 = 38;
 /// The recorded types whose values compare as PostgreSQL's text output.
-pub const TEXT_TYPES: &[&str] = &["TEXT", "NAME", "UUID", "VARBIT", "REGTYPE"];
+pub const TEXT_TYPES: &[&str] = &["TEXT", "NAME", "UUID", "BIT", "VARBIT", "REGTYPE"];
 /// How the text types with a length start.
-pub const TEXT_TYPE_STARTS: &[&str] = &["VARCHAR", "BPCHAR", "BIT("];
+pub const TEXT_TYPE_STARTS: &[&str] = &["VARCHAR", "BPCHAR", "BIT(", "VARBIT("];
 /// The timestamp types, written in UTC with a `+00` offset when zoned.
 pub const TIMESTAMP_TYPES: &[(&str, bool)] = &[("TIMESTAMP", false), ("TIMESTAMPTZ", true)];
 /// The Arrow zone of `TIMESTAMPTZ` values, which the pinned session writes in UTC.

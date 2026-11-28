@@ -25,8 +25,8 @@ use sqlbabel_syntax::{DataType, Dialect};
 
 use crate::analysis::_helpers::case_functions::case_functions;
 use crate::analysis::_helpers::databricks_conversion::databricks_conversion;
-use crate::analysis::_helpers::postgres_conversion::postgres_conversion;
 use crate::analysis::_helpers::override_definition::load_override;
+use crate::analysis::_helpers::postgres_conversion::postgres_conversion;
 use crate::analysis::constants::{
     CASE_SETUP_UNREPLAYED, PYTHON_RUNTIME_MISSING, STATEMENT_REFUSAL,
 };

@@ -1,0 +1,471 @@
+# How a recorded PostgreSQL statement's constructs link to catalogue forms in coverage/syntax-postgres,
+# for the result-matching measure. Function calls link by name to the function forms whose grammar calls
+# that name, in the same shape. This file links everything else. A [[link]] applies when the statement
+# uses every one of its constructs. A [[no_form]] construct is part of other forms' grammar and names no
+# form itself. Every construct a recorded statement uses must be accounted for here or by a function
+# name, or the checker fails. The spelling keys come from PostgreSQL's own scanner: the shared tree reads
+# E'', U&'' and '' strings, SOME and ANY, and every operator PostgreSQL names itself as one construct.
+# An operator such as & is one spelling on integers and on bit strings, so it links to both forms. A
+# reviewer reads this file in full before a figure is published.
+
+# The query shell every case runs in: a SELECT from the input fixture.
+[[link]]
+constructs = ["node:select"]
+forms = ["pg.query.select.select"]
+
+# Arithmetic and the operators PostgreSQL names itself.
+[[link]]
+constructs = ["node:add"]
+forms = ["pg.expressions.math.op-plus"]
+
+[[link]]
+constructs = ["node:sub"]
+forms = ["pg.expressions.math.op-minus"]
+
+[[link]]
+constructs = ["node:mul"]
+forms = ["pg.expressions.math.op-star"]
+
+[[link]]
+constructs = ["node:div"]
+forms = ["pg.expressions.math.op-slash"]
+
+[[link]]
+constructs = ["node:mod"]
+forms = ["pg.expressions.math.op-percent"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_amp"]
+forms = ["pg.expressions.math.op-amp", "pg.expressions.bitstring.op-amp"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_bar"]
+forms = ["pg.expressions.math.op-bar", "pg.expressions.bitstring.op-bar"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_hash"]
+forms = ["pg.expressions.math.op-hash", "pg.expressions.bitstring.op-hash"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_lt_lt"]
+forms = ["pg.expressions.math.op-lt-lt", "pg.expressions.bitstring.op-lt-lt"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_gt_gt"]
+forms = ["pg.expressions.math.op-gt-gt", "pg.expressions.bitstring.op-gt-gt"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_caret"]
+forms = ["pg.expressions.math.op-caret"]
+
+[[link]]
+constructs = ["node:bitwise_not", "spelling:op_tilde"]
+forms = ["pg.expressions.math.op-tilde", "pg.expressions.bitstring.op-tilde"]
+
+[[link]]
+constructs = ["node:concat", "spelling:op_bar_bar"]
+forms = ["pg.expressions.bitstring.op-bar-bar"]
+
+[[link]]
+constructs = ["fn:@", "spelling:op_at"]
+forms = ["pg.expressions.math.op-at"]
+
+[[link]]
+constructs = ["fn:|/", "spelling:op_bar_slash"]
+forms = ["pg.expressions.math.op-bar-slash"]
+
+[[link]]
+constructs = ["fn:||/", "spelling:op_bar_bar_slash"]
+forms = ["pg.expressions.math.op-bar-bar-slash"]
+
+# Calls written with keywords between their arguments; each spelling is one for bit strings, text and bytea.
+[[link]]
+constructs = ["fn:OVERLAY", "spelling:overlay_placing"]
+forms = ["pg.functions.bitstring.overlay-placing-from", "pg.functions.string.overlay-placing-from", "pg.functions.binarystring.overlay-placing-from"]
+
+[[link]]
+constructs = ["fn:POSITION", "spelling:position_in"]
+forms = ["pg.functions.bitstring.position-in", "pg.functions.string.position-in", "pg.functions.binarystring.position-in"]
+
+# Comparisons and the predicates, told apart by their keywords.
+[[link]]
+constructs = ["node:eq"]
+forms = ["pg.expressions.comparison.op-eq"]
+
+[[link]]
+constructs = ["node:lt"]
+forms = ["pg.expressions.comparison.op-lt"]
+
+[[link]]
+constructs = ["node:lte"]
+forms = ["pg.expressions.comparison.op-lt-eq"]
+
+[[link]]
+constructs = ["node:gt"]
+forms = ["pg.expressions.comparison.op-gt"]
+
+[[link]]
+constructs = ["node:gte"]
+forms = ["pg.expressions.comparison.op-gt-eq"]
+
+[[link]]
+constructs = ["node:neq", "spelling:neq_angle"]
+forms = ["pg.expressions.comparison.op-lt-gt"]
+
+[[link]]
+constructs = ["node:neq", "spelling:neq_bang"]
+forms = ["pg.expressions.comparison.op-bang-eq"]
+
+[[link]]
+constructs = ["node:null_safe_neq"]
+forms = ["pg.expressions.comparison.is-distinct-from"]
+
+[[link]]
+constructs = ["node:null_safe_eq"]
+forms = ["pg.expressions.comparison.is-not-distinct-from"]
+
+[[link]]
+constructs = ["node:between", "spelling:between"]
+forms = ["pg.expressions.comparison.between-and"]
+
+[[link]]
+constructs = ["node:between", "spelling:not_between"]
+forms = ["pg.expressions.comparison.not-between-and"]
+
+[[link]]
+constructs = ["node:between", "spelling:between_symmetric"]
+forms = ["pg.expressions.comparison.between-symmetric-and"]
+
+[[link]]
+constructs = ["node:between", "spelling:not_between_symmetric"]
+forms = ["pg.expressions.comparison.not-between-symmetric-and"]
+
+[[link]]
+constructs = ["node:is_null", "spelling:is_null"]
+forms = ["pg.expressions.comparison.is-null"]
+
+[[link]]
+constructs = ["node:is_null", "spelling:is_not_null"]
+forms = ["pg.expressions.comparison.is-not-null"]
+
+[[link]]
+constructs = ["node:is_null", "spelling:isnull"]
+forms = ["pg.expressions.comparison.isnull"]
+
+[[link]]
+constructs = ["node:is_null", "spelling:notnull"]
+forms = ["pg.expressions.comparison.notnull"]
+
+[[link]]
+constructs = ["node:is_true", "spelling:is_true"]
+forms = ["pg.expressions.comparison.is-true"]
+
+[[link]]
+constructs = ["node:is_true", "spelling:is_not_true"]
+forms = ["pg.expressions.comparison.is-not-true"]
+
+[[link]]
+constructs = ["node:is_false", "spelling:is_false"]
+forms = ["pg.expressions.comparison.is-false"]
+
+[[link]]
+constructs = ["node:is_false", "spelling:is_not_false"]
+forms = ["pg.expressions.comparison.is-not-false"]
+
+[[link]]
+constructs = ["node:is", "spelling:is_unknown"]
+forms = ["pg.expressions.comparison.is-unknown"]
+
+[[link]]
+constructs = ["node:is", "spelling:is_not_unknown"]
+forms = ["pg.expressions.comparison.is-not-unknown"]
+
+[[link]]
+constructs = ["node:in", "spelling:in"]
+forms = ["pg.expressions.comparisons.in-list"]
+
+[[link]]
+constructs = ["node:in", "spelling:not_in"]
+forms = ["pg.expressions.comparisons.not-in-list"]
+
+# Logic and conditionals.
+[[link]]
+constructs = ["node:and"]
+forms = ["pg.expressions.logical.and"]
+
+[[link]]
+constructs = ["node:or"]
+forms = ["pg.expressions.logical.or"]
+
+[[link]]
+constructs = ["node:not"]
+forms = ["pg.expressions.logical.not"]
+
+[[link]]
+constructs = ["node:boolean"]
+forms = ["pg.expressions.datatype-boolean.boolean-literal"]
+
+[[link]]
+constructs = ["node:case", "spelling:case_searched"]
+forms = ["pg.expressions.conditional.case-searched"]
+
+[[link]]
+constructs = ["node:case", "spelling:case_simple"]
+forms = ["pg.expressions.conditional.case-simple"]
+
+# Casts, and the types they name, by how the target is written.
+[[link]]
+constructs = ["node:cast", "spelling:cast_keyword"]
+forms = ["pg.expressions.sql-expressions.cast"]
+
+[[link]]
+constructs = ["node:cast", "syntax:double_colon_cast"]
+forms = ["pg.expressions.sql-expressions.cast-double-colon"]
+
+[[link]]
+constructs = ["fn:INT2"]
+forms = ["pg.expressions.sql-expressions.function-style-cast"]
+
+[[link]]
+constructs = ["fn:INT4"]
+forms = ["pg.expressions.sql-expressions.function-style-cast"]
+
+[[link]]
+constructs = ["fn:INT8"]
+forms = ["pg.expressions.sql-expressions.function-style-cast"]
+
+[[link]]
+constructs = ["fn:FLOAT4"]
+forms = ["pg.expressions.sql-expressions.function-style-cast"]
+
+[[link]]
+constructs = ["fn:FLOAT8"]
+forms = ["pg.expressions.sql-expressions.function-style-cast"]
+
+[[link]]
+constructs = ["fn:TEXT"]
+forms = ["pg.expressions.sql-expressions.function-style-cast"]
+
+[[link]]
+constructs = ["fn:BOOL"]
+forms = ["pg.expressions.sql-expressions.function-style-cast"]
+
+[[link]]
+constructs = ["fn:DATE"]
+forms = ["pg.expressions.sql-expressions.function-style-cast"]
+
+[[link]]
+constructs = ["fn:UUID"]
+forms = ["pg.expressions.sql-expressions.function-style-cast"]
+
+[[link]]
+constructs = ["spelling:type_boolean"]
+forms = ["pg.expressions.datatype.boolean"]
+
+[[link]]
+constructs = ["spelling:type_smallint"]
+forms = ["pg.expressions.datatype.smallint"]
+
+[[link]]
+constructs = ["spelling:type_integer"]
+forms = ["pg.expressions.datatype.integer"]
+
+[[link]]
+constructs = ["spelling:type_bigint"]
+forms = ["pg.expressions.datatype.bigint"]
+
+[[link]]
+constructs = ["spelling:type_real"]
+forms = ["pg.expressions.datatype.real"]
+
+[[link]]
+constructs = ["spelling:type_double_precision"]
+forms = ["pg.expressions.datatype.double-precision"]
+
+[[link]]
+constructs = ["spelling:type_numeric"]
+forms = ["pg.expressions.datatype.numeric"]
+
+[[link]]
+constructs = ["spelling:type_text"]
+forms = ["pg.expressions.datatype.text"]
+
+[[link]]
+constructs = ["spelling:type_character_varying"]
+forms = ["pg.expressions.datatype.character-varying"]
+
+[[link]]
+constructs = ["spelling:type_bit"]
+forms = ["pg.expressions.datatype.bit"]
+
+# A cast's target as the shared classifier names it, where the name is one PostgreSQL type, so a
+# refusal of the cast counts against that type's form alone.
+[[link]]
+constructs = ["cast:BIGINT"]
+forms = ["pg.expressions.datatype.bigint"]
+
+[[link]]
+constructs = ["cast:DATE"]
+forms = ["pg.expressions.datatype.date"]
+
+[[link]]
+constructs = ["cast:DECIMAL"]
+forms = ["pg.expressions.datatype.numeric"]
+
+[[link]]
+constructs = ["cast:DOUBLE"]
+forms = ["pg.expressions.datatype.double-precision"]
+
+[[link]]
+constructs = ["cast:FLOAT"]
+forms = ["pg.expressions.datatype.real"]
+
+[[link]]
+constructs = ["cast:INT"]
+forms = ["pg.expressions.datatype.integer"]
+
+[[link]]
+constructs = ["cast:SMALLINT"]
+forms = ["pg.expressions.datatype.smallint"]
+
+[[link]]
+constructs = ["cast:UUID"]
+forms = ["pg.expressions.datatype.uuid"]
+
+[[link]]
+constructs = ["cast:VARBIT"]
+forms = ["pg.expressions.datatype.bit-varying"]
+
+[[link]]
+constructs = ["spelling:type_bit_varying"]
+forms = ["pg.expressions.datatype.bit-varying"]
+
+[[link]]
+constructs = ["spelling:type_date"]
+forms = ["pg.expressions.datatype.date"]
+
+[[link]]
+constructs = ["spelling:type_uuid"]
+forms = ["pg.expressions.datatype.uuid"]
+
+[[link]]
+constructs = ["spelling:type_float_precision"]
+forms = ["pg.expressions.datatype-numeric.float-precision"]
+
+[[link]]
+constructs = ["spelling:cast_string"]
+forms = ["pg.expressions.sql-syntax-lexical.cast-string"]
+
+[[link]]
+constructs = ["spelling:string_cast"]
+forms = ["pg.expressions.sql-syntax-lexical.string-cast"]
+
+[[link]]
+constructs = ["spelling:type_string"]
+forms = ["pg.expressions.sql-syntax-lexical.type-string"]
+
+[[link]]
+constructs = ["spelling:function_style_string"]
+forms = ["pg.expressions.sql-syntax-lexical.function-style-string"]
+
+# Lexical forms: how literals, numbers, names and comments are written.
+[[link]]
+constructs = ["spelling:quoted_string"]
+forms = ["pg.expressions.sql-syntax-lexical.string"]
+
+[[link]]
+constructs = ["spelling:escape_string"]
+forms = ["pg.expressions.sql-syntax-lexical.escape-string"]
+
+[[link]]
+constructs = ["spelling:dollar_string"]
+forms = ["pg.expressions.sql-syntax-lexical.dollar-quoted-string"]
+
+[[link]]
+constructs = ["spelling:unicode_string"]
+forms = ["pg.expressions.sql-syntax-lexical.unicode-string"]
+
+[[link]]
+constructs = ["spelling:string_continuation"]
+forms = ["pg.expressions.sql-syntax-lexical.string-continuation"]
+
+[[link]]
+constructs = ["spelling:bit_string"]
+forms = ["pg.expressions.sql-syntax-lexical.bit-string"]
+
+[[link]]
+constructs = ["spelling:hex_string"]
+forms = ["pg.expressions.sql-syntax-lexical.hex-bit-string"]
+
+[[link]]
+constructs = ["spelling:integer"]
+forms = ["pg.expressions.sql-syntax-lexical.integer"]
+
+[[link]]
+constructs = ["spelling:decimal"]
+forms = ["pg.expressions.sql-syntax-lexical.decimal"]
+
+[[link]]
+constructs = ["spelling:decimal_leading_point"]
+forms = ["pg.expressions.sql-syntax-lexical.decimal-leading-point"]
+
+[[link]]
+constructs = ["spelling:exponent"]
+forms = ["pg.expressions.sql-syntax-lexical.exponent"]
+
+[[link]]
+constructs = ["spelling:hex_integer"]
+forms = ["pg.expressions.sql-syntax-lexical.hex-integer"]
+
+[[link]]
+constructs = ["spelling:octal_integer"]
+forms = ["pg.expressions.sql-syntax-lexical.octal-integer"]
+
+[[link]]
+constructs = ["spelling:binary_integer"]
+forms = ["pg.expressions.sql-syntax-lexical.binary-integer"]
+
+[[link]]
+constructs = ["spelling:digit_separators"]
+forms = ["pg.expressions.sql-syntax-lexical.digit-separators"]
+
+[[link]]
+constructs = ["spelling:identifier"]
+forms = ["pg.expressions.sql-syntax-lexical.identifier"]
+
+[[link]]
+constructs = ["spelling:quoted_identifier"]
+forms = ["pg.expressions.sql-syntax-lexical.quoted-identifier"]
+
+[[link]]
+constructs = ["spelling:unicode_identifier"]
+forms = ["pg.expressions.sql-syntax-lexical.unicode-identifier"]
+
+[[link]]
+constructs = ["spelling:block_comment"]
+forms = ["pg.expressions.sql-syntax-lexical.block-comment"]
+
+[[link]]
+constructs = ["spelling:line_comment"]
+forms = ["pg.expressions.sql-syntax-lexical.line-comment"]
+
+[[no_form]]
+constructs = ["node:column", "node:alias", "node:identifier", "node:null", "node:paren", "node:literal", "node:neg", "node:table", "clause:order_by", "spelling:number"]
+reason = "Column references, aliases, names, NULL, parentheses, literals, a unary minus and the input relation and its ORDER BY are part of every form's grammar rather than forms of their own; the spelling keys link the lexical forms."
+
+[[no_form]]
+constructs = ["cast:BOOLEAN", "cast:VARCHAR"]
+reason = "A cast's target as the shared classifier names it, where that name is two PostgreSQL types: BOOLEAN is boolean or bit, VARCHAR is text or varchar. Those type forms link by the target as PostgreSQL's scanner reads it (spelling:type_*)."
+
+# An array type in a cast, and the VARIADIC of a call, belong to the forms whose grammar writes them.
+[[link]]
+constructs = ["cast:ARRAY"]
+forms = ["pg.expressions.arrays.array-type"]
+
+[[link]]
+constructs = ["node:variadic"]
+forms = ["pg.functions.comparison.num-nulls", "pg.functions.comparison.num-nonnulls", "pg.functions.json.json-build-array", "pg.functions.json.json-build-object", "pg.functions.json.json-extract-path", "pg.functions.json.json-extract-path-text", "pg.functions.json.jsonb-build-array", "pg.functions.json.jsonb-build-object", "pg.functions.json.jsonb-extract-path", "pg.functions.json.jsonb-extract-path-text", "pg.functions.admin.pg-restore-attribute-stats", "pg.functions.admin.pg-restore-relation-stats"]
+
+[[no_form]]
+constructs = ["node:var"]
+reason = "The UNKNOWN of IS [NOT] UNKNOWN belongs to the IS UNKNOWN forms, which link by their keywords."

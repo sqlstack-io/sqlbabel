@@ -149,7 +149,9 @@ fn cells(type_text: &str) -> Result<Cells, String> {
         let precision: u8 = precision.parse().map_err(|_| unreadable())?;
         let scale: i8 = scale.parse().map_err(|_| unreadable())?;
         if precision > MAX_DECIMAL_DIGITS || scale < 0 || scale.unsigned_abs() > precision {
-            return Err(format!("{type_text} holds values a 38-digit decimal does not"));
+            return Err(format!(
+                "{type_text} holds values a 38-digit decimal does not"
+            ));
         }
         return Ok(Cells::Numeric(Some((precision, scale))));
     }
@@ -238,20 +240,32 @@ fn clock_text(text: &str, zoned: bool) -> Result<String, String> {
         false => Some(text),
     };
     match plain {
-        Some(plain) if plain.bytes().next().is_some_and(|b| b.is_ascii_digit()) && !plain.contains(['B', '+']) => {
+        Some(plain)
+            if plain.bytes().next().is_some_and(|b| b.is_ascii_digit())
+                && !plain.contains(['B', '+']) =>
+        {
             Ok(plain.to_owned())
         }
-        _ => Err(format!("`{text}` is not a timestamp written in UTC within the plain years")),
+        _ => Err(format!(
+            "`{text}` is not a timestamp written in UTC within the plain years"
+        )),
     }
 }
 
 /// `text` as a DOUBLE: digits as written, or PostgreSQL's spelling of the special values.
 fn float(text: &str) -> Result<f64, String> {
-    if let Some((_, value)) = SPECIAL_FLOATS.iter().find(|(spelling, _)| *spelling == text) {
+    if let Some((_, value)) = SPECIAL_FLOATS
+        .iter()
+        .find(|(spelling, _)| *spelling == text)
+    {
         return Ok(*value);
     }
     let digits = text.trim_start_matches('-');
-    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit() || b"e+-.".contains(&b)) {
+    if digits.is_empty()
+        || !digits
+            .bytes()
+            .all(|b| b.is_ascii_digit() || b"e+-.".contains(&b))
+    {
         return Err(format!("`{text}` is not a float value"));
     }
     text.parse::<f64>()
@@ -267,7 +281,10 @@ fn unscaled(text: &str, precision: u8, scale: i8) -> Result<i128, String> {
     let (whole, fraction) = digits.split_once(DECIMAL_POINT).unwrap_or((digits, ""));
     let scale = usize::from(scale.unsigned_abs());
     let plain = !whole.is_empty()
-        && whole.bytes().chain(fraction.bytes()).all(|b| b.is_ascii_digit())
+        && whole
+            .bytes()
+            .chain(fraction.bytes())
+            .all(|b| b.is_ascii_digit())
         && fraction.len() <= scale;
     let significant = whole.trim_start_matches('0').len() + scale;
     if !plain || significant > usize::from(precision) {

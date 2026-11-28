@@ -35,10 +35,14 @@ pub const IN_LIST_RULE: &str = "rule.postgres.in_list";
 pub const CASE_RULE: &str = "rule.postgres.case";
 /// `&`, `|`, `#` and `~` on integers.
 pub const BITWISE_RULE: &str = "rule.postgres.bitwise";
+/// Bit strings as DuckDB `BIT`: literals, casts, `&`, `|`, `#`, `~`, shifts, `||` and the bit string functions.
+pub const BIT_STRING_RULE: &str = "rule.postgres.bit_string";
 /// A function DuckDB has under the same or another name with the same results.
 pub const SAME_FUNCTION_RULE: &str = "rule.postgres.same_function";
 /// A number function such as SIGN, CEIL or ROUND, typed and rounded as PostgreSQL types and rounds it.
 pub const NUMBER_FUNCTION_RULE: &str = "rule.postgres.number_function";
+/// `pg_typeof(x)`, folded to the name of the type conversion tracks for `x`.
+pub const TYPE_OF_RULE: &str = "rule.postgres.type_of";
 /// `ORDER BY` with the null ordering written out: PostgreSQL puts NULLs last ascending.
 pub const ORDER_RULE: &str = "rule.postgres.order";
 
@@ -98,17 +102,50 @@ pub const DATE_TEXT_LENGTH: usize = 10;
 pub const MAX_LITERAL_DIGITS: usize = 1000;
 /// The error a square root of a negative number raises after the rejected-argument fragment, as PostgreSQL's message reads.
 pub const NEGATIVE_ROOT_ERROR: &str = "cannot take square root of a negative number";
+/// The error `get_bit` and `set_bit` raise after the rejected-argument fragment for an index outside the bit string.
+pub const BIT_INDEX_ERROR: &str = "bit index out of valid range";
+/// The error `set_bit` raises after the rejected-argument fragment for a new bit other than 0 or 1.
+pub const NEW_BIT_ERROR: &str = "new bit must be 0 or 1";
+/// The error `overlay` raises after the rejected-argument fragment for a start below 1.
+pub const NEGATIVE_SUBSTRING_ERROR: &str = "negative substring length not allowed";
+/// The error an `integer` result too large raises, as PostgreSQL's message reads; DuckDB's kinds read it as an overflow.
+pub const INTEGER_OVERFLOW_ERROR: &str = "integer out of range";
+/// The divergence a cast of text to `bit varying` relies on: empty text is zero bits, which DuckDB's BIT cannot hold.
+pub const EMPTY_BITS_DIVERGENCE: &str = "empty_bit_string";
+/// What the empty-bit-string guard says after its divergence's tag.
+pub const EMPTY_BITS_ERROR: &str =
+    "PostgreSQL reads empty text as a bit string of zero bits, which DuckDB's BIT cannot hold";
+/// The construct the empty-bit-string divergence is relied on for: the `bit varying` cast target.
+pub const EMPTY_BITS_CONSTRUCT: &str = "cast:VARBIT";
+/// The error text cast to a bit string raises when it holds anything but binary digits, which no rule reads.
+pub const UNREAD_BITS_ERROR: &str = "no rule reads this text as PostgreSQL reads a bit string";
+/// The largest `n` whose factorial a 38-digit decimal holds.
+pub const MAX_EXACT_FACTORIAL: i64 = 33;
+/// The largest `n` whose factorial PostgreSQL's `numeric` holds; above it `factorial` raises an overflow.
+pub const MAX_FACTORIAL: i64 = 32177;
+/// The error `factorial` of a negative number raises, an overflow (SQLSTATE 22003) in PostgreSQL.
+pub const NEGATIVE_FACTORIAL_ERROR: &str =
+    "value out of range: factorial of a negative number is undefined";
+/// The error a `numeric` result too large for PostgreSQL raises.
+pub const NUMERIC_OVERFLOW_ERROR: &str = "value out of range: value overflows numeric format";
+/// The guard `factorial` raises where PostgreSQL returns more digits than a 38-digit decimal holds.
+pub const UNREAD_FACTORIAL_ERROR: &str =
+    "no rule computes a factorial above 33!, which needs more than 38 digits";
+/// The digits of a UUID's text where its version and its variant are, counted from 1.
+pub const UUID_VERSION_DIGIT: usize = 15;
+/// See [`UUID_VERSION_DIGIT`].
+pub const UUID_VARIANT_DIGIT: usize = 20;
 /// PostgreSQL's `RADIANS_PER_DEGREE`, as the DOUBLE literal it rounds to.
 pub const RADIANS_PER_DEGREE: &str = "1.7453292519943295e-2";
 
 /// The functions named for a type, such as `int4('42')`, which cast their one argument to it.
+/// `numeric(x)` is not one: PostgreSQL reads an unquoted `numeric` as the type keyword and rejects the call.
 pub(crate) const CAST_FUNCTIONS: &[(&str, CastTarget)] = &[
     ("int2", CastTarget::Exact(PostgresType::SmallInt)),
     ("int4", CastTarget::Exact(PostgresType::Integer)),
     ("int8", CastTarget::Exact(PostgresType::BigInt)),
     ("float4", CastTarget::Exact(PostgresType::Real)),
     ("float8", CastTarget::Exact(PostgresType::Double)),
-    ("numeric", CastTarget::Numeric),
     ("text", CastTarget::Exact(PostgresType::Text)),
     ("bool", CastTarget::Exact(PostgresType::Boolean)),
     ("date", CastTarget::Exact(PostgresType::Date)),
@@ -152,6 +189,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (DIVISION_RULE, &[DIVISION, OVERFLOW]),
     (SAME_FUNCTION_RULE, &[OVERFLOW]),
     (NUMBER_FUNCTION_RULE, &[OVERFLOW, ARGUMENT]),
+    (BIT_STRING_RULE, &[ARGUMENT, OVERFLOW]),
     (
         CAST_RULE,
         &[OVERFLOW, NUMBER_TEXT, BOOLEAN_TEXT, DATE_TEXT, ARGUMENT],

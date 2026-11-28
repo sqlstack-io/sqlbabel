@@ -92,24 +92,38 @@ pub(crate) fn understood<'a>(
     }
 }
 
+/// The construct of the node `kind`, its first word: `operator ^` is an `operator` node, as the
+/// statement's constructs name it.
+fn node(kind: &str) -> Construct {
+    Construct::new(
+        ConstructFamily::Node,
+        kind.split(' ').next().unwrap_or(kind),
+    )
+}
+
 /// A missing-rule refusal of the node `kind`.
 pub(crate) fn refused(kind: &str, reason: String) -> Refusal {
-    missing(Construct::new(ConstructFamily::Node, kind), reason)
+    missing(node(kind), reason)
 }
 
 /// A refusal of the node `kind` whose rule covers it, for operands outside the rule's types.
 pub(crate) fn outside(kind: &str, reason: String) -> Refusal {
-    outside_conditions(Construct::new(ConstructFamily::Node, kind), reason)
+    outside_conditions(node(kind), reason)
+}
+
+/// The construct of the function `name`, upper case as the statement's constructs name calls.
+fn function(name: &str) -> Construct {
+    Construct::new(ConstructFamily::Function, name.to_ascii_uppercase())
 }
 
 /// A missing-rule refusal of the function `name`.
 pub(crate) fn refused_function(name: &str, reason: String) -> Refusal {
-    missing(Construct::new(ConstructFamily::Function, name), reason)
+    missing(function(name), reason)
 }
 
 /// A refusal of the function `name` whose rule covers it, for arguments outside the rule's types.
 pub(crate) fn outside_function(name: &str, reason: String) -> Refusal {
-    outside_conditions(Construct::new(ConstructFamily::Function, name), reason)
+    outside_conditions(function(name), reason)
 }
 
 /// A field's value, `Null` when absent.

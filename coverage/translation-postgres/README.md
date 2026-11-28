@@ -1,0 +1,46 @@
+# PostgreSQL translation results measure
+
+How much documented PostgreSQL syntax SQLBabel translates to DuckDB with results matching
+PostgreSQL, measured over the syntax catalogue in `coverage/syntax-postgres`. The files, outcomes,
+form states and figures are the ones `coverage/translation/README.md` describes for Snowflake; this
+file lists only what differs.
+
+## Inputs
+
+- Recorded statements: every case under the pinned evidence's `convert/postgres/cases/`, with the
+  rows PostgreSQL 18.6 returned for it in a database created with the C collation, the session in
+  UTC (`pg-default-v1` in `crates/sqlbabel-policy/policy-postgres.toml`). Each statement was recorded
+  twice in shuffled orders; the second pass is under `convert/postgres/repeats/` and agrees with the
+  first. `sqlbabel verify --evidence crates/sqlbabel-policy/policy-postgres.toml
+  --translation-statements FILE` replays them on DuckDB. A statement's constructs come from the
+  case's own query, not from the input fixture every case shares (`WITH input AS (SELECT * FROM
+  (VALUES …) AS input(ordinal, …))`). A statement the PostgreSQL parser cannot read links to no form.
+- `form-links.toml`: how operators, clauses, casts, lexical spellings and the query shell link to
+  forms. Function calls link by name. Spelling keys are read with PostgreSQL's own scanner, because
+  the shared tree reads several spellings as one: `E'…'`, `U&'…'` and `'…'` strings, `SOME` and `ANY`,
+  `float(p)` and `real`, and every operator PostgreSQL names itself, such as `&` and `#`. An operator
+  written the same way for integers and bit strings links to both forms.
+- `not-translatable.toml`: eleven groups, each unsigned until a reviewer signs it off in
+  `reviews/results.toml`.
+- `obligations/<family>.toml`: one obligation per generated type-combination, NULL-argument and
+  error-parity case of a live catalogue form, written from the cases' tags by
+  `scripts/build_translation_obligations_postgres.py`; `make translation-files` fails when a
+  committed file differs from its build. Boundary cases are not cited; the report lists them as
+  uncited.
+- `retired-obligations.toml`: empty.
+- `results-baseline.json`: every statement's outcome and every form's state, as the checker last
+  measured them.
+
+A refusal that names a construct of the input fixture, such as a `numeric` input holding `NaN`,
+links to no form of the case's own query, so it counts against every form the statement links to.
+
+## Commands
+
+```sh
+make translation-files
+uv run python -m scripts.build_translation_obligations_postgres --cases <pinned>/convert/postgres/cases
+sqlbabel verify --evidence crates/sqlbabel-policy/policy-postgres.toml --cases <pinned>/convert/postgres/cases \
+  --results <pinned>/convert/postgres/results --translation-statements target/translation-statements-postgres.json
+syntax-coverage results target/translation-statements-postgres.json --root coverage/syntax-postgres \
+  --evidence <pinned>/syntax/postgres --cases <pinned>/convert/postgres/cases --write-baseline
+```

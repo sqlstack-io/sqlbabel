@@ -3,22 +3,26 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::postgres::conversion::_helpers::expressions::bitstrings::bit_function;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
-use crate::postgres::conversion::_helpers::expressions::literals::{cast_value, double_constant, typed};
+use crate::postgres::conversion::_helpers::expressions::literals::{
+    cast_value, double_constant, quoted_text, typed,
+};
 use crate::postgres::conversion::_helpers::expressions::operators::{
     coerced, common_type, comparable, divide,
 };
 use crate::postgres::conversion::_helpers::functions::maths::{
-    degrees, radians, rounding, sign, sqrt,
+    degrees, factorial, gcd_lcm, radians, rounding, sign, sqrt,
 };
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     field, list, outside_function, refused_function, understood,
 };
 use crate::postgres::conversion::constants::{
-    CAST_FUNCTIONS, CAST_RULE, NUMBER_FUNCTION_RULE, SAME_FUNCTION_RULE,
+    CAST_FUNCTIONS, CAST_RULE, NUMBER_FUNCTION_RULE, SAME_FUNCTION_RULE, TYPE_OF_RULE,
+    UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT,
 };
-use crate::postgres::conversion::models::{Emitted, PostgresType};
+use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
 /// A call the parser kept as a function: its name, already folded to lower case unless quoted.
 pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
@@ -37,7 +41,10 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         .iter()
         .map(|argument| expression(argument, site))
         .collect::<Result<_, _>>()?;
-    if let Some((_, target)) = CAST_FUNCTIONS.iter().find(|(function, _)| *function == name) {
+    if let Some((_, target)) = CAST_FUNCTIONS
+        .iter()
+        .find(|(function, _)| *function == name)
+    {
         let _rule = site.log.rule(CAST_RULE);
         return match args.as_slice() {
             [value] => cast_value(value, *target).ok_or_else(|| {
@@ -56,13 +63,21 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             )),
         };
     }
+    if let Some(converted) = bit_function(&name, &args, site) {
+        return converted;
+    }
     match name.as_str() {
         "abs" | "@" | "coalesce" | "greatest" | "least" | "nullif" => {
             same_function(&name, &args, site)
         }
+        "uuid_extract_version" => uuid_version(&args, site),
+        "pg_typeof" => type_of(&args, site),
         "mod" => match args.as_slice() {
             [left, right] => divide("mod", left.clone(), right.clone(), site),
-            _ => Err(refused_function(&name, "mod takes two arguments".to_owned())),
+            _ => Err(refused_function(
+                &name,
+                "mod takes two arguments".to_owned(),
+            )),
         },
         _ => number_function(&name, &args, site),
     }
@@ -83,6 +98,15 @@ fn same_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted
         },
         ("nullif", [left, right]) => {
             let common = common_type(name, args)?;
+            // A numeric first argument keeps its own values when the second only widens the digits tracked.
+            let common = match (left.data_type, common) {
+                (left_type @ PostgresType::Numeric { .. }, PostgresType::Numeric { .. })
+                    if right.data_type.is_exact() || right.data_type == PostgresType::Null =>
+                {
+                    left_type
+                }
+                _ => common,
+            };
             if common != left.data_type {
                 return Err(refused_function(
                     name,
@@ -118,6 +142,18 @@ fn number_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitt
     };
     let converted = match (name, args) {
         ("pi", []) => Some(double_constant(std::f64::consts::PI)),
+        ("gcd" | "lcm", [_, _]) if !args.iter().all(number) => {
+            return Err(outside_function(
+                name,
+                format!(
+                    "no rule converts {name} of {}",
+                    args.iter()
+                        .map(|value| value.data_type.name())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+            ));
+        }
         (_, [value]) if !number(value) => {
             return Err(outside_function(
                 name,
@@ -129,6 +165,8 @@ fn number_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitt
         ("sqrt" | "|/", [value]) if !value.data_type.is_numeric() => sqrt(value),
         ("ceil" | "ceiling" | "floor" | "trunc" | "round", [value]) => rounding(name, value),
         ("sign", [value]) => sign(value),
+        ("gcd" | "lcm", [left, right]) => gcd_lcm(name, left, right),
+        ("factorial", [value]) => factorial(value),
         _ => {
             return Err(refused_function(
                 name,
@@ -154,4 +192,61 @@ fn number_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitt
             ),
         )
     })
+}
+
+/// `uuid_extract_version(u)`: the version digit of a UUID of the RFC 9562 variant, whose variant
+/// digit is 8 to b, and NULL for any other, as PostgreSQL reads it from the UUID's text.
+fn uuid_version(args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let _rule = site.log.rule(SAME_FUNCTION_RULE);
+    match args {
+        [value] if value.data_type == PostgresType::Uuid => {
+            let text = format!("CAST({} AS VARCHAR)", value.sql);
+            Ok(typed(
+                format!(
+                    "(CASE WHEN substr({text}, {UUID_VARIANT_DIGIT}, 1) IN ('8', '9', 'a', 'b') \
+                     THEN CAST(instr('0123456789abcdef', substr({text}, {UUID_VERSION_DIGIT}, 1)) - 1 AS SMALLINT) END)"
+                ),
+                PostgresType::SmallInt,
+            ))
+        }
+        _ => Err(outside_function(
+            "uuid_extract_version",
+            format!(
+                "PostgreSQL has no uuid_extract_version of {}",
+                args.iter()
+                    .map(|value| value.data_type.name())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        )),
+    }
+}
+
+/// `pg_typeof(x)`: the name of the argument's type as PostgreSQL's `regtype` output writes it,
+/// folded at convert time; refused for text that is no literal, which may be a `varchar`.
+fn type_of(args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let _rule = site.log.rule(TYPE_OF_RULE);
+    let name = match args {
+        [value] => match (value.data_type, &value.literal) {
+            (PostgresType::Text, Some(Literal::Text(_))) | (PostgresType::Null, _) => {
+                Some("unknown")
+            }
+            (PostgresType::Text, _) => None,
+            (data_type, _) => data_type.regtype(),
+        },
+        _ => None,
+    };
+    match name {
+        Some(name) => Ok(typed(quoted_text(name), PostgresType::Text)),
+        None => Err(outside_function(
+            "pg_typeof",
+            format!(
+                "no rule names the type of {}",
+                args.iter()
+                    .map(|value| value.data_type.name())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        )),
+    }
 }

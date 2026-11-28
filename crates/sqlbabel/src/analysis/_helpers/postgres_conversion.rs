@@ -6,9 +6,7 @@ use sqlbabel_convert::postgres::analysis::main::analyze::analyze;
 use sqlbabel_evidence::cases::models::LoadedCase;
 use sqlbabel_evidence::verify::models::Conversion;
 
-use crate::analysis::constants::{
-    CASE_SETUP_UNREPLAYED, POSTGRES_CASE_EXTRAS, STATEMENT_REFUSAL,
-};
+use crate::analysis::constants::{CASE_SETUP_UNREPLAYED, POSTGRES_CASE_EXTRAS, STATEMENT_REFUSAL};
 use crate::analysis::main::refused_construct::refused_construct;
 
 /// The case's one statement as DuckDB SQL, or why it refuses.

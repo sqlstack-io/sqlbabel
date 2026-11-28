@@ -2,7 +2,7 @@
 
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
-use crate::postgres::conversion::models::{PostgresType, Emitted};
+use crate::postgres::conversion::models::{Emitted, PostgresType};
 
 /// A relation's columns: the name as defined, and the PostgreSQL type.
 pub(crate) type Columns = Vec<(String, PostgresType)>;
@@ -21,10 +21,7 @@ pub(crate) struct Scope {
 impl Scope {
     /// The relation's one column called `name`, compared exactly, as PostgreSQL compares folded names.
     pub(crate) fn column(&self, name: &str) -> Option<&(String, PostgresType)> {
-        let mut found = self
-            .columns
-            .iter()
-            .filter(|(column, _)| *column == name);
+        let mut found = self.columns.iter().filter(|(column, _)| *column == name);
         match (found.next(), found.next()) {
             (Some(column), None) => Some(column),
             _ => None,
@@ -33,10 +30,7 @@ impl Scope {
 
     /// The block's one output called `name`, compared exactly.
     pub(crate) fn output(&self, name: &str) -> Option<&(String, Emitted)> {
-        let mut found = self
-            .outputs
-            .iter()
-            .filter(|(output, _)| *output == name);
+        let mut found = self.outputs.iter().filter(|(output, _)| *output == name);
         match (found.next(), found.next()) {
             (Some(output), None) => Some(output),
             _ => None,

@@ -16,6 +16,13 @@ pub(crate) enum CastTarget {
     Exact(PostgresType),
     /// `numeric` without a precision.
     Numeric,
+    /// `bit(n)`, or `bit varying` with or without a length.
+    Bits {
+        /// The length the cast cuts to, and for `bit(n)` pads to.
+        length: Option<u32>,
+        /// Whether the target is `bit varying`.
+        varying: bool,
+    },
 }
 
 impl CastTarget {
@@ -24,6 +31,11 @@ impl CastTarget {
         match self {
             Self::Exact(data_type) => data_type.name(),
             Self::Numeric => "NUMERIC".to_owned(),
+            Self::Bits {
+                length: Some(length),
+                varying,
+            } => format!("{}({length})", PostgresType::Bit { varying }.name()),
+            Self::Bits { varying, .. } => PostgresType::Bit { varying }.name(),
         }
     }
 }
@@ -35,12 +47,7 @@ pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
         .and_then(Value::as_str)
         .unwrap_or("unknown")
         .to_owned();
-    let refusal = |reason: &str| {
-        missing(
-            Construct::new(ConstructFamily::Cast, &name),
-            reason.to_owned(),
-        )
-    };
+    let refusal = |reason: &str| missing(cast_construct(&name), reason.to_owned());
     let payload = understood(
         node,
         "data_type",
@@ -53,8 +60,20 @@ pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
             "integer_spelling",
             "spelling",
         ],
-    )?;
+    )
+    .map_err(|_| refusal("no rule maps this type to DuckDB"))?;
     let number = |key: &str| field(payload, key).as_u64();
+    if let "bit" | "var_bit" = name.as_str() {
+        let length = match number("length").map(u32::try_from) {
+            None => None,
+            Some(Ok(length)) if length > 0 => Some(length),
+            Some(_) => return Err(refusal("a bit string length outside 1 to 2^32 - 1")),
+        };
+        return Ok(CastTarget::Bits {
+            length,
+            varying: name == "var_bit",
+        });
+    }
     if number("length").is_some() {
         return Err(refusal(
             "no rule converts a length, which PostgreSQL truncates or pads to",
@@ -97,6 +116,53 @@ pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
         },
         _ => Err(refusal("no rule maps this type to DuckDB")),
     }
+}
+
+/// The construct of a cast to the parser's type `name`, named as the statement's constructs name
+/// the target: `text` and `varchar` are VARCHAR, and `bit`, as the shared classifier reads it, BOOLEAN.
+pub(crate) fn cast_construct(name: &str) -> Construct {
+    let classified = match name {
+        "int" => "INT",
+        "small_int" => "SMALLINT",
+        "big_int" => "BIGINT",
+        "decimal" => "DECIMAL",
+        "double" => "DOUBLE",
+        "float" => "FLOAT",
+        "text" | "var_char" => "VARCHAR",
+        "boolean" | "bit" => "BOOLEAN",
+        "var_bit" => "VARBIT",
+        other => return Construct::new(ConstructFamily::Cast, other.to_ascii_uppercase()),
+    };
+    Construct::new(ConstructFamily::Cast, classified)
+}
+
+/// The parser's name of the type a cast converts to.
+pub(crate) fn target_type_name(target: CastTarget) -> &'static str {
+    match target {
+        CastTarget::Numeric => "decimal",
+        CastTarget::Bits { varying: true, .. } => "var_bit",
+        CastTarget::Bits { varying: false, .. } => "bit",
+        CastTarget::Exact(data_type) => match data_type {
+            PostgresType::Boolean => "boolean",
+            PostgresType::SmallInt => "small_int",
+            PostgresType::Integer => "int",
+            PostgresType::BigInt => "big_int",
+            PostgresType::Numeric { .. } => "decimal",
+            PostgresType::Real => "float",
+            PostgresType::Double => "double",
+            PostgresType::Text => "text",
+            PostgresType::Date => "date",
+            PostgresType::Uuid => "uuid",
+            PostgresType::Bit { varying: true } => "var_bit",
+            PostgresType::Bit { varying: false } => "bit",
+            PostgresType::Null => "unknown",
+        },
+    }
+}
+
+/// A missing-rule refusal of a cast to `target`, named by the target.
+pub(crate) fn refused_cast(target: CastTarget, reason: String) -> Refusal {
+    missing(cast_construct(target_type_name(target)), reason)
 }
 
 /// Whether DuckDB casts every value of `from` to `to` as PostgreSQL does, raising where it raises.

@@ -3,15 +3,19 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::postgres::conversion::_helpers::expressions::bitstrings::{
+    bit_literal, cast_bits, may_be_empty_bits,
+};
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::texts::{read_text, text_value};
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{field, node_kind, refused, understood};
 use crate::postgres::conversion::_helpers::support::typing::{
-    CastTarget, as_numeric, cast_target, same_cast,
+    CastTarget, as_numeric, cast_target, refused_cast, same_cast,
 };
 use crate::postgres::conversion::constants::{
-    CAST_RULE, DOUBLE_EXACT_DIGITS, LITERAL_RULE, MAX_DECIMAL_PRECISION, MAX_LITERAL_DIGITS,
+    CAST_RULE, DOUBLE_EXACT_DIGITS, EMPTY_BITS_CONSTRUCT, EMPTY_BITS_DIVERGENCE, LITERAL_RULE,
+    MAX_DECIMAL_PRECISION, MAX_LITERAL_DIGITS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -153,10 +157,7 @@ impl Decimal {
         }
         let text = String::from_utf8(digits).unwrap_or_default();
         Self::from_parts(self.negative, &text, "", 0)
-            .map(|whole| Self {
-                scale,
-                ..whole
-            })
+            .map(|whole| Self { scale, ..whole })
             .unwrap_or_else(|| self.clone())
     }
 
@@ -182,6 +183,7 @@ pub(crate) fn literal(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             data_type: PostgresType::Text,
             literal: Some(Literal::Text(value.to_owned())),
         }),
+        Some(kind @ ("bit_string" | "hex_string")) => bit_literal(kind, value),
         Some(kind) => Err(refused(
             "literal",
             format!("no rule reads the {kind} literal `{value}`"),
@@ -220,8 +222,8 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             false => PostgresType::Null,
         };
         return folded_number(&text, from, target).ok_or_else(|| {
-            refused(
-                "cast",
+            refused_cast(
+                target,
                 format!(
                     "no rule shows PostgreSQL casts the number {text} to {} without raising",
                     target.name()
@@ -231,9 +233,15 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     }
     let source = expression(field(cast, "this"), site)?;
     let _rule = site.log.rule(CAST_RULE);
+    if let CastTarget::Bits { length, varying } = target
+        && may_be_empty_bits(&source, length, varying)
+    {
+        site.log
+            .divergence(EMPTY_BITS_DIVERGENCE, EMPTY_BITS_CONSTRUCT);
+    }
     cast_value(&source, target).ok_or_else(|| {
-        refused(
-            "cast",
+        refused_cast(
+            target,
             format!(
                 "no rule shows DuckDB casts {} to {} as PostgreSQL does",
                 source.data_type.name(),
@@ -264,7 +272,11 @@ fn written_number(node: &Value) -> Option<String> {
 
 /// `source` cast to `target`, `None` unless DuckDB converts it as PostgreSQL does.
 pub(crate) fn cast_value(source: &Emitted, target: CastTarget) -> Option<Emitted> {
+    if let CastTarget::Bits { length, varying } = target {
+        return cast_bits(source, length, varying);
+    }
     match (&source.literal, source.data_type) {
+        (Some(Literal::Bits(_)), _) => None,
         (Some(Literal::Number(text)), from) => folded_number(text, from, target),
         (Some(Literal::Text(value)), _) => text_value(value, target),
         (_, PostgresType::Null) => Some(match target {
@@ -283,6 +295,7 @@ pub(crate) fn cast_value(source: &Emitted, target: CastTarget) -> Option<Emitted
                     data_type,
                 )
             }
+            CastTarget::Bits { .. } => return None,
         }),
         (_, PostgresType::Text) => read_text(source, target),
         (_, from) => match target {
@@ -343,16 +356,18 @@ pub(crate) fn negated(operand: Emitted) -> Result<Emitted, Refusal> {
 
 /// A number as written: digits, a fraction, an exponent, or a `0x`, `0o` or `0b` integer.
 fn source_number(value: &str) -> Result<Emitted, Refusal> {
-    let unread = || {
-        refused(
-            "literal",
-            format!("no rule reads the number `{value}`"),
-        )
-    };
+    let unread = || refused("literal", format!("no rule reads the number `{value}`"));
     let body = value.replace('_', "");
-    let radix = [("0x", 16), ("0X", 16), ("0o", 8), ("0O", 8), ("0b", 2), ("0B", 2)]
-        .iter()
-        .find_map(|(prefix, radix)| body.strip_prefix(prefix).map(|digits| (digits, *radix)));
+    let radix = [
+        ("0x", 16),
+        ("0X", 16),
+        ("0o", 8),
+        ("0O", 8),
+        ("0b", 2),
+        ("0B", 2),
+    ]
+    .iter()
+    .find_map(|(prefix, radix)| body.strip_prefix(prefix).map(|digits| (digits, *radix)));
     if let Some((digits, radix)) = radix {
         let value = u128::from_str_radix(digits, radix).map_err(|_| unread())?;
         let decimal = Decimal::plain(&value.to_string()).ok_or_else(unread)?;
@@ -370,13 +385,12 @@ fn source_number(value: &str) -> Result<Emitted, Refusal> {
     if whole.is_empty() && fraction.is_empty() {
         return Err(unread());
     }
-    let decimal =
-        Decimal::from_parts(false, whole, fraction, exponent_value).ok_or_else(unread)?;
+    let decimal = Decimal::from_parts(false, whole, fraction, exponent_value).ok_or_else(unread)?;
     typed_number(decimal, !mantissa.contains('.') && exponent.is_none())
 }
 
 /// A number typed as PostgreSQL types a constant: an integer as INT4, INT8 or NUMERIC by its value, else NUMERIC.
-fn typed_number(decimal: Decimal, integral: bool) -> Result<Emitted, Refusal> {
+pub(crate) fn typed_number(decimal: Decimal, integral: bool) -> Result<Emitted, Refusal> {
     let text = decimal.text();
     let literal = Some(Literal::Number(text.clone()));
     if integral && let Some(value) = decimal.integer() {
@@ -454,7 +468,7 @@ pub(crate) fn folded_number(text: &str, from: PostgresType, target: CastTarget) 
             };
             Some(typed(sql.to_owned(), PostgresType::Boolean))
         }
-        CastTarget::Exact(_) => None,
+        CastTarget::Exact(_) | CastTarget::Bits { .. } => None,
     }
 }
 

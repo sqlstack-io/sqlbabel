@@ -3,9 +3,9 @@
 use std::path::{Path, PathBuf};
 
 use crate::errors::EvidenceError;
+use crate::pending::models::PendingCase;
 use crate::postgres::journal::_helpers::outcomes::{create_new, imported, pending_by_sql};
 use crate::postgres::journal::models::{ImportSummary, JournalRow, RowImport};
-use crate::pending::models::PendingCase;
 
 /// Writes the result of every pending case a statement in `journals` answers, matched by its SQL.
 pub fn import_postgres_journal(

@@ -73,6 +73,31 @@ snowflake = "UUID"
 duckdb = "VARCHAR"
 reason = "Compared by PostgreSQL's text, the lower-case hyphenated form DuckDB also writes."
 
+[[comparator.type_equality]]
+snowflake = "BIT"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text, the binary digits DuckDB writes for BIT."
+
+[[comparator.type_equality]]
+snowflake = "BIT(n)"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text, the binary digits DuckDB writes for BIT."
+
+[[comparator.type_equality]]
+snowflake = "VARBIT"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text, the binary digits DuckDB writes for BIT."
+
+[[comparator.type_equality]]
+snowflake = "VARBIT(n)"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text, the binary digits DuckDB writes for BIT."
+
+[[comparator.type_equality]]
+snowflake = "REGTYPE"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text output of the type's name."
+
 [session_profiles.pg-default-v1]
 description = "PostgreSQL defaults in a database created with the C collation, the session in UTC."
 duckdb_time_zone = "UTC"
@@ -91,6 +116,14 @@ INTERVALSTYLE = "postgres"
 EXTRA_FLOAT_DIGITS = "1"
 BYTEA_OUTPUT = "hex"
 STANDARD_CONFORMING_STRINGS = "on"
+
+[divergences.empty_bit_string]
+constructs = ["cast:VARBIT"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "PostgreSQL reads empty text cast to bit varying, or to bit without a length, as a bit string of zero bits. DuckDB's BIT holds at least one bit, so the converted SQL raises for empty text, and conversion refuses an empty bit string literal. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: empty_bit_string: *"]
 
 [edge_cases.translation]
 description = "Per-form translation obligations: each documented form's cases, measured against PostgreSQL's recorded results."

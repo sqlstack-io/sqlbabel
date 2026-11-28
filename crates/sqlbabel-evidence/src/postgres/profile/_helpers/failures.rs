@@ -3,7 +3,7 @@
 use sqlbabel_diagnostics::failures::models::ErrorKind;
 
 use crate::postgres::profile::constants::{
-    INPUT_SYNTAX_SQLSTATE, INPUT_TYPE_MARKER, INPUT_TYPE_KINDS, SQLSTATE_KINDS,
+    INPUT_SYNTAX_SQLSTATE, INPUT_TYPE_KINDS, INPUT_TYPE_MARKER, SQLSTATE_KINDS,
 };
 use crate::results::models::RecordedFailure;
 

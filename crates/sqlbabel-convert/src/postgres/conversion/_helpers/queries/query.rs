@@ -118,18 +118,24 @@ fn select(
     Ok((sql, columns))
 }
 
-/// A result column as the recording reads it: a UUID as its lower-case text, an unconstrained numeric as a 38-digit decimal of its scale.
+/// A result column as the recording reads it: a UUID as its lower-case text, a bit string as its digits, an unconstrained numeric as a 38-digit decimal of its scale.
 fn rendered(emitted: &Emitted) -> String {
     match emitted.data_type {
-        PostgresType::Uuid => format!("CAST({} AS VARCHAR)", emitted.sql),
+        PostgresType::Uuid | PostgresType::Bit { .. } => {
+            format!("CAST({} AS VARCHAR)", emitted.sql)
+        }
         PostgresType::Numeric {
             scale,
             declared: false,
             ..
-        } => format!(
-            "CAST({} AS DECIMAL({MAX_DECIMAL_PRECISION}, {scale}))",
-            emitted.sql
-        ),
+        } => {
+            // A constant's digits are cast once, not through the narrower decimal it was typed as.
+            let value = match &emitted.literal {
+                Some(Literal::Number(digits)) => digits,
+                _ => &emitted.sql,
+            };
+            format!("CAST({value} AS DECIMAL({MAX_DECIMAL_PRECISION}, {scale}))")
+        }
         _ => emitted.sql.clone(),
     }
 }

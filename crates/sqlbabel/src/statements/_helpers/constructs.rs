@@ -16,6 +16,7 @@ use sqlbabel_policy::policy::models::EvidenceDialect;
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::tokens::models::SourceLines;
 
+use crate::statements::_helpers::postgres_spellings::postgres_token_spellings;
 use crate::statements::_helpers::spellings::{token_spellings, tree_spellings};
 
 /// The upper-case names of the functions the case itself defines.
@@ -52,7 +53,10 @@ pub(crate) fn constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Result<Ve
             ));
         }
     };
-    let mut keys: BTreeSet<String> = token_spellings(sql);
+    let mut keys: BTreeSet<String> = match case.source_dialect {
+        EvidenceDialect::Postgres => postgres_token_spellings(sql),
+        _ => token_spellings(sql),
+    };
     for statement in &statements {
         keys.extend(tree_spellings(statement, case.source_dialect));
         for occurrence in classify(statement, &lines, cast_type_name) {

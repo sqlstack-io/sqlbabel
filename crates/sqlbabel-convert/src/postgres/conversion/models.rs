@@ -34,6 +34,11 @@ pub enum PostgresType {
     Date,
     /// `uuid`.
     Uuid,
+    /// `bit(n)` or `bit varying`, whose values each keep their own length, never zero bits here.
+    Bit {
+        /// Whether the type is `bit varying`.
+        varying: bool,
+    },
     /// The type of a bare `NULL`, which PostgreSQL resolves from its context.
     Null,
 }
@@ -54,6 +59,7 @@ impl PostgresType {
             Self::Text => "VARCHAR".to_owned(),
             Self::Date => "DATE".to_owned(),
             Self::Uuid => "UUID".to_owned(),
+            Self::Bit { .. } => "BIT".to_owned(),
             Self::Null => "\"NULL\"".to_owned(),
         }
     }
@@ -76,8 +82,29 @@ impl PostgresType {
             Self::Text => "TEXT".to_owned(),
             Self::Date => "DATE".to_owned(),
             Self::Uuid => "UUID".to_owned(),
+            Self::Bit { varying: false } => "BIT".to_owned(),
+            Self::Bit { varying: true } => "VARBIT".to_owned(),
             Self::Null => "UNKNOWN".to_owned(),
         }
+    }
+
+    /// The type's name as PostgreSQL's `regtype` output writes it, `None` for text, which may be a `varchar`.
+    pub fn regtype(self) -> Option<&'static str> {
+        Some(match self {
+            Self::Boolean => "boolean",
+            Self::SmallInt => "smallint",
+            Self::Integer => "integer",
+            Self::BigInt => "bigint",
+            Self::Numeric { .. } => "numeric",
+            Self::Real => "real",
+            Self::Double => "double precision",
+            Self::Date => "date",
+            Self::Uuid => "uuid",
+            Self::Bit { varying: false } => "bit",
+            Self::Bit { varying: true } => "bit varying",
+            Self::Null => "unknown",
+            Self::Text => return None,
+        })
     }
 
     /// The decimal digits an integer type's values may have, `None` for other types.
@@ -140,6 +167,8 @@ pub(crate) enum Literal {
     Number(String),
     /// A string's value, whose type PostgreSQL leaves unknown until its context resolves it.
     Text(String),
+    /// A bit string's digits, never empty.
+    Bits(String),
     /// A float constant folded at convert time, by its bits, so guards can leave out what it cannot do.
     Float(u64),
 }

@@ -9,8 +9,9 @@ use crate::postgres::conversion::_helpers::support::typing::CastTarget;
 use crate::postgres::conversion::constants::{
     BOOLEAN_TEXT_ERROR, DATE_TEXT_LENGTH, FALSE_TEXTS, FLOAT_OVERFLOW_ERROR, FLOAT_SPELLINGS,
     FLOAT_TEXT_ERROR, FLOAT_UNDERFLOW_ERROR, INPUT_SPACE, INTEGER_SPELLINGS, INTEGER_TEXT_ERROR,
-    PLAIN_FLOAT_TEXT, PLAIN_INTEGER_TEXT, PLAIN_UUID_TEXT, SPECIAL_FLOAT_TEXT, TRUE_TEXTS, UNREAD_FLOAT_ERROR,
-    UNREAD_INTEGER_ERROR, UNREAD_UUID_ERROR, UUID_HEX_DIGITS, UUID_SPELLINGS, UUID_TEXT_ERROR,
+    PLAIN_FLOAT_TEXT, PLAIN_INTEGER_TEXT, PLAIN_UUID_TEXT, SPECIAL_FLOAT_TEXT, TRUE_TEXTS,
+    UNREAD_FLOAT_ERROR, UNREAD_INTEGER_ERROR, UNREAD_UUID_ERROR, UUID_HEX_DIGITS, UUID_SPELLINGS,
+    UUID_TEXT_ERROR,
 };
 use crate::postgres::conversion::models::{Emitted, PostgresType};
 
@@ -79,7 +80,7 @@ pub(crate) fn text_value(value: &str, target: CastTarget) -> Option<Emitted> {
         CastTarget::Exact(PostgresType::Numeric { .. }) | CastTarget::Numeric => {
             folded_number(&numeric_text(trimmed)?.text(), PostgresType::Null, target)
         }
-        CastTarget::Exact(_) => None,
+        CastTarget::Exact(_) | CastTarget::Bits { .. } => None,
     }
 }
 
@@ -90,10 +91,17 @@ fn integer_text(text: &str) -> Option<i128> {
         Some(b'+') => (false, &text[1..]),
         _ => (false, text),
     };
-    let (radix, digits) = [("0x", 16), ("0X", 16), ("0o", 8), ("0O", 8), ("0b", 2), ("0B", 2)]
-        .iter()
-        .find_map(|(prefix, radix)| body.strip_prefix(prefix).map(|digits| (*radix, digits)))
-        .unwrap_or((10, body));
+    let (radix, digits) = [
+        ("0x", 16),
+        ("0X", 16),
+        ("0o", 8),
+        ("0O", 8),
+        ("0b", 2),
+        ("0B", 2),
+    ]
+    .iter()
+    .find_map(|(prefix, radix)| body.strip_prefix(prefix).map(|digits| (*radix, digits)))
+    .unwrap_or((10, body));
     let separated = !digits.is_empty()
         && !digits.starts_with('_')
         && !digits.ends_with('_')
@@ -128,7 +136,10 @@ fn plain_float(text: &str) -> Option<&str> {
         let digits_only = exponent.strip_prefix(['+', '-']).unwrap_or(exponent);
         !digits_only.is_empty() && digits(digits_only)
     });
-    (!(whole.is_empty() && fraction.is_empty()) && digits(whole) && digits(fraction) && exponent_plain)
+    (!(whole.is_empty() && fraction.is_empty())
+        && digits(whole)
+        && digits(fraction)
+        && exponent_plain)
         .then_some(text)
 }
 
@@ -139,7 +150,10 @@ fn numeric_text(text: &str) -> Option<Decimal> {
         Some(b'+') => (false, &text[1..]),
         _ => (false, text),
     };
-    if body.starts_with('_') || body.ends_with('_') || body.contains("__") || body.contains("_.")
+    if body.starts_with('_')
+        || body.ends_with('_')
+        || body.contains("__")
+        || body.contains("_.")
         || body.contains("._")
     {
         return None;

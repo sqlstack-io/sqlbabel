@@ -4,12 +4,13 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::expressions::bits::{bitwise_not, operator};
+use crate::postgres::conversion::_helpers::expressions::bitstrings::bit_concat;
 use crate::postgres::conversion::_helpers::expressions::literals::{
     boolean, cast, literal, negated, null,
 };
 use crate::postgres::conversion::_helpers::expressions::operators::{
-    arithmetic, between, case, comparison, division, in_list, logical, not, null_test,
-    truth_test, unknown_test,
+    arithmetic, between, case, comparison, division, in_list, logical, not, null_test, truth_test,
+    unknown_test,
 };
 use crate::postgres::conversion::_helpers::functions::calls::call;
 use crate::postgres::conversion::_helpers::support::scope::Site;
@@ -72,6 +73,12 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "operator" => operator(payload, site),
         "bitwise_not" => bitwise_not(payload, site),
         "function" => call(payload, site),
+        "concat" => {
+            let concat = understood(payload, "concat", &["left", "right"])?;
+            let left = expression(field(concat, "left"), site)?;
+            let right = expression(field(concat, "right"), site)?;
+            bit_concat(&left, &right, site)
+        }
         _ => Err(refused(kind, format!("no rule converts {kind}"))),
     }
 }

@@ -3,6 +3,9 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::postgres::conversion::_helpers::expressions::bitstrings::{
+    bit_binary, bit_not, bit_shift,
+};
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::literals::typed;
 use crate::postgres::conversion::_helpers::expressions::operators::coerced;
@@ -20,10 +23,7 @@ pub(crate) fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
     let name = match node_kind(field(operator, "operator")) {
         Some(("identifier", name)) => identifier(name)?,
         _ => {
-            return Err(refused(
-                "operator",
-                "the operator has no name".to_owned(),
-            ));
+            return Err(refused("operator", "the operator has no name".to_owned()));
         }
     };
     let kind = format!("operator {name}");
@@ -31,7 +31,14 @@ pub(crate) fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
         "&" => "&",
         "|" => "|",
         "#" => "xor",
-        "<<" | ">>" => return shift(&name, field(operator, "this"), field(operator, "expression"), site),
+        "<<" | ">>" => {
+            return shift(
+                &name,
+                field(operator, "this"),
+                field(operator, "expression"),
+                site,
+            );
+        }
         _ => {
             return Err(refused(
                 &kind,
@@ -41,9 +48,15 @@ pub(crate) fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
     };
     let left = expression(field(operator, "this"), site)?;
     let right = expression(field(operator, "expression"), site)?;
+    if is_bits(&left) || is_bits(&right) {
+        return bit_binary(&name, &left, &right, site);
+    }
     let _rule = site.log.rule(BITWISE_RULE);
     let common = integers(&kind, &left, &right)?;
-    let (a, b) = (coerced(&left, common, &kind)?, coerced(&right, common, &kind)?);
+    let (a, b) = (
+        coerced(&left, common, &kind)?,
+        coerced(&right, common, &kind)?,
+    );
     let sql = match function {
         "xor" => format!("xor({a}, {b})"),
         symbol => format!("({a} {symbol} {b})"),
@@ -57,13 +70,20 @@ fn shift(name: &str, value: &Value, count: &Value, site: Site<'_>) -> Result<Emi
     let kind = format!("operator {name}");
     let left = expression(value, site)?;
     let right = expression(count, site)?;
+    if is_bits(&left) {
+        return bit_shift(name, &left, &right, site);
+    }
     let _rule = site.log.rule(BITWISE_RULE);
     let (data_type, count) = match (left.data_type, right.data_type) {
         (data_type, PostgresType::Integer) if data_type.is_integral() => (data_type, right),
         (from, by) => {
             return Err(outside(
                 &kind,
-                format!("PostgreSQL has no {name} of {} by {}", from.name(), by.name()),
+                format!(
+                    "PostgreSQL has no {name} of {} by {}",
+                    from.name(),
+                    by.name()
+                ),
             ));
         }
     };
@@ -95,10 +115,9 @@ fn shift(name: &str, value: &Value, count: &Value, site: Site<'_>) -> Result<Emi
             )
         }
         _ => match data_type {
-            PostgresType::SmallInt => format!(
-                "CAST((CAST({} AS INTEGER) >> {by}) AS SMALLINT)",
-                left.sql
-            ),
+            PostgresType::SmallInt => {
+                format!("CAST((CAST({} AS INTEGER) >> {by}) AS SMALLINT)", left.sql)
+            }
             _ => format!("({} >> {by})", left.sql),
         },
     };
@@ -109,6 +128,9 @@ fn shift(name: &str, value: &Value, count: &Value, site: Site<'_>) -> Result<Emi
 pub(crate) fn bitwise_not(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let not = understood(payload, "bitwise_not", &["this"])?;
     let operand = expression(field(not, "this"), site)?;
+    if is_bits(&operand) {
+        return Ok(bit_not(&operand, site));
+    }
     let _rule = site.log.rule(BITWISE_RULE);
     match operand.data_type {
         data_type if data_type.is_integral() => {
@@ -119,6 +141,11 @@ pub(crate) fn bitwise_not(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
             format!("no rule converts ~ of a {}", other.name()),
         )),
     }
+}
+
+/// Whether `value` is a bit string.
+fn is_bits(value: &Emitted) -> bool {
+    matches!(value.data_type, PostgresType::Bit { .. })
 }
 
 /// The wider of two integer operands' types, or the refusal of any other operand.

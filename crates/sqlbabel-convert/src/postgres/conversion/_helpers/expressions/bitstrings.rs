@@ -1,0 +1,486 @@
+//! Bit strings, `bit(n)` and `bit varying`, held as DuckDB `BIT`: literals, casts, operators and functions.
+//!
+//! DuckDB's `BIT` cannot hold zero bits (it reads `''` as `0`), so a bit string is never empty here:
+//! an empty literal is refused, and text is read only when it holds a digit.
+
+use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::postgres::conversion::_helpers::expressions::literals::{quoted_text, typed};
+use crate::postgres::conversion::_helpers::support::scope::Site;
+use crate::postgres::conversion::_helpers::support::tree::{
+    outside, outside_function, refused, refused_function,
+};
+use crate::postgres::conversion::constants::{
+    BIT_INDEX_ERROR, BIT_STRING_RULE, EMPTY_BITS_DIVERGENCE, EMPTY_BITS_ERROR,
+    INTEGER_OVERFLOW_ERROR, NEGATIVE_SUBSTRING_ERROR, NEW_BIT_ERROR, UNREAD_BITS_ERROR,
+};
+use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
+
+const BIT: PostgresType = PostgresType::Bit { varying: false };
+const VARBIT: PostgresType = PostgresType::Bit { varying: true };
+
+/// A bit string as DuckDB SQL of its digits, `None` for zero bits.
+fn bits_constant(digits: &str, data_type: PostgresType) -> Option<Emitted> {
+    (!digits.is_empty()).then(|| Emitted {
+        sql: format!("CAST('{digits}' AS BIT)"),
+        data_type,
+        literal: Some(Literal::Bits(digits.to_owned())),
+    })
+}
+
+/// `B'101'` or `X'1F'`, the bit string literals.
+pub(crate) fn bit_literal(kind: &str, value: &str) -> Result<Emitted, Refusal> {
+    let digits = match kind {
+        "bit_string" => value
+            .bytes()
+            .all(|byte| matches!(byte, b'0' | b'1'))
+            .then(|| value.to_owned()),
+        _ => hex_bits(value),
+    };
+    digits
+        .as_deref()
+        .and_then(|digits| bits_constant(digits, BIT))
+        .ok_or_else(|| {
+            refused(
+                "literal",
+                format!("no rule converts the bit string literal `{value}`, which DuckDB's BIT cannot hold"),
+            )
+        })
+}
+
+/// Hex digits as the bits they stand for, four per digit, `None` for any other character.
+fn hex_bits(hex: &str) -> Option<String> {
+    hex.chars()
+        .map(|digit| digit.to_digit(16).map(|value| format!("{value:04b}")))
+        .collect()
+}
+
+/// Text as PostgreSQL's bit input reads it: binary digits, after an optional `B`, or hex digits after `X`; `None` where it raises.
+pub(crate) fn bit_input(text: &str) -> Option<String> {
+    match text.as_bytes().first() {
+        Some(b'x' | b'X') => hex_bits(&text[1..]),
+        first => {
+            let digits = match first {
+                Some(b'b' | b'B') => &text[1..],
+                _ => text,
+            };
+            digits
+                .bytes()
+                .all(|byte| matches!(byte, b'0' | b'1'))
+                .then(|| digits.to_owned())
+        }
+    }
+}
+
+/// Digits cut or padded as an explicit cast to `bit(n)` or `bit varying(n)` does: cut to `n`, and for `bit(n)` padded with zeros.
+fn coerced_digits(digits: &str, length: Option<u32>, varying: bool) -> String {
+    let Some(length) = length.and_then(|length| usize::try_from(length).ok()) else {
+        return digits.to_owned();
+    };
+    let mut cut: String = digits.chars().take(length).collect();
+    if !varying {
+        while cut.len() < length {
+            cut.push('0');
+        }
+    }
+    cut
+}
+
+/// A bit string literal cast to `bit(n)` or `bit varying[(n)]`, folded; `None` for zero bits.
+pub(crate) fn cast_bits_literal(
+    digits: &str,
+    length: Option<u32>,
+    varying: bool,
+) -> Option<Emitted> {
+    bits_constant(
+        &coerced_digits(digits, length, varying),
+        PostgresType::Bit { varying },
+    )
+}
+
+/// `source`, a bit string or text, cast to `bit(n)` or `bit varying[(n)]`; `None` for any other source.
+pub(crate) fn cast_bits(source: &Emitted, length: Option<u32>, varying: bool) -> Option<Emitted> {
+    let data_type = PostgresType::Bit { varying };
+    match (&source.literal, source.data_type) {
+        (Some(Literal::Bits(digits)), _) => cast_bits_literal(digits, length, varying),
+        (Some(Literal::Text(text)), _) => cast_bits_literal(&bit_input(text)?, length, varying),
+        (_, PostgresType::Bit { .. }) => Some(match length {
+            None => typed(source.sql.clone(), data_type),
+            Some(length) => typed(
+                format!(
+                    "CAST({} AS BIT)",
+                    cut(&format!("CAST({} AS VARCHAR)", source.sql), length, varying)
+                ),
+                data_type,
+            ),
+        }),
+        (_, PostgresType::Text) => {
+            // `bit(n)` pads, so empty text becomes n zeros; without padding the text needs a digit.
+            let pattern = match (length, varying) {
+                (Some(_), false) => "[01]*",
+                _ => "[01]+",
+            };
+            let x = &source.sql;
+            let digits = match length {
+                Some(length) => cut(x, length, varying),
+                None => x.clone(),
+            };
+            // Without padding, empty text is a bit string of zero bits, which DuckDB's BIT cannot hold.
+            let empty = match pattern {
+                "[01]+" => format!(
+                    "WHEN {x} = '' THEN CAST(error({}) AS BIT) ",
+                    quoted_text(&format!("{EMPTY_BITS_DIVERGENCE}: {EMPTY_BITS_ERROR}"))
+                ),
+                _ => String::new(),
+            };
+            Some(typed(
+                format!(
+                    "(CASE WHEN regexp_full_match({x}, '{pattern}') THEN CAST({digits} AS BIT) \
+                     {empty}WHEN {x} IS NOT NULL THEN CAST(error('{UNREAD_BITS_ERROR}') AS BIT) END)"
+                ),
+                data_type,
+            ))
+        }
+        (_, PostgresType::Null) => Some(typed("CAST(NULL AS BIT)".to_owned(), data_type)),
+        _ => None,
+    }
+}
+
+/// Whether a cast of `source` to a bit string may meet empty text, which reads as zero bits unless `bit(n)` pads it.
+pub(crate) fn may_be_empty_bits(source: &Emitted, length: Option<u32>, varying: bool) -> bool {
+    source.data_type == PostgresType::Text
+        && source.literal.is_none()
+        && (varying || length.is_none())
+}
+
+/// Text SQL cut to `length` characters, and for `bit(n)` padded with zeros to it.
+fn cut(text: &str, length: u32, varying: bool) -> String {
+    match varying {
+        true => format!("left({text}, {length})"),
+        false => format!("rpad(left({text}, {length}), {length}, '0')"),
+    }
+}
+
+/// `x & y`, `x | y` and `x # y` on bit strings, which both engines reject for different lengths.
+pub(crate) fn bit_binary(
+    name: &str,
+    left: &Emitted,
+    right: &Emitted,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let kind = format!("operator {name}");
+    let _rule = site.log.rule(BIT_STRING_RULE);
+    let (a, b) = both_bits(&kind, left, right)?;
+    let sql = match name {
+        "#" => format!("xor({a}, {b})"),
+        symbol => format!("({a} {symbol} {b})"),
+    };
+    Ok(typed(sql, BIT))
+}
+
+/// `x || y` on bit strings: the digits of both, a `bit varying`; with text on one side, text
+/// joined to the bit string's digits, PostgreSQL's text output of it.
+pub(crate) fn bit_concat(
+    left: &Emitted,
+    right: &Emitted,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let _rule = site.log.rule(BIT_STRING_RULE);
+    let digits = |value: &Emitted| format!("CAST({} AS VARCHAR)", value.sql);
+    match (left.data_type, right.data_type) {
+        (PostgresType::Text, PostgresType::Bit { .. }) => {
+            return Ok(typed(
+                format!("({} || {})", left.sql, digits(right)),
+                PostgresType::Text,
+            ));
+        }
+        (PostgresType::Bit { .. }, PostgresType::Text) => {
+            return Ok(typed(
+                format!("({} || {})", digits(left), right.sql),
+                PostgresType::Text,
+            ));
+        }
+        _ => {}
+    }
+    let (a, b) = both_bits("concat", left, right)?;
+    if let (Some(Literal::Bits(x)), Some(Literal::Bits(y))) = (&left.literal, &right.literal) {
+        return bits_constant(&format!("{x}{y}"), VARBIT)
+            .ok_or_else(|| refused("concat", "zero bits".to_owned()));
+    }
+    Ok(typed(
+        format!("CAST(CAST({a} AS VARCHAR) || CAST({b} AS VARCHAR) AS BIT)"),
+        VARBIT,
+    ))
+}
+
+/// `~x` on a bit string.
+pub(crate) fn bit_not(operand: &Emitted, site: Site<'_>) -> Emitted {
+    let _rule = site.log.rule(BIT_STRING_RULE);
+    typed(format!("(~ {})", operand.sql), BIT)
+}
+
+/// `x << n` and `x >> n` on a bit string, keeping its length; PostgreSQL shifts the other way for a negative count, which DuckDB rejects.
+pub(crate) fn bit_shift(
+    name: &str,
+    value: &Emitted,
+    count: &Emitted,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let kind = format!("operator {name}");
+    let _rule = site.log.rule(BIT_STRING_RULE);
+    if count.data_type != PostgresType::Integer {
+        return Err(outside(
+            &kind,
+            format!(
+                "PostgreSQL has no {name} of a bit string by {}",
+                count.data_type.name()
+            ),
+        ));
+    }
+    let other = match name {
+        "<<" => ">>",
+        _ => "<<",
+    };
+    let x = &value.sql;
+    let sql = match &count.literal {
+        Some(Literal::Number(text)) => match text.parse::<i64>() {
+            Ok(by) if by >= 0 => format!("({x} {name} {by})"),
+            Ok(by) => format!(
+                "({x} {other} {})",
+                by.unsigned_abs().min(u64::from(i32::MAX.unsigned_abs()))
+            ),
+            Err(_) => return Err(refused(&kind, "the shift count is no integer".to_owned())),
+        },
+        _ => format!(
+            "(CASE WHEN {n} >= 0 THEN {x} {name} {n} WHEN {n} < 0 THEN {x} {other} CAST(least(- CAST({n} AS BIGINT), {max}) AS INTEGER) END)",
+            n = count.sql,
+            max = i32::MAX,
+        ),
+    };
+    Ok(typed(sql, BIT))
+}
+
+/// Both operands as bit strings, or the refusal PostgreSQL's missing operator calls for.
+fn both_bits(kind: &str, left: &Emitted, right: &Emitted) -> Result<(String, String), Refusal> {
+    let bits = |value: &Emitted| {
+        matches!(
+            value.data_type,
+            PostgresType::Bit { .. } | PostgresType::Null
+        )
+    };
+    match bits(left) && bits(right) {
+        true => Ok((null_bits(left), null_bits(right))),
+        false => Err(outside(
+            kind,
+            format!(
+                "PostgreSQL has no {kind} of {} and {}",
+                left.data_type.name(),
+                right.data_type.name()
+            ),
+        )),
+    }
+}
+
+/// A bit string operand's SQL, a bare NULL typed as one.
+fn null_bits(value: &Emitted) -> String {
+    match value.data_type {
+        PostgresType::Null => "CAST(NULL AS BIT)".to_owned(),
+        _ => value.sql.clone(),
+    }
+}
+
+/// The bit string functions, where the first argument is a bit string; `None` when no rule handles `name`.
+pub(crate) fn bit_function(
+    name: &str,
+    args: &[Emitted],
+    site: Site<'_>,
+) -> Option<Result<Emitted, Refusal>> {
+    let is_bits = |value: &Emitted| matches!(value.data_type, PostgresType::Bit { .. });
+    let is_integer =
+        |value: &Emitted| matches!(value.data_type, PostgresType::Integer | PostgresType::Null);
+    let wrong = || {
+        Err(outside_function(
+            name,
+            format!(
+                "PostgreSQL has no {name} of {}",
+                args.iter()
+                    .map(|value| value.data_type.name())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        ))
+    };
+    let first = args.first()?;
+    if let ("bit_length" | "octet_length", [text]) = (name, args)
+        && text.data_type == PostgresType::Text
+    {
+        // PostgreSQL counts the text's bytes, as DuckDB's strlen does.
+        let _rule = site.log.rule(BIT_STRING_RULE);
+        let factor = match name {
+            "bit_length" => "8 * ",
+            _ => "",
+        };
+        return Some(Ok(typed(
+            format!("CAST({factor}strlen({}) AS INTEGER)", text.sql),
+            PostgresType::Integer,
+        )));
+    }
+    if !is_bits(first) {
+        return None;
+    }
+    let _rule = site.log.rule(BIT_STRING_RULE);
+    let x = &first.sql;
+    Some(match (name, args) {
+        ("bit_count", [_]) => Ok(typed(format!("bit_count({x})"), PostgresType::BigInt)),
+        ("bit_length" | "length" | "octet_length", [_]) => Ok(typed(
+            format!("CAST({name}({x}) AS INTEGER)"),
+            PostgresType::Integer,
+        )),
+        ("get_bit", [_, index]) if is_integer(index) => Ok(typed(
+            format!(
+                "(CASE WHEN {} THEN CAST(error({}) AS INTEGER) ELSE get_bit({x}, {i}) END)",
+                index_outside(first, index, true),
+                rejected(BIT_INDEX_ERROR),
+                i = index.sql
+            ),
+            PostgresType::Integer,
+        )),
+        ("set_bit", [_, index, bit]) if is_integer(index) && is_integer(bit) => {
+            let mut checks = vec![(index_outside(first, index, false), BIT_INDEX_ERROR)];
+            if !matches!(&bit.literal, Some(Literal::Number(text)) if text == "0" || text == "1") {
+                checks.push((format!("{} NOT IN (0, 1)", bit.sql), NEW_BIT_ERROR));
+            }
+            Ok(typed(
+                strict_guard(
+                    args,
+                    &checks,
+                    &format!("set_bit({x}, {}, {})", index.sql, bit.sql),
+                    "BIT",
+                ),
+                BIT,
+            ))
+        }
+        ("overlay", [_, placing, from, rest @ ..])
+            if is_bits(placing)
+                && is_integer(from)
+                && rest.iter().all(is_integer)
+                && rest.len() <= 1 =>
+        {
+            Ok(typed(
+                overlay(args, first, placing, from, rest.first()),
+                BIT,
+            ))
+        }
+        ("position", [_, needle]) if is_bits(needle) => Ok(typed(
+            format!("bit_position({}, {x})", needle.sql),
+            PostgresType::Integer,
+        )),
+        (
+            "bit_count" | "bit_length" | "length" | "octet_length" | "get_bit" | "set_bit"
+            | "position" | "overlay",
+            _,
+        ) => wrong(),
+        _ => Err(refused_function(
+            name,
+            format!("no rule converts {name} of a bit string"),
+        )),
+    })
+}
+
+/// `overlay(x placing y from f [for n])`: the bits of `x` before `f`, then `y`, then those of `x`
+/// from `f + n`, `n` the length of `y` unless given; raising as PostgreSQL does for `f` below 1 and
+/// for `f + n` beyond `integer`.
+fn overlay(
+    args: &[Emitted],
+    value: &Emitted,
+    placing: &Emitted,
+    from: &Emitted,
+    count: Option<&Emitted>,
+) -> String {
+    let (x, y, f) = (
+        format!("CAST({} AS VARCHAR)", value.sql),
+        &placing.sql,
+        &from.sql,
+    );
+    let n = count.map_or_else(|| format!("bit_length({y})"), |count| count.sql.clone());
+    let mut checks: Vec<(String, &str)> = Vec::new();
+    if !matches!(&from.literal, Some(Literal::Number(text)) if text.parse::<i64>().is_ok_and(|start| start >= 1))
+    {
+        checks.push((format!("{f} < 1"), NEGATIVE_SUBSTRING_ERROR));
+    }
+    let overflow = format!("CAST({f} AS BIGINT) + {n} > {}", i32::MAX);
+    let checks: Vec<(String, String)> = checks
+        .into_iter()
+        .map(|(check, message)| (check, rejected(message)))
+        .chain([(overflow, quoted_text(INTEGER_OVERFLOW_ERROR))])
+        .collect();
+    let body = format!(
+        "CAST(left({x}, {f} - 1) || CAST({y} AS VARCHAR) || substr({x}, greatest({f} + {n}, 1)) AS BIT)"
+    );
+    guarded(args, &checks, &body, "BIT")
+}
+
+/// `body` behind `checks`, each raising its rejected-argument message, after NULL for any NULL
+/// argument, as PostgreSQL's strict functions return before they check.
+fn strict_guard(
+    args: &[Emitted],
+    checks: &[(String, &str)],
+    body: &str,
+    duckdb_type: &str,
+) -> String {
+    let checks: Vec<(String, String)> = checks
+        .iter()
+        .map(|(check, message)| (check.clone(), rejected(message)))
+        .collect();
+    guarded(args, &checks, body, duckdb_type)
+}
+
+/// `body` behind `checks`, each raising its quoted message, after NULL for any argument that is
+/// no literal and is NULL.
+fn guarded(args: &[Emitted], checks: &[(String, String)], body: &str, duckdb_type: &str) -> String {
+    let nulls: Vec<String> = args
+        .iter()
+        .filter(|value| value.literal.is_none())
+        .map(|value| format!("{} IS NULL", value.sql))
+        .collect();
+    let mut sql = String::from("(CASE ");
+    if !nulls.is_empty() {
+        sql.push_str(&format!("WHEN {} THEN NULL ", nulls.join(" OR ")));
+    }
+    for (check, message) in checks {
+        sql.push_str(&format!(
+            "WHEN {check} THEN CAST(error({message}) AS {duckdb_type}) "
+        ));
+    }
+    sql.push_str(&format!("ELSE {body} END)"));
+    sql
+}
+
+/// SQL true when `index` falls outside the bits of `value`, and with `nullable` false for a NULL
+/// bit string, which PostgreSQL's strict function returns NULL for; folded for a literal index.
+fn index_outside(value: &Emitted, index: &Emitted, nullable: bool) -> String {
+    let x = &value.sql;
+    let present = match nullable && value.literal.is_none() {
+        true => format!("{x} IS NOT NULL AND "),
+        false => String::new(),
+    };
+    match &index.literal {
+        Some(Literal::Number(text)) if text.parse::<i64>().is_ok_and(|value| value < 0) => {
+            match present.is_empty() {
+                true => "TRUE".to_owned(),
+                false => format!("{x} IS NOT NULL"),
+            }
+        }
+        Some(Literal::Number(_)) => format!("{} >= bit_length({x})", index.sql),
+        _ => format!(
+            "{present}({i} < 0 OR {i} >= bit_length({x}))",
+            i = index.sql
+        ),
+    }
+}
+
+/// The quoted message of an argument PostgreSQL rejects, which both engines' kinds read alike.
+fn rejected(message: &str) -> String {
+    quoted_text(&format!("{ARGUMENT_REJECTED}: {message}"))
+}
