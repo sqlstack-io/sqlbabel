@@ -36,6 +36,7 @@ pub const CAST_TARGET_MARKER: &str = "cannot be cast to \"";
 /// The kind of a malformed cast by how the type cast to starts; the order puts longer starts first.
 pub const TEXT_TARGET_KINDS: &[(&str, ErrorKind)] = &[
     ("TIMESTAMP", ErrorKind::TimestampText),
+    ("TIME", ErrorKind::TimeText),
     ("DATE", ErrorKind::DateText),
     ("BOOLEAN", ErrorKind::BooleanText),
     ("TINYINT", ErrorKind::NumberText),
@@ -64,4 +65,7 @@ pub const ERROR_CLASS_KINDS: &[(&str, ErrorKind)] = &[
     ("CANNOT_DECODE_URL", ErrorKind::InvalidArgument),
     ("CONVERSION_INVALID_INPUT", ErrorKind::InvalidArgument),
     ("ILLEGAL_DAY_OF_WEEK", ErrorKind::InvalidArgument),
+    ("CANNOT_PARSE_TIMESTAMP", ErrorKind::TimestampText),
+    ("CANNOT_PARSE_TIME", ErrorKind::TimeText),
+    ("INVALID_TIMEZONE", ErrorKind::InvalidArgument),
 ];

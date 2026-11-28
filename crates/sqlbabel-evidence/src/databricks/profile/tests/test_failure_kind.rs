@@ -56,6 +56,34 @@ fn given_a_recorded_databricks_error_when_read_then_its_class_names_the_kind() {
             expected_kind: Some(ErrorKind::InvalidArgument),
         },
         FailureKindTestCase {
+            description: "a malformed cast to TIME is time text, not timestamp text",
+            message: Some(
+                "[CAST_INVALID_INPUT] The value 'x' of the type \"STRING\" cannot be cast to \"TIME(6)\" because it is malformed.",
+            ),
+            expected_kind: Some(ErrorKind::TimeText),
+        },
+        FailureKindTestCase {
+            description: "text no time format reads is time text",
+            message: Some(
+                "[CANNOT_PARSE_TIME] The input string 'Spark SQL' cannot be parsed to a TIME value because it does not match to the datetime format 'HH:mm:ss.SSSSSS'. SQLSTATE: 22010",
+            ),
+            expected_kind: Some(ErrorKind::TimeText),
+        },
+        FailureKindTestCase {
+            description: "text no timestamp format reads is timestamp text, not time text",
+            message: Some(
+                "[CANNOT_PARSE_TIMESTAMP] Unable to parse '-7' as timestamp: Unix timestamp must be non-negative. SQLSTATE: 22007",
+            ),
+            expected_kind: Some(ErrorKind::TimestampText),
+        },
+        FailureKindTestCase {
+            description: "a zone name no zone has is an invalid argument",
+            message: Some(
+                "[INVALID_TIMEZONE] The timezone: x is invalid. The timezone must be either a region-based zone ID or a zone offset. SQLSTATE: 22009",
+            ),
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
             description: "a class no kind is known for",
             message: Some("[H3_INVALID_CELL_ID] -7 is not a valid H3 cell ID SQLSTATE: 22023"),
             expected_kind: None,

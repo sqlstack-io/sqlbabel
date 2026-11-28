@@ -114,6 +114,11 @@ snowflake = "TIMESTAMP_NTZ"
 duckdb = "TIMESTAMP"
 reason = "Both are wall-clock timestamps with microsecond precision and no zone."
 
+[[comparator.type_equality]]
+snowflake = "TIME(6)"
+duckdb = "TIME"
+reason = "Both are a time of day to the microsecond."
+
 [session_profiles.dbx-default-v1]
 description = "Databricks SQL warehouse defaults: the session in UTC with ANSI mode on."
 duckdb_time_zone = "UTC"
