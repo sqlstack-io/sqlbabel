@@ -1,22 +1,22 @@
 ---
-title: "sqlquack convert"
+title: "sqlbabel convert"
 description: "Convert Snowflake SQL into DuckDB SQL, or refuse it with a reason."
 sidebar:
   label: "convert"
 ---
 
-`sqlquack convert` prints the DuckDB SQL for Snowflake SQL, or refuses it. Every statement it
+`sqlbabel convert` prints the DuckDB SQL for Snowflake SQL, or refuses it. Every statement it
 prints has passed DuckDB's own parse-and-bind check.
 
 ## Usage
 
 ```bash
-sqlquack convert [OPTIONS] [PATH]
+sqlbabel convert [OPTIONS] [PATH]
 ```
 
 ```bash
-sqlquack convert query.sql --no-config
-echo "SELECT 1 AS total" | sqlquack convert --no-config --json
+sqlbabel convert query.sql --no-config
+echo "SELECT 1 AS total" | sqlbabel convert --no-config --json
 ```
 
 `PATH` is a SQL file. Without one, or with `-`, `convert` reads standard input. The tables the SQL
@@ -27,14 +27,14 @@ the known differences and assumptions it relies on, and refusals go to standard 
 
 {/* example: quickstart */}
 ```console
-$ sqlquack convert revenue.sql --no-config
+$ sqlbabel convert revenue.sql --no-config
 SELECT
     "ORDERS"."CUSTOMER_ID" AS "CUSTOMER_ID",
     CAST(sum("ORDERS"."TOTAL") AS DECIMAL(24, 2)) AS "REVENUE"
 FROM "ORDERS"
 WHERE ("ORDERS"."STATUS" = 'shipped')
 GROUP BY "ORDERS"."CUSTOMER_ID"
-sqlquack convert: done, converted
+sqlbabel convert: done, converted
 ```
 
 ## Converting Databricks SQL
@@ -46,15 +46,15 @@ It reads no project, and `--project`, `--session`, `--overrides`, `--verified-ov
 
 {/* example: no-inputs */}
 ```console
-$ echo "SELECT abs(-7) AS total" | sqlquack convert --dialect databricks
+$ echo "SELECT abs(-7) AS total" | sqlbabel convert --dialect databricks
 SELECT abs(-7) AS "total"
-sqlquack convert: done, converted
-$ echo "SELECT sin(1.0) AS total" | sqlquack convert --dialect databricks
-error[SQ0002]: SQLQuack can't convert SIN yet
+sqlbabel convert: done, converted
+$ echo "SELECT sin(1.0) AS total" | sqlbabel convert --dialect databricks
+error[SBL0002]: SQLBabel can't convert SIN yet
  --> <stdin>
   |
   = note: no rule converts the function SIN
-sqlquack convert: refused, 1 refusal
+sqlbabel convert: refused, 1 refusal
 ```
 
 ## Refusals
@@ -64,14 +64,14 @@ Each refusal is one of these:
 
 | Code | Why |
 |------|-----|
-| [`SQ0002`](/docs/diagnostics/reference/#sq0002) | SQLQuack can't convert this yet. |
-| [`SQ0003`](/docs/diagnostics/reference/#sq0003) | SQLQuack can't convert this for these types. |
-| [`SQ0004`](/docs/diagnostics/reference/#sq0004) | SQLQuack doesn't know this name: the project's sources don't declare it. |
-| [`SQ0005`](/docs/diagnostics/reference/#sq0005) | DuckDB can't do what Snowflake does here. |
-| [`SQ0006`](/docs/diagnostics/reference/#sq0006) | Converting this took too long or produced too much SQL. |
-| [`SQ0007`](/docs/diagnostics/reference/#sq0007) | SQLQuack can't convert for these session settings. |
-| [`SQ0008`](/docs/diagnostics/reference/#sq0008) | This needs a known difference that isn't allowed. |
-| [`SQ0009`](/docs/diagnostics/reference/#sq0009) | This column needs an alias, because SQLQuack can't be sure of the name Snowflake gives it. |
+| [`SBL0002`](/docs/diagnostics/reference/#sbl0002) | SQLBabel can't convert this yet. |
+| [`SBL0003`](/docs/diagnostics/reference/#sbl0003) | SQLBabel can't convert this for these types. |
+| [`SBL0004`](/docs/diagnostics/reference/#sbl0004) | SQLBabel doesn't know this name: the project's sources don't declare it. |
+| [`SBL0005`](/docs/diagnostics/reference/#sbl0005) | DuckDB can't do what Snowflake does here. |
+| [`SBL0006`](/docs/diagnostics/reference/#sbl0006) | Converting this took too long or produced too much SQL. |
+| [`SBL0007`](/docs/diagnostics/reference/#sbl0007) | SQLBabel can't convert for these session settings. |
+| [`SBL0008`](/docs/diagnostics/reference/#sbl0008) | This needs a known difference that isn't allowed. |
+| [`SBL0009`](/docs/diagnostics/reference/#sbl0009) | This column needs an alias, because SQLBabel can't be sure of the name Snowflake gives it. |
 
 SQL that does not parse, or that Snowflake rejects, is refused with the same codes as
 [`check`](/docs/cli/check/). A `VALUES` list of more than 1,000 rows is refused.
@@ -86,7 +86,7 @@ SQL that does not parse, or that Snowflake rejects, is refused with the same cod
 | `--overrides <path>` | [Replacements](/docs/policy/#replace): a `FUNCTION()` file, or a directory of them, each with `replaces` and `dialect duckdb`. Replaces the project's `overrides/` folder. |
 | `--verified-override NAME=SHA256` | An override verified for the body with that hash, as `convert --json` reports. |
 | `--compact` | Print each statement on one line instead, in the JSON report too. |
-| `--no-bind-check` | Skip DuckDB's parse and bind of the converted SQL, often the larger part of the conversion time, for callers that run the SQL and handle DuckDB's errors. The check only catches SQLQuack bugs, converted SQL that DuckDB cannot bind; without it, such SQL is reported as converted and fails when run. The other checks and refusals are unchanged. |
+| `--no-bind-check` | Skip DuckDB's parse and bind of the converted SQL, often the larger part of the conversion time, for callers that run the SQL and handle DuckDB's errors. The check only catches SQLBabel bugs, converted SQL that DuckDB cannot bind; without it, such SQL is reported as converted and fails when run. The other checks and refusals are unchanged. |
 | `--max-call-depth <n>` | Refuse function calls nested more than `n` deep, as for [`check`](/docs/cli/check/#options). Default `256`, at most `512`. `run`, `function` and `census` take it too. |
 | `--format text\|json`, `--json` | Print the report as text or JSON. |
 | `--color auto\|always\|never` | Highlight the SQL and colour diagnostics, as for [`check`](/docs/cli/check/#options). JSON is never coloured. |
@@ -98,7 +98,7 @@ SQL that does not parse, or that Snowflake rejects, is refused with the same cod
 
 With `--json`, `convert` prints one object:
 
-{/* example: no-inputs output: echo "SELECT 1 AS total" | sqlquack convert --no-config --json */}
+{/* example: no-inputs output: echo "SELECT 1 AS total" | sqlbabel convert --no-config --json */}
 ```json
 {
   "converted": true,
@@ -128,4 +128,4 @@ the SQL calls, then your override macros. The text output prints them ahead of t
 |------|---------|
 | `0` | Converted. |
 | `1` | Something was refused; the reasons are on standard error. |
-| `2` | It could not run: bad arguments, an unreadable file, a missing `--config` file or an invalid `sqlquack.toml`, or input without SQL. |
+| `2` | It could not run: bad arguments, an unreadable file, a missing `--config` file or an invalid `sqlbabel.toml`, or input without SQL. |

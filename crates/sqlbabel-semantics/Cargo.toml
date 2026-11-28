@@ -1,0 +1,57 @@
+[package]
+name = "sqlbabel-semantics"
+version.workspace = true
+description = "SQL semantics for SQLBabel: scopes, name resolution, types and lineage, per dialect."
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[features]
+default = []
+# Each dialect's profile and lineage rules.
+bigquery = []
+clickhouse = []
+databricks = []
+duckdb = []
+postgres = []
+# Also Snowflake's scalar types and typing rules, and its typed names, scopes and schemas.
+snowflake = []
+sqlite = []
+sqlserver = []
+
+[dependencies]
+regex.workspace = true
+rustc-hash.workspace = true
+saphyr-parser.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlbabel-syntax.workspace = true
+sqlbabel-parse.workspace = true
+sqlbabel-diagnostics.workspace = true
+stacker.workspace = true
+
+[dev-dependencies]
+# The tests read every dialect.
+sqlbabel-semantics = { workspace = true, features = [
+  "bigquery",
+  "clickhouse",
+  "databricks",
+  "duckdb",
+  "postgres",
+  "snowflake",
+  "sqlite",
+  "sqlserver",
+] }
+sqlbabel-syntax-bigquery.workspace = true
+sqlbabel-syntax-duckdb.workspace = true
+sqlbabel-syntax-postgres.workspace = true
+sqlbabel-syntax-clickhouse.workspace = true
+sqlbabel-syntax-sqlite.workspace = true
+sqlbabel-syntax-sqlserver.workspace = true
+sqlbabel-syntax-databricks.workspace = true
+
+[lints]
+workspace = true

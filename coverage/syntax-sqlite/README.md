@@ -288,7 +288,7 @@ needs the statement to be CREATE TABLE with a column list, where only
 `sqlite3ResolveSelfReference` resolves names, so a name resolved in a query stays semantic.
 
 `syntax_codes` in `dialect.toml` is `["GRAMR", "INCMP", "SYNTX", "UNTOK"]`, so every syntax
-receipt carries a listed code. `parser_path` names `crates/sqlquack-syntax-sqlite`, and
+receipt carries a listed code. `parser_path` names `crates/sqlbabel-syntax-sqlite`, and
 `local_parser = "sqlite"` gives each case the strict verdict of that crate's parser.
 
 ## Checking
@@ -296,7 +296,7 @@ receipt carries a listed code. `parser_path` names `crates/sqlquack-syntax-sqlit
 The root is checked with the coverage checker, which reads `dialect.toml`:
 
 ```sh
-cargo build -p sqlquack-coverage-check --bin syntax-coverage
+cargo build -p sqlbabel-coverage-check --bin syntax-coverage
 target/debug/syntax-coverage validate --root coverage/syntax-sqlite
 target/debug/syntax-coverage summary --root coverage/syntax-sqlite
 ```

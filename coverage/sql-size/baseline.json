@@ -1,5 +1,5 @@
 {
-  "format": "sqlquack-sql-sizes/1",
+  "format": "sqlbabel-sql-sizes/1",
   "cases": {
     "aggregate/aggregates_batch2.toml#any_value_all_null": 889,
     "aggregate/aggregates_batch2.toml#any_value_empty": 875,

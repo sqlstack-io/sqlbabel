@@ -11,7 +11,7 @@ check finds these mechanically, in two layers.
 - **Hazards.** A catalogue lists known-dangerous inputs for each type family. Each argument family
   a rule accepts needs a passing case for each of that family's hazards.
 
-`sqlquack verify` reports both layers. Rollout:
+`sqlbabel verify` reports both layers. Rollout:
 
 1. Report only (now). `--require-coverage` turns the report into a gate, but the gate does not
    pass the flag yet.
@@ -196,11 +196,11 @@ catalogue:
   (isolated hazards apart), the other arguments benign;
 - each row-set hazard of a form that reads rows: one case.
 
-Identical cases are written once. `sqlquack pending` then lists them for recording.
+Identical cases are written once. `sqlbabel pending` then lists them for recording.
 
 ## The report
 
-`sqlquack verify` prints coverage totals on stderr, unrecordable hazards counted apart. In text mode it also prints, for each rule with
+`sqlbabel verify` prints coverage totals on stderr, unrecordable hazards counted apart. In text mode it also prints, for each rule with
 a gap:
 - each uncovered combination;
 - each uncovered hazard;
@@ -219,7 +219,7 @@ combined with `--require-coverage`.
 Generated SQL should be the simplest SQL that keeps the required behaviour, so its size and run time
 are measured apart from correctness, syntax and translation.
 
-`sqlquack verify --sql-sizes <file>` writes the bytes of DuckDB SQL each converted case emits, without
+`sqlbabel verify --sql-sizes <file>` writes the bytes of DuckDB SQL each converted case emits, without
 the setup statements a case runs first. `make verify-recorded` writes it to `target/sql-sizes.json`
 (`SQL_SIZES`), and `make sql-sizes` checks it:
 

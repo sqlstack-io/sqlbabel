@@ -1,0 +1,42 @@
+[package]
+name = "sqlbabel-format"
+version.workspace = true
+description = "SQL layout that changes only the whitespace between tokens and the case of keywords."
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+# Each dialect's format profile; SQL in a dialect left out is refused as not built in.
+[features]
+default = []
+bigquery = ["native-scanner", "sqlbabel-parse/bigquery"]
+databricks = ["native-scanner", "sqlbabel-parse/databricks"]
+duckdb = []
+postgres = ["sqlbabel-parse/postgres"]
+snowflake = []
+sqlserver = ["native-scanner", "sqlbabel-parse/sqlserver"]
+# Reading the comments and token types of a dialect's own scanner, for the dialects that have one.
+native-scanner = []
+
+[dependencies]
+serde_json.workspace = true
+sqlbabel-parse.workspace = true
+sqlbabel-syntax.workspace = true
+sqlbabel-tokenize.workspace = true
+
+[dev-dependencies]
+# The tests lay out every dialect.
+sqlbabel-format = { workspace = true, features = [
+  "bigquery",
+  "databricks",
+  "duckdb",
+  "postgres",
+  "snowflake",
+  "sqlserver",
+] }
+
+[lints]
+workspace = true

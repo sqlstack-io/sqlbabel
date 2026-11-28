@@ -354,7 +354,7 @@ catches = "the comparison concatenated as 'false'"
 reading = "the logical data types page: BOOLEAN is TRUE, FALSE or NULL (unknown); CAST and TO_BOOLEAN convert the strings 'true', 't', 'yes', 'y', 'on', '1' to TRUE and 'false', 'f', 'no', 'n', 'off', '0' to FALSE, case-insensitively, and no other string; 0 converts to FALSE and any other number to TRUE; TRUE casts to 'true' and 1, FALSE to 'false' and 0"
 cases = []
 required = true
-held = "differs from Snowflake: SQLQuack translates 'A' || (0 = 1), which Snowflake refuses at compile time (001044, 42P13); reported for a fix"
+held = "differs from Snowflake: SQLBabel translates 'A' || (0 = 1), which Snowflake refuses at compile time (001044, 42P13); reported for a fix"
 
 [[obligation]]
 id = "sf.expressions.data-types-logical.t009"
@@ -721,7 +721,7 @@ catches = "the pair added to the wildcard object"
 reading = "the semi-structured data types page: ARRAY and OBJECT types; ARRAY constants [<value>, ...] and OBJECT constants { <key>: <value>, ... } with string-literal keys and any expression as value, {} and [] empty, {*} building an OBJECT from the columns; array indexes are 0-based, nest as a[0][0], and an index past the end gives NULL; obj['key'] reads a value by key and equals obj:key"
 cases = []
 required = true
-held = "SQLQuack rejects it at parse time (SQ0001), and a parse refusal does not count as a translation result yet"
+held = "SQLBabel rejects it at parse time (SBL0001), and a parse refusal does not count as a translation result yet"
 
 [[obligation]]
 id = "sf.expressions.data-types-semistructured.colon-subscript-dot.t007"
@@ -733,7 +733,7 @@ catches = "both tables' columns merged into one object"
 reading = "the semi-structured data types page: ARRAY and OBJECT types; ARRAY constants [<value>, ...] and OBJECT constants { <key>: <value>, ... } with string-literal keys and any expression as value, {} and [] empty, {*} building an OBJECT from the columns; array indexes are 0-based, nest as a[0][0], and an index past the end gives NULL; obj['key'] reads a value by key and equals obj:key"
 cases = []
 required = true
-held = "SQLQuack rejects it at parse time (SQ0001), and a parse refusal does not count as a translation result yet"
+held = "SQLBabel rejects it at parse time (SBL0001), and a parse refusal does not count as a translation result yet"
 
 [[obligation]]
 id = "sf.expressions.data-types-semistructured.colon-subscript-dot.t008"

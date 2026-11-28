@@ -1,4 +1,4 @@
-"""Direct wrapper: how often SQLQuack's divergence guards raise on sampled source rows."""
+"""Direct wrapper: how often SQLBabel's divergence guards raise on sampled source rows."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Writing SQLQuack's recorded evidence out in the evidence repository's layout."""
+"""Writing SQLBabel's recorded evidence out in the evidence repository's layout."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from scripts.evidence_publish.constants import (
 
 
 def run_conversion(argv: list[str] | None = None) -> int:
-    """Write SQLQuack's evidence in the published layout, and the old to new receipt hashes."""
+    """Write SQLBabel's evidence in the published layout, and the old to new receipt hashes."""
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repository", type=Path, default=Path.cwd())
     parser.add_argument("--out", type=Path, required=True, help="an empty or absent directory")

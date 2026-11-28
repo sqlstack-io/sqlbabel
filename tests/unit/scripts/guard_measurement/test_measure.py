@@ -57,7 +57,7 @@ _NUMBER_REASON: str = (
             ),
         ),
         MeasureTestCase(
-            description="a probe SQLQuack refuses is reported, not measured",
+            description="a probe SQLBabel refuses is reported, not measured",
             values=("ok",),
             expression="UNKNOWN_CALL(x1)",
             declared_type="VARCHAR",
@@ -219,7 +219,7 @@ def test_given_many_raising_tuples_when_measuring_then_the_count_is_exact_and_re
         ClassifyTestCase(
             description="a Snowflake error tag without a raise ID",
             message="Conversion Error: Could not convert string "
-            "'sqlquack:100035: Timestamp is not recognized' to INT32",
+            "'sqlbabel:100035: Timestamp is not recognized' to INT32",
             expected_classification=(
                 Origin.SNOWFLAKE_ERROR,
                 "Snowflake error 100035: Timestamp is not recognized",
@@ -228,7 +228,7 @@ def test_given_many_raising_tuples_when_measuring_then_the_count_is_exact_and_re
         ClassifyTestCase(
             description="a Snowflake error tag with a raise ID reads the same",
             message="Conversion Error: Could not convert string "
-            "'sqlquack:100035#0123456789ab: Timestamp is not recognized' to INT32",
+            "'sqlbabel:100035#0123456789ab: Timestamp is not recognized' to INT32",
             expected_classification=(
                 Origin.SNOWFLAKE_ERROR,
                 "Snowflake error 100035: Timestamp is not recognized",

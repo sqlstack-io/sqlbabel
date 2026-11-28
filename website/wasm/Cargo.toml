@@ -1,6 +1,6 @@
 [package]
-name = "sqlquack-wasm"
-description = "The SQLQuack playground's engine: the existing crates' parse, checks and conversion, for the browser."
+name = "sqlbabel-wasm"
+description = "The SQLBabel playground's engine: the existing crates' parse, checks and conversion, for the browser."
 version = "0.27.0"
 edition = "2024"
 license = "Apache-2.0"
@@ -9,21 +9,21 @@ publish = false
 [lib]
 crate-type = ["cdylib", "rlib"]
 
-# Kept out of the SQLQuack workspace, as fuzz/ is: it builds for wasm32 only, from the website.
+# Kept out of the SQLBabel workspace, as fuzz/ is: it builds for wasm32 only, from the website.
 [workspace]
 members = ["."]
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-sqlquack-format = { path = "../../crates/sqlquack-format", features = ["duckdb"] }
-sqlquack-diagnostics = { path = "../../crates/sqlquack-diagnostics", features = ["snowflake"] }
-sqlquack-parse = { path = "../../crates/sqlquack-parse" }
-sqlquack-convert = { path = "../../crates/sqlquack-convert", features = ["snowflake"] }
-sqlquack-blocks = { path = "../../crates/sqlquack-blocks", default-features = false }
-sqlquack-policy = { path = "../../crates/sqlquack-policy" }
-sqlquack-semantics = { path = "../../crates/sqlquack-semantics", features = ["snowflake"] }
-sqlquack-syntax = { path = "../../crates/sqlquack-syntax", default-features = false }
+sqlbabel-format = { path = "../../crates/sqlbabel-format", features = ["duckdb"] }
+sqlbabel-diagnostics = { path = "../../crates/sqlbabel-diagnostics", features = ["snowflake"] }
+sqlbabel-parse = { path = "../../crates/sqlbabel-parse" }
+sqlbabel-convert = { path = "../../crates/sqlbabel-convert", features = ["snowflake"] }
+sqlbabel-blocks = { path = "../../crates/sqlbabel-blocks", default-features = false }
+sqlbabel-policy = { path = "../../crates/sqlbabel-policy" }
+sqlbabel-semantics = { path = "../../crates/sqlbabel-semantics", features = ["snowflake"] }
+sqlbabel-syntax = { path = "../../crates/sqlbabel-syntax", default-features = false }
 wasm-bindgen = "=0.2.130"
 
 [profile.release]

@@ -1,0 +1,33 @@
+[package]
+name = "sqlbabel-coverage-check"
+version.workspace = true
+description = "Development check of each dialect's documented syntax coverage, the translation results, the nesting-depth probe, the instruction-count guard and the corpora's parse verdicts; never a runtime dependency."
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish = false
+rust-version.workspace = true
+
+[dependencies]
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+sqlbabel-semantics = { workspace = true, features = ["duckdb", "postgres", "snowflake", "sqlite"] }
+sqlbabel-syntax.workspace = true
+sqlbabel-tokenize.workspace = true
+sqlbabel-syntax-snowflake.workspace = true
+sqlbabel-syntax-bigquery.workspace = true
+sqlbabel-syntax-duckdb.workspace = true
+sqlbabel-syntax-databricks.workspace = true
+sqlbabel-syntax-sqlserver.workspace = true
+sqlbabel-syntax-postgres.workspace = true
+sqlbabel-syntax-sqlite.workspace = true
+toml.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

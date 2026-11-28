@@ -1,22 +1,22 @@
 ---
-title: "sqlquack index"
+title: "sqlbabel index"
 description: "Map the rules and building blocks each conversion relies on to the files using them."
 sidebar:
   label: "index"
 ---
 
 Every conversion records the rules it applied and, for each rule, the DuckDB building blocks and
-Snowflake typing functions it called. `sqlquack index` inverts those records: building block to
+Snowflake typing functions it called. `sqlbabel index` inverts those records: building block to
 rules to files, and rule to files, with refused constructs listed the same way.
 
 ## Usage
 
 ```bash
-sqlquack index [OPTIONS] [PATHS]...
+sqlbabel index [OPTIONS] [PATHS]...
 ```
 
 ```bash
-sqlquack index models --json --no-config
+sqlbabel index models --json --no-config
 ```
 
 Every list is sorted, so the output for two revisions can be diffed to see which files a change to

@@ -10,7 +10,7 @@ from scripts.duckshop_measure.types import ModelOutcome
 
 @dataclass(frozen=True)
 class Conversion:
-    """What `sqlquack convert --json` made of one file."""
+    """What `sqlbabel convert --json` made of one file."""
 
     converted: bool
     sql: str
@@ -65,7 +65,7 @@ class ProjectFunction:
 
 @dataclass(frozen=True)
 class FunctionMacro:
-    """A SQL function as `sqlquack function` converted it: a DuckDB macro."""
+    """A SQL function as `sqlbabel function` converted it: a DuckDB macro."""
 
     name: str
     parameters: tuple[str, ...]

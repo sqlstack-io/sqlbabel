@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-DATA_DIR: Path = Path("crates/sqlquack-semantics/src/postgres/profile/_helpers/postgres_catalog")
+DATA_DIR: Path = Path("crates/sqlbabel-semantics/src/postgres/profile/_helpers/postgres_catalog")
 QUERIES: dict[str, str] = {
     "pg_proc": (
         "SELECT p.proname AS name, p.prokind AS kind, p.proretset AS returns_set, "
@@ -38,10 +38,10 @@ QUERIES: dict[str, str] = {
 }
 
 TYPES_FIXTURE: Path = Path(
-    "crates/sqlquack-semantics/src/postgres/profile/tests/fixtures/postgres_engine_types.json"
+    "crates/sqlbabel-semantics/src/postgres/profile/tests/fixtures/postgres_engine_types.json"
 )
 SYNTAX_TYPES_FIXTURE: Path = Path(
-    "crates/sqlquack-semantics/src/postgres/profile/tests/fixtures/postgres_syntax_types.json"
+    "crates/sqlbabel-semantics/src/postgres/profile/tests/fixtures/postgres_syntax_types.json"
 )
 SYNTAX_CASES: Path = Path("coverage/syntax-postgres/cases")
 QUERY_HEADS: tuple[str, ...] = ("SELECT", "WITH", "VALUES", "TABLE")

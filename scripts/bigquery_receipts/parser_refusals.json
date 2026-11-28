@@ -1,5 +1,5 @@
 {
- "format": "sqlquack-bigquery-parser-refusals/1",
+ "format": "sqlbabel-bigquery-parser-refusals/1",
  "source": "https://github.com/google/googlesql.git@2026.11.1 (d48c569aebd63870ff6acecf08b6611015ef1d9d) googlesql/parser/googlesql.tm",
  "source_sha256": "38a88ee136bd770fca435b5ba4c60a45251a91daa51710fc5d783f957971737e",
  "read": "every MakeSyntaxError call's message: its string literals in order, dynamic parts as .+?, anchored at the start; the bare 'Syntax error: ' prefixes and runtime status messages are left to the generic Syntax error: class",

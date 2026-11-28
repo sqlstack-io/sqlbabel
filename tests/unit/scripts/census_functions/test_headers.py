@@ -68,7 +68,7 @@ def test_given_a_compiled_function_when_reading_its_header_then_the_signature_is
                 ),
             ),
             expected_files={
-                "functions/sql/__SQLQUACK_UDF__IS_GIFT.sql": (
+                "functions/sql/__SQLBABEL_UDF__IS_GIFT.sql": (
                     "FUNCTION (\n  arguments (NOTE STRING),\n  returns BOOLEAN,\n);\nNULL\n"
                 ),
             },
@@ -83,7 +83,7 @@ def test_given_a_compiled_function_when_reading_its_header_then_the_signature_is
                 ),
             ),
             expected_files={
-                "functions/sql/__SQLQUACK_TABLE_FN__OPEN_ORDERS.sql": (
+                "functions/sql/__SQLBABEL_TABLE_FN__OPEN_ORDERS.sql": (
                     "FUNCTION (\n  arguments (),\n"
                     "  returns table (ORDER_ID NUMBER(38,0), PLACED TIMESTAMP_NTZ),\n);\nNULL\n"
                 ),
@@ -99,8 +99,8 @@ def test_given_a_compiled_function_when_reading_its_header_then_the_signature_is
                 ),
             ),
             expected_files={
-                "functions/python/__SQLQUACK_UDF__PY_SCORE.py": (
-                    "from sqlquack import udf\n\n\n"
+                "functions/python/__SQLBABEL_UDF__PY_SCORE.py": (
+                    "from sqlbabel import udf\n\n\n"
                     '@udf(arguments={"X": "NUMBER", "LABEL": "STRING"}, returns="NUMBER")\n'
                     "def main(*arguments):\n    return None\n"
                 ),
@@ -135,7 +135,7 @@ def test_given_compiled_functions_when_adding_them_then_the_project_keeps_its_so
     (project / "sources").mkdir(parents=True)
     (project / "sources" / "orders.yml").write_text(_SOURCES, encoding="utf-8")
     (project / "functions" / "sql").mkdir(parents=True)
-    (project / "functions" / "sql" / "__SQLQUACK_UDF__STALE.sql").write_text(
+    (project / "functions" / "sql" / "__SQLBABEL_UDF__STALE.sql").write_text(
         "FUNCTION (arguments (), returns NUMBER);\nNULL\n", encoding="utf-8"
     )
 

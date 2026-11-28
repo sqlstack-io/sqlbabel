@@ -35,7 +35,7 @@ from scripts.fensu_policy.models import CrateDependencies, CrateName, SourceLine
 def read_crate_name(
     *, name: str, roles: tuple[str, ...], dialects: tuple[str, ...]
 ) -> CrateName | str:
-    """Read a product crate name, or say why it does not follow sqlquack-<role>[-<dialect>]."""
+    """Read a product crate name, or say why it does not follow sqlbabel-<role>[-<dialect>]."""
     if name == CRATE_PREFIX:
         return CrateName(role="", dialects=())
     parts: list[str] = name.split(CRATE_SEPARATOR)
@@ -106,7 +106,7 @@ def unnamed_dependency_dialects(
 def parser_crate_dialects(
     *, crate_names: tuple[str, ...], dialects: tuple[str, ...]
 ) -> tuple[str, ...]:
-    """Return the dialect of every sqlquack-syntax-<dialect> parser crate."""
+    """Return the dialect of every sqlbabel-syntax-<dialect> parser crate."""
     prefix: str = f"{CRATE_PREFIX}{CRATE_SEPARATOR}{SYNTAX_ROLE}{CRATE_SEPARATOR}"
     return tuple(
         sorted(

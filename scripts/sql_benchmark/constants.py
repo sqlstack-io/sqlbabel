@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from scripts.sql_benchmark.models import Workload
 
-BUDGET_FORMAT: str = "sqlquack-sql-benchmark/1"
+BUDGET_FORMAT: str = "sqlbabel-sql-benchmark/1"
 RATIO_HEADROOM: float = 2.0
 MIN_REPEATS: int = 3
 MAX_REPEATS: int = 30

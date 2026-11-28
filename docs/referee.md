@@ -1,6 +1,6 @@
 # The Snowflake referee
 
-SQLQuack's analysis (parsing, name resolution, checks and inferred types) is judged against
+SQLBabel's analysis (parsing, name resolution, checks and inferred types) is judged against
 Snowflake itself, not against another parser. The referee is a set of statements over empty
 synthetic tables, each with the verdict Snowflake gave when it compiled the statement.
 
@@ -46,8 +46,8 @@ for built-in functions under `referee/snowflake/functions/`, named by the hash o
 
 ## Comparison
 
-`python -m scripts.referee_report --binary <sqlquack> --library <libduckdb dir> --out <dir>`
-parses every statement with SQLQuack and classifies it: accepted by both, SQLQuack too strict,
-SQLQuack too lenient on syntax, syntax error caught, binding error caught (and whether at parse),
+`python -m scripts.referee_report --binary <sqlbabel> --library <libduckdb dir> --out <dir>`
+parses every statement with SQLBabel and classifies it: accepted by both, SQLBabel too strict,
+SQLBabel too lenient on syntax, syntax error caught, binding error caught (and whether at parse),
 or missed. It writes a Markdown summary and every disagreement as a replayable JSON line to the
 output directory only.

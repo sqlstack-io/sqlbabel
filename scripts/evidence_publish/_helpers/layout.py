@@ -1,4 +1,4 @@
-"""Reading SQLQuack's recorded evidence and writing it in the evidence repository's layout."""
+"""Reading SQLBabel's recorded evidence and writing it in the evidence repository's layout."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ from scripts.evidence_publish.constants import (
 
 
 def syntax_root(*, repository: Path, dialect: str) -> Path:
-    """The dialect's syntax-coverage root in SQLQuack today."""
+    """The dialect's syntax-coverage root in SQLBabel today."""
     relative: str = (
         SYNTAX_ROOT if dialect == SNOWFLAKE else DIALECT_SYNTAX_ROOT.format(dialect=dialect)
     )

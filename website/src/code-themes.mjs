@@ -42,7 +42,7 @@ function theme(name, type, c) {
 	};
 }
 
-export const sqlquackDark = theme('sqlquack-dark', 'dark', {
+export const sqlbabelDark = theme('sqlbabel-dark', 'dark', {
 	bg: '#111418',
 	fg: '#c9cdd4',
 	line: '#1f232a',
@@ -55,7 +55,7 @@ export const sqlquackDark = theme('sqlquack-dark', 'dark', {
 	type: '#4dd6c4',
 });
 
-export const sqlquackLight = theme('sqlquack-light', 'light', {
+export const sqlbabelLight = theme('sqlbabel-light', 'light', {
 	bg: '#fbfcfe',
 	fg: '#2b3038',
 	line: '#e6e8eb',

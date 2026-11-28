@@ -64,7 +64,7 @@ class ProjectImport:
 
 @dataclass(frozen=True)
 class ParseVerdict:
-    """SQLQuack's parse of one statement: whether it parses, and the parse error if not."""
+    """SQLBabel's parse of one statement: whether it parses, and the parse error if not."""
 
     parses: bool
     reason: str
@@ -72,7 +72,7 @@ class ParseVerdict:
 
 @dataclass(frozen=True)
 class Comparison:
-    """One referee case with Snowflake's recorded outcome and SQLQuack's parse."""
+    """One referee case with Snowflake's recorded outcome and SQLBabel's parse."""
 
     case: RefereeCase
     outcome: dict[str, Any] | None

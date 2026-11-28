@@ -36,13 +36,13 @@ VOCABULARY: DialectVocabulary = DialectVocabulary(
         for dialect, variant in variant_map(entries=DEFAULT_DIALECT_VARIANTS).items()
     },
     folders=frozenset({"snowflake", "clickhouse"}),
-    crates={"sqlquack_syntax_duckdb": "duckdb", "sqlquack_types_snowflake": "snowflake"},
+    crates={"sqlbabel_syntax_duckdb": "duckdb", "sqlbabel_types_snowflake": "snowflake"},
 )
 
 REPOSITORY: Path = Path(__file__).resolve().parents[4]
-WORKSPACE_MANIFEST: str = '[workspace]\nmembers = ["crates/sqlquack-semantics"]\nresolver = "2"\n'
+WORKSPACE_MANIFEST: str = '[workspace]\nmembers = ["crates/sqlbabel-semantics"]\nresolver = "2"\n'
 CRATE_MANIFEST: str = (
-    '[package]\nname = "sqlquack-semantics"\nversion = "0.1.0"\nedition = "2021"\n\n'
+    '[package]\nname = "sqlbabel-semantics"\nversion = "0.1.0"\nedition = "2021"\n\n'
 )
 GATED_MODULE: str = '#[cfg(feature = "snowflake")]\nmod snowflake;\n'
 FOLDER_RULE_CONFIG: str = (
@@ -66,41 +66,41 @@ REGISTRY: str = (
         FeatureGateTestCase(
             "dependencies only their own dialect feature turns on are gated",
             "[features]\ndefault = []\n"
-            'snowflake = ["dep:sqlquack-types-snowflake"]\n'
-            'clickhouse = ["sqlquack-syntax-clickhouse/stacker"]\n'
-            'extras = ["sqlquack-types-snowflake?/serde"]\n'
-            "[dependencies]\nsqlquack-syntax.workspace = true\n"
-            "sqlquack-types-snowflake = { workspace = true, optional = true }\n"
-            "sqlquack-syntax-clickhouse = { workspace = true, optional = true }\n",
-            frozenset({"sqlquack-types-snowflake", "sqlquack-syntax-clickhouse"}),
+            'snowflake = ["dep:sqlbabel-types-snowflake"]\n'
+            'clickhouse = ["sqlbabel-syntax-clickhouse/stacker"]\n'
+            'extras = ["sqlbabel-types-snowflake?/serde"]\n'
+            "[dependencies]\nsqlbabel-syntax.workspace = true\n"
+            "sqlbabel-types-snowflake = { workspace = true, optional = true }\n"
+            "sqlbabel-syntax-clickhouse = { workspace = true, optional = true }\n",
+            frozenset({"sqlbabel-types-snowflake", "sqlbabel-syntax-clickhouse"}),
             (),
         ),
         FeatureGateTestCase(
             "a required dependency is not gated, even with a feature of its name",
-            '[features]\nduckdb = []\n[dependencies]\nsqlquack-syntax-duckdb = "0.2"\n',
+            '[features]\nduckdb = []\n[dependencies]\nsqlbabel-syntax-duckdb = "0.2"\n',
             frozenset(),
             (),
         ),
         FeatureGateTestCase(
             "another dialect's feature does not gate a dependency",
-            '[features]\nsnowflake = ["dep:sqlquack-syntax-duckdb"]\n'
-            "[dependencies]\nsqlquack-syntax-duckdb = { workspace = true, optional = true }\n",
+            '[features]\nsnowflake = ["dep:sqlbabel-syntax-duckdb"]\n'
+            "[dependencies]\nsqlbabel-syntax-duckdb = { workspace = true, optional = true }\n",
             frozenset(),
             (),
         ),
         FeatureGateTestCase(
             "a dependency a non-dialect feature also turns on is not gated",
-            '[features]\nsnowflake = ["dep:sqlquack-types-snowflake"]\n'
-            'full = ["dep:sqlquack-types-snowflake"]\n'
-            "[dependencies]\nsqlquack-types-snowflake = { workspace = true, optional = true }\n",
+            '[features]\nsnowflake = ["dep:sqlbabel-types-snowflake"]\n'
+            'full = ["dep:sqlbabel-types-snowflake"]\n'
+            "[dependencies]\nsqlbabel-types-snowflake = { workspace = true, optional = true }\n",
             frozenset(),
             (),
         ),
         FeatureGateTestCase(
             "default features that reach a dialect through another feature are reported",
             '[features]\ndefault = ["full"]\nfull = ["snowflake"]\n'
-            'snowflake = ["dep:sqlquack-types-snowflake"]\n'
-            "[dependencies]\nsqlquack-types-snowflake = { workspace = true, optional = true }\n",
+            'snowflake = ["dep:sqlbabel-types-snowflake"]\n'
+            "[dependencies]\nsqlbabel-types-snowflake = { workspace = true, optional = true }\n",
             frozenset(),
             ("snowflake",),
         ),
@@ -213,7 +213,7 @@ def test_given_folders_when_matching_features_then_lists_missing(
             'let s = "crate::snowflake";\n'
             "let d = SourceDialect::ClickHouse;\n"
             "use crate::snowflake::profile;\n"
-            "use sqlquack_syntax_duckdb::parse;\n"
+            "use sqlbabel_syntax_duckdb::parse;\n"
             "let c = duckdb::Connection::open_in_memory();\n",
             False,
             (3, 4, 5),
@@ -291,7 +291,7 @@ def test_given_shared_source_when_checking_then_lists_dialect_lines(
 def test_given_manifest_fault_when_running_fensu_then_reports_it(
     test_case: ManifestFaultTestCase, tmp_path: Path
 ) -> None:
-    crate: Path = tmp_path / "crates" / "sqlquack-semantics"
+    crate: Path = tmp_path / "crates" / "sqlbabel-semantics"
     (crate / "src" / "snowflake").mkdir(parents=True)
     (tmp_path / "Cargo.toml").write_text(WORKSPACE_MANIFEST)
     (crate / "Cargo.toml").write_text(CRATE_MANIFEST + test_case.features)

@@ -16,7 +16,7 @@ _TAG: str = (
     '(CASE WHEN "GUARD_SAMPLE"."X1" LIKE \'bad%\' THEN '
     "CAST(CAST('json_fidelity: a value DuckDB may read differently' AS INTEGER) AS \"NULL\") "
     'WHEN "GUARD_SAMPLE"."X1" LIKE \'err%\' THEN '
-    "CAST(CAST('sqlquack:100035: Timestamp is not recognized' AS INTEGER) AS \"NULL\") "
+    "CAST(CAST('sqlbabel:100035: Timestamp is not recognized' AS INTEGER) AS \"NULL\") "
     'ELSE "GUARD_SAMPLE"."X1" END) IS NULL'
 )
 _NUMBERS: str = (
@@ -27,11 +27,11 @@ _NUMBERS: str = (
 
 
 def _emitted(expression: str) -> str:
-    """A table macro body in the shape `sqlquack function` emits for a probe."""
+    """A table macro body in the shape `sqlbabel function` emits for a probe."""
     return (
-        'TABLE SELECT "__sqlquack_body"."R" FROM (SELECT CAST(p1 AS DECIMAL(1,0)) AS "UNUSED") '
-        'AS "__SQLQUACK_PARAMETERS" CROSS JOIN LATERAL (SELECT '
-        f'{expression} AS "R" FROM "GUARD_SAMPLE" AS "GUARD_SAMPLE") AS "__sqlquack_body"'
+        'TABLE SELECT "__sqlbabel_body"."R" FROM (SELECT CAST(p1 AS DECIMAL(1,0)) AS "UNUSED") '
+        'AS "__SQLBABEL_PARAMETERS" CROSS JOIN LATERAL (SELECT '
+        f'{expression} AS "R" FROM "GUARD_SAMPLE" AS "GUARD_SAMPLE") AS "__sqlbabel_body"'
     )
 
 
@@ -40,7 +40,7 @@ _BODIES: dict[str, str] = {
     "NUMBERS(x1)": _emitted(_NUMBERS),
     "NATIVE(x1)": _emitted(
         _TAG.replace(
-            "CAST(CAST('sqlquack:100035: Timestamp is not recognized' AS INTEGER)",
+            "CAST(CAST('sqlbabel:100035: Timestamp is not recognized' AS INTEGER)",
             'CAST(CAST("GUARD_SAMPLE"."X1" AS INTEGER)',
         )
     ),

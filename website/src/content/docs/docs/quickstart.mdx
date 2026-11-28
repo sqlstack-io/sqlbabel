@@ -1,16 +1,20 @@
 ---
 title: "Quickstart"
-description: "Install SQLQuack, check a file and convert it to DuckDB SQL."
+description: "Install SQLBabel, check a file and translate it into DuckDB SQL."
 ---
+
+SQLBabel translates Snowflake and Databricks SQL into DuckDB SQL with rules proven against real
+warehouse results, and refuses anything unproven with a precise reason. This page installs it, checks
+a Snowflake file and converts it.
 
 ## Install
 
-SQLQuack installs from PyPI with Python 3.12 or newer. The package ships the `sqlquack` command and
+SQLBabel installs from PyPI with Python 3.12 or newer. The package ships the `sqlbabel` command and
 the [Python](/docs/python/) library, with DuckDB's library beside them.
 
 ```bash
-pip install sqlquack
-sqlquack --version
+pip install sqlbabel
+sqlbabel --version
 ```
 
 ### Build from source
@@ -19,9 +23,9 @@ To build the command line from the repository instead, use Rust. The repository 
 in `rust-toolchain.toml`, which `rustup` installs on first use.
 
 ```bash
-git clone https://github.com/sqlstack-io/sqlquack
-cd sqlquack
-cargo build --release -p sqlquack
+git clone https://github.com/sqlstack-io/sqlbabel
+cd sqlbabel
+cargo build --release -p sqlbabel
 ```
 
 The binary links DuckDB's prebuilt shared library, which the build downloads to
@@ -29,13 +33,13 @@ The binary links DuckDB's prebuilt shared library, which the build downloads to
 for you:
 
 ```bash
-cargo run --release -p sqlquack -- check query.sql
+cargo run --release -p sqlbabel -- check query.sql
 ```
 
-To run `target/release/sqlquack` directly, point the library path at that directory:
+To run `target/release/sqlbabel` directly, point the library path at that directory:
 
 ```bash
-LD_LIBRARY_PATH=target/duckdb-download/x86_64-unknown-linux-gnu/v2.0.0 target/release/sqlquack check query.sql
+LD_LIBRARY_PATH=target/duckdb-download/x86_64-unknown-linux-gnu/v2.0.0 target/release/sqlbabel check query.sql
 ```
 
 Use `DYLD_LIBRARY_PATH` on macOS and `PATH` on Windows.
@@ -56,15 +60,15 @@ QUALIFY revenue > 100
 
 {/* example: quickstart */}
 ```console
-$ sqlquack check orders.sql
-error[SQ0203]: QUALIFY needs a window function
+$ sqlbabel check orders.sql
+error[SBL0203]: QUALIFY needs a window function
  --> orders.sql:5:1
   |
 5 | QUALIFY revenue > 100
   | ^^^^^^^^^^^^^^^^^^^^^ QUALIFY is used without a window function in the SELECT list or QUALIFY
   |
   = help: move the condition to WHERE or HAVING, or filter on a window function's result
-sqlquack check: found 1 problem
+sqlbabel check: found 1 problem
 ```
 
 Move the condition to `HAVING SUM(total) > 100` and `check` reports no problems.
@@ -72,7 +76,7 @@ Move the condition to `HAVING SUM(total) > 100` and `check` reports no problems.
 ## Convert a file
 
 Conversion types every expression, so it needs the columns and Snowflake types of the relations a
-statement reads. Declare them in a source file under `sources/` in the folder you run `sqlquack`
+statement reads. Declare them in a source file under `sources/` in the folder you run `sqlbabel`
 from (see [Projects](/docs/project/)):
 
 {/* example: quickstart file=sources/orders.yml */}
@@ -95,21 +99,21 @@ sources:
 
 {/* example: quickstart */}
 ```console
-$ sqlquack convert revenue.sql --no-config
+$ sqlbabel convert revenue.sql --no-config
 SELECT
     "ORDERS"."CUSTOMER_ID" AS "CUSTOMER_ID",
     CAST(sum("ORDERS"."TOTAL") AS DECIMAL(24, 2)) AS "REVENUE"
 FROM "ORDERS"
 WHERE ("ORDERS"."STATUS" = 'shipped')
 GROUP BY "ORDERS"."CUSTOMER_ID"
-sqlquack convert: done, converted
+sqlbabel convert: done, converted
 ```
 
 The DuckDB SQL goes to standard output and the progress lines to standard error, so
-`sqlquack convert revenue.sql … > revenue.duckdb.sql` keeps only the SQL.
+`sqlbabel convert revenue.sql … > revenue.duckdb.sql` keeps only the SQL.
 
 Some Snowflake behaviour has no exact match in DuckDB, such as `HASH`. For each of these known
-differences you refuse it, allow it or replace it with your own SQL, in `sqlquack.toml` in the
+differences you refuse it, allow it or replace it with your own SQL, in `sqlbabel.toml` in the
 current directory or the file `--config` names. Without one, or with `--no-config`, `convert`
 uses the defaults.
 
@@ -130,5 +134,5 @@ See [Refuse, allow or replace](/docs/policy/) to change them.
 ## Next steps
 
 - [Reading diagnostics](/docs/diagnostics/overview/): the output format and JSON fields.
-- [`sqlquack census`](/docs/cli/census/): see which files of a project convert, and why the rest don't.
+- [`sqlbabel census`](/docs/cli/census/): see which files of a project convert, and why the rest don't.
 - [Playground](/playground/): try SQL in the browser.

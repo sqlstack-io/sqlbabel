@@ -19,7 +19,7 @@ from scripts.evidence_pin.exceptions import SnapshotError
 
 
 def evidence_clone(repository: Path) -> Path:
-    """The evidence clone scripts/evidence.sh uses for the SQLQuack checkout `repository`."""
+    """The evidence clone scripts/evidence.sh uses for the SQLBabel checkout `repository`."""
     return Path(os.environ.get(CLONE_ENVIRONMENT) or repository / DEFAULT_CLONE_DIRECTORY)
 
 

@@ -152,7 +152,7 @@ def run_comparisons(
     manifest: Path,
     comparisons: list[dict[str, object]],
 ) -> dict[str, dict[str, str]]:
-    """`sqlquack compare` over `comparisons`, each outcome by id."""
+    """`sqlbabel compare` over `comparisons`, each outcome by id."""
     manifest.write_text(json.dumps(comparisons, indent=1) + "\n")
     environment: dict[str, str] = {**os.environ, "LD_LIBRARY_PATH": str(library)}
     completed: subprocess.CompletedProcess[str] = subprocess.run(

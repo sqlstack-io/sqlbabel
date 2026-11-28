@@ -1,6 +1,6 @@
 # Databricks translation results measure
 
-How much documented Databricks SQL syntax SQLQuack translates to DuckDB with results matching
+How much documented Databricks SQL syntax SQLBabel translates to DuckDB with results matching
 Databricks, measured over the syntax catalogue in `coverage/syntax-databricks`. The files, outcomes,
 form states and figures are the ones `coverage/translation/README.md` describes for Snowflake; this
 file lists only what differs.
@@ -8,7 +8,7 @@ file lists only what differs.
 ## Inputs
 
 - Recorded statements: every case under the pinned evidence's `convert/databricks/cases/`, with the
-  rows Databricks SQL returned for it. `sqlquack verify --evidence crates/sqlquack-policy/policy-databricks.toml
+  rows Databricks SQL returned for it. `sqlbabel verify --evidence crates/sqlbabel-policy/policy-databricks.toml
   --translation-statements FILE` replays them on DuckDB. A statement's constructs come from the
   case's own query, not from the input fixture every case shares (`WITH input AS (SELECT * FROM
   VALUES …)`). A statement the Databricks parser cannot read links to no form.

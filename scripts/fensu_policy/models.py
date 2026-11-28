@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class CrateName:
-    """A product crate name read as sqlquack-<role>[-<dialect>]."""
+    """A product crate name read as sqlbabel-<role>[-<dialect>]."""
 
     role: str
     dialects: tuple[str, ...]

@@ -1,4 +1,4 @@
-"""Running SQLQuack's command line on each statement and reading whether it parses."""
+"""Running SQLBabel's command line on each statement and reading whether it parses."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from scripts.referee_tools.models import ParseVerdict
 def parse_verdicts(
     *, binary: Path, library: Path, statements: list[str]
 ) -> dict[str, ParseVerdict]:
-    """SQLQuack's parse verdict for each distinct statement, by statement text."""
+    """SQLBabel's parse verdict for each distinct statement, by statement text."""
     environment: dict[str, str] = {**os.environ, "LD_LIBRARY_PATH": str(library)}
     distinct: list[str] = list(dict.fromkeys(statements))
     with ThreadPoolExecutor(max_workers=CHECK_WORKERS) as pool:

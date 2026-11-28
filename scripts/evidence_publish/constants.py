@@ -1,4 +1,4 @@
-"""Where SQLQuack's recorded evidence is today, and where the evidence repository keeps it."""
+"""Where SQLBabel's recorded evidence is today, and where the evidence repository keeps it."""
 
 from __future__ import annotations
 

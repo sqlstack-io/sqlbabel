@@ -57,7 +57,7 @@ _ROWS: dict[str, object] = {"model": "m", "target": "core", "outcome": "rows"}
                 '"Total" NUMBER(38,2), placed_at TIMESTAMP_TZ)',
             ),
             expected_relations={
-                "__SQLQUACK_RELATION__SHOP__ORDERS": [
+                "__SQLBABEL_RELATION__SHOP__ORDERS": [
                     ["ORDER_ID", "VARCHAR"],
                     ["TOTAL", "NUMBER(38,2)"],
                     ["PLACED_AT", "TIMESTAMP_TZ"],
@@ -272,7 +272,7 @@ def test_given_compiled_sql_when_reading_its_order_then_only_a_top_level_order_b
             refusals=None,
             compared={
                 "outcome": "duckdb_error",
-                "detail": "Catalog Error: Table with name __sqlquack_relation__x does not exist!",
+                "detail": "Catalog Error: Table with name __sqlbabel_relation__x does not exist!",
             },
             error=None,
             expected_outcome="input_unrecorded",
@@ -283,11 +283,11 @@ def test_given_compiled_sql_when_reading_its_order_then_only_a_top_level_order_b
             refusals=None,
             compared={
                 "outcome": "duckdb_error",
-                "detail": "Catalog Error: Table with name __sqlquack_relation__x does not exist!",
+                "detail": "Catalog Error: Table with name __sqlbabel_relation__x does not exist!",
             },
             error=None,
             expected_outcome="input_unloadable",
-            unloadable={"__sqlquack_relation__x": "ConversionException: out of range"},
+            unloadable={"__sqlbabel_relation__x": "ConversionException: out of range"},
         ),
         ModelTestCase(
             description="another missing input stays input_unrecorded beside an unloadable one",
@@ -295,11 +295,11 @@ def test_given_compiled_sql_when_reading_its_order_then_only_a_top_level_order_b
             refusals=None,
             compared={
                 "outcome": "duckdb_error",
-                "detail": "Catalog Error: Table with name __sqlquack_relation__y does not exist!",
+                "detail": "Catalog Error: Table with name __sqlbabel_relation__y does not exist!",
             },
             error=None,
             expected_outcome="input_unrecorded",
-            unloadable={"__sqlquack_relation__x": "ConversionException: out of range"},
+            unloadable={"__sqlbabel_relation__x": "ConversionException: out of range"},
         ),
         ModelTestCase(
             description="a project function that could not be created is input_unloadable",
@@ -307,12 +307,12 @@ def test_given_compiled_sql_when_reading_its_order_then_only_a_top_level_order_b
             refusals=None,
             compared={
                 "outcome": "duckdb_error",
-                "detail": "Catalog Error: Scalar Function with name __sqlquack_udf__f does not "
+                "detail": "Catalog Error: Scalar Function with name __sqlbabel_udf__f does not "
                 "exist!",
             },
             error=None,
             expected_outcome="input_unloadable",
-            unloadable={"__sqlquack_udf__f": "sqlquack function refused: missing rule"},
+            unloadable={"__sqlbabel_udf__f": "sqlbabel function refused: missing rule"},
         ),
         ModelTestCase(
             description="a microsecond-only match is its own outcome",
@@ -347,19 +347,19 @@ def test_given_a_recorded_model_when_judging_it_then_only_comparable_runs_are_sc
             description="nanosecond timestamps inside DuckDB's range load",
             rows=(datetime.datetime(2026, 11, 4, 12, 0),),
             expected_unloadable=(),
-            expected_loaded=("__sqlquack_relation__edge", "__sqlquack_relation__plain"),
+            expected_loaded=("__sqlbabel_relation__edge", "__sqlbabel_relation__plain"),
         ),
         LoadTestCase(
             description="year 0001 as TIMESTAMP_NS is unloadable and its neighbour still loads",
             rows=(datetime.datetime(2026, 11, 4, 12, 0), datetime.datetime(1, 1, 1)),
-            expected_unloadable=("__sqlquack_relation__edge",),
-            expected_loaded=("__sqlquack_relation__plain",),
+            expected_unloadable=("__sqlbabel_relation__edge",),
+            expected_loaded=("__sqlbabel_relation__plain",),
         ),
         LoadTestCase(
             description="year 9999 as TIMESTAMP_NS is unloadable",
             rows=(datetime.datetime(9999, 12, 31, 23, 59, 59),),
-            expected_unloadable=("__sqlquack_relation__edge",),
-            expected_loaded=("__sqlquack_relation__plain",),
+            expected_unloadable=("__sqlbabel_relation__edge",),
+            expected_loaded=("__sqlbabel_relation__plain",),
         ),
     ),
     ids=lambda case: case.description,
@@ -440,7 +440,7 @@ def test_given_recorded_models_when_measuring_snowflake_then_the_policy_decides_
     guards: Path = tmp_path / "guards"
     for directory in (results, compiled / "models", converted, guards):
         directory.mkdir(parents=True)
-    policy: Path = tmp_path / "sqlquack.toml"
+    policy: Path = tmp_path / "sqlbabel.toml"
     policy.write_text(test_case.policy)
     entries: list[dict[str, object]] = []
     for model in ("m_refused", "m_value", "m_loud"):
@@ -497,7 +497,7 @@ def test_given_recorded_models_when_measuring_snowflake_then_the_policy_decides_
             str(converted),
             "--guards",
             str(guards),
-            "--sqlquack",
+            "--sqlbabel",
             "unused",
             "--library",
             "unused",
@@ -533,7 +533,7 @@ def test_given_recorded_models_when_measuring_snowflake_then_the_policy_decides_
             header="CREATE OR REPLACE FUNCTION SHOP.PUBLIC.SKU_FAMILY(sku STRING)\nRETURNS STRING\n"
             "AS $$ split_part(sku, '-', 1) $$",
             expected_functions={
-                "functions/sql/__SQLQUACK_UDF__SKU_FAMILY.sql": (
+                "functions/sql/__SQLBABEL_UDF__SKU_FAMILY.sql": (
                     "FUNCTION (\n  arguments (SKU STRING),\n  returns STRING,\n);\nNULL\n"
                 )
             },
@@ -543,8 +543,8 @@ def test_given_recorded_models_when_measuring_snowflake_then_the_policy_decides_
             header="CREATE FUNCTION S.P.SKU_FAMILY(x NUMBER) RETURNS NUMBER LANGUAGE PYTHON "
             "HANDLER = 'f' AS $$\ndef f(x):\n    return x\n$$",
             expected_functions={
-                "functions/python/__SQLQUACK_UDF__SKU_FAMILY.py": (
-                    "from sqlquack import udf\n\n\n"
+                "functions/python/__SQLBABEL_UDF__SKU_FAMILY.py": (
+                    "from sqlbabel import udf\n\n\n"
                     '@udf(arguments={"X": "NUMBER"}, returns="NUMBER")\n'
                     "def main(*arguments):\n    return None\n"
                 )
@@ -586,7 +586,7 @@ def test_given_compiled_functions_when_writing_the_project_then_they_sit_beside_
                 {
                     "sources": [
                         {
-                            "name": '"__SQLQUACK_RELATION__SHOP__SKUS"',
+                            "name": '"__SQLBABEL_RELATION__SHOP__SKUS"',
                             "columns": [{"name": '"SKU"', "type": "VARCHAR"}],
                         }
                     ]
@@ -605,24 +605,24 @@ def test_given_compiled_functions_when_writing_the_project_then_they_sit_beside_
         FunctionMeasureTestCase(
             description="a SQL function runs as a macro and a Python one leaves its model unmeasured",
             models=(
-                ("m_sql", "SELECT \"__SQLQUACK_UDF__SKU_FAMILY\"('ab-1') AS a"),
-                ("m_py", 'SELECT "__SQLQUACK_UDF__PY_SCORE"(1) AS a'),
+                ("m_sql", "SELECT \"__SQLBABEL_UDF__SKU_FAMILY\"('ab-1') AS a"),
+                ("m_py", 'SELECT "__SQLBABEL_UDF__PY_SCORE"(1) AS a'),
             ),
-            expected_converted=["__SQLQUACK_UDF__SKU_FAMILY"],
+            expected_converted=["__SQLBABEL_UDF__SKU_FAMILY"],
             expected_compared={"k_m_sql": [("AB-1",)]},
             expected_outcomes={
                 "m_sql": ["matches"],
-                "m_py": ["python_udf_not_measured", "__SQLQUACK_UDF__PY_SCORE"],
+                "m_py": ["python_udf_not_measured", "__SQLBABEL_UDF__PY_SCORE"],
             },
         ),
         FunctionMeasureTestCase(
             description="a model census refuses for its unnamed fn:<udf> is still a Python caller",
             models=(),
             refused=(("m_refused", 'SELECT __udf("py_score")(1) AS a'),),
-            expected_converted=["__SQLQUACK_UDF__SKU_FAMILY"],
+            expected_converted=["__SQLBABEL_UDF__SKU_FAMILY"],
             expected_compared={},
             expected_outcomes={
-                "m_refused": ["python_udf_not_measured", "__SQLQUACK_UDF__PY_SCORE"],
+                "m_refused": ["python_udf_not_measured", "__SQLBABEL_UDF__PY_SCORE"],
             },
         ),
     ),
@@ -706,7 +706,7 @@ def test_given_project_functions_when_measuring_snowflake_then_sql_ones_run_and_
             str(compiled / "functions"),
             "--project",
             "unused",
-            "--sqlquack",
+            "--sqlbabel",
             "unused",
             "--library",
             "unused",

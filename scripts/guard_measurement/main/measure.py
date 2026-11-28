@@ -21,7 +21,7 @@ def run_measure(*, argv: list[str] | None = None, converter: Converter | None = 
     """Write the JSON report to --out and print the text summary."""
     arguments: argparse.Namespace = _parser().parse_args(argv)
     convert: Converter = converter or binary_converter(
-        binary=arguments.sqlquack, policy=arguments.config
+        binary=arguments.sqlbabel, policy=arguments.config
     )
     probes: list[Probe] = read_probes(path=arguments.sources)
     print(f"guard measurement: measuring {len(probes)} probes…", file=sys.stderr)
@@ -61,13 +61,13 @@ def run_measure(*, argv: list[str] | None = None, converter: Converter | None = 
 def _parser() -> argparse.ArgumentParser:
     """The command line: sources file, samples directory, report path and the binary."""
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
-        description="Run SQLQuack's emitted guard SQL over Parquet samples (docs/architecture.md)."
+        description="Run SQLBabel's emitted guard SQL over Parquet samples (docs/architecture.md)."
     )
     parser.add_argument("--sources", type=Path, required=True)
     parser.add_argument("--samples", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--sqlquack", type=Path, default=Path("sqlquack"))
-    parser.add_argument("--config", type=Path, default=Path("sqlquack.toml"))
+    parser.add_argument("--sqlbabel", type=Path, default=Path("sqlbabel"))
+    parser.add_argument("--config", type=Path, default=Path("sqlbabel.toml"))
     parser.add_argument(
         "--examples",
         type=int,

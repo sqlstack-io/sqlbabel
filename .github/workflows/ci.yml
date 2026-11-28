@@ -152,7 +152,7 @@ jobs:
         run: make verify-recorded RESULTS_BASE="${EVIDENCE_BASE}" REPLAY_CACHE=target/replay-cache.json
       - name: Report the replay
         if: env.REPLAY == 'none'
-        run: echo "No changed file is in a crate the sqlquack binary is built from, so nothing replays."
+        run: echo "No changed file is in a crate the sqlbabel binary is built from, so nothing replays."
       # Pull requests restore the cache saved on their base branch, main's from the nightly run.
       - name: Save the replay cache
         if: env.REPLAY != 'none' && github.event_name != 'pull_request' && github.event_name != 'merge_group'

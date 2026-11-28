@@ -1,9 +1,9 @@
 ---
 title: "Projects"
-description: "Declare your tables in YAML source files so SQLQuack knows their columns and types."
+description: "Declare your tables in YAML source files so SQLBabel knows their columns and types."
 ---
 
-SQLQuack needs to know a table's columns and their Snowflake types to convert a query that reads
+SQLBabel needs to know a table's columns and their Snowflake types to convert a query that reads
 it. You declare them once in a project folder, and every command run there reads them.
 
 A project is a folder holding a `sources/` folder of YAML files. Here is one:
@@ -26,14 +26,14 @@ Run `convert` in the folder and the query's table is known:
 
 {/* example: project */}
 ```console
-$ sqlquack convert revenue.sql
-sqlquack convert: converting…
+$ sqlbabel convert revenue.sql
+sqlbabel convert: converting…
 SELECT
     "ORDERS"."STATUS" AS "STATUS",
     CAST(sum("ORDERS"."TOTAL") AS DECIMAL(24, 2)) AS "REVENUE"
 FROM "ORDERS"
 GROUP BY "ORDERS"."STATUS"
-sqlquack convert: done, converted
+sqlbabel convert: done, converted
 ```
 
 `convert`, `run`, `census`, `index` and `function` all read the project in the current
@@ -47,15 +47,15 @@ SQLBuild project's source files work unchanged.
 
 A source with an `expression` is a query rather than a table, and is skipped.
 
-A source with a column that has no `type`, or a type SQLQuack can't read, is left out whole, so a
-`SELECT *` never misses a column. SQLQuack warns about it:
+A source with a column that has no `type`, or a type SQLBabel can't read, is left out whole, so a
+`SELECT *` never misses a column. SQLBabel warns about it:
 
 {/* example: project-untyped */}
 ```console
-$ sqlquack convert revenue.sql
+$ sqlbabel convert revenue.sql
 …
-sqlquack convert: warning: ./sources/more.yml: the source customers is left out, because its column email has no type
-sqlquack convert: done, converted
+sqlbabel convert: warning: ./sources/more.yml: the source customers is left out, because its column email has no type
+sqlbabel convert: done, converted
 ```
 
 A table declared in two files is an error naming both.
@@ -93,7 +93,7 @@ The session's `DATABASE` and `SCHEMA` complete a name written without them, as i
 `--session SCHEMA=archive`, `orders` reads `ANALYTICS.ARCHIVE.ORDERS`. See
 [Sessions](/docs/sessions/).
 
-These are refused with [`SQ0004`](/docs/diagnostics/reference/#sq0004), naming the tables involved:
+These are refused with [`SBL0004`](/docs/diagnostics/reference/#sbl0004), naming the tables involved:
 
 - A name matching several declared tables that no session default settles.
 - A qualified name whose declared table a CTE of the same name hides.
@@ -105,7 +105,7 @@ such as `ATTACH 'analytics.duckdb' AS analytics`.
 
 ## Column details
 
-Two more column keys tell SQLQuack what a column's values hold:
+Two more column keys tell SQLBabel what a column's values hold:
 
 ```yaml
       - name: placed_at
@@ -122,7 +122,7 @@ a `VARIANT` column holds typed values, such as dates, beside JSON.
 
 ## Choosing the folders
 
-Put a `sqlquack.toml` in the project to keep the sources somewhere else:
+Put a `sqlbabel.toml` in the project to keep the sources somewhere else:
 
 ```toml
 [project]
@@ -132,7 +132,7 @@ sources = "warehouse/tables"
 Paths are relative to the project folder, and a folder you name must exist. `functions` and
 `overrides` work the same way.
 
-A `sqlquack.toml` holding only `[project]` keeps [the defaults](/docs/policy/). To change them,
+A `sqlbabel.toml` holding only `[project]` keeps [the defaults](/docs/policy/). To change them,
 add `[allow]` or `[replace]` to the same file.
 
 ## Functions
@@ -158,7 +158,7 @@ Python functions go in `functions/python/`, marked with `@udf`:
 
 ```python
 # functions/python/label.py
-from sqlquack import udf
+from sqlbabel import udf
 
 
 @udf(arguments={"status": "VARCHAR"}, returns="VARCHAR")
@@ -166,7 +166,7 @@ def main(status):
     return None if status is None else status.title()
 ```
 
-SQLQuack reads the decorator without running the file. Besides SQLBuild's keys, `@udf` takes
+SQLBabel reads the decorator without running the file. Besides SQLBuild's keys, `@udf` takes
 `volatility`, `null_input` and `vectorized=True`. A Python function only runs where a Python
 runtime registers it, so the defaults refuse calls to it. Where one does, say so once:
 

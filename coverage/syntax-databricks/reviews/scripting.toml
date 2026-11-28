@@ -63,7 +63,7 @@ verdict = "changes_requested"
 forms = [
   "db.scripting.compound-stmt",
 ]
-note = "(d) every accepted case opaque (o001 BEGIN END, o009, o011, o012, o034, o041, o055, o056 -> {\"command\":...}); BEGIN ATOMIC cases o046/o047/o049/o050/o052 refused by SQLQuack, so no tree. (a) with label/ATOMIC reading, (b)(c) hold."
+note = "(d) every accepted case opaque (o001 BEGIN END, o009, o011, o012, o034, o041, o055, o056 -> {\"command\":...}); BEGIN ATOMIC cases o046/o047/o049/o050/o052 refused by SQLBabel, so no tree. (a) with label/ATOMIC reading, (b)(c) hold."
 
 [review.fingerprints]
 "db.scripting.compound-stmt" = "f8fe87e245f2139b5706cb99e0eb9e8acb62a5f24e164978edbc275a74333cb0"
@@ -97,7 +97,7 @@ verdict = "changes_requested"
 forms = [
   "db.scripting.for-stmt",
 ]
-note = "(d) SQLQuack rejects every valid case, so no tree: o001 BEGIN FOR SELECT 1 DO SELECT 1 ; END FOR ; END -> REJECTED at 'SELECT'; same for o002-o035 labelled/AS/nesting cases. (a)(b)(c) hold."
+note = "(d) SQLBabel rejects every valid case, so no tree: o001 BEGIN FOR SELECT 1 DO SELECT 1 ; END FOR ; END -> REJECTED at 'SELECT'; same for o002-o035 labelled/AS/nesting cases. (a)(b)(c) hold."
 
 [review.fingerprints]
 "db.scripting.for-stmt" = "b1c8d61509196befe53351457826d9c5051d4d24fc2854c5379b82d0da2abbe6"
@@ -114,7 +114,7 @@ verdict = "changes_requested"
 forms = [
   "db.scripting.get-diagnostics-stmt.diagnostics",
 ]
-note = "(d) SQLQuack rejects every valid case at 'GET', so no tree: o001 ... GET DIAGNOSTICS v1 = TRANSACTION_ACTIVE ..., o019 ROW_COUNT, o009 list. (a) with inlined statement_info_item reading, (b)(c) hold."
+note = "(d) SQLBabel rejects every valid case at 'GET', so no tree: o001 ... GET DIAGNOSTICS v1 = TRANSACTION_ACTIVE ..., o019 ROW_COUNT, o009 list. (a) with inlined statement_info_item reading, (b)(c) hold."
 
 [review.fingerprints]
 "db.scripting.get-diagnostics-stmt.diagnostics" = "ba3c3fbf2d52f432da57e1de50d7df0faec8fe3eac20e344c544e81d195dd7f7"
@@ -131,7 +131,7 @@ verdict = "changes_requested"
 forms = [
   "db.scripting.get-diagnostics-stmt.diagnostics-condition",
 ]
-note = "(d) SQLQuack rejects every valid case at 'GET', so no tree: o001 GET DIAGNOSTICS CONDITION 1 v1 = MESSAGE_TEXT, o018-o022 each item, o008 list. (a) with inlined condition_info_item reading, (b)(c) hold."
+note = "(d) SQLBabel rejects every valid case at 'GET', so no tree: o001 GET DIAGNOSTICS CONDITION 1 v1 = MESSAGE_TEXT, o018-o022 each item, o008 list. (a) with inlined condition_info_item reading, (b)(c) hold."
 
 [review.fingerprints]
 "db.scripting.get-diagnostics-stmt.diagnostics-condition" = "df8034c8c65544084dc3555c86ed17f4ec4b8504ea8d269e55812e04cb22099f"

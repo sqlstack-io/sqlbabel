@@ -13,7 +13,7 @@ sources:
         type: NUMBER(38,0)
       - name: name
         type: VARCHAR
-  - name: __sqlquack_relation__customer_sounds
+  - name: __sqlbabel_relation__customer_sounds
     columns:
       - name: customer_id
         type: NUMBER(38,0)

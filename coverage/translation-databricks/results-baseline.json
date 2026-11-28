@@ -1,5 +1,5 @@
 {
-  "format": "sqlquack-translation-results/1",
+  "format": "sqlbabel-translation-results/1",
   "statements": {
     "translation/expressions/array-type.pe.hand.toml#p001": "matching",
     "translation/expressions/bigint-type.pe.hand.toml#p001": "matching",

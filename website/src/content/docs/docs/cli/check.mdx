@@ -1,47 +1,47 @@
 ---
-title: "sqlquack check"
+title: "sqlbabel check"
 description: "Check that Snowflake SQL parses and holds nothing Snowflake rejects, without converting it."
 sidebar:
   label: "check"
 ---
 
-`sqlquack check` parses Snowflake SQL and reports what Snowflake would reject. It needs no schema
+`sqlbabel check` parses Snowflake SQL and reports what Snowflake would reject. It needs no schema
 and no policy, and it converts nothing.
 
 ## Usage
 
 ```bash
-sqlquack check [OPTIONS] [PATH]
+sqlbabel check [OPTIONS] [PATH]
 ```
 
 ```bash
-sqlquack check query.sql
-echo "SELECT 1 QUALIFY TRUE" | sqlquack check --json
+sqlbabel check query.sql
+echo "SELECT 1 QUALIFY TRUE" | sqlbabel check --json
 ```
 
 `PATH` is a SQL file. Without one, or with `-`, `check` reads standard input.
 
 {/* example: intersect */}
 ```console
-$ sqlquack check query.sql
-error[SQ0201]: Snowflake does not support INTERSECT, EXCEPT or MINUS with ALL
+$ sqlbabel check query.sql
+error[SBL0201]: Snowflake does not support INTERSECT, EXCEPT or MINUS with ALL
  --> query.sql:1:29
   |
 1 | SELECT order_id FROM orders INTERSECT ALL SELECT order_id FROM orders
   |                             ^^^^^^^^^^^^^ Snowflake does not support INTERSECT with ALL
   |
   = help: drop ALL to compare distinct rows; only UNION accepts ALL in Snowflake
-sqlquack check: found 1 problem
+sqlbabel check: found 1 problem
 ```
 
 ## What it reports
 
-- SQL that does not parse: [`SQ0001`](/docs/diagnostics/reference/#sq0001), with the span where
+- SQL that does not parse: [`SBL0001`](/docs/diagnostics/reference/#sbl0001), with the span where
   the parser stopped.
-- Input beyond the parser's limits: the `SQ01xx` codes.
+- Input beyond the parser's limits: the `SBL01xx` codes.
 - SQL that parses but that Snowflake rejects, such as `INTERSECT ALL`, `FOR UPDATE WAIT`,
   `QUALIFY` without a window function, or a `* ILIKE` `REPLACE` or `RENAME` of a column the
-  pattern removes: the `SQ02xx` codes.
+  pattern removes: the `SBL02xx` codes.
 
 ## Options
 
@@ -50,7 +50,7 @@ sqlquack check: found 1 problem
 | `--format text\|json` | Print the report as text for people or JSON for programs. Default `text`. |
 | `--json` | The same as `--format json`. |
 | `--color auto\|always\|never` | Colour diagnostics. Default `auto`: only on a terminal, honouring `NO_COLOR` and `CLICOLOR_FORCE`. |
-| `--max-call-depth <n>` | Refuse function calls nested more than `n` deep with [`SQ0107`](/docs/diagnostics/reference/#sq0107). Default `256`, at most `512`, the parser's fixed nesting limit. |
+| `--max-call-depth <n>` | Refuse function calls nested more than `n` deep with [`SBL0107`](/docs/diagnostics/reference/#sbl0107). Default `256`, at most `512`, the parser's fixed nesting limit. |
 
 With `--json`, `check` prints `{"ok": …, "diagnostics": [...]}`. See
 [JSON output](/docs/diagnostics/overview/#json-output).

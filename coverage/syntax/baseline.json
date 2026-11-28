@@ -1,5 +1,5 @@
 {
-  "format": "sqlquack-syntax-coverage-snapshot/1",
+  "format": "sqlbabel-syntax-coverage-snapshot/1",
   "catalogue_commit": "78dce7c8af6b8a745e226024c4f7d5f8993dae91",
   "catalogue_files": {
     "aliases.toml": "b2d4760b4b099604de618d78a87784dedfc169d0960e7b015cb518f965f003d5",

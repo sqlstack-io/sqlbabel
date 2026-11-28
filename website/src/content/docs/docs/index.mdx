@@ -1,69 +1,68 @@
 ---
 title: "Introduction"
-description: "A warehouse SQL compiler in Rust: parse, check and translate to DuckDB, or refuse with a precise reason."
+description: "Evidence-backed SQL translation: convert Snowflake and Databricks SQL into DuckDB SQL, or refuse it with coded diagnostics."
 ---
 
 import Card from '../../../components/docs/Card.astro';
 import CardGroup from '../../../components/docs/CardGroup.astro';
 
-SQLQuack is a warehouse SQL compiler, and Snowflake is the first dialect it fully supports. It
-parses Snowflake SQL with its own parser, reports what Snowflake would reject with rustc-style
-diagnostics, and converts the rest into DuckDB SQL. Every conversion comes from a rule verified
-against results recorded on Snowflake. Anything no rule covers is refused with a code, the exact
-span and a reason. Other dialects have parsers but don't convert yet; see
-[Dialects](/docs/coverage/#dialects).
+SQLBabel translates Snowflake and Databricks SQL into DuckDB SQL. Every conversion comes from a
+rule proven against results recorded on the source warehouse. Anything no rule covers is refused
+with a code, the exact span and a reason. For Snowflake it also reports, with rustc-style
+diagnostics, the SQL Snowflake would reject. See [Dialects](/docs/coverage/#dialects) for what each
+dialect supports.
 
 {/* example: no-sources */}
 ```console
-$ sqlquack convert revenue.sql --no-config
-error[SQ0004]: SQLQuack doesn't know this name
+$ sqlbabel convert revenue.sql --no-config
+error[SBL0004]: SQLBabel doesn't know this name
  --> revenue.sql:2:6
   |
 2 | FROM orders
   |      ^^^^^^ relation `ORDERS` has no known columns
   |
   = help: declare the relation and its columns in a source file of the project (`sources/*.yml`)
-sqlquack convert: refused, 1 refusal
+sqlbabel convert: refused, 1 refusal
 ```
 
 Once `sources/orders.yml` declares `ORDERS`, the same file converts:
 
 {/* example: quickstart */}
 ```console
-$ sqlquack convert revenue.sql --no-config
+$ sqlbabel convert revenue.sql --no-config
 SELECT
     "ORDERS"."CUSTOMER_ID" AS "CUSTOMER_ID",
     CAST(sum("ORDERS"."TOTAL") AS DECIMAL(24, 2)) AS "REVENUE"
 FROM "ORDERS"
 WHERE ("ORDERS"."STATUS" = 'shipped')
 GROUP BY "ORDERS"."CUSTOMER_ID"
-sqlquack convert: done, converted
+sqlbabel convert: done, converted
 ```
 
 ## What it does
 
 | Step | Command | Result |
 |------|---------|--------|
-| Parse and check | `sqlquack check` | What Snowflake would reject, as coded diagnostics. No schema needed. |
-| Convert | `sqlquack convert` | DuckDB SQL for each statement, or the refusals that stop it. |
-| Convert a function | `sqlquack function` | A SQL project function's body as a DuckDB macro. |
-| Measure a project | `sqlquack census` | Which files convert, and a diagnostic for each that doesn't. |
-| Trace rules | `sqlquack index` | Which rules and building blocks each file's conversion relies on. |
+| Parse and check | `sqlbabel check` | What Snowflake would reject, as coded diagnostics. No schema needed. |
+| Convert | `sqlbabel convert` | DuckDB SQL for each statement, or the refusals that stop it. |
+| Convert a function | `sqlbabel function` | A SQL project function's body as a DuckDB macro. |
+| Measure a project | `sqlbabel census` | Which files convert, and a diagnostic for each that doesn't. |
+| Trace rules | `sqlbabel index` | Which rules and building blocks each file's conversion relies on. |
 
 Converted SQL is proven only where both sessions run in UTC: Snowflake's `TIMEZONE` and DuckDB's
 `TimeZone` must be `'UTC'`. See [Sessions](/docs/sessions/).
 
 <CardGroup cols={2}>
 	<Card title="Quickstart" icon="rocket" href="/docs/quickstart/">
-		Build SQLQuack, check a file and convert it.
+		Build SQLBabel, check a file and convert it.
 	</Card>
 	<Card title="Playground" icon="terminal" href="/playground/">
 		Paste warehouse SQL (Snowflake today) and see each stage in the browser.
 	</Card>
 	<Card title="Diagnostics" icon="triangle-exclamation" href="/docs/diagnostics/reference/">
-		Every `SQ` code, what it means and how to fix it.
+		Every `SBL` code, what it means and how to fix it.
 	</Card>
 	<Card title="Python" icon="code" href="/docs/python/">
-		`sqlquack.check` and `sqlquack.convert` from Python.
+		`sqlbabel.check` and `sqlbabel.convert` from Python.
 	</Card>
 </CardGroup>

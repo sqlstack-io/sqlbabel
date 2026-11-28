@@ -47,7 +47,7 @@ ENGINE_EXTRACT: str = "engine.json"
 FETCH_RECORD: str = "fetch.json"
 UTC_FORMAT: str = "%Y-%m-%dT%H:%M:%SZ"
 FETCH_TIMEOUT_SECONDS: int = 120
-USER_AGENT: str = "sqlquack-syntax-catalogue/1"
+USER_AGENT: str = "sqlbabel-syntax-catalogue/1"
 COMPILER: str = "gcc"
 COMPILE_FLAGS: tuple[str, ...] = (
     "-O2",

@@ -2,7 +2,7 @@
 #
 # Every rule needs a passing recorded case for each hazard of each argument family its declared
 # domain accepts (see `domains/`), and for each row-set hazard of a form that reads groups or
-# windows. `sqlquack verify` reports the hazards without one; `python -m scripts.generate_cases`
+# windows. `sqlbabel verify` reports the hazards without one; `python -m scripts.generate_cases`
 # writes a case for each. A hazard is shown by a case when the column feeding the argument holds
 # one of its `cells` (source literals, compared exactly) or a cell containing one of its
 # `contains` texts, or when a literal argument is one of them. Row-set hazards are shown by text in

@@ -1,0 +1,29 @@
+[package]
+name = "sqlbabel-diagnostics"
+version.workspace = true
+description = "SQLBabel's diagnostics, failure taxonomy, refusals, constructs and conversion provenance."
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[features]
+default = []
+# Snowflake's error taxonomy and rejections.
+snowflake = []
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+sqlbabel-syntax.workspace = true
+
+[dev-dependencies]
+sqlbabel-syntax-snowflake.workspace = true
+# The tests read Snowflake's error kinds and rejections too.
+sqlbabel-diagnostics = { workspace = true, features = ["snowflake"] }
+sqlbabel-parse.workspace = true
+
+[lints]
+workspace = true

@@ -20,7 +20,7 @@ def run_split_modules(argv: list[str] | None = None) -> int:
     parser.add_argument("--repository", type=Path, default=Path.cwd())
     arguments: argparse.Namespace = parser.parse_args(argv)
     repository: Path = arguments.repository
-    src: Path = repository / "crates" / "sqlquack-syntax" / "src"
+    src: Path = repository / "crates" / "sqlbabel-syntax" / "src"
     print("split-modules: reading the syntax crate", file=sys.stderr)
     crate: Crate = Crate(root=src / LIB_FILE)
     splitter: Splitter = Splitter(crate=crate, src=src, placements=PLACEMENTS)

@@ -1,4 +1,4 @@
-"""SQLQuack's built-in argument-count table against the recorded function catalogue."""
+"""SQLBabel's built-in argument-count table against the recorded function catalogue."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from scripts.referee_tools.constants import (
 )
 
 
-def sqlquack_arities(repository: Path) -> dict[str, tuple[int, int | None]]:
+def sqlbabel_arities(repository: Path) -> dict[str, tuple[int, int | None]]:
     """Each name in the built-in arity table: at least, and at most when bounded."""
     text: str = (repository / SIGNATURES_SOURCE).read_text(encoding="utf-8")
     body: str = text[text.index("fn builtin_arity") :]
@@ -42,11 +42,11 @@ def catalogue_arities(path: Path) -> dict[str, tuple[int, int | None]]:
 
 
 def arity_mismatches(
-    *, sqlquack: dict[str, tuple[int, int | None]], snowflake: dict[str, tuple[int, int | None]]
+    *, sqlbabel: dict[str, tuple[int, int | None]], snowflake: dict[str, tuple[int, int | None]]
 ) -> list[tuple[str, str, str]]:
-    """Each SQLQuack entry whose bounds differ from Snowflake's, or that Snowflake lacks."""
+    """Each SQLBabel entry whose bounds differ from Snowflake's, or that Snowflake lacks."""
     rows: list[tuple[str, str, str]] = []
-    for name, bounds in sorted(sqlquack.items()):
+    for name, bounds in sorted(sqlbabel.items()):
         recorded: tuple[int, int | None] | None = snowflake.get(name)
         if recorded != bounds:
             rows.append((name, _text(bounds), "absent" if recorded is None else _text(recorded)))

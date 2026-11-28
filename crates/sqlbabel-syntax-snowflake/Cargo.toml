@@ -1,0 +1,28 @@
+[package]
+name = "sqlbabel-syntax-snowflake"
+description = "SQLBabel's Snowflake parser into the shared sqlbabel-syntax tree, with polyglot's strict and tolerant modes"
+version.workspace = true
+edition = "2021"
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+# Stack growth for deep statements is the only feature.
+[features]
+default = ["stacker"]
+stacker = ["dep:stacker", "sqlbabel-syntax/stacker"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+sqlbabel-syntax.workspace = true
+sqlbabel-tokenize.workspace = true
+stacker = { workspace = true, optional = true }
+thiserror.workspace = true
+unicode-segmentation.workspace = true
+
+[lints]
+workspace = true

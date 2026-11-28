@@ -62,7 +62,7 @@ def sql_function_text(found: Signature) -> str:
 def python_function_text(found: Signature) -> str:
     """A Python function file declaring `found`'s scalar signature with `@udf(...)`."""
     return (
-        "from sqlquack import udf\n\n\n"
+        "from sqlbabel import udf\n\n\n"
         f"@udf(arguments={json.dumps(dict(found.arguments))}, "
         f"returns={json.dumps(found.returns)})\n"
         "def main(*arguments):\n"

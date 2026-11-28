@@ -3,28 +3,28 @@ title: "Helper macros"
 description: "The versioned DuckDB macros converted SQL calls, and how to create them before running it."
 ---
 
-Converted SQL that reads a VARIANT or date and time text, or divides wide decimals, calls small DuckDB macros in a `sqlquack` schema, such as
-`sqlquack.variant_text_v2`, instead of repeating the same long expression at every use.
+Converted SQL that reads a VARIANT or date and time text, or divides wide decimals, calls small DuckDB macros in a `sqlbabel` schema, such as
+`sqlbabel.variant_text_v2`, instead of repeating the same long expression at every use.
 `convert` prints the statements creating the macros a query calls ahead of the query, so its
 output runs as it is in any DuckDB session:
 
 {/* example: helper-macros */}
 ```console
-$ sqlquack convert staging.sql --no-config
-CREATE SCHEMA IF NOT EXISTS sqlquack;
-CREATE OR REPLACE MACRO sqlquack.json_read_v2(
+$ sqlbabel convert staging.sql --no-config
+CREATE SCHEMA IF NOT EXISTS sqlbabel;
+CREATE OR REPLACE MACRO sqlbabel.json_read_v2(
 …
-CREATE OR REPLACE MACRO sqlquack.variant_text_v2(quack_site, quack_value) AS list_transform(
+CREATE OR REPLACE MACRO sqlbabel.variant_text_v2(babel_site, babel_value) AS list_transform(
 …
 SELECT
-    sqlquack.variant_text_v2(
-        '#4e58bb5a4ce8',
+    sqlbabel.variant_text_v2(
+        '#987827f014aa',
         json_extract("EVENTS"."PAYLOAD", '$."customer_id"')
     ) AS "CUSTOMER_ID"
 FROM (
 …
 ) AS "EVENTS"
-sqlquack convert: done, converted (1 known difference allowed: json_fidelity — sqlquack explain json_fidelity)
+sqlbabel convert: done, converted (1 known difference allowed: json_fidelity — sqlbabel explain json_fidelity)
 ```
 
 A query that calls no helper macro prints no setup statements.
@@ -36,9 +36,9 @@ again: each macro is created with `CREATE OR REPLACE`.
 
 | Where | What creates the macros |
 |-------|-------------------------|
-| `sqlquack convert` text output | The statements printed ahead of the query. |
-| `sqlquack convert --json` | The `macros` list, in order, before your own override macros. |
-| `sqlquack function` | The `macros` list, before you create the function's macro. See [function](/docs/cli/function/). |
+| `sqlbabel convert` text output | The statements printed ahead of the query. |
+| `sqlbabel convert --json` | The `macros` list, in order, before your own override macros. |
+| `sqlbabel function` | The `macros` list, before you create the function's macro. See [function](/docs/cli/function/). |
 | Python | `Conversion.macros`, in order. See [Python](/docs/python/#converting). |
 | The playground | It runs them for you; the setup shows above the SQL. |
 
@@ -50,10 +50,10 @@ changed macro gets a new version and a new name.
 
 ## The macros
 
-`sqlquack explain <name>` prints a macro's arguments, what it computes and its definition:
+`sqlbabel explain <name>` prints a macro's arguments, what it computes and its definition:
 
 ```bash
-sqlquack explain variant_text_v2
+sqlbabel explain variant_text_v2
 ```
 
 | Macro | What it computes |
@@ -84,5 +84,5 @@ sqlquack explain variant_text_v2
 | `time_zone_v1` | A time zone name passed through when NULL or a name Snowflake was recorded accepting, case included; raises `time_zone_spelling` for any other name. |
 | `decimal_quotient_v1` | The exact quotient of two unscaled decimals at the result scale, rounded half away from zero or truncated; raises Snowflake's division by zero error and `numeric_range` where the quotient needs more than 128 bits. |
 
-A raising macro takes the raise site first, such as `'#4e58bb5a4ce8'`, so its error names the
+A raising macro takes the raise site first, such as `'#987827f014aa'`, so its error names the
 place in your SQL it came from, as an inline raise does.

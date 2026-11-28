@@ -3,20 +3,20 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<title>Playground · SQLQuack · Run warehouse SQL locally</title>
+		<title>Playground · SQLBabel · Evidence-backed SQL translation</title>
 		<meta
 			name="description"
-			content="A warehouse SQL compiler in Rust: parse, check and translate to DuckDB, or refuse with a precise reason."
+			content="Evidence-backed SQL translation: convert Snowflake and Databricks SQL into DuckDB SQL, or refuse it with coded diagnostics."
 		/>
-		<meta property="og:title" content="SQLQuack Playground · Run warehouse SQL locally. Verified results, or a clear no" />
-		<meta property="og:description" content="A SQLGlot alternative in Rust that would rather reject your SQL than return the wrong answer." />
+		<meta property="og:title" content="SQLBabel Playground · Evidence-backed SQL translation" />
+		<meta property="og:description" content="Translate Snowflake and Databricks SQL into DuckDB SQL. Every rule is proven against real warehouse results. When SQLBabel won't translate, it tells you exactly why." />
 		<meta property="og:type" content="website" />
-		<meta property="og:image" content="https://sqlquack.io/assets/og-sqlquack-v2.png" />
+		<meta property="og:image" content="https://sqlbabel.io/assets/og-sqlbabel.png" />
 		<meta property="og:image:width" content="1200" />
 		<meta property="og:image:height" content="630" />
-		<meta property="og:image:alt" content="SQLQuack: a warehouse SQL compiler that translates to DuckDB, or refuses to guess." />
+		<meta property="og:image:alt" content="SQLBabel: evidence-backed SQL translation." />
 		<meta name="twitter:card" content="summary_large_image" />
-		<meta name="twitter:image" content="https://sqlquack.io/assets/og-sqlquack-v2.png" />
+		<meta name="twitter:image" content="https://sqlbabel.io/assets/og-sqlbabel.png" />
 		<link rel="icon" type="image/png" sizes="128x128" href="/favicon.png" />
 		<link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
 		<link rel="stylesheet" href="/styles.css" />
@@ -27,7 +27,7 @@
 		<link rel="modulepreload" href="spans.js" />
 		<script>
 			(function () {
-				var stored = localStorage.getItem('sqlquack-theme');
+				var stored = localStorage.getItem('sqlbabel-theme');
 				var dark = stored ? stored === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
 				document.documentElement.dataset.theme = dark ? 'dark' : 'light';
 			})();
@@ -37,9 +37,9 @@
 		<header class="site-header">
 			<div class="wrap">
 				<div class="brand-lockup">
-					<a class="brand" href="/" aria-label="SQLQuack home">
-						<img class="logo-for-light" src="/assets/logo-light.png" alt="SQLQuack" width="133" height="30" />
-						<img class="logo-for-dark" src="/assets/logo-dark.png" alt="SQLQuack" width="133" height="30" />
+					<a class="brand" href="/" aria-label="SQLBabel home">
+						<img class="logo-for-light" src="/assets/logo-light.png" alt="SQLBabel" width="157" height="30" />
+						<img class="logo-for-dark" src="/assets/logo-dark.png" alt="SQLBabel" width="157" height="30" />
 					</a>
 					<a class="brand-byline" href="https://sqlstack.io">by SQLStack</a>
 				</div>
@@ -47,10 +47,10 @@
 					<a class="hide-sm" href="/#how">How it works</a>
 					<a href="/docs/">Docs</a>
 					<a class="hide-sm" href="/playground/" aria-current="page">Playground</a>
-					<a class="nav-icon" href="https://discord.com/invite/gATNYuBK6" aria-label="SQLQuack on Discord">
+					<a class="nav-icon" href="https://discord.com/invite/gATNYuBK6" aria-label="SQLBabel on Discord">
 						<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z" /></svg>
 					</a>
-					<a class="nav-icon" href="https://github.com/sqlstack-io/sqlquack" aria-label="SQLQuack on GitHub">
+					<a class="nav-icon" href="https://github.com/sqlstack-io/sqlbabel" aria-label="SQLBabel on GitHub">
 						<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" /></svg>
 					</a>
 					<button class="theme-toggle" type="button" aria-label="Toggle dark mode" data-theme-toggle>
@@ -65,7 +65,7 @@
 			<div class="wrap playground-head">
 				<h1>Playground</h1>
 				<p>
-					Type Snowflake SQL. SQLQuack parses it, checks it, translates it to DuckDB SQL and runs it in DuckDB, all in
+					Type Snowflake SQL. SQLBabel parses it, checks it, translates it to DuckDB SQL and runs it in DuckDB, all in
 					your browser. Each stage passes or fails on its own, so you can see which step stopped and where.
 				</p>
 			</div>
@@ -104,9 +104,9 @@
 						</details>
 					</details>
 					<details>
-						<summary>sqlquack.toml</summary>
-						<pre class="terminal pg-toml" id="pg-toml" aria-label="sqlquack.toml for these settings"></pre>
-						<p class="pg-note">The <a href="/docs/policy/">sqlquack.toml</a> these choices make. Read-only: change the choices above.</p>
+						<summary>sqlbabel.toml</summary>
+						<pre class="terminal pg-toml" id="pg-toml" aria-label="sqlbabel.toml for these settings"></pre>
+						<p class="pg-note">The <a href="/docs/policy/">sqlbabel.toml</a> these choices make. Read-only: change the choices above.</p>
 					</details>
 				</div>
 				<div class="pg-stages" aria-live="polite">
@@ -126,7 +126,7 @@
 					<section class="pg-stage" id="stage-run">
 						<header><span class="pg-num">4</span><h2>Run in DuckDB-WASM</h2><span class="pg-sub"></span><span class="pg-status">…</span></header>
 						<div class="pg-body"></div>
-						<p class="pg-note pg-stage-note">Runs DuckDB-WASM in your browser, a preview build. SQLQuack's checks rest on native DuckDB 2.0; this run is a demonstration, not that check.</p>
+						<p class="pg-note pg-stage-note">Runs DuckDB-WASM in your browser, a preview build. SQLBabel's checks rest on native DuckDB 2.0; this run is a demonstration, not that check.</p>
 					</section>
 				</div>
 			</div>
@@ -135,12 +135,12 @@
 
 		<footer>
 			<div class="wrap">
-				<span>SQLQuack · Apache-2.0</span>
+				<span>SQLBabel · Apache-2.0</span>
 				<span>
 					<a href="/docs/">Docs</a> ·
 					<a href="/playground/">Playground</a> ·
 					<a href="/docs/credits/">Credits</a> ·
-					<a href="https://github.com/sqlstack-io/sqlquack">GitHub</a> ·
+					<a href="https://github.com/sqlstack-io/sqlbabel">GitHub</a> ·
 					<a href="https://discord.com/invite/gATNYuBK6">Discord</a>
 				</span>
 			</div>
@@ -153,7 +153,7 @@
 				<nav class="sqlstack-tools" aria-label="SQLStack tools">
 					<a href="https://sqlbuild.com">SQLBuild</a>
 					<a href="https://sqlclean.io">SQLClean</a>
-					<a href="/">SQLQuack</a>
+					<a href="/">SQLBabel</a>
 					<a href="https://docs.streambuild.dev">SQLTide</a>
 					<a href="https://fensu.io">Fensu</a>
 				</nav>
@@ -164,7 +164,7 @@
 			document.querySelector('[data-theme-toggle]').addEventListener('click', function () {
 				var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
 				document.documentElement.dataset.theme = next;
-				localStorage.setItem('sqlquack-theme', next);
+				localStorage.setItem('sqlbabel-theme', next);
 			});
 		</script>
 		<script type="module" src="playground.js"></script>

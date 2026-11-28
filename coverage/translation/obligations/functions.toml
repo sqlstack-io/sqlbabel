@@ -8348,7 +8348,7 @@ catches = "the quoted part accepted (a value returned where Snowflake refuses th
 reading = "the page: a part from Supported date and time parts, quoted or unquoted; a date, an interval, a time or a timestamp; returns NUMBER"
 cases = []
 required = true
-held = "parse gap: SQLQuack does not parse a quoted date part in DATE_PART ... FROM"
+held = "parse gap: SQLBabel does not parse a quoted date part in DATE_PART ... FROM"
 
 [[obligation]]
 id = "sf.functions.date-part.date-part-from.t006"
@@ -9811,7 +9811,7 @@ catches = "the quoted part accepted (a value returned where Snowflake refuses th
 reading = "the page: a part from Supported date and time parts, quoted or unquoted; a date, an interval, a time or a timestamp; returns NUMBER"
 cases = []
 required = true
-held = "parse gap: SQLQuack does not parse a quoted date part in EXTRACT ... FROM"
+held = "parse gap: SQLBabel does not parse a quoted date part in EXTRACT ... FROM"
 
 [[obligation]]
 id = "sf.functions.extract.extract-from.t006"
@@ -10466,7 +10466,7 @@ catches = "the spelling accepted and translated as GET_PATH"
 reading = "the GET_PATH page: GET_PATH( <column_identifier> , '<path_name>' ), <column_identifier>:<path_name> and :( <column_identifier> , '<path_name>' ) are listed as three spellings of one extraction; the page gives no example of the third"
 cases = []
 required = true
-held = "parse gap: SQLQuack does not parse the documented :(v, 'a.b[1]') spelling, which Snowflake also rejects"
+held = "parse gap: SQLBabel does not parse the documented :(v, 'a.b[1]') spelling, which Snowflake also rejects"
 
 [[obligation]]
 id = "sf.functions.get-path.get-path.t001"
@@ -17210,7 +17210,7 @@ catches = "DISTINCT accepted where Snowflake rejects it"
 reading = "the page: MINHASH(k, expr+) builds a MinHash state of k hash functions (at most 1024) over the values or, with *, over whole rows; MINHASH_COMBINE merges states; APPROXIMATE_SIMILARITY and APPROXIMATE_JACCARD_INDEX estimate the Jaccard similarity of the states as a FLOAT from 0.0 to 1.0; states need equal k; DISTINCT has no effect; each can be used as an aggregate or a window function"
 cases = []
 required = true
-held = "parse gap: SQLQuack does not parse MINHASH with DISTINCT"
+held = "parse gap: SQLBabel does not parse MINHASH with DISTINCT"
 
 [[obligation]]
 id = "sf.functions.minhash.minhash.t004"
@@ -17843,7 +17843,7 @@ catches = "a value instead of NULL"
 reading = "the page: NULLIF(expr1, expr2) is NULL when they are equal, otherwise expr1, in expr1's type"
 cases = []
 required = true
-held = "differs from Snowflake: SQLQuack's result for a NULL first argument does not match the receipt; a fix is planned after launch"
+held = "differs from Snowflake: SQLBabel's result for a NULL first argument does not match the receipt; a fix is planned after launch"
 
 [[obligation]]
 id = "sf.functions.nullif.t004"

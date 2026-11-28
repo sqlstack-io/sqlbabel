@@ -1,22 +1,21 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import starlightLlmsTxt from 'starlight-llms-txt';
-import { sqlquackDark, sqlquackLight } from './src/code-themes.mjs';
+import { sqlbabelDark, sqlbabelLight } from './src/code-themes.mjs';
 import { redirects, sidebar } from './src/navigation.mjs';
 import { figuresIntegration } from './src/figures.mjs';
 import { satteri } from '@astrojs/markdown-satteri';
 import { inlineCodeSpaces } from './src/inline-code.mjs';
 
 export default defineConfig({
-	// Placeholder: the public domain is not chosen yet.
-	site: 'https://sqlquack.io',
+	site: 'https://sqlbabel.io',
 	redirects,
 	markdown: { processor: satteri({ hastPlugins: [inlineCodeSpaces] }) },
 	integrations: [
 		figuresIntegration(),
 		starlight({
-			title: 'SQLQuack',
-			description: 'A warehouse SQL compiler in Rust: parse, check and translate to DuckDB, or refuse with a precise reason.',
+			title: 'SQLBabel',
+			description: 'Evidence-backed SQL translation: convert Snowflake and Databricks SQL into DuckDB SQL, or refuse it with coded diagnostics.',
 			logo: {
 				light: './src/assets/logo-light.png',
 				dark: './src/assets/logo-dark.png',
@@ -24,14 +23,14 @@ export default defineConfig({
 			},
 			favicon: '/favicon.png',
 			head: [
-				{ tag: 'meta', attrs: { property: 'og:image', content: 'https://sqlquack.io/assets/og-sqlquack-v2.png' } },
+				{ tag: 'meta', attrs: { property: 'og:image', content: 'https://sqlbabel.io/assets/og-sqlbabel.png' } },
 				{ tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
 				{ tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
-				{ tag: 'meta', attrs: { property: 'og:image:alt', content: 'SQLQuack: a warehouse SQL compiler that translates to DuckDB, or refuses to guess.' } },
-				{ tag: 'meta', attrs: { name: 'twitter:image', content: 'https://sqlquack.io/assets/og-sqlquack-v2.png' } },
+				{ tag: 'meta', attrs: { property: 'og:image:alt', content: 'SQLBabel: evidence-backed SQL translation.' } },
+				{ tag: 'meta', attrs: { name: 'twitter:image', content: 'https://sqlbabel.io/assets/og-sqlbabel.png' } },
 			],
 			social: [
-				{ icon: 'github', label: 'GitHub', href: 'https://github.com/sqlstack-io/sqlquack' },
+				{ icon: 'github', label: 'GitHub', href: 'https://github.com/sqlstack-io/sqlbabel' },
 				{ icon: 'discord', label: 'Discord', href: 'https://discord.com/invite/gATNYuBK6' },
 			],
 			components: {
@@ -44,9 +43,9 @@ export default defineConfig({
 				ThemeSelect: './src/components/ThemeSelect.astro',
 				Footer: './src/components/Footer.astro',
 			},
-			customCss: ['./src/styles/fonts.css', './src/styles/sqlquack.css'],
+			customCss: ['./src/styles/fonts.css', './src/styles/sqlbabel.css'],
 			expressiveCode: {
-				themes: [sqlquackDark, sqlquackLight],
+				themes: [sqlbabelDark, sqlbabelLight],
 				defaultProps: {
 					// Plain boxes for shell snippets, without the fake terminal title bar.
 					overridesByLang: { 'bash,sh,shell,zsh,console,powershell': { frame: 'none' } },
@@ -80,9 +79,9 @@ export default defineConfig({
 			sidebar,
 			plugins: [
 				starlightLlmsTxt({
-					projectName: 'SQLQuack',
+					projectName: 'SQLBabel',
 					description:
-						'SQLQuack parses Snowflake SQL, reports what Snowflake would reject with coded diagnostics, and converts it into DuckDB SQL or refuses it with a precise reason.',
+						'SQLBabel parses Snowflake SQL, reports what Snowflake would reject with coded diagnostics, and converts it into DuckDB SQL or refuses it with a precise reason.',
 				}),
 			],
 		}),

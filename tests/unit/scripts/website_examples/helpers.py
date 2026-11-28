@@ -1,4 +1,4 @@
-"""A small website, one example's inputs and a stand-in sqlquack, written into a directory."""
+"""A small website, one example's inputs and a stand-in sqlbabel, written into a directory."""
 
 from __future__ import annotations
 
@@ -25,10 +25,10 @@ def checked_site(*, tmp_path: Path, pages: tuple[str, str], printed: str) -> tup
     tools: Path = tmp_path / "bin"
     tools.mkdir()
     (tools / "printed.txt").write_text(printed, encoding="utf-8")
-    sqlquack: Path = tools / "sqlquack"
-    sqlquack.write_text(STAND_IN)
-    sqlquack.chmod(0o755)
+    sqlbabel: Path = tools / "sqlbabel"
+    sqlbabel.write_text(STAND_IN)
+    sqlbabel.chmod(0o755)
     messages: io.StringIO = io.StringIO()
     with redirect_stderr(messages), redirect_stdout(messages):
-        code: int = run_examples([str(sqlquack), "--root", str(tmp_path)])
+        code: int = run_examples([str(sqlbabel), "--root", str(tmp_path)])
     return code, messages.getvalue()

@@ -9,7 +9,7 @@ Show
 Type "cat orders.sql"
 Enter
 Sleep 1500ms
-Type "sqlquack check orders.sql"
+Type "sqlbabel check orders.sql"
 Sleep 300ms
 Enter
 Wait@60s /\$\s*$/
@@ -19,12 +19,12 @@ Type "clear"
 Enter
 Sleep 300ms
 Show
-Type "sqlquack convert revenue.sql"
+Type "sqlbabel convert revenue.sql"
 Sleep 300ms
 Enter
 Wait@60s /\$\s*$/
 Sleep 4s
-Type "sqlquack convert bucket.sql"
+Type "sqlbabel convert bucket.sql"
 Sleep 300ms
 Enter
 Wait@60s /\$\s*$/

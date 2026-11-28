@@ -16,7 +16,7 @@ PAGE_LINK: re.Pattern[str] = re.compile(
     r"\]\((?:https://(?:docs\.)?cloud\.google\.com)?(/bigquery/docs/reference/"
     r"(?:standard-sql/[A-Za-z0-9_-]+|system-variables|system-procedures))(?:[#?][^)]*)?\)"
 )
-USER_AGENT: str = "sqlquack-syntax-catalogue/1"
+USER_AGENT: str = "sqlbabel-syntax-catalogue/1"
 FETCH_WORKERS: int = 6
 FETCH_ATTEMPTS: int = 4
 FETCH_TIMEOUT_SECONDS: int = 40

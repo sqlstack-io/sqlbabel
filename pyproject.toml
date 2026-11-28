@@ -1,7 +1,7 @@
 [project]
-name = "sqlquack-workspace"
+name = "sqlbabel-workspace"
 version = "0.0.0"
-description = "Development tooling for SQLQuack: the recorder, repository checks and their tests."
+description = "Development tooling for SQLBabel: the recorder, repository checks and their tests."
 requires-python = ">=3.12"
 dependencies = []
 
@@ -22,7 +22,7 @@ dev = [
   "ty>=0.0.1a19",
 ]
 # The Snowflake recorder. Maintainers install it locally; CI never builds or runs it.
-recorder = ["sqlquack-record"]
+recorder = ["sqlbabel-record"]
 
 [tool.uv]
 package = false
@@ -32,7 +32,7 @@ default-groups = ["dev", "recorder"]
 members = ["recorder"]
 
 [tool.uv.sources]
-sqlquack-record = { workspace = true }
+sqlbabel-record = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -51,7 +51,7 @@ select = ["B", "E", "F", "I", "PLR0913", "PLR0915", "UP"]
 "tests/**/helpers.py" = ["PLR0913"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["sqlquack", "sqlquack_record", "scripts", "tests"]
+known-first-party = ["sqlbabel", "sqlbabel_record", "scripts", "tests"]
 
 [tool.ty.environment]
 # The Python module's package, which `make python-module` builds in place.

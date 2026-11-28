@@ -1,5 +1,5 @@
 {
-  "format": "sqlquack-translation-results/1",
+  "format": "sqlbabel-translation-results/1",
   "statements": {
     "aggregate/aggregates_batch2.toml#any_value_all_null": "matching",
     "aggregate/aggregates_batch2.toml#any_value_empty": "matching",

@@ -8,4 +8,4 @@ class EnvironmentTableError(ValueError):
 
 
 class UncomparedModelError(LookupError):
-    """A recorded model with converted SQL that `sqlquack compare` returned no outcome for."""
+    """A recorded model with converted SQL that `sqlbabel compare` returned no outcome for."""

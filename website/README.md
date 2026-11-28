@@ -1,26 +1,26 @@
 # Website
 
-The SQLQuack website: the homepage at `/`, the documentation at `/docs/` and the playground at
+The SQLBabel website: the homepage at `/`, the documentation at `/docs/` and the playground at
 `/playground/`, built as one [Astro Starlight](https://starlight.astro.build) site. It shares its
 structure, styling and components with the SQLClean and SQLBuild websites.
 
 - `public/index.html` and `public/styles.css`: the homepage, plain static HTML and CSS. Its terminal
-  examples are real `sqlquack` output on a small orders example, trimmed where marked `…`.
+  examples are real `sqlbabel` output on a small orders example, trimmed where marked `…`.
 - `examples/`: the inputs of every example the site shows, one folder each. `make website-examples`
-  (part of `make check-ci`) runs each one with the built `sqlquack` and fails where a page shows
+  (part of `make check-ci`) runs each one with the built `sqlbabel` and fails where a page shows
   anything else, so an output change can't leave a stale example. See `examples/README.md`.
 - `src/content/docs/docs/`: the documentation pages (MDX). `src/sidebar.json` holds the sidebar
   and `src/navigation.mjs` the redirects. `STYLE.md` is the style guide for these pages.
 - `src/content/docs/docs/diagnostics/reference.mdx` is generated from
-  `crates/sqlquack-diagnostics/src/diagnostics/constants.rs` by `scripts/generate_diagnostics.py`;
+  `crates/sqlbabel-diagnostics/src/diagnostics/constants.rs` by `scripts/generate_diagnostics.py`;
   `--check` fails while the two differ.
 - The catalogue on `src/content/docs/docs/known-differences.mdx` is generated the same way from
-  `crates/sqlquack-policy/src/known_differences/constants.rs` and the defaults in
-  `crates/sqlquack-policy/policy.toml` by `scripts/generate_known_differences.py`.
+  `crates/sqlbabel-policy/src/known_differences/constants.rs` and the defaults in
+  `crates/sqlbabel-policy/policy.toml` by `scripts/generate_known_differences.py`.
 - `src/components/`: the page layout, header and page title, replacing Starlight's defaults.
 - `public/fonts/`: self-hosted fonts, each with its licence.
 - `public/playground/`: the playground page. `wasm/` is its engine, a thin wasm-bindgen crate over
-  the existing SQLQuack crates (parse, Snowflake checks, name checks, conversion under a policy and
+  the existing SQLBabel crates (parse, Snowflake checks, name checks, conversion under a policy and
   session), kept out of the main Cargo workspace as `fuzz/` is. `scripts/build_engine.sh` builds it
   into `public/playground/engine/`, which is not committed. The engine runs in a Web Worker.
   Translated SQL runs in DuckDB-WASM, served from the site: `scripts/prepare_playground.mjs` copies
@@ -42,8 +42,9 @@ content-hashed Astro assets and the version-named DuckDB-WASM directory are immu
 the engine revalidates after five minutes. Both hosts serve Brotli on their own. GitHub Pages
 ignores the file and serves gzip with a 10-minute cache.
 
-The logo uses the SQLQuack icon from `sqlstack-io/sqlstack` (`assets/icons/sqlquack.png`); the
-footer's SQLStack symbols are unchanged copies from the same repository.
+The logos and favicons are cut from the SQLBabel lockup: `src/assets/` and `public/assets/` hold the
+header logo for each theme, and the favicons are its icon on a black tile. The footer's SQLStack
+symbols are copies from `sqlstack-io/sqlstack`.
 
 The Website workflow builds and tests the engine, builds the site and checks its links, on pull
 requests that touch them and when run by hand. It never runs on push to main and does not deploy;

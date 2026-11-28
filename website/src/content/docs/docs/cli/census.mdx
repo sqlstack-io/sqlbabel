@@ -1,23 +1,23 @@
 ---
-title: "sqlquack census"
+title: "sqlbabel census"
 description: "Which files convert, and a diagnostic for each that doesn't."
 sidebar:
   label: "census"
 ---
 
-`sqlquack census` reads a folder of SQL files, converts each one, and prints a diagnostic for every
+`sqlbabel census` reads a folder of SQL files, converts each one, and prints a diagnostic for every
 file that doesn't convert, then a short summary. Its exit status tells CI whether everything
 converts.
 
 ## Usage
 
 ```bash
-sqlquack census [OPTIONS] <PATHS>...
+sqlbabel census [OPTIONS] <PATHS>...
 ```
 
 ```bash
-sqlquack census target/compiled/my_project/models --no-config
-sqlquack census target/compiled --json --no-config
+sqlbabel census target/compiled/my_project/models --no-config
+sqlbabel census target/compiled --json --no-config
 ```
 
 Each `.sql` file is one query, or one model compiled by
@@ -29,24 +29,24 @@ they resolve.
 
 {/* example: census */}
 ```console
-$ sqlquack census models --no-config
-error[SQ0004]: SQLQuack doesn't know this name
+$ sqlbabel census models --no-config
+error[SBL0004]: SQLBabel doesn't know this name
  --> models/marts/customer_sounds.sql:4:6
   |
 4 | FROM __ref("stg_customers")
-  |      ^^^^^^^^^^^^^^^^^^^^^^ relation `__SQLQUACK_RELATION__STG_CUSTOMERS` has no known columns
+  |      ^^^^^^^^^^^^^^^^^^^^^^ relation `__SQLBABEL_RELATION__STG_CUSTOMERS` has no known columns
   |
   = help: declare the relation and its columns in a source file of the project (`sources/*.yml`)
 
-error[SQ0002]: SQLQuack can't convert WEEKISO yet
+error[SBL0002]: SQLBabel can't convert WEEKISO yet
  --> models/staging/stg_orders.sql:1:31
   |
 1 | SELECT order_id, customer_id, WEEKISO(ordered_at) AS order_week FROM orders
   |                               ^^^^^^^^^^^^^^^^^^^ no rule converts WEEKISO
 
 Converted 1 of 3 files (33%)
-Blocked: 2 files, 2 causes (SQ0002 WEEKISO, SQ0004 STG_CUSTOMERS)
-sqlquack census: done, 3 files in … s
+Blocked: 2 files, 2 causes (SBL0002 WEEKISO, SBL0004 STG_CUSTOMERS)
+sqlbabel census: done, 3 files in … s
 ```
 
 Each diagnostic has the same code, message and help that [`convert`](/docs/cli/convert/) gives
@@ -62,19 +62,19 @@ the [project](/docs/project/) declares that model's columns. When the model it r
 convert either, its diagnostic carries a note naming that model, and it isn't counted as a separate
 cause:
 
-{/* example: census-report output: sqlquack census models --no-config */}
+{/* example: census-report output: sqlbabel census models --no-config */}
 ```text
-error[SQ0004]: SQLQuack doesn't know this name
+error[SBL0004]: SQLBabel doesn't know this name
  --> models/marts/customer_report.sql:1:58
   |
 1 | SELECT customer_id, UPPER(name_sound) AS name_sound FROM __ref("customer_sounds")
-  |                                                          ^^^^^^^^^^^^^^^^^^^^^^^^ relation `__SQLQUACK_RELATION__CUSTOMER_SOUNDS` has no known columns
+  |                                                          ^^^^^^^^^^^^^^^^^^^^^^^^ relation `__SQLBABEL_RELATION__CUSTOMER_SOUNDS` has no known columns
   |
   = note: reads `customer_sounds`, which doesn't convert
   = help: declare the relation and its columns in a source file of the project (`sources/*.yml`)
 …
 Converted 1 of 4 files (25%)
-Blocked: 3 files, 2 causes (SQ0002 WEEKISO, SQ0004 STG_CUSTOMERS)
+Blocked: 3 files, 2 causes (SBL0002 WEEKISO, SBL0004 STG_CUSTOMERS)
 ```
 
 `--chain-models` converts in model order instead: each converted file types the relation its file
@@ -82,14 +82,14 @@ name references, read by any qualifier as dbt writes it, and the files reading i
 those columns. With `--chain-models`, census also warns about each file that converts while reading
 a model that doesn't, which happens when the project already types that model:
 
-{/* example: census-chained output: sqlquack census models --no-config --chain-models */}
+{/* example: census-chained output: sqlbabel census models --no-config --chain-models */}
 ```text
 …
 warning: models/marts/customer_report.sql converts, but reads customer_sounds, which doesn't
  --> models/marts/customer_report.sql
 
 Converted 2 of 4 files (50%)
-Blocked: 2 files, 2 causes (SQ0002 SOUNDEX, SQ0002 WEEKISO)
+Blocked: 2 files, 2 causes (SBL0002 SOUNDEX, SBL0002 WEEKISO)
 Converts with a blocked upstream model: 1
 ```
 
@@ -116,7 +116,7 @@ refusals by category and construct, and what blocks files through the model grap
 
 {/* example: census */}
 ```console
-$ sqlquack census models --no-config --anonymous
+$ sqlbabel census models --no-config --anonymous
 Census of 3 snowflake SQL files
   parsed 3 (3 statements), unparsed 0, empty 0
   distinct constructs 6 (2 fn, 4 node)
@@ -128,7 +128,7 @@ Refusals by category and construct (top 50)
        1  missing rule: fn:WEEKISO
        1  unresolved name: statement
 …
-sqlquack census: done, 3 files in … s
+sqlbabel census: done, 3 files in … s
 ```
 
 | Count | Meaning |

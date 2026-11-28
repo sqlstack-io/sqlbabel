@@ -1,23 +1,23 @@
 ---
 title: "Credits"
-description: "The open-source projects SQLQuack builds on."
+description: "The open-source projects SQLBabel builds on."
 ---
 
-SQLQuack wouldn't exist without two projects:
+SQLBabel wouldn't exist without two projects:
 
 - **[Polyglot](https://github.com/tobilg/polyglot)** by Tobias
-  ([@tobilg](https://github.com/tobilg)). SQLQuack's tokenizer, parser and syntax tree are a
+  ([@tobilg](https://github.com/tobilg)). SQLBabel's tokenizer, parser and syntax tree are a
   modified fork of Polyglot's, and much of that code is still his. Its semantic checks and its
   rule for widening mixed signed and unsigned integers are also ported from Polyglot.
 - **[SQLGlot](https://github.com/tobymao/sqlglot)** by Toby Mao and contributors, for years of
-  work on SQL transpilation that this space builds on. SQLQuack also uses the Snowflake SQL of
+  work on SQL transpilation that this space builds on. SQLBabel also uses the Snowflake SQL of
   SQLGlot's test suite as case inputs, with the expected answers recorded from Snowflake itself.
 
-The translation to DuckDB, the typing and the recorded evidence behind them are SQLQuack's own.
-SQLQuack goes a different way from both projects on translation. It doesn't rewrite the tree and
+The translation to DuckDB, the typing and the recorded evidence behind them are SQLBabel's own.
+SQLBabel goes a different way from both projects on translation. It doesn't rewrite the tree and
 print it out. It checks each rule against recorded warehouse results and refuses what it can't
 prove.
 
 Both are MIT licensed. Their licence texts and the exact files concerned are in
-[`THIRD_PARTY_NOTICES`](https://github.com/sqlstack-io/sqlquack/blob/main/THIRD_PARTY_NOTICES),
+[`THIRD_PARTY_NOTICES`](https://github.com/sqlstack-io/sqlbabel/blob/main/THIRD_PARTY_NOTICES),
 which ships with every release.

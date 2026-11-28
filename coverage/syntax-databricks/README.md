@@ -526,10 +526,10 @@ Comparing runs:
 ## Checking
 
 `dialect.toml` names `local_parser = "databricks"`, so the checker gives each case the strict
-verdict of `crates/sqlquack-syntax-databricks`'s `parse_strict`:
+verdict of `crates/sqlbabel-syntax-databricks`'s `parse_strict`:
 
 ```sh
-cargo build -p sqlquack-coverage-check --bin syntax-coverage
+cargo build -p sqlbabel-coverage-check --bin syntax-coverage
 evidence="$(scripts/evidence.sh path)/syntax/databricks"
 target/debug/syntax-coverage validate --root coverage/syntax-databricks --evidence "$evidence"
 target/debug/syntax-coverage summary --root coverage/syntax-databricks --evidence "$evidence"

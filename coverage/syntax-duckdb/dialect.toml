@@ -1,8 +1,8 @@
-format = "sqlquack-syntax-dialect/1"
+format = "sqlbabel-syntax-dialect/1"
 name = "duckdb"
 form_prefix = "dd"
 families = ["query", "dml", "ddl", "transaction_session", "security_admin", "utility", "functions", "expressions"]
 receipt_format = "sqlquack-syntax-receipt/2"
-parser_path = "crates/sqlquack-syntax-duckdb"
+parser_path = "crates/sqlbabel-syntax-duckdb"
 local_parser = "duckdb"
 syntax_codes = ["PARSE"]

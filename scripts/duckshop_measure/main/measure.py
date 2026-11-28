@@ -53,9 +53,9 @@ def _measure_parser() -> argparse.ArgumentParser:
         TESTS_COMMAND, help="compiled unit tests converted and run on DuckDB"
     )
     tests.add_argument("--compiled", type=Path, required=True, help="a project's target/compiled")
-    tests.add_argument("--sqlquack", type=Path, required=True)
+    tests.add_argument("--sqlbabel", type=Path, required=True)
     tests.add_argument("--library", type=Path, required=True, help="libduckdb.so's directory")
-    tests.add_argument("--config", type=Path, default=Path("sqlquack.toml"))
+    tests.add_argument("--config", type=Path, default=Path("sqlbabel.toml"))
     tests.add_argument("--out", type=Path, required=True)
     snowflake: argparse.ArgumentParser = commands.add_parser(
         SNOWFLAKE_COMMAND, help="converted models on DuckDB over recorded inputs, against Snowflake"
@@ -68,14 +68,14 @@ def _measure_parser() -> argparse.ArgumentParser:
         "--census", type=Path, required=True, help="census --detailed --json output"
     )
     snowflake.add_argument(
-        "--converted", type=Path, required=True, help="SQLQUACK_CONVERTED_DIR of the strict census"
+        "--converted", type=Path, required=True, help="SQLBABEL_CONVERTED_DIR of the strict census"
     )
     snowflake.add_argument(
         "--lenient-converted",
         type=Path,
-        help="with a strict census: SQLQUACK_CONVERTED_DIR of a census under the default policy",
+        help="with a strict census: SQLBABEL_CONVERTED_DIR of a census under the default policy",
     )
-    snowflake.add_argument("--guards", type=Path, help="SQLQUACK_GUARDS_DIR of the census")
+    snowflake.add_argument("--guards", type=Path, help="SQLBABEL_GUARDS_DIR of the census")
     snowflake.add_argument(
         "--functions", type=Path, help="compiled project functions, created in DuckDB before models"
     )
@@ -84,9 +84,9 @@ def _measure_parser() -> argparse.ArgumentParser:
         type=Path,
         help="the census project folder declaring the functions (with --functions)",
     )
-    snowflake.add_argument("--sqlquack", type=Path, required=True)
+    snowflake.add_argument("--sqlbabel", type=Path, required=True)
     snowflake.add_argument("--library", type=Path, required=True, help="libduckdb.so's directory")
-    snowflake.add_argument("--config", type=Path, default=Path("sqlquack.toml"))
+    snowflake.add_argument("--config", type=Path, default=Path("sqlbabel.toml"))
     snowflake.add_argument("--evidence", type=Path, default=Path(EVIDENCE_FILE))
     snowflake.add_argument("--work", type=Path, required=True, help="inputs databases and manifest")
     snowflake.add_argument("--out", type=Path, required=True)
@@ -105,7 +105,7 @@ def _measure_snowflake(
         *, manifest: Path, comparisons: list[dict[str, object]]
     ) -> dict[str, dict[str, str]]:
         return run_comparisons(
-            binary=arguments.sqlquack,
+            binary=arguments.sqlbabel,
             library=arguments.library,
             policy=arguments.evidence,
             manifest=manifest,
@@ -128,7 +128,7 @@ def _measure_snowflake(
         macros=macros,
         python_functions=python,
         unavailable_functions=tuple(
-            (name, f"sqlquack function refused: {'; '.join(why)}")
+            (name, f"sqlbabel function refused: {'; '.join(why)}")
             for name, why in sorted(refused.items())
         ),
     )
@@ -160,7 +160,7 @@ def run_measure(
         )
         return 0
     convert: Converter = converter or binary_converter(
-        binary=arguments.sqlquack, library=arguments.library, policy=arguments.config
+        binary=arguments.sqlbabel, library=arguments.library, policy=arguments.config
     )
     outcomes: list[UnitTestOutcome] = unit_test_outcomes(
         compiled=arguments.compiled, convert=convert, execute=duckdb_rows

@@ -1,19 +1,19 @@
 ---
 title: "Python"
-description: "Check and convert warehouse SQL (Snowflake today) from Python with the sqlquack package."
+description: "Check and convert warehouse SQL (Snowflake today) from Python with the sqlbabel package."
 ---
 
-The `sqlquack` Python package runs the same code as the command line. `check` and `convert` return
+The `sqlbabel` Python package runs the same code as the command line. `check` and `convert` return
 frozen results with typed diagnostics, the text the command line renders, and, for `convert`, its
 exact `--json` report.
 
 {/* example: no-inputs python */}
 ```python
-import sqlquack
+import sqlbabel
 
-sqlquack.check(sql="SELECT 1 QUALIFY TRUE").diagnostics[0].code  # "SQ0203"
-result = sqlquack.convert(
-    sql="SELECT 1 AS total", options=sqlquack.ConvertOptions(no_config=True)
+sqlbabel.check(sql="SELECT 1 QUALIFY TRUE").diagnostics[0].code  # "SBL0203"
+result = sqlbabel.convert(
+    sql="SELECT 1 AS total", options=sqlbabel.ConvertOptions(no_config=True)
 )
 result.sql  # 'SELECT CAST(1 AS DECIMAL(1, 0)) AS "TOTAL"'
 ```
@@ -26,8 +26,8 @@ rejects the wheel as "not a supported wheel on this platform", so install it int
 environment:
 
 ```bash
-pip install sqlquack
-python -c "import sqlquack; print(sqlquack.__version__)"
+pip install sqlbabel
+python -c "import sqlbabel; print(sqlbabel.__version__)"
 ```
 
 ### Build from source
@@ -37,12 +37,12 @@ The wheel also builds from the repository with [uv](https://docs.astral.sh/uv/):
 ```bash
 uv sync --locked --no-group recorder
 make python-wheel
-uv venv --python 3.12 .sqlquack-env
-uv pip install --python .sqlquack-env target/wheels/sqlquack-*.whl
-.sqlquack-env/bin/python -c "import sqlquack; print(sqlquack.__version__)"
+uv venv --python 3.12 .sqlbabel-env
+uv pip install --python .sqlbabel-env target/wheels/sqlbabel-*.whl
+.sqlbabel-env/bin/python -c "import sqlbabel; print(sqlbabel.__version__)"
 ```
 
-With an existing Python 3.12 or newer, `pip install target/wheels/sqlquack-*.whl` works too.
+With an existing Python 3.12 or newer, `pip install target/wheels/sqlbabel-*.whl` works too.
 
 ## Checking
 
@@ -60,7 +60,7 @@ default and at most `512`. It returns a `CheckResult`:
 ## Converting
 
 `convert(*, sql, options=None, path="<string>")` converts `sql` or refuses it, as
-`sqlquack convert` does. It returns a `Conversion`:
+`sqlbabel convert` does. It returns a `Conversion`:
 
 | Field | Type | Meaning |
 |-------|------|---------|
@@ -74,7 +74,7 @@ default and at most `512`. It returns a `CheckResult`:
 | `divergence_failures` | `Mapping[str, str]` | How each known difference relied on fails: `value` (it can return another value) or `loud` (it raises instead). |
 | `notes` | `tuple[str, ...]` | Notes the command line prints. |
 | `rendered` | `str` | The refusals as the command line prints them. |
-| `report` | `Mapping[str, Any]` | Exactly `sqlquack convert --json`'s report. |
+| `report` | `Mapping[str, Any]` | Exactly `sqlbabel convert --json`'s report. |
 
 `ConvertOptions` has one field per [`convert`](/docs/cli/convert/) flag, with the same defaults:
 `project`, `config`, `no_config`, `session`, `strict`, `python_runtime`, `overrides`,
@@ -82,18 +82,18 @@ default and at most `512`. It returns a `CheckResult`:
 `overrides` take a path (`str` or `os.PathLike`), not the parsed contents. `session` and `verified_overrides` take a mapping, such as
 `session={"TIMEZONE": "UTC"}`, not a list of `NAME=VALUE` strings.
 
-Two fields have no flag, for a tool that keeps SQLQuack's settings in its own configuration:
+Two fields have no flag, for a tool that keeps SQLBabel's settings in its own configuration:
 
 - `allow` allows (`True`) or refuses (`False`) [known differences](/docs/policy/), as
-  `[allow]` in `sqlquack.toml` does, over the configuration's own `[allow]`. A name that is no
-  known difference raises `SqlQuackError`, and so does `project_udf`, which `python_runtime`
+  `[allow]` in `sqlbabel.toml` does, over the configuration's own `[allow]`. A name that is no
+  known difference raises `SqlBabelError`, and so does `project_udf`, which `python_runtime`
   allows instead.
 - `allow_location` names where the tool keeps those allowances, such as
   `"[testing.local] allow in project.toml"`. Help and the report's `allowed_by` name it instead of
   the configuration file.
 
 ```python
-options = sqlquack.ConvertOptions(
+options = sqlbabel.ConvertOptions(
     no_config=True,
     allow={"hash": True},
     allow_location="[testing.local] allow in project.toml",
@@ -107,11 +107,11 @@ for callers that run the SQL themselves and handle DuckDB's errors. It defaults 
 `[column, Snowflake type]` pairs:
 
 ```python
-options = sqlquack.ConvertOptions(schema={"ORDERS": [["ORDER_ID", "NUMBER(38,0)"]]})
+options = sqlbabel.ConvertOptions(schema={"ORDERS": [["ORDER_ID", "NUMBER(38,0)"]]})
 ```
 
 `project` takes a [project](/docs/project/) folder, as `--project` does: its sources, functions,
-overrides and settings apply, and its `sqlquack.toml` is read unless `config` or `no_config`
+overrides and settings apply, and its `sqlbabel.toml` is read unless `config` or `no_config`
 choose otherwise. Without `project`, the current folder is the project, as it is on
 the command line.
 
@@ -124,6 +124,6 @@ SQL.
 
 ## Errors
 
-Where the command line exits 2, the functions raise `SqlQuackError`, a `ValueError`: for example,
+Where the command line exits 2, the functions raise `SqlBabelError`, a `ValueError`: for example,
 for input that holds no SQL statement, a `schema` that is not a valid mapping, or a
 `max_call_depth` above `512`.

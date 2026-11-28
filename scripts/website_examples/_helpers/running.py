@@ -29,8 +29,8 @@ from scripts.website_examples.models import ShownBlock
 from scripts.website_examples.types import Place
 
 
-def block_problems(*, block: ShownBlock, root: Path, sqlquack: Path) -> list[str]:
-    """Where `block` differs from its example run with `sqlquack`, or why it cannot be checked."""
+def block_problems(*, block: ShownBlock, root: Path, sqlbabel: Path) -> list[str]:
+    """Where `block` differs from its example run with `sqlbabel`, or why it cannot be checked."""
     inputs: Path = root / EXAMPLES_DIR / block.example
     where: str = f"{block.page}:{block.line}: example {block.example}"
     if block.example != NO_INPUTS and not inputs.is_dir():
@@ -41,7 +41,7 @@ def block_problems(*, block: ShownBlock, root: Path, sqlquack: Path) -> list[str
             work.mkdir()
         else:
             shutil.copytree(inputs, work)
-        place: Place = (work, _environment(sqlquack=sqlquack, directory=Path(directory)))
+        place: Place = (work, _environment(sqlbabel=sqlbabel, directory=Path(directory)))
         if block.spec.startswith(FILE_KEY):
             name: str = block.spec.removeprefix(FILE_KEY)
             return _file_problems(text=block.text, file=(work, name), where=where)
@@ -56,11 +56,11 @@ def block_problems(*, block: ShownBlock, root: Path, sqlquack: Path) -> list[str
         return _transcript_problems(block=block, place=place, where=where)
 
 
-def _environment(*, sqlquack: Path, directory: Path) -> dict[str, str]:
-    """The environment examples run in: the built `sqlquack` first on PATH and a scratch home."""
+def _environment(*, sqlbabel: Path, directory: Path) -> dict[str, str]:
+    """The environment examples run in: the built `sqlbabel` first on PATH and a scratch home."""
     home: Path = directory / "home"
     home.mkdir()
-    path: str = os.pathsep.join((str(sqlquack.resolve().parent), os.environ.get("PATH", "")))
+    path: str = os.pathsep.join((str(sqlbabel.resolve().parent), os.environ.get("PATH", "")))
     return {**os.environ, "PATH": path, "HOME": str(home), "NO_COLOR": "1", "TERM": "dumb"}
 
 

@@ -19,8 +19,8 @@ from scripts.syntax_obligations_databricks.constants import CASES_DIR, FAMILIES,
 REPOSITORY: Path = Path(__file__).parents[4]
 ROOT: Path = REPOSITORY / "coverage" / "syntax-databricks"
 EVIDENCE: Path = (
-    Path(os.environ["SQLQUACK_EVIDENCE_ROOT"]) / "syntax" / "databricks"
-    if "SQLQUACK_EVIDENCE_ROOT" in os.environ
+    Path(os.environ["SQLBABEL_EVIDENCE_ROOT"]) / "syntax" / "databricks"
+    if "SQLBABEL_EVIDENCE_ROOT" in os.environ
     else ROOT
 )
 BUILD_MODULE: str = "scripts.build_syntax_obligations_databricks"

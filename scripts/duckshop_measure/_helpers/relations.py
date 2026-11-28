@@ -40,7 +40,7 @@ def top_level_parts(body: str) -> list[str]:
 
 
 def census_relations(setup_sql: list[str]) -> dict[str, list[list[str]]]:
-    """Each `rel__x` table as `__SQLQUACK_RELATION__X`, names upper-cased as Snowflake folds."""
+    """Each `rel__x` table as `__SQLBABEL_RELATION__X`, names upper-cased as Snowflake folds."""
     relations: dict[str, list[list[str]]] = {}
     for statement in setup_sql:
         found: re.Match[str] | None = TABLE_PATTERN.match(statement)

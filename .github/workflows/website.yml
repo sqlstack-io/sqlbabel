@@ -1,6 +1,6 @@
 name: Website
 
-# Builds and checks the playground engine and the site with Website Build, and deploys sqlquack.io to
+# Builds and checks the playground engine and the site with Website Build, and deploys sqlbabel.io to
 # GitHub Pages from main. Pull requests build the site in CI.
 on:
   public:
@@ -8,15 +8,15 @@ on:
     branches: [main]
     paths:
       - website/**
-      - crates/sqlquack-diagnostics/**
-      - crates/sqlquack-parse/**
-      - crates/sqlquack-blocks/**
-      - crates/sqlquack-convert/**
-      - crates/sqlquack-derive/**
-      - crates/sqlquack-policy/**
-      - crates/sqlquack-semantics/**
-      - crates/sqlquack-syntax/**
-      - crates/sqlquack-syntax-snowflake/**
+      - crates/sqlbabel-diagnostics/**
+      - crates/sqlbabel-parse/**
+      - crates/sqlbabel-blocks/**
+      - crates/sqlbabel-convert/**
+      - crates/sqlbabel-derive/**
+      - crates/sqlbabel-policy/**
+      - crates/sqlbabel-semantics/**
+      - crates/sqlbabel-syntax/**
+      - crates/sqlbabel-syntax-snowflake/**
       - .github/workflows/website.yml
   workflow_dispatch:
 

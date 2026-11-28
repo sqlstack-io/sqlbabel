@@ -34,11 +34,11 @@ from scripts.fensu_policy.models import CrateDependencies, SourceLine
     code="XSQ001",
     family=Family.CUSTOM,
     slug="crate-name-shape",
-    message="crate names read sqlquack-<role>[-<dialect>], and tools end in -check",
+    message="crate names read sqlbabel-<role>[-<dialect>], and tools end in -check",
     remediation=(
         "Rename the crate and its folder so the role comes first and one dialect after it, "
-        "for example sqlquack-types-snowflake; a conversion crate names only its source, since "
-        "every conversion targets DuckDB; name a development tool sqlquack-<subject>-check."
+        "for example sqlbabel-types-snowflake; a conversion crate names only its source, since "
+        "every conversion targets DuckDB; name a development tool sqlbabel-<subject>-check."
     ),
     analyzers=(AnalyzerId.RUST,),
     cacheable=True,
@@ -69,7 +69,7 @@ def crate_name_shape(*, project: Project, ctx: RuleContext) -> list[Fault]:
         "behind a feature of the same name"
     ),
     remediation=(
-        "Reach the dialect through sqlquack-parse or another front door, move the code into a "
+        "Reach the dialect through sqlbabel-parse or another front door, move the code into a "
         "crate named for the dialect, or, in a multi-dialect role crate, keep it in src/<dialect>/ "
         "and make the dependency optional, turned on only by the <dialect> feature."
     ),
@@ -113,10 +113,10 @@ def dialect_named_dependents(*, project: Project, ctx: RuleContext) -> list[Faul
     code="XSQ003",
     family=Family.CUSTOM,
     slug="dialect-enum-complete",
-    message="the shared Dialect enum has exactly one variant per sqlquack-syntax-<dialect> crate",
+    message="the shared Dialect enum has exactly one variant per sqlbabel-syntax-<dialect> crate",
     remediation=(
         "Add a variant for every parser crate and remove variants no parser crate owns, so "
-        "sqlquack-parse can dispatch every dialect from one enum."
+        "sqlbabel-parse can dispatch every dialect from one enum."
     ),
     analyzers=(AnalyzerId.RUST,),
     cacheable=True,
@@ -169,10 +169,10 @@ def dialect_enum_complete(*, project: Project, ctx: RuleContext) -> list[Fault]:
     code="XSQ004",
     family=Family.CUSTOM,
     slug="shared-syntax-dialect-free",
-    message="the shared sqlquack-syntax crate holds only shared modules, with no dialect in them",
+    message="the shared sqlbabel-syntax crate holds only shared modules, with no dialect in them",
     remediation=(
-        "Move parsers and parse modes into the dialect's sqlquack-syntax-<dialect> crate and the "
-        "dispatch into sqlquack-parse; the shared crate keeps only the tree, tokens, spans and "
+        "Move parsers and parse modes into the dialect's sqlbabel-syntax-<dialect> crate and the "
+        "dispatch into sqlbabel-parse; the shared crate keeps only the tree, tokens, spans and "
         "diagnostics every parser uses, and never branches on a dialect."
     ),
     analyzers=(AnalyzerId.RUST,),

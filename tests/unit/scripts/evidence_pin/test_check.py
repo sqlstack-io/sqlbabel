@@ -1,4 +1,4 @@
-"""The evidence pin check against throwaway evidence and SQLQuack repositories."""
+"""The evidence pin check against throwaway evidence and SQLBabel repositories."""
 
 from __future__ import annotations
 

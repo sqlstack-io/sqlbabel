@@ -1,7 +1,7 @@
 # Everyday Snowflake queries, as a demo visitor or a dbt project writes them, over sources/tables.yml.
-# `expect` is its outcome from SQLQuack under the built-in default policy, which the playground
+# `expect` is its outcome from SQLBabel under the built-in default policy, which the playground
 # offers as "strict": "translated", "parse <code>", "check <code>" or "refused <code> <construct>".
-# `expect_repository` is the outcome under the repository's sqlquack.toml with a UTC session, the
+# `expect_repository` is the outcome under the repository's sqlbabel.toml with a UTC session, the
 # playground's default. The test fails when an outcome changes, except a refusal that now
 # translates, which it only reports; `make corpus-rerecord` records every change, intended ones
 # in the same commit. `snowflake` is Snowflake's own verdict where one was recorded, "compiles" or
@@ -287,8 +287,8 @@ expect_repository = "translated"
 [[query]]
 category = "select_star"
 sql = '''SELECT * RENAME (total AS order_total) FROM orders'''
-expect = "refused SQ0002 node:star at 0..50"
-expect_repository = "refused SQ0002 node:star at 0..50"
+expect = "refused SBL0002 node:star at 0..50"
+expect_repository = "refused SBL0002 node:star at 0..50"
 
 [[query]]
 category = "select_star"
@@ -305,14 +305,14 @@ expect_repository = "translated"
 [[query]]
 category = "select_star"
 sql = '''SELECT * FROM orders SAMPLE (10 ROWS)'''
-expect = "refused SQ0002 node:table at 14..20"
-expect_repository = "refused SQ0002 node:table at 14..20"
+expect = "refused SBL0002 node:table at 14..20"
+expect_repository = "refused SBL0002 node:table at 14..20"
 
 [[query]]
 category = "select_star"
 sql = '''SELECT * FROM orders TOP 5'''
-expect = "parse SQ0001 at 21..24"
-expect_repository = "parse SQ0001 at 21..24"
+expect = "parse SBL0001 at 21..24"
+expect_repository = "parse SBL0001 at 21..24"
 snowflake = "rejects 1003"
 
 [[query]]
@@ -752,8 +752,8 @@ expect_repository = "translated"
 [[query]]
 category = "aggregates"
 sql = '''SELECT COUNT(*) FILTER (WHERE status = 'shipped') AS shipped FROM orders'''
-expect = "refused SQ0002 fn:COUNT at 7..49"
-expect_repository = "refused SQ0002 fn:COUNT at 7..49"
+expect = "refused SBL0002 fn:COUNT at 7..49"
+expect_repository = "refused SBL0002 fn:COUNT at 7..49"
 snowflake = "rejects 1003"
 
 [[query]]
@@ -765,8 +765,8 @@ expect_repository = "translated"
 [[query]]
 category = "aggregates"
 sql = '''SELECT customer_id, LISTAGG(status, ', ') AS statuses FROM orders GROUP BY customer_id'''
-expect = "refused SQ0002 fn:LISTAGG at 20..41"
-expect_repository = "refused SQ0002 fn:LISTAGG at 20..41"
+expect = "refused SBL0002 fn:LISTAGG at 20..41"
+expect_repository = "refused SBL0002 fn:LISTAGG at 20..41"
 
 [[query]]
 category = "aggregates"
@@ -795,8 +795,8 @@ expect_repository = "translated"
 [[query]]
 category = "aggregates"
 sql = '''SELECT APPROX_COUNT_DISTINCT(customer_id) AS approx_customers FROM orders'''
-expect = "refused SQ0002 fn:APPROX_COUNT_DISTINCT at 7..41"
-expect_repository = "refused SQ0002 fn:APPROX_COUNT_DISTINCT at 7..41"
+expect = "refused SBL0002 fn:APPROX_COUNT_DISTINCT at 7..41"
+expect_repository = "refused SBL0002 fn:APPROX_COUNT_DISTINCT at 7..41"
 
 [[query]]
 category = "aggregates"
@@ -825,14 +825,14 @@ expect_repository = "translated"
 [[query]]
 category = "aggregates"
 sql = '''SELECT channel, SUM(total) AS revenue FROM orders GROUP BY ROLLUP (channel)'''
-expect = "refused SQ0002 fn:ROLLUP at 67..74"
-expect_repository = "refused SQ0002 fn:ROLLUP at 67..74"
+expect = "refused SBL0002 fn:ROLLUP at 67..74"
+expect_repository = "refused SBL0002 fn:ROLLUP at 67..74"
 
 [[query]]
 category = "aggregates"
 sql = '''SELECT channel, status, COUNT(*) AS n FROM orders GROUP BY GROUPING SETS ((channel), (status))'''
-expect = "refused SQ0002 fn:GROUPING SETS at 75..92"
-expect_repository = "refused SQ0002 fn:GROUPING SETS at 75..92"
+expect = "refused SBL0002 fn:GROUPING SETS at 75..92"
+expect_repository = "refused SBL0002 fn:GROUPING SETS at 75..92"
 
 [[query]]
 category = "aggregates"
@@ -963,8 +963,8 @@ expect_repository = "translated"
 [[query]]
 category = "joins"
 sql = '''SELECT o.order_id, c.email FROM orders o NATURAL JOIN customers c'''
-expect = "refused SQ0002 join:natural at 41..65"
-expect_repository = "refused SQ0002 join:natural at 41..65"
+expect = "refused SBL0002 join:natural at 41..65"
+expect_repository = "refused SBL0002 join:natural at 41..65"
 
 [[query]]
 category = "joins"
@@ -1053,8 +1053,8 @@ expect_repository = "translated"
 [[query]]
 category = "joins"
 sql = '''SELECT o.order_id, x.total_paid FROM orders o LEFT JOIN LATERAL (SELECT SUM(amount) AS total_paid FROM payments p WHERE p.order_id = o.order_id) x'''
-expect = "refused SQ0002 node:subquery at 46..146"
-expect_repository = "refused SQ0002 node:subquery at 46..146"
+expect = "refused SBL0002 node:subquery at 46..146"
+expect_repository = "refused SBL0002 node:subquery at 46..146"
 
 [[query]]
 category = "joins"
@@ -1120,8 +1120,8 @@ expect_repository = "translated"
 [[query]]
 category = "ctes"
 sql = '''WITH RECURSIVE n AS (SELECT 1 AS i UNION ALL SELECT i + 1 FROM n WHERE i < 10) SELECT i FROM n'''
-expect = "refused SQ0002 node:with at 0..94"
-expect_repository = "refused SQ0002 node:with at 0..94"
+expect = "refused SBL0002 node:with at 0..94"
+expect_repository = "refused SBL0002 node:with at 0..94"
 
 [[query]]
 category = "ctes"
@@ -1240,14 +1240,14 @@ expect_repository = "translated"
 [[query]]
 category = "windows"
 sql = '''SELECT order_id, PERCENT_RANK() OVER (ORDER BY total) AS pr FROM orders'''
-expect = "refused SQ0002 fn:PERCENT_RANK at 17..53"
-expect_repository = "refused SQ0002 fn:PERCENT_RANK at 17..53"
+expect = "refused SBL0002 fn:PERCENT_RANK at 17..53"
+expect_repository = "refused SBL0002 fn:PERCENT_RANK at 17..53"
 
 [[query]]
 category = "windows"
 sql = '''SELECT order_id, CUME_DIST() OVER (ORDER BY total) AS cd FROM orders'''
-expect = "refused SQ0002 fn:CUME_DIST at 17..50"
-expect_repository = "refused SQ0002 fn:CUME_DIST at 17..50"
+expect = "refused SBL0002 fn:CUME_DIST at 17..50"
+expect_repository = "refused SBL0002 fn:CUME_DIST at 17..50"
 
 [[query]]
 category = "windows"
@@ -1300,8 +1300,8 @@ expect_repository = "translated"
 [[query]]
 category = "windows"
 sql = '''SELECT order_id, CONDITIONAL_TRUE_EVENT(status = 'cancelled') OVER (ORDER BY ordered_at) AS grp FROM orders'''
-expect = "refused SQ0002 fn:CONDITIONAL_TRUE_EVENT at 17..88"
-expect_repository = "refused SQ0002 fn:CONDITIONAL_TRUE_EVENT at 17..88"
+expect = "refused SBL0002 fn:CONDITIONAL_TRUE_EVENT at 17..88"
+expect_repository = "refused SBL0002 fn:CONDITIONAL_TRUE_EVENT at 17..88"
 
 [[query]]
 category = "dates"
@@ -1422,8 +1422,8 @@ snowflake = "compiles"
 [[query]]
 category = "dates"
 sql = '''SELECT DAYOFWEEK(ordered_at) AS dow FROM orders'''
-expect = "refused SQ0002 fn:DAYOFWEEK at 7..28"
-expect_repository = "refused SQ0002 fn:DAYOFWEEK at 7..28"
+expect = "refused SBL0002 fn:DAYOFWEEK at 7..28"
+expect_repository = "refused SBL0002 fn:DAYOFWEEK at 7..28"
 
 [[query]]
 category = "dates"
@@ -1434,8 +1434,8 @@ expect_repository = "translated"
 [[query]]
 category = "dates"
 sql = '''SELECT MONTHNAME(ordered_at) AS month_name FROM orders'''
-expect = "refused SQ0002 fn:MONTHNAME at 7..28"
-expect_repository = "refused SQ0002 fn:MONTHNAME at 7..28"
+expect = "refused SBL0002 fn:MONTHNAME at 7..28"
+expect_repository = "refused SBL0002 fn:MONTHNAME at 7..28"
 
 [[query]]
 category = "dates"
@@ -1446,8 +1446,8 @@ expect_repository = "translated"
 [[query]]
 category = "dates"
 sql = '''SELECT WEEKOFYEAR(ordered_at) AS w FROM orders'''
-expect = "refused SQ0002 fn:WEEKOFYEAR at 7..29"
-expect_repository = "refused SQ0002 fn:WEEKOFYEAR at 7..29"
+expect = "refused SBL0002 fn:WEEKOFYEAR at 7..29"
+expect_repository = "refused SBL0002 fn:WEEKOFYEAR at 7..29"
 
 [[query]]
 category = "dates"
@@ -1554,20 +1554,20 @@ expect_repository = "translated"
 [[query]]
 category = "dates"
 sql = '''SELECT TIME_SLICE(ordered_at, 15, 'MINUTE') AS slot FROM orders'''
-expect = "refused SQ0002 fn:TIME_SLICE at 7..43"
-expect_repository = "refused SQ0002 fn:TIME_SLICE at 7..43"
+expect = "refused SBL0002 fn:TIME_SLICE at 7..43"
+expect_repository = "refused SBL0002 fn:TIME_SLICE at 7..43"
 
 [[query]]
 category = "dates"
 sql = '''SELECT SYSDATE() AS now'''
-expect = "refused SQ0002 fn:SYSDATE at 7..16"
-expect_repository = "refused SQ0002 fn:SYSDATE at 7..16"
+expect = "refused SBL0002 fn:SYSDATE at 7..16"
+expect_repository = "refused SBL0002 fn:SYSDATE at 7..16"
 
 [[query]]
 category = "dates"
 sql = '''SELECT GETDATE() AS now'''
-expect = "refused SQ0002 fn:GETDATE at 7..16"
-expect_repository = "refused SQ0002 fn:GETDATE at 7..16"
+expect = "refused SBL0002 fn:GETDATE at 7..16"
+expect_repository = "refused SBL0002 fn:GETDATE at 7..16"
 
 [[query]]
 category = "dates"
@@ -1855,8 +1855,8 @@ expect_repository = "translated"
 [[query]]
 category = "strings"
 sql = '''SELECT TO_VARCHAR(total, '999,999.00') AS formatted FROM orders'''
-expect = "refused SQ0003 fn:TO_VARCHAR at 7..38"
-expect_repository = "refused SQ0003 fn:TO_VARCHAR at 7..38"
+expect = "refused SBL0003 fn:TO_VARCHAR at 7..38"
+expect_repository = "refused SBL0003 fn:TO_VARCHAR at 7..38"
 
 [[query]]
 category = "strings"
@@ -1897,8 +1897,8 @@ expect_repository = "translated"
 [[query]]
 category = "strings"
 sql = '''SELECT REVERSE(sku) AS r FROM products'''
-expect = "refused SQ0002 fn:REVERSE at 7..19"
-expect_repository = "refused SQ0002 fn:REVERSE at 7..19"
+expect = "refused SBL0002 fn:REVERSE at 7..19"
+expect_repository = "refused SBL0002 fn:REVERSE at 7..19"
 
 [[query]]
 category = "strings"
@@ -1921,8 +1921,8 @@ expect_repository = "translated"
 [[query]]
 category = "strings"
 sql = '''SELECT HASH(email) AS h FROM customers'''
-expect = "refused SQ0008 fn:HASH at 7..18"
-expect_repository = "refused SQ0008 fn:HASH at 7..18"
+expect = "refused SBL0008 fn:HASH at 7..18"
+expect_repository = "refused SBL0008 fn:HASH at 7..18"
 
 [[query]]
 category = "strings"
@@ -1933,20 +1933,20 @@ expect_repository = "translated"
 [[query]]
 category = "strings"
 sql = '''SELECT STRTOK(email, '@', 1) AS local_part FROM customers'''
-expect = "refused SQ0002 fn:STRTOK at 7..28"
-expect_repository = "refused SQ0002 fn:STRTOK at 7..28"
+expect = "refused SBL0002 fn:STRTOK at 7..28"
+expect_repository = "refused SBL0002 fn:STRTOK at 7..28"
 
 [[query]]
 category = "strings"
 sql = '''SELECT ASCII(first_name) AS code FROM customers'''
-expect = "refused SQ0002 fn:ASCII at 7..24"
-expect_repository = "refused SQ0002 fn:ASCII at 7..24"
+expect = "refused SBL0002 fn:ASCII at 7..24"
+expect_repository = "refused SBL0002 fn:ASCII at 7..24"
 
 [[query]]
 category = "strings"
 sql = '''SELECT UUID_STRING() AS id'''
-expect = "refused SQ0002 fn:UUID_STRING at 7..20"
-expect_repository = "refused SQ0002 fn:UUID_STRING at 7..20"
+expect = "refused SBL0002 fn:UUID_STRING at 7..20"
+expect_repository = "refused SBL0002 fn:UUID_STRING at 7..20"
 
 [[query]]
 category = "strings"
@@ -1963,8 +1963,8 @@ expect_repository = "translated"
 [[query]]
 category = "strings"
 sql = '''SELECT COLLATE(email, 'en-ci') AS e FROM customers'''
-expect = "refused SQ0002 fn:COLLATE at 7..30"
-expect_repository = "refused SQ0002 fn:COLLATE at 7..30"
+expect = "refused SBL0002 fn:COLLATE at 7..30"
+expect_repository = "refused SBL0002 fn:COLLATE at 7..30"
 snowflake = "compiles"
 
 [[query]]
@@ -2018,8 +2018,8 @@ expect_repository = "translated"
 [[query]]
 category = "numeric"
 sql = '''SELECT POWER(total, 2) AS sq FROM orders'''
-expect = "refused SQ0003 fn:POWER at 7..22"
-expect_repository = "refused SQ0003 fn:POWER at 7..22"
+expect = "refused SBL0003 fn:POWER at 7..22"
+expect_repository = "refused SBL0003 fn:POWER at 7..22"
 
 [[query]]
 category = "numeric"
@@ -2036,8 +2036,8 @@ expect_repository = "translated"
 [[query]]
 category = "numeric"
 sql = '''SELECT LOG(10, total) AS l FROM orders WHERE total > 0'''
-expect = "refused SQ0002 fn:LOG at 7..21"
-expect_repository = "refused SQ0002 fn:LOG at 7..21"
+expect = "refused SBL0002 fn:LOG at 7..21"
+expect_repository = "refused SBL0002 fn:LOG at 7..21"
 
 [[query]]
 category = "numeric"
@@ -2108,14 +2108,14 @@ expect_repository = "translated"
 [[query]]
 category = "numeric"
 sql = '''SELECT UNIFORM(1, 10, RANDOM()) AS r'''
-expect = "refused SQ0002 fn:UNIFORM at 7..31"
-expect_repository = "refused SQ0002 fn:UNIFORM at 7..31"
+expect = "refused SBL0002 fn:UNIFORM at 7..31"
+expect_repository = "refused SBL0002 fn:UNIFORM at 7..31"
 
 [[query]]
 category = "numeric"
 sql = '''SELECT RANDOM() AS r'''
-expect = "refused SQ0002 fn:RANDOM at 7..15"
-expect_repository = "refused SQ0002 fn:RANDOM at 7..15"
+expect = "refused SBL0002 fn:RANDOM at 7..15"
+expect_repository = "refused SBL0002 fn:RANDOM at 7..15"
 
 [[query]]
 category = "numeric"
@@ -2132,8 +2132,8 @@ expect_repository = "translated"
 [[query]]
 category = "numeric"
 sql = '''SELECT WIDTH_BUCKET(total, 0, 1000, 10) AS bucket FROM orders'''
-expect = "refused SQ0002 fn:WIDTH_BUCKET at 7..39"
-expect_repository = "refused SQ0002 fn:WIDTH_BUCKET at 7..39"
+expect = "refused SBL0002 fn:WIDTH_BUCKET at 7..39"
+expect_repository = "refused SBL0002 fn:WIDTH_BUCKET at 7..39"
 
 [[query]]
 category = "semi_structured"
@@ -2252,7 +2252,7 @@ expect_repository = "translated"
 [[query]]
 category = "semi_structured"
 sql = '''SELECT ARRAY_CONTAINS('urgent'::VARIANT, tags) AS urgent FROM tickets'''
-expect = "refused SQ0008 fn:ARRAY_CONTAINS at 7..46"
+expect = "refused SBL0008 fn:ARRAY_CONTAINS at 7..46"
 expect_repository = "translated"
 snowflake = "compiles"
 
@@ -2532,8 +2532,8 @@ sql = '''select
     {{ dbt_utils.generate_surrogate_key(['order_id', 'line_number']) }} as order_item_key,
     order_id
 from {{ ref('stg_order_items') }}'''
-expect = "parse SQ0001 at 76..77"
-expect_repository = "parse SQ0001 at 76..77"
+expect = "parse SBL0001 at 76..77"
+expect_repository = "parse SBL0001 at 76..77"
 
 [[query]]
 category = "dbt_models"
@@ -2550,8 +2550,8 @@ category = "dbt_models"
 sql = '''select *
 from orders
 where ordered_at > (select coalesce(max(ordered_at), '1900-01-01') from orders)'''
-expect = "refused SQ0003 fn:COALESCE at 48..87"
-expect_repository = "refused SQ0003 fn:COALESCE at 48..87"
+expect = "refused SBL0003 fn:COALESCE at 48..87"
+expect_repository = "refused SBL0003 fn:COALESCE at 48..87"
 
 [[query]]
 category = "dbt_models"
@@ -2664,51 +2664,51 @@ expect_repository = "translated"
 [[query]]
 category = "misc"
 sql = '''SELECT order_id FROM orders WHERE status LIKE ANY ('ship%', 'deliv%')'''
-expect = "refused SQ0003 node:like at 34..69"
-expect_repository = "refused SQ0003 node:like at 34..69"
+expect = "refused SBL0003 node:like at 34..69"
+expect_repository = "refused SBL0003 node:like at 34..69"
 
 [[query]]
 category = "misc"
 sql = '''SELECT order_id FROM orders ORDER BY RANDOM() LIMIT 1'''
-expect = "refused SQ0002 fn:RANDOM at 37..45"
-expect_repository = "refused SQ0002 fn:RANDOM at 37..45"
+expect = "refused SBL0002 fn:RANDOM at 37..45"
+expect_repository = "refused SBL0002 fn:RANDOM at 37..45"
 
 [[query]]
 category = "misc"
 sql = '''SELECT order_id FROM orders WHERE (customer_id, status) IN (SELECT customer_id, 'shipped' FROM customers)'''
-expect = "refused SQ0002 node:tuple at 35..54"
-expect_repository = "refused SQ0002 node:tuple at 35..54"
+expect = "refused SBL0002 node:tuple at 35..54"
+expect_repository = "refused SBL0002 node:tuple at 35..54"
 snowflake = "compiles"
 
 [[query]]
 category = "misc"
 sql = '''SELECT o.order_id FROM orders o WHERE o.total > ALL (SELECT amount FROM payments)'''
-expect = "refused SQ0002 node:all at 38..80"
-expect_repository = "refused SQ0002 node:all at 38..80"
+expect = "refused SBL0002 node:all at 38..80"
+expect_repository = "refused SBL0002 node:all at 38..80"
 
 [[query]]
 category = "misc"
 sql = '''SELECT IDENTIFIER('orders') AS x'''
-expect = "refused SQ0002 fn:IDENTIFIER at 7..27"
-expect_repository = "refused SQ0002 fn:IDENTIFIER at 7..27"
+expect = "refused SBL0002 fn:IDENTIFIER at 7..27"
+expect_repository = "refused SBL0002 fn:IDENTIFIER at 7..27"
 
 [[query]]
 category = "misc"
 sql = '''SELECT * FROM IDENTIFIER('orders')'''
-expect = "refused SQ0002 node:table_function at 14..34"
-expect_repository = "refused SQ0002 node:table_function at 14..34"
+expect = "refused SBL0002 node:table_function at 14..34"
+expect_repository = "refused SBL0002 node:table_function at 14..34"
 
 [[query]]
 category = "misc"
 sql = '''SELECT CURRENT_USER() AS u'''
-expect = "refused SQ0002 fn:CURRENT_USER at 7..21"
-expect_repository = "refused SQ0002 fn:CURRENT_USER at 7..21"
+expect = "refused SBL0002 fn:CURRENT_USER at 7..21"
+expect_repository = "refused SBL0002 fn:CURRENT_USER at 7..21"
 
 [[query]]
 category = "misc"
 sql = '''SELECT CURRENT_WAREHOUSE() AS w'''
-expect = "refused SQ0002 fn:CURRENT_WAREHOUSE at 7..26"
-expect_repository = "refused SQ0002 fn:CURRENT_WAREHOUSE at 7..26"
+expect = "refused SBL0002 fn:CURRENT_WAREHOUSE at 7..26"
+expect_repository = "refused SBL0002 fn:CURRENT_WAREHOUSE at 7..26"
 
 [[query]]
 category = "misc"
@@ -2719,20 +2719,20 @@ expect_repository = "translated"
 [[query]]
 category = "misc"
 sql = '''SELECT order_id FROM orders AT(OFFSET => -60)'''
-expect = "refused SQ0002 node:table at 21..44"
-expect_repository = "refused SQ0002 node:table at 21..44"
+expect = "refused SBL0002 node:table at 21..44"
+expect_repository = "refused SBL0002 node:table at 21..44"
 
 [[query]]
 category = "misc"
 sql = '''SELECT order_id FROM orders WHERE customer_id = :customer_id'''
-expect = "refused SQ0002 node:parameter at 48..60"
-expect_repository = "refused SQ0002 node:parameter at 48..60"
+expect = "refused SBL0002 node:parameter at 48..60"
+expect_repository = "refused SBL0002 node:parameter at 48..60"
 
 [[query]]
 category = "misc"
 sql = '''SELECT order_id FROM orders WHERE customer_id = ?'''
-expect = "refused SQ0002 node:placeholder at 34..49"
-expect_repository = "refused SQ0002 node:placeholder at 34..49"
+expect = "refused SBL0002 node:placeholder at 34..49"
+expect_repository = "refused SBL0002 node:placeholder at 34..49"
 
 [[query]]
 category = "misc"
@@ -2743,8 +2743,8 @@ expect_repository = "translated"
 [[query]]
 category = "misc"
 sql = '''SELECT order_id, total FROM orders PIVOT (SUM(total) FOR status IN ('shipped', 'pending')) AS p'''
-expect = "refused SQ0004 statement at 17..22"
-expect_repository = "refused SQ0004 statement at 17..22"
+expect = "refused SBL0004 statement at 17..22"
+expect_repository = "refused SBL0004 statement at 17..22"
 snowflake = "rejects 904"
 
 [[query]]
@@ -2756,135 +2756,135 @@ expect_repository = "translated"
 [[query]]
 category = "misc"
 sql = '''SELECT order_id, HASH_AGG(*) AS h FROM orders GROUP BY order_id'''
-expect = "refused SQ0002 fn:HASH_AGG at 17..28"
-expect_repository = "refused SQ0002 fn:HASH_AGG at 17..28"
+expect = "refused SBL0002 fn:HASH_AGG at 17..28"
+expect_repository = "refused SBL0002 fn:HASH_AGG at 17..28"
 snowflake = "compiles"
 
 [[query]]
 category = "misc"
 sql = '''SELECT CURRENT_ACCOUNT() AS a'''
-expect = "refused SQ0002 fn:CURRENT_ACCOUNT at 7..24"
-expect_repository = "refused SQ0002 fn:CURRENT_ACCOUNT at 7..24"
+expect = "refused SBL0002 fn:CURRENT_ACCOUNT at 7..24"
+expect_repository = "refused SBL0002 fn:CURRENT_ACCOUNT at 7..24"
 
 [[query]]
 category = "ddl_dml"
 sql = '''CREATE TABLE big_orders AS SELECT * FROM orders WHERE total > 1000'''
-expect = "refused SQ0002 node:create_table at 13..66"
-expect_repository = "refused SQ0002 node:create_table at 13..66"
+expect = "refused SBL0002 node:create_table at 13..66"
+expect_repository = "refused SBL0002 node:create_table at 13..66"
 
 [[query]]
 category = "ddl_dml"
 sql = '''CREATE OR REPLACE TABLE big_orders AS SELECT order_id, total FROM orders WHERE total > 1000'''
-expect = "refused SQ0002 node:create_table at 24..91"
-expect_repository = "refused SQ0002 node:create_table at 24..91"
+expect = "refused SBL0002 node:create_table at 24..91"
+expect_repository = "refused SBL0002 node:create_table at 24..91"
 
 [[query]]
 category = "ddl_dml"
 sql = '''CREATE VIEW v_orders AS SELECT order_id, total FROM orders'''
-expect = "refused SQ0002 node:create_view at 12..58"
-expect_repository = "refused SQ0002 node:create_view at 12..58"
+expect = "refused SBL0002 node:create_view at 12..58"
+expect_repository = "refused SBL0002 node:create_view at 12..58"
 
 [[query]]
 category = "ddl_dml"
 sql = '''CREATE TEMPORARY TABLE t AS SELECT 1 AS x'''
-expect = "refused SQ0002 node:create_table at 23..41"
-expect_repository = "refused SQ0002 node:create_table at 23..41"
+expect = "refused SBL0002 node:create_table at 23..41"
+expect_repository = "refused SBL0002 node:create_table at 23..41"
 
 [[query]]
 category = "ddl_dml"
 sql = '''INSERT INTO orders (order_id, customer_id, status, total) VALUES (1, 1, 'new', 10.00)'''
-expect = "refused SQ0002 node:insert at 12..56"
-expect_repository = "refused SQ0002 node:insert at 12..56"
+expect = "refused SBL0002 node:insert at 12..56"
+expect_repository = "refused SBL0002 node:insert at 12..56"
 
 [[query]]
 category = "ddl_dml"
 sql = '''INSERT INTO orders SELECT * FROM orders WHERE order_id = 1'''
-expect = "refused SQ0002 node:insert at 12..58"
-expect_repository = "refused SQ0002 node:insert at 12..58"
+expect = "refused SBL0002 node:insert at 12..58"
+expect_repository = "refused SBL0002 node:insert at 12..58"
 
 [[query]]
 category = "ddl_dml"
 sql = '''UPDATE orders SET status = 'cancelled' WHERE order_id = 1'''
-expect = "refused SQ0002 node:update at 7..57"
-expect_repository = "refused SQ0002 node:update at 7..57"
+expect = "refused SBL0002 node:update at 7..57"
+expect_repository = "refused SBL0002 node:update at 7..57"
 
 [[query]]
 category = "ddl_dml"
 sql = '''DELETE FROM orders WHERE status = 'cancelled''''
-expect = "refused SQ0002 node:delete at 12..45"
-expect_repository = "refused SQ0002 node:delete at 12..45"
+expect = "refused SBL0002 node:delete at 12..45"
+expect_repository = "refused SBL0002 node:delete at 12..45"
 
 [[query]]
 category = "ddl_dml"
 sql = '''MERGE INTO orders t USING orders s ON t.order_id = s.order_id WHEN MATCHED THEN UPDATE SET t.status = s.status WHEN NOT MATCHED THEN INSERT (order_id, status) VALUES (s.order_id, s.status)'''
-expect = "refused SQ0002 node:merge at 11..187"
-expect_repository = "refused SQ0002 node:merge at 11..187"
+expect = "refused SBL0002 node:merge at 11..187"
+expect_repository = "refused SBL0002 node:merge at 11..187"
 
 [[query]]
 category = "ddl_dml"
 sql = '''TRUNCATE TABLE orders'''
-expect = "refused SQ0002 node:truncate at 15..21"
-expect_repository = "refused SQ0002 node:truncate at 15..21"
+expect = "refused SBL0002 node:truncate at 15..21"
+expect_repository = "refused SBL0002 node:truncate at 15..21"
 
 [[query]]
 category = "ddl_dml"
 sql = '''DROP TABLE IF EXISTS big_orders'''
-expect = "refused SQ0002 node:drop_table at 21..31"
-expect_repository = "refused SQ0002 node:drop_table at 21..31"
+expect = "refused SBL0002 node:drop_table at 21..31"
+expect_repository = "refused SBL0002 node:drop_table at 21..31"
 
 [[query]]
 category = "ddl_dml"
 sql = '''CREATE TABLE t (id INT, name VARCHAR)'''
-expect = "refused SQ0002 node:create_table at 13..28"
-expect_repository = "refused SQ0002 node:create_table at 13..28"
+expect = "refused SBL0002 node:create_table at 13..28"
+expect_repository = "refused SBL0002 node:create_table at 13..28"
 
 [[query]]
 category = "ddl_dml"
 sql = '''ALTER TABLE orders ADD COLUMN note VARCHAR'''
-expect = "refused SQ0002 node:alter_table at 12..34"
-expect_repository = "refused SQ0002 node:alter_table at 12..34"
+expect = "refused SBL0002 node:alter_table at 12..34"
+expect_repository = "refused SBL0002 node:alter_table at 12..34"
 
 [[query]]
 category = "ddl_dml"
 sql = '''SHOW TABLES'''
-expect = "refused SQ0002 node:show at 0..11"
-expect_repository = "refused SQ0002 node:show at 0..11"
+expect = "refused SBL0002 node:show at 0..11"
+expect_repository = "refused SBL0002 node:show at 0..11"
 
 [[query]]
 category = "ddl_dml"
 sql = '''DESCRIBE TABLE orders'''
-expect = "refused SQ0002 node:describe at 15..21"
-expect_repository = "refused SQ0002 node:describe at 15..21"
+expect = "refused SBL0002 node:describe at 15..21"
+expect_repository = "refused SBL0002 node:describe at 15..21"
 
 [[query]]
 category = "ddl_dml"
 sql = '''USE WAREHOUSE compute_wh'''
-expect = "refused SQ0002 node:use at 14..24"
-expect_repository = "refused SQ0002 node:use at 14..24"
+expect = "refused SBL0002 node:use at 14..24"
+expect_repository = "refused SBL0002 node:use at 14..24"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELEC 1'''
-expect = "parse SQ0001 at 0..5"
-expect_repository = "parse SQ0001 at 0..5"
+expect = "parse SBL0001 at 0..5"
+expect_repository = "parse SBL0001 at 0..5"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT * FORM orders'''
-expect = "parse SQ0001 at 9..13"
-expect_repository = "parse SQ0001 at 9..13"
+expect = "parse SBL0001 at 9..13"
+expect_repository = "parse SBL0001 at 9..13"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT * FROM'''
-expect = "parse SQ0001 at 9..13"
-expect_repository = "parse SQ0001 at 9..13"
+expect = "parse SBL0001 at 9..13"
+expect_repository = "parse SBL0001 at 9..13"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT order_id total FROM orders WHERE'''
-expect = "parse SQ0001 at 34..39"
-expect_repository = "parse SQ0001 at 34..39"
+expect = "parse SBL0001 at 34..39"
+expect_repository = "parse SBL0001 at 34..39"
 
 [[query]]
 category = "invalid_syntax"
@@ -2896,63 +2896,63 @@ snowflake = "compiles"
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT order_id,, total FROM orders'''
-expect = "parse SQ0001 at 16..17"
-expect_repository = "parse SQ0001 at 16..17"
+expect = "parse SBL0001 at 16..17"
+expect_repository = "parse SBL0001 at 16..17"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT order_id FROM orders WHERE total >'''
-expect = "parse SQ0001 at 40..41"
-expect_repository = "parse SQ0001 at 40..41"
+expect = "parse SBL0001 at 40..41"
+expect_repository = "parse SBL0001 at 40..41"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT order_id FROM orders WHERE status = 'shipped'''
-expect = "parse SQ0001 at 43..51"
-expect_repository = "parse SQ0001 at 43..51"
+expect = "parse SBL0001 at 43..51"
+expect_repository = "parse SBL0001 at 43..51"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT order_id FROM orders WHERE (total > 10'''
-expect = "parse SQ0001 at 43..45"
-expect_repository = "parse SQ0001 at 43..45"
+expect = "parse SBL0001 at 43..45"
+expect_repository = "parse SBL0001 at 43..45"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT order_id FROM orders WHERE total > 10)'''
-expect = "parse SQ0001 at 44..45"
-expect_repository = "parse SQ0001 at 44..45"
+expect = "parse SBL0001 at 44..45"
+expect_repository = "parse SBL0001 at 44..45"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT order_id FROM orders GROUP status'''
-expect = "parse SQ0001 at 28..33"
-expect_repository = "parse SQ0001 at 28..33"
+expect = "parse SBL0001 at 28..33"
+expect_repository = "parse SBL0001 at 28..33"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT order_id FROM orders ORDER total'''
-expect = "parse SQ0001 at 28..33"
-expect_repository = "parse SQ0001 at 28..33"
+expect = "parse SBL0001 at 28..33"
+expect_repository = "parse SBL0001 at 28..33"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT order_id FROM orders LIMIT'''
-expect = "refused SQ0003 node:limit at 0..33"
-expect_repository = "refused SQ0003 node:limit at 0..33"
+expect = "refused SBL0003 node:limit at 0..33"
+expect_repository = "refused SBL0003 node:limit at 0..33"
 snowflake = "compiles"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT COUNT(* FROM orders'''
-expect = "parse SQ0001 at 15..19"
-expect_repository = "parse SQ0001 at 15..19"
+expect = "parse SBL0001 at 15..19"
+expect_repository = "parse SBL0001 at 15..19"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT SUM(total)) FROM orders'''
-expect = "parse SQ0001 at 17..18"
-expect_repository = "parse SQ0001 at 17..18"
+expect = "parse SBL0001 at 17..18"
+expect_repository = "parse SBL0001 at 17..18"
 
 [[query]]
 category = "invalid_syntax"
@@ -2964,100 +2964,100 @@ snowflake = "compiles"
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT order_id FROM orders o JOIN customers c ON'''
-expect = "parse SQ0001 at 47..49"
-expect_repository = "parse SQ0001 at 47..49"
+expect = "parse SBL0001 at 47..49"
+expect_repository = "parse SBL0001 at 47..49"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT order_id FROM orders WHERE status == 'shipped''''
-expect = "check SQ0206 at 41..43"
-expect_repository = "check SQ0206 at 41..43"
+expect = "check SBL0206 at 41..43"
+expect_repository = "check SBL0206 at 41..43"
 snowflake = "rejects 2139"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT order_id FROM orders WHERE status = "shipped"'''
-expect = "refused SQ0004 statement at 43..52"
-expect_repository = "refused SQ0004 statement at 43..52"
+expect = "refused SBL0004 statement at 43..52"
+expect_repository = "refused SBL0004 statement at 43..52"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT CASE WHEN total > 1 THEN 'a' FROM orders'''
-expect = "parse SQ0001 at 36..40"
-expect_repository = "parse SQ0001 at 36..40"
+expect = "parse SBL0001 at 36..40"
+expect_repository = "parse SBL0001 at 36..40"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT CASE total > 1 THEN 'a' END FROM orders'''
-expect = "parse SQ0001 at 22..26"
-expect_repository = "parse SQ0001 at 22..26"
+expect = "parse SBL0001 at 22..26"
+expect_repository = "parse SBL0001 at 22..26"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT order_id FROM orders WHERE total BETWEEN 1'''
-expect = "parse SQ0001 at 48..49"
-expect_repository = "parse SQ0001 at 48..49"
+expect = "parse SBL0001 at 48..49"
+expect_repository = "parse SBL0001 at 48..49"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT order_id FROM orders WHERE status IN 'shipped''''
-expect = "refused SQ0002 node:in at 34..53"
-expect_repository = "refused SQ0002 node:in at 34..53"
+expect = "refused SBL0002 node:in at 34..53"
+expect_repository = "refused SBL0002 node:in at 34..53"
 snowflake = "rejects 1003"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT order_id FROM orders WHERE status IN ()'''
-expect = "parse SQ0001 at 45..46"
-expect_repository = "parse SQ0001 at 45..46"
+expect = "parse SBL0001 at 45..46"
+expect_repository = "parse SBL0001 at 45..46"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''WITH t AS SELECT 1 SELECT * FROM t'''
-expect = "parse SQ0001 at 10..16"
-expect_repository = "parse SQ0001 at 10..16"
+expect = "parse SBL0001 at 10..16"
+expect_repository = "parse SBL0001 at 10..16"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''WITH t AS (SELECT 1) SELECT * FROM'''
-expect = "parse SQ0001 at 30..34"
-expect_repository = "parse SQ0001 at 30..34"
+expect = "parse SBL0001 at 30..34"
+expect_repository = "parse SBL0001 at 30..34"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT order_id FROM orders UNION'''
-expect = "parse SQ0001 at 28..33"
-expect_repository = "parse SQ0001 at 28..33"
+expect = "parse SBL0001 at 28..33"
+expect_repository = "parse SBL0001 at 28..33"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT * FROM orders WHERE'''
-expect = "parse SQ0001 at 21..26"
-expect_repository = "parse SQ0001 at 21..26"
+expect = "parse SBL0001 at 21..26"
+expect_repository = "parse SBL0001 at 21..26"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT order_id FROM orders HAVING'''
-expect = "parse SQ0001 at 28..34"
-expect_repository = "parse SQ0001 at 28..34"
+expect = "parse SBL0001 at 28..34"
+expect_repository = "parse SBL0001 at 28..34"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT DISTINCT FROM orders'''
-expect = "parse SQ0001 at 16..20"
-expect_repository = "parse SQ0001 at 16..20"
+expect = "parse SBL0001 at 16..20"
+expect_repository = "parse SBL0001 at 16..20"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT 1 +'''
-expect = "parse SQ0001 at 9..10"
-expect_repository = "parse SQ0001 at 9..10"
+expect = "parse SBL0001 at 9..10"
+expect_repository = "parse SBL0001 at 9..10"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT 'unterminated'''
-expect = "parse SQ0001 at 7..20"
-expect_repository = "parse SQ0001 at 7..20"
+expect = "parse SBL0001 at 7..20"
+expect_repository = "parse SBL0001 at 7..20"
 
 [[query]]
 category = "invalid_syntax"
@@ -3069,192 +3069,192 @@ snowflake = "compiles"
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT order_id AS FROM orders'''
-expect = "parse SQ0001 at 24..30"
-expect_repository = "parse SQ0001 at 24..30"
+expect = "parse SBL0001 at 24..30"
+expect_repository = "parse SBL0001 at 24..30"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT order_id FROM orders WHERE total >> 10'''
-expect = "refused SQ0002 node:bitwise_right_shift at 34..45"
-expect_repository = "refused SQ0002 node:bitwise_right_shift at 34..45"
+expect = "refused SBL0002 node:bitwise_right_shift at 34..45"
+expect_repository = "refused SBL0002 node:bitwise_right_shift at 34..45"
 snowflake = "rejects 1003"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT order_id FROM orders o LEFT orders c ON 1 = 1'''
-expect = "parse SQ0001 at 35..41"
-expect_repository = "parse SQ0001 at 35..41"
+expect = "parse SBL0001 at 35..41"
+expect_repository = "parse SBL0001 at 35..41"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT row_number() OVER (PARTITION customer_id) FROM orders'''
-expect = "parse SQ0001 at 26..35"
-expect_repository = "parse SQ0001 at 26..35"
+expect = "parse SBL0001 at 26..35"
+expect_repository = "parse SBL0001 at 26..35"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT order_id FROM orders QUALIFY'''
-expect = "parse SQ0001 at 28..35"
-expect_repository = "parse SQ0001 at 28..35"
+expect = "parse SBL0001 at 28..35"
+expect_repository = "parse SBL0001 at 28..35"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT IFF(total > 10, 'a') AS x FROM orders'''
-expect = "refused SQ0002 fn:IFF at 7..27"
-expect_repository = "refused SQ0002 fn:IFF at 7..27"
+expect = "refused SBL0002 fn:IFF at 7..27"
+expect_repository = "refused SBL0002 fn:IFF at 7..27"
 
 [[query]]
 category = "invalid_syntax"
 sql = '''SELECT order_id FROM orders WHERE order_id IN (1, 2,)'''
-expect = "parse SQ0001 at 52..53"
-expect_repository = "parse SQ0001 at 52..53"
+expect = "parse SBL0001 at 52..53"
+expect_repository = "parse SBL0001 at 52..53"
 
 [[query]]
 category = "invalid_semantics"
 sql = '''SELECT discount_code FROM orders'''
-expect = "refused SQ0004 statement at 7..20"
-expect_repository = "refused SQ0004 statement at 7..20"
+expect = "refused SBL0004 statement at 7..20"
+expect_repository = "refused SBL0004 statement at 7..20"
 
 [[query]]
 category = "invalid_semantics"
 sql = '''SELECT order_id FROM order'''
-expect = "refused SQ0004 statement at 21..26"
-expect_repository = "refused SQ0004 statement at 21..26"
+expect = "refused SBL0004 statement at 21..26"
+expect_repository = "refused SBL0004 statement at 21..26"
 
 [[query]]
 category = "invalid_semantics"
 sql = '''SELECT order_id FROM orderz'''
-expect = "refused SQ0004 statement at 21..27"
-expect_repository = "refused SQ0004 statement at 21..27"
+expect = "refused SBL0004 statement at 21..27"
+expect_repository = "refused SBL0004 statement at 21..27"
 
 [[query]]
 category = "invalid_semantics"
 sql = '''SELECT o.order_id FROM orders'''
-expect = "refused SQ0004 statement at 7..17"
-expect_repository = "refused SQ0004 statement at 7..17"
+expect = "refused SBL0004 statement at 7..17"
+expect_repository = "refused SBL0004 statement at 7..17"
 
 [[query]]
 category = "invalid_semantics"
 sql = '''SELECT x.order_id FROM orders o'''
-expect = "refused SQ0004 statement at 7..17"
-expect_repository = "refused SQ0004 statement at 7..17"
+expect = "refused SBL0004 statement at 7..17"
+expect_repository = "refused SBL0004 statement at 7..17"
 
 [[query]]
 category = "invalid_semantics"
 sql = '''SELECT custmer_id FROM customers'''
-expect = "refused SQ0004 statement at 7..17"
-expect_repository = "refused SQ0004 statement at 7..17"
+expect = "refused SBL0004 statement at 7..17"
+expect_repository = "refused SBL0004 statement at 7..17"
 
 [[query]]
 category = "invalid_semantics"
 sql = '''SELECT order_id, status FROM orders GROUP BY status'''
-expect = "refused SQ0002 node:statement at 0..51"
-expect_repository = "refused SQ0002 node:statement at 0..51"
+expect = "refused SBL0002 node:statement at 0..51"
+expect_repository = "refused SBL0002 node:statement at 0..51"
 
 [[query]]
 category = "invalid_semantics"
 sql = '''SELECT status, total FROM orders GROUP BY status'''
-expect = "refused SQ0002 node:statement at 0..48"
-expect_repository = "refused SQ0002 node:statement at 0..48"
+expect = "refused SBL0002 node:statement at 0..48"
+expect_repository = "refused SBL0002 node:statement at 0..48"
 
 [[query]]
 category = "invalid_semantics"
 sql = '''SELECT customer_id FROM orders o JOIN customers c ON o.customer_id = c.customer_id'''
-expect = "refused SQ0004 statement at 7..18"
-expect_repository = "refused SQ0004 statement at 7..18"
+expect = "refused SBL0004 statement at 7..18"
+expect_repository = "refused SBL0004 statement at 7..18"
 
 [[query]]
 category = "invalid_semantics"
 sql = '''SELECT order_id FROM orders WHERE SUM(total) > 10'''
-expect = "refused SQ0003 fn:SUM at 34..44"
-expect_repository = "refused SQ0003 fn:SUM at 34..44"
+expect = "refused SBL0003 fn:SUM at 34..44"
+expect_repository = "refused SBL0003 fn:SUM at 34..44"
 
 [[query]]
 category = "invalid_semantics"
 sql = '''SELECT COUNT(*) AS n FROM orders WHERE n > 1'''
-expect = "refused SQ0002 node:statement at 0..44"
-expect_repository = "refused SQ0002 node:statement at 0..44"
+expect = "refused SBL0002 node:statement at 0..44"
+expect_repository = "refused SBL0002 node:statement at 0..44"
 
 [[query]]
 category = "invalid_semantics"
 sql = '''SELECT SUM(SUM(total)) AS s FROM orders'''
-expect = "refused SQ0003 fn:SUM at 11..21"
-expect_repository = "refused SQ0003 fn:SUM at 11..21"
+expect = "refused SBL0003 fn:SUM at 11..21"
+expect_repository = "refused SBL0003 fn:SUM at 11..21"
 
 [[query]]
 category = "invalid_semantics"
 sql = '''SELECT order_id FROM orders ORDER BY 5'''
-expect = "refused SQ0004 statement at 0..38"
-expect_repository = "refused SQ0004 statement at 0..38"
+expect = "refused SBL0004 statement at 0..38"
+expect_repository = "refused SBL0004 statement at 0..38"
 
 [[query]]
 category = "invalid_semantics"
 sql = '''SELECT order_id FROM orders GROUP BY 3'''
-expect = "refused SQ0004 statement at 0..38"
-expect_repository = "refused SQ0004 statement at 0..38"
+expect = "refused SBL0004 statement at 0..38"
+expect_repository = "refused SBL0004 statement at 0..38"
 
 [[query]]
 category = "invalid_semantics"
 sql = '''SELECT order_id FROM orders WHERE ROW_NUMBER() OVER (ORDER BY total) = 1'''
-expect = "refused SQ0003 node:window_function at 34..68"
-expect_repository = "refused SQ0003 node:window_function at 34..68"
+expect = "refused SBL0003 node:window_function at 34..68"
+expect_repository = "refused SBL0003 node:window_function at 34..68"
 
 [[query]]
 category = "invalid_semantics"
 sql = '''SELECT order_id, total + 'abc' AS x FROM orders'''
-expect = "refused SQ0003 node:add at 17..30"
-expect_repository = "refused SQ0003 node:add at 17..30"
+expect = "refused SBL0003 node:add at 17..30"
+expect_repository = "refused SBL0003 node:add at 17..30"
 snowflake = "compiles"
 
 [[query]]
 category = "invalid_semantics"
 sql = '''SELECT DATEADD(day, 'x', ordered_at) AS x FROM orders'''
-expect = "refused SQ0003 fn:DATEADD at 7..36"
-expect_repository = "refused SQ0003 fn:DATEADD at 7..36"
+expect = "refused SBL0003 fn:DATEADD at 7..36"
+expect_repository = "refused SBL0003 fn:DATEADD at 7..36"
 
 [[query]]
 category = "invalid_semantics"
 sql = '''SELECT order_id FROM orders WHERE ordered_at > 5'''
-expect = "refused SQ0003 node:gt at 34..48"
-expect_repository = "refused SQ0003 node:gt at 34..48"
+expect = "refused SBL0003 node:gt at 34..48"
+expect_repository = "refused SBL0003 node:gt at 34..48"
 snowflake = "rejects 1038"
 
 [[query]]
 category = "invalid_semantics"
 sql = '''SELECT LENGTH(order_id, 2) AS x FROM orders'''
-expect = "refused SQ0002 fn:LENGTH at 7..26"
-expect_repository = "refused SQ0002 fn:LENGTH at 7..26"
+expect = "refused SBL0002 fn:LENGTH at 7..26"
+expect_repository = "refused SBL0002 fn:LENGTH at 7..26"
 snowflake = "rejects 939"
 
 [[query]]
 category = "invalid_semantics"
 sql = '''SELECT NOSUCHFUNCTION(order_id) AS x FROM orders'''
-expect = "refused SQ0002 fn:NOSUCHFUNCTION at 7..31"
-expect_repository = "refused SQ0002 fn:NOSUCHFUNCTION at 7..31"
+expect = "refused SBL0002 fn:NOSUCHFUNCTION at 7..31"
+expect_repository = "refused SBL0002 fn:NOSUCHFUNCTION at 7..31"
 
 [[query]]
 category = "invalid_semantics"
 sql = '''SELECT 1 QUALIFY TRUE'''
-expect = "check SQ0203 at 9..16"
-expect_repository = "check SQ0203 at 9..16"
+expect = "check SBL0203 at 9..16"
+expect_repository = "check SBL0203 at 9..16"
 
 [[query]]
 category = "invalid_semantics"
 sql = '''SELECT customer_id, SUM(total) AS revenue FROM orders GROUP BY customer_id QUALIFY revenue > 100'''
-expect = "check SQ0203 at 75..96"
-expect_repository = "check SQ0203 at 75..96"
+expect = "check SBL0203 at 75..96"
+expect_repository = "check SBL0203 at 75..96"
 
 [[query]]
 category = "invalid_semantics"
 sql = '''SELECT payload:page FROM orders'''
-expect = "refused SQ0004 statement at 7..14"
-expect_repository = "refused SQ0004 statement at 7..14"
+expect = "refused SBL0004 statement at 7..14"
+expect_repository = "refused SBL0004 statement at 7..14"
 
 [[query]]
 category = "invalid_semantics"
 sql = '''SELECT order_id FROM orders o, orders o'''
-expect = "refused SQ0004 statement at 0..39"
-expect_repository = "refused SQ0004 statement at 0..39"
+expect = "refused SBL0004 statement at 0..39"
+expect_repository = "refused SBL0004 statement at 0..39"
 snowflake = "rejects 2027"
 
 # Unaliased output names over columns and expressions, recorded before #99.
@@ -3385,8 +3385,8 @@ expect_repository = "translated"
 [[query]]
 category = "aggregates"
 sql = '''SELECT channel, status, SUM(total) AS revenue FROM orders GROUP BY CUBE (channel, status)'''
-expect = "refused SQ0002 fn:CUBE at 73..88"
-expect_repository = "refused SQ0002 fn:CUBE at 73..88"
+expect = "refused SBL0002 fn:CUBE at 73..88"
+expect_repository = "refused SBL0002 fn:CUBE at 73..88"
 
 [[query]]
 category = "aggregates"
@@ -3397,14 +3397,14 @@ expect_repository = "translated"
 [[query]]
 category = "aggregates"
 sql = '''SELECT CORR(total, discount) AS c, COVAR_SAMP(total, discount) AS cv FROM orders'''
-expect = "refused SQ0002 fn:CORR at 7..28"
-expect_repository = "refused SQ0002 fn:CORR at 7..28"
+expect = "refused SBL0002 fn:CORR at 7..28"
+expect_repository = "refused SBL0002 fn:CORR at 7..28"
 
 [[query]]
 category = "aggregates"
 sql = '''SELECT KURTOSIS(total) AS k, SKEW(total) AS s FROM orders'''
-expect = "refused SQ0002 fn:KURTOSIS at 7..22"
-expect_repository = "refused SQ0002 fn:KURTOSIS at 7..22"
+expect = "refused SBL0002 fn:KURTOSIS at 7..22"
+expect_repository = "refused SBL0002 fn:KURTOSIS at 7..22"
 
 [[query]]
 category = "aggregates"
@@ -3445,8 +3445,8 @@ expect_repository = "translated"
 [[query]]
 category = "aggregates"
 sql = '''SELECT customer_id, ARRAY_UNIQUE_AGG(channel) AS channels FROM orders GROUP BY customer_id'''
-expect = "refused SQ0002 fn:ARRAY_UNIQUE_AGG at 20..45"
-expect_repository = "refused SQ0002 fn:ARRAY_UNIQUE_AGG at 20..45"
+expect = "refused SBL0002 fn:ARRAY_UNIQUE_AGG at 20..45"
+expect_repository = "refused SBL0002 fn:ARRAY_UNIQUE_AGG at 20..45"
 
 [[query]]
 category = "aggregates"
@@ -3547,8 +3547,8 @@ expect_repository = "translated"
 [[query]]
 category = "strings"
 sql = '''SELECT customer_id, SOUNDEX(last_name) AS sx FROM customers'''
-expect = "refused SQ0002 fn:SOUNDEX at 20..38"
-expect_repository = "refused SQ0002 fn:SOUNDEX at 20..38"
+expect = "refused SBL0002 fn:SOUNDEX at 20..38"
+expect_repository = "refused SBL0002 fn:SOUNDEX at 20..38"
 
 [[query]]
 category = "strings"
@@ -3583,8 +3583,8 @@ expect_repository = "translated"
 [[query]]
 category = "strings"
 sql = '''SELECT customer_id FROM customers WHERE email LIKE ANY ('%@gmail.com', '%@yahoo.com')'''
-expect = "refused SQ0003 node:like at 40..85"
-expect_repository = "refused SQ0003 node:like at 40..85"
+expect = "refused SBL0003 node:like at 40..85"
+expect_repository = "refused SBL0003 node:like at 40..85"
 
 [[query]]
 category = "strings"
@@ -3613,8 +3613,8 @@ expect_repository = "translated"
 [[query]]
 category = "dates"
 sql = '''SELECT order_id, YEAROFWEEK(ordered_at) AS iso_year, WEEKOFYEAR(ordered_at) AS week FROM orders'''
-expect = "refused SQ0002 fn:YEAROFWEEK at 17..39"
-expect_repository = "refused SQ0002 fn:YEAROFWEEK at 17..39"
+expect = "refused SBL0002 fn:YEAROFWEEK at 17..39"
+expect_repository = "refused SBL0002 fn:YEAROFWEEK at 17..39"
 
 [[query]]
 category = "dates"
@@ -3697,14 +3697,14 @@ expect_repository = "translated"
 [[query]]
 category = "dates"
 sql = '''SELECT order_id, TIME_SLICE(ordered_at, 15, 'MINUTE') AS slot FROM orders'''
-expect = "refused SQ0002 fn:TIME_SLICE at 17..53"
-expect_repository = "refused SQ0002 fn:TIME_SLICE at 17..53"
+expect = "refused SBL0002 fn:TIME_SLICE at 17..53"
+expect_repository = "refused SBL0002 fn:TIME_SLICE at 17..53"
 
 [[query]]
 category = "dates"
 sql = '''SELECT order_id, LAST_DAY(ordered_at::DATE, 'week') AS week_end FROM orders'''
-expect = "refused SQ0003 fn:LAST_DAY at 17..51"
-expect_repository = "refused SQ0003 fn:LAST_DAY at 17..51"
+expect = "refused SBL0003 fn:LAST_DAY at 17..51"
+expect_repository = "refused SBL0003 fn:LAST_DAY at 17..51"
 
 [[query]]
 category = "semi_structured"
@@ -3715,7 +3715,7 @@ expect_repository = "translated"
 [[query]]
 category = "semi_structured"
 sql = '''SELECT ticket_id, ARRAY_DISTINCT(tags) AS tags FROM tickets'''
-expect = "refused SQ0008 fn:ARRAY_DISTINCT at 18..38"
+expect = "refused SBL0008 fn:ARRAY_DISTINCT at 18..38"
 expect_repository = "translated"
 
 [[query]]
@@ -3733,7 +3733,7 @@ expect_repository = "translated"
 [[query]]
 category = "semi_structured"
 sql = '''SELECT ticket_id FROM tickets WHERE ARRAYS_OVERLAP(tags, ARRAY_CONSTRUCT('urgent', 'vip'))'''
-expect = "refused SQ0008 fn:ARRAYS_OVERLAP at 36..90"
+expect = "refused SBL0008 fn:ARRAYS_OVERLAP at 36..90"
 expect_repository = "translated"
 
 [[query]]
@@ -3823,8 +3823,8 @@ expect_repository = "translated"
 [[query]]
 category = "joins"
 sql = '''SELECT o.order_id, i.product_id FROM orders o NATURAL JOIN order_items i'''
-expect = "refused SQ0002 join:natural at 46..72"
-expect_repository = "refused SQ0002 join:natural at 46..72"
+expect = "refused SBL0002 join:natural at 46..72"
+expect_repository = "refused SBL0002 join:natural at 46..72"
 
 [[query]]
 category = "set_operations"

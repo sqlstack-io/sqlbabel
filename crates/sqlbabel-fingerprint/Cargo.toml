@@ -1,0 +1,48 @@
+[package]
+name = "sqlbabel-fingerprint"
+version.workspace = true
+description = "Whitespace-, comment- and keyword-case-insensitive SQL change fingerprints over SQLBabel's tokenizers."
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+# Each dialect's fingerprint profile; SQL in no named dialect reads DuckDB's tokens, so it needs
+# `duckdb`. A dialect left out fails to fingerprint as not built in.
+[features]
+default = []
+bigquery = ["sqlbabel-parse/bigquery"]
+databricks = ["generic-keywords", "shared-tokenizer"]
+duckdb = ["generic-keywords", "shared-tokenizer"]
+postgres = ["keyword-lists", "sqlbabel-parse/postgres"]
+snowflake = ["keyword-lists", "shared-tokenizer"]
+sqlite = ["generic-keywords", "shared-tokenizer"]
+sqlserver = ["sqlbabel-parse/sqlserver"]
+# What several dialects' profiles share: reading keyword lists, the keywords every dialect
+# reserves, and the shared lossless tokenizer.
+keyword-lists = []
+generic-keywords = ["keyword-lists"]
+shared-tokenizer = []
+
+[dependencies]
+sha2.workspace = true
+sqlbabel-parse.workspace = true
+sqlbabel-syntax.workspace = true
+sqlbabel-tokenize.workspace = true
+
+[dev-dependencies]
+# The tests fingerprint every dialect.
+sqlbabel-fingerprint = { workspace = true, features = [
+  "bigquery",
+  "databricks",
+  "duckdb",
+  "postgres",
+  "snowflake",
+  "sqlite",
+  "sqlserver",
+] }
+
+[lints]
+workspace = true

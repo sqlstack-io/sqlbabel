@@ -98,10 +98,10 @@ def test_given_a_compiled_project_when_importing_then_usable_models_become_state
     (
         CategoryTestCase("both accept", _ACCEPTED, True, BOTH_ACCEPT),
         CategoryTestCase("a parse error Snowflake accepts", _ACCEPTED, False, TOO_STRICT),
-        CategoryTestCase("a syntax error SQLQuack parses", _SYNTAX, True, TOO_LENIENT),
+        CategoryTestCase("a syntax error SQLBabel parses", _SYNTAX, True, TOO_LENIENT),
         CategoryTestCase("a syntax error both reject", _SYNTAX, False, BOTH_SYNTAX),
         CategoryTestCase("a binding error rejected at parse", _BINDING, False, CAUGHT_AT_PARSE),
-        CategoryTestCase("a binding error SQLQuack parses", _BINDING, True, MISSED),
+        CategoryTestCase("a binding error SQLBabel parses", _BINDING, True, MISSED),
         CategoryTestCase("no recorded outcome", None, True, NOT_RECORDED),
     ),
     ids=lambda case: case.description,

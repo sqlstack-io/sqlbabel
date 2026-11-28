@@ -1,4 +1,4 @@
-"""Conversion by the sqlquack binary and execution in a fresh DuckDB with replay's session."""
+"""Conversion by the sqlbabel binary and execution in a fresh DuckDB with replay's session."""
 
 from __future__ import annotations
 

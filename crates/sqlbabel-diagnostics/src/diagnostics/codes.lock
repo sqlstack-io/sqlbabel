@@ -1,0 +1,25 @@
+# Every diagnostic code ever issued, with the name it was issued under. Append only:
+# a code listed here must stay in the registry under the same name, and is never reused.
+SBL0001 parse_fidelity
+SBL0002 missing_rule
+SBL0003 type_condition
+SBL0004 unresolved_name
+SBL0005 not_expressible
+SBL0006 conversion_budget
+SBL0007 session_parameters
+SBL0008 divergence_refused
+SBL0009 unaliased_output_name
+SBL0101 input_too_large
+SBL0102 token_budget_exceeded
+SBL0103 nesting_depth_exceeded
+SBL0104 parser_depth_exceeded
+SBL0105 ast_depth_exceeded
+SBL0106 ast_budget_exceeded
+SBL0107 function_nesting_depth_exceeded
+SBL0201 set_operation_all
+SBL0202 lock_wait
+SBL0203 qualify_without_window
+SBL0204 star_filter_drops_named_column
+SBL0211 unsupported_type_literal
+SBL0205 window_without_over
+SBL0206 double_equals

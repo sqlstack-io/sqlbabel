@@ -1354,7 +1354,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
-name = "sqlquack"
+name = "sqlbabel"
 version = "0.27.0"
 dependencies = [
  "anstream",
@@ -1365,82 +1365,82 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
- "sqlquack-blocks",
- "sqlquack-compare",
- "sqlquack-convert",
- "sqlquack-diagnostics",
- "sqlquack-evidence",
- "sqlquack-format",
- "sqlquack-parse",
- "sqlquack-policy",
- "sqlquack-semantics",
- "sqlquack-syntax",
- "sqlquack-syntax-snowflake",
- "sqlquack-tokenize",
+ "sqlbabel-blocks",
+ "sqlbabel-compare",
+ "sqlbabel-convert",
+ "sqlbabel-diagnostics",
+ "sqlbabel-evidence",
+ "sqlbabel-format",
+ "sqlbabel-parse",
+ "sqlbabel-policy",
+ "sqlbabel-semantics",
+ "sqlbabel-syntax",
+ "sqlbabel-syntax-snowflake",
+ "sqlbabel-tokenize",
  "tempfile",
  "toml",
  "walkdir",
 ]
 
 [[package]]
-name = "sqlquack-blocks"
+name = "sqlbabel-blocks"
 version = "0.27.0"
 dependencies = [
  "duckdb",
  "serde_json",
- "sqlquack-diagnostics",
- "sqlquack-format",
- "sqlquack-semantics",
+ "sqlbabel-diagnostics",
+ "sqlbabel-format",
+ "sqlbabel-semantics",
 ]
 
 [[package]]
-name = "sqlquack-compare"
+name = "sqlbabel-compare"
 version = "0.27.0"
 dependencies = [
  "arrow",
- "sqlquack-policy",
+ "sqlbabel-policy",
 ]
 
 [[package]]
-name = "sqlquack-convert"
+name = "sqlbabel-convert"
 version = "0.27.0"
 dependencies = [
  "serde",
  "serde_json",
- "sqlquack-blocks",
- "sqlquack-convert",
- "sqlquack-diagnostics",
- "sqlquack-parse",
- "sqlquack-policy",
- "sqlquack-semantics",
- "sqlquack-syntax",
- "sqlquack-tokenize",
+ "sqlbabel-blocks",
+ "sqlbabel-convert",
+ "sqlbabel-diagnostics",
+ "sqlbabel-parse",
+ "sqlbabel-policy",
+ "sqlbabel-semantics",
+ "sqlbabel-syntax",
+ "sqlbabel-tokenize",
 ]
 
 [[package]]
-name = "sqlquack-coverage-check"
+name = "sqlbabel-coverage-check"
 version = "0.27.0"
 dependencies = [
  "clap",
  "serde",
  "serde_json",
  "sha2",
- "sqlquack-semantics",
- "sqlquack-syntax",
- "sqlquack-syntax-bigquery",
- "sqlquack-syntax-databricks",
- "sqlquack-syntax-duckdb",
- "sqlquack-syntax-postgres",
- "sqlquack-syntax-snowflake",
- "sqlquack-syntax-sqlite",
- "sqlquack-syntax-sqlserver",
- "sqlquack-tokenize",
+ "sqlbabel-semantics",
+ "sqlbabel-syntax",
+ "sqlbabel-syntax-bigquery",
+ "sqlbabel-syntax-databricks",
+ "sqlbabel-syntax-duckdb",
+ "sqlbabel-syntax-postgres",
+ "sqlbabel-syntax-snowflake",
+ "sqlbabel-syntax-sqlite",
+ "sqlbabel-syntax-sqlserver",
+ "sqlbabel-tokenize",
  "tempfile",
  "toml",
 ]
 
 [[package]]
-name = "sqlquack-derive"
+name = "sqlbabel-derive"
 version = "0.27.0"
 dependencies = [
  "proc-macro2",
@@ -1449,19 +1449,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "sqlquack-diagnostics"
+name = "sqlbabel-diagnostics"
 version = "0.27.0"
 dependencies = [
  "serde",
  "serde_json",
- "sqlquack-diagnostics",
- "sqlquack-parse",
- "sqlquack-syntax",
- "sqlquack-syntax-snowflake",
+ "sqlbabel-diagnostics",
+ "sqlbabel-parse",
+ "sqlbabel-syntax",
+ "sqlbabel-syntax-snowflake",
 ]
 
 [[package]]
-name = "sqlquack-evidence"
+name = "sqlbabel-evidence"
 version = "0.27.0"
 dependencies = [
  "arrow",
@@ -1471,65 +1471,65 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
- "sqlquack-compare",
- "sqlquack-diagnostics",
- "sqlquack-evidence",
- "sqlquack-policy",
- "sqlquack-syntax",
+ "sqlbabel-compare",
+ "sqlbabel-diagnostics",
+ "sqlbabel-evidence",
+ "sqlbabel-policy",
+ "sqlbabel-syntax",
  "tempfile",
  "toml",
  "walkdir",
 ]
 
 [[package]]
-name = "sqlquack-fingerprint"
+name = "sqlbabel-fingerprint"
 version = "0.27.0"
 dependencies = [
  "sha2",
- "sqlquack-fingerprint",
- "sqlquack-parse",
- "sqlquack-syntax",
- "sqlquack-tokenize",
+ "sqlbabel-fingerprint",
+ "sqlbabel-parse",
+ "sqlbabel-syntax",
+ "sqlbabel-tokenize",
 ]
 
 [[package]]
-name = "sqlquack-format"
+name = "sqlbabel-format"
 version = "0.27.0"
 dependencies = [
  "serde_json",
- "sqlquack-format",
- "sqlquack-parse",
- "sqlquack-syntax",
- "sqlquack-tokenize",
+ "sqlbabel-format",
+ "sqlbabel-parse",
+ "sqlbabel-syntax",
+ "sqlbabel-tokenize",
 ]
 
 [[package]]
-name = "sqlquack-format-check"
+name = "sqlbabel-format-check"
 version = "0.27.0"
 dependencies = [
  "duckdb",
  "serde_json",
- "sqlquack-format",
- "sqlquack-syntax",
+ "sqlbabel-format",
+ "sqlbabel-syntax",
 ]
 
 [[package]]
-name = "sqlquack-parse"
+name = "sqlbabel-parse"
 version = "0.27.0"
 dependencies = [
- "sqlquack-syntax",
- "sqlquack-syntax-bigquery",
- "sqlquack-syntax-clickhouse",
- "sqlquack-syntax-databricks",
- "sqlquack-syntax-duckdb",
- "sqlquack-syntax-postgres",
- "sqlquack-syntax-snowflake",
- "sqlquack-syntax-sqlite",
- "sqlquack-syntax-sqlserver",
+ "sqlbabel-syntax",
+ "sqlbabel-syntax-bigquery",
+ "sqlbabel-syntax-clickhouse",
+ "sqlbabel-syntax-databricks",
+ "sqlbabel-syntax-duckdb",
+ "sqlbabel-syntax-postgres",
+ "sqlbabel-syntax-snowflake",
+ "sqlbabel-syntax-sqlite",
+ "sqlbabel-syntax-sqlserver",
 ]
 
 [[package]]
-name = "sqlquack-policy"
+name = "sqlbabel-policy"
 version = "0.27.0"
 dependencies = [
  "serde",
@@ -1537,21 +1537,21 @@ dependencies = [
 ]
 
 [[package]]
-name = "sqlquack-python"
+name = "sqlbabel-python"
 version = "0.27.0"
 dependencies = [
  "pyo3",
  "serde",
  "serde_json",
- "sqlquack",
- "sqlquack-diagnostics",
- "sqlquack-parse",
- "sqlquack-policy",
- "sqlquack-semantics",
+ "sqlbabel",
+ "sqlbabel-diagnostics",
+ "sqlbabel-parse",
+ "sqlbabel-policy",
+ "sqlbabel-semantics",
 ]
 
 [[package]]
-name = "sqlquack-semantics"
+name = "sqlbabel-semantics"
 version = "0.27.0"
 dependencies = [
  "regex",
@@ -1559,114 +1559,114 @@ dependencies = [
  "saphyr-parser",
  "serde",
  "serde_json",
- "sqlquack-diagnostics",
- "sqlquack-parse",
- "sqlquack-semantics",
- "sqlquack-syntax",
- "sqlquack-syntax-bigquery",
- "sqlquack-syntax-clickhouse",
- "sqlquack-syntax-databricks",
- "sqlquack-syntax-duckdb",
- "sqlquack-syntax-postgres",
- "sqlquack-syntax-sqlite",
- "sqlquack-syntax-sqlserver",
+ "sqlbabel-diagnostics",
+ "sqlbabel-parse",
+ "sqlbabel-semantics",
+ "sqlbabel-syntax",
+ "sqlbabel-syntax-bigquery",
+ "sqlbabel-syntax-clickhouse",
+ "sqlbabel-syntax-databricks",
+ "sqlbabel-syntax-duckdb",
+ "sqlbabel-syntax-postgres",
+ "sqlbabel-syntax-sqlite",
+ "sqlbabel-syntax-sqlserver",
  "stacker",
 ]
 
 [[package]]
-name = "sqlquack-syntax"
+name = "sqlbabel-syntax"
 version = "0.27.0"
 dependencies = [
  "serde",
  "serde_json",
- "sqlquack-derive",
+ "sqlbabel-derive",
  "stacker",
  "thiserror 1.0.69",
  "unicode-segmentation",
 ]
 
 [[package]]
-name = "sqlquack-syntax-bigquery"
+name = "sqlbabel-syntax-bigquery"
 version = "0.27.0"
 dependencies = [
  "serde_json",
- "sqlquack-syntax",
+ "sqlbabel-syntax",
  "stacker",
 ]
 
 [[package]]
-name = "sqlquack-syntax-clickhouse"
+name = "sqlbabel-syntax-clickhouse"
 version = "0.27.0"
 dependencies = [
  "serde_json",
- "sqlquack-syntax",
+ "sqlbabel-syntax",
  "stacker",
 ]
 
 [[package]]
-name = "sqlquack-syntax-databricks"
+name = "sqlbabel-syntax-databricks"
 version = "0.27.0"
 dependencies = [
  "serde_json",
- "sqlquack-syntax",
+ "sqlbabel-syntax",
  "stacker",
 ]
 
 [[package]]
-name = "sqlquack-syntax-duckdb"
+name = "sqlbabel-syntax-duckdb"
 version = "0.27.0"
 dependencies = [
  "serde_json",
- "sqlquack-syntax",
+ "sqlbabel-syntax",
  "stacker",
 ]
 
 [[package]]
-name = "sqlquack-syntax-postgres"
+name = "sqlbabel-syntax-postgres"
 version = "0.27.0"
 dependencies = [
  "serde_json",
- "sqlquack-syntax",
+ "sqlbabel-syntax",
  "stacker",
 ]
 
 [[package]]
-name = "sqlquack-syntax-snowflake"
+name = "sqlbabel-syntax-snowflake"
 version = "0.27.0"
 dependencies = [
  "serde",
  "serde_json",
- "sqlquack-syntax",
- "sqlquack-tokenize",
+ "sqlbabel-syntax",
+ "sqlbabel-tokenize",
  "stacker",
  "thiserror 1.0.69",
  "unicode-segmentation",
 ]
 
 [[package]]
-name = "sqlquack-syntax-sqlite"
+name = "sqlbabel-syntax-sqlite"
 version = "0.27.0"
 dependencies = [
  "serde_json",
- "sqlquack-syntax",
+ "sqlbabel-syntax",
  "stacker",
 ]
 
 [[package]]
-name = "sqlquack-syntax-sqlserver"
+name = "sqlbabel-syntax-sqlserver"
 version = "0.27.0"
 dependencies = [
  "serde_json",
- "sqlquack-syntax",
- "sqlquack-tokenize",
+ "sqlbabel-syntax",
+ "sqlbabel-tokenize",
  "stacker",
 ]
 
 [[package]]
-name = "sqlquack-tokenize"
+name = "sqlbabel-tokenize"
 version = "0.27.0"
 dependencies = [
- "sqlquack-syntax",
+ "sqlbabel-syntax",
  "thiserror 1.0.69",
 ]
 

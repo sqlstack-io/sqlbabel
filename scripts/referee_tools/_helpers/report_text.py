@@ -40,18 +40,18 @@ def report_markdown(
     *, comparisons: list[Comparison], arity_rows: list[tuple[str, str, str]], catalogue: str
 ) -> str:
     """Corpus sizes, categories, rates, top disagreement patterns and arity mismatches."""
-    lines: list[str] = ["# Snowflake referee: SQLQuack parse against Snowflake", ""]
+    lines: list[str] = ["# Snowflake referee: SQLBabel parse against Snowflake", ""]
     lines += _sizes(comparisons) + _categories(comparisons) + _rates(comparisons)
     lines += _mutants(comparisons) + _arity_sweep(comparisons)
     for title, chosen in (
-        ("SQLQuack too strict", TOO_STRICT),
-        ("SQLQuack too lenient on syntax", TOO_LENIENT),
+        ("SQLBabel too strict", TOO_STRICT),
+        ("SQLBabel too lenient on syntax", TOO_LENIENT),
         ("Binding errors caught at parse", CAUGHT_AT_PARSE),
         ("Missed errors", MISSED),
     ):
         lines += _patterns(title=title, comparisons=comparisons, chosen=chosen)
-    lines += [f"## SQLQuack's arity table against the catalogue ({catalogue})", ""]
-    lines += ["| function | SQLQuack | Snowflake |", "|---|---|---|"]
+    lines += [f"## SQLBabel's arity table against the catalogue ({catalogue})", ""]
+    lines += ["| function | SQLBabel | Snowflake |", "|---|---|---|"]
     lines += [f"| {name} | {ours} | {theirs} |" for name, ours, theirs in arity_rows]
     return "\n".join(lines) + "\n"
 
@@ -71,7 +71,7 @@ def disagreement_lines(comparisons: list[Comparison]) -> str:
                     "environment": comparison.case.environment.name,
                     "statement": comparison.case.statement,
                     "snowflake": comparison.outcome,
-                    "sqlquack_parse_error": comparison.verdict.reason or None,
+                    "sqlbabel_parse_error": comparison.verdict.reason or None,
                 },
                 sort_keys=True,
             )
@@ -121,9 +121,9 @@ def _rates(comparisons: list[Comparison]) -> list[str]:
         f"{_ratio(numerator=counts[TOO_STRICT], denominator=accepted)}",
         f"- Parser agreement (parses exactly when Snowflake finds no syntax error): "
         f"{_ratio(numerator=agree, denominator=accepted + syntax + binding)}",
-        "- Syntax errors SQLQuack also rejects: "
+        "- Syntax errors SQLBabel also rejects: "
         f"{_ratio(numerator=counts[BOTH_SYNTAX], denominator=syntax)}",
-        "- Binding errors SQLQuack rejects (at parse): "
+        "- Binding errors SQLBabel rejects (at parse): "
         f"{_ratio(numerator=counts[CAUGHT_AT_PARSE], denominator=binding)}",
         "- Type agreement: not measurable; the CLI does not expose inferred output types.",
         "",
@@ -138,9 +138,9 @@ def _mutants(comparisons: list[Comparison]) -> list[str]:
         "## Mutants",
         "",
         "Mutants whose base Snowflake accepts and which Snowflake rejects; recall is the share",
-        "SQLQuack rejects (parse level only).",
+        "SQLBabel rejects (parse level only).",
         "",
-        "| mutation | Snowflake rejects | of which syntax | SQLQuack rejects | recall | "
+        "| mutation | Snowflake rejects | of which syntax | SQLBabel rejects | recall | "
         "Snowflake still accepts |",
         "|---|---|---|---|---|---|",
     ]
@@ -188,7 +188,7 @@ def _arity_sweep(comparisons: list[Comparison]) -> list[str]:
         and c.case.case_reference.startswith(FUNCTIONS_FILE)
     )
     lines: list[str] = [
-        "## Function sweeps SQLQuack rejects though Snowflake accepts",
+        "## Function sweeps SQLBabel rejects though Snowflake accepts",
         "",
         "| function | statements |",
         "|---|---|",

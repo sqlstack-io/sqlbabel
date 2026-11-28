@@ -10,10 +10,10 @@ from tests.unit.scripts.website_examples._test_types import ExampleCheckTestCase
 from tests.unit.scripts.website_examples.helpers import checked_site
 
 TRANSCRIPT: str = (
-    "{/* example: orders */}\n```console\n$ sqlquack convert query.sql\nSELECT 1\n"
-    "sqlquack convert: done, converted\n```\n"
+    "{/* example: orders */}\n```console\n$ sqlbabel convert query.sql\nSELECT 1\n"
+    "sqlbabel convert: done, converted\n```\n"
 )
-PRINTED: str = "SELECT 1\nsqlquack convert: done, converted\n"
+PRINTED: str = "SELECT 1\nsqlbabel convert: done, converted\n"
 
 
 @pytest.mark.parametrize(
@@ -31,23 +31,23 @@ PRINTED: str = "SELECT 1\nsqlquack convert: done, converted\n"
             description="a leading progress line the page leaves out passes",
             page=TRANSCRIPT,
             homepage="",
-            printed="sqlquack convert: converting…\n" + PRINTED,
+            printed="sqlbabel convert: converting…\n" + PRINTED,
             expected_return_code=0,
             expected_fragment="passed",
         ),
         ExampleCheckTestCase(
             description="a line of only an ellipsis stands for several lines",
-            page="{/* example: orders */}\n```console\n$ sqlquack convert query.sql\n…\n"
-            "sqlquack convert: done, converted\n```\n",
+            page="{/* example: orders */}\n```console\n$ sqlbabel convert query.sql\n…\n"
+            "sqlbabel convert: done, converted\n```\n",
             homepage="",
-            printed="SELECT\n    1\n" + "sqlquack convert: done, converted\n",
+            printed="SELECT\n    1\n" + "sqlbabel convert: done, converted\n",
             expected_return_code=0,
             expected_fragment="passed",
         ),
         ExampleCheckTestCase(
             description="an ellipsis in a line stands for the rest of its text",
-            page="{/* example: orders */}\n```console\n$ sqlquack convert query.sql\nSELECT 1\n"
-            "sqlquack convert: done, …\n```\n",
+            page="{/* example: orders */}\n```console\n$ sqlbabel convert query.sql\nSELECT 1\n"
+            "sqlbabel convert: done, …\n```\n",
             homepage="",
             printed=PRINTED,
             expected_return_code=0,
@@ -65,7 +65,7 @@ PRINTED: str = "SELECT 1\nsqlquack convert: done, converted\n"
             description="a homepage terminal reads its command spans and entities",
             page="",
             homepage='<pre class="terminal" data-example="orders">'
-            '<span class="cmd">sqlquack convert query.sql</span>\n'
+            '<span class="cmd">sqlbabel convert query.sql</span>\n'
             "SELECT &quot;A&quot;</pre>",
             printed='SELECT "A"\n',
             expected_return_code=0,
@@ -99,13 +99,13 @@ def test_given_pages_showing_real_output_when_checking_then_the_check_passes(
             description="output that changed fails with the difference",
             page=TRANSCRIPT,
             homepage="",
-            printed="SELECT 2\nsqlquack convert: done, converted\n",
+            printed="SELECT 2\nsqlbabel convert: done, converted\n",
             expected_return_code=1,
             expected_fragment="+SELECT 2",
         ),
         ExampleCheckTestCase(
             description="a console block that names no example fails",
-            page="```console\n$ sqlquack convert query.sql\nSELECT 1\n```\n",
+            page="```console\n$ sqlbabel convert query.sql\nSELECT 1\n```\n",
             homepage="",
             printed=PRINTED,
             expected_return_code=1,
@@ -114,14 +114,14 @@ def test_given_pages_showing_real_output_when_checking_then_the_check_passes(
         ExampleCheckTestCase(
             description="a homepage terminal that names no example fails",
             page="",
-            homepage='<pre class="terminal"><span class="cmd">sqlquack check</span></pre>',
+            homepage='<pre class="terminal"><span class="cmd">sqlbabel check</span></pre>',
             printed="",
             expected_return_code=1,
             expected_fragment="index.html:1: the block names no example",
         ),
         ExampleCheckTestCase(
             description="an example without inputs fails",
-            page="{/* example: missing */}\n```console\n$ sqlquack convert query.sql\n```\n",
+            page="{/* example: missing */}\n```console\n$ sqlbabel convert query.sql\n```\n",
             homepage="",
             printed="",
             expected_return_code=1,

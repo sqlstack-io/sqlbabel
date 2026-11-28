@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fetches the recorded evidence SQLQuack's checks read, from the evidence repository evidence.toml pins.
+# Fetches the recorded evidence SQLBabel's checks read, from the evidence repository evidence.toml pins.
 #
 # Usage: scripts/evidence.sh path | refresh | clone | pin [REV]
 #   path     Makes sure the snapshot of the commit evidence.toml pins is there and verified, then prints
@@ -18,11 +18,11 @@
 # that it is read without hashing or the network. content_sha256 is the SHA-256 of one
 # `<sha256>  <path>` line per regular file, sorted bytewise by path: what
 # `find . -type f -printf '%P\0' | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum` prints.
-# SQLQUACK_ROOT (default this script's checkout) is the checkout whose evidence.toml and .evidence/
+# SQLBABEL_ROOT (default this script's checkout) is the checkout whose evidence.toml and .evidence/
 # are used. Messages go to stderr; exits 2 when the evidence cannot be had or verified.
 set -euo pipefail
 
-root=$(cd "${SQLQUACK_ROOT:-$(dirname "${BASH_SOURCE[0]}")/..}" && pwd)
+root=$(cd "${SQLBABEL_ROOT:-$(dirname "${BASH_SOURCE[0]}")/..}" && pwd)
 pin_file=$root/evidence.toml
 clone=${EVIDENCE_DIR:-$root/.evidence/clone}
 case $clone in /*) ;; *) clone=$PWD/$clone ;; esac

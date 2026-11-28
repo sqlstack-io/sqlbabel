@@ -126,7 +126,7 @@ def test_given_crate_when_running_fensu_then_reports_shared_conversion_field_rea
     test_case: ConversionFieldRuleTestCase, tmp_path: Path
 ) -> None:
     write_semantics_crate(tmp_path, FIELD_RULE_CONFIG)
-    (tmp_path / "crates" / "sqlquack-semantics" / test_case.path).write_text(test_case.source)
+    (tmp_path / "crates" / "sqlbabel-semantics" / test_case.path).write_text(test_case.source)
 
     completed: subprocess.CompletedProcess[str] = run_fensu_check(tmp_path, os.environ["PATH"])
 

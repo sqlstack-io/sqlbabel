@@ -1,1 +1,1 @@
-"""The website's examples, run with the built `sqlquack` and checked against what the pages show."""
+"""The website's examples, run with the built `sqlbabel` and checked against what the pages show."""

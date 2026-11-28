@@ -49,7 +49,7 @@ TOP_LEVEL_ENTRIES: frozenset[str] = frozenset(
         "release-please-config.json",
         "rust-toolchain.toml",
         "scripts",
-        "sqlquack.toml",
+        "sqlbabel.toml",
         "suites",
         "tests",
         "tools",

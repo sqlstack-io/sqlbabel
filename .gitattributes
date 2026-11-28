@@ -1,4 +1,4 @@
-# GitHub's language statistics count the code SQLQuack ships. Test suites, development scripts
+# GitHub's language statistics count the code SQLBabel ships. Test suites, development scripts
 # and development-only tools are marked as documentation so the statistics leave them out.
 /tests/** linguist-documentation
 /scripts/** linguist-documentation

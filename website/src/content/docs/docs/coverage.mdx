@@ -1,12 +1,12 @@
 ---
 title: "Coverage"
-description: "What SQLQuack's measured figures cover, and how they are measured."
+description: "What SQLBabel's measured figures cover, and how they are measured."
 ---
 
 import { figures, shown } from '../../../figures.mjs';
 
-SQLQuack compiles warehouse SQL, and Snowflake is the first dialect it fully supports:
-`sqlquack check` checks it and `sqlquack convert` converts it into DuckDB SQL. The figures on this
+SQLBabel compiles warehouse SQL, and Snowflake is the first dialect it fully supports:
+`sqlbabel check` checks it and `sqlbabel convert` converts it into DuckDB SQL. The figures on this
 page measure Snowflake. [Dialects](#dialects) lists the others.
 
 Syntax and translation are separate claims, measured separately. Each figure says what it counts.
@@ -29,7 +29,8 @@ None of them means every input is proven: a figure says what was checked, under 
 | Dialect | Status |
 |---------|--------|
 | Snowflake | Parse, check and convert to DuckDB. |
-| PostgreSQL, BigQuery, Databricks, DuckDB, SQLite, ClickHouse, SQL Server | Parser built. Not yet in `check`, `convert` or `census`; conversion is planned. |
+| Databricks | Convert to DuckDB with `convert --dialect databricks`, where recorded Databricks results prove the rule; everything else is refused. Not yet in `check` or `census`. |
+| PostgreSQL, BigQuery, DuckDB, SQLite, ClickHouse, SQL Server | Parser built. Not yet in `check`, `convert` or `census`; conversion is planned. |
 
 ## Syntax
 
@@ -43,7 +44,7 @@ Reproduce it from a checkout. `scripts/evidence.sh path` fetches the pinned reco
 prints where they are:
 
 ```bash
-cargo run --release -p sqlquack-coverage-check -- summary --evidence "$(scripts/evidence.sh path)/syntax/snowflake"
+cargo run --release -p sqlbabel-coverage-check -- summary --evidence "$(scripts/evidence.sh path)/syntax/snowflake"
 ```
 
 Its `checked … forms` line counts the whole catalogue, including forms that no longer appear on any
@@ -52,5 +53,5 @@ pinned documentation page. The figure counts the remaining {figures.SYNTAX_FORMS
 ## Rules
 
 Every rule converts only the shapes that cases recorded on Snowflake and replayed on DuckDB cover.
-`sqlquack verify` replays every recorded case and reports any shape a rule accepts that no passing
+`sqlbabel verify` replays every recorded case and reports any shape a rule accepts that no passing
 case covers.

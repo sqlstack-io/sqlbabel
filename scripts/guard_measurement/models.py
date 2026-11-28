@@ -20,7 +20,7 @@ class Probe:
 
 @dataclass(frozen=True)
 class ConvertedProbe:
-    """The DuckDB table macro SQLQuack emitted for a probe."""
+    """The DuckDB table macro SQLBabel emitted for a probe."""
 
     parameters: tuple[str, ...]
     body: str

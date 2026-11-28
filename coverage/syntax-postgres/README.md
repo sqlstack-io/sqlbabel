@@ -1,6 +1,6 @@
 # PostgreSQL syntax catalogue
 
-The denominator of SQLQuack's PostgreSQL syntax coverage: every documented PostgreSQL 18.6 syntax
+The denominator of SQLBabel's PostgreSQL syntax coverage: every documented PostgreSQL 18.6 syntax
 form, one record per form, with a stable id `pg.<family>.<slug>[.<variant>]`. The layout and the
 record formats are those of `coverage/syntax` (see `docs/syntax-coverage.md`); this file records
 what differs.

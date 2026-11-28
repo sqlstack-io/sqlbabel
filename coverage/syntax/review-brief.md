@@ -10,14 +10,14 @@ The text below is the brief given to each reviewer, with `{MANIFEST}`, `{N}`, `{
 
 ---
 
-You are reviewing Snowflake syntax-coverage dossiers for the public SQLQuack parser, one verdict per
+You are reviewing Snowflake syntax-coverage dossiers for the public SQLBabel parser, one verdict per
 form. This is a read-only review: write only the verdicts file named below, and change no other
 file.
 
 Input: the manifest `{MANIFEST}` lists {N} forms, one per line (form id, then the dossier path).
 Each dossier (`<form>.md`) holds the form's catalogue entry with its grammar and docs source, every
-obligation with its cases, each case as `[receipt phase | case expect | SQLQuack verdict] SQL`, the
-SQLQuack parse tree under each case, and, for function and method forms, a section of arity cases.
+obligation with its cases, each case as `[receipt phase | case expect | SQLBabel verdict] SQL`, the
+SQLBabel parse tree under each case, and, for function and method forms, a section of arity cases.
 Trees longer than 4,000 characters are cut off; the full trees are in `{ALLSQL}.out`, line for line
 with `{ALLSQL}`.
 
@@ -45,8 +45,8 @@ invented empty name `""`; no keyword or value the SQL wrote is lost. A case Snow
 reads a following keyword as a name (`SHOW VIEWS IN APPLICATION ;` as a schema named APPLICATION)
 is fine when the receipt shows Snowflake also got past its parser.
 
-Outcome check: for every case, a `syntax_error` receipt needs SQLQuack `rejected`, and an
-`accepted`, `semantic_error`, `runtime_error` or `unsupported_feature` receipt needs SQLQuack
+Outcome check: for every case, a `syntax_error` receipt needs SQLBabel `rejected`, and an
+`accepted`, `semantic_error`, `runtime_error` or `unsupported_feature` receipt needs SQLBabel
 `accepted`. Take receipts as given; do not question them.
 
 Write `{OUT}` with exactly one line per manifest form, in manifest order: `<form id>`, a tab,

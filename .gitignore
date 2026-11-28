@@ -9,7 +9,7 @@ __pycache__/
 *.py[cod]
 .venv/
 # The Python module `make python-module` builds into its package.
-/python/src/sqlquack/*.so
+/python/src/sqlbabel/*.so
 .ruff_cache/
 .pytest_cache/
 

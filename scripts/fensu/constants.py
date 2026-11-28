@@ -41,21 +41,21 @@ RAW_IDENTIFIER_PREFIX: str = "r#"
 OPENING_BRACKETS: frozenset[str] = frozenset({"(", "[", "{"})
 CLOSING_BRACKETS: frozenset[str] = frozenset({")", "]", "}"})
 
-CRATE_NAME: str = "sqlquack_syntax"
+CRATE_NAME: str = "sqlbabel_syntax"
 CRATE_DOC: str = (
-    "SQLQuack's shared syntax tree, tokens, spans and diagnostics for every dialect parser."
+    "SQLBabel's shared syntax tree, tokens, spans and diagnostics for every dialect parser."
 )
 FILE_DOCS: dict[str, str] = {}
 DIRECTORY_DOCS: dict[str, str] = {}
 REWRITTEN_ROOTS: tuple[tuple[str, str, bool], ...] = (
-    ("crates/sqlquack-syntax-snowflake/src", "sqlquack_syntax", True),
-    ("crates/sqlquack-syntax-snowflake/tests", "sqlquack_syntax", True),
-    ("crates/sqlquack-diagnostics/src", "sqlquack_syntax", True),
-    ("crates/sqlquack-convert/src", "sqlquack_syntax", True),
-    ("crates/sqlquack-blocks/src", "sqlquack_syntax", True),
-    ("crates/sqlquack/src", "sqlquack_syntax", True),
-    ("fuzz/fuzz_targets", "sqlquack_syntax", True),
-    ("crates/sqlquack-derive/src", "crate", False),
+    ("crates/sqlbabel-syntax-snowflake/src", "sqlbabel_syntax", True),
+    ("crates/sqlbabel-syntax-snowflake/tests", "sqlbabel_syntax", True),
+    ("crates/sqlbabel-diagnostics/src", "sqlbabel_syntax", True),
+    ("crates/sqlbabel-convert/src", "sqlbabel_syntax", True),
+    ("crates/sqlbabel-blocks/src", "sqlbabel_syntax", True),
+    ("crates/sqlbabel/src", "sqlbabel_syntax", True),
+    ("fuzz/fuzz_targets", "sqlbabel_syntax", True),
+    ("crates/sqlbabel-derive/src", "crate", False),
 )
 TRIVIA_KINDS: frozenset[str] = frozenset({WHITESPACE, LINE_COMMENT, BLOCK_COMMENT, DOC_COMMENT})
 UNUSED_IMPORTS_LINT: str = "unused_imports"

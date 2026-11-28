@@ -22,7 +22,7 @@ BOOLEAN_TYPE: str = "BOOLEAN"
 REFUSED_FALLBACK: str = "refused"
 
 GUARD_RAISE: re.Pattern[str] = re.compile(r"'([a-z_]+)(?:#[0-9a-f?]+)?: ([^']+)'")
-SNOWFLAKE_RAISE: re.Pattern[str] = re.compile(r"'sqlquack:([0-9]+)(?:#[0-9a-f?]+)?: ([^']+)'")
+SNOWFLAKE_RAISE: re.Pattern[str] = re.compile(r"'sqlbabel:([0-9]+)(?:#[0-9a-f?]+)?: ([^']+)'")
 QUOTED_VALUE: re.Pattern[str] = re.compile(r"'[^']*'|\"[^\"]*\"")
 EXPONENT_MARKER: re.Pattern[str] = re.compile(r"[eE]")
 DECIMAL_POINT: str = "."
@@ -37,11 +37,11 @@ DOUBLE_DIGITS: int = 15
 LONG_INTEGER_DIGITS: int = 39
 
 BODY_START: str = "CROSS JOIN LATERAL ("
-BODY_END: str = ') AS "__sqlquack_body"'
+BODY_END: str = ') AS "__sqlbabel_body"'
 SELECT_PREFIX: str = "SELECT "
 RESULT_PROJECTION: str = ' AS "R" FROM '
 COMMON_SUBEXPRESSIONS: str = "common_subexpressions"
-RAISE_HOOK: str = "__sqlquack_raise_hook"
+RAISE_HOOK: str = "__sqlbabel_raise_hook"
 RAISE_SITE: re.Pattern[str] = re.compile(r"CAST\(CAST\('((?:[^']|'')*)' AS INTEGER\) AS \"NULL\"\)")
 
 LEAF_SIZE: int = 8

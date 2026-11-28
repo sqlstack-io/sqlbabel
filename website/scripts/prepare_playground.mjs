@@ -13,7 +13,7 @@ import { join } from 'node:path';
 
 // The engine is built separately by scripts/build_engine.sh and ignored by Git; without it the
 // playground never leaves "loading the engine", so refuse to build a site that lacks it.
-const engineFiles = ['sqlquack_wasm.js', 'sqlquack_wasm_bg.wasm'];
+const engineFiles = ['sqlbabel_wasm.js', 'sqlbabel_wasm_bg.wasm'];
 const missing = engineFiles.map((file) => `wasm/pkg/${file}`).filter((path) => !existsSync(path));
 if (missing.length > 0) {
 	console.error(`prepare_playground: missing ${missing.join(', ')}; run ./scripts/build_engine.sh first`);
@@ -26,7 +26,7 @@ const engineDir = `engine/${hash.digest('hex').slice(0, 12)}`;
 rmSync('public/playground/engine', { recursive: true, force: true });
 mkdirSync(`public/playground/${engineDir}`, { recursive: true });
 for (const file of engineFiles) copyFileSync(join('wasm/pkg', file), `public/playground/${engineDir}/${file}`);
-const engineBytes = statSync('wasm/pkg/sqlquack_wasm_bg.wasm').size;
+const engineBytes = statSync('wasm/pkg/sqlbabel_wasm_bg.wasm').size;
 writeFileSync(
 	'public/playground/engine-version.js',
 	`export const ENGINE_DIR = './${engineDir}/';\nexport const ENGINE_WASM_BYTES = ${engineBytes};\n`,

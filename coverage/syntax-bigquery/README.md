@@ -482,7 +482,7 @@ was superseded by the live runs (see Receipts).
   runtime stages the receipts record).
 
 `syntax_codes` in `dialect.toml` stays empty (a TODO) until the referee has seen BigQuery's
-errors. `parser_path` names the crate `crates/sqlquack-syntax-bigquery`, and
+errors. `parser_path` names the crate `crates/sqlbabel-syntax-bigquery`, and
 `local_parser = "bigquery"` has the checker run it on every case; a checker that has no such
 parser reports every case as `no_parser`, which must fail rather than compare equal.
 

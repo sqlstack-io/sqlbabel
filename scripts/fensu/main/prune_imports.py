@@ -22,7 +22,7 @@ from scripts.fensu.exceptions import TransformError
 def run_prune_imports(argv: list[str] | None = None) -> int:
     """Check the library with and without tests and rewrite the `use` lines neither build needs."""
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--package", default="sqlquack-syntax")
+    parser.add_argument("--package", default="sqlbabel-syntax")
     parser.add_argument("--repository", type=Path, default=Path.cwd())
     arguments: argparse.Namespace = parser.parse_args(argv)
     print("prune-imports: checking the library with and without its tests", file=sys.stderr)

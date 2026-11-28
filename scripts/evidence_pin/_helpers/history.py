@@ -32,7 +32,7 @@ def main_branch_problems(*, clone: Path, commit: str) -> list[str]:
 
 
 def moved_pin_problems(*, repository: Path, clone: Path, base: str, pin: EvidencePin) -> list[str]:
-    """Why the pin, if it moved since SQLQuack revision `base`, did not move forward append-only."""
+    """Why the pin, if it moved since SQLBabel revision `base`, did not move forward append-only."""
     previous: bytes | None = blob(repository=repository, revision=base, path=PIN_FILE)
     if previous is None:
         return []

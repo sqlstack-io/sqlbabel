@@ -10,7 +10,7 @@ DuckDB's `TimeZone` must be `'UTC'`.
 ## Passing your session
 
 Pass your Snowflake session parameters with `--session NAME=VALUE`, one flag each, or set them for
-every run under `[project.session]` in the project's `sqlquack.toml` (see
+every run under `[project.session]` in the project's `sqlbabel.toml` (see
 [Projects](/docs/project/#session-settings)). A `--session` flag replaces the project's value for
 one run.
 
@@ -24,7 +24,7 @@ one run.
 `STATEMENT_QUEUED_TIMEOUT_IN_SECONDS`, `ABORT_DETACHED_QUERY` and `CLIENT_SESSION_KEEP_ALIVE` are
 accepted and ignored, because they can't change a result. A parameter left unset takes Snowflake's documented default. Any other parameter, or a value
 conversion has no recording for, is refused by name with
-[`SQ0007`](/docs/diagnostics/reference/#sq0007), so a misspelt name never falls back to the
+[`SBL0007`](/docs/diagnostics/reference/#sbl0007), so a misspelt name never falls back to the
 defaults.
 
 ## Time zone
@@ -39,11 +39,11 @@ A `TIMEZONE` other than UTC refuses them, in every mode, and a note says so:
 
 {/* example: sessions */}
 ```console
-$ sqlquack convert orders.sql --session TIMEZONE=Europe/London
+$ sqlbabel convert orders.sql --session TIMEZONE=Europe/London
 SELECT "ORDERS"."ORDER_ID" AS "ORDER_ID"
 FROM "ORDERS"
-sqlquack convert: note: the session time zone is Europe/London, not UTC, so statements that depend on it are refused
-sqlquack convert: done, converted
+sqlbabel convert: note: the session time zone is Europe/London, not UTC, so statements that depend on it are refused
+sqlbabel convert: done, converted
 ```
 
 ## Details
