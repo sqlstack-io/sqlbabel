@@ -80,4 +80,20 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
                      return a value one unit in the last place from Databricks's, with no error.",
         failure: DivergenceFailure::Value,
     },
+    KnownDifference {
+        name: "float_sum_order",
+        title: "Sums of DOUBLE values raise an error unless every order gives the same total",
+        differs: "Databricks adds DOUBLE values in an order DuckDB does not share, so totals can \
+                  differ in the last digits.",
+        details: Some(
+            "Databricks sums each partition and merges the partial sums in no fixed order. The \
+             converted SQL sums only where every order gives the exact total: values that are \
+             whole multiples of one power of two, with a small enough total. SUM and TRY_SUM of \
+             DOUBLE, FLOAT and text read as DOUBLE are affected.",
+        ),
+        fine_when: "Every order of addition gives the exact total.",
+        wrong_when: "Any other DOUBLE values: DuckDB raises an error where Databricks returns a \
+                     value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
 ];

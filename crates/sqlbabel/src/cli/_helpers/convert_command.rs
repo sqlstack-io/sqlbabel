@@ -298,7 +298,14 @@ fn conversion_findings(
 
 /// The warning `--verbose` prints for one use of a known difference.
 fn difference_warning(used: &KnownDifferenceUse, sql: &str) -> Diagnostic {
-    let label = known_difference(&used.name).map_or("", |entry| entry.summary());
+    let label = [
+        snowflake_difference(&used.name),
+        databricks_difference(&used.name),
+    ]
+    .into_iter()
+    .flatten()
+    .find(|entry| entry.title == used.title)
+    .map_or("", |entry| entry.summary());
     let allowed = match (used.allowed_by.as_str(), &used.reason) {
         (ALLOWED_BY_DEFAULT, _) | (_, None) => format!("allowed by {}", used.allowed_by),
         (file, Some(reason)) => format!("allowed by {file}: {reason}"),
@@ -384,21 +391,27 @@ fn explain_key(key: &str) -> Option<String> {
         .or_else(|| explain_helper(key))
 }
 
-/// A known difference's title, what differs, its details, when it is fine or wrong, and how it fails.
+/// A known difference's title, what differs, its details, when it is fine or wrong, and how it fails: each warehouse's entry where both policies name it.
 fn explain_difference(name: &str) -> Option<String> {
-    let entry = known_difference(name)?;
-    let details = entry
-        .details
-        .map_or(String::new(), |details| format!("{details}\n\n"));
-    Some(format!(
-        "{name}: {title}\n\n{differs}\n\n{details}fine when: {fine}\nwrong when: {wrong}\nfails with: {fails}\n",
-        name = entry.name,
-        title = entry.title,
-        differs = entry.differs,
-        fine = entry.fine_when,
-        wrong = entry.wrong_when,
-        fails = entry.fails_with(),
-    ))
+    let texts: Vec<String> = [snowflake_difference(name), databricks_difference(name)]
+        .into_iter()
+        .flatten()
+        .map(|entry| {
+            let details = entry
+                .details
+                .map_or(String::new(), |details| format!("{details}\n\n"));
+            format!(
+                "{name}: {title}\n\n{differs}\n\n{details}fine when: {fine}\nwrong when: {wrong}\nfails with: {fails}\n",
+                name = entry.name,
+                title = entry.title,
+                differs = entry.differs,
+                fine = entry.fine_when,
+                wrong = entry.wrong_when,
+                fails = entry.fails_with(),
+            )
+        })
+        .collect();
+    (!texts.is_empty()).then(|| texts.join("\n"))
 }
 
 /// Every known difference, marked allowed by the configuration at `config_path`, by default, or refused.
@@ -708,7 +721,11 @@ fn known_difference_uses(
             .get(name)
             .filter(|_| allowed_by != ALLOWED_BY_DEFAULT)
             .map(|divergence| divergence.reason.clone());
-        let listed = difference_use((name, &used.construct, used.location), (allowed_by, reason));
+        let listed = difference_use(
+            snowflake_difference(name),
+            (name, &used.construct, used.location),
+            (allowed_by, reason),
+        );
         if !uses.iter().any(|seen| {
             (&seen.name, &seen.construct, seen.location)
                 == (&listed.name, &listed.construct, listed.location)
@@ -719,17 +736,12 @@ fn known_difference_uses(
     uses
 }
 
-/// The entry describing the known difference `name` of either warehouse's policy.
-fn known_difference(name: &str) -> Option<&'static KnownDifference> {
-    snowflake_difference(name).or_else(|| databricks_difference(name))
-}
-
-/// One use of the known difference `name` at `construct`, allowed by `allowed_by` for `reason`.
+/// One use of the known difference `name`, described by its warehouse's `entry`, at `construct`, allowed by `allowed_by` for `reason`.
 fn difference_use(
+    entry: Option<&'static KnownDifference>,
     (name, construct, location): (&str, &str, Option<SourceLocation>),
     (allowed_by, reason): (String, Option<String>),
 ) -> KnownDifferenceUse {
-    let entry = known_difference(name);
     KnownDifferenceUse {
         name: name.to_owned(),
         title: entry.map_or_else(|| name.to_owned(), |entry| entry.title.to_owned()),
@@ -768,6 +780,7 @@ pub(crate) fn databricks_report(
     for (name, constructs) in &divergences {
         for construct in constructs {
             known_differences.push(difference_use(
+                databricks_difference(name),
                 (name, construct, None),
                 (ALLOWED_BY_DEFAULT.to_owned(), None),
             ));

@@ -76,6 +76,16 @@ fn given_a_databricks_string_column_where_a_number_is_wanted_when_running_then_d
             expected_value: "BigInt(-1)",
         },
         ChainValueTestCase {
+            description: "SUM of DOUBLE values every order adds exactly is their total",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(0.5 AS DOUBLE)), (CAST(-2.25 AS DOUBLE)), (CAST(4 AS DOUBLE)) AS input(d)) SELECT sum(d) AS r FROM input",
+            expected_value: "Double(2.25)",
+        },
+        ChainValueTestCase {
+            description: "SUM of text reads it as DOUBLE before the exact sum",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('1.5' AS STRING)), (CAST(' 2 ' AS STRING)) AS input(s)) SELECT sum(s) AS r FROM input",
+            expected_value: "Double(3.5)",
+        },
+        ChainValueTestCase {
             description: "+ beside an integer reads the text as BIGINT",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST('3' AS STRING)) AS input(s)) SELECT s + 1 AS r FROM input",
             expected_value: "BigInt(4)",
@@ -121,6 +131,16 @@ fn given_a_databricks_string_column_no_number_reads_when_running_then_duckdb_rai
             expected_mention: "the shift count is outside INT",
         },
         RunErrorTestCase {
+            description: "SUM of DOUBLE values whose total depends on the order of addition raises",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(0.1 AS DOUBLE)), (CAST(0.2 AS DOUBLE)), (CAST(0.3 AS DOUBLE)) AS input(d)) SELECT try_sum(d) AS r FROM input",
+            expected_mention: "a FLOAT sum whose value depends on the order of addition",
+        },
+        RunErrorTestCase {
+            description: "SUM raises where Databricks's cast of the text to DOUBLE rejects it",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('x' AS STRING)) AS input(s)) SELECT sum(s) AS r FROM input",
+            expected_mention: "the text cast to DOUBLE holds no number",
+        },
+        RunErrorTestCase {
             description: "+ raises where Databricks's cast to BIGINT rejects the text",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST('x' AS STRING)) AS input(s)) SELECT s + 1 AS r FROM input",
             expected_mention: "text rejected as a number",
@@ -155,6 +175,13 @@ fn given_databricks_sql_when_converting_with_the_dialect_then_proven_forms_conve
             sql: "SELECT sin(1.0) AS r",
             flags: &["--dialect", "databricks"],
             mention: "done, converted (1 known difference allowed: sin_last_place — sqlbabel explain sin_last_place)\n",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "a DOUBLE sum names the order-of-addition difference, in Databricks's words",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(0.5 AS DOUBLE)) AS input(d)) SELECT sum(d) AS r FROM input",
+            flags: &["--dialect", "databricks", "--verbose"],
+            mention: "Databricks adds DOUBLE values in an order DuckDB does not share",
             expected_outcome: convert_outcome(0, true),
         },
         ConvertTestCase {

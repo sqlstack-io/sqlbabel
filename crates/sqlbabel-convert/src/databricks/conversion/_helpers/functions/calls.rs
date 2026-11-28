@@ -1,6 +1,8 @@
 //! Function calls: the aggregates and scalar functions DuckDB computes as Databricks does.
 
 use serde_json::Value;
+use sqlbabel_blocks::floats::constants::FLOAT_SUM_ORDER;
+use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
@@ -120,7 +122,7 @@ pub(crate) struct Aggregate<'a> {
     pub(crate) over: Option<&'a str>,
 }
 
-/// An aggregate of one argument or `COUNT(*)`, typed as Databricks types it: an INT SUM as BIGINT, COUNT_IF 0 over NULLs.
+/// An aggregate of one argument or `COUNT(*)`, typed as Databricks types it: an INT SUM as BIGINT, COUNT_IF 0 over NULLs, a DOUBLE SUM only where every order of addition is exact, relying on float_sum_order.
 pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
     let Aggregate {
         name,
@@ -155,6 +157,10 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
         ));
     }
     let value = expression(argument, site.without_aggregates())?;
+    let value = match name {
+        "SUM" | "TRY_SUM" => as_number(value, DatabricksType::Double),
+        _ => value,
+    };
     let function = AGGREGATES
         .iter()
         .find(|(databricks, _)| *databricks == name)
@@ -179,6 +185,22 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
             (false, None) => interval_aggregate(name, &value.sql, data_type),
             _ => None,
         },
+        ("SUM" | "TRY_SUM", T::Double | T::Float) => {
+            site.log.divergence(FLOAT_SUM_ORDER, &format!("fn:{name}"));
+            let distinct = match distinct {
+                true => "DISTINCT ",
+                false => "",
+            };
+            Some(typed(
+                exact_float_sum(
+                    &as_type(&value, T::Double),
+                    distinct,
+                    over.unwrap_or_default(),
+                    site.log,
+                ),
+                T::Double,
+            ))
+        }
         ("SUM" | "TRY_SUM", T::TinyInt | T::SmallInt | T::Int) => {
             Some(typed(format!("{fitted}({call} AS BIGINT)"), T::BigInt))
         }

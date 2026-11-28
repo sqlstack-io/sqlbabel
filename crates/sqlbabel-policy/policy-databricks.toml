@@ -266,3 +266,15 @@ default = "allow"
 failure = "value"
 float64_ulps = 1
 reason = "LN (line 783, case class Log) and one-argument LOG (line 1666, case class Logarithm) compute as java.lang.StrictMath.log, within 1 ulp; DuckDB's ln has largest known errors of 0.520 ulp in GNU libc 2.44, 0.508 in Apple and 0.577 in MSVC (Table 3, log). The two results can differ in their last bit; which libm Photon uses is undocumented."
+
+# Order-dependent sums share Snowflake's mechanism: the converted SQL sums only where every order of
+# addition gives the exact total and raises otherwise. Spark's Sum starts each partial from 0.0 and
+# adds doubles with no overflow check (Sum.scala, updateExpressions), so the exact, two-value and
+# dominant-value paths give its total, NaN propagates and a zero total is positive.
+
+[divergences.float_sum_order]
+constructs = ["fn:SUM", "fn:TRY_SUM"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "Databricks adds DOUBLE values in an order DuckDB does not share, partial sums of partitions merged in no fixed order. The converted SQL sums only where every order of addition is exact, values being whole multiples of one power of two with a small enough total, and raises otherwise. The failure is loud, never a wrong value."
