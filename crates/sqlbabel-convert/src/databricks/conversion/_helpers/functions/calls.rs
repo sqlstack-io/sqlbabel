@@ -92,6 +92,7 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
             })
         }
         "REGR_COUNT" => pair_count(args, site),
+        "TYPEOF" => type_of(&name, args, site),
         "DECODE" if args.len() != DECODE_CHARSET_ARGUMENTS => Err(refused_function(
             &name,
             "no rule converts DECODE of a value and its search results".to_owned(),
@@ -250,6 +251,29 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
                 }
             ),
         )
+    })
+}
+
+/// `TYPEOF(x)`: its type name, held in an aggregate where `x` holds one of this query's aggregates, so the query still returns a row per group, and one over no rows, as Databricks's does.
+fn type_of(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let Some(rewrite) = rewrite(name) else {
+        return same_function(name, args, site);
+    };
+    let typed = applied(name, rewrite, &arguments(args, site)?, site)?;
+    let aggregated = {
+        let _muted = site.log.muted();
+        let probe = Site {
+            aggregates: false,
+            ..site
+        };
+        arguments(args, probe).is_err()
+    };
+    Ok(match aggregated {
+        true => Emitted {
+            sql: format!("(CASE WHEN count(*) >= 0 THEN {} END)", typed.sql),
+            ..typed
+        },
+        false => typed,
     })
 }
 

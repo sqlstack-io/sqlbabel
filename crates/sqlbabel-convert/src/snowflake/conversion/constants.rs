@@ -683,6 +683,18 @@ pub const CALL_KIND: &str = "function";
 pub const REGEXP_LIKE_NAME: &str = "REGEXP_LIKE";
 /// The node kind of an aggregate call.
 pub const AGGREGATE_CALL_KIND: &str = "aggregate_function";
+/// The node kinds holding expressions that do not aggregate the query around them: a window, and a subquery.
+pub const UNAGGREGATING_KINDS: &[&str] = &["window_function", "subquery", "exists"];
+/// The node kinds of the aggregates the parser names by kind, and of an ordered-set aggregate.
+pub const AGGREGATE_NODE_KINDS: &[&str] = &[
+    "count",
+    "sum",
+    "avg",
+    "min",
+    "max",
+    "within_group",
+    AGGREGATE_CALL_KIND,
+];
 
 /// Every call spelling a rule converts; each is exercised by recorded cases.
 pub const CALL_SPELLINGS: &[SpellingRule] = &[

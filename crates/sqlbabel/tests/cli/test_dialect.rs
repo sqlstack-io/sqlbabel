@@ -1,4 +1,4 @@
-use crate::helpers::{convert_outcome, databricks_first_value, run_convert};
+use crate::helpers::{convert_outcome, databricks_column, run_convert};
 use crate::test_types::{ChainValueTestCase, ConvertTestCase, RunErrorTestCase};
 
 #[test]
@@ -83,7 +83,7 @@ fn given_a_databricks_string_column_where_a_number_is_wanted_when_running_then_d
     ];
     for test_case in test_cases {
         assert_eq!(
-            databricks_first_value(test_case.sql).as_deref(),
+            databricks_column(test_case.sql).as_deref(),
             Ok(test_case.expected_value),
             "{}",
             test_case.description
@@ -127,7 +127,7 @@ fn given_a_databricks_string_column_no_number_reads_when_running_then_duckdb_rai
         },
     ];
     for test_case in test_cases {
-        let error = databricks_first_value(test_case.sql).err();
+        let error = databricks_column(test_case.sql).err();
 
         assert!(
             error

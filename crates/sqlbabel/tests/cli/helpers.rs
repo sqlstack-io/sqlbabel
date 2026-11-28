@@ -159,8 +159,8 @@ fn after_setup<'a>(connection: &duckdb::Connection, converted: &'a str) -> &'a s
     query
 }
 
-/// The first value Databricks `sql` returns once converted and run on DuckDB in UTC, as DuckDB's typed value, or DuckDB's error.
-pub(crate) fn databricks_first_value(sql: &str) -> Result<String, String> {
+/// The first column of every row Databricks `sql` returns once converted and run on DuckDB in UTC, as DuckDB's typed values joined by commas, or DuckDB's error.
+pub(crate) fn databricks_column(sql: &str) -> Result<String, String> {
     let output = Command::new(env!("CARGO_BIN_EXE_sqlbabel"))
         .args([
             "convert",
@@ -189,10 +189,19 @@ pub(crate) fn databricks_first_value(sql: &str) -> Result<String, String> {
         .execute_batch("SET TimeZone = 'UTC'")
         .expect("UTC session");
     connection
-        .query_row(report["sql"].as_str().unwrap_or_default(), [], |row| {
-            row.get::<_, duckdb::types::Value>(0)
+        .prepare(report["sql"].as_str().unwrap_or_default())
+        .and_then(|mut statement| {
+            statement
+                .query_map([], |row| row.get::<_, duckdb::types::Value>(0))
+                .and_then(|rows| rows.collect::<Result<Vec<_>, _>>())
         })
-        .map(|value| format!("{value:?}"))
+        .map(|values| {
+            values
+                .iter()
+                .map(|value| format!("{value:?}"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        })
         .map_err(|error| error.to_string())
 }
 
