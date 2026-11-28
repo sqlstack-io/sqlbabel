@@ -150,6 +150,7 @@ impl Parser<'_> {
 
     /// `createFunction` and `createUserDefinedFunction` after `CREATE [OR REPLACE] [TEMPORARY]`.
     pub(crate) fn create_function(&mut self, head: Head) -> Parsing<Expression> {
+        let start: usize = self.offset();
         self.expect_kw("FUNCTION")?;
         let mut node: CreateFunction = CreateFunction::new(String::new());
         node.or_replace = head.or_replace;
@@ -181,8 +182,10 @@ impl Parser<'_> {
                     })
                 })?;
             }
+            self.held("create_function", start);
             return Ok(Expression::CreateFunction(Box::new(node)));
         }
+        self.held("create_sql_function", start);
         self.expect_char('(')?;
         if !self.is_char(')') {
             node.parameters = self.comma_list(|parser| parser.function_parameter())?;
