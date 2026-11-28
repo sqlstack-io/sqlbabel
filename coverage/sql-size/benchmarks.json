@@ -15,19 +15,19 @@
       "ratio": 12.7
     },
     "decimal_divide": {
-      "sql_bytes": 297,
-      "seconds": 1.419,
-      "reference_seconds": 0.038,
-      "ratio": 37.4
+      "sql_bytes": 174,
+      "seconds": 1.064,
+      "reference_seconds": 0.015,
+      "ratio": 71.5
     },
     "timestamp_text": {
-      "sql_bytes": 116,
+      "sql_bytes": 105,
       "seconds": 0.556,
       "reference_seconds": 0.028,
       "ratio": 19.8
     },
     "zoned_text": {
-      "sql_bytes": 364,
+      "sql_bytes": 353,
       "seconds": 0.968,
       "reference_seconds": 0.073,
       "ratio": 13.3
