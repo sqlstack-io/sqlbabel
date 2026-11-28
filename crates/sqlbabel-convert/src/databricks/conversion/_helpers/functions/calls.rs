@@ -25,9 +25,9 @@ use crate::databricks::conversion::_helpers::support::typing::rejected_cast;
 use crate::databricks::conversion::constants::{
     AGGREGATE_RULE, AGGREGATES, CASE_RULE, CAST_FUNCTIONS, CAST_RULE, COALESCE_NAME, CONCAT_RULE,
     COUNT_NAME, DECODE_CHARSET_ARGUMENTS, DOUBLE_EXACT_DIGITS, DOUBLE_EXACT_INTEGERS,
-    EXACT_FRACTION_STEPS, IN_LIST_RULE, INEXACT_SUM_ERROR, MAX_DECIMAL_PRECISION, MIN_IN_ARGUMENTS,
-    MIN_LIST_ARGUMENTS, ORDERING_FUNCTIONS, SAME_FUNCTION_RULE, SAME_FUNCTIONS, WHOLE_AGGREGATES,
-    WITHIN_GROUP_KIND,
+    EXACT_FRACTION_STEPS, IN_LIST_RULE, INEXACT_SUM_ERROR, LAMBDA_ELEMENT, MAX_DECIMAL_PRECISION,
+    MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS, MIN_LIST_ARGUMENTS, ORDERING_FUNCTIONS,
+    SAME_FUNCTION_RULE, SAME_FUNCTIONS, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal, Signature};
 
@@ -158,7 +158,7 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
     }
     let value = expression(argument, site.without_aggregates())?;
     let value = match name {
-        "SUM" | "TRY_SUM" => as_number(value, DatabricksType::Double),
+        "SUM" | "TRY_SUM" | "MEDIAN" => as_number(value, DatabricksType::Double),
         _ => value,
     };
     let function = AGGREGATES
@@ -216,6 +216,9 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
         }
         ("AVG" | "MEAN", T::Decimal { .. }) if !distinct => decimal_average(&value, false),
         ("TRY_AVG", T::Decimal { .. }) if !distinct => decimal_average(&value, true),
+        ("MEDIAN", T::Double | T::Float) if !distinct && over.is_none() => {
+            Some(double_median(&as_type(&value, T::Double)))
+        }
         ("MEDIAN", T::Decimal { precision, .. })
             if usize::from(precision) <= DOUBLE_EXACT_DIGITS && !distinct =>
         {
@@ -274,6 +277,27 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
             ),
         )
     })
+}
+
+/// MEDIAN of DOUBLE values as Spark's percentile computes it: the middle value, or between two middle values `lo + 0.5 * (hi - lo)` in doubles unless they are the same value; NaN sorts last in both engines. Where a middle value is zero and the values hold zeros of both signs, which Spark orders as equal and DuckDB apart, it raises.
+fn double_median(x: &str) -> Emitted {
+    let e = LAMBDA_ELEMENT;
+    let (lo, hi) = (
+        format!("{e}[(len({e}) + 1) // 2]"),
+        format!("{e}[len({e}) // 2 + 1]"),
+    );
+    typed(
+        format!(
+            "list_transform([list_sort(list({x}) FILTER (WHERE {x} IS NOT NULL))], lambda {e}: \
+             CASE WHEN len({e}) = 0 THEN NULL \
+             WHEN ({lo} = 0 OR {hi} = 0) AND list_bool_or(list_transform({e}, lambda z: z = 0 AND signbit(z))) \
+             AND list_bool_or(list_transform({e}, lambda z: z = 0 AND NOT signbit(z))) \
+             THEN CAST(error('{MEDIAN_ZERO_ERROR}') AS DOUBLE) \
+             WHEN {lo} = {hi} AND signbit({lo}) = signbit({hi}) THEN {lo} \
+             ELSE {lo} + 0.5 * ({hi} - {lo}) END)[1]"
+        ),
+        DatabricksType::Double,
+    )
 }
 
 /// `TYPEOF(x)`: its type name, held in an aggregate where `x` holds one of this query's aggregates, so the query still returns a row per group, and one over no rows, as Databricks's does.

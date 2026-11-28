@@ -130,9 +130,7 @@ pub(crate) fn entries_off_style_of(entries: &[KnownDifference]) -> Vec<String> {
                 (!entry.wrong_when.ends_with(ending))
                     .then_some("wrong_when does not end as its failure says"),
                 (entry.failure == DivergenceFailure::Loud
-                    && !entry
-                        .wrong_when
-                        .contains("DuckDB raises an error where "))
+                    && !entry.wrong_when.contains("DuckDB raises an error where "))
                 .then_some("wrong_when does not say where DuckDB raises an error"),
             ]
             .into_iter()

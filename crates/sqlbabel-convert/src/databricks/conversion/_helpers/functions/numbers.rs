@@ -300,7 +300,7 @@ fn binary_text(values: &[Emitted]) -> Option<Emitted> {
     })
 }
 
-/// `CONV(n, from, to)` of `n` without end spaces, as Spark's NumberConverter: unsigned 64-bit, NULL for a base outside 2 to 36, raising on overflow.
+/// `CONV(n, from, to)` of `n`, text, an integer or a decimal read as its text, without end spaces, as Spark's NumberConverter: unsigned 64-bit, NULL for a base outside 2 to 36, raising on overflow.
 fn convert_base(values: &[Emitted]) -> Option<Emitted> {
     let [number, from, to] = values else {
         return None;
@@ -311,6 +311,10 @@ fn convert_base(values: &[Emitted]) -> Option<Emitted> {
     let text = match number.data_type {
         DatabricksType::String => number.clone(),
         data_type if data_type.is_integral() => cast_value(number, DatabricksType::String)?,
+        DatabricksType::Decimal { .. } => typed(
+            format!("CAST({} AS VARCHAR)", number.sql),
+            DatabricksType::String,
+        ),
         _ => return None,
     };
     if captured(&from.sql) {

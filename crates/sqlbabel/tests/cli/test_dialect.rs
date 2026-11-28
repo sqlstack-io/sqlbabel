@@ -86,6 +86,21 @@ fn given_a_databricks_string_column_where_a_number_is_wanted_when_running_then_d
             expected_value: "Double(3.5)",
         },
         ChainValueTestCase {
+            description: "MEDIAN of two DOUBLEs is lo + 0.5 * (hi - lo), as Spark interpolates, not DuckDB's quantile",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(0.1 AS DOUBLE)), (CAST(0.7 AS DOUBLE)) AS input(d)) SELECT median(d) AS r FROM input",
+            expected_value: "Double(0.4)",
+        },
+        ChainValueTestCase {
+            description: "an array cast to STRING is written as Spark writes it, NULL elements as null",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1 AS INT)) AS input(x)) SELECT string(array(x, NULL, 3)) AS r FROM input",
+            expected_value: "Text(\"[1, null, 3]\")",
+        },
+        ChainValueTestCase {
+            description: "CONV of a decimal reads its text up to the point",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(-3.25 AS DECIMAL(10,2))) AS input(d)) SELECT conv(d, 10, -2) AS r FROM input",
+            expected_value: "Text(\"-11\")",
+        },
+        ChainValueTestCase {
             description: "+ beside an integer reads the text as BIGINT",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST('3' AS STRING)) AS input(s)) SELECT s + 1 AS r FROM input",
             expected_value: "BigInt(4)",
@@ -139,6 +154,11 @@ fn given_a_databricks_string_column_no_number_reads_when_running_then_duckdb_rai
             description: "SUM raises where Databricks's cast of the text to DOUBLE rejects it",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST('x' AS STRING)) AS input(s)) SELECT sum(s) AS r FROM input",
             expected_mention: "the text cast to DOUBLE holds no number",
+        },
+        RunErrorTestCase {
+            description: "MEDIAN raises where its middle zero's sign depends on how -0.0 and 0.0 order",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('-0.0' AS DOUBLE)), (CAST(0 AS DOUBLE)), (CAST(1 AS DOUBLE)) AS input(d)) SELECT median(d) AS r FROM input",
+            expected_mention: "the median is a zero whose sign depends",
         },
         RunErrorTestCase {
             description: "+ raises where Databricks's cast to BIGINT rejects the text",

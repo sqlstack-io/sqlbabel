@@ -772,6 +772,9 @@ pub const DOUBLE_EXACT_INTEGERS: &str = "9007199254740992";
 /// The error AVG of integers raises for a total too large to sum exactly as DOUBLE.
 pub const INEXACT_SUM_ERROR: &str =
     "the total is too large for an exact DOUBLE sum no rule shows Databricks matching";
+/// What MEDIAN of DOUBLE values raises where its middle value is a zero of either sign: Spark orders -0.0 and 0.0 as equal, DuckDB apart.
+pub const MEDIAN_ZERO_ERROR: &str =
+    "the median is a zero whose sign depends on how equal zeros are ordered";
 /// The date day counts start from.
 pub const EPOCH_DATE: &str = "1970-01-01";
 /// 2^31: an INT day count wraps past it, as Databricks's DATE_ADD does.

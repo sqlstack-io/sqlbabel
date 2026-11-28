@@ -13,10 +13,10 @@ use crate::databricks::conversion::_helpers::support::typing::{
 };
 use crate::databricks::conversion::constants::{
     CAST_RULE, CLOCK_TEXT_LENGTH, DATE_TEXT_LENGTH, DOUBLE_EXACT_DIGITS, DOUBLE_MANTISSA_BITS,
-    FLOAT_MANTISSA_BITS, FLOAT_MAX, FLOAT_OVERFLOW, FLOAT_RANGE_ERROR, LITERAL_RULE,
-    MAX_DECIMAL_PRECISION, MAX_FRACTION_DIGITS, SPECIAL_DOUBLE_TEXTS,
+    FLOAT_MANTISSA_BITS, FLOAT_MAX, FLOAT_OVERFLOW, FLOAT_RANGE_ERROR, LAMBDA_ELEMENT,
+    LITERAL_RULE, MAX_DECIMAL_PRECISION, MAX_FRACTION_DIGITS, SPECIAL_DOUBLE_TEXTS,
 };
-use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
+use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
 
 /// A literal number, string, date or timestamp.
 pub(crate) fn literal(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
@@ -120,6 +120,9 @@ pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emi
             target,
         ));
     }
+    if let (DatabricksType::Array(element), DatabricksType::String) = (source.data_type, target) {
+        return (element != Element::Null).then(|| array_text(source));
+    }
     let exact = match (&source.literal, source.data_type) {
         (Some(Literal::Number(number)), _) => number_fits(number, target),
         (Some(Literal::Text(value)), _) => text_fits(value, target),
@@ -131,6 +134,18 @@ pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emi
             target,
         )
     })
+}
+
+/// An array of scalars cast to STRING as Spark writes it: `[1, null, 3]`, its elements as their own casts to STRING write them and a NULL element as `null`.
+fn array_text(source: &Emitted) -> Emitted {
+    let e = LAMBDA_ELEMENT;
+    typed(
+        format!(
+            "('[' || array_to_string(list_transform({}, lambda {e}: coalesce(CAST({e} AS VARCHAR), 'null')), ', ') || ']')",
+            source.sql
+        ),
+        DatabricksType::String,
+    )
 }
 
 /// A unary minus; on a literal number it folds into the literal, typed by its digits alone, and a STRING column is read as DOUBLE first.
