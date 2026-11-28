@@ -7,7 +7,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::support::tree::{field, understood};
 use crate::postgres::conversion::constants::{
-    DOUBLE_EXACT_DIGITS, MAX_DECIMAL_PRECISION, VARYING_BITS_TYPE,
+    ARRAY_TYPE, CHARACTER_TYPE, DOUBLE_EXACT_DIGITS, MAX_DECIMAL_PRECISION, VARYING_BITS_TYPE,
 };
 use crate::postgres::conversion::models::PostgresType;
 
@@ -69,10 +69,13 @@ pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
             "real_spelling",
             "integer_spelling",
             "spelling",
+            "name",
+            "element_type",
         ],
     )
     .map_err(|_| refusal("no rule maps this type to DuckDB"))?;
     let number = |key: &str| field(payload, key).as_u64();
+    let exact = |data_type: PostgresType| Ok(CastTarget::Exact(data_type));
     if let "bit" | "var_bit" = name.as_str() {
         let length = match number("length").map(u32::try_from) {
             None => None,
@@ -84,12 +87,28 @@ pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
             varying: name == VARYING_BITS_TYPE,
         });
     }
+    if name == CHARACTER_TYPE {
+        return match number("length").map(u32::try_from) {
+            Some(Ok(length)) if length > 0 => exact(PostgresType::Bpchar { length }),
+            _ => Err(refusal(
+                "no rule converts a character type without a length from 1 to 2^32 - 1",
+            )),
+        };
+    }
+    if name == ARRAY_TYPE {
+        return match field(payload, "element_type")
+            .get("data_type")
+            .and_then(Value::as_str)
+        {
+            Some("int") => exact(PostgresType::IntegerArray),
+            _ => Err(refusal("no rule maps this array type to DuckDB")),
+        };
+    }
     if number("length").is_some() {
         return Err(refusal(
             "no rule converts a length, which PostgreSQL truncates or pads to",
         ));
     }
-    let exact = |data_type: PostgresType| Ok(CastTarget::Exact(data_type));
     match name.as_str() {
         "boolean" => exact(PostgresType::Boolean),
         "small_int" => exact(PostgresType::SmallInt),
@@ -103,6 +122,11 @@ pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
         "var_char" => exact(PostgresType::Varchar),
         "date" => exact(PostgresType::Date),
         "uuid" => exact(PostgresType::Uuid),
+        "custom" => match field(payload, "name").as_str() {
+            Some("bytea") => exact(PostgresType::Bytea),
+            Some("name") => exact(PostgresType::Name),
+            _ => Err(refusal("no rule maps this type to DuckDB")),
+        },
         "decimal" => match (number("precision"), number("scale")) {
             (None, None) => Ok(CastTarget::Numeric),
             (Some(precision), scale) => {
@@ -163,6 +187,9 @@ pub(crate) fn target_type_name(target: CastTarget) -> &'static str {
             PostgresType::Text => "text",
             PostgresType::Varchar => "var_char",
             PostgresType::RegType => "regtype",
+            PostgresType::Bytea | PostgresType::Name => "custom",
+            PostgresType::Bpchar { .. } => "char",
+            PostgresType::IntegerArray => "array",
             PostgresType::Date => "date",
             PostgresType::Uuid => "uuid",
             PostgresType::Bit { varying: true, .. } => "var_bit",
@@ -189,6 +216,8 @@ pub(crate) fn same_cast(from: PostgresType, to: PostgresType) -> bool {
         (T::Real, T::Double) => true,
         (T::Numeric { precision, .. }, T::Double) => usize::from(precision) <= DOUBLE_EXACT_DIGITS,
         (from, T::Text) if from.is_integral() => true,
+        (T::Name | T::Varchar, T::Text) => true,
+        (from, T::Name) if from.is_integral() => true,
         (T::Numeric { declared: true, .. } | T::Boolean | T::Date | T::Uuid, T::Text) => true,
         (T::Integer, T::Boolean) | (T::Boolean, T::Integer) => true,
         _ => false,

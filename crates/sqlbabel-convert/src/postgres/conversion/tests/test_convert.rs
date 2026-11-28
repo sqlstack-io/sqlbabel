@@ -111,6 +111,66 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
                 },
             ],
         },
+        ConvertTestCase {
+            description: "lower and initcap change ASCII letters only, as the C collation does",
+            query: "SELECT lower(s) AS r, upper(s) AS u FROM input",
+            expected_sql: &[
+                "translate(\"s\", 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz') AS \"r\"",
+                "translate(\"s\", 'abcdefghijklmnopqrstuvwxyz', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') AS \"u\"",
+            ],
+            expected_types: &[PostgresType::Text, PostgresType::Text],
+        },
+        ConvertTestCase {
+            description: "substr keeps a NULL start NULL, which DuckDB's greatest skips",
+            query: "SELECT substr(s, x1) AS r FROM input",
+            expected_sql: &["substr(\"s\", (CASE WHEN \"x1\" < 1 THEN 1 ELSE \"x1\" END))"],
+            expected_types: &[PostgresType::Text],
+        },
+        ConvertTestCase {
+            description: "split_part with a literal delimiter and field needs no guard; a column field raises for 0",
+            query: "SELECT split_part(s, ',', 2) AS r, split_part(s, ',', x1) AS f FROM input",
+            expected_sql: &[
+                "split_part(\"s\", ',', 2) AS \"r\"",
+                "WHEN \"x1\" = 0 THEN CAST(error('argument rejected: field position must not be zero')",
+            ],
+            expected_types: &[PostgresType::Text, PostgresType::Text],
+        },
+        ConvertTestCase {
+            description: "to_hex writes an integer's 32 bits, a literal folded",
+            query: "SELECT to_hex(x1) AS r, to_hex(-1) AS l FROM input",
+            expected_sql: &[
+                "lower(hex(CAST(\"x1\" AS BIGINT) & 4294967295)) AS \"r\"",
+                "'ffffffff' AS \"l\"",
+            ],
+            expected_types: &[PostgresType::Text, PostgresType::Text],
+        },
+        ConvertTestCase {
+            description: "LIKE escapes with a backslash by default, which DuckDB's LIKE does not; a literal pattern without one needs no ESCAPE",
+            query: "SELECT s LIKE s AS r, s LIKE 'a%' AS l FROM input",
+            expected_sql: &[
+                "(\"s\" LIKE \"s\" ESCAPE '\\') AS \"r\"",
+                "(\"s\" LIKE 'a%') AS \"l\"",
+            ],
+            expected_types: &[PostgresType::Boolean, PostgresType::Boolean],
+        },
+        ConvertTestCase {
+            description: "a column's regular expression raises where RE2 reads it otherwise; a literal one is checked at convert time",
+            query: "SELECT s ~ s AS r, s ~ 'a.b' AS l FROM input",
+            expected_sql: &[
+                "WHEN regexp_matches(\"s\", '[\\\\\\[{]|\\(\\?') THEN CAST(error('no rule reads this pattern",
+                "regexp_matches(\"s\", '(?s)a.b') AS \"l\"",
+            ],
+            expected_types: &[PostgresType::Boolean, PostgresType::Boolean],
+        },
+        ConvertTestCase {
+            description: "bytea input text folds at convert time, and text cast to name cuts at 63 bytes",
+            query: "SELECT CAST('\\x01ff' AS bytea) AS r, CAST(s AS name) AS n FROM input",
+            expected_sql: &[
+                "CAST('\\x01\\xFF' AS BLOB) AS \"r\"",
+                "WHEN strlen(\"s\") > 63 THEN",
+            ],
+            expected_types: &[PostgresType::Bytea, PostgresType::Name],
+        },
     ];
     for test_case in test_cases {
         let converted =
@@ -185,6 +245,16 @@ fn given_an_unconverted_function_or_empty_bit_string_when_converted_then_the_ref
         ConstructTestCase {
             description: "an operator is named by its node",
             query: "SELECT 2.5 ^ 2.5 AS r FROM input",
+            expected_construct: "node:operator",
+        },
+        ConstructTestCase {
+            description: "lower of an integer is outside the string rule, as PostgreSQL has none",
+            query: "SELECT lower(x1) AS r FROM input",
+            expected_construct: "fn:LOWER",
+        },
+        ConstructTestCase {
+            description: "a regular expression with a bracket is read by no rule",
+            query: "SELECT s ~ '[a-z]' AS r FROM input",
             expected_construct: "node:operator",
         },
         ConstructTestCase {

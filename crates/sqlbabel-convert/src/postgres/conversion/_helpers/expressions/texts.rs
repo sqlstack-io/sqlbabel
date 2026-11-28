@@ -2,16 +2,18 @@
 
 use sqlbabel_diagnostics::failures::constants::{ARGUMENT_REJECTED, TEXT_NOT_A_NUMBER};
 
+use crate::postgres::conversion::_helpers::expressions::bytes::{bytea_constant, bytea_input};
 use crate::postgres::conversion::_helpers::expressions::literals::{
     Decimal, double_constant, float, folded_number, integer, quoted_text, real_constant, typed,
 };
 use crate::postgres::conversion::_helpers::support::typing::CastTarget;
 use crate::postgres::conversion::constants::{
     BOOLEAN_TEXT_ERROR, DATE_TEXT_LENGTH, FALSE_TEXTS, FLOAT_OVERFLOW_ERROR, FLOAT_SPELLINGS,
-    FLOAT_TEXT_ERROR, FLOAT_UNDERFLOW_ERROR, INPUT_SPACE, INTEGER_SPELLINGS, INTEGER_TEXT_ERROR,
-    PLAIN_FLOAT_TEXT, PLAIN_INTEGER_TEXT, PLAIN_UUID_TEXT, REAL_ZERO, SPECIAL_FLOAT_TEXT,
-    TRUE_TEXTS, UNREAD_FLOAT_ERROR, UNREAD_INTEGER_ERROR, UNREAD_UUID_ERROR, UUID_HEX_DIGITS,
-    UUID_SPELLINGS, UUID_TEXT_ERROR,
+    FLOAT_TEXT_ERROR, FLOAT_UNDERFLOW_ERROR, HEX_BYTEA_TEXT, INPUT_SPACE, INTEGER_SPELLINGS,
+    INTEGER_TEXT_ERROR, MAX_FOLDED_LENGTH, MAX_NAME_BYTES, PLAIN_FLOAT_TEXT, PLAIN_INTEGER_TEXT,
+    PLAIN_UUID_TEXT, REAL_ZERO, SPECIAL_FLOAT_TEXT, TRUE_TEXTS, UNREAD_BYTEA_ERROR,
+    UNREAD_FLOAT_ERROR, UNREAD_INTEGER_ERROR, UNREAD_UUID_ERROR, UUID_HEX_DIGITS, UUID_SPELLINGS,
+    UUID_TEXT_ERROR,
 };
 use crate::postgres::conversion::models::{Emitted, PostgresType};
 
@@ -87,8 +89,59 @@ pub(crate) fn text_value(value: &str, target: CastTarget) -> Option<Emitted> {
         CastTarget::Exact(PostgresType::Numeric { .. }) | CastTarget::Numeric => {
             folded_number(&numeric_text(trimmed)?.text(), PostgresType::Null, target)
         }
+        CastTarget::Exact(PostgresType::Bytea) => {
+            bytea_input(value).map(|bytes| typed(bytea_constant(&bytes), PostgresType::Bytea))
+        }
+        CastTarget::Exact(PostgresType::Name) => {
+            let mut name = String::new();
+            for character in value.chars() {
+                if name.len() + character.len_utf8() > MAX_NAME_BYTES {
+                    break;
+                }
+                name.push(character);
+            }
+            Some(typed(quoted_text(&name), PostgresType::Name))
+        }
+        CastTarget::Exact(to @ PostgresType::Bpchar { length }) => {
+            let Ok(count) = usize::try_from(length) else {
+                return None;
+            };
+            match length <= MAX_FOLDED_LENGTH {
+                true => {
+                    let mut padded: String = value.chars().take(count).collect();
+                    let short = count.saturating_sub(padded.chars().count());
+                    padded.push_str(&" ".repeat(short));
+                    Some(typed(quoted_text(&padded), to))
+                }
+                false => Some(typed(padded_sql(&quoted_text(value), length), to)),
+            }
+        }
+        CastTarget::Exact(PostgresType::IntegerArray) => {
+            let body = value.strip_prefix('{')?.strip_suffix('}')?;
+            let items: Option<Vec<String>> = match body.trim_matches(is_input_space).is_empty() {
+                true => Some(Vec::new()),
+                false => body.split(',').map(array_integer).collect(),
+            };
+            Some(typed(
+                format!("CAST([{}] AS INTEGER[])", items?.join(", ")),
+                PostgresType::IntegerArray,
+            ))
+        }
         CastTarget::Exact(_) | CastTarget::Bits { .. } => None,
     }
+}
+
+/// An element of an `integer[]` literal, `None` unless it is an integer.
+fn array_integer(item: &str) -> Option<String> {
+    match item.trim_matches(is_input_space).parse::<i32>() {
+        Ok(number) => Some(number.to_string()),
+        Err(_) => None,
+    }
+}
+
+/// Text SQL cut to `length` characters and padded with spaces to it, as a cast to `character(n)` is.
+fn padded_sql(text: &str, length: u32) -> String {
+    format!("rpad(left({text}, {length}), {length}, ' ')")
 }
 
 /// An integer as PostgreSQL's integer input reads it: a sign, then decimal digits or a `0x`, `0o` or `0b` prefix and its digits, with single underscores between digits.
@@ -284,6 +337,24 @@ pub(crate) fn read_text(source: &Emitted, target: CastTarget) -> Option<Emitted>
                 ),
                 PostgresType::Boolean,
             ))
+        }
+        CastTarget::Exact(PostgresType::Bytea) => Some(typed(
+            format!(
+                "(CASE WHEN regexp_full_match({x}, '{HEX_BYTEA_TEXT}') THEN unhex(substr({x}, 3)) \
+                 WHEN strpos({x}, '\\') = 0 THEN encode({x}) \
+                 WHEN {x} IS NOT NULL THEN CAST(error('{UNREAD_BYTEA_ERROR}') AS BLOB) END)"
+            ),
+            PostgresType::Bytea,
+        )),
+        CastTarget::Exact(PostgresType::Name) => Some(typed(
+            format!(
+                "(CASE WHEN strlen({x}) > {MAX_NAME_BYTES} THEN array_to_string(list_filter(string_split({x}, ''), \
+                 lambda c, i: strlen(left({x}, i)) <= {MAX_NAME_BYTES}), '') ELSE {x} END)"
+            ),
+            PostgresType::Name,
+        )),
+        CastTarget::Exact(to @ PostgresType::Bpchar { length }) => {
+            Some(typed(padded_sql(x, length), to))
         }
         CastTarget::Exact(PostgresType::Uuid) => Some(typed(
             format!(

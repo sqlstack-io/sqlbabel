@@ -461,7 +461,7 @@ fn overlay(args: &[Emitted], operands: &Overlay<'_>) -> String {
 }
 
 /// `body` behind `checks` raising rejected-argument messages, after NULL for any NULL argument, as strict functions return first.
-fn strict_guard(
+pub(crate) fn strict_guard(
     args: &[Emitted],
     checks: &[(String, &str)],
     body: &str,
@@ -475,7 +475,12 @@ fn strict_guard(
 }
 
 /// `body` behind `checks`, each raising its quoted message, after NULL for any argument that is no literal and is NULL.
-fn guarded(args: &[Emitted], checks: &[(String, String)], body: &str, duckdb_type: &str) -> String {
+pub(crate) fn guarded(
+    args: &[Emitted],
+    checks: &[(String, String)],
+    body: &str,
+    duckdb_type: &str,
+) -> String {
     let nulls: Vec<String> = args
         .iter()
         .filter(|value| value.literal.is_none())
@@ -517,6 +522,6 @@ fn index_outside(value: &Emitted, index: &Emitted, nullable: bool) -> String {
 }
 
 /// The quoted message of an argument PostgreSQL rejects, which both engines' kinds read alike.
-fn rejected(message: &str) -> String {
+pub(crate) fn rejected(message: &str) -> String {
     quoted_text(&format!("{ARGUMENT_REJECTED}: {message}"))
 }

@@ -45,6 +45,17 @@ pub enum PostgresType {
     },
     /// `regtype`, the result of `pg_typeof`.
     RegType,
+    /// `bytea`, a byte string, as DuckDB's BLOB.
+    Bytea,
+    /// `name`, an identifier's text of at most 63 bytes.
+    Name,
+    /// `character(n)`, text padded with spaces to its length, which most rules do not take as text.
+    Bpchar {
+        /// The length every value is padded to.
+        length: u32,
+    },
+    /// `integer[]`, which only a fixture's literal reads and no rule takes.
+    IntegerArray,
     /// The type of a bare `NULL`, which PostgreSQL resolves from its context.
     Null,
 }
@@ -66,6 +77,9 @@ impl PostgresType {
             Self::Date => "DATE".to_owned(),
             Self::Uuid => "UUID".to_owned(),
             Self::Bit { .. } => "BIT".to_owned(),
+            Self::Bytea => "BLOB".to_owned(),
+            Self::Name | Self::Bpchar { .. } => "VARCHAR".to_owned(),
+            Self::IntegerArray => "INTEGER[]".to_owned(),
             Self::Null => "\"NULL\"".to_owned(),
         }
     }
@@ -88,6 +102,10 @@ impl PostgresType {
             Self::Text => "TEXT".to_owned(),
             Self::Varchar => "VARCHAR".to_owned(),
             Self::RegType => "REGTYPE".to_owned(),
+            Self::Bytea => "BYTEA".to_owned(),
+            Self::Name => "NAME".to_owned(),
+            Self::Bpchar { length } => format!("BPCHAR({length})"),
+            Self::IntegerArray => "_INT4".to_owned(),
             Self::Date => "DATE".to_owned(),
             Self::Uuid => "UUID".to_owned(),
             Self::Bit { varying, length } => {
@@ -120,6 +138,10 @@ impl PostgresType {
             Self::Bit { varying: true, .. } => "bit varying",
             Self::Varchar => "character varying",
             Self::RegType => "regtype",
+            Self::Bytea => "bytea",
+            Self::Name => "name",
+            Self::Bpchar { .. } => "character",
+            Self::IntegerArray => "integer[]",
             Self::Null => "unknown",
             Self::Text => return None,
         })
@@ -148,6 +170,11 @@ impl PostgresType {
     /// Whether the type is an exact number: an integer or a `numeric`.
     pub fn is_exact(self) -> bool {
         self.is_integral() || self.is_numeric()
+    }
+
+    /// Whether the type is text a string function takes as `text`: `text`, `varchar` or `name`.
+    pub fn is_text(self) -> bool {
+        matches!(self, Self::Text | Self::Varchar | Self::Name)
     }
 
     /// Whether the type is a float.
