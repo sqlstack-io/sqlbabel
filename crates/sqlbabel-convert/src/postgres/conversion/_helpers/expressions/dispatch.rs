@@ -1,0 +1,127 @@
+//! One expression to DuckDB: each node kind a rule handles, every other kind refused.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::postgres::conversion::_helpers::expressions::bits::{bitwise_not, operator};
+use crate::postgres::conversion::_helpers::expressions::bitstrings::bit_concat;
+use crate::postgres::conversion::_helpers::expressions::literals::{
+    boolean, cast, literal, negated, null,
+};
+use crate::postgres::conversion::_helpers::expressions::operators::{
+    arithmetic, between, case, comparison, division, in_list, logical, not, null_test, truth_test,
+    unknown_test,
+};
+use crate::postgres::conversion::_helpers::functions::calls::call;
+use crate::postgres::conversion::_helpers::support::scope::Site;
+use crate::postgres::conversion::_helpers::support::tree::{
+    field, identifier, node_kind, outside, quoted, refused, understood,
+};
+use crate::postgres::conversion::constants::COLUMN_RULE;
+use crate::postgres::conversion::models::Emitted;
+
+/// `node` as DuckDB SQL with its PostgreSQL type, or the refusal of the first unhandled part.
+pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let Some((kind, payload)) = node_kind(node) else {
+        return Err(refused(
+            "expression",
+            "the expression is no single node".to_owned(),
+        ));
+    };
+    match kind {
+        "column" => column(payload, site),
+        "literal" => literal(payload, site),
+        "boolean" => boolean(payload, site),
+        "null" => Ok(null(site)),
+        "cast" => cast(payload, site),
+        "paren" => {
+            let paren = understood(payload, "paren", &["this"])?;
+            let inner = expression(field(paren, "this"), site)?;
+            Ok(Emitted {
+                sql: format!("({})", inner.sql),
+                ..inner
+            })
+        }
+        "neg" => {
+            let neg = understood(payload, "neg", &["this"])?;
+            negated(expression(field(neg, "this"), site)?)
+        }
+        "pos" => {
+            let pos = understood(payload, "pos", &["this"])?;
+            let operand = expression(field(pos, "this"), site)?;
+            match operand.data_type.is_exact() || operand.data_type.is_float() {
+                true => Ok(operand),
+                false => Err(outside(
+                    "pos",
+                    format!("PostgreSQL has no unary + of {}", operand.data_type.name()),
+                )),
+            }
+        }
+        "add" | "sub" | "mul" => arithmetic(kind, payload, site),
+        "div" | "mod" => division(kind, payload, site),
+        "eq" | "neq" | "lt" | "lte" | "gt" | "gte" | "null_safe_eq" | "null_safe_neq" => {
+            comparison(kind, payload, site)
+        }
+        "and" | "or" => logical(kind, payload, site),
+        "not" => not(payload, site),
+        "is_null" => null_test(payload, site),
+        "is_true" | "is_false" => truth_test(kind, payload, site),
+        "is" => unknown_test(payload, site),
+        "between" => between(payload, site),
+        "in" => in_list(payload, site),
+        "case" => case(payload, site),
+        "operator" => operator(payload, site),
+        "bitwise_not" => bitwise_not(payload, site),
+        "function" => call(payload, site),
+        "concat" => {
+            let concat = understood(payload, "concat", &["left", "right"])?;
+            let left = expression(field(concat, "left"), site)?;
+            let right = expression(field(concat, "right"), site)?;
+            bit_concat(&left, &right, site)
+        }
+        _ => Err(refused(kind, format!("no rule converts {kind}"))),
+    }
+}
+
+/// A column of the relation the block reads, or in `ORDER BY` one of the block's outputs, which PostgreSQL reads first.
+fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let column = understood(payload, "column", &["name", "table"])?;
+    let name = identifier(field(column, "name"))?;
+    let _rule = site.log.rule(COLUMN_RULE);
+    let qualifier = match field(column, "table") {
+        Value::Null => None,
+        table => Some(identifier(table)?),
+    };
+    if let Some(qualifier) = &qualifier
+        && site.scope.relation.as_deref() != Some(qualifier.as_str())
+    {
+        return Err(refused(
+            "column",
+            format!("`{qualifier}.{name}` names no relation the query reads"),
+        ));
+    }
+    let input = site
+        .scope
+        .column(&name)
+        .map(|(written, data_type)| Emitted {
+            sql: quoted(written),
+            data_type: *data_type,
+            literal: None,
+        });
+    let output = match (site.outputs, &qualifier) {
+        (true, None) => site.scope.output(&name).map(|(_, emitted)| emitted),
+        _ => None,
+    };
+    match (input, output) {
+        (_, Some(output)) => Ok(Emitted {
+            sql: quoted(&name),
+            literal: None,
+            ..output.clone()
+        }),
+        (Some(input), None) => Ok(input),
+        (None, None) => Err(refused(
+            "column",
+            format!("`{name}` names no column the query reads"),
+        )),
+    }
+}

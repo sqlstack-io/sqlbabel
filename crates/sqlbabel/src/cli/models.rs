@@ -43,6 +43,8 @@ pub enum Command {
     Pending(PendingArguments),
     /// Write the results of pending Databricks cases from a Databricks recording journal.
     ImportDatabricks(ImportDatabricksArguments),
+    /// Write the results of pending PostgreSQL cases from a PostgreSQL recording journal.
+    ImportPostgres(ImportPostgresArguments),
     /// Replay every recorded case on DuckDB and compare with the recorded result.
     Verify(VerifyArguments),
     /// Sample recorded cases for re-recording, or compare re-recorded results with stored ones.
@@ -256,6 +258,23 @@ pub struct ImportDatabricksArguments {
     pub warehouse_version: String,
 }
 
+/// Arguments of `sqlbabel import-postgres`.
+#[derive(Debug, Args)]
+pub struct ImportPostgresArguments {
+    /// A journal of statements and their answers, as the PostgreSQL recording tool writes it.
+    #[arg(long, required = true)]
+    pub journal: Vec<PathBuf>,
+    /// The pending case files the journal's statements answer.
+    #[arg(long, default_value = PENDING_DIR)]
+    pub pending: PathBuf,
+    /// Where results are written; an existing result is never replaced.
+    #[arg(long, default_value = RESULTS_DIR)]
+    pub results: PathBuf,
+    /// The PostgreSQL release the journal was recorded on, such as `18.6`.
+    #[arg(long)]
+    pub server_version: String,
+}
+
 /// Arguments of `sqlbabel verify`.
 #[derive(Debug, Args)]
 pub struct VerifyArguments {
@@ -451,6 +470,8 @@ pub enum SourceDialect {
     Snowflake,
     /// Databricks SQL: partial support, refusing anything no recorded result proves.
     Databricks,
+    /// PostgreSQL: partial support, refusing anything no recorded result proves.
+    Postgres,
 }
 
 /// How a report is printed.

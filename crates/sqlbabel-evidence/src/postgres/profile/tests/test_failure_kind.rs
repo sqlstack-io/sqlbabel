@@ -1,0 +1,63 @@
+//! The kinds of recorded PostgreSQL errors, read from their SQLSTATE and, for malformed input, the type read.
+
+use sqlbabel_diagnostics::failures::models::ErrorKind;
+
+use crate::dialects::types::EvidenceProfile;
+use crate::postgres::profile::main::postgres_evidence::postgres_evidence;
+use crate::postgres::profile::tests::test_types::FailureKindTestCase;
+use crate::results::models::RecordedFailure;
+
+#[test]
+fn given_a_recorded_postgres_error_when_read_then_its_sqlstate_names_the_kind() {
+    let test_cases = [
+        FailureKindTestCase {
+            description: "malformed integer input is number text",
+            sqlstate: "22P02",
+            message: "invalid input syntax for type integer: \"1.5\"",
+            expected_kind: Some(ErrorKind::NumberText),
+        },
+        FailureKindTestCase {
+            description: "malformed boolean input is boolean text, not number text",
+            sqlstate: "22P02",
+            message: "invalid input syntax for type boolean: \"x\"",
+            expected_kind: Some(ErrorKind::BooleanText),
+        },
+        FailureKindTestCase {
+            description: "malformed input of a type no kind is known for has no kind",
+            sqlstate: "22P02",
+            message: "invalid input syntax for type bit: \"2\"",
+            expected_kind: None,
+        },
+        FailureKindTestCase {
+            description: "a division by zero",
+            sqlstate: "22012",
+            message: "division by zero",
+            expected_kind: Some(ErrorKind::DivisionByZero),
+        },
+        FailureKindTestCase {
+            description: "an out-of-range integer is an overflow",
+            sqlstate: "22003",
+            message: "integer out of range",
+            expected_kind: Some(ErrorKind::NumericOverflow),
+        },
+        FailureKindTestCase {
+            description: "an unknown SQLSTATE has no kind",
+            sqlstate: "42883",
+            message: "operator does not exist: text + integer",
+            expected_kind: None,
+        },
+    ];
+    for test_case in test_cases {
+        let failure = RecordedFailure {
+            errno: None,
+            sqlstate: Some(test_case.sqlstate.to_owned()),
+            message: Some(test_case.message.to_owned()),
+        };
+        assert_eq!(
+            postgres_evidence().failure_kind(&failure),
+            Some(test_case.expected_kind),
+            "{}",
+            test_case.description
+        );
+    }
+}

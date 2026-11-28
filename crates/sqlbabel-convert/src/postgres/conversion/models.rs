@@ -1,0 +1,192 @@
+//! PostgreSQL conversion results and the types conversion tracks.
+
+use serde::Serialize;
+use sqlbabel_diagnostics::provenance::models::Provenance;
+
+/// A PostgreSQL type a converted value is known to have.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PostgresType {
+    /// `boolean`.
+    Boolean,
+    /// `smallint`, a signed 16-bit integer.
+    SmallInt,
+    /// `integer`, a signed 32-bit integer.
+    Integer,
+    /// `bigint`, a signed 64-bit integer.
+    BigInt,
+    /// `numeric`, held here only where its values fit a 38-digit decimal.
+    Numeric {
+        /// The digits every value fits, 1 to 38.
+        precision: u8,
+        /// The digits after the point every value fits.
+        scale: u8,
+        /// Whether the type is `numeric(p, s)`, which pads each value to its scale; plain `numeric` keeps each value's own.
+        declared: bool,
+    },
+    /// `real`, a 4-byte float.
+    Real,
+    /// `double precision`, an 8-byte float.
+    Double,
+    /// `text`, compared bytewise in the C collation.
+    Text,
+    /// `varchar` without a length, the result of a cast to it; no rule takes it where `text` goes.
+    Varchar,
+    /// `date`.
+    Date,
+    /// `uuid`.
+    Uuid,
+    /// `bit(n)` or `bit varying`, whose values each keep their own length, never zero bits here.
+    Bit {
+        /// Whether the type is `bit varying`.
+        varying: bool,
+        /// The length the type declares, as a column's or a cast's `bit(n)` does; none for an operator's result.
+        length: Option<u32>,
+    },
+    /// `regtype`, the result of `pg_typeof`.
+    RegType,
+    /// The type of a bare `NULL`, which PostgreSQL resolves from its context.
+    Null,
+}
+
+impl PostgresType {
+    /// The DuckDB type holding the same values.
+    pub fn duckdb_name(self) -> String {
+        match self {
+            Self::Boolean => "BOOLEAN".to_owned(),
+            Self::SmallInt => "SMALLINT".to_owned(),
+            Self::Integer => "INTEGER".to_owned(),
+            Self::BigInt => "BIGINT".to_owned(),
+            Self::Numeric {
+                precision, scale, ..
+            } => format!("DECIMAL({precision}, {scale})"),
+            Self::Real => "FLOAT".to_owned(),
+            Self::Double => "DOUBLE".to_owned(),
+            Self::Text | Self::Varchar | Self::RegType => "VARCHAR".to_owned(),
+            Self::Date => "DATE".to_owned(),
+            Self::Uuid => "UUID".to_owned(),
+            Self::Bit { .. } => "BIT".to_owned(),
+            Self::Null => "\"NULL\"".to_owned(),
+        }
+    }
+
+    /// The PostgreSQL name of the type, as a recording's metadata spells it.
+    pub fn name(self) -> String {
+        match self {
+            Self::Boolean => "BOOL".to_owned(),
+            Self::SmallInt => "INT2".to_owned(),
+            Self::Integer => "INT4".to_owned(),
+            Self::BigInt => "INT8".to_owned(),
+            Self::Numeric {
+                precision,
+                scale,
+                declared: true,
+            } => format!("NUMERIC({precision},{scale})"),
+            Self::Numeric { .. } => "NUMERIC".to_owned(),
+            Self::Real => "FLOAT4".to_owned(),
+            Self::Double => "FLOAT8".to_owned(),
+            Self::Text => "TEXT".to_owned(),
+            Self::Varchar => "VARCHAR".to_owned(),
+            Self::RegType => "REGTYPE".to_owned(),
+            Self::Date => "DATE".to_owned(),
+            Self::Uuid => "UUID".to_owned(),
+            Self::Bit { varying, length } => {
+                let name = match varying {
+                    true => "VARBIT",
+                    false => "BIT",
+                };
+                match length {
+                    Some(length) => format!("{name}({length})"),
+                    None => name.to_owned(),
+                }
+            }
+            Self::Null => "UNKNOWN".to_owned(),
+        }
+    }
+
+    /// The type's name as PostgreSQL's `regtype` output writes it, `None` for text, which may be a `varchar`.
+    pub fn regtype(self) -> Option<&'static str> {
+        Some(match self {
+            Self::Boolean => "boolean",
+            Self::SmallInt => "smallint",
+            Self::Integer => "integer",
+            Self::BigInt => "bigint",
+            Self::Numeric { .. } => "numeric",
+            Self::Real => "real",
+            Self::Double => "double precision",
+            Self::Date => "date",
+            Self::Uuid => "uuid",
+            Self::Bit { varying: false, .. } => "bit",
+            Self::Bit { varying: true, .. } => "bit varying",
+            Self::Varchar => "character varying",
+            Self::RegType => "regtype",
+            Self::Null => "unknown",
+            Self::Text => return None,
+        })
+    }
+
+    /// The decimal digits an integer type's values may have, `None` for other types.
+    pub fn integer_digits(self) -> Option<u8> {
+        match self {
+            Self::SmallInt => Some(5),
+            Self::Integer => Some(10),
+            Self::BigInt => Some(19),
+            _ => None,
+        }
+    }
+
+    /// Whether the type is an exact integer.
+    pub fn is_integral(self) -> bool {
+        self.integer_digits().is_some()
+    }
+
+    /// Whether the type is `numeric`.
+    pub fn is_numeric(self) -> bool {
+        matches!(self, Self::Numeric { .. })
+    }
+
+    /// Whether the type is an exact number: an integer or a `numeric`.
+    pub fn is_exact(self) -> bool {
+        self.is_integral() || self.is_numeric()
+    }
+
+    /// Whether the type is a float.
+    pub fn is_float(self) -> bool {
+        matches!(self, Self::Real | Self::Double)
+    }
+}
+
+/// DuckDB SQL for one PostgreSQL statement, and what the conversion relied on.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Converted {
+    /// The DuckDB SQL.
+    pub sql: String,
+    /// Each result column's name and PostgreSQL type.
+    pub columns: Vec<(String, PostgresType)>,
+    /// The rules applied.
+    pub provenance: Provenance,
+}
+
+/// One converted expression: its DuckDB SQL and its PostgreSQL type.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Emitted {
+    /// The DuckDB SQL, parenthesised wherever precedence could change its reading.
+    pub(crate) sql: String,
+    /// The PostgreSQL type.
+    pub(crate) data_type: PostgresType,
+    /// The literal the expression is, when it is one.
+    pub(crate) literal: Option<Literal>,
+}
+
+/// A literal as written: a number, with its sign, or a string's value.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Literal {
+    /// A number in plain decimal digits, such as `-7` or `2.50`.
+    Number(String),
+    /// A string's value, whose type PostgreSQL leaves unknown until its context resolves it.
+    Text(String),
+    /// A bit string's digits, never empty.
+    Bits(String),
+    /// A float constant folded at convert time, by its bits, so guards can leave out what it cannot do.
+    Float(u64),
+}
