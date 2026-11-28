@@ -28,6 +28,7 @@ const KEYWORD_PROBED: &[&str] = &[
     "spelling:trim_both_characters_from",
     "spelling:trim_both_from",
     "spelling:trim_characters_from",
+    "spelling:trim_from",
     "spelling:trim_leading_from",
     "spelling:trim_trailing_characters_from",
 ];
@@ -113,11 +114,12 @@ fn given_a_databricks_case_when_reading_constructs_then_the_databricks_parser_re
         },
         DatabricksConstructsTestCase {
             description: "TRIM keys its position and whether it names the characters to trim",
-            query: "SELECT TRIM ( BOTH 'a' FROM x1 ) AS r , TRIM ( LEADING FROM x1 ) AS s , TRIM ( 'a' FROM x1 ) AS t , TRIM ( TRAILING 'a' FROM x1 ) AS u FROM input ORDER BY ordinal",
+            query: "SELECT TRIM ( BOTH 'a' FROM x1 ) AS r , TRIM ( LEADING FROM x1 ) AS s , TRIM ( 'a' FROM x1 ) AS t , TRIM ( TRAILING 'a' FROM x1 ) AS u , TRIM ( FROM x1 ) AS v FROM input ORDER BY ordinal",
             probed: KEYWORD_PROBED,
             expected_keys: &[
                 "spelling:trim_both_characters_from",
                 "spelling:trim_characters_from",
+                "spelling:trim_from",
                 "spelling:trim_leading_from",
                 "spelling:trim_trailing_characters_from",
             ],
