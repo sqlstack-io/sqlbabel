@@ -111,6 +111,12 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     match (input, output) {
         (Some(input), None) => Ok(input),
         (Some(input), Some(output)) if input.sql == output.sql => Ok(input),
+        (None, Some(output)) if output.data_type.is_interval() => Err(refused(
+            "column",
+            format!(
+                "`{name}` names an interval output, which the query returns as Databricks's text"
+            ),
+        )),
         (None, Some(output)) => Ok(Emitted {
             sql: quoted(&name),
             literal: None,

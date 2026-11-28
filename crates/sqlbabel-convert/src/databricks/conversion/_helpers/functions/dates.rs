@@ -11,12 +11,13 @@ use crate::databricks::conversion::constants::{
     DATE_READING_ERROR, DATE_TRUNC_UNITS, DATE_YEARS, DEFAULT_FORMAT_TIMESTAMP_TEXT, EPOCH_DATE,
     EPOCH_DECIMAL_SCALE, EPOCH_RANGE_ERROR, EPOCH_SECONDS_BOUND, FIELD_BOUNDS_ERROR, INT_RANGE,
     INT_SPAN, INVALID_TIMESTAMP_ERROR, JAVA_YEAR_MAX, MICROS_PER_DAY, MICROS_PER_MILLI,
-    MICROS_PER_SECOND, MONTHS_BETWEEN_SCALE, NEGATIVE_EPOCH_ERROR, PLAIN_DATE_TEXT,
-    PLAIN_TIME_TEXT, PLAIN_TIMESTAMP_TEXT, SECONDS_PER_DAY, SECONDS_PER_MONTH,
-    SPECIAL_DATETIME_WORDS, TIME_READING_ERROR, TIME_ROUNDING_ERROR, TIMELESS_TEXT_ERROR,
-    TIMESTAMP_READING_ERROR, TIMESTAMP_TEXT_FRAGMENT, TIMESTAMP_TRUNC_UNITS, TIMESTAMP_YEARS,
-    UNFORMATTED_TIMESTAMP_ERROR, UNFORMATTED_YEAR_ERROR, UNIX_SECONDS_YEARS_1_TO_9999,
-    UNPARSED_TIMESTAMP_ERROR, UPPERED_CHARACTERS, WEEKDAY_ERROR, WEEKDAY_NAMES,
+    MICROS_PER_SECOND, MONTHS_BETWEEN_SCALE, NANOS_PER_MICRO, NANOS_PER_SECOND,
+    NEGATIVE_EPOCH_ERROR, PLAIN_DATE_TEXT, PLAIN_TIME_TEXT, PLAIN_TIMESTAMP_TEXT, SECONDS_PER_DAY,
+    SECONDS_PER_MONTH, SPECIAL_DATETIME_WORDS, TIME_READING_ERROR, TIME_ROUNDING_ERROR,
+    TIMELESS_TEXT_ERROR, TIMESTAMP_READING_ERROR, TIMESTAMP_TEXT_FRAGMENT, TIMESTAMP_TRUNC_UNITS,
+    TIMESTAMP_YEARS, UNFORMATTED_TIMESTAMP_ERROR, UNFORMATTED_YEAR_ERROR,
+    UNIX_SECONDS_YEARS_1_TO_9999, UNPARSED_TIMESTAMP_ERROR, UPPERED_CHARACTERS, WEEKDAY_ERROR,
+    WEEKDAY_NAMES,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted};
 
@@ -562,11 +563,14 @@ fn time_from_count(values: &[Emitted], unit: i64) -> Option<Emitted> {
         }
         DatabricksType::Double if unit == MICROS_PER_SECOND => format!(
             "(CASE WHEN {x} IS NULL THEN CAST(NULL AS TIME) \
-             WHEN {x} >= 0 AND {x} < {day} AND {x} * {unit} = trunc({x} * {unit}) THEN {made} \
-             WHEN NOT isnan({x}) AND NOT isinf({x}) AND ({x} < 0 OR {x} >= {day}) THEN {bounds} \
+             WHEN isnan({x}) OR isinf({x}) THEN CAST(error('{TIME_ROUNDING_ERROR}') AS TIME) \
+             WHEN trunc({x} * {NANOS_PER_SECOND}) < 0 OR trunc({x} * {NANOS_PER_SECOND}) >= {nanos_per_day} THEN {bounds} \
+             WHEN CAST(trunc({x} * {NANOS_PER_SECOND}) AS BIGINT) % {NANOS_PER_MICRO} = 0 THEN {made} \
              ELSE CAST(error('{TIME_ROUNDING_ERROR}') AS TIME) END)",
-            day = SECONDS_PER_DAY,
-            made = time(format!("CAST({x} * {unit} AS BIGINT)")),
+            nanos_per_day = MICROS_PER_DAY * NANOS_PER_MICRO,
+            made = time(format!(
+                "CAST(trunc({x} * {NANOS_PER_SECOND}) AS BIGINT) // {NANOS_PER_MICRO}"
+            )),
         ),
         _ => return None,
     };
@@ -630,7 +634,9 @@ fn parse_timestamp(values: &[Emitted], try_read: bool) -> Option<Emitted> {
             format!("CAST({x} AS BIGINT) * {MICROS_PER_SECOND}")
         }
         DatabricksType::Decimal { scale, .. } if scale <= EPOCH_DECIMAL_SCALE => {
-            format!("CAST({x} * {MICROS_PER_SECOND} AS BIGINT)")
+            format!(
+                "CAST(CAST({x} AS DECIMAL(38, {EPOCH_DECIMAL_SCALE})) * {MICROS_PER_SECOND} AS BIGINT)"
+            )
         }
         DatabricksType::String => {
             let words = SPECIAL_DATETIME_WORDS

@@ -419,9 +419,9 @@ pub const INTERVAL_SECONDS_SCALE: u8 = 6;
 pub const INTERVAL_WHOLE_SECONDS_DIGITS: u8 = 12;
 /// Zone names Java reads as a zone always at offset zero; only these convert, matched exactly.
 pub const UTC_ZONE_NAMES: &[&str] = &["UTC", "GMT", "UT", "Z", "Etc/UTC", "Etc/GMT"];
-/// Text that might name a zone to Java's `ZoneId.of` once control characters and spaces at its ends are trimmed: a region ID, an offset, or `Z`; other text is no zone.
+/// Text that might name a zone to Java's `ZoneId.of` once control characters and spaces at its ends are trimmed: a region ID, an offset with or without a `UTC`, `GMT` or `UT` prefix, or `Z`; other text is no zone.
 pub const ZONE_SHAPED_TEXT: &str =
-    r"[\x00-\x20]*([A-Za-z][A-Za-z0-9~/._+-]+|[+-][0-9:]+|Z)[\x00-\x20]*";
+    r"[\x00-\x20]*([A-Za-z][A-Za-z0-9~/._+-]+|(UTC|GMT|UT)[+-][0-9:]+|[+-][0-9:]+|Z)[\x00-\x20]*";
 /// What a raise for text that names no zone says after the rejected-argument fragment; Databricks raises INVALID_TIMEZONE.
 pub const INVALID_ZONE_ERROR: &str = "the text names no time zone";
 /// The error a zone name raises when no rule shows Databricks reads it as a zone at offset zero.
@@ -611,6 +611,10 @@ pub const FIELD_BOUNDS_ERROR: &str = "a date or time field is out of bounds";
 pub const TIMESTAMP_YEARS: (i32, i32) = (-290_307, 294_246);
 /// Microseconds per second.
 pub const MICROS_PER_SECOND: i64 = 1_000_000;
+/// Nanoseconds per second, which Databricks counts a DOUBLE of seconds in before truncating.
+pub const NANOS_PER_SECOND: i64 = 1_000_000_000;
+/// Nanoseconds per microsecond.
+pub const NANOS_PER_MICRO: i64 = 1_000;
 /// Microseconds per millisecond.
 pub const MICROS_PER_MILLI: i64 = 1_000;
 /// The units TRUNC takes, by DuckDB's date part; weeks start on Monday in both engines.
