@@ -13,6 +13,10 @@ const OPERATORS: &[(&str, &str)] = &[
     ("|", "op_bar"),
     ("#", "op_hash"),
     ("~", "op_tilde"),
+    ("~*", "op_tilde_star"),
+    ("!~", "op_bang_tilde"),
+    ("!~*", "op_bang_tilde_star"),
+    ("^@", "op_caret_at"),
     ("<<", "op_lt_lt"),
     (">>", "op_gt_gt"),
     ("^", "op_caret"),
@@ -65,6 +69,7 @@ const TYPE_WORDS: &[&str] = &[
 const KEYWORD_CALLS: &[(&str, &[(&str, &str)])] = &[
     ("overlay", &[("placing", "overlay_placing")]),
     ("position", &[("in", "position_in")]),
+    ("trim", &[("from", "trim_from")]),
     (
         "substring",
         &[
@@ -253,7 +258,24 @@ fn keyword_key(tokens: &[Token], position: usize) -> Option<&'static str> {
                 _ => "in",
             }
         }
+        "like" | "ilike" => match (at(0)?, before) {
+            ("like", Some("not")) => "not_like",
+            ("like", _) => "like",
+            (_, Some("not")) => "not_ilike",
+            _ => "ilike",
+        },
+        "similar" if at(1) == Some("to") => match before {
+            Some("not") => "not_similar_to",
+            _ => "similar_to",
+        },
         "some" => "some",
+        "trim"
+            if tokens
+                .get(position + 1)
+                .is_some_and(|next| next.kind == TokenKind::Char('(')) =>
+        {
+            "trim_call"
+        }
         _ => return None,
     })
 }
@@ -398,6 +420,8 @@ fn type_key(tokens: &[Token], start: usize) -> Option<&'static str> {
         "varbit" => "type_bit_varying",
         "uuid" => "type_uuid",
         "date" => "type_date",
+        "bytea" => "type_bytea",
+        "name" => "type_name",
         _ => return None,
     })
 }

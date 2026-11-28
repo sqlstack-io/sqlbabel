@@ -30,7 +30,8 @@ None of them means every input is proven: a figure says what was checked, under 
 |---------|--------|
 | Snowflake | Parse, check and convert to DuckDB. |
 | Databricks | Convert to DuckDB with `convert --dialect databricks`, where recorded Databricks results prove the rule; everything else is refused. Not yet in `check` or `census`. |
-| PostgreSQL, BigQuery, DuckDB, SQLite, ClickHouse, SQL Server | Parser built. Not yet in `check`, `convert` or `census`; conversion is planned. |
+| PostgreSQL | Convert to DuckDB with `convert --dialect postgres`, where recorded PostgreSQL results prove the rule; everything else is refused. Not yet in `check` or `census`. |
+| BigQuery, DuckDB, SQLite, ClickHouse, SQL Server | Parser built. Not yet in `check`, `convert` or `census`; conversion is planned. |
 
 ## Syntax
 

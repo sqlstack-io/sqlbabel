@@ -9,12 +9,13 @@ use crate::postgres::conversion::_helpers::expressions::bitstrings::{
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::literals::typed;
 use crate::postgres::conversion::_helpers::expressions::operators::coerced;
+use crate::postgres::conversion::_helpers::expressions::patterns::regex_operator;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     field, identifier, node_kind, outside, refused, understood,
 };
 use crate::postgres::conversion::_helpers::support::typing::wider_integer;
-use crate::postgres::conversion::constants::BITWISE_RULE;
+use crate::postgres::conversion::constants::{BITWISE_RULE, PATTERN_OPERATORS};
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
 /// A named operator, `x <op> y`, such as `&`, `|` or `#`.
@@ -38,6 +39,11 @@ pub(crate) fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
                 field(operator, "expression"),
                 site,
             );
+        }
+        pattern if PATTERN_OPERATORS.contains(&pattern) => {
+            let left = expression(field(operator, "this"), site)?;
+            let right = expression(field(operator, "expression"), site)?;
+            return regex_operator(pattern, &left, &right, site);
         }
         _ => {
             return Err(refused(
