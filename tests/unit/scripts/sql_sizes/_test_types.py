@@ -22,3 +22,14 @@ class BaselineTestCase:
     measured: dict[str, int]
     expected_codes: tuple[int, int, int]
     expected_fragment: str
+
+
+@dataclass(frozen=True)
+class ForeignBaseTestCase:
+    description: str
+    base_format: str
+    base: dict[str, int]
+    measured: dict[str, int]
+    committed: dict[str, int]
+    expected_code: int
+    expected_fragment: str
