@@ -1,5 +1,83 @@
-use crate::helpers::{convert_outcome, run_convert};
-use crate::test_types::ConvertTestCase;
+use crate::helpers::{convert_outcome, databricks_first_value, run_convert};
+use crate::test_types::{ChainValueTestCase, ConvertTestCase, RunErrorTestCase};
+
+#[test]
+fn given_a_databricks_string_column_where_a_number_is_wanted_when_running_then_duckdb_reads_it_as_databricks_casts_it()
+ {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "TRY_ADD reads text holding a whole number as BIGINT",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('3' AS STRING)) AS input(s)) SELECT try_add(s, 1) AS r FROM input",
+            expected_value: "BigInt(4)",
+        },
+        ChainValueTestCase {
+            description: "TRY_ADD gives NULL for text no number reads, as Databricks records",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('x' AS STRING)) AS input(s)) SELECT try_add(s, 1) AS r FROM input",
+            expected_value: "Null",
+        },
+        ChainValueTestCase {
+            description: "TRY_MULTIPLY gives NULL for a fraction, which the BIGINT reading rejects",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('-2.5' AS STRING)) AS input(s)) SELECT try_multiply(s, 2) AS r FROM input",
+            expected_value: "Null",
+        },
+        ChainValueTestCase {
+            description: "TRY_DIVIDE reads the text as BIGINT and divides as DOUBLE",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('3' AS STRING)) AS input(s)) SELECT try_divide(s, 2) AS r FROM input",
+            expected_value: "Double(1.5)",
+        },
+        ChainValueTestCase {
+            description: "ABS reads text as DOUBLE, keeping its fraction",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('-2.5' AS STRING)) AS input(s)) SELECT abs(s) AS r FROM input",
+            expected_value: "Double(2.5)",
+        },
+        ChainValueTestCase {
+            description: "unary minus reads text as DOUBLE",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('3' AS STRING)) AS input(s)) SELECT -s AS r FROM input",
+            expected_value: "Double(-3.0)",
+        },
+        ChainValueTestCase {
+            description: "+ beside an integer reads the text as BIGINT",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('3' AS STRING)) AS input(s)) SELECT s + 1 AS r FROM input",
+            expected_value: "BigInt(4)",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            databricks_first_value(test_case.sql).as_deref(),
+            Ok(test_case.expected_value),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_databricks_string_column_no_number_reads_when_running_then_duckdb_raises_as_databricks_does()
+ {
+    let test_cases = [
+        RunErrorTestCase {
+            description: "ABS raises where Databricks's cast to DOUBLE rejects the text",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('x' AS STRING)) AS input(s)) SELECT abs(s) AS r FROM input",
+            expected_mention: "the text cast to DOUBLE holds no number",
+        },
+        RunErrorTestCase {
+            description: "+ raises where Databricks's cast to BIGINT rejects the text",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('x' AS STRING)) AS input(s)) SELECT s + 1 AS r FROM input",
+            expected_mention: "text rejected as a number",
+        },
+    ];
+    for test_case in test_cases {
+        let error = databricks_first_value(test_case.sql).err();
+
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|error| error.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_databricks_sql_when_converting_with_the_dialect_then_proven_forms_convert_and_others_refuse()

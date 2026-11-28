@@ -4,7 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
-use crate::databricks::conversion::_helpers::expressions::texts::read_text;
+use crate::databricks::conversion::_helpers::expressions::texts::{as_number, read_text};
 use crate::databricks::conversion::_helpers::functions::intervals::interval_cast;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{field, refused, understood};
@@ -121,8 +121,9 @@ pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emi
     })
 }
 
-/// A unary minus; on a literal number it folds into the literal, typed by its digits alone.
+/// A unary minus; on a literal number it folds into the literal, typed by its digits alone, and a STRING column is read as DOUBLE first.
 pub(crate) fn negated(operand: Emitted) -> Result<Emitted, Refusal> {
+    let operand = as_number(operand, DatabricksType::Double);
     match (&operand.literal, operand.data_type) {
         (Some(Literal::Number(digits)), _) if !digits.starts_with('-') => {
             number(&format!("-{digits}"))

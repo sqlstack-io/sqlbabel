@@ -316,7 +316,7 @@ fn same_function(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, 
             format!("no rule converts the function {name}"),
         ));
     };
-    let values = arguments(args, site)?;
+    let values = text_arguments(name, arguments(args, site)?, site);
     let _rule = site.log.rule(SAME_FUNCTION_RULE);
     let types: Vec<DatabricksType> = values.iter().map(|value| value.data_type).collect();
     let (sqls, data_type) = match (signature, types.as_slice()) {

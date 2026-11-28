@@ -6,7 +6,9 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::{cast_value, typed};
 use crate::databricks::conversion::_helpers::expressions::operators::{as_type, boolean, operands};
-use crate::databricks::conversion::_helpers::expressions::texts::read_text;
+use crate::databricks::conversion::_helpers::expressions::texts::{
+    as_number, beside_integer, read_text,
+};
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     field, flag, outside, refused, understood,
@@ -48,7 +50,7 @@ pub(crate) fn bitwise(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emi
 
 /// `<<` or `>>` on an integer by an INT count, wrapping and masking the count as Java does.
 pub(crate) fn shift(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    let (value, count) = operands(kind, payload, site)?;
+    let (value, count) = beside_integer(operands(kind, payload, site)?, DatabricksType::Int);
     let _rule = site.log.rule(BITWISE_RULE);
     let direction = match kind {
         "bitwise_left_shift" => Shift::Left,
@@ -114,9 +116,9 @@ pub(crate) fn bitwise_not(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
     }
 }
 
-/// Unary `+`, which returns a number unchanged.
+/// Unary `+`, which returns a number unchanged; a STRING column is read as DOUBLE first.
 pub(crate) fn plus(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    let operand = single(payload, "pos", site)?;
+    let operand = as_number(single(payload, "pos", site)?, DatabricksType::Double);
     match operand.data_type.is_numeric() || operand.data_type.is_ansi_interval() {
         true => Ok(typed(operand.sql, operand.data_type)),
         false => Err(refused(

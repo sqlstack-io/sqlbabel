@@ -6,6 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::{cast_value, typed};
+use crate::databricks::conversion::_helpers::expressions::texts::beside_integer;
 use crate::databricks::conversion::_helpers::functions::intervals::{
     date_plus_interval, interval_product, interval_quotient,
 };
@@ -24,7 +25,7 @@ use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
 /// `+`, `-` or `*` on integers, both cast to the wider type as Databricks widens them, an interval times an integer, or a date plus an interval.
 pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    let (left, right) = operands(kind, payload, site)?;
+    let (left, right) = beside_integer(operands(kind, payload, site)?, DatabricksType::BigInt);
     let _rule = site.log.rule(ARITHMETIC_RULE);
     let interval = match kind {
         "mul" => interval_product(&left, &right, false),
@@ -61,7 +62,7 @@ pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<
 
 /// `/` or `%`: by a nonzero integer constant directly, else raising on a zero divisor as Databricks does; an interval `/` an integer rounds half up.
 pub(crate) fn division(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    let (left, right) = operands(kind, payload, site)?;
+    let (left, right) = beside_integer(operands(kind, payload, site)?, DatabricksType::BigInt);
     let _rule = site.log.rule(DIVISION_RULE);
     let interval = match kind {
         "div" => interval_quotient(&left, &right, false),

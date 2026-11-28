@@ -228,6 +228,14 @@ pub const EXACT_FRACTION_STEPS: u32 = 1024;
 pub const COALESCE_NAME: &str = "COALESCE";
 /// Same-type functions that order their arguments, refused for arrays, whose NULL elements the engines order apart.
 pub const ORDERING_FUNCTIONS: &[&str] = &["GREATEST", "LEAST"];
+/// The functions whose STRING arguments Databricks reads under TRY evaluation: text no number reads gives NULL instead of raising.
+pub const TRY_TEXT_FUNCTIONS: &[&str] = &[
+    "TRY_ADD",
+    "TRY_SUBTRACT",
+    "TRY_MULTIPLY",
+    "TRY_DIVIDE",
+    "TRY_MOD",
+];
 /// Functions whose STRING arguments Databricks casts: the type the recorded cast errors name, and the argument positions it casts; a BIGINT reading of several arguments needs an integer beside the text.
 pub const TEXT_READINGS: &[(&str, DatabricksType, &[usize])] = &[
     ("MINUTE", DatabricksType::Timestamp, &[0]),
@@ -267,6 +275,17 @@ pub const TEXT_READINGS: &[(&str, DatabricksType, &[usize])] = &[
         DatabricksType::Int,
         &[0, 1, 2, 3, 4],
     ),
+    ("ABS", DatabricksType::Double, &[0]),
+    ("NEGATIVE", DatabricksType::Double, &[0]),
+    ("POSITIVE", DatabricksType::Double, &[0]),
+    ("SIGN", DatabricksType::Double, &[0]),
+    ("SIGNUM", DatabricksType::Double, &[0]),
+    ("WIDTH_BUCKET", DatabricksType::Double, &[0, 1, 2]),
+    ("TRY_ADD", DatabricksType::BigInt, &[0, 1]),
+    ("TRY_SUBTRACT", DatabricksType::BigInt, &[0, 1]),
+    ("TRY_MULTIPLY", DatabricksType::BigInt, &[0, 1]),
+    ("TRY_DIVIDE", DatabricksType::BigInt, &[0, 1]),
+    ("TRY_MOD", DatabricksType::BigInt, &[0, 1]),
     ("SHIFTLEFT", DatabricksType::Int, &[0, 1]),
     ("SHIFTRIGHT", DatabricksType::Int, &[0, 1]),
     ("SHIFTRIGHTUNSIGNED", DatabricksType::Int, &[0, 1]),
