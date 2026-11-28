@@ -1,7 +1,7 @@
-//! Each form of `TREED_FORMS` keeps the verdicts the parser gave while it was a gap, inside a compound included.
+//! Guards that `TREED_FORMS` keep their verdicts as gaps and `HELD_FORMS` stay gaps to the reviewed reading.
 
 use crate::parse::_helpers::tree::reading::{Reading, parse_as};
-use crate::parse::constants::TREED_FORMS;
+use crate::parse::constants::{HELD_FORMS, TREED_FORMS};
 use crate::parse::tests::helpers::verdict;
 use crate::parse::tests::test_types::{ExpectedVerdict, TreedFormTestCase};
 
@@ -317,4 +317,106 @@ fn given_each_treed_form_before_a_relaxed_statement_when_parsing_then_the_verdic
             test_case.description
         );
     }
+}
+
+#[test]
+fn given_each_held_form_when_parsing_then_only_the_reviewed_reading_keeps_it_as_a_gap() {
+    let test_cases = [
+        TreedFormTestCase {
+            description: "alter_column, a column comment",
+            construct: "alter_column",
+            sql: "ALTER TABLE t1 ALTER COLUMN c1 COMMENT 'x'",
+            expected_in_compound: ExpectedVerdict::Rejected { syntax: true },
+            expected_as_script: ExpectedVerdict::Rejected { syntax: true },
+        },
+        TreedFormTestCase {
+            description: "alter_column, a Hive column change",
+            construct: "alter_column",
+            sql: "ALTER TABLE t1 CHANGE COLUMN c1 c2 INT",
+            expected_in_compound: ExpectedVerdict::Rejected { syntax: true },
+            expected_as_script: ExpectedVerdict::Rejected { syntax: true },
+        },
+        TreedFormTestCase {
+            description: "alter_connection",
+            construct: "alter_connection",
+            sql: "ALTER CONNECTION v1 RENAME TO v2",
+            expected_in_compound: ExpectedVerdict::Rejected { syntax: true },
+            expected_as_script: ExpectedVerdict::Rejected { syntax: true },
+        },
+        TreedFormTestCase {
+            description: "create_function, a class-backed function",
+            construct: "create_function",
+            sql: "CREATE FUNCTION f1 AS 'com.example.F'",
+            expected_in_compound: ExpectedVerdict::Rejected { syntax: true },
+            expected_as_script: ExpectedVerdict::Rejected { syntax: true },
+        },
+        TreedFormTestCase {
+            description: "create_sql_function",
+            construct: "create_sql_function",
+            sql: "CREATE FUNCTION f1 ( p1 INT ) RETURNS INT RETURN p1 + 1",
+            expected_in_compound: ExpectedVerdict::Rejected { syntax: true },
+            expected_as_script: ExpectedVerdict::Rejected { syntax: true },
+        },
+        TreedFormTestCase {
+            description: "insert_overwrite_directory_hive",
+            construct: "insert_overwrite_directory_hive",
+            sql: "INSERT OVERWRITE DIRECTORY '/tmp/x' STORED AS PARQUET SELECT 1",
+            expected_in_compound: ExpectedVerdict::Rejected { syntax: true },
+            expected_as_script: ExpectedVerdict::Rejected { syntax: true },
+        },
+        TreedFormTestCase {
+            description: "query_tags",
+            construct: "query_tags",
+            sql: "SET QUERY_TAGS [ 'k' ] = 'v'",
+            expected_in_compound: ExpectedVerdict::Rejected { syntax: true },
+            expected_as_script: ExpectedVerdict::Rejected { syntax: true },
+        },
+    ];
+    let mut covered: Vec<&str> = test_cases
+        .iter()
+        .map(|test_case| test_case.construct)
+        .collect();
+    covered.dedup();
+    assert_eq!(
+        covered,
+        HELD_FORMS.to_vec(),
+        "every form of HELD_FORMS has a case"
+    );
+    for test_case in test_cases {
+        let reviewed: Vec<&str> = parse_as(test_case.sql, Reading::Reviewed)
+            .expect(test_case.description)
+            .gaps
+            .iter()
+            .map(|gap| gap.construct)
+            .collect();
+        assert_eq!(
+            reviewed,
+            vec![test_case.construct],
+            "{} is a gap to the reviewed reading",
+            test_case.description
+        );
+        assert_eq!(
+            verdict(test_case.sql),
+            ExpectedVerdict::Accepted { opaque: false },
+            "{} is read as a tree",
+            test_case.description
+        );
+        assert_eq!(
+            verdict(&format!("BEGIN {} ; {RELAXED} ; END", test_case.sql)),
+            test_case.expected_in_compound,
+            "{} in a compound",
+            test_case.description
+        );
+        assert_eq!(
+            verdict(&format!("{} ; {RELAXED}", test_case.sql)),
+            test_case.expected_as_script,
+            "{} as a script",
+            test_case.description
+        );
+    }
+    assert_eq!(
+        verdict("ALTER TABLE t1 ALTER COLUMN c1 COMMENT 'x' , c2"),
+        ExpectedVerdict::Rejected { syntax: true },
+        "a held column action relaxes no bare column after it"
+    );
 }

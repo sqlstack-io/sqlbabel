@@ -155,9 +155,11 @@ impl Parser<'_> {
                     self.gap("directory_row_format", row);
                 }
             }
-            if self.kw("STORED") {
-                return self.directory_file_format(node);
-            }
+            let node: DirectoryInsert = match self.kw("STORED") {
+                true => self.directory_file_format(node)?,
+                false => node,
+            };
+            self.held("insert_overwrite_directory_hive", start);
             return Ok(node);
         }
         self.expect_kw("USING")?;

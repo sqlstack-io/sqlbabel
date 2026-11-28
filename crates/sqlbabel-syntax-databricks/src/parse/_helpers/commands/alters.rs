@@ -714,7 +714,9 @@ impl Parser<'_> {
         self.at += 1;
         let column_keyword: bool = self.eat_kw("COLUMN");
         if change && self.hive_change_ahead() {
-            return self.hive_change_column().map(|action| vec![action]);
+            let action: AlterTableAction = self.hive_change_column()?;
+            self.held("alter_column", start);
+            return Ok(vec![action]);
         }
         if !change && column_keyword && self.tag_column_ahead() {
             let column: Expression = column_from(self.multipart_identifier()?);
@@ -756,6 +758,7 @@ impl Parser<'_> {
                 let bang_not: bool = self.kw_in(0, &["SET", "DROP"]) && self.char_at(1, '!');
                 match self.column_action()? {
                     Some((action, comment_written)) => {
+                        self.held("alter_column", spec_start);
                         altered.push(AlterTableAction::AlterColumn {
                             comment_written,
                             name,

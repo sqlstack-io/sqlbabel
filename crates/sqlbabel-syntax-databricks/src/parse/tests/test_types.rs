@@ -78,7 +78,7 @@ pub(crate) struct DistinctTreesTestCase {
     pub(crate) expected_distinct_trees: usize,
 }
 
-/// A form of `TREED_FORMS`, written as `sql`, before `ALTER TABLE t1 ALTER COLUMN c1` in one compound and in two statements.
+/// A form of `TREED_FORMS` or `HELD_FORMS`, written as `sql`, before `ALTER TABLE t1 ALTER COLUMN c1` in one compound and in two statements.
 pub(crate) struct TreedFormTestCase {
     pub(crate) description: &'static str,
     pub(crate) construct: &'static str,
