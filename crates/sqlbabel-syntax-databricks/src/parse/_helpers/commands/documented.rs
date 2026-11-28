@@ -724,6 +724,7 @@ impl Parser<'_> {
                 None => Ok(()),
             },
         };
+        self.held(form.construct, start);
         Some(check.map(|()| statement))
     }
 

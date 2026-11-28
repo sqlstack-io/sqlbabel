@@ -57,10 +57,13 @@ SOFTWARE.
 polyglot
 --------
 
-SQLBabel's tokenizer, parser and syntax tree are a modified fork of polyglot
-(https://github.com/tobilg/polyglot), as forked at https://github.com/sqlstack-io/polyglot.
-The derived code is in crates/sqlbabel-syntax-snowflake, which now holds most of it,
-crates/sqlbabel-syntax, crates/sqlbabel-tokenize and crates/sqlbabel-derive. The corpus
+SQLBabel's original Snowflake tokenizer, parser and syntax tree started as a modified fork of
+polyglot (https://github.com/tobilg/polyglot), as forked at https://github.com/sqlstack-io/polyglot.
+The derived code is in crates/sqlbabel-syntax-snowflake, the Snowflake parser, which now holds
+most of it; crates/sqlbabel-syntax, the syntax tree and token types every dialect's parser builds;
+crates/sqlbabel-tokenize, the tokenizer, whose lossless tokens the SQL Server parser also reads;
+and crates/sqlbabel-derive, the macro that derives the tree's traversal. The other dialects'
+parsers, in the other crates/sqlbabel-syntax-* crates, are SQLBabel's own. The corpus
 corpora/polyglot-check/polyglot_tests.json holds the SQL inputs of polyglot's tests.
 DuckDB's widening of a signed integer mixed with an unsigned one, unsigned_coercion in
 crates/sqlbabel-semantics/src/duckdb/profile/_helpers/duck_types.rs, is ported from polyglot's

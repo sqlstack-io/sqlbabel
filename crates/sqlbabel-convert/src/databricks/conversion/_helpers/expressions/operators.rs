@@ -13,9 +13,9 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::_helpers::support::typing::wider_integer;
 use crate::databricks::conversion::constants::{
-    ARITHMETIC_RULE, BETWEEN_RULE, BOOLEAN_RULE, CASE_RULE, COMPARISON_RULE, DIVISION_RULE,
-    IN_LIST_RULE, MALFORMED_NUMBER_ERROR, MALFORMED_NUMBER_TEXT, NOT_NUMBER_CHARACTER,
-    NULL_TEST_RULE, UNREAD_NUMBER_ERROR, WHOLE_NUMBER_TEXT,
+    ARITHMETIC_RULE, BETWEEN_RULE, BOOLEAN_RULE, CALENDAR_EQUALITY, CASE_RULE, COMPARISON_RULE,
+    DIVISION_RULE, IN_LIST_RULE, MALFORMED_NUMBER_ERROR, MALFORMED_NUMBER_TEXT,
+    NOT_NUMBER_CHARACTER, NULL_TEST_RULE, UNREAD_NUMBER_ERROR, WHOLE_NUMBER_TEXT,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -203,6 +203,9 @@ pub(crate) fn in_list(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             "no rule shows DuckDB compares the IN list's values as Databricks does".to_owned(),
         )
     })?;
+    if common == DatabricksType::CalendarInterval {
+        return Err(refused("in", CALENDAR_EQUALITY.to_owned()));
+    }
     let mut sqls = values.iter().map(|value| as_type(value, common));
     let operand_sql = sqls.next().unwrap_or_default();
     let not = match flag(test, "not") {
@@ -351,6 +354,7 @@ pub(crate) fn comparable(left: &Emitted, right: &Emitted) -> Option<(String, Str
     let exact = |data_type: T| data_type.is_integral() || matches!(data_type, T::Decimal { .. });
     match (left.data_type, right.data_type) {
         (T::Array(_), _) | (_, T::Array(_)) => None,
+        (T::CalendarInterval, _) | (_, T::CalendarInterval) => None,
         (T::Null, _) | (_, T::Null) => Some((left.sql.clone(), right.sql.clone())),
         (left_type, right_type) if left_type == right_type => {
             Some((left.sql.clone(), right.sql.clone()))

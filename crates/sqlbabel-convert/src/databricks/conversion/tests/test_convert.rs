@@ -208,13 +208,124 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::Int],
         },
         ConvertTestCase {
-            description: "a STRING argument to a date field reads as DATE, raising for digitless text as Databricks does",
+            description: "a STRING argument to a date field reads as DATE from year 0001, raising for digitless text as Databricks does",
             query: "SELECT year(s) AS y FROM input",
             expected_sql: &[
-                "WHEN regexp_full_match(\"s\", '[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}') THEN CAST(\"s\" AS DATE)",
+                "WHEN regexp_full_match(\"s\", '([1-9][0-9]{3}|0[1-9][0-9]{2}|00[1-9][0-9]|000[1-9])-[0-9]{2}-[0-9]{2}') THEN CAST(\"s\" AS DATE)",
                 "THEN CAST(error('invalid date field format: the text read as a date holds no date') AS DATE)",
             ],
             expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "TIME_FROM_MILLIS reads one day of milliseconds, raising for a negative count or one past the day",
+            query: "SELECT time_from_millis(x1) AS t FROM input",
+            expected_sql: &[
+                "WHEN \"x1\" BETWEEN 0 AND 86399999 THEN CAST(make_timestamp(CAST(\"x1\" AS BIGINT) * 1000) AS TIME)",
+                "ELSE CAST(error('argument rejected: a date or time field is out of bounds') AS TIME)",
+            ],
+            expected_types: &[DatabricksType::Time],
+        },
+        ConvertTestCase {
+            description: "TO_TIME raises time text for text without a colon, and loudly for other text outside HH:MM:SS[.ffffff]",
+            query: "SELECT to_time(s) AS t FROM input",
+            expected_sql: &[
+                "WHEN regexp_full_match(\"s\", '([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{6})?') THEN CAST(\"s\" AS TIME)",
+                "WHEN strpos(\"s\", ':') = 0 THEN CAST(error('the text holds no time to cast to TIME') AS TIME)",
+                "ELSE CAST(error('no rule reads this text as Databricks reads a time') AS TIME)",
+            ],
+            expected_types: &[DatabricksType::Time],
+        },
+        ConvertTestCase {
+            description: "TO_UNIX_TIMESTAMP reads only the default format's text, and raises timestamp text for text without a time",
+            query: "SELECT to_unix_timestamp(s) AS u FROM input",
+            expected_sql: &[
+                "WHEN regexp_full_match(\"s\", '[1-9][0-9]{3}-[0-9]{2}-[0-9]{2} ([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]')",
+                "WHEN strpos(\"s\", ':') = 0 THEN CAST(error('invalid timestamp field format: the text holds no time of the format yyyy-MM-dd HH:mm:ss') AS BIGINT)",
+            ],
+            expected_types: &[DatabricksType::BigInt],
+        },
+        ConvertTestCase {
+            description: "MAKE_DT_INTERVAL adds microseconds in Databricks's order and writes the result as its DAY TO SECOND text",
+            query: "SELECT make_dt_interval(x1, 2, 30, 1.5) AS i FROM input",
+            expected_sql: &[
+                "CAST(CAST(CAST(1.5 AS DECIMAL(2, 1)) AS DECIMAL(38, 6)) * 1000000 AS BIGINT) + CAST(\"x1\" AS BIGINT) * 86400000000 + CAST(2 AS BIGINT) * 3600000000",
+                "lpad(CAST((abs(element) % 86400000000) // 3600000000 AS VARCHAR), 2, '0')",
+                "''' DAY TO SECOND'",
+            ],
+            expected_types: &[DatabricksType::DayTimeInterval],
+        },
+        ConvertTestCase {
+            description: "TIME_FROM_SECONDS of a DOUBLE truncates it to nanoseconds as Databricks does, converting only whole microseconds",
+            query: "SELECT time_from_seconds(CAST(x1 AS DOUBLE)) AS t FROM input",
+            expected_sql: &[
+                "WHEN trunc(CAST(\"x1\" AS DOUBLE) * 1000000000) < 0 OR trunc(CAST(\"x1\" AS DOUBLE) * 1000000000) >= 86400000000000 THEN",
+                "% 1000 = 0 THEN CAST(make_timestamp(CAST(trunc(CAST(\"x1\" AS DOUBLE) * 1000000000) AS BIGINT) // 1000) AS TIME)",
+            ],
+            expected_types: &[DatabricksType::Time],
+        },
+        ConvertTestCase {
+            description: "PARSE_TIMESTAMP of a DECIMAL widens it before counting microseconds, so DECIMAL(18,6) seconds do not overflow",
+            query: "SELECT parse_timestamp(CAST(x1 AS DECIMAL(18, 6))) AS t FROM input",
+            expected_sql: &[
+                "CAST(CAST(CAST(\"x1\" AS DECIMAL(18, 6)) AS DECIMAL(38, 6)) * 1000000 AS BIGINT)",
+            ],
+            expected_types: &[DatabricksType::Timestamp],
+        },
+        ConvertTestCase {
+            description: "MAKE_YM_INTERVAL raises when the years' months leave INT, before adding the months",
+            query: "SELECT make_ym_interval(x1, 2) AS i FROM input",
+            expected_sql: &[
+                "WHEN CAST(\"x1\" AS BIGINT) * 12 NOT BETWEEN -2147483648 AND 2147483647 OR",
+                "THEN CAST(error('the months or days of the interval are out of range of INT') AS INTEGER)",
+                "''' YEAR TO MONTH'",
+            ],
+            expected_types: &[DatabricksType::YearMonthInterval],
+        },
+        ConvertTestCase {
+            description: "TRY_MAKE_INTERVAL is NULL when the months or days leave INT, and writes 0 seconds for an empty interval",
+            query: "SELECT try_make_interval(x1) AS i FROM input",
+            expected_sql: &[
+                "THEN CAST(NULL AS INTERVAL) ELSE to_months(",
+                "'0 seconds')",
+            ],
+            expected_types: &[DatabricksType::CalendarInterval],
+        },
+        ConvertTestCase {
+            description: "FROM_UTC_TIMESTAMP keeps the instant only for a zone at offset zero; text no zone ID can be raises, other zones loudly",
+            query: "SELECT from_utc_timestamp(CAST(s AS TIMESTAMP), s) AS t FROM input",
+            expected_sql: &[
+                "NOT IN ('UTC', 'GMT', 'UT', 'Z', 'Etc/UTC', 'Etc/GMT') THEN CASE WHEN NOT regexp_full_match(\"s\", '[\\x00-\\x20]*([A-Za-z][A-Za-z0-9~/._+-]+|(UTC|GMT|UT)[+-][0-9:]+|[+-][0-9:]+|Z)[\\x00-\\x20]*')",
+                "THEN CAST(error('argument rejected: the text names no time zone') AS TIMESTAMPTZ)",
+                "ELSE CAST(error('no rule reads this zone name as Databricks reads a zone') AS TIMESTAMPTZ) END",
+            ],
+            expected_types: &[DatabricksType::Timestamp],
+        },
+        ConvertTestCase {
+            description: "CONVERT_TIMEZONE of a timestamp is its UTC wall clock, and a timestamp as the zone is never one",
+            query: "SELECT convert_timezone(CAST(s AS TIMESTAMP), CAST(s AS TIMESTAMP)) AS t FROM input",
+            expected_sql: &[
+                "WHEN TRUE THEN CAST(error('argument rejected: the text names no time zone') AS TIMESTAMP)",
+                "AS TIMESTAMP) END) AS \"t\"",
+            ],
+            expected_types: &[DatabricksType::TimestampNtz],
+        },
+        ConvertTestCase {
+            description: "PARSE_TIMESTAMP of a number reads seconds from the epoch and raises timestamp text for a negative count",
+            query: "SELECT parse_timestamp(x1) AS t FROM input",
+            expected_sql: &[
+                "WHEN \"x1\" < 0 THEN CAST(error('invalid timestamp field format: a Unix timestamp must not be negative') AS TIMESTAMPTZ)",
+                "THEN CAST(make_timestamp(CAST(\"x1\" AS BIGINT) * 1000000) AS TIMESTAMPTZ)",
+            ],
+            expected_types: &[DatabricksType::Timestamp],
+        },
+        ConvertTestCase {
+            description: "TRY_PARSE_TIMESTAMP of text is NULL for text without a digit, but not for a special datetime word",
+            query: "SELECT try_parse_timestamp(s) AS t FROM input",
+            expected_sql: &[
+                "WHEN NOT regexp_matches(\"s\", '[0-9]') AND lower(trim(\"s\")) NOT IN ('epoch', 'now', 'today', 'yesterday', 'tomorrow') THEN CAST(NULL AS TIMESTAMPTZ)",
+                "ELSE CAST(error('no rule reads this text as Databricks reads a timestamp') AS TIMESTAMPTZ) END",
+            ],
+            expected_types: &[DatabricksType::Timestamp],
         },
         ConvertTestCase {
             description: "PMOD of TINYINT adds in INT before narrowing, so pmod(-1Y, -128Y) stays -1",
@@ -829,6 +940,56 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             description: "QUALIFY without a window function, which Databricks rejects",
             query: "SELECT x1 FROM input QUALIFY x1 > 1",
             expected_reason: "QUALIFY without a window function",
+        },
+        RefuseTestCase {
+            description: "ORDER BY a calendar interval, which Databricks does not order",
+            query: "SELECT x1 FROM input ORDER BY make_interval(x1)",
+            expected_reason: "does not order an INTERVAL",
+        },
+        RefuseTestCase {
+            description: "GREATEST of calendar intervals, which Databricks does not order",
+            query: "SELECT greatest(make_interval(x1), make_interval(1)) AS r FROM input",
+            expected_reason: "does not order an INTERVAL",
+        },
+        RefuseTestCase {
+            description: "GROUP BY a calendar interval, where DuckDB counts 30 days equal to a month",
+            query: "SELECT count(*) AS n FROM input GROUP BY make_interval(0, 0, 0, x1)",
+            expected_reason: "30 days equal to a month",
+        },
+        RefuseTestCase {
+            description: "DISTINCT calendar intervals, where DuckDB counts 30 days equal to a month",
+            query: "SELECT DISTINCT make_interval(0, x1) AS i FROM input",
+            expected_reason: "30 days equal to a month",
+        },
+        RefuseTestCase {
+            description: "calendar intervals compared, which Databricks rejects and DuckDB normalises",
+            query: "SELECT make_interval(0, 1) = make_interval(0, 0, 0, 30) AS r FROM input",
+            expected_reason: "INTERVAL",
+        },
+        RefuseTestCase {
+            description: "MAX of a calendar interval, which Databricks does not order",
+            query: "SELECT max(make_interval(x1)) AS r FROM input",
+            expected_reason: "MAX",
+        },
+        RefuseTestCase {
+            description: "calendar intervals in an IN list, which Databricks rejects and DuckDB normalises",
+            query: "SELECT make_interval(0, 1) IN (make_interval(0, 0, 0, 30)) AS r FROM input",
+            expected_reason: "30 days equal to a month",
+        },
+        RefuseTestCase {
+            description: "ORDER BY an interval output, which the query returns as Databricks's text",
+            query: "SELECT make_dt_interval(x1) AS a FROM input ORDER BY a",
+            expected_reason: "names an interval output",
+        },
+        RefuseTestCase {
+            description: "a zone given as a number, whose text no rule reads as Databricks does",
+            query: "SELECT to_utc_timestamp(CAST(s AS TIMESTAMP), x1) AS r FROM input",
+            expected_reason: "TO_UTC_TIMESTAMP",
+        },
+        RefuseTestCase {
+            description: "seconds as a DOUBLE, which Databricks rounds into DECIMAL(18,6)",
+            query: "SELECT make_dt_interval(1, 0, 0, CAST(x1 AS DOUBLE)) AS r FROM input",
+            expected_reason: "MAKE_DT_INTERVAL",
         },
         RefuseTestCase {
             description: "a window function in WHERE, which Databricks rejects",

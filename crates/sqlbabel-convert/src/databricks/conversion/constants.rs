@@ -230,6 +230,16 @@ pub const TEXT_READINGS: &[(&str, DatabricksType, &[usize])] = &[
     ("FACTORIAL", DatabricksType::Int, &[0]),
     ("ELT", DatabricksType::Int, &[0]),
     ("MAKE_DATE", DatabricksType::Int, &[0, 1, 2]),
+    ("FROM_UTC_TIMESTAMP", DatabricksType::Timestamp, &[0]),
+    ("TO_UTC_TIMESTAMP", DatabricksType::Timestamp, &[0]),
+    ("MAKE_DT_INTERVAL", DatabricksType::Int, &[0, 1, 2]),
+    ("MAKE_YM_INTERVAL", DatabricksType::Int, &[0, 1]),
+    ("MAKE_INTERVAL", DatabricksType::Int, &[0, 1, 2, 3, 4, 5]),
+    (
+        "TRY_MAKE_INTERVAL",
+        DatabricksType::Int,
+        &[0, 1, 2, 3, 4, 5],
+    ),
     ("MAKE_TIMESTAMP", DatabricksType::Int, &[0, 1, 2, 3, 4]),
     ("MAKE_TIMESTAMP_LTZ", DatabricksType::Int, &[0, 1, 2, 3, 4]),
     ("MAKE_TIMESTAMP_NTZ", DatabricksType::Int, &[0, 1, 2, 3, 4]),
@@ -282,6 +292,10 @@ pub const TEXT_READINGS: &[(&str, DatabricksType, &[usize])] = &[
 ];
 /// Functions with INT parameters a BIGINT argument narrows to, raising when it does not fit: the argument positions.
 pub const INT_PARAMETERS: &[(&str, &[usize])] = &[
+    ("MAKE_DT_INTERVAL", &[0, 1, 2]),
+    ("MAKE_YM_INTERVAL", &[0, 1]),
+    ("MAKE_INTERVAL", &[0, 1, 2, 3, 4, 5]),
+    ("TRY_MAKE_INTERVAL", &[0, 1, 2, 3, 4, 5]),
     ("FACTORIAL", &[0]),
     ("ELT", &[0]),
     ("MAKE_DATE", &[0, 1, 2]),
@@ -362,11 +376,62 @@ pub const DIGITLESS_NUMBER_ERROR: &str = "the text cast to DOUBLE holds no numbe
 /// The error text cast to DOUBLE raises when no rule shows how Databricks reads it.
 pub const NUMBER_READING_ERROR: &str =
     "the text cast to DOUBLE is not one no rule reads as Databricks does";
-/// Text DuckDB reads as the DATE Databricks casts it to: `YYYY-MM-DD` with a year from 1000.
-pub const PLAIN_DATE_TEXT: &str = "[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}";
-/// Text DuckDB reads as the timestamp Databricks casts it to: `YYYY-MM-DD HH:MM:SS` with an hour below 24 and up to six fraction digits.
+/// Text DuckDB reads as the DATE Databricks casts it to: `YYYY-MM-DD` with a four-digit year from 0001.
+pub const PLAIN_DATE_TEXT: &str =
+    "([1-9][0-9]{3}|0[1-9][0-9]{2}|00[1-9][0-9]|000[1-9])-[0-9]{2}-[0-9]{2}";
+/// Text DuckDB reads as the timestamp Databricks casts it to: `YYYY-MM-DD[ HH:MM:SS]` with a year from 1000, an hour below 24 and up to six fraction digits.
 pub const PLAIN_TIMESTAMP_TEXT: &str =
-    "[1-9][0-9]{3}-[0-9]{2}-[0-9]{2} ([01][0-9]|2[0-3]):[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?";
+    "[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}( ([01][0-9]|2[0-3]):[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?)?";
+/// Text DuckDB reads as the TIME Databricks reads in its format `HH:mm:ss.SSSSSS`: an hour below 24, and no fraction or all six digits.
+pub const PLAIN_TIME_TEXT: &str = "([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{6})?";
+/// Text Databricks reads as a timestamp in its default format `yyyy-MM-dd HH:mm:ss`, with a year from 1000.
+pub const DEFAULT_FORMAT_TIMESTAMP_TEXT: &str =
+    "[1-9][0-9]{3}-[0-9]{2}-[0-9]{2} ([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]";
+/// What a raise for text cast to TIME that holds no `:`, which every time does, says; DuckDB's kinds read `to TIME`.
+pub const TIMELESS_TEXT_ERROR: &str = "the text holds no time to cast to TIME";
+/// The error text cast to TIME raises when no rule shows how Databricks reads it.
+pub const TIME_READING_ERROR: &str = "no rule reads this text as Databricks reads a time";
+/// What a raise for text without the `:` of the default timestamp format says after the timestamp-text fragment.
+pub const UNFORMATTED_TIMESTAMP_ERROR: &str =
+    "the text holds no time of the format yyyy-MM-dd HH:mm:ss";
+/// The error a time count raises when no rule shows how Databricks rounds it to microseconds.
+pub const TIME_ROUNDING_ERROR: &str =
+    "no rule rounds this count of seconds to microseconds as Databricks does";
+/// The microseconds in a day, the end of the range of a time of day.
+pub const MICROS_PER_DAY: i64 = 86_400_000_000;
+/// The microseconds in an hour.
+pub const MICROS_PER_HOUR: i64 = 3_600_000_000;
+/// The microseconds in a minute.
+pub const MICROS_PER_MINUTE: i64 = 60_000_000;
+/// Months per year, as an interval counts them.
+pub const MONTHS_PER_YEAR: i64 = 12;
+/// Days per week, as MAKE_INTERVAL counts them.
+pub const DAYS_PER_WEEK: i64 = 7;
+/// The most fields MAKE_DT_INTERVAL takes: days, hours, minutes and seconds.
+pub const DAY_TIME_FIELDS: usize = 4;
+/// The most fields MAKE_YM_INTERVAL takes: years and months.
+pub const YEAR_MONTH_FIELDS: usize = 2;
+/// The most fields MAKE_INTERVAL takes: years, months, weeks, days, hours, minutes and seconds.
+pub const CALENDAR_FIELDS: usize = 7;
+/// The fraction digits of an interval's seconds argument, DECIMAL(18,6).
+pub const INTERVAL_SECONDS_SCALE: u8 = 6;
+/// The whole digits of an interval's seconds argument, DECIMAL(18,6).
+pub const INTERVAL_WHOLE_SECONDS_DIGITS: u8 = 12;
+/// Zone names Java reads as a zone always at offset zero; only these convert, matched exactly.
+pub const UTC_ZONE_NAMES: &[&str] = &["UTC", "GMT", "UT", "Z", "Etc/UTC", "Etc/GMT"];
+/// Text that might name a zone to Java's `ZoneId.of` once control characters and spaces at its ends are trimmed: a region ID, an offset with or without a `UTC`, `GMT` or `UT` prefix, or `Z`; other text is no zone.
+pub const ZONE_SHAPED_TEXT: &str =
+    r"[\x00-\x20]*([A-Za-z][A-Za-z0-9~/._+-]+|(UTC|GMT|UT)[+-][0-9:]+|[+-][0-9:]+|Z)[\x00-\x20]*";
+/// What a raise for text that names no zone says after the rejected-argument fragment; Databricks raises INVALID_TIMEZONE.
+pub const INVALID_ZONE_ERROR: &str = "the text names no time zone";
+/// The error a zone name raises when no rule shows Databricks reads it as a zone at offset zero.
+pub const UNREAD_ZONE_ERROR: &str = "no rule reads this zone name as Databricks reads a zone";
+/// Why grouping or DISTINCT refuses an INTERVAL of months, days and microseconds: DuckDB counts 30 days as a month when comparing, Databricks compares each field.
+pub const CALENDAR_EQUALITY: &str =
+    "no rule groups INTERVAL values as Databricks does: DuckDB counts 30 days equal to a month";
+/// What a raise for an interval whose months or days leave INT says, with no quote in it as it sits in SQL text; Databricks raises an arithmetic overflow.
+pub const INTERVAL_OVERFLOW_ERROR: &str =
+    "the months or days of the interval are out of range of INT";
 /// What a raise for a timestamp text no timestamp reads says after the timestamp-text fragment.
 pub const INVALID_TIMESTAMP_ERROR: &str = "the text is no valid timestamp";
 /// What a raise for text with no digit cast to a timestamp says after the timestamp-text fragment.
@@ -375,6 +440,12 @@ pub const DIGITLESS_TIMESTAMP_ERROR: &str = "the text read as a timestamp holds 
 pub const TIMESTAMP_READING_ERROR: &str = "no rule reads this text as Databricks reads a timestamp";
 /// The error fragment a malformed date raises, which the evidence reads as malformed date text.
 pub const DATE_TEXT_FRAGMENT: &str = "invalid date field format";
+/// What a raise for a negative count of seconds read as a timestamp says after the timestamp-text fragment.
+pub const NEGATIVE_EPOCH_ERROR: &str = "a Unix timestamp must not be negative";
+/// What a raise for text with no digit read as a timestamp says after the timestamp-text fragment.
+pub const UNPARSED_TIMESTAMP_ERROR: &str = "the text holds no timestamp to parse";
+/// The special datetime words Databricks may read as a timestamp although they hold no digit, compared after lowering and trimming.
+pub const SPECIAL_DATETIME_WORDS: &[&str] = &["epoch", "now", "today", "yesterday", "tomorrow"];
 /// The error fragment a malformed timestamp raises, which the evidence reads as malformed timestamp text.
 pub const TIMESTAMP_TEXT_FRAGMENT: &str = "invalid timestamp field format";
 /// What a raise for text with no digit cast to DATE says after the date-text fragment.
@@ -462,6 +533,11 @@ const TIMESTAMP_TEXT: FailureMode = FailureMode {
     kind: ErrorKind::TimestampText,
     snowflake: &[],
 };
+/// Text no time reads, a malformed cast to TIME.
+const TIME_TEXT: FailureMode = FailureMode {
+    kind: ErrorKind::TimeText,
+    snowflake: &[],
+};
 /// Text no boolean reads, a malformed cast to BOOLEAN.
 const BOOLEAN_TEXT: FailureMode = FailureMode {
     kind: ErrorKind::BooleanText,
@@ -480,7 +556,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (AGGREGATE_RULE, &[OVERFLOW]),
     (
         DATE_FUNCTION_RULE,
-        &[OVERFLOW, ARGUMENT, DATE_TEXT, TIMESTAMP_TEXT],
+        &[OVERFLOW, ARGUMENT, DATE_TEXT, TIMESTAMP_TEXT, TIME_TEXT],
     ),
     (COMPARISON_RULE, &[NUMBER_TEXT]),
     (BETWEEN_RULE, &[NUMBER_TEXT]),
@@ -535,6 +611,10 @@ pub const FIELD_BOUNDS_ERROR: &str = "a date or time field is out of bounds";
 pub const TIMESTAMP_YEARS: (i32, i32) = (-290_307, 294_246);
 /// Microseconds per second.
 pub const MICROS_PER_SECOND: i64 = 1_000_000;
+/// Nanoseconds per second, which Databricks counts a DOUBLE of seconds in before truncating.
+pub const NANOS_PER_SECOND: i64 = 1_000_000_000;
+/// Nanoseconds per microsecond.
+pub const NANOS_PER_MICRO: i64 = 1_000;
 /// Microseconds per millisecond.
 pub const MICROS_PER_MILLI: i64 = 1_000;
 /// The units TRUNC takes, by DuckDB's date part; weeks start on Monday in both engines.

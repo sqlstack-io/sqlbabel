@@ -21,8 +21,11 @@ export default defineConfig({
 				dark: './src/assets/logo-dark.png',
 				replacesTitle: true,
 			},
-			favicon: '/favicon.png',
+			favicon: '/favicon.svg?v=yellow-mark-1',
 			head: [
+				{ tag: 'link', attrs: { rel: 'icon', type: 'image/png', sizes: '128x128', href: '/favicon.png?v=yellow-mark-1', media: '(prefers-color-scheme: light)' } },
+				{ tag: 'link', attrs: { rel: 'icon', type: 'image/png', sizes: '128x128', href: '/favicon-dark.png?v=yellow-mark-1', media: '(prefers-color-scheme: dark)' } },
+				{ tag: 'link', attrs: { rel: 'apple-touch-icon', sizes: '180x180', href: '/apple-touch-icon.png?v=yellow-mark-1' } },
 				{ tag: 'meta', attrs: { property: 'og:image', content: 'https://sqlbabel.io/assets/og-sqlbabel-card.png' } },
 				{ tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
 				{ tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },

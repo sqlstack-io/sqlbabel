@@ -9,7 +9,7 @@ use crate::parse::errors::{ParseError, StrictFailure};
 use crate::scan::main::scan::scan;
 use crate::scan::main::uncovered::uncovered;
 
-/// How `parse_as` keeps a form of `TREED_FORMS`.
+/// How `parse_as` keeps a form of `TREED_FORMS` or `HELD_FORMS`.
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum Reading {
     /// As its tree.
@@ -39,6 +39,7 @@ pub(crate) fn parse_as(sql: &str, reading: Reading) -> Result<Parsed, ParseError
         }
         let first: usize = parser.at;
         let treed: usize = parser.treed.len();
+        let held: usize = parser.held.len();
         parser.statement_treed = treed;
         parser.opaque = false;
         let parsed: Result<Expression, ParseError> = parser.statement();
@@ -57,9 +58,11 @@ pub(crate) fn parse_as(sql: &str, reading: Reading) -> Result<Parsed, ParseError
             });
         }
         let end: usize = parser.tokens[parser.at - 1].end;
-        if reading == Reading::Reviewed && parser.treed.len() > treed {
+        if reading == Reading::Reviewed && parser.treed.len() + parser.held.len() > treed + held {
             let unreviewed: Vec<Gap> = parser.treed.split_off(treed);
             parser.gaps.extend(unreviewed);
+            let unsettled: Vec<Gap> = parser.held.split_off(held);
+            parser.gaps.extend(unsettled);
             parser.opaque = true;
         }
         statements.push(match parser.opaque {

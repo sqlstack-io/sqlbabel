@@ -29,7 +29,7 @@ SQL that runs on two engines doesn't always return the same answer. NULLs, decim
 
 SQLBabel checks its conversion rules against real results from the source warehouse. It handles those differences deliberately and gives you precise diagnostics when it can't convert a query - not plausible-looking SQL and crossed fingers.
 
-SQLBabel's parser started as a fork of [Polyglot](https://github.com/tobilg/polyglot), a Rust SQL transpiler inspired by [SQLGlot](https://github.com/tobymao/sqlglot). The translation to DuckDB, the typing and the recorded evidence behind them are SQLBabel's own.
+SQLBabel's original Snowflake tokenizer, parser and syntax tree started as a modified fork of [Polyglot](https://github.com/tobilg/polyglot), a Rust SQL transpiler inspired by [SQLGlot](https://github.com/tobymao/sqlglot). The other dialects' parsers, the translation to DuckDB, the typing and the recorded evidence behind them are SQLBabel's own.
 
 - **Proven rules.** Every conversion rule is checked against real results recorded on the warehouse.
 - **A precise no.** When a query won't translate, you get a code, the exact span and the reason.
@@ -101,7 +101,7 @@ Recording needs the dialect's engine: DuckDB and SQLite record locally, while Sn
 
 SQLBabel wouldn't exist without two projects:
 
-- **[Polyglot](https://github.com/tobilg/polyglot)** by Tobias ([@tobilg](https://github.com/tobilg)). SQLBabel's tokenizer, parser and syntax tree are a modified fork of Polyglot's, and much of that code is still his. Tobias also fixed many issues I reported while building SQLBuild on Polyglot.
+- **[Polyglot](https://github.com/tobilg/polyglot)** by Tobias ([@tobilg](https://github.com/tobilg)). SQLBabel's original Snowflake tokenizer, parser and syntax tree started as a modified fork of Polyglot's, and much of that code is still his. The other dialects' parsers are SQLBabel's own. Tobias also fixed many issues I reported while building SQLBuild on Polyglot.
 - **[SQLGlot](https://github.com/tobymao/sqlglot)** by Toby Mao and contributors, for years of work on SQL transpilation that this space builds on.
 
 Both are MIT licensed. Their licence texts are in [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES) and ship with every release.

@@ -7,13 +7,14 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::operators::{as_type, common_type};
 use crate::databricks::conversion::_helpers::expressions::windows::spelled;
+use crate::databricks::conversion::_helpers::functions::intervals::interval_text;
 use crate::databricks::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::databricks::conversion::_helpers::support::tree::{
     digits_value, field, flag, identifier, list, node_kind, quoted, refused, understood,
 };
 use crate::databricks::conversion::constants::{
-    CONTROL_CHARACTERS, CONTROL_ERROR, FIXTURE_RULE, LAMBDA_ELEMENT, ORDER_RULE, RENDERED_ELEMENTS,
-    SELECT_RULE, WINDOW_KIND,
+    CALENDAR_EQUALITY, CONTROL_CHARACTERS, CONTROL_ERROR, FIXTURE_RULE, LAMBDA_ELEMENT, ORDER_RULE,
+    RENDERED_ELEMENTS, SELECT_RULE, WINDOW_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted};
 
@@ -95,6 +96,13 @@ fn select(
     if outputs.is_empty() {
         return Err(refused("select", "the query projects nothing".to_owned()));
     }
+    if flag(select, "distinct")
+        && outputs
+            .iter()
+            .any(|(_, emitted)| emitted.data_type == DatabricksType::CalendarInterval)
+    {
+        return Err(refused("distinct", CALENDAR_EQUALITY.to_owned()));
+    }
     let items: Vec<String> = outputs
         .iter()
         .map(|(name, emitted)| format!("{} AS {}", rendered(emitted), quoted(name)))
@@ -124,7 +132,11 @@ fn select(
         let group = understood(group_by, "group_by", &["expressions"])?;
         let mut keys: Vec<String> = Vec::new();
         for key in list(group, "expressions") {
-            keys.push(not_positional(expression(key, row)?, "group_by")?.sql);
+            let key = not_positional(expression(key, row)?, "group_by")?;
+            if key.data_type == DatabricksType::CalendarInterval {
+                return Err(refused("group_by", CALENDAR_EQUALITY.to_owned()));
+            }
+            keys.push(key.sql);
         }
         sql.push_str(&format!(" GROUP BY {}", keys.join(", ")));
     }
@@ -180,8 +192,11 @@ fn select(
     Ok((sql, columns))
 }
 
-/// A result column as Databricks returns it: an array as a JSON list of each element's text.
+/// A result column as Databricks returns it: an array as a JSON list of each element's text, an interval as its text.
 fn rendered(emitted: &Emitted) -> String {
+    if let Some(text) = interval_text(emitted) {
+        return text;
+    }
     match emitted.data_type {
         DatabricksType::Array(Element::String) => format!(
             "CASE WHEN list_bool_or(list_transform({x}, lambda {LAMBDA_ELEMENT}: \
@@ -506,6 +521,12 @@ pub(crate) fn ordering(orders: &[Value], site: Site<'_>) -> Result<String, Refus
             return Err(refused(
                 "order_by",
                 "no rule orders by an array as Databricks does".to_owned(),
+            ));
+        }
+        if key.data_type == DatabricksType::CalendarInterval {
+            return Err(refused(
+                "order_by",
+                "Databricks does not order an INTERVAL of months, days and microseconds".to_owned(),
             ));
         }
         let desc = flag(ordered, "desc");

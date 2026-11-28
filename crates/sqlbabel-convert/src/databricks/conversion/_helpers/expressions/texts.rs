@@ -50,7 +50,7 @@ fn text_as_timestamp(text: &Emitted, target: DatabricksType) -> Emitted {
     typed(
         format!(
             "(CASE WHEN {t} IS NULL THEN CAST(NULL AS {name}) \
-             WHEN regexp_full_match({t}, '{PLAIN_TIMESTAMP_TEXT}') OR regexp_full_match({t}, '{PLAIN_DATE_TEXT}') \
+             WHEN regexp_full_match({t}, '{PLAIN_TIMESTAMP_TEXT}') \
              THEN coalesce(TRY_CAST({t} AS {name}), CAST(error('{TIMESTAMP_TEXT_FRAGMENT}: {INVALID_TIMESTAMP_ERROR}') AS {name})) \
              WHEN NOT regexp_matches({t}, '[0-9]') \
              THEN CAST(error('{TIMESTAMP_TEXT_FRAGMENT}: {DIGITLESS_TIMESTAMP_ERROR}') AS {name}) \

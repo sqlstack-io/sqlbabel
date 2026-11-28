@@ -6,9 +6,10 @@ description: "The open-source projects SQLBabel builds on."
 SQLBabel wouldn't exist without two projects:
 
 - **[Polyglot](https://github.com/tobilg/polyglot)** by Tobias
-  ([@tobilg](https://github.com/tobilg)). SQLBabel's tokenizer, parser and syntax tree are a
-  modified fork of Polyglot's, and much of that code is still his. Its semantic checks and its
-  rule for widening mixed signed and unsigned integers are also ported from Polyglot.
+  ([@tobilg](https://github.com/tobilg)). SQLBabel's original Snowflake tokenizer, parser and
+  syntax tree started as a modified fork of Polyglot's, and much of that code is still his. The
+  other dialects' parsers are SQLBabel's own. SQLBabel's semantic checks and its rule for widening
+  mixed signed and unsigned integers are also ported from Polyglot.
 - **[SQLGlot](https://github.com/tobymao/sqlglot)** by Toby Mao and contributors, for years of
   work on SQL transpilation that this space builds on. SQLBabel also uses the Snowflake SQL of
   SQLGlot's test suite as case inputs, with the expected answers recorded from Snowflake itself.

@@ -419,3 +419,7 @@ reason = "Column references, aliases, NULL, TRUE and FALSE, parentheses and lite
 [[no_form]]
 constructs = ["node:within_group"]
 reason = "WITHIN GROUP belongs to the aggregate that takes it."
+
+[[no_form]]
+constructs = ["spelling:trim_from"]
+reason = "TRIM ( FROM <str> ) leaves out both the trim option and the characters, which Spark's trim grammar admits but no documented TRIM form writes, so it names no form."

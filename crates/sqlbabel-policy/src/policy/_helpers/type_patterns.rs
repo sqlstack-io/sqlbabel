@@ -8,15 +8,17 @@ pub(crate) fn parse_type_pattern(text: &str) -> Result<TypePattern, String> {
         Some((base, rest)) => (base.trim(), Some(rest)),
         None => (text, None),
     };
-    if base.is_empty()
-        || !base.chars().all(|character| {
-            character.is_ascii_uppercase()
-                || character.is_ascii_digit()
-                || matches!(character, '_' | '<' | '>')
-        })
-    {
+    let word = |word: &str| {
+        !word.is_empty()
+            && word.chars().all(|character| {
+                character.is_ascii_uppercase()
+                    || character.is_ascii_digit()
+                    || matches!(character, '_' | '<' | '>')
+            })
+    };
+    if !base.split(' ').all(word) {
         return Err(format!(
-            "type pattern `{text}` needs an upper-case type name"
+            "type pattern `{text}` needs an upper-case type name, its words split by single spaces"
         ));
     }
     let arguments = match rest {
