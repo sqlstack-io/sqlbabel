@@ -24,8 +24,8 @@ fn is_input_space(character: char) -> bool {
 pub(crate) fn text_value(value: &str, target: CastTarget) -> Option<Emitted> {
     let trimmed = value.trim_matches(is_input_space);
     match target {
-        CastTarget::Exact(PostgresType::Text) => {
-            Some(typed(quoted_text(value), PostgresType::Text))
+        CastTarget::Exact(to @ (PostgresType::Text | PostgresType::Varchar)) => {
+            Some(typed(quoted_text(value), to))
         }
         CastTarget::Exact(to) if to.is_integral() => integer(integer_text(trimmed)?, to),
         CastTarget::Exact(PostgresType::Double) => match special_float(trimmed) {
@@ -214,7 +214,9 @@ pub(crate) fn read_text(source: &Emitted, target: CastTarget) -> Option<Emitted>
     let space = INPUT_SPACE;
     let matches = |pattern: &str| format!("regexp_full_match({x}, '{space}({pattern}){space}')");
     match target {
-        CastTarget::Exact(PostgresType::Text) => Some(typed(x.clone(), PostgresType::Text)),
+        CastTarget::Exact(to @ (PostgresType::Text | PostgresType::Varchar)) => {
+            Some(typed(x.clone(), to))
+        }
         CastTarget::Exact(to) if to.is_integral() => {
             let name = to.duckdb_name();
             Some(typed(

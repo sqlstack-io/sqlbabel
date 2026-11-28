@@ -26,7 +26,7 @@ use sqlbabel_syntax::{DataType, Dialect};
 use crate::analysis::_helpers::case_functions::case_functions;
 use crate::analysis::_helpers::databricks_conversion::databricks_conversion;
 use crate::analysis::_helpers::override_definition::load_override;
-use crate::analysis::_helpers::postgres_conversion::postgres_conversion;
+use crate::analysis::_helpers::postgres_conversion::{postgres_conversion, postgres_source_types};
 use crate::analysis::constants::{
     CASE_SETUP_UNREPLAYED, PYTHON_RUNTIME_MISSING, STATEMENT_REFUSAL,
 };
@@ -159,6 +159,13 @@ impl CaseConverter for PipelineConverter {
                 reasons: reasons.into_iter().collect(),
                 constructs: constructs.into_iter().collect(),
             },
+        }
+    }
+
+    fn source_types(&self, case: &LoadedCase) -> Option<Vec<String>> {
+        match case.source_dialect {
+            EvidenceDialect::Postgres => postgres_source_types(case),
+            _ => None,
         }
     }
 

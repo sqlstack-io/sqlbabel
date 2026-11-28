@@ -131,6 +131,12 @@ fn judge_stored(
             );
         }
     };
+    if let Some(reason) = converter
+        .source_types(case)
+        .and_then(|claimed| type_mismatch(&claimed, &stored))
+    {
+        return (Verdict::Failed { reason }, None, None);
+    }
     let converted = ConvertedCase {
         laid_out: converter.laid_out(&duckdb_sql),
         sql: duckdb_sql,
@@ -174,6 +180,26 @@ fn judge_stored(
         );
     }
     judged
+}
+
+/// Why the result column types a converter claims are not the ones `stored` recorded, if they are not.
+fn type_mismatch(claimed: &[String], stored: &StoredResult) -> Option<String> {
+    if stored.metadata.outcome != RecordedOutcome::Rows {
+        return None;
+    }
+    let recorded: Vec<&str> = stored
+        .metadata
+        .columns
+        .iter()
+        .map(|column| column.type_name.as_str())
+        .collect();
+    (recorded != claimed).then(|| {
+        format!(
+            "the conversion claims result types {} where the recording has {}",
+            claimed.join(", "),
+            recorded.join(", ")
+        )
+    })
 }
 
 /// Records `judgement` under `key` for the next run's cache.

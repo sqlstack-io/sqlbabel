@@ -17,8 +17,14 @@ use crate::postgres::conversion::constants::{
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
-const BIT: PostgresType = PostgresType::Bit { varying: false };
-const VARBIT: PostgresType = PostgresType::Bit { varying: true };
+const BIT: PostgresType = PostgresType::Bit {
+    varying: false,
+    length: None,
+};
+const VARBIT: PostgresType = PostgresType::Bit {
+    varying: true,
+    length: None,
+};
 
 /// A bit string as DuckDB SQL of its digits, `None` for zero bits.
 fn bits_constant(digits: &str, data_type: PostgresType) -> Option<Emitted> {
@@ -95,13 +101,13 @@ pub(crate) fn cast_bits_literal(
 ) -> Option<Emitted> {
     bits_constant(
         &coerced_digits(digits, length, varying),
-        PostgresType::Bit { varying },
+        PostgresType::Bit { varying, length },
     )
 }
 
 /// `source`, a bit string or text, cast to `bit(n)` or `bit varying[(n)]`; `None` for any other source.
 pub(crate) fn cast_bits(source: &Emitted, length: Option<u32>, varying: bool) -> Option<Emitted> {
-    let data_type = PostgresType::Bit { varying };
+    let data_type = PostgresType::Bit { varying, length };
     match (&source.literal, source.data_type) {
         (Some(Literal::Bits(digits)), _) => cast_bits_literal(digits, length, varying),
         (Some(Literal::Text(text)), _) => cast_bits_literal(&bit_input(text)?, length, varying),

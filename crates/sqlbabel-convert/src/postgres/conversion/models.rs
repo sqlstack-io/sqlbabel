@@ -28,8 +28,10 @@ pub enum PostgresType {
     Real,
     /// `double precision`, an 8-byte float.
     Double,
-    /// `text`, or `varchar` without a length, compared bytewise in the C collation.
+    /// `text`, compared bytewise in the C collation.
     Text,
+    /// `varchar` without a length, the result of a cast to it; no rule takes it where `text` goes.
+    Varchar,
     /// `date`.
     Date,
     /// `uuid`.
@@ -38,7 +40,11 @@ pub enum PostgresType {
     Bit {
         /// Whether the type is `bit varying`.
         varying: bool,
+        /// The length the type declares, as a column's or a cast's `bit(n)` does; none for an operator's result.
+        length: Option<u32>,
     },
+    /// `regtype`, the result of `pg_typeof`.
+    RegType,
     /// The type of a bare `NULL`, which PostgreSQL resolves from its context.
     Null,
 }
@@ -56,7 +62,7 @@ impl PostgresType {
             } => format!("DECIMAL({precision}, {scale})"),
             Self::Real => "FLOAT".to_owned(),
             Self::Double => "DOUBLE".to_owned(),
-            Self::Text => "VARCHAR".to_owned(),
+            Self::Text | Self::Varchar | Self::RegType => "VARCHAR".to_owned(),
             Self::Date => "DATE".to_owned(),
             Self::Uuid => "UUID".to_owned(),
             Self::Bit { .. } => "BIT".to_owned(),
@@ -80,10 +86,20 @@ impl PostgresType {
             Self::Real => "FLOAT4".to_owned(),
             Self::Double => "FLOAT8".to_owned(),
             Self::Text => "TEXT".to_owned(),
+            Self::Varchar => "VARCHAR".to_owned(),
+            Self::RegType => "REGTYPE".to_owned(),
             Self::Date => "DATE".to_owned(),
             Self::Uuid => "UUID".to_owned(),
-            Self::Bit { varying: false } => "BIT".to_owned(),
-            Self::Bit { varying: true } => "VARBIT".to_owned(),
+            Self::Bit { varying, length } => {
+                let name = match varying {
+                    true => "VARBIT",
+                    false => "BIT",
+                };
+                match length {
+                    Some(length) => format!("{name}({length})"),
+                    None => name.to_owned(),
+                }
+            }
             Self::Null => "UNKNOWN".to_owned(),
         }
     }
@@ -100,8 +116,10 @@ impl PostgresType {
             Self::Double => "double precision",
             Self::Date => "date",
             Self::Uuid => "uuid",
-            Self::Bit { varying: false } => "bit",
-            Self::Bit { varying: true } => "bit varying",
+            Self::Bit { varying: false, .. } => "bit",
+            Self::Bit { varying: true, .. } => "bit varying",
+            Self::Varchar => "character varying",
+            Self::RegType => "regtype",
             Self::Null => "unknown",
             Self::Text => return None,
         })

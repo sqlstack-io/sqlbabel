@@ -23,6 +23,23 @@ impl CaseConverter for UnchangedSqlForTests {
     }
 }
 
+/// Test-only converter: as `UnchangedSqlForTests`, claiming `claimed` as the one result type of `reference`.
+#[derive(Debug)]
+pub(crate) struct ClaimingTypesForTests {
+    pub(crate) reference: &'static str,
+    pub(crate) claimed: &'static str,
+}
+
+impl CaseConverter for ClaimingTypesForTests {
+    fn convert(&self, case: &LoadedCase) -> Conversion {
+        UnchangedSqlForTests.convert(case)
+    }
+
+    fn source_types(&self, case: &LoadedCase) -> Option<Vec<String>> {
+        (case.reference == self.reference).then(|| vec![self.claimed.to_owned()])
+    }
+}
+
 /// Alters the stand-in result named by a hash in a results directory.
 pub(crate) type Tampering = fn(&Path, &str);
 

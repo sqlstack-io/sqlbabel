@@ -34,8 +34,16 @@ impl CastTarget {
             Self::Bits {
                 length: Some(length),
                 varying,
-            } => format!("{}({length})", PostgresType::Bit { varying }.name()),
-            Self::Bits { varying, .. } => PostgresType::Bit { varying }.name(),
+            } => PostgresType::Bit {
+                varying,
+                length: Some(length),
+            }
+            .name(),
+            Self::Bits { varying, .. } => PostgresType::Bit {
+                varying,
+                length: None,
+            }
+            .name(),
         }
     }
 }
@@ -89,7 +97,8 @@ pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
         "float" if field(payload, "real_spelling").as_bool() == Some(true) => {
             exact(PostgresType::Real)
         }
-        "text" | "var_char" => exact(PostgresType::Text),
+        "text" => exact(PostgresType::Text),
+        "var_char" => exact(PostgresType::Varchar),
         "date" => exact(PostgresType::Date),
         "uuid" => exact(PostgresType::Uuid),
         "decimal" => match (number("precision"), number("scale")) {
@@ -151,10 +160,12 @@ pub(crate) fn target_type_name(target: CastTarget) -> &'static str {
             PostgresType::Real => "float",
             PostgresType::Double => "double",
             PostgresType::Text => "text",
+            PostgresType::Varchar => "var_char",
+            PostgresType::RegType => "regtype",
             PostgresType::Date => "date",
             PostgresType::Uuid => "uuid",
-            PostgresType::Bit { varying: true } => "var_bit",
-            PostgresType::Bit { varying: false } => "bit",
+            PostgresType::Bit { varying: true, .. } => "var_bit",
+            PostgresType::Bit { varying: false, .. } => "bit",
             PostgresType::Null => "unknown",
         },
     }

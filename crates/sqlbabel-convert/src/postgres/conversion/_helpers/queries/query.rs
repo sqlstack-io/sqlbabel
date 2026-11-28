@@ -401,6 +401,25 @@ fn order(order_by: &Value, site: Site<'_>, distinct: bool) -> Result<String, Ref
                 .filter(|name| site.scope.output(name).is_some()),
             _ => None,
         };
+        // DuckDB reads a bare key as an output whose name differs only in case; PostgreSQL reads the input column.
+        if let Some(("column", column)) = node_kind(field(ordered, "this"))
+            && output.is_none()
+            && let Some(name) = column
+                .as_object()
+                .and_then(|column| identifier(field(column, "name")).ok())
+            && site
+                .scope
+                .outputs
+                .iter()
+                .any(|(output, _)| output.eq_ignore_ascii_case(&name))
+        {
+            return Err(refused(
+                "order_by",
+                format!(
+                    "no rule tells `{name}` from an output name differing only in case, as DuckDB does not"
+                ),
+            ));
+        }
         if distinct && output.is_none() {
             return Err(refused(
                 "order_by",

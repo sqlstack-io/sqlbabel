@@ -237,7 +237,7 @@ fn type_of(args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
         _ => None,
     };
     match name {
-        Some(name) => Ok(typed(quoted_text(name), PostgresType::Text)),
+        Some(name) => Ok(typed(quoted_text(name), PostgresType::RegType)),
         None => Err(outside_function(
             "pg_typeof",
             format!(

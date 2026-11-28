@@ -184,9 +184,10 @@ pub(crate) fn gcd_lcm(name: &str, left: &Emitted, right: &Emitted) -> Option<Emi
     let factor = format!("1{}", "0".repeat(usize::from(scale)));
     let scaled = |value: &Emitted| match value.data_type {
         PostgresType::Null => "CAST(NULL AS HUGEINT)".to_owned(),
-        data_type if data_type.is_numeric() => {
-            format!("CAST({} * {factor} AS HUGEINT)", value.sql)
-        }
+        PostgresType::Numeric { scale: own, .. } => format!(
+            "CAST(CAST({} AS DECIMAL({MAX_DECIMAL_PRECISION}, {own})) * {factor} AS HUGEINT)",
+            value.sql
+        ),
         _ => format!("(CAST({} AS HUGEINT) * {factor})", value.sql),
     };
     let data_type = PostgresType::Numeric {

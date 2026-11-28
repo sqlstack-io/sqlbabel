@@ -77,6 +77,16 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             }],
         },
         ConvertTestCase {
+            description: "a product wider than 18 digits reads one side as 19, which DuckDB keeps at 18 otherwise",
+            query: "SELECT CAST(x1 AS numeric(10,0)) * CAST(x1 AS numeric(15,14)) AS r FROM input",
+            expected_sql: &["AS DECIMAL(19, 0)) * CAST("],
+            expected_types: &[PostgresType::Numeric {
+                precision: 25,
+                scale: 14,
+                declared: false,
+            }],
+        },
+        ConvertTestCase {
             description: "a bigint shift masks before re-signing, so -1 << 63 is the smallest bigint",
             query: "SELECT CAST(x1 AS bigint) << 63 AS r FROM input",
             expected_sql: &["<< 63) & 18446744073709551615)"],
@@ -86,7 +96,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             description: "pg_typeof folds to the type PostgreSQL resolves: smallint + smallint stays smallint",
             query: "SELECT pg_typeof(1::smallint + 1::smallint) AS r FROM input",
             expected_sql: &["SELECT 'smallint' AS \"r\""],
-            expected_types: &[PostgresType::Text],
+            expected_types: &[PostgresType::RegType],
         },
         ConvertTestCase {
             description: "bit string literals are DuckDB BIT, written out as their digits",
@@ -96,8 +106,14 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
                 "CAST(CAST('00011111' AS BIT) AS VARCHAR) AS \"h\"",
             ],
             expected_types: &[
-                PostgresType::Bit { varying: false },
-                PostgresType::Bit { varying: false },
+                PostgresType::Bit {
+                    varying: false,
+                    length: None,
+                },
+                PostgresType::Bit {
+                    varying: false,
+                    length: None,
+                },
             ],
         },
     ];
@@ -211,6 +227,14 @@ fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_t
         (
             "outputs differing only in case",
             "SELECT x1 AS r, x1 AS \"R\" FROM input",
+        ),
+        (
+            "an ORDER BY name an output matches only ignoring case",
+            "SELECT -x1 AS \"X1\" FROM input ORDER BY x1",
+        ),
+        (
+            "a list typed real beside another number",
+            "SELECT 0.1 IN (CAST(d AS real), 0.2) AS r FROM input",
         ),
     ];
     for (description, query) in test_cases {

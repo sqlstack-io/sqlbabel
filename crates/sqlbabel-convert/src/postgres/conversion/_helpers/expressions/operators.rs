@@ -69,18 +69,23 @@ pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<
         integer => integer,
     };
     // A product's operands keep their own digits, since DuckDB adds both sides' digits for the product's type.
-    let operand_type = |operand: &Emitted| match (symbol, as_numeric(operand.data_type)) {
-        ("*", _) if operand.data_type.is_numeric() && target.is_numeric() => operand.data_type,
-        ("*", Some((precision, scale))) if target.is_numeric() => PostgresType::Numeric {
-            precision,
-            scale,
-            declared: true,
-        },
-        _ => target,
-    };
+    // DuckDB keeps a product of two decimals of at most 18 digits at 18, so a wider product reads one side as 19.
+    let wide = matches!(result, PostgresType::Numeric { precision, .. } if precision > 18);
+    let operand_type =
+        |operand: &Emitted, widened: bool| match (symbol, as_numeric(operand.data_type)) {
+            ("*", Some((precision, scale))) if target.is_numeric() => PostgresType::Numeric {
+                precision: match widened && wide {
+                    true => precision.max(19),
+                    false => precision,
+                },
+                scale,
+                declared: true,
+            },
+            _ => target,
+        };
     let (left_sql, right_sql) = (
-        coerced(&left, operand_type(&left), kind)?,
-        coerced(&right, operand_type(&right), kind)?,
+        coerced(&left, operand_type(&left, true), kind)?,
+        coerced(&right, operand_type(&right, false), kind)?,
     );
     Ok(typed(format!("({left_sql} {symbol} {right_sql})"), result))
 }
@@ -473,7 +478,10 @@ pub(crate) fn in_list(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         .filter(|value| value.literal.is_some() || value.data_type == PostgresType::Null)
         .count();
     let unlisted = constants < 2 || constants < values.len() - 1;
-    if unlisted && mixed_real(&values.iter().collect::<Vec<_>>()) {
+    // Even a list of constants typed real is compared with a non-real left side as double precision.
+    if mixed_real(&values.iter().collect::<Vec<_>>())
+        && (unlisted || values[0].data_type != PostgresType::Real)
+    {
         return Err(real_refusal("in"));
     }
     let common = common_type("in", &values)?;
@@ -611,6 +619,32 @@ pub(crate) fn unified(types: &[PostgresType]) -> Option<PostgresType> {
     for &data_type in &types[1..] {
         common = match (rank(common), rank(data_type)) {
             _ if common == data_type => common,
+            // `text` is the preferred string type, which a `varchar` beside it resolves to.
+            _ if matches!(
+                (common, data_type),
+                (PostgresType::Text, PostgresType::Varchar)
+                    | (PostgresType::Varchar, PostgresType::Text)
+            ) =>
+            {
+                PostgresType::Text
+            }
+            // Bit strings of one kind keep a length only when every value's type declares the same one.
+            _ if let (
+                PostgresType::Bit { varying, .. },
+                PostgresType::Bit {
+                    varying: other_varying,
+                    ..
+                },
+            ) = (common, data_type) =>
+            {
+                match varying == other_varying {
+                    true => PostgresType::Bit {
+                        varying,
+                        length: None,
+                    },
+                    false => return None,
+                }
+            }
             (Some(_), Some(_)) if common.is_exact() && data_type.is_exact() => {
                 match wider_integer(common, data_type) {
                     Some(wider) => wider,
@@ -643,6 +677,22 @@ pub(crate) fn coerced(
         )
     };
     if value.data_type == target || value.data_type == T::Null {
+        return Ok(value.sql.clone());
+    }
+    // DuckDB holds both as VARCHAR, and PostgreSQL reads a varchar as text unchanged.
+    if (value.data_type, target) == (T::Varchar, T::Text) {
+        return Ok(value.sql.clone());
+    }
+    // A bit string's declared length is only its type's; the value is the same without it.
+    if let (
+        T::Bit { varying, .. },
+        T::Bit {
+            varying: to,
+            length: None,
+        },
+    ) = (value.data_type, target)
+        && varying == to
+    {
         return Ok(value.sql.clone());
     }
     if matches!(value.literal, Some(Literal::Text(_))) && target.is_numeric() {

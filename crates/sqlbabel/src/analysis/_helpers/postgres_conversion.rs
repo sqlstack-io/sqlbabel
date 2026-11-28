@@ -9,6 +9,17 @@ use sqlbabel_evidence::verify::models::Conversion;
 use crate::analysis::constants::{CASE_SETUP_UNREPLAYED, POSTGRES_CASE_EXTRAS, STATEMENT_REFUSAL};
 use crate::analysis::main::refused_construct::refused_construct;
 
+/// The PostgreSQL names of the result column types of the case converted, `None` when it refuses.
+pub(crate) fn postgres_source_types(case: &LoadedCase) -> Option<Vec<String>> {
+    analyze(&case.source_sql).ok().map(|converted| {
+        converted
+            .columns
+            .iter()
+            .map(|(_, data_type)| data_type.name())
+            .collect()
+    })
+}
+
 /// The case's one statement as DuckDB SQL, or why it refuses.
 pub(crate) fn postgres_conversion(case: &LoadedCase) -> Conversion {
     let unsupported = match (
