@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -157,3 +158,22 @@ def test_given_a_stale_baseline_when_checking_then_it_fails_until_updated(
         test_case.expected_codes,
         True,
     )
+
+
+def test_given_a_base_in_another_format_when_checking_then_only_the_committed_baseline_is_checked(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    measured: dict[str, int] = {"a#1": 900}
+    sizes: Path = sizes_file(tmp_path / "sizes.json", measured)
+    against: Path = tmp_path / "base.json"
+    against.write_text(json.dumps({"format": "other-sql-sizes/1", "cases": {"a#1": 100}}))
+    current: Path = sizes_file(tmp_path / "baseline.json", measured)
+    passed: int = run_sql_size_check(
+        [str(sizes), "--baseline", str(current), "--against", str(against)]
+    )
+    note: bool = "checking the committed baseline only" in capsys.readouterr().err
+    stale: Path = sizes_file(tmp_path / "stale.json", {"a#1": 100})
+    failed: int = run_sql_size_check(
+        [str(sizes), "--baseline", str(stale), "--against", str(against)]
+    )
+    assert (passed, note, failed) == (0, True, 1)
