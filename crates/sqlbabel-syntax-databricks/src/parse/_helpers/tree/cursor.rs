@@ -5,7 +5,7 @@ use sqlbabel_syntax::expressions::names::models::Identifier;
 
 use crate::keywords::main::is_strict_non_reserved::is_strict_non_reserved;
 use crate::parse::constants::{
-    CLAUSE_WORDS, FOR, MATCH_RECOGNIZE, PAIRED_CLAUSE_WORDS, QUERY_STARTS, TREED_FORMS,
+    CLAUSE_WORDS, FOR, HELD_FORMS, MATCH_RECOGNIZE, PAIRED_CLAUSE_WORDS, QUERY_STARTS, TREED_FORMS,
 };
 use crate::parse::errors::ParseError;
 use crate::scan::models::{Token, TokenKind};
@@ -33,6 +33,8 @@ pub(crate) struct Parser<'sql> {
     pub(crate) gaps: Vec<Gap>,
     /// Forms of `TREED_FORMS` read as trees whose layout has not been reviewed.
     pub(crate) treed: Vec<Gap>,
+    /// Forms of `HELD_FORMS` read as trees, which no gap check counts.
+    pub(crate) held: Vec<Gap>,
     /// How many of `treed` came before the statement being parsed.
     pub(crate) statement_treed: usize,
     /// Whether the statement being parsed holds a gap, so it becomes a `Command`.
@@ -80,6 +82,7 @@ impl<'sql> Parser<'sql> {
             depth: 0,
             gaps: Vec::new(),
             treed: Vec::new(),
+            held: Vec::new(),
             statement_treed: 0,
             opaque: false,
             too_deep: None,
@@ -283,6 +286,14 @@ impl<'sql> Parser<'sql> {
                 self.treed.push(form);
             }
             false => self.gap(construct, start),
+        }
+    }
+
+    /// Records the form `construct` from `start` to here when `HELD_FORMS` lists it.
+    pub(crate) fn held(&mut self, construct: &'static str, start: usize) {
+        if HELD_FORMS.contains(&construct) {
+            let form: Gap = self.span(construct, start);
+            self.held.push(form);
         }
     }
 

@@ -539,6 +539,16 @@ pub(crate) const TREED_FORMS: [&str; 38] = [
     "compound_cursor",
 ];
 
+/// Forms read as trees whose layout review asks for changes: readers that lay SQL out refuse them as gaps, while parse verdicts stay as they are; any future Databricks translator or renderer must handle each of these or refuse it.
+pub(crate) const HELD_FORMS: [&str; 6] = [
+    "alter_column",
+    "alter_connection",
+    "create_function",
+    "create_sql_function",
+    "insert_overwrite_directory_hive",
+    "query_tags",
+];
+
 /// `ALTER TABLE ... OWNER TO`.
 pub(crate) const OWNER_TO: &str = "OWNER TO";
 /// The scripting statement that re-raises a condition, which may then be left out.

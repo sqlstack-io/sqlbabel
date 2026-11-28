@@ -366,13 +366,53 @@ fn given_databricks_sql_when_formatting_then_it_is_laid_out_or_refused() {
             expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
         },
         test_types::FormatSqlTestCase {
-            description: "A Hive directory's ROW FORMAT, whose insert is reviewed for layout, is laid out",
+            description: "A Hive directory insert, whose layout review asks for changes, is refused as opaque",
             sql: "INSERT OVERWRITE LOCAL DIRECTORY '/tmp/x' ROW FORMAT DELIMITED STORED AS TEXTFILE VALUES ( 1 )",
             line_width: None,
             dialect: FormatDialect::Databricks,
-            expected_outcome: Ok(
-                "INSERT OVERWRITE LOCAL DIRECTORY '/tmp/x' ROW FORMAT DELIMITED STORED AS TEXTFILE\nVALUES (1)",
-            ),
+            expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
+        },
+        test_types::FormatSqlTestCase {
+            description: "A column comment, whose layout review asks for changes, is refused as opaque",
+            sql: "ALTER TABLE t1 ALTER COLUMN c1 COMMENT 'x'",
+            line_width: None,
+            dialect: FormatDialect::Databricks,
+            expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
+        },
+        test_types::FormatSqlTestCase {
+            description: "A Hive column change, whose layout review asks for changes, is refused as opaque",
+            sql: "ALTER TABLE t1 CHANGE COLUMN c1 c2 INT",
+            line_width: None,
+            dialect: FormatDialect::Databricks,
+            expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
+        },
+        test_types::FormatSqlTestCase {
+            description: "A connection altered, whose layout review asks for changes, is refused as opaque",
+            sql: "ALTER CONNECTION v1 RENAME TO v2",
+            line_width: None,
+            dialect: FormatDialect::Databricks,
+            expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
+        },
+        test_types::FormatSqlTestCase {
+            description: "A class-backed function, whose layout review asks for changes, is refused as opaque",
+            sql: "CREATE FUNCTION f1 AS 'com.example.F'",
+            line_width: None,
+            dialect: FormatDialect::Databricks,
+            expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
+        },
+        test_types::FormatSqlTestCase {
+            description: "A SQL function, whose layout review asks for changes, is refused as opaque",
+            sql: "CREATE FUNCTION f1 ( p1 INT ) RETURNS INT RETURN p1 + 1",
+            line_width: None,
+            dialect: FormatDialect::Databricks,
+            expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
+        },
+        test_types::FormatSqlTestCase {
+            description: "Query tags set, whose layout review asks for changes, are refused as opaque",
+            sql: "SET QUERY_TAGS [ 'k' ] = 'v'",
+            line_width: None,
+            dialect: FormatDialect::Databricks,
+            expected_outcome: Err(OPAQUE_STATEMENT_FAILURE),
         },
     ];
     for test_case in test_cases {

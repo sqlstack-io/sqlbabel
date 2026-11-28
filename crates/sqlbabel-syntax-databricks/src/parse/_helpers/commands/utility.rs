@@ -518,6 +518,7 @@ impl Parser<'_> {
         }
         if self.kw("QUERY_TAGS") && self.char_at(1, '[') {
             let items: Vec<SetItem> = self.comma_list(|parser| parser.query_tag(set_at))?;
+            self.held("query_tags", set_at);
             return Ok(set_statement(items));
         }
         if self.kw("CATALOG") && !self.ends_at(1) && !self.char_at(1, '=') {

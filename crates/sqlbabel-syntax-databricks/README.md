@@ -13,8 +13,8 @@ have `syntax = false`; a typed literal whose text cannot be its value (`DATE 'm'
 `INTERVAL 'm'`, a time or timestamp not starting as one) is `INVALID_TYPED_LITERAL`, a syntax
 refusal. `parse_strict(sql)` returns `Result<Parsed, StrictFailure>` and also refuses
 an input with a byte that no token, blank or comment covers. `parse_strict_reviewed(sql)` returns
-the same verdict but keeps each form listed under Treed forms as a gap; the formatter and lint read
-Databricks SQL through it.
+the same verdict but keeps each form listed under Treed forms or Held forms as a gap; the formatter
+and lint read Databricks SQL through it.
 
 Beyond the Spark grammar, the scanner takes Databricks' `?::` (try cast) operator, and the parser
 takes Databricks' own additions and checks: `REPLACE TEMPORARY TABLE`, session temporary
@@ -109,7 +109,6 @@ as they refuse any gap.
 | `cache_select` | `CACHE SELECT expr, … FROM name [WHERE expr]`, as documented | a `UtilityStatement` of its clauses; text the service reads as a query with `FROM` or `WHERE` as a name, as in `CACHE SELECT c1 FROM`, has an alias in their place; any other text it accepts stays the gap, unchecked but for a string after `FROM` |
 | `describe_column`, `show_partition` | `DESCRIBE t column`, `PARTITION (…)` on `SHOW PARTITIONS` and `SHOW TABLE EXTENDED` | the `Describe` or `Show` holding the column or partition |
 | `row_format`, `stored_as` | `ROW FORMAT DELIMITED \| SERDE` and `STORED AS \| BY` on `CREATE TABLE [… LIKE]` | properties of the table; `STORED AS` is marked as the Hive spelling, unlike `USING`. A storage handler's `SERDEPROPERTIES` stays the gap |
-| `insert_overwrite_directory` | `INSERT OVERWRITE [LOCAL] DIRECTORY path` in Hive's form | an `Insert` whose directory holds the path, a delimited row format and a bare format name. `ESCAPED BY`, a SerDe, a quoted format name, input and output formats, `STORED BY` and the `USING` form stay the gap |
 | `copy_columns` | `COPY INTO t (columns)` | the target as a `Schema` of the table and its columns |
 | `constraint_validation` | `ENABLE \| DISABLE` then `VALIDATE \| NOVALIDATE` after a key in `CREATE TABLE` or a constraint in `ALTER TABLE ADD` | the constraint's modifiers; words repeated or out of that order stay the gap |
 | `column_mask`, `row_filter` | `MASK` on a created or added column, `WITH ROW FILTER` on `CREATE TABLE` | a masking policy among the column's options; a property of the table |
@@ -117,6 +116,20 @@ as they refuse any gap.
 | `schema_binding`, `view_collation`, `view_partitioned_on`, `view_nocopy` | `WITH SCHEMA …`, `DEFAULT COLLATION`, `PARTITIONED ON` and `NOCOPY *` on `CREATE VIEW` | options of the view |
 | `temporary_view_using`, `drop_temporary_table`, `drop_table_force`, `drop_temporary_function`, `undrop_with_id` | `CREATE TEMPORARY VIEW … USING`, `DROP TEMPORARY TABLE`, `DROP TABLE … FORCE`, `DROP TEMPORARY FUNCTION`, `UNDROP … WITH ID` | a `UtilityStatement` of the documented form |
 | `compound`, `compound_cursor` | `BEGIN [[NOT] ATOMIC] … END` blocks, checked against Spark's `compoundBody` (a whole block takes no label), and the `DECLARE … CURSOR FOR query` they hold | a `ScriptingBlock`: nested blocks, `LOOP`, `WHILE`, `REPEAT` and `FOR [name AS] query` keep their begin and end labels; `IF`, `CASE`, `LEAVE`, `ITERATE`, `GET DIAGNOSTICS`, handlers, conditions, cursors, `OPEN`, `FETCH`, `CLOSE`, `SIGNAL` and `RESIGNAL` are scripting statements; `SET name = value` assigns variables as `SET VAR` does; any other statement is an SQL member. A cursor declared `ASENSITIVE`, `INSENSITIVE` or `FOR READ ONLY` stays the gap `declare_cursor` |
+
+## Held forms
+
+These forms are read as trees by `parse` and `parse_strict`, but their layout review asks for
+changes. `parse_strict_reviewed` keeps each one as the gap named in the first column. Unlike a
+treed form, a held form counts as no earlier gap, so it changes no verdict.
+
+| Form | Construct | Tree |
+| --- | --- | --- |
+| `alter_column` | `ALTER TABLE … {ALTER \| CHANGE} [COLUMN]` with `TYPE`, `COMMENT`, `{SET \| DROP} NOT NULL` or a default, and Hive's `CHANGE [COLUMN] name newName type` | an `AlterColumn` or `ChangeColumn` action |
+| `alter_connection` | `ALTER CONNECTION` | a `UtilityStatement` of the documented form |
+| `create_function`, `create_sql_function` | `CREATE FUNCTION … AS class [USING …]` and the SQL or foreign-language function | a `CreateFunction` |
+| `insert_overwrite_directory_hive` | `INSERT OVERWRITE [LOCAL] DIRECTORY path` in Hive's form | an `Insert` whose directory holds the path, a delimited row format and a bare format name. `ESCAPED BY`, a SerDe, a quoted format name, input and output formats and `STORED BY` stay a gap |
+| `query_tags` | `SET QUERY_TAGS ['key'] = value, …` | a `Set` of `QUERY_TAGS['key']` items |
 
 ## Gaps
 
