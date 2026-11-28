@@ -4,6 +4,8 @@ use serde_json::Value;
 use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_diagnostics::snowflake::classification::main::cast_type_name::cast_type_name;
+use sqlbabel_syntax::DataType;
 
 use crate::databricks::conversion::_helpers::support::tree::{field, understood};
 use crate::databricks::conversion::constants::{
@@ -18,9 +20,14 @@ pub(crate) fn databricks_type(node: &Value) -> Result<DatabricksType, Refusal> {
         .and_then(Value::as_str)
         .unwrap_or("unknown")
         .to_owned();
+    // Named as statement constructs name casts, so a refusal links to the forms the cast does.
+    let cast = serde_json::from_value::<DataType>(node.clone()).map_or_else(
+        |_| name.to_ascii_uppercase(),
+        |parsed| cast_type_name(&parsed),
+    );
     let refusal = |reason: &str| {
         missing(
-            Construct::new(ConstructFamily::Cast, &name),
+            Construct::new(ConstructFamily::Cast, &cast),
             reason.to_owned(),
         )
     };

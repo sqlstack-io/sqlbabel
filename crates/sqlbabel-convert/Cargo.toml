@@ -15,7 +15,9 @@ rust-version.workspace = true
 # `databricks`: the Databricks-to-DuckDB rules and pipeline.
 [features]
 default = []
-databricks = ["sqlbabel-parse/databricks"]
+# Databricks refusals name casts with the classifier's type names, which sqlbabel-diagnostics keeps
+# under its `snowflake` feature; that feature adds no dependency.
+databricks = ["sqlbabel-diagnostics/snowflake", "sqlbabel-parse/databricks"]
 engine = ["sqlbabel-blocks/engine"]
 snowflake = [
   "sqlbabel-diagnostics/snowflake",

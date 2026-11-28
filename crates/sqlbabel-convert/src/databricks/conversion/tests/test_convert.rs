@@ -6,7 +6,8 @@ use crate::databricks::conversion::models::{DatabricksType, Element, IntervalFie
 use sqlbabel_diagnostics::refusals::models::RefusalCategory;
 
 use crate::databricks::conversion::tests::test_types::{
-    CategoryTestCase, ColumnDivergenceTestCase, ConvertTestCase, DivergenceTestCase, RefuseTestCase,
+    CategoryTestCase, ColumnDivergenceTestCase, ConvertTestCase, DivergenceTestCase,
+    RefuseTestCase, RefusedConstructTestCase,
 };
 
 const FIXTURE: &str = "WITH input AS (SELECT * FROM VALUES (1, CAST(-7 AS INT), CAST('a' AS STRING)), \
@@ -1190,6 +1191,16 @@ fn given_arguments_outside_a_rule_when_converted_then_the_refusal_is_a_type_cond
             expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
+            description: "TRIM ... FROM an array, which Databricks rejects at compile time",
+            query: "SELECT trim(BOTH FROM array(x1)) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "TRIM ... FROM an integer, which Databricks may cast to text, lacks a rule rather than being rejected",
+            query: "SELECT trim(LEADING FROM x1) AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
             description: "an integer LIKE a pattern, which Databricks may cast to text, lacks a rule rather than being rejected",
             query: "SELECT x1 LIKE 'a%' AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
@@ -1314,6 +1325,35 @@ fn given_a_last_place_function_in_one_result_column_when_converted_then_only_tha
                 .iter()
                 .map(|(id, columns)| (*id, columns.to_vec()))
                 .collect::<Vec<_>>(),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_cast_to_a_type_no_rule_maps_when_refused_then_its_key_names_the_cast_as_statements_do() {
+    let test_cases = [
+        RefusedConstructTestCase {
+            description: "a MAP cast is cast:MAP, the key a statement using it carries",
+            query: "SELECT CAST(NULL AS MAP<STRING, INT>) AS r FROM input",
+            expected_key: "cast:MAP",
+        },
+        RefusedConstructTestCase {
+            description: "a STRUCT cast is cast:OBJECT, as the classifier names STRUCT",
+            query: "SELECT CAST(NULL AS STRUCT<a: INT>) AS r FROM input",
+            expected_key: "cast:OBJECT",
+        },
+    ];
+    for test_case in test_cases {
+        let refusal =
+            analyze(&format!("{FIXTURE}{}", test_case.query)).expect_err(test_case.description);
+        assert_eq!(
+            refusal
+                .construct
+                .map(|construct| construct.key())
+                .as_deref(),
+            Some(test_case.expected_key),
             "{}",
             test_case.description
         );

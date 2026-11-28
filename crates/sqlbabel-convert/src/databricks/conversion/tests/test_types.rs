@@ -24,6 +24,13 @@ pub(crate) struct DivergenceTestCase {
     pub(crate) expected_divergences: &'static [&'static str],
 }
 
+/// A refused query and the key of the construct its refusal names.
+pub(crate) struct RefusedConstructTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_key: &'static str,
+}
+
 /// A converted query and the result columns, by position, that rely on each divergence.
 pub(crate) struct ColumnDivergenceTestCase {
     pub(crate) description: &'static str,

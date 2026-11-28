@@ -191,7 +191,11 @@ pub(crate) fn link_statement(
         || statement.refused.iter().any(|key| key == STATEMENT_REFUSAL);
     let mut named: BTreeSet<String> = BTreeSet::new();
     for key in &statement.refused {
-        named.extend(construct_forms(key, &used, functions, links).0);
+        // A refused key was met in the statement even where the measured SQL leaves it out, as
+        // a Databricks input fixture's column type is.
+        let mut met = used.clone();
+        met.insert(key.as_str());
+        named.extend(construct_forms(key, &met, functions, links).0);
     }
     let refused_forms: BTreeSet<String> = match whole || named.is_empty() {
         true => forms.clone(),

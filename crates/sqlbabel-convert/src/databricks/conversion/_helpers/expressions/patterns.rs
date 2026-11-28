@@ -238,14 +238,25 @@ pub(crate) fn trim(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     let characters_sql = match &characters {
         None => "' '".to_owned(),
         Some(characters) if text_or_null(characters.data_type) => characters.sql.clone(),
-        Some(_) => return Err(refused("trim", "only TRIM of strings converts".to_owned())),
+        Some(characters) => return Err(not_trimmed(characters.data_type)),
     };
     match text_or_null(subject.data_type) {
         true => Ok(typed(
             format!("{function}({}, {characters_sql})", subject.sql),
             DatabricksType::String,
         )),
-        false => Err(refused("trim", "only TRIM of strings converts".to_owned())),
+        false => Err(not_trimmed(subject.data_type)),
+    }
+}
+
+/// TRIM of a non-string: an array Databricks rejects at compile time, any other type lacks a rule.
+fn not_trimmed(data_type: DatabricksType) -> Refusal {
+    match data_type {
+        DatabricksType::Array(_) => outside(
+            "trim",
+            "Databricks rejects TRIM of an array at compile time".to_owned(),
+        ),
+        _ => refused("trim", "only TRIM of strings converts".to_owned()),
     }
 }
 
