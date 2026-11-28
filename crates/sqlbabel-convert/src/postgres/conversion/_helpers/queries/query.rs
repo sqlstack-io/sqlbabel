@@ -13,7 +13,7 @@ use crate::postgres::conversion::_helpers::support::tree::{
     Payload, digits_value, field, flag, identifier, list, node_kind, quoted, refused, understood,
 };
 use crate::postgres::conversion::constants::{
-    FIXTURE_RULE, MAX_DECIMAL_PRECISION, ORDER_RULE, SELECT_RULE,
+    AGGREGATE_NAMES, FIXTURE_RULE, GROUP_RULE, MAX_DECIMAL_PRECISION, ORDER_RULE, SELECT_RULE,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -58,6 +58,9 @@ fn select(
             "limit",
             "distinct",
             "with",
+            "group_by",
+            "having",
+            "windows",
         ],
     )?;
     let _rule = log.rule(SELECT_RULE);
@@ -66,6 +69,17 @@ fn select(
         with => common_tables(with, log)?,
     };
     let mut scope = from(field(select, "from"), &tables)?;
+    let groups = group_keys(field(select, "group_by"), &scope)?;
+    let aggregated = groups.is_some()
+        || !field(select, "having").is_null()
+        || ["expressions", "order_by"]
+            .iter()
+            .any(|clause| aggregates_in(field(select, clause)));
+    if aggregated {
+        let _rule = log.rule(GROUP_RULE);
+        scope.groups = Some(groups.clone().unwrap_or_default());
+    }
+    scope.windows = named_windows(field(select, "windows"))?;
     let mut sql = String::new();
     if !tables.is_empty() {
         let definitions: Vec<&str> = tables.iter().map(|table| table.sql.as_str()).collect();
@@ -79,10 +93,21 @@ fn select(
         log,
         scope: &scope,
         outputs: false,
+        aggregates: false,
+        windows: false,
+    };
+    let projection = Site {
+        aggregates: true,
+        windows: true,
+        ..row
+    };
+    let having = Site {
+        windows: false,
+        ..projection
     };
     let mut outputs: Vec<(String, Emitted)> = Vec::new();
     for item in list(select, "expressions") {
-        outputs.extend(projected(item, row)?);
+        outputs.extend(projected(item, projection)?);
     }
     if outputs.is_empty() {
         return Err(refused("select", "the query projects nothing".to_owned()));
@@ -100,6 +125,15 @@ fn select(
         let condition = expression(filter, row)?;
         sql.push_str(&format!(" WHERE {}", boolean(&condition, "where")?));
     }
+    if let Some(groups) = &groups {
+        let keys: Vec<String> = groups.iter().map(|name| quoted(name)).collect();
+        sql.push_str(&format!(" GROUP BY {}", keys.join(", ")));
+    }
+    let having_site = having;
+    if let Some(having) = clause(select, "having")? {
+        let condition = expression(having, having_site)?;
+        sql.push_str(&format!(" HAVING {}", boolean(&condition, "having")?));
+    }
     let columns: Vec<(String, PostgresType)> = outputs
         .iter()
         .map(|(name, emitted)| (name.clone(), emitted.data_type))
@@ -110,6 +144,8 @@ fn select(
             log,
             scope: &scope,
             outputs: true,
+            aggregates: true,
+            windows: true,
         };
         sql.push_str(&format!(
             " ORDER BY {}",
@@ -236,6 +272,8 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
         log,
         scope: &empty,
         outputs: false,
+        aggregates: false,
+        windows: false,
     };
     let mut rows: Vec<Vec<Emitted>> = Vec::new();
     for tuple in list(values, "expressions") {
@@ -332,7 +370,98 @@ fn from(node: &Value, tables: &[Table]) -> Result<Scope, Refusal> {
         relation: Some(defined.name.clone()),
         columns: defined.columns.clone(),
         outputs: Vec::new(),
+        groups: None,
+        windows: Vec::new(),
     })
+}
+
+/// The block's named windows by name: `WINDOW w AS (...)`.
+fn named_windows(node: &Value) -> Result<Vec<(String, Value)>, Refusal> {
+    let mut windows: Vec<(String, Value)> = Vec::new();
+    for window in node.as_array().map(Vec::as_slice).unwrap_or_default() {
+        let window = understood(window, "window", &["name", "spec"])?;
+        windows.push((
+            identifier(field(window, "name"))?,
+            field(window, "spec").clone(),
+        ));
+    }
+    Ok(windows)
+}
+
+/// The input columns `GROUP BY` names, `None` without the clause: only columns whose equal values PostgreSQL and DuckDB group alike and write alike.
+fn group_keys(node: &Value, scope: &Scope) -> Result<Option<Vec<String>>, Refusal> {
+    if node.is_null() {
+        return Ok(None);
+    }
+    let group_by = understood(node, "group_by", &["expressions"])?;
+    let mut names: Vec<String> = Vec::new();
+    for key in list(group_by, "expressions") {
+        let column = match node_kind(key) {
+            Some(("column", column)) => understood(column, "column", &["name"])?,
+            _ => {
+                return Err(refused(
+                    "group_by",
+                    "no rule converts a GROUP BY key that is not an input column".to_owned(),
+                ));
+            }
+        };
+        let name = identifier(field(column, "name"))?;
+        let Some((written, data_type)) = scope.column(&name) else {
+            return Err(refused(
+                "group_by",
+                format!("`{name}` names no input column, and no rule reads it as an output name"),
+            ));
+        };
+        if data_type.is_float()
+            || matches!(
+                data_type,
+                PostgresType::Numeric {
+                    declared: false,
+                    ..
+                }
+            )
+        {
+            return Err(refused(
+                "group_by",
+                format!(
+                    "no rule groups {} values, whose equal values PostgreSQL may write differently",
+                    data_type.name()
+                ),
+            ));
+        }
+        if !names.contains(written) {
+            names.push(written.clone());
+        }
+    }
+    Ok(Some(names))
+}
+
+/// Whether `node` holds an aggregate call that makes its block aggregate, leaving out window calls but not their arguments.
+fn aggregates_in(node: &Value) -> bool {
+    match node {
+        Value::Object(fields) => fields.iter().any(|(key, value)| match key.as_str() {
+            "aggregate_function" | "within_group" => true,
+            "function"
+                if value
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .is_some_and(|name| AGGREGATE_NAMES.contains(&name)) =>
+            {
+                true
+            }
+            "window_function" => value.as_object().is_some_and(|window| {
+                window.iter().any(|(part, inner)| match part.as_str() {
+                    "this" => node_kind(inner)
+                        .and_then(|(_, call)| call.get("args"))
+                        .is_some_and(aggregates_in),
+                    _ => aggregates_in(inner),
+                })
+            }),
+            _ => aggregates_in(value),
+        }),
+        Value::Array(items) => items.iter().any(aggregates_in),
+        _ => false,
+    }
 }
 
 /// A projection item's result columns: an aliased expression, a column, or `*`.

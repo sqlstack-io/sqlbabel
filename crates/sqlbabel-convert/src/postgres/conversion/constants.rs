@@ -9,6 +9,110 @@ use crate::postgres::conversion::models::PostgresType;
 pub const SELECT_RULE: &str = "rule.postgres.select";
 /// The input rows, `(VALUES ...) AS input(...)`, read as a parenthesised DuckDB `VALUES` list.
 pub const FIXTURE_RULE: &str = "rule.postgres.fixture";
+/// `GROUP BY` input columns and `HAVING`, or a block whose aggregates make it one group.
+pub const GROUP_RULE: &str = "rule.postgres.group_by";
+/// The aggregates DuckDB computes as PostgreSQL does, with `DISTINCT`, `FILTER` and `WITHIN GROUP`.
+pub const AGGREGATE_RULE: &str = "rule.postgres.aggregate";
+/// The aggregates [`AGGREGATE_RULE`] converts outside `WITHIN GROUP`, for which other argument types are ones PostgreSQL has no such aggregate of.
+pub const PLAIN_AGGREGATES: &[&str] = &[
+    "count",
+    "sum",
+    "avg",
+    "min",
+    "max",
+    "bool_and",
+    "bool_or",
+    "every",
+    "bit_and",
+    "bit_or",
+    "bit_xor",
+    "string_agg",
+    "regr_count",
+    "regr_avgx",
+    "regr_avgy",
+];
+/// Every PostgreSQL aggregate a call may name, converted or not: a call naming one makes its block aggregate.
+pub const AGGREGATE_NAMES: &[&str] = &[
+    "count",
+    "sum",
+    "avg",
+    "min",
+    "max",
+    "bool_and",
+    "bool_or",
+    "every",
+    "bit_and",
+    "bit_or",
+    "bit_xor",
+    "string_agg",
+    "array_agg",
+    "any_value",
+    "stddev",
+    "stddev_pop",
+    "stddev_samp",
+    "variance",
+    "var_pop",
+    "var_samp",
+    "corr",
+    "covar_pop",
+    "covar_samp",
+    "regr_count",
+    "regr_avgx",
+    "regr_avgy",
+    "regr_intercept",
+    "regr_r2",
+    "regr_slope",
+    "regr_sxx",
+    "regr_sxy",
+    "regr_syy",
+    "json_agg",
+    "jsonb_agg",
+    "json_agg_strict",
+    "jsonb_agg_strict",
+    "json_object_agg",
+    "jsonb_object_agg",
+    "json_object_agg_strict",
+    "jsonb_object_agg_strict",
+    "json_object_agg_unique",
+    "jsonb_object_agg_unique",
+    "json_object_agg_unique_strict",
+    "jsonb_object_agg_unique_strict",
+    "json_arrayagg",
+    "json_objectagg",
+    "xmlagg",
+    "range_agg",
+    "range_intersect_agg",
+    "mode",
+    "percentile_cont",
+    "percentile_disc",
+    "rank",
+    "dense_rank",
+    "percent_rank",
+    "cume_dist",
+];
+/// The hypothetical-set aggregates, which PostgreSQL takes only `WITHIN GROUP` or as window functions over `OVER`.
+pub const HYPOTHETICAL_AGGREGATES: &[&str] = &["rank", "dense_rank", "percent_rank", "cume_dist"];
+/// The ordered-set aggregates, which PostgreSQL takes only `WITHIN GROUP`.
+pub const ORDERED_SET_AGGREGATES: &[&str] = &["mode", "percentile_cont", "percentile_disc"];
+/// The functions PostgreSQL computes only over a window.
+pub const WINDOW_ONLY_FUNCTIONS: &[&str] = &[
+    "row_number",
+    "ntile",
+    "lag",
+    "lead",
+    "first_value",
+    "last_value",
+    "nth_value",
+];
+/// Ranking, offset and value functions and aggregates over a window, with NULL ordering and frames written out.
+pub const WINDOW_RULE: &str = "rule.postgres.window";
+/// The divergence a window call reading rows in order relies on: rows tied on every key come in an order neither engine fixes.
+pub const ROW_ORDER_DIVERGENCE: &str = "window_row_order";
+/// What the row-order guard says after its divergence's tag.
+pub const ROW_ORDER_ERROR: &str =
+    "a window call reads rows tied on every ORDER BY key, whose order neither engine fixes";
+/// The divergence the exact float sum relies on: PostgreSQL adds a group's doubles in the order it reads them, which DuckDB need not share.
+pub const FLOAT_SUM_DIVERGENCE: &str = "float_sum_order";
 /// A column reference.
 pub const COLUMN_RULE: &str = "rule.postgres.column";
 /// A literal number, string, boolean or `NULL`, typed as PostgreSQL types it.
@@ -409,6 +513,8 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (BIT_STRING_RULE, &[ARGUMENT, OVERFLOW]),
     (STRING_FUNCTION_RULE, &[ARGUMENT, OVERFLOW]),
     (BYTEA_RULE, &[ARGUMENT, OVERFLOW]),
+    (WINDOW_RULE, &[ARGUMENT]),
+    (AGGREGATE_RULE, &[OVERFLOW]),
     (
         CAST_RULE,
         &[OVERFLOW, NUMBER_TEXT, BOOLEAN_TEXT, DATE_TEXT, ARGUMENT],

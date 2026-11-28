@@ -15,6 +15,8 @@ use crate::postgres::conversion::_helpers::expressions::operators::{
 };
 use crate::postgres::conversion::_helpers::expressions::patterns::{like, similar};
 use crate::postgres::conversion::_helpers::expressions::strings::{collate, text_concat};
+use crate::postgres::conversion::_helpers::expressions::windows::window;
+use crate::postgres::conversion::_helpers::functions::aggregates::{aggregate, ordered_set};
 use crate::postgres::conversion::_helpers::functions::calls::call;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
@@ -76,6 +78,9 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "operator" => operator(payload, site),
         "bitwise_not" => bitwise_not(payload, site),
         "function" => call(payload, site),
+        "aggregate_function" => aggregate(payload, site),
+        "within_group" => ordered_set(payload, site),
+        "window_function" => window(payload, site),
         "concat" => {
             let concat = understood(payload, "concat", &["left", "right"])?;
             let left = expression(field(concat, "left"), site)?;
@@ -134,7 +139,15 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
             literal: None,
             ..output.clone()
         }),
-        (Some(input), None) => Ok(input),
+        (Some(input), None) => match (site.aggregates, &site.scope.groups) {
+            (true, Some(groups)) if !groups.contains(&name) => Err(outside(
+                "column",
+                format!(
+                    "PostgreSQL rejects `{name}` outside an aggregate unless the query groups by it"
+                ),
+            )),
+            _ => Ok(input),
+        },
         (None, None) => Err(refused(
             "column",
             format!("`{name}` names no column the query reads"),

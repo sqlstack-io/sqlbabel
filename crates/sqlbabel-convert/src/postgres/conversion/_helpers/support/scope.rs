@@ -16,6 +16,10 @@ pub(crate) struct Scope {
     pub(crate) columns: Columns,
     /// The block's own output names and expressions, which `ORDER BY` may name.
     pub(crate) outputs: Vec<(String, Emitted)>,
+    /// The `GROUP BY` columns of a block that aggregates, by name; `None` for a block that does not.
+    pub(crate) groups: Option<Vec<String>>,
+    /// The block's named windows, `WINDOW name AS (...)`, as the tree holds their definitions.
+    pub(crate) windows: Vec<(String, serde_json::Value)>,
 }
 
 impl Scope {
@@ -47,4 +51,8 @@ pub(crate) struct Site<'a> {
     pub(crate) scope: &'a Scope,
     /// Whether a bare name may be one of the block's output names, as in `ORDER BY`.
     pub(crate) outputs: bool,
+    /// Whether aggregate and window calls may appear, and columns must be grouped in a block that aggregates: the select list, `HAVING` and `ORDER BY`, not their calls' arguments, `WHERE` or `GROUP BY`.
+    pub(crate) aggregates: bool,
+    /// Whether window calls may appear: the select list and `ORDER BY`, not `HAVING` or a window call's own parts.
+    pub(crate) windows: bool,
 }

@@ -14,6 +14,7 @@ use crate::postgres::conversion::_helpers::expressions::operators::{
 };
 use crate::postgres::conversion::_helpers::expressions::patterns::pattern_function;
 use crate::postgres::conversion::_helpers::expressions::strings::string_function;
+use crate::postgres::conversion::_helpers::functions::aggregates::aggregate;
 use crate::postgres::conversion::_helpers::functions::maths::{
     degrees, factorial, gcd_lcm, radians, rounding, sign, sqrt,
 };
@@ -22,13 +23,32 @@ use crate::postgres::conversion::_helpers::support::tree::{
     field, list, outside_function, refused_function, understood,
 };
 use crate::postgres::conversion::constants::{
-    CAST_FUNCTIONS, CAST_RULE, NUMBER_FUNCTION_RULE, SAME_FUNCTION_RULE, TYPE_OF_RULE,
-    UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT,
+    AGGREGATE_NAMES, CAST_FUNCTIONS, CAST_RULE, NUMBER_FUNCTION_RULE, SAME_FUNCTION_RULE,
+    TYPE_OF_RULE, UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT, WINDOW_ONLY_FUNCTIONS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
+/// The name a call node names, as the parser folded it.
+fn field_name(payload: &Value) -> String {
+    payload
+        .get("name")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned()
+}
+
 /// A call the parser kept as a function: its name, already folded to lower case unless quoted.
 pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let called = field_name(payload);
+    if AGGREGATE_NAMES.contains(&called.as_str()) {
+        return aggregate(payload, site);
+    }
+    if WINDOW_ONLY_FUNCTIONS.contains(&called.as_str()) {
+        return Err(outside_function(
+            &called,
+            format!("PostgreSQL computes {called} only over a window, with OVER"),
+        ));
+    }
     let call = understood(payload, "function", &["name", "args", "set_quantifier"])?;
     let name = field(call, "name").as_str().unwrap_or_default().to_owned();
     match field(call, "set_quantifier").as_str() {

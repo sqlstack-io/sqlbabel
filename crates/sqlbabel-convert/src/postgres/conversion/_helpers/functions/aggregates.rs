@@ -1,0 +1,553 @@
+//! Aggregate calls: the aggregates DuckDB computes as PostgreSQL does, with `DISTINCT` and `FILTER`, and the ordered-set aggregates `mode`, `percentile_disc` and `percentile_cont`.
+
+use serde_json::Value;
+use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
+use crate::postgres::conversion::_helpers::expressions::literals::typed;
+use crate::postgres::conversion::_helpers::expressions::operators::boolean;
+use crate::postgres::conversion::_helpers::expressions::strings::{is_text_like, text_sql};
+use crate::postgres::conversion::_helpers::support::scope::Site;
+use crate::postgres::conversion::_helpers::support::tree::{
+    field, flag, list, node_kind, outside_function, refused_function, understood,
+};
+use crate::postgres::conversion::constants::{
+    AGGREGATE_RULE, FLOAT_SUM_DIVERGENCE, HYPOTHETICAL_AGGREGATES, MAX_DECIMAL_PRECISION,
+    ORDERED_SET_AGGREGATES, PLAIN_AGGREGATES,
+};
+use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
+
+/// How an aggregate reads its rows: `DISTINCT`, a `FILTER` condition as DuckDB SQL, and the ` OVER (...)` of a window aggregate, empty otherwise.
+struct Rows<'a> {
+    distinct: bool,
+    filter: Option<&'a str>,
+    over: &'a str,
+}
+
+impl Rows<'_> {
+    /// `name(args)` with the rows' `DISTINCT` and `FILTER` written out, `ordered` the call's own `ORDER BY`.
+    fn call(&self, name: &str, args: &[String], ordered: &str) -> String {
+        let distinct = match self.distinct {
+            true => "DISTINCT ",
+            false => "",
+        };
+        let filter = self
+            .filter
+            .map_or_else(String::new, |filter| format!(" FILTER (WHERE {filter})"));
+        format!(
+            "{name}({distinct}{}{ordered}){filter}{}",
+            args.join(", "),
+            self.over
+        )
+    }
+
+    /// `value` where the row passes the filter, else NULL, for SQL that takes no `FILTER` clause.
+    fn kept(&self, value: &str) -> String {
+        match self.filter {
+            Some(filter) => format!("(CASE WHEN {filter} THEN {value} END)"),
+            None => value.to_owned(),
+        }
+    }
+}
+
+/// The site an aggregate's arguments are read at, or the refusal of an aggregate where PostgreSQL rejects one.
+fn arguments_site<'a>(name: &str, site: Site<'a>) -> Result<Site<'a>, Refusal> {
+    match site.aggregates {
+        true => Ok(Site {
+            aggregates: false,
+            outputs: false,
+            windows: false,
+            ..site
+        }),
+        false => Err(outside_function(
+            name,
+            format!(
+                "PostgreSQL rejects {name} here: aggregates may not appear in WHERE, GROUP BY, the input rows or another aggregate's arguments"
+            ),
+        )),
+    }
+}
+
+/// The `FILTER` condition of a call, read at the arguments' site.
+fn filter(
+    call: &serde_json::Map<String, Value>,
+    site: Site<'_>,
+) -> Result<Option<String>, Refusal> {
+    match field(call, "filter") {
+        Value::Null => Ok(None),
+        node => Ok(Some(boolean(&expression(node, site)?, "filter")?)),
+    }
+}
+
+/// An aggregate call: `count`, `sum`, `avg`, `min`, `max`, the boolean and bitwise aggregates, `string_agg` and the pair counts and means.
+pub(crate) fn aggregate(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    aggregated(payload, site, "")
+}
+
+/// An aggregate over a window, `over` its ` OVER (...)` as DuckDB SQL.
+pub(crate) fn window_aggregate(
+    payload: &Value,
+    site: Site<'_>,
+    over: &str,
+) -> Result<Emitted, Refusal> {
+    aggregated(payload, site, over)
+}
+
+/// An aggregate call, over a window when `over` is not empty.
+fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Refusal> {
+    let call = understood(
+        payload,
+        "aggregate_function",
+        &[
+            "name",
+            "args",
+            "set_quantifier",
+            "filter",
+            "order_by",
+            "use_bracket_syntax",
+            "no_parens",
+            "quoted",
+        ],
+    )?;
+    let name = field(call, "name")
+        .as_str()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let inner = match over.is_empty() {
+        true => arguments_site(&name, site)?,
+        false => site,
+    };
+    if HYPOTHETICAL_AGGREGATES.contains(&name.as_str())
+        || ORDERED_SET_AGGREGATES.contains(&name.as_str())
+    {
+        return Err(outside_function(
+            &name,
+            format!("PostgreSQL rejects {name} without WITHIN GROUP, or as a window aggregate"),
+        ));
+    }
+    let distinct = match field(call, "set_quantifier").as_str() {
+        None | Some("none" | "all") => false,
+        Some("distinct") => true,
+        Some(other) => {
+            return Err(refused_function(
+                &name,
+                format!("no rule reads the set quantifier `{other}`"),
+            ));
+        }
+    };
+    let written = list(call, "args");
+    let star = matches!(written, [argument] if matches!(node_kind(argument), Some(("star", _))));
+    let args: Vec<Emitted> = match star {
+        true => Vec::new(),
+        false => written
+            .iter()
+            .map(|argument| expression(argument, inner))
+            .collect::<Result<_, _>>()?,
+    };
+    let condition = filter(call, inner)?;
+    let rows = Rows {
+        distinct,
+        filter: condition.as_deref(),
+        over,
+    };
+    let order = list(call, "order_by");
+    if !over.is_empty() && (distinct || !order.is_empty() || name == "string_agg") {
+        return Err(outside_function(
+            &name,
+            format!("PostgreSQL rejects {name} over a window with DISTINCT or its own ORDER BY"),
+        ));
+    }
+    let _rule = site.log.rule(AGGREGATE_RULE);
+    if !order.is_empty() && name != "string_agg" {
+        return Err(refused_function(
+            &name,
+            format!("no rule converts {name} with ORDER BY"),
+        ));
+    }
+    let types = || {
+        args.iter()
+            .map(|value| value.data_type.name())
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let no_such = || outside_function(&name, format!("PostgreSQL has no {name} of {}", types()));
+    let float_distinct = || {
+        refused_function(
+            &name,
+            format!(
+                "no rule converts {name}(DISTINCT) of floats, whose -0 and 0 and NaNs PostgreSQL counts its own way"
+            ),
+        )
+    };
+    let sqls: Vec<String> = args.iter().map(|value| value.sql.clone()).collect();
+    use PostgresType as T;
+    match (name.as_str(), args.as_slice()) {
+        ("count", []) if star && !distinct => {
+            Ok(typed(rows.call("count", &["*".to_owned()], ""), T::BigInt))
+        }
+        ("count", [value]) => {
+            if distinct && value.data_type.is_float() {
+                return Err(float_distinct());
+            }
+            Ok(typed(rows.call("count", &sqls, ""), T::BigInt))
+        }
+        ("sum", [value]) => sum(&name, value, &rows, site).unwrap_or_else(|| Err(no_such())),
+        ("avg", [value]) => match value.data_type {
+            T::Double | T::Real => {
+                if distinct {
+                    return Err(float_distinct());
+                }
+                let x = rows.kept(&double(value));
+                Ok(typed(
+                    format!("({} / count({x}){over})", float_sum(&x, &name, over, site)),
+                    T::Double,
+                ))
+            }
+            data_type if data_type.is_exact() => Err(refused_function(
+                &name,
+                format!(
+                    "no rule reproduces the scale PostgreSQL gives avg of {}, which depends on the values",
+                    data_type.name()
+                ),
+            )),
+            _ => Err(no_such()),
+        },
+        ("min" | "max", [value]) => {
+            let result = match value.data_type {
+                data_type if data_type.is_exact() => data_type,
+                T::Text | T::Varchar | T::Name => T::Text,
+                data_type @ (T::Bpchar { .. } | T::Date | T::IntegerArray) => data_type,
+                T::Real | T::Double => {
+                    return Err(refused_function(
+                        &name,
+                        format!(
+                            "no rule converts {name} of floats, where PostgreSQL keeps the last of -0 and 0 and DuckDB the first"
+                        ),
+                    ));
+                }
+                _ => return Err(no_such()),
+            };
+            let x = match result {
+                T::Text => text_sql(value),
+                _ => value.sql.clone(),
+            };
+            Ok(typed(rows.call(&name, &[x], ""), result))
+        }
+        ("bool_and" | "bool_or" | "every", [value])
+            if matches!(value.data_type, T::Boolean | T::Null) =>
+        {
+            let function = match name.as_str() {
+                "bool_or" => "bool_or",
+                _ => "bool_and",
+            };
+            Ok(typed(rows.call(function, &sqls, ""), T::Boolean))
+        }
+        ("bit_and" | "bit_or" | "bit_xor", [value]) => match value.data_type {
+            data_type if data_type.is_integral() => {
+                Ok(typed(rows.call(&name, &sqls, ""), data_type))
+            }
+            T::Bit {
+                varying: false,
+                length: Some(length),
+            } => Ok(typed(
+                rows.call(&name, &sqls, ""),
+                T::Bit {
+                    varying: false,
+                    length: Some(length),
+                },
+            )),
+            T::Bit { .. } => Err(refused_function(
+                &name,
+                format!(
+                    "no rule converts {name} of bit strings whose lengths may differ, which PostgreSQL rejects"
+                ),
+            )),
+            _ => Err(no_such()),
+        },
+        ("string_agg", [value, separator]) if is_text_like(value) && is_text_like(separator) => {
+            string_agg(value, separator, order, (&rows, inner))
+        }
+        ("regr_count" | "regr_avgx" | "regr_avgy", [y, x])
+            if [y, x].iter().all(|value| float_input(value.data_type)) =>
+        {
+            let complete = format!("{} IS NOT NULL AND {} IS NOT NULL", y.sql, x.sql);
+            let pair = |sql: &str| rows.kept(&format!("(CASE WHEN {complete} THEN {sql} END)"));
+            let count = format!("count({}){over}", pair("1"));
+            match name.as_str() {
+                "regr_count" => Ok(typed(count, T::BigInt)),
+                _ => {
+                    let value = match name.as_str() {
+                        "regr_avgx" => double(x),
+                        _ => double(y),
+                    };
+                    Ok(typed(
+                        format!(
+                            "({} / {count})",
+                            float_sum(&pair(&value), &name, over, site)
+                        ),
+                        T::Double,
+                    ))
+                }
+            }
+        }
+        _ if PLAIN_AGGREGATES.contains(&name.as_str()) => Err(no_such()),
+        _ => Err(refused_function(
+            &name,
+            format!("no rule converts the aggregate {name}"),
+        )),
+    }
+}
+
+/// Whether PostgreSQL reads values of `data_type` as `double precision` for the float aggregates.
+fn float_input(data_type: PostgresType) -> bool {
+    data_type.is_float() || data_type.is_integral() || data_type == PostgresType::Null
+}
+
+/// `value` as a DuckDB `DOUBLE`.
+fn double(value: &Emitted) -> String {
+    match value.data_type {
+        PostgresType::Double => value.sql.clone(),
+        _ => format!("CAST({} AS DOUBLE)", value.sql),
+    }
+}
+
+/// The sum of the doubles `value`, exact in every order of addition or raising, as PostgreSQL adds rows in an order DuckDB need not share.
+fn float_sum(value: &str, name: &str, over: &str, site: Site<'_>) -> String {
+    site.log.divergence(
+        FLOAT_SUM_DIVERGENCE,
+        &format!("fn:{}", name.to_ascii_uppercase()),
+    );
+    exact_float_sum(value, "", over, site.log)
+}
+
+/// `sum(value)`, `None` for a type PostgreSQL has no sum of.
+fn sum(
+    name: &str,
+    value: &Emitted,
+    rows: &Rows<'_>,
+    site: Site<'_>,
+) -> Option<Result<Emitted, Refusal>> {
+    use PostgresType as T;
+    let call = || rows.call("sum", std::slice::from_ref(&value.sql), "");
+    let numeric = |scale: u8| T::Numeric {
+        precision: MAX_DECIMAL_PRECISION,
+        scale,
+        declared: false,
+    };
+    Some(Ok(match value.data_type {
+        T::SmallInt | T::Integer => typed(format!("CAST({} AS BIGINT)", call()), T::BigInt),
+        T::BigInt => typed(
+            format!("CAST({} AS DECIMAL({MAX_DECIMAL_PRECISION}, 0))", call()),
+            numeric(0),
+        ),
+        T::Numeric { scale, .. } => typed(call(), numeric(scale)),
+        T::Double => {
+            if rows.distinct {
+                return Some(Err(refused_function(
+                    name,
+                    "no rule converts sum(DISTINCT) of floats, whose -0 and 0 and NaNs PostgreSQL counts its own way".to_owned(),
+                )));
+            }
+            typed(
+                float_sum(&rows.kept(&value.sql), name, rows.over, site),
+                T::Double,
+            )
+        }
+        T::Real => {
+            return Some(Err(refused_function(
+                name,
+                "no rule converts sum of real, which PostgreSQL adds in single precision"
+                    .to_owned(),
+            )));
+        }
+        _ => return None,
+    }))
+}
+
+/// `string_agg(value, separator ORDER BY value)`: the order must be the value itself, so rows tied on it hold equal text, and the separator a literal.
+fn string_agg(
+    value: &Emitted,
+    separator: &Emitted,
+    order: &[Value],
+    (rows, site): (&Rows<'_>, Site<'_>),
+) -> Result<Emitted, Refusal> {
+    let name = "string_agg";
+    if !matches!(separator.literal, Some(Literal::Text(_))) {
+        return Err(refused_function(
+            name,
+            "no rule converts string_agg with a separator that is not a string literal".to_owned(),
+        ));
+    }
+    let x = text_sql(value);
+    let [ordered] = order else {
+        return Err(refused_function(
+            name,
+            "no rule converts string_agg without ORDER BY its value, whose order neither engine fixes"
+                .to_owned(),
+        ));
+    };
+    let ordered = understood(ordered, "ordered", &["this", "desc", "nulls_first"])?;
+    let key = expression(field(ordered, "this"), site)?;
+    if text_sql(&key) != x {
+        return Err(refused_function(
+            name,
+            "no rule converts string_agg ordered by anything but its value, whose ties neither engine orders"
+                .to_owned(),
+        ));
+    }
+    let desc = flag(ordered, "desc");
+    let direction = match desc {
+        true => "DESC",
+        false => "ASC",
+    };
+    let nulls = match field(ordered, "nulls_first").as_bool().unwrap_or(desc) {
+        true => "FIRST",
+        false => "LAST",
+    };
+    Ok(typed(
+        rows.call(
+            name,
+            &[x.clone(), separator.sql.clone()],
+            &format!(" ORDER BY {x} {direction} NULLS {nulls}"),
+        ),
+        PostgresType::Text,
+    ))
+}
+
+/// `mode()`, `percentile_disc(f)` or `percentile_cont(f)` `WITHIN GROUP (ORDER BY key)`.
+pub(crate) fn ordered_set(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let within = understood(payload, "within_group", &["this", "order_by"])?;
+    let Some(("aggregate_function", call)) = node_kind(field(within, "this")) else {
+        return Err(refused_function(
+            "within_group",
+            "no rule converts WITHIN GROUP of anything but an aggregate call".to_owned(),
+        ));
+    };
+    let call = understood(
+        call,
+        "aggregate_function",
+        &["name", "args", "set_quantifier", "filter"],
+    )?;
+    let name = field(call, "name")
+        .as_str()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let inner = arguments_site(&name, site)?;
+    if !matches!(field(call, "set_quantifier").as_str(), None | Some("none")) {
+        return Err(outside_function(
+            &name,
+            format!("PostgreSQL rejects DISTINCT in {name}"),
+        ));
+    }
+    let direct: Vec<Emitted> = list(call, "args")
+        .iter()
+        .map(|argument| expression(argument, inner))
+        .collect::<Result<_, _>>()?;
+    let [ordered] = list(within, "order_by") else {
+        return Err(outside_function(
+            &name,
+            format!("PostgreSQL reads {name} over exactly one ORDER BY key"),
+        ));
+    };
+    let ordered = understood(ordered, "ordered", &["this", "desc", "nulls_first"])?;
+    let key = expression(field(ordered, "this"), inner)?;
+    let desc = flag(ordered, "desc");
+    let condition = filter(call, inner)?;
+    let rows = Rows {
+        distinct: false,
+        filter: condition.as_deref(),
+        over: "",
+    };
+    let _rule = site.log.rule(AGGREGATE_RULE);
+    use PostgresType as T;
+    let sortable = |data_type: PostgresType| {
+        data_type.is_exact()
+            || matches!(
+                data_type,
+                T::Text | T::Varchar | T::Name | T::Date | T::Boolean
+            )
+    };
+    match (name.as_str(), direct.as_slice()) {
+        ("mode", []) if sortable(key.data_type) => {
+            let (pick, count) = match desc {
+                true => ("list_max", "mode_entry['value']"),
+                false => ("list_min", "-CAST(mode_entry['value'] AS BIGINT)"),
+            };
+            let result = match key.data_type {
+                T::Varchar | T::Name => T::Text,
+                data_type => data_type,
+            };
+            Ok(typed(
+                format!(
+                    "struct_extract({pick}(list_transform(map_entries({}), lambda mode_entry: {{'n': {count}, 'v': mode_entry['key']}})), 'v')",
+                    rows.call("histogram", std::slice::from_ref(&key.sql), "")
+                ),
+                result,
+            ))
+        }
+        ("percentile_disc" | "percentile_cont", [fraction]) => {
+            let Some(f) = fraction_value(fraction) else {
+                return Err(refused_function(
+                    &name,
+                    format!(
+                        "no rule converts {name} of a fraction other than a number literal from 0 to 1"
+                    ),
+                ));
+            };
+            let direction = match desc {
+                true => "DESC",
+                false => "ASC",
+            };
+            match name.as_str() {
+                "percentile_disc" if sortable(key.data_type) => Ok(typed(
+                    format!(
+                        "percentile_disc({f}) WITHIN GROUP (ORDER BY {} {direction}){}",
+                        key.sql,
+                        rows.filter
+                            .map_or_else(String::new, |filter| format!(" FILTER (WHERE {filter})"))
+                    ),
+                    key.data_type,
+                )),
+                "percentile_cont" if float_input(key.data_type) => {
+                    let x = double(&key);
+                    let kept = match rows.filter {
+                        Some(filter) => format!("({filter}) AND {x} IS NOT NULL"),
+                        None => format!("{x} IS NOT NULL"),
+                    };
+                    let sorted =
+                        format!("list_sort(list({x}) FILTER (WHERE {kept}), '{direction}')");
+                    Ok(typed(continuous(&sorted, &f), T::Double))
+                }
+                _ => Err(outside_function(
+                    &name,
+                    format!("PostgreSQL has no {name} of {}", key.data_type.name()),
+                )),
+            }
+        }
+        _ => Err(outside_function(
+            &name,
+            format!("no rule converts {name} WITHIN GROUP with these arguments"),
+        )),
+    }
+}
+
+/// A fraction literal from 0 to 1 as DuckDB SQL, `None` for any other argument.
+fn fraction_value(fraction: &Emitted) -> Option<String> {
+    let Some(Literal::Number(text)) = &fraction.literal else {
+        return None;
+    };
+    let value: f64 = text.parse().ok()?;
+    (0.0..=1.0).contains(&value).then(|| format!("{value:?}"))
+}
+
+/// PostgreSQL's `percentile_cont` over the list `sorted`: `lo + f' × (hi − lo)` between the values at `floor` and `ceil` of `f × (n − 1)`.
+fn continuous(sorted: &str, f: &str) -> String {
+    let position = format!("{f} * (len(percentile_values) - 1)");
+    let at = |round: &str| format!("percentile_values[CAST({round}({position}) AS BIGINT) + 1]");
+    format!(
+        "list_transform([{sorted}], lambda percentile_values: CASE WHEN len(percentile_values) > 0 THEN (CASE WHEN floor({position}) = ceil({position}) THEN {lo} ELSE {lo} + ({position} - floor({position})) * ({hi} - {lo}) END) END)[1]",
+        lo = at("floor"),
+        hi = at("ceil"),
+    )
+}
