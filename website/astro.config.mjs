@@ -23,11 +23,11 @@ export default defineConfig({
 			},
 			favicon: '/favicon.png',
 			head: [
-				{ tag: 'meta', attrs: { property: 'og:image', content: 'https://sqlbabel.io/assets/og-sqlbabel.png' } },
+				{ tag: 'meta', attrs: { property: 'og:image', content: 'https://sqlbabel.io/assets/og-sqlbabel-card.png' } },
 				{ tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
 				{ tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
-				{ tag: 'meta', attrs: { property: 'og:image:alt', content: 'SQLBabel: evidence-backed SQL translation.' } },
-				{ tag: 'meta', attrs: { name: 'twitter:image', content: 'https://sqlbabel.io/assets/og-sqlbabel.png' } },
+				{ tag: 'meta', attrs: { property: 'og:image:alt', content: 'SQLBabel. Evidence-backed SQL translation. Verified results, or a clear no.' } },
+				{ tag: 'meta', attrs: { name: 'twitter:image', content: 'https://sqlbabel.io/assets/og-sqlbabel-card.png' } },
 			],
 			social: [
 				{ icon: 'github', label: 'GitHub', href: 'https://github.com/sqlstack-io/sqlbabel' },
