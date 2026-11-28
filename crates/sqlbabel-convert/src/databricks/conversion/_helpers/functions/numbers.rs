@@ -13,7 +13,7 @@ use crate::databricks::conversion::_helpers::functions::rewrites::{Rewrite, smal
 use crate::databricks::conversion::_helpers::support::typing::{same_cast, wider_integer};
 use crate::databricks::conversion::constants::{
     BASE_DIGITS, BIGINT_MAX, BIGINT_MIN, BIGINT_SPAN_DOUBLE, BIT_POSITION_ERROR,
-    DECIMAL_QUOTIENT_SCALE, FACTORIAL_MAX, LAMBDA_ELEMENT, LAMBDA_TOTAL, LOWER_BASE_DIGITS,
+    DECIMAL_QUOTIENT_SCALE, EULER, FACTORIAL_MAX, LAMBDA_ELEMENT, LAMBDA_TOTAL, LOWER_BASE_DIGITS,
     MAX_DECIMAL_PRECISION, SIGN_BIT, UNSIGNED_SPAN,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal, Shift};
@@ -39,6 +39,8 @@ pub(crate) fn number_rewrite(name: &str) -> Option<Rewrite> {
         "BROUND" => round_half_even,
         "SQRT" => square_root,
         "FACTORIAL" => factorial,
+        "PI" => |values| constant(values, "pi()"),
+        "E" => |values| constant(values, EULER),
         "BIT_COUNT" => bit_count,
         "PMOD" => positive_modulo,
         "BIN" => binary_text,
@@ -632,6 +634,13 @@ fn factorial(values: &[Emitted]) -> Option<Emitted> {
         ),
         DatabricksType::BigInt,
     ))
+}
+
+/// `PI()` or `E()`: Java's `Math.PI` or `Math.E`, the DOUBLE nearest the constant, which `sql` gives in DuckDB.
+fn constant(values: &[Emitted], sql: &str) -> Option<Emitted> {
+    values
+        .is_empty()
+        .then(|| typed(sql.to_owned(), DatabricksType::Double))
 }
 
 /// `BIT_COUNT(x)` of an integer: the set bits of its 64-bit two's complement, as Java's Long.bitCount, as INT.

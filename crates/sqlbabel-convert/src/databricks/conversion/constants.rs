@@ -668,6 +668,8 @@ pub const UNSIGNED_SPAN: &str = "18446744073709551616";
 pub const SIGN_BIT: &str = "9223372036854775808";
 /// The lambda parameter of a running total, such as CONV's value as it reads each digit.
 pub const LAMBDA_TOTAL: &str = "total";
+/// Java's `Math.E` as a DuckDB DOUBLE: its shortest decimal text, which reads back as the same DOUBLE.
+pub const EULER: &str = "CAST('2.718281828459045' AS DOUBLE)";
 /// The largest argument FACTORIAL takes; it returns NULL above it, as 21! exceeds BIGINT.
 pub const FACTORIAL_MAX: u8 = 20;
 

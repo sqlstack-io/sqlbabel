@@ -106,6 +106,16 @@ fn given_a_databricks_string_column_where_a_number_is_wanted_when_running_then_d
             expected_value: "Boolean(false), Boolean(true)",
         },
         ChainValueTestCase {
+            description: "PI() is Java's Math.PI, the DOUBLE nearest pi",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1 AS INT)) AS input(x)) SELECT pi() AS r FROM input",
+            expected_value: "Double(3.141592653589793)",
+        },
+        ChainValueTestCase {
+            description: "E() is Java's Math.E, the DOUBLE nearest e",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1 AS INT)) AS input(x)) SELECT e() AS r FROM input",
+            expected_value: "Double(2.718281828459045)",
+        },
+        ChainValueTestCase {
             description: "+ beside an integer reads the text as BIGINT",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST('3' AS STRING)) AS input(s)) SELECT s + 1 AS r FROM input",
             expected_value: "BigInt(4)",
