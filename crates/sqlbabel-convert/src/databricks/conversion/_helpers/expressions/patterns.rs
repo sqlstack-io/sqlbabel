@@ -7,7 +7,7 @@ use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::{quoted_text, typed};
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
-    field, flag, list, node_kind, refused, understood,
+    field, flag, list, node_kind, outside, refused, understood,
 };
 use crate::databricks::conversion::constants::{
     CASE_MAPPING_ERROR, ILIKE_KIND, ILIKE_RULE, LIKE_ESCAPE_ERROR, LIKE_ESCAPES, LIKE_RULE,
@@ -24,6 +24,12 @@ pub(crate) fn like(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         true => ILIKE_RULE,
         false => LIKE_RULE,
     });
+    if let DatabricksType::Array(_) = subject.data_type {
+        return Err(outside(
+            "like",
+            "Databricks rejects an array LIKE a pattern".to_owned(),
+        ));
+    }
     if subject.data_type != DatabricksType::String {
         return Err(refused(
             "like",

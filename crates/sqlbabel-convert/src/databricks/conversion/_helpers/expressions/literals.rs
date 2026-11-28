@@ -7,8 +7,10 @@ use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::texts::{as_number, read_text};
 use crate::databricks::conversion::_helpers::functions::intervals::interval_cast;
 use crate::databricks::conversion::_helpers::support::scope::Site;
-use crate::databricks::conversion::_helpers::support::tree::{field, refused, understood};
-use crate::databricks::conversion::_helpers::support::typing::{databricks_type, same_cast};
+use crate::databricks::conversion::_helpers::support::tree::{field, outside, refused, understood};
+use crate::databricks::conversion::_helpers::support::typing::{
+    databricks_type, rejected_cast, same_cast,
+};
 use crate::databricks::conversion::constants::{
     CAST_RULE, CLOCK_TEXT_LENGTH, DATE_TEXT_LENGTH, DOUBLE_EXACT_DIGITS, DOUBLE_MANTISSA_BITS,
     FLOAT_MANTISSA_BITS, FLOAT_MAX, FLOAT_OVERFLOW, FLOAT_RANGE_ERROR, LITERAL_RULE,
@@ -72,6 +74,16 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     let target = databricks_type(field(cast, "to"))?;
     let source = expression(field(cast, "this"), site)?;
     let _rule = site.log.rule(CAST_RULE);
+    if rejected_cast(source.data_type, target) {
+        return Err(outside(
+            "cast",
+            format!(
+                "Databricks rejects a cast of {} to {}",
+                source.data_type.name(),
+                target.name()
+            ),
+        ));
+    }
     cast_value(&source, target).ok_or_else(|| {
         refused(
             "cast",

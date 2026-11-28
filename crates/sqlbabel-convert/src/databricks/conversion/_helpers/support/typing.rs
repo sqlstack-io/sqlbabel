@@ -110,6 +110,17 @@ fn decimal(precision: Option<u64>, scale: Option<u64>) -> Option<DatabricksType>
     }
 }
 
+/// Whether Databricks rejects a cast of `from` to `to` when it compiles the query: only NULL, text and numbers cast to BOOLEAN.
+pub(crate) fn rejected_cast(from: DatabricksType, to: DatabricksType) -> bool {
+    use DatabricksType as T;
+    to == T::Boolean
+        && (from.is_ansi_interval()
+            || matches!(
+                from,
+                T::Binary | T::Date | T::Timestamp | T::TimestampNtz | T::Array(_)
+            ))
+}
+
 /// Whether DuckDB casts every value of `from` to `to` as Databricks does; a decimal of 15 digits becomes DOUBLE by one exact division.
 pub(crate) fn same_cast(from: DatabricksType, to: DatabricksType) -> bool {
     use DatabricksType as T;

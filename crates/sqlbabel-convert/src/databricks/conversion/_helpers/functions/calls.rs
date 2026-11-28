@@ -18,6 +18,7 @@ use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside, outside_function, refused, refused_function, understood,
 };
+use crate::databricks::conversion::_helpers::support::typing::rejected_cast;
 use crate::databricks::conversion::constants::{
     AGGREGATE_RULE, AGGREGATES, CASE_RULE, CAST_FUNCTIONS, CAST_RULE, COALESCE_NAME, CONCAT_RULE,
     COUNT_NAME, DECODE_CHARSET_ARGUMENTS, DOUBLE_EXACT_INTEGERS, EXACT_FRACTION_STEPS,
@@ -261,6 +262,14 @@ fn cast_function(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, 
     let values = arguments(args, site)?;
     let _rule = site.log.rule(CAST_RULE);
     match (target, values.as_slice()) {
+        (Some(target), [value]) if rejected_cast(value.data_type, target) => Err(outside_function(
+            name,
+            format!(
+                "Databricks rejects a cast of {} to {}",
+                value.data_type.name(),
+                target.name()
+            ),
+        )),
         (Some(target), [value]) => cast_value(value, target).ok_or_else(|| {
             refused_function(
                 name,

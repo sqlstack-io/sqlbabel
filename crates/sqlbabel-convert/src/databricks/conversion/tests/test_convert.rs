@@ -1129,6 +1129,26 @@ fn given_arguments_outside_a_rule_when_converted_then_the_refusal_is_a_type_cond
             expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
+            description: "an array LIKE a pattern, which Databricks rejects at compile time",
+            query: "SELECT array(x1) LIKE 'a%' AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "an integer LIKE a pattern, which Databricks may cast to text, lacks a rule rather than being rejected",
+            query: "SELECT x1 LIKE 'a%' AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "BOOLEAN of a DATE, which Databricks's cast rejects at compile time",
+            query: "SELECT boolean(DATE'2016-07-30') AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "a TIMESTAMP cast to BOOLEAN, which Databricks's cast rejects at compile time",
+            query: "SELECT CAST(TIMESTAMP'2016-07-30 12:34:56' AS BOOLEAN) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
             description: "a function no rule converts at all",
             query: "SELECT tan(x1) AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
