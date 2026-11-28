@@ -357,16 +357,39 @@ fn convert_base(values: &[Emitted]) -> Option<Emitted> {
     ))
 }
 
-/// `a DIV b` of integers: the quotient truncated toward zero as BIGINT, raising on zero and overflow.
+/// `a DIV b` of integers, or of a decimal and a decimal or an integer column: the quotient truncated toward zero as BIGINT, raising on zero and overflow.
 fn integral_divide(values: &[Emitted]) -> Option<Emitted> {
     let [left, right] = values else { return None };
-    wider_integer(left.data_type, right.data_type)?;
+    if wider_integer(left.data_type, right.data_type).is_none() {
+        return decimal_integral_quotient(left, right);
+    }
     Some(typed(
         format!(
             "({} // {})",
             as_type(left, DatabricksType::BigInt),
             as_type(right, DatabricksType::BigInt)
         ),
+        DatabricksType::BigInt,
+    ))
+}
+
+/// `a DIV b` of a decimal and a decimal or an integer column: the quotient truncated toward zero as BIGINT, raising on a zero divisor and past BIGINT; `None` when the scaled operands pass 38 digits.
+fn decimal_integral_quotient(left: &Emitted, right: &Emitted) -> Option<Emitted> {
+    let ((p1, s1), (p2, s2)) = decimal_operands(left, right)?;
+    if p1 + s2 > MAX_DECIMAL_PRECISION || p2 + s1 > MAX_DECIMAL_PRECISION {
+        return None;
+    }
+    let scaled = |value: &Emitted, operand: (u8, u8), other_scale: u8| {
+        unscaled(value, operand).map(|unscaled| {
+            format!(
+                "({unscaled} * CAST('1{}' AS HUGEINT))",
+                "0".repeat(usize::from(other_scale))
+            )
+        })
+    };
+    let (dividend, divisor) = (scaled(left, (p1, s1), s2)?, scaled(right, (p2, s2), s1)?);
+    Some(typed(
+        format!("CAST({dividend} // {divisor} AS BIGINT)"),
         DatabricksType::BigInt,
     ))
 }

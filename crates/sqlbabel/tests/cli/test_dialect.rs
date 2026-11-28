@@ -71,6 +71,11 @@ fn given_a_databricks_string_column_where_a_number_is_wanted_when_running_then_d
             expected_value: "Int(-234881024)",
         },
         ChainValueTestCase {
+            description: "a decimal DIV an integer truncates toward zero as BIGINT",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(3.25 AS DECIMAL(10,2)), CAST(-2 AS INT)) AS input(d, i)) SELECT d DIV i AS r FROM input",
+            expected_value: "BigInt(-1)",
+        },
+        ChainValueTestCase {
             description: "+ beside an integer reads the text as BIGINT",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST('3' AS STRING)) AS input(s)) SELECT s + 1 AS r FROM input",
             expected_value: "BigInt(4)",

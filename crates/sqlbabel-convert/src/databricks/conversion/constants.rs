@@ -286,6 +286,7 @@ pub const TEXT_READINGS: &[(&str, DatabricksType, &[usize])] = &[
     ("TRY_MULTIPLY", DatabricksType::BigInt, &[0, 1]),
     ("TRY_DIVIDE", DatabricksType::BigInt, &[0, 1]),
     ("TRY_MOD", DatabricksType::BigInt, &[0, 1]),
+    ("DIV", DatabricksType::BigInt, &[0, 1]),
     ("SHIFTLEFT", DatabricksType::Int, &[0, 1]),
     ("SHIFTRIGHT", DatabricksType::Int, &[0, 1]),
     ("SHIFTRIGHTUNSIGNED", DatabricksType::Int, &[0, 1]),
