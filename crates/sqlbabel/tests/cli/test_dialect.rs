@@ -116,6 +116,11 @@ fn given_a_databricks_string_column_where_a_number_is_wanted_when_running_then_d
             expected_value: "Double(2.718281828459045)",
         },
         ChainValueTestCase {
+            description: "a 16-digit decimal literal cast to DOUBLE is the DOUBLE nearest its digits, as Java's BigDecimal.doubleValue",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1 AS INT)) AS input(x)) SELECT CAST(0.1234567890123456789 AS DOUBLE) AS r FROM input",
+            expected_value: "Double(0.12345678901234568)",
+        },
+        ChainValueTestCase {
             description: "+ beside an integer reads the text as BIGINT",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST('3' AS STRING)) AS input(s)) SELECT s + 1 AS r FROM input",
             expected_value: "BigInt(4)",
@@ -148,7 +153,7 @@ fn given_a_databricks_string_column_no_number_reads_when_running_then_duckdb_rai
         RunErrorTestCase {
             description: "text cast to DECIMAL raises where rounding passes the type",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST('99999999.995' AS STRING)) AS input(s)) SELECT CAST(s AS DECIMAL(10,2)) AS r FROM input",
-            expected_mention: "the text read as a decimal is outside its type",
+            expected_mention: "the text read as a decimal is out of range of its type",
         },
         RunErrorTestCase {
             description: "text cast to DECIMAL raises as malformed without a digit",

@@ -415,8 +415,8 @@ pub const PLAIN_DOUBLE_TEXT: &str =
 pub const PLAIN_DECIMAL_TEXT: &str = r" *[+-]?([0-9]{1,38}\.?[0-9]{0,38}|\.[0-9]{1,38}) *";
 /// What a raise for text with no digit cast to DECIMAL says after the text-not-a-number fragment.
 pub const DIGITLESS_DECIMAL_ERROR: &str = "the text cast to DECIMAL holds no number";
-/// What a raise for a plain decimal outside the DECIMAL it is cast to says after the text-not-a-number fragment.
-pub const DECIMAL_TEXT_RANGE_ERROR: &str = "the text read as a decimal is outside its type";
+/// What text cast to a DECIMAL it does not fit raises, an overflow as Databricks's NUMERIC_VALUE_OUT_OF_RANGE.
+pub const DECIMAL_TEXT_RANGE_ERROR: &str = "the text read as a decimal is out of range of its type";
 /// The error text cast to DECIMAL raises when no rule shows how Databricks reads it.
 pub const DECIMAL_READING_ERROR: &str =
     "the text cast to DECIMAL is not one no rule reads as Databricks does";

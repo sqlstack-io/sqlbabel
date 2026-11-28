@@ -56,7 +56,7 @@ fn text_as_decimal(text: &Emitted, target: DatabricksType) -> Emitted {
         format!(
             "(CASE WHEN {t} IS NULL THEN CAST(NULL AS {name}) \
              WHEN regexp_full_match({t}, '{PLAIN_DECIMAL_TEXT}') THEN coalesce({read}, \
-             CAST(error('{TEXT_NOT_A_NUMBER}: {DECIMAL_TEXT_RANGE_ERROR}') AS {name})) \
+             CAST(error('{DECIMAL_TEXT_RANGE_ERROR}') AS {name})) \
              WHEN NOT regexp_matches({t}, '[0-9]') \
              THEN CAST(error('{TEXT_NOT_A_NUMBER}: {DIGITLESS_DECIMAL_ERROR}') AS {name}) \
              ELSE CAST(error('{DECIMAL_READING_ERROR}') AS {name}) END)"

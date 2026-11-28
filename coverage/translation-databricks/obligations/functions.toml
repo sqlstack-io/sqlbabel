@@ -19653,6 +19653,72 @@ required = true
 id = "db.functions.median.t004"
 form = "db.functions.median"
 kind = "type_combination"
+target = "DOUBLE"
+note = "median of two DOUBLE values, where lo + 0.5 * (hi - lo) and 0.5 * lo + 0.5 * hi round apart or overflow. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/median.pa.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.median.t005"
+form = "db.functions.median"
+kind = "type_combination"
+target = "DOUBLE"
+note = "median of two DOUBLE values, where lo + 0.5 * (hi - lo) and 0.5 * lo + 0.5 * hi round apart or overflow. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/median.pa.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.median.t006"
+form = "db.functions.median"
+kind = "type_combination"
+target = "DOUBLE"
+note = "median of two DOUBLE values, where lo + 0.5 * (hi - lo) and 0.5 * lo + 0.5 * hi round apart or overflow. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/median.pa.hand.toml#p003"]
+required = true
+
+[[obligation]]
+id = "db.functions.median.t007"
+form = "db.functions.median"
+kind = "type_combination"
+target = "DOUBLE"
+note = "median of two DOUBLE values, where lo + 0.5 * (hi - lo) and 0.5 * lo + 0.5 * hi round apart or overflow. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/median.pa.hand.toml#p004"]
+required = true
+
+[[obligation]]
+id = "db.functions.median.t008"
+form = "db.functions.median"
+kind = "type_combination"
+target = "DOUBLE"
+note = "median of two DOUBLE values, where lo + 0.5 * (hi - lo) and 0.5 * lo + 0.5 * hi round apart or overflow. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/median.pa.hand.toml#p005"]
+required = true
+
+[[obligation]]
+id = "db.functions.median.t009"
+form = "db.functions.median"
+kind = "type_combination"
+target = "DOUBLE"
+note = "median of two DOUBLE values, where lo + 0.5 * (hi - lo) and 0.5 * lo + 0.5 * hi round apart or overflow. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/median.pa.hand.toml#p006"]
+required = true
+
+[[obligation]]
+id = "db.functions.median.t010"
+form = "db.functions.median"
+kind = "type_combination"
 target = "INT"
 note = "median with arguments of type INT."
 catches = "the argument types read another way, or the result typed otherwise"
@@ -19661,7 +19727,7 @@ cases = ["cases/translation/functions/median.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.median.t005"
+id = "db.functions.median.t011"
 form = "db.functions.median"
 kind = "type_combination"
 target = "INTERVAL DAY"
@@ -19672,7 +19738,7 @@ cases = ["cases/translation/functions/median.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.median.t006"
+id = "db.functions.median.t012"
 form = "db.functions.median"
 kind = "type_combination"
 target = "DECIMAL(10,2)"
@@ -19683,7 +19749,7 @@ cases = ["cases/translation/functions/median.toml#t003_types_3"]
 required = true
 
 [[obligation]]
-id = "db.functions.median.t007"
+id = "db.functions.median.t013"
 form = "db.functions.median"
 kind = "type_combination"
 target = "INTERVAL YEAR TO MONTH"
@@ -19694,7 +19760,7 @@ cases = ["cases/translation/functions/median.toml#t004_types_4"]
 required = true
 
 [[obligation]]
-id = "db.functions.median.t008"
+id = "db.functions.median.t014"
 form = "db.functions.median"
 kind = "null_argument"
 target = "INT"
@@ -19705,7 +19771,7 @@ cases = ["cases/translation/functions/median.toml#t005_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.median.t009"
+id = "db.functions.median.t015"
 form = "db.functions.median"
 kind = "error_parity"
 target = "STRING"
