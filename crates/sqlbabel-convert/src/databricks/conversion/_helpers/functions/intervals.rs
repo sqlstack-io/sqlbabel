@@ -3,11 +3,12 @@
 use crate::databricks::conversion::_helpers::expressions::literals::typed;
 use crate::databricks::conversion::_helpers::functions::rewrites::{Rewrite, small_integer};
 use crate::databricks::conversion::constants::{
-    CALENDAR_FIELDS, DAY_TIME_FIELDS, DAYS_PER_WEEK, INT_RANGE, INTERVAL_OVERFLOW_ERROR,
-    INTERVAL_SECONDS_SCALE, INTERVAL_WHOLE_SECONDS_DIGITS, LAMBDA_ELEMENT, MICROS_PER_DAY,
-    MICROS_PER_HOUR, MICROS_PER_MINUTE, MICROS_PER_SECOND, MONTHS_PER_YEAR, YEAR_MONTH_FIELDS,
+    CALENDAR_FIELDS, DAY_TIME_FIELDS, DAY_TO_SECOND, DAYS_PER_WEEK, INT_RANGE,
+    INTERVAL_OVERFLOW_ERROR, INTERVAL_SECONDS_SCALE, INTERVAL_WHOLE_SECONDS_DIGITS, LAMBDA_ELEMENT,
+    MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MINUTE, MICROS_PER_SECOND, MONTHS_PER_YEAR,
+    YEAR_MONTH_FIELDS, YEAR_TO_MONTH,
 };
-use crate::databricks::conversion::models::{DatabricksType, Emitted};
+use crate::databricks::conversion::models::{DatabricksType, Emitted, IntervalField};
 
 /// The rewrite of the interval function `name`.
 pub(crate) fn interval_rewrite(name: &str) -> Option<Rewrite> {
@@ -94,7 +95,7 @@ fn day_time(values: &[Emitted]) -> Option<Emitted> {
              + {minutes} * {MICROS_PER_MINUTE} END)",
             nulls = any_null(values)
         ),
-        DatabricksType::DayTimeInterval,
+        DAY_TO_SECOND,
     ))
 }
 
@@ -115,7 +116,7 @@ fn year_month(values: &[Emitted]) -> Option<Emitted> {
             past_int(&total),
             nulls = any_null(values)
         ),
-        DatabricksType::YearMonthInterval,
+        YEAR_TO_MONTH,
     ))
 }
 
@@ -172,31 +173,77 @@ fn seconds_text(micros: &str, padded: bool) -> String {
     )
 }
 
+/// A leading field's non-negative `count` as Java's `%02d` writes it: at least two digits, never cut.
+fn two_digits(count: &str) -> String {
+    format!("{} || CAST({count} AS VARCHAR)", leading_zero(count, 10))
+}
+
+/// A trailing field's count, below 60, as `%02d` writes it.
+fn padded(count: &str) -> String {
+    format!("lpad(CAST({count} AS VARCHAR), 2, '0')")
+}
+
+/// A `0` when the non-negative `value` is below `bound`, else nothing.
+fn leading_zero(value: &str, bound: i64) -> String {
+    format!("CASE WHEN {value} < {bound} THEN '0' ELSE '' END")
+}
+
+/// The fields from `start` to `end` as Spark's `toDayTimeIntervalString` writes the absolute microseconds `a`.
+fn day_time_fields(a: &str, (start, end): (IntervalField, IntervalField)) -> String {
+    let mut text = match start {
+        IntervalField::Hour => two_digits(&format!("{a} // {MICROS_PER_HOUR}")),
+        IntervalField::Minute => two_digits(&format!("{a} // {MICROS_PER_MINUTE}")),
+        IntervalField::Second => format!(
+            "{} || {}",
+            leading_zero(a, 10 * MICROS_PER_SECOND),
+            seconds_text(a, false)
+        ),
+        _ => format!("CAST({a} // {MICROS_PER_DAY} AS VARCHAR)"),
+    };
+    let within = |field: IntervalField| start < field && field <= end;
+    if within(IntervalField::Hour) {
+        let hours = padded(&format!("({a} % {MICROS_PER_DAY}) // {MICROS_PER_HOUR}"));
+        text.push_str(&format!(" || ' ' || {hours}"));
+    }
+    if within(IntervalField::Minute) {
+        let minutes = padded(&format!("({a} % {MICROS_PER_HOUR}) // {MICROS_PER_MINUTE}"));
+        text.push_str(&format!(" || ':' || {minutes}"));
+    }
+    if within(IntervalField::Second) {
+        let seconds = seconds_text(&format!("({a} % {MICROS_PER_MINUTE})"), true);
+        text.push_str(&format!(" || ':' || {seconds}"));
+    }
+    text
+}
+
 /// The text Databricks returns for an interval result, `None` for another type.
 pub(crate) fn interval_text(emitted: &Emitted) -> Option<String> {
     let e = LAMBDA_ELEMENT;
     let sign = format!("CASE WHEN {e} < 0 THEN '-' ELSE '' END");
     let (bound, text) = match emitted.data_type {
-        DatabricksType::DayTimeInterval => {
-            let a = format!("abs({e})");
+        DatabricksType::DayTimeInterval { start, end } => (
+            format!("CAST({} AS HUGEINT)", emitted.sql),
+            format!(
+                "'INTERVAL ''' || {sign} || {} || ''' {}'",
+                day_time_fields(&format!("abs({e})"), (start, end)),
+                IntervalField::qualifier(start, end)
+            ),
+        ),
+        DatabricksType::YearMonthInterval { start, end } => {
+            let years = format!("{sign} || CAST(abs({e}) // {MONTHS_PER_YEAR} AS VARCHAR)");
+            let fields = match (start, end) {
+                (IntervalField::Year, IntervalField::Year) => years,
+                (IntervalField::Month, _) => format!("CAST({e} AS VARCHAR)"),
+                _ => format!("{years} || '-' || CAST(abs({e}) % {MONTHS_PER_YEAR} AS VARCHAR)"),
+            };
             (
-                format!("CAST({} AS HUGEINT)", emitted.sql),
+                format!("CAST({} AS BIGINT)", emitted.sql),
                 format!(
-                    "'INTERVAL ''' || {sign} || CAST({a} // {MICROS_PER_DAY} AS VARCHAR) \
-                     || ' ' || lpad(CAST(({a} % {MICROS_PER_DAY}) // {MICROS_PER_HOUR} AS VARCHAR), 2, '0') \
-                     || ':' || lpad(CAST(({a} % {MICROS_PER_HOUR}) // {MICROS_PER_MINUTE} AS VARCHAR), 2, '0') \
-                     || ':' || {} || ''' DAY TO SECOND'",
-                    seconds_text(&format!("({a} % {MICROS_PER_MINUTE})"), true)
+                    "'INTERVAL ''' || {fields} || ''' {}'",
+                    IntervalField::qualifier(start, end)
                 ),
             )
         }
-        DatabricksType::YearMonthInterval => (
-            format!("CAST({} AS BIGINT)", emitted.sql),
-            format!(
-                "'INTERVAL ''' || {sign} || CAST(abs({e}) // {MONTHS_PER_YEAR} AS VARCHAR) \
-                 || '-' || CAST(abs({e}) % {MONTHS_PER_YEAR} AS VARCHAR) || ''' YEAR TO MONTH'"
-            ),
-        ),
         DatabricksType::CalendarInterval => {
             let unit = |part: &str, word: &str| {
                 format!(

@@ -40,16 +40,66 @@ pub enum DatabricksType {
     TimestampNtz,
     /// `TIME(6)`, a time of day to the microsecond.
     Time,
-    /// `INTERVAL DAY TO SECOND`, held as a BIGINT count of microseconds.
-    DayTimeInterval,
-    /// `INTERVAL YEAR TO MONTH`, held as an INTEGER count of months.
-    YearMonthInterval,
+    /// `INTERVAL start [TO end]` of DAY, HOUR, MINUTE and SECOND, held as a BIGINT count of microseconds.
+    DayTimeInterval {
+        /// The leading field.
+        start: IntervalField,
+        /// The trailing field, `start` itself when the qualifier names one.
+        end: IntervalField,
+    },
+    /// `INTERVAL start [TO end]` of YEAR and MONTH, held as an INTEGER count of months.
+    YearMonthInterval {
+        /// The leading field.
+        start: IntervalField,
+        /// The trailing field, `start` itself when the qualifier names one.
+        end: IntervalField,
+    },
     /// `INTERVAL`, Databricks's calendar interval of months, days and microseconds, held as a DuckDB INTERVAL; it has no order.
     CalendarInterval,
     /// The type of a bare `NULL`, `VOID`.
     Null,
     /// `ARRAY<T>` of a scalar element type.
     Array(Element),
+}
+
+/// A field of an interval qualifier, widest first.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum IntervalField {
+    /// `YEAR`.
+    Year,
+    /// `MONTH`.
+    Month,
+    /// `DAY`.
+    Day,
+    /// `HOUR`.
+    Hour,
+    /// `MINUTE`.
+    Minute,
+    /// `SECOND`.
+    Second,
+}
+
+impl IntervalField {
+    /// The field's keyword, such as `DAY`.
+    pub fn keyword(self) -> &'static str {
+        match self {
+            Self::Year => "YEAR",
+            Self::Month => "MONTH",
+            Self::Day => "DAY",
+            Self::Hour => "HOUR",
+            Self::Minute => "MINUTE",
+            Self::Second => "SECOND",
+        }
+    }
+
+    /// The qualifier `start TO end` as Databricks writes it, one keyword when both are the same field.
+    pub fn qualifier(start: Self, end: Self) -> String {
+        match start == end {
+            true => start.keyword().to_owned(),
+            false => format!("{} TO {}", start.keyword(), end.keyword()),
+        }
+    }
 }
 
 /// The element types an array conversion handles: those whose text both engines write alike.
@@ -119,8 +169,8 @@ impl DatabricksType {
             Self::Timestamp => "TIMESTAMPTZ".to_owned(),
             Self::TimestampNtz => "TIMESTAMP".to_owned(),
             Self::Time => "TIME".to_owned(),
-            Self::DayTimeInterval => "BIGINT".to_owned(),
-            Self::YearMonthInterval => "INTEGER".to_owned(),
+            Self::DayTimeInterval { .. } => "BIGINT".to_owned(),
+            Self::YearMonthInterval { .. } => "INTEGER".to_owned(),
             Self::CalendarInterval => "INTERVAL".to_owned(),
             Self::Null => "\"NULL\"".to_owned(),
             Self::Array(element) => format!("{}[]", element.scalar().duckdb_name()),
@@ -149,8 +199,9 @@ impl DatabricksType {
             Self::Timestamp => "TIMESTAMP".to_owned(),
             Self::TimestampNtz => "TIMESTAMP_NTZ".to_owned(),
             Self::Time => "TIME(6)".to_owned(),
-            Self::DayTimeInterval => "INTERVAL DAY TO SECOND".to_owned(),
-            Self::YearMonthInterval => "INTERVAL YEAR TO MONTH".to_owned(),
+            Self::DayTimeInterval { start, end } | Self::YearMonthInterval { start, end } => {
+                format!("INTERVAL {}", IntervalField::qualifier(start, end))
+            }
             Self::CalendarInterval => "INTERVAL".to_owned(),
             Self::Null => "VOID".to_owned(),
             Self::Array(element) => format!("ARRAY<{}>", element.scalar().name()),
@@ -172,7 +223,7 @@ impl DatabricksType {
     pub fn is_interval(self) -> bool {
         matches!(
             self,
-            Self::DayTimeInterval | Self::YearMonthInterval | Self::CalendarInterval
+            Self::DayTimeInterval { .. } | Self::YearMonthInterval { .. } | Self::CalendarInterval
         )
     }
 

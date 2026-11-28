@@ -2,7 +2,7 @@
 
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
 
-use crate::databricks::conversion::models::{DatabricksType, Element, Signature};
+use crate::databricks::conversion::models::{DatabricksType, Element, IntervalField, Signature};
 
 /// A query block: its source, filter, grouping, ordering and limit.
 pub const SELECT_RULE: &str = "rule.databricks.select";
@@ -419,6 +419,16 @@ pub const TIME_ROUNDING_ERROR: &str =
     "no rule rounds this count of seconds to microseconds as Databricks does";
 /// The microseconds in a day, the end of the range of a time of day.
 pub const MICROS_PER_DAY: i64 = 86_400_000_000;
+/// `INTERVAL DAY TO SECOND`, the type MAKE_DT_INTERVAL gives.
+pub const DAY_TO_SECOND: DatabricksType = DatabricksType::DayTimeInterval {
+    start: IntervalField::Day,
+    end: IntervalField::Second,
+};
+/// `INTERVAL YEAR TO MONTH`, the type MAKE_YM_INTERVAL gives.
+pub const YEAR_TO_MONTH: DatabricksType = DatabricksType::YearMonthInterval {
+    start: IntervalField::Year,
+    end: IntervalField::Month,
+};
 /// The microseconds in an hour.
 pub const MICROS_PER_HOUR: i64 = 3_600_000_000;
 /// The microseconds in a minute.

@@ -1,6 +1,7 @@
 //! Databricks statements converted to DuckDB, and the ones refused.
 
 use crate::databricks::analysis::main::analyze::analyze;
+use crate::databricks::conversion::constants::{DAY_TO_SECOND, YEAR_TO_MONTH};
 use crate::databricks::conversion::models::{DatabricksType, Element};
 use sqlbabel_diagnostics::refusals::models::RefusalCategory;
 
@@ -268,7 +269,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
                 "lpad(CAST((abs(element) % 86400000000) // 3600000000 AS VARCHAR), 2, '0')",
                 "''' DAY TO SECOND'",
             ],
-            expected_types: &[DatabricksType::DayTimeInterval],
+            expected_types: &[DAY_TO_SECOND],
         },
         ConvertTestCase {
             description: "TIME_FROM_SECONDS of a DOUBLE truncates it to nanoseconds as Databricks does, converting only whole microseconds",
@@ -295,7 +296,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
                 "THEN CAST(error('the months or days of the interval are out of range of INT') AS INTEGER)",
                 "''' YEAR TO MONTH'",
             ],
-            expected_types: &[DatabricksType::YearMonthInterval],
+            expected_types: &[YEAR_TO_MONTH],
         },
         ConvertTestCase {
             description: "TRY_MAKE_INTERVAL is NULL when the months or days leave INT, and writes 0 seconds for an empty interval",
