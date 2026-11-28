@@ -26,6 +26,9 @@ pub struct Provenance {
     /// Known policy divergences the conversion relies on, each with the constructs it applies to.
     #[serde(default)]
     pub divergences: BTreeMap<String, BTreeSet<String>>,
+    /// For each divergence, the result columns (by position) whose own expression relied on it.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub column_divergences: BTreeMap<String, BTreeSet<usize>>,
     /// For each rule, the shapes it accepted: the construct, its arguments and its facets.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub shapes: BTreeMap<String, BTreeSet<Shape>>,
@@ -158,6 +161,19 @@ impl ProvenanceLog {
             construct: construct.to_owned(),
             location: None,
         });
+    }
+
+    /// Attributes the divergence uses recorded since `mark` to the result column at `column`.
+    pub fn column_divergences(&self, mark: usize, column: usize) {
+        let uses = self.uses.borrow();
+        let mut recorded = self.recorded.borrow_mut();
+        for used in uses.iter().skip(mark) {
+            recorded
+                .column_divergences
+                .entry(used.id.clone())
+                .or_default()
+                .insert(column);
+        }
     }
 
     /// How many divergence uses are recorded so far, to pass to `place_divergences` later.

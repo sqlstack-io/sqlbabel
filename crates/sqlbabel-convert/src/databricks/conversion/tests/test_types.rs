@@ -24,6 +24,13 @@ pub(crate) struct DivergenceTestCase {
     pub(crate) expected_divergences: &'static [&'static str],
 }
 
+/// A converted query and the result columns, by position, that rely on each divergence.
+pub(crate) struct ColumnDivergenceTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_columns: &'static [(&'static str, &'static [usize])],
+}
+
 /// A refused statement and the category its first refusal has.
 pub(crate) struct CategoryTestCase {
     pub(crate) description: &'static str,

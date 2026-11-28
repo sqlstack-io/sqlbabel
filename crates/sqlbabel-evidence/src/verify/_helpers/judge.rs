@@ -113,7 +113,7 @@ fn judge_stored(
             provenance,
             raises,
             python,
-        } => (sql, setup, provenance, raises, python),
+        } => (sql, setup, *provenance, raises, python),
         Conversion::Refused {
             reasons,
             constructs,
@@ -264,28 +264,43 @@ fn judge_converted(
     (verdict, Some(provenance), error_check)
 }
 
-/// The most units in the last place any divergence `provenance` relies on lets a 64-bit float differ.
+/// Each result column's 64-bit float limit wider than the policy's, from its own divergences.
+fn relied_column_ulps(policy: &Policy, provenance: &Provenance) -> BTreeMap<usize, u32> {
+    let mut limits: BTreeMap<usize, u32> = BTreeMap::new();
+    for (id, columns) in &provenance.column_divergences {
+        let Some(divergence) = policy.divergences.get(id) else {
+            continue;
+        };
+        if divergence.float64_ulps <= policy.comparator.float_ulps.float64 {
+            continue;
+        }
+        for column in columns {
+            let limit = limits.entry(*column).or_default();
+            *limit = (*limit).max(divergence.float64_ulps);
+        }
+    }
+    limits
+}
+
+/// The most units in the last place any result column may differ by, beyond the policy's limit.
 pub(crate) fn relied_float64_ulps(policy: &Policy, provenance: &Provenance) -> u32 {
-    provenance
-        .divergences
-        .keys()
-        .filter_map(|id| policy.divergences.get(id))
-        .map(|divergence| divergence.float64_ulps)
+    relied_column_ulps(policy, provenance)
+        .into_values()
         .max()
         .unwrap_or(0)
 }
 
-/// The policy's comparator, its 64-bit float limit widened by the divergences the conversion relies on.
+/// The policy's comparator, widening 64-bit floats only in columns whose own divergences allow it.
 pub(crate) fn relied_comparator<'policy>(
     policy: &'policy Policy,
     provenance: &Provenance,
 ) -> Cow<'policy, ComparatorPolicy> {
-    let ulps = relied_float64_ulps(policy, provenance);
-    if ulps <= policy.comparator.float_ulps.float64 {
+    let limits = relied_column_ulps(policy, provenance);
+    if limits.is_empty() {
         return Cow::Borrowed(&policy.comparator);
     }
     let mut comparator = policy.comparator.clone();
-    comparator.float_ulps.float64 = ulps;
+    comparator.float64_column_ulps = limits;
     Cow::Owned(comparator)
 }
 

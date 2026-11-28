@@ -1,9 +1,9 @@
 use crate::comparison::models::{MismatchKind, RowOrder};
 use crate::comparison::tests::helpers::{
-    column, databricks_replay_mismatch, date, decimal, float64, int64, replay_mismatch, text,
-    timestamp_ns, timestamp_us,
+    column, column_replay_mismatch, databricks_replay_mismatch, date, decimal, float64, int64,
+    replay_mismatch, text, timestamp_ns, timestamp_us,
 };
-use crate::comparison::tests::test_types::ReplayTestCase;
+use crate::comparison::tests::test_types::{ColumnToleranceTestCase, ReplayTestCase};
 
 #[test]
 fn given_recorded_and_replayed_results_when_comparing_then_only_exact_agreement_matches() {
@@ -269,6 +269,57 @@ fn given_the_databricks_policy_when_an_interval_compares_by_its_text_then_anothe
     for test_case in test_cases {
         assert_eq!(
             databricks_replay_mismatch(&test_case.recorded, &test_case.replayed, test_case.order),
+            test_case.expected_mismatch,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_tolerance_for_one_column_when_comparing_then_every_other_float_column_stays_exact() {
+    let test_cases = [
+        ColumnToleranceTestCase {
+            description: "the tolerated column one ulp off passes",
+            tolerated: &[(0, 1)],
+            offsets: [1, 0],
+            expected_mismatch: None,
+        },
+        ColumnToleranceTestCase {
+            description: "a second, untolerated float column one ulp off fails",
+            tolerated: &[(0, 1)],
+            offsets: [0, 1],
+            expected_mismatch: Some(MismatchKind::Value),
+        },
+        ColumnToleranceTestCase {
+            description: "both columns tolerated, both one ulp off, pass",
+            tolerated: &[(0, 1), (1, 1)],
+            offsets: [1, 1],
+            expected_mismatch: None,
+        },
+        ColumnToleranceTestCase {
+            description: "the tolerated column two ulps off fails",
+            tolerated: &[(0, 1)],
+            offsets: [2, 0],
+            expected_mismatch: Some(MismatchKind::Value),
+        },
+    ];
+    let values = [0.1_f64, 0.7_f64];
+    let recorded = || {
+        vec![
+            column("A", "FLOAT", float64(&[Some(values[0])])),
+            column("B", "FLOAT", float64(&[Some(values[1])])),
+        ]
+    };
+    for test_case in test_cases {
+        let shifted =
+            |index: usize| f64::from_bits(values[index].to_bits() + test_case.offsets[index]);
+        let replayed = vec![
+            column("a", "", float64(&[Some(shifted(0))])),
+            column("b", "", float64(&[Some(shifted(1))])),
+        ];
+        assert_eq!(
+            column_replay_mismatch(&recorded(), &replayed, test_case.tolerated),
             test_case.expected_mismatch,
             "{}",
             test_case.description

@@ -6,7 +6,7 @@ use crate::databricks::conversion::models::{DatabricksType, Element, IntervalFie
 use sqlbabel_diagnostics::refusals::models::RefusalCategory;
 
 use crate::databricks::conversion::tests::test_types::{
-    CategoryTestCase, ConvertTestCase, DivergenceTestCase, RefuseTestCase,
+    CategoryTestCase, ColumnDivergenceTestCase, ConvertTestCase, DivergenceTestCase, RefuseTestCase,
 };
 
 const FIXTURE: &str = "WITH input AS (SELECT * FROM VALUES (1, CAST(-7 AS INT), CAST('a' AS STRING)), \
@@ -1272,6 +1272,48 @@ fn given_a_last_place_function_when_converted_then_it_relies_on_that_function_s_
             .collect();
         assert_eq!(
             relied, test_case.expected_divergences,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_last_place_function_in_one_result_column_when_converted_then_only_that_column_relies_on_it()
+ {
+    let test_cases = [
+        ColumnDivergenceTestCase {
+            description: "each function's divergence names only its own column",
+            query: "SELECT sin(x1) AS a, x1 * 2 AS b, ln(x1) AS c FROM input",
+            expected_columns: &[("ln_last_place", &[2]), ("sin_last_place", &[0])],
+        },
+        ColumnDivergenceTestCase {
+            description: "a function nested in a column's expression still names that column",
+            query: "SELECT x1 AS a, pow(sin(x1), 2) AS b FROM input",
+            expected_columns: &[("pow_last_place", &[1]), ("sin_last_place", &[1])],
+        },
+        ColumnDivergenceTestCase {
+            description: "a function only in WHERE names no column",
+            query: "SELECT x1 AS a FROM input WHERE sin(x1) > 0",
+            expected_columns: &[],
+        },
+    ];
+    for test_case in test_cases {
+        let converted =
+            analyze(&format!("{FIXTURE}{}", test_case.query)).expect("the query converts");
+        let actual: Vec<(&str, Vec<usize>)> = converted
+            .provenance
+            .column_divergences
+            .iter()
+            .map(|(id, columns)| (id.as_str(), columns.iter().copied().collect()))
+            .collect();
+        assert_eq!(
+            actual,
+            test_case
+                .expected_columns
+                .iter()
+                .map(|(id, columns)| (*id, columns.to_vec()))
+                .collect::<Vec<_>>(),
             "{}",
             test_case.description
         );

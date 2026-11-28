@@ -91,7 +91,12 @@ fn select(
             outputs: false,
             windows,
         };
+        let mark = log.divergence_mark();
+        let first = outputs.len();
         outputs.extend(projected(item, projection)?);
+        for column in first..outputs.len() {
+            log.column_divergences(mark, column);
+        }
     }
     if outputs.is_empty() {
         return Err(refused("select", "the query projects nothing".to_owned()));

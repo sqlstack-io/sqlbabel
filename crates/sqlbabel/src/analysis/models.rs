@@ -143,9 +143,9 @@ impl CaseConverter for PipelineConverter {
                     &converted.sql,
                 ),
                 python,
-                provenance: merge_provenance(
+                provenance: Box::new(merge_provenance(
                     std::iter::once(&converted.provenance).chain(&functions.provenance),
-                ),
+                )),
             },
             (true, _) => Conversion::Refused {
                 reasons: vec!["a case must be exactly one convertible statement".to_owned()],

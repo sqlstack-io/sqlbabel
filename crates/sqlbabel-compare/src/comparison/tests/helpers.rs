@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use arrow::array::{
@@ -114,6 +115,7 @@ fn comparator(float64_ulps: u32) -> ComparatorPolicy {
             equality("DATE", "DATE"),
             equality("TIMESTAMP_TZ(p)", "TIMESTAMPTZ"),
         ],
+        float64_column_ulps: BTreeMap::new(),
     }
 }
 
@@ -128,6 +130,24 @@ pub(crate) fn replay_mismatch(
         &result_set(replayed_columns),
         order,
         &comparator(float64_ulps),
+    )
+    .err()
+    .map(|mismatch| mismatch.kind)
+}
+
+/// [`replay_mismatch`] with exact floats except the columns `tolerated` widens, by position.
+pub(crate) fn column_replay_mismatch(
+    recorded_columns: &[TestColumn],
+    replayed_columns: &[TestColumn],
+    tolerated: &[(usize, u32)],
+) -> Option<MismatchKind> {
+    let mut comparator = comparator(0);
+    comparator.float64_column_ulps = tolerated.iter().copied().collect();
+    compare_with_replay(
+        &recorded(recorded_columns),
+        &result_set(replayed_columns),
+        RowOrder::Ordered,
+        &comparator,
     )
     .err()
     .map(|mismatch| mismatch.kind)
