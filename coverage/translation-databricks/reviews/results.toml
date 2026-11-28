@@ -20,13 +20,61 @@ scope = "full"
 reviewed_utc = "2026-11-28T02:09:19Z"
 
 [[signoff]]
-subject = "not-translatable:ai-and-hosted-services"
-sha256 = "f498b3eae8a78b7708dd83cef61045f8ae02fc103eee44b443dd64d7c1661914"
-scope = "full"
-reviewed_utc = "2026-11-28T05:32:18Z"
-
-[[signoff]]
 subject = "not-translatable:files-and-streams"
 sha256 = "56ccbc0b3f02203ecb9a6ec7c1aa7b624a6eb7baa2cf64b86c93c61a8b01bd8a"
 scope = "full"
 reviewed_utc = "2026-11-28T05:32:18Z"
+
+[[signoff]]
+subject = "not-translatable:ai-and-hosted-services"
+sha256 = "d2d880ec993df02845574006bfa6d7519b46eeabceb3d6cb4289dd5487a2b461"
+scope = "full"
+reviewed_utc = "2026-11-28T16:38:31Z"
+
+[[signoff]]
+subject = "not-translatable:sketch-binaries"
+sha256 = "2acb81216787ac9525f9ee8c0cc40aea57e1204fa293db4126ca5839320de084"
+scope = "full"
+reviewed_utc = "2026-11-28T16:38:31Z"
+
+[[signoff]]
+subject = "not-translatable:spatial-and-h3"
+sha256 = "f19c3cde787fe0e15d5be45bd2373c3c06dc44d202376e23e243b0cb12bafaca"
+scope = "full"
+reviewed_utc = "2026-11-28T16:38:31Z"
+
+[[signoff]]
+subject = "not-translatable:protobuf-and-avro"
+sha256 = "496e3579d7e57b9092036b5f703c584094738848c75b3755b1be8d314890efe5"
+scope = "full"
+reviewed_utc = "2026-11-28T16:38:31Z"
+
+[[signoff]]
+subject = "not-translatable:unity-catalog-objects"
+sha256 = "13be3cbfd452da4048f4120d1647383e106c5328c6ae414a17e5a103f39d51fb"
+scope = "full"
+reviewed_utc = "2026-11-28T16:38:31Z"
+
+[[signoff]]
+subject = "not-translatable:delta-storage-history-and-maintenance"
+sha256 = "657f527ef24883eb14c473e7b957d9f3b0e6e28a857178ecb6b8505ae9e1b9ff"
+scope = "full"
+reviewed_utc = "2026-11-28T16:38:31Z"
+
+[[signoff]]
+subject = "not-translatable:account-administration-and-session-settings"
+sha256 = "6e309ec3f46ffaf8caf97acbf9c9d5c7afbcf5d0770a4189d3bce0c491a45959"
+scope = "full"
+reviewed_utc = "2026-11-28T16:38:31Z"
+
+[[signoff]]
+subject = "not-translatable:procedural-language-and-procedures"
+sha256 = "13eec42dc1615fc1f0445b32bd1967a2be7bbf087597370effea014645f796ea"
+scope = "full"
+reviewed_utc = "2026-11-28T16:38:31Z"
+
+[[signoff]]
+subject = "not-translatable:random-values-and-engine-ids"
+sha256 = "bd33ee468a920de10b8c3928f7d5c46ee035fd3f471ab357c0cf45d9bd2b28c6"
+scope = "full"
+reviewed_utc = "2026-11-28T16:38:31Z"
