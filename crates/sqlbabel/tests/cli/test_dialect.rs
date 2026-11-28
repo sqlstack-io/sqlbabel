@@ -101,6 +101,11 @@ fn given_a_databricks_string_column_where_a_number_is_wanted_when_running_then_d
             expected_value: "Text(\"-11\")",
         },
         ChainValueTestCase {
+            description: "LIKE with ESCAPE reads the escaped wildcard as itself, as Databricks does",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('abc' AS STRING)), (CAST('a_c' AS STRING)) AS input(s)) SELECT s LIKE 'a/_c' ESCAPE '/' AS r FROM input",
+            expected_value: "Boolean(false), Boolean(true)",
+        },
+        ChainValueTestCase {
             description: "+ beside an integer reads the text as BIGINT",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST('3' AS STRING)) AS input(s)) SELECT s + 1 AS r FROM input",
             expected_value: "BigInt(4)",
@@ -161,6 +166,11 @@ fn given_a_databricks_string_column_no_number_reads_when_running_then_duckdb_rai
             expected_mention: "the median is a zero whose sign depends",
         },
         RunErrorTestCase {
+            description: "LIKE of a column pattern raises as a rejected argument where Databricks rejects its escape",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('ab' AS STRING), CAST('a\\\\b' AS STRING)) AS input(s, p)) SELECT s LIKE p AS r FROM input",
+            expected_mention: "argument rejected: the LIKE pattern has an escape Databricks rejects",
+        },
+        RunErrorTestCase {
             description: "+ raises where Databricks's cast to BIGINT rejects the text",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST('x' AS STRING)) AS input(s)) SELECT s + 1 AS r FROM input",
             expected_mention: "text rejected as a number",
@@ -203,6 +213,13 @@ fn given_databricks_sql_when_converting_with_the_dialect_then_proven_forms_conve
             flags: &["--dialect", "databricks", "--verbose"],
             mention: "Databricks adds DOUBLE values in an order DuckDB does not share",
             expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "LIKE with an ESCAPE Databricks rejects before a character other than a wildcard is refused",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('ab' AS STRING)) AS input(s)) SELECT s LIKE 'a/b' ESCAPE '/' AS r FROM input",
+            flags: &["--dialect", "databricks"],
+            mention: "every escape Databricks accepts",
+            expected_outcome: convert_outcome(1, false),
         },
         ConvertTestCase {
             description: "a function no Databricks rule proves is refused by name",

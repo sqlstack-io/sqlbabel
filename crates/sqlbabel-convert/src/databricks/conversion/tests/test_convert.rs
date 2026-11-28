@@ -490,7 +490,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             description: "a column pattern raises on an escape Databricks rejects; OVERLAY's p - 1 never wraps",
             query: "SELECT s LIKE s AS l, overlay(s PLACING s FROM x1) AS o FROM input",
             expected_sql: &[
-                "THEN error('the LIKE pattern has an escape Databricks rejects') ELSE (\"s\" LIKE \"s\" ESCAPE '\\')",
+                "THEN error('argument rejected: the LIKE pattern has an escape Databricks rejects') ELSE (\"s\" LIKE \"s\" ESCAPE '\\')",
                 "ELSE 0 END) + (CAST(\"x1\" AS BIGINT) - 1)) THEN ''",
             ],
             expected_types: &[DatabricksType::Boolean, DatabricksType::String],
@@ -544,7 +544,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
                 "THEN error('the text holds a character whose case no rule maps as Databricks does') ELSE lower(\"s\") END)",
                 "LIKE (CASE WHEN regexp_matches('A\\%', '[^\\x{0}-\\x{12f}\\x{131}-",
                 "ESCAPE '\\')",
-                "THEN error('the LIKE pattern has an escape Databricks rejects')",
+                "THEN error('argument rejected: the LIKE pattern has an escape Databricks rejects')",
             ],
             expected_types: &[DatabricksType::Boolean, DatabricksType::Boolean],
         },

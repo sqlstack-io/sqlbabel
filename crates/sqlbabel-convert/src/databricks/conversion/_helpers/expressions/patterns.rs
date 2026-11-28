@@ -1,6 +1,7 @@
 //! Text patterns and trimming: `LIKE`, `LIKE ANY` and `ALL`, and `TRIM ... FROM`.
 
-use serde_json::Value;
+use serde_json::{Map, Value};
+use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
@@ -17,7 +18,11 @@ use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
 /// `[NOT] LIKE` or `ILIKE` a pattern, or `ANY` or `ALL` of patterns as an `OR` or `AND`; `ILIKE` lowers both sides first.
 pub(crate) fn like(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    let like = understood(payload, kind, &["left", "right", "negated", "quantifier"])?;
+    let like = understood(
+        payload,
+        kind,
+        &["left", "right", "negated", "quantifier", "escape"],
+    )?;
     let folds = kind == ILIKE_KIND;
     let subject = expression(field(like, "left"), site)?;
     let _rule = site.log.rule(match folds {
@@ -56,6 +61,15 @@ pub(crate) fn like(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
             (list(tuple, "expressions").iter().collect(), joiner)
         }
     };
+    if !field(like, "escape").is_null() {
+        if folds || !joiner.is_empty() {
+            return Err(refused(
+                "like",
+                "only LIKE of one pattern converts with ESCAPE".to_owned(),
+            ));
+        }
+        return escaped(like, subject, site);
+    }
     let not = match flag(like, "negated") {
         true => "NOT ",
         false => "",
@@ -71,7 +85,7 @@ pub(crate) fn like(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
     for pattern in patterns {
         let pattern = expression(pattern, site)?;
         let test = match (&pattern.literal, pattern.data_type) {
-            (Some(Literal::Text(text)), _) if folds && escapes_well(text) => {
+            (Some(Literal::Text(text)), _) if folds && escapes_well(text, '\\') => {
                 format!(
                     "({not}{} LIKE {} ESCAPE '\\')",
                     subject.sql,
@@ -81,7 +95,7 @@ pub(crate) fn like(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
             (Some(Literal::Text(text)), _) if !text.contains('\\') => {
                 format!("({not}{} LIKE {})", subject.sql, quoted_text(text))
             }
-            (Some(Literal::Text(text)), _) if !escapes_well(text) => {
+            (Some(Literal::Text(text)), _) if !escapes_well(text, '\\') => {
                 return Err(refused(
                     "like",
                     "a constant pattern whose backslash Databricks rejects".to_owned(),
@@ -92,7 +106,7 @@ pub(crate) fn like(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
             }
             (_, DatabricksType::Null) => format!("({not}{} LIKE NULL)", subject.sql),
             (_, DatabricksType::String) => format!(
-                "(CASE WHEN NOT regexp_full_match({p}, '{LIKE_ESCAPES}') THEN error('{LIKE_ESCAPE_ERROR}') \
+                "(CASE WHEN NOT regexp_full_match({p}, '{LIKE_ESCAPES}') THEN error('{ARGUMENT_REJECTED}: {LIKE_ESCAPE_ERROR}') \
                  ELSE ({not}{s} LIKE {f} ESCAPE '\\') END)",
                 p = pattern.sql,
                 f = match folds {
@@ -132,11 +146,64 @@ pub(crate) fn case_mapped(text: &str, function: &str, characters: &str) -> Strin
     )
 }
 
-/// Whether every backslash in `pattern` escapes `_`, `%` or a backslash, as Databricks requires.
-fn escapes_well(pattern: &str) -> bool {
+/// `LIKE pattern ESCAPE 'c'`: a constant pattern whose every escape Databricks accepts, with a constant escape other than a wildcard.
+fn escaped(
+    like: &Map<String, Value>,
+    subject: Emitted,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let escape = expression(field(like, "escape"), site)?;
+    let pattern = expression(field(like, "right"), site)?;
+    let mut characters = match &escape.literal {
+        Some(Literal::Text(text)) => text.chars(),
+        _ => {
+            return Err(refused(
+                "like",
+                "only a constant ESCAPE converts".to_owned(),
+            ));
+        }
+    };
+    let (Some(character), None) = (characters.next(), characters.next()) else {
+        return Err(refused(
+            "like",
+            "only a one-character ESCAPE converts".to_owned(),
+        ));
+    };
+    if matches!(character, '_' | '%') {
+        return Err(refused(
+            "like",
+            "no rule converts a wildcard as the ESCAPE".to_owned(),
+        ));
+    }
+    match &pattern.literal {
+        Some(Literal::Text(text)) if escapes_well(text, character) => Ok(typed(
+            format!(
+                "({}{} LIKE {} ESCAPE {})",
+                match flag(like, "negated") {
+                    true => "NOT ",
+                    false => "",
+                },
+                subject.sql,
+                quoted_text(text),
+                quoted_text(&character.to_string())
+            ),
+            DatabricksType::Boolean,
+        )),
+        _ => Err(refused(
+            "like",
+            "only a constant pattern whose every escape Databricks accepts converts with ESCAPE"
+                .to_owned(),
+        )),
+    }
+}
+
+/// Whether every `escape` in `pattern` escapes `_`, `%` or itself, as Databricks requires.
+fn escapes_well(pattern: &str, escape: char) -> bool {
     let mut characters = pattern.chars();
     while let Some(character) = characters.next() {
-        if character == '\\' && !matches!(characters.next(), Some('_' | '%' | '\\')) {
+        if character == escape
+            && !matches!(characters.next(), Some(next) if matches!(next, '_' | '%') || next == escape)
+        {
             return false;
         }
     }

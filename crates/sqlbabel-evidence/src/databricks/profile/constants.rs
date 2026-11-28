@@ -70,4 +70,5 @@ pub const ERROR_CLASS_KINDS: &[(&str, ErrorKind)] = &[
     ("CANNOT_PARSE_TIMESTAMP", ErrorKind::TimestampText),
     ("CANNOT_PARSE_TIME", ErrorKind::TimeText),
     ("INVALID_TIMEZONE", ErrorKind::InvalidArgument),
+    ("INVALID_FORMAT", ErrorKind::InvalidArgument),
 ];
