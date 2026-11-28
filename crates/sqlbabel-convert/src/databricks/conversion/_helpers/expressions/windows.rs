@@ -403,7 +403,10 @@ fn keys(over: &serde_json::Map<String, Value>, site: Site<'_>) -> Result<String,
         let key = expression(key, site)?;
         if matches!(
             key.data_type,
-            DatabricksType::Array(_) | DatabricksType::Float | DatabricksType::Double
+            DatabricksType::Array(_)
+                | DatabricksType::Float
+                | DatabricksType::Double
+                | DatabricksType::CalendarInterval
         ) {
             return Err(refused(
                 "window_function",
