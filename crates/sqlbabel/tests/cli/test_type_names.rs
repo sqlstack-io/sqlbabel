@@ -23,6 +23,12 @@ fn given_system_typeof_of_an_aggregate_when_converting_then_the_query_still_aggr
             expected_value: "2",
         },
         ValueTestCase {
+            description: "SYSTEM$TYPEOF of IN over a subquery's aggregate stays one row per input row",
+            sql: "WITH t AS (SELECT 1 AS x UNION ALL SELECT 2) SELECT TO_VARCHAR(COUNT(*)) AS n FROM \
+                  (SELECT REGEXP_REPLACE(SYSTEM$TYPEOF(x IN (SELECT MAX(x) FROM t)), '\\\\[.*\\\\]$', '') AS r FROM t)",
+            expected_value: "2",
+        },
+        ValueTestCase {
             description: "SYSTEM$TYPEOF of a column stays one row per input row",
             sql: "SELECT TO_VARCHAR(COUNT(*)) AS n FROM (SELECT REGEXP_REPLACE(SYSTEM$TYPEOF(x), \
                   '\\\\[.*\\\\]$', '') AS t FROM (SELECT 1 AS x UNION ALL SELECT 2))",
