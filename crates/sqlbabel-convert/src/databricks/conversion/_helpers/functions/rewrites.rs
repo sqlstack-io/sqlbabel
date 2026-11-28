@@ -15,7 +15,9 @@ use crate::databricks::conversion::_helpers::functions::intervals::{
     interval_product, interval_quotient, interval_rewrite,
 };
 use crate::databricks::conversion::_helpers::functions::maths::math_rewrite;
-use crate::databricks::conversion::_helpers::functions::numbers::{number_rewrite, remainder};
+use crate::databricks::conversion::_helpers::functions::numbers::{
+    decimal_arithmetic, decimal_quotient, number_rewrite, remainder,
+};
 use crate::databricks::conversion::_helpers::functions::regexes::regex_rewrite;
 use crate::databricks::conversion::_helpers::functions::strings::{digest, string_rewrite};
 use crate::databricks::conversion::_helpers::functions::zones::zone_rewrite;
@@ -216,16 +218,22 @@ fn sha2(values: &[Emitted]) -> Option<Emitted> {
 }
 
 fn try_add(values: &[Emitted]) -> Option<Emitted> {
-    try_integer(values, "+")
+    try_number(values, "+")
 }
 
 fn try_subtract(values: &[Emitted]) -> Option<Emitted> {
-    try_integer(values, "-")
+    try_number(values, "-")
 }
 
 fn try_multiply(values: &[Emitted]) -> Option<Emitted> {
     let [left, right] = values else { return None };
-    try_integer(values, "*").or_else(|| interval_product(left, right, true))
+    try_number(values, "*").or_else(|| interval_product(left, right, true))
+}
+
+/// `TRY_ADD`, `TRY_SUBTRACT` or `TRY_MULTIPLY` of integers, or of a decimal and a decimal or an integer.
+fn try_number(values: &[Emitted], symbol: &str) -> Option<Emitted> {
+    let [left, right] = values else { return None };
+    try_integer(values, symbol).or_else(|| decimal_arithmetic(symbol, left, right))
 }
 
 /// `TRY_ADD`, `TRY_SUBTRACT` or `TRY_MULTIPLY` of integers: NULL when the exact result leaves the type, and an argument's own error still raised.
@@ -265,6 +273,9 @@ fn try_divide(values: &[Emitted]) -> Option<Emitted> {
     let [left, right] = values else { return None };
     if left.data_type.is_ansi_interval() {
         return interval_quotient(left, right, true);
+    }
+    if let Some(decimal) = decimal_quotient(left, right, true) {
+        return Some(decimal);
     }
     wider_integer(left.data_type, right.data_type)?;
     let divisor = as_type(right, DatabricksType::Double);

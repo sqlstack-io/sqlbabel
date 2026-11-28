@@ -436,7 +436,7 @@ fn fitted(exact: &str, data_type: DatabricksType, try_: bool) -> String {
 }
 
 /// The HUGEINT `p / n` rounded half away from zero, as Guava's `LongMath.divide` with `HALF_UP` rounds it.
-fn half_up_quotient(p: &str, n: &str) -> String {
+pub(crate) fn half_up_quotient(p: &str, n: &str) -> String {
     format!(
         "({p} // {n} + CASE WHEN 2 * abs({p} % {n}) >= abs({n}) THEN sign({p}) * sign({n}) ELSE 0 END)"
     )

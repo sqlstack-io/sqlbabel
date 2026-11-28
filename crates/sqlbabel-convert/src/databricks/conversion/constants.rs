@@ -546,6 +546,8 @@ pub const CONTROL_ERROR: &str = "no recording shows how Databricks writes NUL, b
 pub const MAX_TREE_DEPTH: usize = 128;
 /// The most digits a Databricks decimal holds.
 pub const MAX_DECIMAL_PRECISION: u8 = 38;
+/// The smallest scale Databricks gives a decimal quotient, as Spark's `MINIMUM_ADJUSTED_SCALE`.
+pub const DECIMAL_QUOTIENT_SCALE: u8 = 6;
 /// The decimal type `DECIMAL` without a precision means.
 pub const DEFAULT_DECIMAL: DatabricksType = DatabricksType::Decimal {
     precision: 10,

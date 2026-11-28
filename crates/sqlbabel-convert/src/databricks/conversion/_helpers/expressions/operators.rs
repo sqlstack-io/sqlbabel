@@ -10,7 +10,9 @@ use crate::databricks::conversion::_helpers::expressions::texts::beside_integer;
 use crate::databricks::conversion::_helpers::functions::intervals::{
     date_plus_interval, interval_product, interval_quotient,
 };
-use crate::databricks::conversion::_helpers::functions::numbers::{quotient, remainder};
+use crate::databricks::conversion::_helpers::functions::numbers::{
+    decimal_arithmetic, decimal_quotient, quotient, remainder,
+};
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     digits_value, field, flag, list, outside, refused, understood,
@@ -23,7 +25,7 @@ use crate::databricks::conversion::constants::{
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
-/// `+`, `-` or `*` on integers, both cast to the wider type as Databricks widens them, an interval times an integer, or a date plus an interval.
+/// `+`, `-` or `*` on integers, both cast to the wider type as Databricks widens them, on a decimal and a decimal or an integer, an interval times an integer, or a date plus an interval.
 pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let (left, right) = beside_integer(operands(kind, payload, site)?, DatabricksType::BigInt);
     let _rule = site.log.rule(ARITHMETIC_RULE);
@@ -35,6 +37,14 @@ pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<
     if let Some(interval) = interval {
         return Ok(interval);
     }
+    let symbol = match kind {
+        "add" => "+",
+        "sub" => "-",
+        _ => "*",
+    };
+    if let Some(decimal) = decimal_arithmetic(symbol, &left, &right) {
+        return Ok(decimal);
+    }
     let Some(wider) = wider_integer(left.data_type, right.data_type) else {
         return Err(refused(
             kind,
@@ -44,11 +54,6 @@ pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<
                 right.data_type.name()
             ),
         ));
-    };
-    let symbol = match kind {
-        "add" => "+",
-        "sub" => "-",
-        _ => "*",
     };
     Ok(typed(
         format!(
@@ -60,12 +65,13 @@ pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<
     ))
 }
 
-/// `/` or `%`: by a nonzero integer constant directly, else raising on a zero divisor as Databricks does; an interval `/` an integer rounds half up.
+/// `/` or `%`: by a nonzero integer constant directly, else raising on a zero divisor as Databricks does; an interval or a decimal `/` an integer rounds half up.
 pub(crate) fn division(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let (left, right) = beside_integer(operands(kind, payload, site)?, DatabricksType::BigInt);
     let _rule = site.log.rule(DIVISION_RULE);
     let interval = match kind {
-        "div" => interval_quotient(&left, &right, false),
+        "div" => interval_quotient(&left, &right, false)
+            .or_else(|| decimal_quotient(&left, &right, false)),
         _ => None,
     };
     if let Some(quotient) = interval {

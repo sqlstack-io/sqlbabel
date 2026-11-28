@@ -318,6 +318,29 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::Boolean, DatabricksType::Boolean],
         },
         ConvertTestCase {
+            description: "a decimal and an integer column type as Databricks's decimal arithmetic does, BIGINT as DECIMAL(20,0)",
+            query: "SELECT 2.50 * x1 AS m, 2.50 / x1 AS q, 2.50 + CAST(x1 AS BIGINT) AS a, try_divide(2.50, x1) AS t FROM input",
+            expected_sql: &["CAST(0.0000000000001 AS DECIMAL(13, 13)) AS DECIMAL(14, 13))"],
+            expected_types: &[
+                DatabricksType::Decimal {
+                    precision: 14,
+                    scale: 2,
+                },
+                DatabricksType::Decimal {
+                    precision: 14,
+                    scale: 13,
+                },
+                DatabricksType::Decimal {
+                    precision: 23,
+                    scale: 2,
+                },
+                DatabricksType::Decimal {
+                    precision: 14,
+                    scale: 13,
+                },
+            ],
+        },
+        ConvertTestCase {
             description: "an interval divided by an integer rounds half up as microseconds, raising on a zero divisor",
             query: "SELECT INTERVAL '1 02:03:04.5' DAY TO SECOND / x1 AS q FROM input",
             expected_sql: &[
@@ -913,9 +936,9 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             expected_reason: "SPLIT",
         },
         RefuseTestCase {
-            description: "a decimal quotient, which Databricks keeps exact and DOUBLE would round",
-            query: "SELECT CAST(x1 AS DECIMAL(12,2)) / x1 AS r FROM input",
-            expected_reason: "DECIMAL(12,2) div INT",
+            description: "a decimal quotient past 38 digits, whose scale Databricks adjusts",
+            query: "SELECT CAST(x1 AS DECIMAL(30,2)) / x1 AS r FROM input",
+            expected_reason: "DECIMAL(30,2) div INT",
         },
         RefuseTestCase {
             description: "a LIKE pattern holding Databricks's escape",

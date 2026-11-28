@@ -36,6 +36,26 @@ fn given_a_databricks_string_column_where_a_number_is_wanted_when_running_then_d
             expected_value: "Double(-3.0)",
         },
         ChainValueTestCase {
+            description: "DECIMAL(10,2) * INT is exact in DECIMAL(21,2), past the 18 digits DuckDB's own product keeps",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(99999999.99 AS DECIMAL(10,2)), CAST(2147483647 AS INT)) AS input(d, i)) SELECT d * i AS r FROM input",
+            expected_value: "Decimal(Decimal { width: 21, scale: 2, value: 21474836467852516353 })",
+        },
+        ChainValueTestCase {
+            description: "DECIMAL(10,2) / INT rounds a tie half up at scale 13",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(0.01 AS DECIMAL(10,2)), CAST(1600000000 AS INT)) AS input(d, i)) SELECT d / i AS r FROM input",
+            expected_value: "Decimal(Decimal { width: 21, scale: 13, value: 63 })",
+        },
+        ChainValueTestCase {
+            description: "a negative tie rounds away from zero",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(-0.01 AS DECIMAL(10,2)), CAST(1600000000 AS INT)) AS input(d, i)) SELECT d / i AS r FROM input",
+            expected_value: "Decimal(Decimal { width: 21, scale: 13, value: -63 })",
+        },
+        ChainValueTestCase {
+            description: "TRY_DIVIDE of a decimal by zero is NULL",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(3.25 AS DECIMAL(10,2)), CAST(0 AS INT)) AS input(d, i)) SELECT try_divide(d, i) AS r FROM input",
+            expected_value: "Null",
+        },
+        ChainValueTestCase {
             description: "+ beside an integer reads the text as BIGINT",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST('3' AS STRING)) AS input(s)) SELECT s + 1 AS r FROM input",
             expected_value: "BigInt(4)",
@@ -59,6 +79,11 @@ fn given_a_databricks_string_column_no_number_reads_when_running_then_duckdb_rai
             description: "ABS raises where Databricks's cast to DOUBLE rejects the text",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST('x' AS STRING)) AS input(s)) SELECT abs(s) AS r FROM input",
             expected_mention: "the text cast to DOUBLE holds no number",
+        },
+        RunErrorTestCase {
+            description: "a decimal / a zero integer raises, as Databricks's DIVIDE_BY_ZERO does",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(3.25 AS DECIMAL(10,2)), CAST(0 AS INT)) AS input(d, i)) SELECT d / i AS r FROM input",
+            expected_mention: "Division by zero",
         },
         RunErrorTestCase {
             description: "+ raises where Databricks's cast to BIGINT rejects the text",
