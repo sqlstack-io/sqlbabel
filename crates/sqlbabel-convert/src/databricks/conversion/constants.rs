@@ -362,11 +362,12 @@ pub const DIGITLESS_NUMBER_ERROR: &str = "the text cast to DOUBLE holds no numbe
 /// The error text cast to DOUBLE raises when no rule shows how Databricks reads it.
 pub const NUMBER_READING_ERROR: &str =
     "the text cast to DOUBLE is not one no rule reads as Databricks does";
-/// Text DuckDB reads as the DATE Databricks casts it to: `YYYY-MM-DD` with a year from 1000.
-pub const PLAIN_DATE_TEXT: &str = "[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}";
-/// Text DuckDB reads as the timestamp Databricks casts it to: `YYYY-MM-DD HH:MM:SS` with an hour below 24 and up to six fraction digits.
+/// Text DuckDB reads as the DATE Databricks casts it to: `YYYY-MM-DD` with a four-digit year from 0001.
+pub const PLAIN_DATE_TEXT: &str =
+    "([1-9][0-9]{3}|0[1-9][0-9]{2}|00[1-9][0-9]|000[1-9])-[0-9]{2}-[0-9]{2}";
+/// Text DuckDB reads as the timestamp Databricks casts it to: `YYYY-MM-DD[ HH:MM:SS]` with a year from 1000, an hour below 24 and up to six fraction digits.
 pub const PLAIN_TIMESTAMP_TEXT: &str =
-    "[1-9][0-9]{3}-[0-9]{2}-[0-9]{2} ([01][0-9]|2[0-3]):[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?";
+    "[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}( ([01][0-9]|2[0-3]):[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?)?";
 /// What a raise for a timestamp text no timestamp reads says after the timestamp-text fragment.
 pub const INVALID_TIMESTAMP_ERROR: &str = "the text is no valid timestamp";
 /// What a raise for text with no digit cast to a timestamp says after the timestamp-text fragment.
