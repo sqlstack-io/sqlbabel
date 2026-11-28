@@ -9,9 +9,10 @@ use crate::databricks::conversion::_helpers::expressions::operators::{
     as_type, common_type, conditional, membership,
 };
 use crate::databricks::conversion::_helpers::expressions::texts::{
-    narrowed_arguments, text_arguments,
+    as_number, narrowed_arguments, text_arguments,
 };
 use crate::databricks::conversion::_helpers::functions::intervals::interval_aggregate;
+use crate::databricks::conversion::_helpers::functions::numbers::decimal_average;
 use crate::databricks::conversion::_helpers::functions::rewrites::small_integer;
 use crate::databricks::conversion::_helpers::functions::rewrites::{applied, rewrite};
 use crate::databricks::conversion::_helpers::support::scope::Site;
@@ -21,9 +22,10 @@ use crate::databricks::conversion::_helpers::support::tree::{
 use crate::databricks::conversion::_helpers::support::typing::rejected_cast;
 use crate::databricks::conversion::constants::{
     AGGREGATE_RULE, AGGREGATES, CASE_RULE, CAST_FUNCTIONS, CAST_RULE, COALESCE_NAME, CONCAT_RULE,
-    COUNT_NAME, DECODE_CHARSET_ARGUMENTS, DOUBLE_EXACT_INTEGERS, EXACT_FRACTION_STEPS,
-    IN_LIST_RULE, INEXACT_SUM_ERROR, MAX_DECIMAL_PRECISION, MIN_IN_ARGUMENTS, MIN_LIST_ARGUMENTS,
-    ORDERING_FUNCTIONS, SAME_FUNCTION_RULE, SAME_FUNCTIONS, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
+    COUNT_NAME, DECODE_CHARSET_ARGUMENTS, DOUBLE_EXACT_DIGITS, DOUBLE_EXACT_INTEGERS,
+    EXACT_FRACTION_STEPS, IN_LIST_RULE, INEXACT_SUM_ERROR, MAX_DECIMAL_PRECISION, MIN_IN_ARGUMENTS,
+    MIN_LIST_ARGUMENTS, ORDERING_FUNCTIONS, SAME_FUNCTION_RULE, SAME_FUNCTIONS, WHOLE_AGGREGATES,
+    WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal, Signature};
 
@@ -161,6 +163,10 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
         false => value.sql.clone(),
     };
     let call = format!("{function}({quantified}){}", over.unwrap_or_default());
+    let fitted = match name {
+        "TRY_SUM" => "TRY_CAST",
+        _ => "CAST",
+    };
     use DatabricksType as T;
     let result = match (name, value.data_type) {
         ("COUNT", T::CalendarInterval) if distinct => None,
@@ -172,15 +178,31 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
             (false, None) => interval_aggregate(name, &value.sql, data_type),
             _ => None,
         },
-        ("SUM", T::TinyInt | T::SmallInt | T::Int) => {
-            Some(typed(format!("CAST({call} AS BIGINT)"), T::BigInt))
+        ("SUM" | "TRY_SUM", T::TinyInt | T::SmallInt | T::Int) => {
+            Some(typed(format!("{fitted}({call} AS BIGINT)"), T::BigInt))
         }
-        ("SUM", T::Decimal { precision, scale }) => {
+        ("SUM" | "TRY_SUM", T::Decimal { precision, scale }) => {
             let sum = T::Decimal {
                 precision: (precision + 10).min(MAX_DECIMAL_PRECISION),
                 scale,
             };
-            Some(typed(format!("CAST({call} AS {})", sum.duckdb_name()), sum))
+            Some(typed(
+                format!("{fitted}({call} AS {})", sum.duckdb_name()),
+                sum,
+            ))
+        }
+        ("AVG" | "MEAN", T::Decimal { .. }) if !distinct => decimal_average(&value, false),
+        ("TRY_AVG", T::Decimal { .. }) if !distinct => decimal_average(&value, true),
+        ("MEDIAN", T::Decimal { precision, .. })
+            if usize::from(precision) <= DOUBLE_EXACT_DIGITS && !distinct =>
+        {
+            Some(typed(
+                format!(
+                    "CAST(quantile_cont(CAST({} AS DOUBLE), 0.5) AS DOUBLE)",
+                    value.sql
+                ),
+                T::Double,
+            ))
         }
         ("AVG" | "MEAN" | "TRY_AVG", data_type) if data_type.is_integral() && !distinct => {
             let x = &value.sql;
@@ -231,7 +253,7 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
     })
 }
 
-/// `REGR_COUNT(y, x)` of numbers: the rows where neither is NULL, as BIGINT.
+/// `REGR_COUNT(y, x)` of numbers, a STRING column read as DOUBLE: the rows where neither is NULL, as BIGINT.
 fn pair_count(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let refusal = |reason: &str| refused_function("REGR_COUNT", reason.to_owned());
     if !site.aggregates {
@@ -239,7 +261,10 @@ fn pair_count(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
             "no rule converts REGR_COUNT where an aggregate cannot appear",
         ));
     }
-    let values = arguments(args, site.without_aggregates())?;
+    let values: Vec<Emitted> = arguments(args, site.without_aggregates())?
+        .into_iter()
+        .map(|value| as_number(value, DatabricksType::Double))
+        .collect();
     let _rule = site.log.rule(AGGREGATE_RULE);
     match values.as_slice() {
         [y, x] if y.data_type.is_numeric() && x.data_type.is_numeric() => Ok(typed(

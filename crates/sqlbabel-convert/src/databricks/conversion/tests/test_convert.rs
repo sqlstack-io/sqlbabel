@@ -341,6 +341,33 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             ],
         },
         ConvertTestCase {
+            description: "AVG of a decimal widens by four digits, TRY_SUM keeps SUM's types, and MEDIAN of a decimal is DOUBLE",
+            query: "SELECT avg(CAST(x1 AS DECIMAL(12,2))) AS a, try_sum(x1) AS t, try_sum(CAST(x1 AS DECIMAL(12,2))) AS d, median(CAST(x1 AS DECIMAL(12,2))) AS m FROM input",
+            expected_sql: &["TRY_CAST(sum(\"x1\") AS BIGINT) AS \"t\""],
+            expected_types: &[
+                DatabricksType::Decimal {
+                    precision: 16,
+                    scale: 6,
+                },
+                DatabricksType::BigInt,
+                DatabricksType::Decimal {
+                    precision: 22,
+                    scale: 2,
+                },
+                DatabricksType::Double,
+            ],
+        },
+        ConvertTestCase {
+            description: "a date plus or minus an INT column is DATE_ADD or DATE_SUB, either way round for plus",
+            query: "SELECT DATE'2016-07-30' + x1 AS a, x1 + DATE'2016-07-30' AS b, DATE'2016-07-30' - x1 AS c FROM input",
+            expected_sql: &["DATE '1970-01-01' + CAST("],
+            expected_types: &[
+                DatabricksType::Date,
+                DatabricksType::Date,
+                DatabricksType::Date,
+            ],
+        },
+        ConvertTestCase {
             description: "an interval divided by an integer rounds half up as microseconds, raising on a zero divisor",
             query: "SELECT INTERVAL '1 02:03:04.5' DAY TO SECOND / x1 AS q FROM input",
             expected_sql: &[
@@ -1170,6 +1197,16 @@ fn given_arguments_outside_a_rule_when_converted_then_the_refusal_is_a_type_cond
             description: "a TIMESTAMP cast to BOOLEAN, which Databricks's cast rejects at compile time",
             query: "SELECT CAST(TIMESTAMP'2016-07-30 12:34:56' AS BOOLEAN) AS r FROM input",
             expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "a timestamp plus an integer, which Databricks rejects at compile time",
+            query: "SELECT TIMESTAMP'2016-07-30 12:34:56' + x1 AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "an integer minus a date, which no rule converts",
+            query: "SELECT x1 - DATE'2016-07-30' AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {
             description: "a function no rule converts at all",

@@ -7,7 +7,7 @@ use crate::databricks::conversion::_helpers::expressions::operators::{
     as_type, common_type, comparable,
 };
 use crate::databricks::conversion::_helpers::functions::arrays::array_rewrite;
-use crate::databricks::conversion::_helpers::functions::dates::date_rewrite;
+use crate::databricks::conversion::_helpers::functions::dates::{date_plus_days, date_rewrite};
 use crate::databricks::conversion::_helpers::functions::encodings::encoding_rewrite;
 use crate::databricks::conversion::_helpers::functions::formats::format_rewrite;
 use crate::databricks::conversion::_helpers::functions::indexes::index_rewrite;
@@ -230,10 +230,12 @@ fn try_multiply(values: &[Emitted]) -> Option<Emitted> {
     try_number(values, "*").or_else(|| interval_product(left, right, true))
 }
 
-/// `TRY_ADD`, `TRY_SUBTRACT` or `TRY_MULTIPLY` of integers, or of a decimal and a decimal or an integer.
+/// `TRY_ADD`, `TRY_SUBTRACT` or `TRY_MULTIPLY` of integers, of a decimal and a decimal or an integer, or of a date and a number of days.
 fn try_number(values: &[Emitted], symbol: &str) -> Option<Emitted> {
     let [left, right] = values else { return None };
-    try_integer(values, symbol).or_else(|| decimal_arithmetic(symbol, left, right))
+    try_integer(values, symbol)
+        .or_else(|| decimal_arithmetic(symbol, left, right))
+        .or_else(|| date_plus_days(symbol, left, right))
 }
 
 /// `TRY_ADD`, `TRY_SUBTRACT` or `TRY_MULTIPLY` of integers: NULL when the exact result leaves the type, and an argument's own error still raised.

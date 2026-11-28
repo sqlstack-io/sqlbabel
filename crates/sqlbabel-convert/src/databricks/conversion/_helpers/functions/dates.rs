@@ -132,6 +132,28 @@ fn date_diff(values: &[Emitted]) -> Option<Emitted> {
     })
 }
 
+/// A date `+` an integer of at most INT either way round, or `-` one, as Databricks rewrites them to `DATE_ADD` and `DATE_SUB`.
+pub(crate) fn date_plus_days(symbol: &str, left: &Emitted, right: &Emitted) -> Option<Emitted> {
+    match (symbol, left.data_type, right.data_type) {
+        ("+", _, DatabricksType::Date) => days_added(&[right.clone(), left.clone()], ""),
+        ("+", DatabricksType::Date, _) => days_added(&[left.clone(), right.clone()], ""),
+        ("-", DatabricksType::Date, _) => days_added(&[left.clone(), right.clone()], "- "),
+        _ => None,
+    }
+}
+
+/// Whether Databricks rejects `left` `+` or `-` `right` when it compiles the query: a timestamp or an interval beside an integer.
+pub(crate) fn rejected_days(left: &Emitted, right: &Emitted) -> bool {
+    let timed = |data_type: DatabricksType| {
+        matches!(
+            data_type,
+            DatabricksType::Timestamp | DatabricksType::TimestampNtz
+        ) || data_type.is_ansi_interval()
+    };
+    (timed(left.data_type) && right.data_type.is_integral())
+        || (left.data_type.is_integral() && timed(right.data_type))
+}
+
 /// `DATE_ADD(d, n)` or `DATE_SUB(d, n)`: whole days, wrapping as Databricks's INT day count wraps.
 fn days_added(values: &[Emitted], sign: &str) -> Option<Emitted> {
     let [date, days] = values else { return None };

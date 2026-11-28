@@ -7,6 +7,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::{cast_value, typed};
 use crate::databricks::conversion::_helpers::expressions::texts::beside_integer;
+use crate::databricks::conversion::_helpers::functions::dates::{date_plus_days, rejected_days};
 use crate::databricks::conversion::_helpers::functions::intervals::{
     date_plus_interval, interval_product, interval_quotient,
 };
@@ -25,7 +26,7 @@ use crate::databricks::conversion::constants::{
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
-/// `+`, `-` or `*` on integers, both cast to the wider type as Databricks widens them, on a decimal and a decimal or an integer, an interval times an integer, or a date plus an interval.
+/// `+`, `-` or `*` on integers, both cast to the wider type as Databricks widens them, on a decimal and a decimal or an integer, an interval times an integer, or a date plus an interval or a number of days.
 pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let (left, right) = beside_integer(operands(kind, payload, site)?, DatabricksType::BigInt);
     let _rule = site.log.rule(ARITHMETIC_RULE);
@@ -37,13 +38,25 @@ pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<
     if let Some(interval) = interval {
         return Ok(interval);
     }
-    let symbol = match kind {
-        "add" => "+",
-        "sub" => "-",
-        _ => "*",
+    let (symbol, additive) = match kind {
+        "add" => ("+", true),
+        "sub" => ("-", true),
+        _ => ("*", false),
     };
-    if let Some(decimal) = decimal_arithmetic(symbol, &left, &right) {
+    if let Some(decimal) =
+        decimal_arithmetic(symbol, &left, &right).or_else(|| date_plus_days(symbol, &left, &right))
+    {
         return Ok(decimal);
+    }
+    if additive && rejected_days(&left, &right) {
+        return Err(outside(
+            kind,
+            format!(
+                "Databricks rejects {} {kind} {}",
+                left.data_type.name(),
+                right.data_type.name()
+            ),
+        ));
     }
     let Some(wider) = wider_integer(left.data_type, right.data_type) else {
         return Err(refused(

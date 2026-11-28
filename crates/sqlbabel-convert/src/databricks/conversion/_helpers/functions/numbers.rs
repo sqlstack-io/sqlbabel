@@ -198,6 +198,37 @@ pub(crate) fn decimal_quotient(left: &Emitted, right: &Emitted, try_: bool) -> O
     ))
 }
 
+/// AVG, MEAN or TRY_AVG of DECIMAL(p, s) as Databricks averages it: in DECIMAL(p + 4, s + 4), the exact mean rounded half up; NULL over no rows, and past the type a raise or with `try_` NULL. `None` past 28 digits, where Databricks's sum type stops widening.
+pub(crate) fn decimal_average(value: &Emitted, try_: bool) -> Option<Emitted> {
+    let DatabricksType::Decimal { precision, scale } = value.data_type else {
+        return None;
+    };
+    if precision + 10 > MAX_DECIMAL_PRECISION {
+        return None;
+    }
+    let total = format!("sum({})", unscaled(value, (precision, scale))?);
+    let count = format!("CAST(count({}) AS HUGEINT)", value.sql);
+    let mean = half_up_quotient(&format!("({total} * 10000)"), &count);
+    let result = DatabricksType::Decimal {
+        precision: precision + 4,
+        scale: scale + 4,
+    };
+    let cast = match try_ {
+        true => "TRY_CAST",
+        false => "CAST",
+    };
+    Some(typed(
+        format!(
+            "(CASE WHEN {count} = 0 THEN NULL ELSE {cast}(CAST({mean} AS DECIMAL(38, 0)) * \
+             CAST(0.{zeros}1 AS DECIMAL({digits}, {digits})) AS {name}) END)",
+            zeros = "0".repeat(usize::from(scale + 3)),
+            digits = scale + 4,
+            name = result.duckdb_name()
+        ),
+        result,
+    ))
+}
+
 /// `result` unless the divisor is zero, where an integer remainder by zero raises in DuckDB too.
 fn raising_on_zero(dividend: &str, divisor: &str, result: &str) -> String {
     format!(
