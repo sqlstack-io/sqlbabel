@@ -8,7 +8,11 @@ from pathlib import Path
 import pytest
 
 from scripts.sql_sizes.main.check import run_sql_size_check
-from tests.unit.scripts.sql_sizes._test_types import BaselineTestCase, GrowthTestCase
+from tests.unit.scripts.sql_sizes._test_types import (
+    BaselineTestCase,
+    ForeignBaseTestCase,
+    GrowthTestCase,
+)
 from tests.unit.scripts.sql_sizes.helpers import sizes_file
 
 _RULED_A: str = """
@@ -160,23 +164,44 @@ def test_given_a_stale_baseline_when_checking_then_it_fails_until_updated(
     )
 
 
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        ForeignBaseTestCase(
+            description="growth against a base in another format is not checked, and the note names both formats",
+            base_format="other-sql-sizes/1",
+            base={"a#1": 100},
+            measured={"a#1": 900},
+            committed={"a#1": 900},
+            expected_code=0,
+            expected_fragment=(
+                "in the format other-sql-sizes/1, not sqlbabel-sql-sizes/1, "
+                "so growth against it is not checked"
+            ),
+        ),
+        ForeignBaseTestCase(
+            description="the committed baseline is still checked",
+            base_format="other-sql-sizes/1",
+            base={"a#1": 100},
+            measured={"a#1": 900},
+            committed={"a#1": 100},
+            expected_code=1,
+            expected_fragment="make sql-size-baseline",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
 def test_given_a_base_in_another_format_when_checking_then_only_the_committed_baseline_is_checked(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], test_case: ForeignBaseTestCase
 ) -> None:
-    measured: dict[str, int] = {"a#1": 900}
-    sizes: Path = sizes_file(tmp_path / "sizes.json", measured)
+    sizes: Path = sizes_file(tmp_path / "sizes.json", test_case.measured)
+    baseline: Path = sizes_file(tmp_path / "baseline.json", test_case.committed)
     against: Path = tmp_path / "base.json"
-    against.write_text(json.dumps({"format": "other-sql-sizes/1", "cases": {"a#1": 100}}))
-    current: Path = sizes_file(tmp_path / "baseline.json", measured)
-    passed: int = run_sql_size_check(
-        [str(sizes), "--baseline", str(current), "--against", str(against)]
+    against.write_text(json.dumps({"format": test_case.base_format, "cases": test_case.base}))
+    code: int = run_sql_size_check(
+        [str(sizes), "--baseline", str(baseline), "--against", str(against)]
     )
-    note: bool = (
-        "in the format other-sql-sizes/1, not sqlbabel-sql-sizes/1, so growth against it is not checked"
-        in capsys.readouterr().err
+    assert (code, test_case.expected_fragment in capsys.readouterr().err) == (
+        test_case.expected_code,
+        True,
     )
-    stale: Path = sizes_file(tmp_path / "stale.json", {"a#1": 100})
-    failed: int = run_sql_size_check(
-        [str(sizes), "--baseline", str(stale), "--against", str(against)]
-    )
-    assert (passed, note, failed) == (0, True, 1)
