@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.29.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.28.0...v0.29.0) (2026-11-28)
+
+
+### Features
+
+* **databricks:** convert FROM_UTC_TIMESTAMP, TO_UTC_TIMESTAMP and CONVERT_TIMEZONE for zones at offset zero ([635b4d0](https://github.com/sqlstack-io/sqlbabel/commit/635b4d06ccd29726f89eecef30b3f83a32d84a87))
+* **databricks:** convert MAKE_DT_INTERVAL, MAKE_YM_INTERVAL, MAKE_INTERVAL and TRY_MAKE_INTERVAL ([a853515](https://github.com/sqlstack-io/sqlbabel/commit/a8535150b0245ec49f8eb74d4d9f531377dfcfab))
+* **databricks:** convert PARSE_TIMESTAMP and TRY_PARSE_TIMESTAMP without a format ([ddf51e0](https://github.com/sqlstack-io/sqlbabel/commit/ddf51e0ce68c74abfc51365da4780214c033f1fb))
+* **databricks:** convert TIME_FROM_*, TO_TIME, TRY_TO_TIME and TO_UNIX_TIMESTAMP ([b937d29](https://github.com/sqlstack-io/sqlbabel/commit/b937d29f272dd3ce9621d7d0e0836cc7526a203c))
+* **postgres:** convert PostgreSQL numbers, operators, casts and bit strings ([0e95b4b](https://github.com/sqlstack-io/sqlbabel/commit/0e95b4b2c5e380f0f990b2ed9186b967c0d87be7))
+
+
+### Bug Fixes
+
+* **coverage:** account for TRIM ( FROM str ) in the Databricks result measure ([dddc0c4](https://github.com/sqlstack-io/sqlbabel/commit/dddc0c48e036561e8fd38c8a5b92edb3f0e7427c))
+* **databricks:** cast text with a year below 1000 to DATE ([37b3b20](https://github.com/sqlstack-io/sqlbabel/commit/37b3b20b319ef9a08d0d840e99d134c8e08070d6))
+* **databricks:** close interval, decimal-seconds, zone and TIME rounding gaps ([d2a6320](https://github.com/sqlstack-io/sqlbabel/commit/d2a63200b85887cdfc398c749595f3816d68fc8f))
+* **databricks:** hold forms whose layout review asks for changes from the formatter ([c2c367f](https://github.com/sqlstack-io/sqlbabel/commit/c2c367f1ac36082a03c96a03d0e264c64de4ba05))
+
 ## [0.28.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.27.0...v0.28.0) (2026-11-28)
 
 
