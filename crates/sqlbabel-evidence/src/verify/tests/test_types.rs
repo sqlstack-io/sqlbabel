@@ -21,6 +21,23 @@ impl CaseConverter for UnchangedSqlForTests {
     }
 }
 
+/// Test-only converter: as `UnchangedSqlForTests`, claiming `claimed` as the one result type of `reference`.
+#[derive(Debug)]
+pub(crate) struct ClaimingTypesForTests {
+    pub(crate) reference: &'static str,
+    pub(crate) claimed: &'static str,
+}
+
+impl CaseConverter for ClaimingTypesForTests {
+    fn convert(&self, case: &LoadedCase) -> Conversion {
+        UnchangedSqlForTests.convert(case)
+    }
+
+    fn source_types(&self, case: &LoadedCase) -> Option<Vec<String>> {
+        (case.reference == self.reference).then(|| vec![self.claimed.to_owned()])
+    }
+}
+
 /// Alters the stand-in result named by a hash in a results directory.
 pub(crate) type Tampering = fn(&Path, &str);
 
@@ -37,6 +54,13 @@ pub(crate) struct RoundTrip {
     pub(crate) pending_after: usize,
     pub(crate) unproven_sessions: usize,
     pub(crate) verdicts: Vec<String>,
+}
+
+/// A result type a converter claims and the verdict of the case whose recording names FIXED.
+pub(crate) struct ClaimedTypeTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) claimed: &'static str,
+    pub(crate) expected_verdict: &'static str,
 }
 
 pub(crate) struct SessionTestCase {

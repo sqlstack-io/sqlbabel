@@ -40,6 +40,8 @@ pub enum EvidenceDialect {
     Snowflake,
     /// Databricks SQL: input rows as one `VALUES` list of `CAST` literals.
     Databricks,
+    /// PostgreSQL: input rows as one parenthesised `VALUES` list of `CAST` literals.
+    Postgres,
 }
 
 impl EvidenceDialect {
@@ -48,6 +50,7 @@ impl EvidenceDialect {
         match self {
             Self::Snowflake => "snowflake",
             Self::Databricks => "databricks",
+            Self::Postgres => "postgres",
         }
     }
 

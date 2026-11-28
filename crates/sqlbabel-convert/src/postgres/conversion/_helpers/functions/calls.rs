@@ -1,0 +1,249 @@
+//! Function calls: the scalar functions DuckDB computes as PostgreSQL does, and function-style casts.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::postgres::conversion::_helpers::expressions::bitstrings::bit_function;
+use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
+use crate::postgres::conversion::_helpers::expressions::literals::{
+    cast_value, double_constant, quoted_text, typed,
+};
+use crate::postgres::conversion::_helpers::expressions::operators::{
+    coerced, common_type, comparable, divide,
+};
+use crate::postgres::conversion::_helpers::functions::maths::{
+    degrees, factorial, gcd_lcm, radians, rounding, sign, sqrt,
+};
+use crate::postgres::conversion::_helpers::support::scope::Site;
+use crate::postgres::conversion::_helpers::support::tree::{
+    field, list, outside_function, refused_function, understood,
+};
+use crate::postgres::conversion::constants::{
+    CAST_FUNCTIONS, CAST_RULE, NUMBER_FUNCTION_RULE, SAME_FUNCTION_RULE, TYPE_OF_RULE,
+    UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT,
+};
+use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
+
+/// A call the parser kept as a function: its name, already folded to lower case unless quoted.
+pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let call = understood(payload, "function", &["name", "args", "set_quantifier"])?;
+    let name = field(call, "name").as_str().unwrap_or_default().to_owned();
+    match field(call, "set_quantifier").as_str() {
+        None | Some("none") => {}
+        Some(other) => {
+            return Err(refused_function(
+                &name,
+                format!("no rule reads the set quantifier `{other}` of a scalar function"),
+            ));
+        }
+    }
+    let args: Vec<Emitted> = list(call, "args")
+        .iter()
+        .map(|argument| expression(argument, site))
+        .collect::<Result<_, _>>()?;
+    if let Some((_, target)) = CAST_FUNCTIONS
+        .iter()
+        .find(|(function, _)| *function == name)
+    {
+        let _rule = site.log.rule(CAST_RULE);
+        return match args.as_slice() {
+            [value] => cast_value(value, *target).ok_or_else(|| {
+                outside_function(
+                    &name,
+                    format!(
+                        "no rule shows DuckDB casts {} to {} as PostgreSQL does",
+                        value.data_type.name(),
+                        target.name()
+                    ),
+                )
+            }),
+            _ => Err(refused_function(
+                &name,
+                format!("{name} as a cast takes one argument"),
+            )),
+        };
+    }
+    if let Some(converted) = bit_function(&name, &args, site) {
+        return converted;
+    }
+    match name.as_str() {
+        "abs" | "@" | "coalesce" | "greatest" | "least" | "nullif" => {
+            same_function(&name, &args, site)
+        }
+        "uuid_extract_version" => uuid_version(&args, site),
+        "pg_typeof" => type_of(&args, site),
+        "mod" => match args.as_slice() {
+            [left, right] => divide("mod", left.clone(), right.clone(), site),
+            _ => Err(refused_function(
+                &name,
+                "mod takes two arguments".to_owned(),
+            )),
+        },
+        _ => number_function(&name, &args, site),
+    }
+}
+
+/// A function DuckDB has under the same name with the same results, arguments resolved as PostgreSQL does, NULLIF keeping a numeric first argument's type.
+fn same_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let _rule = site.log.rule(SAME_FUNCTION_RULE);
+    match (name, args) {
+        ("abs" | "@", [value]) => match value.data_type {
+            data_type if data_type.is_exact() || data_type.is_float() => {
+                Ok(typed(format!("abs({})", value.sql), data_type))
+            }
+            other => Err(outside_function(
+                name,
+                format!("PostgreSQL has no {name} of {}", other.name()),
+            )),
+        },
+        ("nullif", [left, right]) => {
+            let common = common_type(name, args)?;
+            let common = match (left.data_type, common) {
+                (left_type @ PostgresType::Numeric { .. }, PostgresType::Numeric { .. })
+                    if right.data_type.is_exact() || right.data_type == PostgresType::Null =>
+                {
+                    left_type
+                }
+                _ => common,
+            };
+            if common != left.data_type {
+                return Err(refused_function(
+                    name,
+                    "no rule converts NULLIF whose arguments resolve to a type other than the first's"
+                        .to_owned(),
+                ));
+            }
+            let (left_sql, right_sql) = comparable(name, left, right)?;
+            Ok(typed(format!("nullif({left_sql}, {right_sql})"), common))
+        }
+        ("coalesce" | "greatest" | "least", values) if !values.is_empty() => {
+            let common = common_type(name, values)?;
+            let sqls: Vec<String> = values
+                .iter()
+                .map(|value| coerced(value, common, name))
+                .collect::<Result<_, _>>()?;
+            Ok(typed(format!("{name}({})", sqls.join(", ")), common))
+        }
+        _ => Err(refused_function(
+            name,
+            format!("no rule converts {name} of {} arguments", args.len()),
+        )),
+    }
+}
+
+/// A number function whose result DuckDB computes exactly as PostgreSQL does.
+fn number_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let _rule = site.log.rule(NUMBER_FUNCTION_RULE);
+    let number = |value: &Emitted| {
+        value.data_type.is_exact()
+            || value.data_type.is_float()
+            || value.data_type == PostgresType::Null
+    };
+    let converted = match (name, args) {
+        ("pi", []) => Some(double_constant(std::f64::consts::PI)),
+        ("gcd" | "lcm", [_, _]) if !args.iter().all(number) => {
+            return Err(outside_function(
+                name,
+                format!(
+                    "no rule converts {name} of {}",
+                    args.iter()
+                        .map(|value| value.data_type.name())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+            ));
+        }
+        (_, [value]) if !number(value) => {
+            return Err(outside_function(
+                name,
+                format!("no rule converts {name} of {}", value.data_type.name()),
+            ));
+        }
+        ("degrees", [value]) => degrees(value, site),
+        ("radians", [value]) => radians(value, site),
+        ("sqrt" | "|/", [value]) if !value.data_type.is_numeric() => sqrt(value),
+        ("ceil" | "ceiling" | "floor" | "trunc" | "round", [value]) => rounding(name, value),
+        ("sign", [value]) => sign(value),
+        ("gcd" | "lcm", [left, right]) => gcd_lcm(name, left, right),
+        ("factorial", [value]) => factorial(value),
+        _ => {
+            return Err(refused_function(
+                name,
+                format!(
+                    "no rule converts {name} of {}",
+                    args.iter()
+                        .map(|value| value.data_type.name())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+            ));
+        }
+    };
+    converted.ok_or_else(|| {
+        outside_function(
+            name,
+            format!(
+                "no rule converts {name} of {}",
+                args.iter()
+                    .map(|value| value.data_type.name())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        )
+    })
+}
+
+/// `uuid_extract_version(u)`: the version digit of a UUID of the RFC 9562 variant, variant digit 8 to b, else NULL, read from its text.
+fn uuid_version(args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let _rule = site.log.rule(SAME_FUNCTION_RULE);
+    match args {
+        [value] if value.data_type == PostgresType::Uuid => {
+            let text = format!("CAST({} AS VARCHAR)", value.sql);
+            Ok(typed(
+                format!(
+                    "(CASE WHEN substr({text}, {UUID_VARIANT_DIGIT}, 1) IN ('8', '9', 'a', 'b') \
+                     THEN CAST(instr('0123456789abcdef', substr({text}, {UUID_VERSION_DIGIT}, 1)) - 1 AS SMALLINT) END)"
+                ),
+                PostgresType::SmallInt,
+            ))
+        }
+        _ => Err(outside_function(
+            "uuid_extract_version",
+            format!(
+                "PostgreSQL has no uuid_extract_version of {}",
+                args.iter()
+                    .map(|value| value.data_type.name())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        )),
+    }
+}
+
+/// `pg_typeof(x)`: the argument's type name as `regtype` output writes it, folded; refused for non-literal text, which may be a `varchar`.
+fn type_of(args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let _rule = site.log.rule(TYPE_OF_RULE);
+    let name = match args {
+        [value] => match (value.data_type, &value.literal) {
+            (PostgresType::Text, Some(Literal::Text(_))) | (PostgresType::Null, _) => {
+                Some("unknown")
+            }
+            (PostgresType::Text, _) => None,
+            (data_type, _) => data_type.regtype(),
+        },
+        _ => None,
+    };
+    match name {
+        Some(name) => Ok(typed(quoted_text(name), PostgresType::RegType)),
+        None => Err(outside_function(
+            "pg_typeof",
+            format!(
+                "no rule names the type of {}",
+                args.iter()
+                    .map(|value| value.data_type.name())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        )),
+    }
+}

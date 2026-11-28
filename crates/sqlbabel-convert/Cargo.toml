@@ -13,11 +13,13 @@ rust-version.workspace = true
 # and the caller binds the SQL itself (the browser playground does, in DuckDB-WASM).
 # `snowflake`: the Snowflake-to-DuckDB rules and pipeline.
 # `databricks`: the Databricks-to-DuckDB rules and pipeline.
+# `postgres`: the PostgreSQL-to-DuckDB rules and pipeline.
 [features]
 default = []
 # Databricks refusals name casts with the classifier's type names, which sqlbabel-diagnostics keeps
 # under its `snowflake` feature; that feature adds no dependency.
 databricks = ["sqlbabel-diagnostics/snowflake", "sqlbabel-parse/databricks"]
+postgres = ["sqlbabel-parse/postgres"]
 engine = ["sqlbabel-blocks/engine"]
 snowflake = [
   "sqlbabel-diagnostics/snowflake",
@@ -38,7 +40,7 @@ sqlbabel-tokenize.workspace = true
 
 [dev-dependencies]
 # The tests run the Snowflake and Databricks rules and pipelines.
-sqlbabel-convert = { workspace = true, features = ["databricks", "snowflake"] }
+sqlbabel-convert = { workspace = true, features = ["databricks", "postgres", "snowflake"] }
 
 [lints]
 workspace = true

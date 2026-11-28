@@ -1,0 +1,279 @@
+//! PostgreSQL statements converted to DuckDB, and the ones refused.
+
+use crate::postgres::analysis::main::analyze::analyze;
+use crate::postgres::conversion::models::PostgresType;
+use crate::postgres::conversion::tests::test_types::{
+    ConstructTestCase, ConvertTestCase, DivergenceTestCase, RefuseTestCase,
+};
+
+const FIXTURE: &str = "WITH input AS (SELECT * FROM (VALUES (1, CAST(-7 AS integer), CAST('a' AS text), \
+     CAST(2.5 AS double precision))) AS input(ordinal, x1, s, d)) ";
+
+#[test]
+fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_postgres_does() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "ORDER BY puts NULLs last ascending and first descending",
+            query: "SELECT x1 AS r FROM input ORDER BY ordinal, r DESC",
+            expected_sql: &["ORDER BY \"ordinal\" ASC NULLS LAST, \"r\" DESC NULLS FIRST"],
+            expected_types: &[PostgresType::Integer],
+        },
+        ConvertTestCase {
+            description: "x % -1 is 0, where DuckDB overflows for the smallest integer",
+            query: "SELECT x1 % -1 AS r FROM input",
+            expected_sql: &["(\"x1\" * 0) AS \"r\""],
+            expected_types: &[PostgresType::Integer],
+        },
+        ConvertTestCase {
+            description: "round of a double rounds half to even, as C's rint",
+            query: "SELECT round(d) AS r FROM input",
+            expected_sql: &["round_even(\"d\", 0)"],
+            expected_types: &[PostgresType::Double],
+        },
+        ConvertTestCase {
+            description: "an integer shift takes its count modulo 32 and wraps",
+            query: "SELECT x1 << 33 AS r FROM input",
+            expected_sql: &["& 4294967295) << 1)"],
+            expected_types: &[PostgresType::Integer],
+        },
+        ConvertTestCase {
+            description: "text input of literals folds as PostgreSQL reads it: blanks trimmed, a binary prefix",
+            query: "SELECT CAST('12' AS integer) AS r, ' 0b11 '::int8 AS b FROM input",
+            expected_sql: &["SELECT 12 AS \"r\", CAST(3 AS BIGINT) AS \"b\""],
+            expected_types: &[PostgresType::Integer, PostgresType::BigInt],
+        },
+        ConvertTestCase {
+            description: "DOUBLE constants fold at convert time, to a value or PostgreSQL's error",
+            query: "SELECT 1.5::float8 + 2::float8 AS r, 1e-300::float8 * 1e-300::float8 AS u FROM input",
+            expected_sql: &[
+                "CAST(3.5 AS DOUBLE) AS \"r\"",
+                "CAST(error('value out of range: underflow') AS DOUBLE) AS \"u\"",
+            ],
+            expected_types: &[PostgresType::Double, PostgresType::Double],
+        },
+        ConvertTestCase {
+            description: "gcd of numeric literals folds at the wider scale",
+            query: "SELECT gcd(7, 2.5) AS r FROM input",
+            expected_sql: &["CAST(0.5 AS DECIMAL(38, 1)) AS \"r\""],
+            expected_types: &[PostgresType::Numeric {
+                precision: 1,
+                scale: 1,
+                declared: false,
+            }],
+        },
+        ConvertTestCase {
+            description: "a string beside a numeric keeps its own digits, widening the scale",
+            query: "SELECT CAST(x1 AS numeric(10,1)) + '2.25' AS r FROM input",
+            expected_sql: &["+ CAST(2.25 AS DECIMAL(11, 2))"],
+            expected_types: &[PostgresType::Numeric {
+                precision: 12,
+                scale: 2,
+                declared: false,
+            }],
+        },
+        ConvertTestCase {
+            description: "a product wider than 18 digits reads one side as 19, which DuckDB keeps at 18 otherwise",
+            query: "SELECT CAST(x1 AS numeric(10,0)) * CAST(x1 AS numeric(15,14)) AS r FROM input",
+            expected_sql: &["AS DECIMAL(19, 0)) * CAST("],
+            expected_types: &[PostgresType::Numeric {
+                precision: 25,
+                scale: 14,
+                declared: false,
+            }],
+        },
+        ConvertTestCase {
+            description: "a bigint shift masks before re-signing, so -1 << 63 is the smallest bigint",
+            query: "SELECT CAST(x1 AS bigint) << 63 AS r FROM input",
+            expected_sql: &["<< 63) & 18446744073709551615)"],
+            expected_types: &[PostgresType::BigInt],
+        },
+        ConvertTestCase {
+            description: "pg_typeof folds to the type PostgreSQL resolves: smallint + smallint stays smallint",
+            query: "SELECT pg_typeof(1::smallint + 1::smallint) AS r FROM input",
+            expected_sql: &["SELECT 'smallint' AS \"r\""],
+            expected_types: &[PostgresType::RegType],
+        },
+        ConvertTestCase {
+            description: "bit string literals are DuckDB BIT, written out as their digits",
+            query: "SELECT B'101' & B'011' AS r, X'1F' AS h FROM input",
+            expected_sql: &[
+                "CAST((CAST('101' AS BIT) & CAST('011' AS BIT)) AS VARCHAR) AS \"r\"",
+                "CAST(CAST('00011111' AS BIT) AS VARCHAR) AS \"h\"",
+            ],
+            expected_types: &[
+                PostgresType::Bit {
+                    varying: false,
+                    length: None,
+                },
+                PostgresType::Bit {
+                    varying: false,
+                    length: None,
+                },
+            ],
+        },
+    ];
+    for test_case in test_cases {
+        let converted =
+            analyze(&format!("{FIXTURE}{}", test_case.query)).unwrap_or_else(|refusal| {
+                panic!("{}: refused: {}", test_case.description, refusal.reason)
+            });
+        for expected in test_case.expected_sql {
+            assert!(
+                converted.sql.contains(expected),
+                "{}: expected `{expected}` in {}",
+                test_case.description,
+                converted.sql
+            );
+        }
+        let types: Vec<PostgresType> = converted
+            .columns
+            .iter()
+            .map(|(_, data_type)| *data_type)
+            .collect();
+        assert_eq!(types, test_case.expected_types, "{}", test_case.description);
+    }
+}
+
+#[test]
+fn given_text_cast_to_bit_varying_when_converted_then_it_relies_on_the_empty_bit_string_divergence()
+{
+    let test_cases = [DivergenceTestCase {
+        description: "text cast to bit varying may be empty, which DuckDB's BIT cannot hold",
+        query: "SELECT CAST(s AS bit varying) AS r FROM input",
+        divergence: "empty_bit_string",
+        expected_constructs: Some(&["cast:VARBIT"]),
+        expected_sql: "error('empty_bit_string: ",
+    }];
+    for test_case in test_cases {
+        let converted =
+            analyze(&format!("{FIXTURE}{}", test_case.query)).unwrap_or_else(|refusal| {
+                panic!("{}: refused: {}", test_case.description, refusal.reason)
+            });
+        let constructs = converted
+            .provenance
+            .divergences
+            .get(test_case.divergence)
+            .map(|constructs| constructs.iter().cloned().collect::<Vec<_>>());
+        assert_eq!(
+            constructs,
+            test_case.expected_constructs.map(|expected| expected
+                .iter()
+                .map(|construct| (*construct).to_owned())
+                .collect()),
+            "{}",
+            test_case.description
+        );
+        assert!(
+            converted.sql.contains(test_case.expected_sql),
+            "{}: expected `{}` in {}",
+            test_case.description,
+            test_case.expected_sql,
+            converted.sql
+        );
+    }
+}
+
+#[test]
+fn given_an_unconverted_function_or_empty_bit_string_when_converted_then_the_refusal_names_its_construct()
+ {
+    let test_cases = [
+        ConstructTestCase {
+            description: "acos of a double has no rule",
+            query: "SELECT acos(d) AS r FROM input",
+            expected_construct: "fn:ACOS",
+        },
+        ConstructTestCase {
+            description: "an operator is named by its node",
+            query: "SELECT 2.5 ^ 2.5 AS r FROM input",
+            expected_construct: "node:operator",
+        },
+        ConstructTestCase {
+            description: "an empty bit string literal",
+            query: "SELECT CAST('' AS bit varying) AS r FROM input",
+            expected_construct: "cast:VARBIT",
+        },
+    ];
+    for test_case in test_cases {
+        let refusal =
+            analyze(&format!("{FIXTURE}{}", test_case.query)).expect_err(test_case.description);
+        assert_eq!(
+            refusal
+                .construct
+                .map(|construct| construct.key())
+                .as_deref(),
+            Some(test_case.expected_construct),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_then_it_is_refused()
+{
+    let test_cases = [
+        RefuseTestCase {
+            description: "a second sign in integer text",
+            query: "SELECT '--5'::int AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "a bigint literal cast to boolean",
+            query: "SELECT CAST(3000000000 AS boolean) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "the year zero",
+            query: "SELECT '0000-01-01'::date AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "an output name inside an ORDER BY expression",
+            query: "SELECT x1 AS r FROM input ORDER BY r + 0",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "a SELECT DISTINCT key that is no output",
+            query: "SELECT DISTINCT x1 AS r FROM input ORDER BY ordinal",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "a string that is no bit string beside one",
+            query: "SELECT 'abc' || B'101' AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "a real between other numbers",
+            query: "SELECT CAST(d AS real) BETWEEN 0 AND 0.1 AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "a real in a list of one other number",
+            query: "SELECT CAST(d AS real) IN (x1) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "outputs differing only in case",
+            query: "SELECT x1 AS r, x1 AS \"R\" FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "an ORDER BY name an output matches only ignoring case",
+            query: "SELECT -x1 AS \"X1\" FROM input ORDER BY x1",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "a list typed real beside another number",
+            query: "SELECT 0.1 IN (CAST(d AS real), 0.2) AS r FROM input",
+            expected_refused: true,
+        },
+    ];
+    for test_case in test_cases {
+        let refused = analyze(&format!("{FIXTURE}{}", test_case.query)).is_err();
+        assert_eq!(
+            refused, test_case.expected_refused,
+            "{}",
+            test_case.description
+        );
+    }
+}

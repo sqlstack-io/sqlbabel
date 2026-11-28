@@ -519,6 +519,9 @@ RESULTS_ROOTS = --evidence $(call syntax_evidence_dir,snowflake) --cases $(call 
 # obligations are rebuilt from the cases and must equal the committed ones.
 DATABRICKS_RESULTS_ROOTS = --root $(call suite_dir,syntax,databricks) \
   --evidence $(call syntax_evidence_dir,databricks) --cases $(call convert_dir,databricks,cases)
+# The same for PostgreSQL, whose translation files are coverage/translation-postgres.
+POSTGRES_RESULTS_ROOTS = --root $(call suite_dir,syntax,postgres) \
+  --evidence $(call syntax_evidence_dir,postgres) --cases $(call convert_dir,postgres,cases)
 
 # The translation files and every case they cite, read from RESULTS_ROOTS as translation-results
 # reads them, without a replay; check-ci runs it so a gate without verify-recorded still reads them.
@@ -526,6 +529,8 @@ translation-files: gate-build
 	$(GATE_DIR)/syntax-coverage results --files-only $(RESULTS_ROOTS)
 	$(GATE_DIR)/syntax-coverage results --files-only $(DATABRICKS_RESULTS_ROOTS)
 	uv run python -m scripts.build_translation_obligations_databricks --check --cases $(call convert_dir,databricks,cases)
+	$(GATE_DIR)/syntax-coverage results --files-only $(POSTGRES_RESULTS_ROOTS)
+	uv run python -m scripts.build_translation_obligations_postgres --check --cases $(call convert_dir,postgres,cases)
 
 # The result-matching measure over the statements verify wrote; see verify-recorded.
 translation-results: gate-build

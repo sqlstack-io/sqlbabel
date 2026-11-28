@@ -1,0 +1,2798 @@
+# Translation obligations of family functions: per form, the generated cases' type
+# combinations, NULL arguments and error parity, each met by its one case. Written by
+# scripts/build_translation_obligations_postgres.py from the published cases' tags;
+# boundary cases are uncited. See README.md.
+
+[[obligation]]
+id = "pg.functions.bitstring.bit-count.t001"
+form = "pg.functions.bitstring.bit-count"
+kind = "type_combination"
+target = "bit(3)"
+note = "bit_count with arguments of type bit."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.bit-count.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.bit-count.t002"
+form = "pg.functions.bitstring.bit-count"
+kind = "null_argument"
+target = "bit(3)"
+note = "bit_count with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.bit-count.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.bit-count.t003"
+form = "pg.functions.bitstring.bit-count"
+kind = "error_parity"
+target = "text"
+note = "bit_count with a text value where the page documents bit."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.bit-count.toml#t003_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.bit-length.t001"
+form = "pg.functions.bitstring.bit-length"
+kind = "type_combination"
+target = "bit(3)"
+note = "bit_length with arguments of type bit."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.bit-length.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.bit-length.t002"
+form = "pg.functions.bitstring.bit-length"
+kind = "null_argument"
+target = "bit(3)"
+note = "bit_length with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.bit-length.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.bit-length.t003"
+form = "pg.functions.bitstring.bit-length"
+kind = "error_parity"
+target = "text"
+note = "bit_length with a text value where the page documents bit."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.bit-length.toml#t003_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.get-bit.t001"
+form = "pg.functions.bitstring.get-bit"
+kind = "type_combination"
+target = "bit(3), integer"
+note = "get_bit with arguments of type bit, @n."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.get-bit.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.get-bit.t002"
+form = "pg.functions.bitstring.get-bit"
+kind = "null_argument"
+target = "bit(3), integer"
+note = "get_bit with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.get-bit.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.get-bit.t003"
+form = "pg.functions.bitstring.get-bit"
+kind = "null_argument"
+target = "bit(3), integer"
+note = "get_bit with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.get-bit.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.get-bit.t004"
+form = "pg.functions.bitstring.get-bit"
+kind = "error_parity"
+target = "text, integer"
+note = "get_bit with a text value where the page documents bit."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.get-bit.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.length.t001"
+form = "pg.functions.bitstring.length"
+kind = "type_combination"
+target = "bit(3)"
+note = "length with arguments of type bit."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.length.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.length.t002"
+form = "pg.functions.bitstring.length"
+kind = "null_argument"
+target = "bit(3)"
+note = "length with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.length.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.length.t003"
+form = "pg.functions.bitstring.length"
+kind = "error_parity"
+target = "text"
+note = "length with a text value where the page documents bit."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.length.toml#t003_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.octet-length.t001"
+form = "pg.functions.bitstring.octet-length"
+kind = "type_combination"
+target = "bit(3)"
+note = "octet_length with arguments of type bit."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.octet-length.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.octet-length.t002"
+form = "pg.functions.bitstring.octet-length"
+kind = "null_argument"
+target = "bit(3)"
+note = "octet_length with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.octet-length.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.octet-length.t003"
+form = "pg.functions.bitstring.octet-length"
+kind = "error_parity"
+target = "text"
+note = "octet_length with a text value where the page documents bit."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.octet-length.toml#t003_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.overlay-placing-from.t001"
+form = "pg.functions.bitstring.overlay-placing-from"
+kind = "type_combination"
+target = "bit(3), bit(3), integer"
+note = "overlay with arguments of type bit, bit, integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.overlay-placing-from.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.overlay-placing-from.t002"
+form = "pg.functions.bitstring.overlay-placing-from"
+kind = "null_argument"
+target = "bit(3), bit(3), integer"
+note = "overlay with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.overlay-placing-from.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.overlay-placing-from.t003"
+form = "pg.functions.bitstring.overlay-placing-from"
+kind = "null_argument"
+target = "bit(3), bit(3), integer"
+note = "overlay with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.overlay-placing-from.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.overlay-placing-from.t004"
+form = "pg.functions.bitstring.overlay-placing-from"
+kind = "null_argument"
+target = "bit(3), bit(3), integer"
+note = "overlay with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.overlay-placing-from.toml#t004_null_3"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.overlay-placing-from.t005"
+form = "pg.functions.bitstring.overlay-placing-from"
+kind = "error_parity"
+target = "text, bit(3), integer"
+note = "overlay with a text value where the page documents bit."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.overlay-placing-from.toml#t007_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.position-in.t001"
+form = "pg.functions.bitstring.position-in"
+kind = "type_combination"
+target = "bit(3), bit(3)"
+note = "position with arguments of type bit, bit."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.position-in.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.position-in.t002"
+form = "pg.functions.bitstring.position-in"
+kind = "null_argument"
+target = "bit(3), bit(3)"
+note = "position with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.position-in.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.position-in.t003"
+form = "pg.functions.bitstring.position-in"
+kind = "null_argument"
+target = "bit(3), bit(3)"
+note = "position with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.position-in.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.position-in.t004"
+form = "pg.functions.bitstring.position-in"
+kind = "error_parity"
+target = "text, bit(3)"
+note = "position with a text value where the page documents bit."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.position-in.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.set-bit.t001"
+form = "pg.functions.bitstring.set-bit"
+kind = "type_combination"
+target = "bit(3), integer, integer"
+note = "set_bit with arguments of type bit, @n, integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.set-bit.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.set-bit.t002"
+form = "pg.functions.bitstring.set-bit"
+kind = "null_argument"
+target = "bit(3), integer, integer"
+note = "set_bit with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.set-bit.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.set-bit.t003"
+form = "pg.functions.bitstring.set-bit"
+kind = "null_argument"
+target = "bit(3), integer, integer"
+note = "set_bit with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.set-bit.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.set-bit.t004"
+form = "pg.functions.bitstring.set-bit"
+kind = "null_argument"
+target = "bit(3), integer, integer"
+note = "set_bit with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.set-bit.toml#t004_null_3"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.set-bit.t005"
+form = "pg.functions.bitstring.set-bit"
+kind = "error_parity"
+target = "text, integer, integer"
+note = "set_bit with a text value where the page documents bit."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.set-bit.toml#t007_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.substring.t001"
+form = "pg.functions.bitstring.substring"
+kind = "type_combination"
+target = "bit(3)"
+note = "substring with arguments of type bit."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.substring.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.substring.t002"
+form = "pg.functions.bitstring.substring"
+kind = "null_argument"
+target = "bit(3)"
+note = "substring with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.substring.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.bitstring.substring.t003"
+form = "pg.functions.bitstring.substring"
+kind = "error_parity"
+target = "text"
+note = "substring with a text value where the page documents bit."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bitstring.substring.toml#t003_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.comparison.num-nonnulls.t001"
+form = "pg.functions.comparison.num-nonnulls"
+kind = "type_combination"
+target = "integer[]"
+note = "num_nonnulls with arguments of type integer[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/comparison.num-nonnulls.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.comparison.num-nonnulls.t002"
+form = "pg.functions.comparison.num-nonnulls"
+kind = "type_combination"
+target = "text[]"
+note = "num_nonnulls with arguments of type text[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/comparison.num-nonnulls.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.comparison.num-nonnulls.t003"
+form = "pg.functions.comparison.num-nonnulls"
+kind = "null_argument"
+target = "integer[]"
+note = "num_nonnulls with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/comparison.num-nonnulls.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.comparison.num-nonnulls.t004"
+form = "pg.functions.comparison.num-nonnulls"
+kind = "error_parity"
+target = "text"
+note = "num_nonnulls with a text value where the page documents integer[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/comparison.num-nonnulls.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.comparison.num-nulls.t001"
+form = "pg.functions.comparison.num-nulls"
+kind = "type_combination"
+target = "integer[]"
+note = "num_nulls with arguments of type integer[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/comparison.num-nulls.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.comparison.num-nulls.t002"
+form = "pg.functions.comparison.num-nulls"
+kind = "type_combination"
+target = "text[]"
+note = "num_nulls with arguments of type text[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/comparison.num-nulls.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.comparison.num-nulls.t003"
+form = "pg.functions.comparison.num-nulls"
+kind = "null_argument"
+target = "integer[]"
+note = "num_nulls with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/comparison.num-nulls.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.comparison.num-nulls.t004"
+form = "pg.functions.comparison.num-nulls"
+kind = "error_parity"
+target = "text"
+note = "num_nulls with a text value where the page documents integer[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/comparison.num-nulls.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.conditional.coalesce.t001"
+form = "pg.functions.conditional.coalesce"
+kind = "type_combination"
+target = "integer"
+note = "coalesce with arguments of type integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional.coalesce.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.conditional.coalesce.t002"
+form = "pg.functions.conditional.coalesce"
+kind = "type_combination"
+target = "text"
+note = "coalesce with arguments of type text."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional.coalesce.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.conditional.coalesce.t003"
+form = "pg.functions.conditional.coalesce"
+kind = "null_argument"
+target = "integer"
+note = "coalesce with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional.coalesce.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.conditional.coalesce.t004"
+form = "pg.functions.conditional.coalesce"
+kind = "error_parity"
+target = "text"
+note = "coalesce with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional.coalesce.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.conditional.greatest.t001"
+form = "pg.functions.conditional.greatest"
+kind = "type_combination"
+target = "integer"
+note = "greatest with arguments of type integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional.greatest.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.conditional.greatest.t002"
+form = "pg.functions.conditional.greatest"
+kind = "type_combination"
+target = "text"
+note = "greatest with arguments of type text."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional.greatest.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.conditional.greatest.t003"
+form = "pg.functions.conditional.greatest"
+kind = "null_argument"
+target = "integer"
+note = "greatest with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional.greatest.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.conditional.greatest.t004"
+form = "pg.functions.conditional.greatest"
+kind = "error_parity"
+target = "text"
+note = "greatest with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional.greatest.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.conditional.least.t001"
+form = "pg.functions.conditional.least"
+kind = "type_combination"
+target = "integer"
+note = "least with arguments of type integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional.least.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.conditional.least.t002"
+form = "pg.functions.conditional.least"
+kind = "type_combination"
+target = "text"
+note = "least with arguments of type text."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional.least.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.conditional.least.t003"
+form = "pg.functions.conditional.least"
+kind = "null_argument"
+target = "integer"
+note = "least with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional.least.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.conditional.least.t004"
+form = "pg.functions.conditional.least"
+kind = "error_parity"
+target = "text"
+note = "least with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional.least.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.conditional.nullif.t001"
+form = "pg.functions.conditional.nullif"
+kind = "type_combination"
+target = "integer, integer"
+note = "NULLIF of integers Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional.nullif.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.conditional.nullif.t002"
+form = "pg.functions.conditional.nullif"
+kind = "type_combination"
+target = "numeric, integer"
+note = "NULLIF of numeric and integer Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional.nullif.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.conditional.nullif.t003"
+form = "pg.functions.conditional.nullif"
+kind = "type_combination"
+target = "text, text"
+note = "NULLIF of text Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional.nullif.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.functions.conditional.nullif.t004"
+form = "pg.functions.conditional.nullif"
+kind = "null_argument"
+target = "integer, integer"
+note = "NULLIF with a NULL first argument Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional.nullif.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.functions.conditional.nullif.t005"
+form = "pg.functions.conditional.nullif"
+kind = "null_argument"
+target = "integer, integer"
+note = "NULLIF with a NULL second argument Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional.nullif.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "pg.functions.conditional.nullif.t006"
+form = "pg.functions.conditional.nullif"
+kind = "error_parity"
+target = "integer, text"
+note = "NULLIF of an integer and text Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/conditional.nullif.hand.toml#h006"]
+required = true
+
+[[obligation]]
+id = "pg.functions.info.pg-typeof.t001"
+form = "pg.functions.info.pg-typeof"
+kind = "type_combination"
+target = "integer, numeric(5,2), double precision"
+note = "pg_typeof of integer, numeric and double precision columns Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/info.pg-typeof.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.info.pg-typeof.t002"
+form = "pg.functions.info.pg-typeof"
+kind = "type_combination"
+target = "no input"
+note = "pg_typeof of literals and expressions Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/info.pg-typeof.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.info.pg-typeof.t003"
+form = "pg.functions.info.pg-typeof"
+kind = "null_argument"
+target = "bigint"
+note = "pg_typeof of NULL Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/info.pg-typeof.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.abs.t001"
+form = "pg.functions.math.abs"
+kind = "type_combination"
+target = "integer"
+note = "abs with arguments of type integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.abs.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.abs.t002"
+form = "pg.functions.math.abs"
+kind = "type_combination"
+target = "numeric"
+note = "abs with arguments of type numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.abs.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.abs.t003"
+form = "pg.functions.math.abs"
+kind = "type_combination"
+target = "double precision"
+note = "abs with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.abs.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.abs.t004"
+form = "pg.functions.math.abs"
+kind = "type_combination"
+target = "bigint"
+note = "abs with arguments of type bigint."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.abs.toml#t004_types_4"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.abs.t005"
+form = "pg.functions.math.abs"
+kind = "null_argument"
+target = "integer"
+note = "abs with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.abs.toml#t005_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.abs.t006"
+form = "pg.functions.math.abs"
+kind = "error_parity"
+target = "text"
+note = "abs with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.abs.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.acos.t001"
+form = "pg.functions.math.acos"
+kind = "type_combination"
+target = "double precision"
+note = "acos with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.acos.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.acos.t002"
+form = "pg.functions.math.acos"
+kind = "null_argument"
+target = "double precision"
+note = "acos with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.acos.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.acos.t003"
+form = "pg.functions.math.acos"
+kind = "error_parity"
+target = "text"
+note = "acos with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.acos.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.acosd.t001"
+form = "pg.functions.math.acosd"
+kind = "type_combination"
+target = "double precision"
+note = "acosd with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.acosd.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.acosd.t002"
+form = "pg.functions.math.acosd"
+kind = "null_argument"
+target = "double precision"
+note = "acosd with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.acosd.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.acosd.t003"
+form = "pg.functions.math.acosd"
+kind = "error_parity"
+target = "text"
+note = "acosd with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.acosd.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.acosh.t001"
+form = "pg.functions.math.acosh"
+kind = "type_combination"
+target = "double precision"
+note = "acosh with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.acosh.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.acosh.t002"
+form = "pg.functions.math.acosh"
+kind = "null_argument"
+target = "double precision"
+note = "acosh with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.acosh.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.acosh.t003"
+form = "pg.functions.math.acosh"
+kind = "error_parity"
+target = "text"
+note = "acosh with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.acosh.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.asin.t001"
+form = "pg.functions.math.asin"
+kind = "type_combination"
+target = "double precision"
+note = "asin with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.asin.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.asin.t002"
+form = "pg.functions.math.asin"
+kind = "null_argument"
+target = "double precision"
+note = "asin with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.asin.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.asin.t003"
+form = "pg.functions.math.asin"
+kind = "error_parity"
+target = "text"
+note = "asin with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.asin.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.asind.t001"
+form = "pg.functions.math.asind"
+kind = "type_combination"
+target = "double precision"
+note = "asind with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.asind.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.asind.t002"
+form = "pg.functions.math.asind"
+kind = "null_argument"
+target = "double precision"
+note = "asind with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.asind.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.asind.t003"
+form = "pg.functions.math.asind"
+kind = "error_parity"
+target = "text"
+note = "asind with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.asind.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.asinh.t001"
+form = "pg.functions.math.asinh"
+kind = "type_combination"
+target = "double precision"
+note = "asinh with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.asinh.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.asinh.t002"
+form = "pg.functions.math.asinh"
+kind = "null_argument"
+target = "double precision"
+note = "asinh with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.asinh.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.asinh.t003"
+form = "pg.functions.math.asinh"
+kind = "error_parity"
+target = "text"
+note = "asinh with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.asinh.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.atan.t001"
+form = "pg.functions.math.atan"
+kind = "type_combination"
+target = "double precision"
+note = "atan with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.atan.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.atan.t002"
+form = "pg.functions.math.atan"
+kind = "null_argument"
+target = "double precision"
+note = "atan with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.atan.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.atan.t003"
+form = "pg.functions.math.atan"
+kind = "error_parity"
+target = "text"
+note = "atan with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.atan.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.atan2.t001"
+form = "pg.functions.math.atan2"
+kind = "type_combination"
+target = "double precision, double precision"
+note = "atan2 with arguments of type double precision, double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.atan2.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.atan2.t002"
+form = "pg.functions.math.atan2"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "atan2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.atan2.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.atan2.t003"
+form = "pg.functions.math.atan2"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "atan2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.atan2.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.atan2.t004"
+form = "pg.functions.math.atan2"
+kind = "error_parity"
+target = "text, double precision"
+note = "atan2 with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.atan2.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.atan2d.t001"
+form = "pg.functions.math.atan2d"
+kind = "type_combination"
+target = "double precision, double precision"
+note = "atan2d with arguments of type double precision, double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.atan2d.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.atan2d.t002"
+form = "pg.functions.math.atan2d"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "atan2d with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.atan2d.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.atan2d.t003"
+form = "pg.functions.math.atan2d"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "atan2d with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.atan2d.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.atan2d.t004"
+form = "pg.functions.math.atan2d"
+kind = "error_parity"
+target = "text, double precision"
+note = "atan2d with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.atan2d.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.atand.t001"
+form = "pg.functions.math.atand"
+kind = "type_combination"
+target = "double precision"
+note = "atand with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.atand.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.atand.t002"
+form = "pg.functions.math.atand"
+kind = "null_argument"
+target = "double precision"
+note = "atand with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.atand.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.atand.t003"
+form = "pg.functions.math.atand"
+kind = "error_parity"
+target = "text"
+note = "atand with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.atand.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.atanh.t001"
+form = "pg.functions.math.atanh"
+kind = "type_combination"
+target = "double precision"
+note = "atanh with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.atanh.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.atanh.t002"
+form = "pg.functions.math.atanh"
+kind = "null_argument"
+target = "double precision"
+note = "atanh with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.atanh.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.atanh.t003"
+form = "pg.functions.math.atanh"
+kind = "error_parity"
+target = "text"
+note = "atanh with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.atanh.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.cbrt.t001"
+form = "pg.functions.math.cbrt"
+kind = "type_combination"
+target = "double precision"
+note = "cbrt with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.cbrt.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.cbrt.t002"
+form = "pg.functions.math.cbrt"
+kind = "null_argument"
+target = "double precision"
+note = "cbrt with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.cbrt.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.cbrt.t003"
+form = "pg.functions.math.cbrt"
+kind = "error_parity"
+target = "text"
+note = "cbrt with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.cbrt.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.ceil.t001"
+form = "pg.functions.math.ceil"
+kind = "type_combination"
+target = "numeric"
+note = "ceil with arguments of type numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.ceil.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.ceil.t002"
+form = "pg.functions.math.ceil"
+kind = "type_combination"
+target = "double precision"
+note = "ceil with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.ceil.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.ceil.t003"
+form = "pg.functions.math.ceil"
+kind = "null_argument"
+target = "numeric"
+note = "ceil with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.ceil.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.ceil.t004"
+form = "pg.functions.math.ceil"
+kind = "error_parity"
+target = "text"
+note = "ceil with a text value where the page documents numeric."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.ceil.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.ceiling.t001"
+form = "pg.functions.math.ceiling"
+kind = "type_combination"
+target = "numeric"
+note = "ceiling with arguments of type numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.ceiling.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.ceiling.t002"
+form = "pg.functions.math.ceiling"
+kind = "type_combination"
+target = "double precision"
+note = "ceiling with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.ceiling.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.ceiling.t003"
+form = "pg.functions.math.ceiling"
+kind = "null_argument"
+target = "numeric"
+note = "ceiling with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.ceiling.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.ceiling.t004"
+form = "pg.functions.math.ceiling"
+kind = "error_parity"
+target = "text"
+note = "ceiling with a text value where the page documents numeric."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.ceiling.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.cos.t001"
+form = "pg.functions.math.cos"
+kind = "type_combination"
+target = "double precision"
+note = "cos with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.cos.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.cos.t002"
+form = "pg.functions.math.cos"
+kind = "null_argument"
+target = "double precision"
+note = "cos with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.cos.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.cos.t003"
+form = "pg.functions.math.cos"
+kind = "error_parity"
+target = "text"
+note = "cos with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.cos.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.cosd.t001"
+form = "pg.functions.math.cosd"
+kind = "type_combination"
+target = "double precision"
+note = "cosd with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.cosd.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.cosd.t002"
+form = "pg.functions.math.cosd"
+kind = "null_argument"
+target = "double precision"
+note = "cosd with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.cosd.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.cosd.t003"
+form = "pg.functions.math.cosd"
+kind = "error_parity"
+target = "text"
+note = "cosd with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.cosd.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.cosh.t001"
+form = "pg.functions.math.cosh"
+kind = "type_combination"
+target = "double precision"
+note = "cosh with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.cosh.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.cosh.t002"
+form = "pg.functions.math.cosh"
+kind = "null_argument"
+target = "double precision"
+note = "cosh with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.cosh.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.cosh.t003"
+form = "pg.functions.math.cosh"
+kind = "error_parity"
+target = "text"
+note = "cosh with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.cosh.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.cot.t001"
+form = "pg.functions.math.cot"
+kind = "type_combination"
+target = "double precision"
+note = "cot with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.cot.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.cot.t002"
+form = "pg.functions.math.cot"
+kind = "null_argument"
+target = "double precision"
+note = "cot with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.cot.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.cot.t003"
+form = "pg.functions.math.cot"
+kind = "error_parity"
+target = "text"
+note = "cot with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.cot.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.cotd.t001"
+form = "pg.functions.math.cotd"
+kind = "type_combination"
+target = "double precision"
+note = "cotd with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.cotd.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.cotd.t002"
+form = "pg.functions.math.cotd"
+kind = "null_argument"
+target = "double precision"
+note = "cotd with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.cotd.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.cotd.t003"
+form = "pg.functions.math.cotd"
+kind = "error_parity"
+target = "text"
+note = "cotd with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.cotd.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.degrees.t001"
+form = "pg.functions.math.degrees"
+kind = "type_combination"
+target = "double precision"
+note = "degrees with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.degrees.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.degrees.t002"
+form = "pg.functions.math.degrees"
+kind = "null_argument"
+target = "double precision"
+note = "degrees with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.degrees.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.degrees.t003"
+form = "pg.functions.math.degrees"
+kind = "error_parity"
+target = "text"
+note = "degrees with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.degrees.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.div.t001"
+form = "pg.functions.math.div"
+kind = "type_combination"
+target = "numeric, numeric"
+note = "div with arguments of type numeric, numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.div.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.div.t002"
+form = "pg.functions.math.div"
+kind = "null_argument"
+target = "numeric, numeric"
+note = "div with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.div.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.div.t003"
+form = "pg.functions.math.div"
+kind = "null_argument"
+target = "numeric, numeric"
+note = "div with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.div.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.div.t004"
+form = "pg.functions.math.div"
+kind = "error_parity"
+target = "text, numeric"
+note = "div with a text value where the page documents numeric."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.div.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.erf.t001"
+form = "pg.functions.math.erf"
+kind = "type_combination"
+target = "double precision"
+note = "erf with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.erf.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.erf.t002"
+form = "pg.functions.math.erf"
+kind = "null_argument"
+target = "double precision"
+note = "erf with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.erf.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.erf.t003"
+form = "pg.functions.math.erf"
+kind = "error_parity"
+target = "text"
+note = "erf with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.erf.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.erfc.t001"
+form = "pg.functions.math.erfc"
+kind = "type_combination"
+target = "double precision"
+note = "erfc with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.erfc.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.erfc.t002"
+form = "pg.functions.math.erfc"
+kind = "null_argument"
+target = "double precision"
+note = "erfc with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.erfc.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.erfc.t003"
+form = "pg.functions.math.erfc"
+kind = "error_parity"
+target = "text"
+note = "erfc with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.erfc.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.exp.t001"
+form = "pg.functions.math.exp"
+kind = "type_combination"
+target = "numeric"
+note = "exp with arguments of type numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.exp.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.exp.t002"
+form = "pg.functions.math.exp"
+kind = "type_combination"
+target = "double precision"
+note = "exp with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.exp.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.exp.t003"
+form = "pg.functions.math.exp"
+kind = "null_argument"
+target = "numeric"
+note = "exp with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.exp.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.exp.t004"
+form = "pg.functions.math.exp"
+kind = "error_parity"
+target = "text"
+note = "exp with a text value where the page documents numeric."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.exp.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.factorial.t001"
+form = "pg.functions.math.factorial"
+kind = "type_combination"
+target = "bigint"
+note = "factorial with arguments of type bigint."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.factorial.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.factorial.t002"
+form = "pg.functions.math.factorial"
+kind = "null_argument"
+target = "bigint"
+note = "factorial with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.factorial.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.factorial.t003"
+form = "pg.functions.math.factorial"
+kind = "error_parity"
+target = "text"
+note = "factorial with a text value where the page documents bigint."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.factorial.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.floor.t001"
+form = "pg.functions.math.floor"
+kind = "type_combination"
+target = "numeric"
+note = "floor with arguments of type numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.floor.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.floor.t002"
+form = "pg.functions.math.floor"
+kind = "type_combination"
+target = "double precision"
+note = "floor with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.floor.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.floor.t003"
+form = "pg.functions.math.floor"
+kind = "null_argument"
+target = "numeric"
+note = "floor with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.floor.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.floor.t004"
+form = "pg.functions.math.floor"
+kind = "error_parity"
+target = "text"
+note = "floor with a text value where the page documents numeric."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.floor.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.gamma.t001"
+form = "pg.functions.math.gamma"
+kind = "type_combination"
+target = "double precision"
+note = "gamma with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.gamma.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.gamma.t002"
+form = "pg.functions.math.gamma"
+kind = "null_argument"
+target = "double precision"
+note = "gamma with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.gamma.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.gamma.t003"
+form = "pg.functions.math.gamma"
+kind = "error_parity"
+target = "text"
+note = "gamma with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.gamma.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.gcd.t001"
+form = "pg.functions.math.gcd"
+kind = "type_combination"
+target = "integer, integer"
+note = "gcd with arguments of type integer, integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.gcd.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.gcd.t002"
+form = "pg.functions.math.gcd"
+kind = "type_combination"
+target = "numeric, numeric"
+note = "gcd with arguments of type numeric, numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.gcd.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.gcd.t003"
+form = "pg.functions.math.gcd"
+kind = "type_combination"
+target = "bigint, bigint"
+note = "gcd with arguments of type bigint, bigint."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.gcd.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.gcd.t004"
+form = "pg.functions.math.gcd"
+kind = "null_argument"
+target = "integer, integer"
+note = "gcd with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.gcd.toml#t004_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.gcd.t005"
+form = "pg.functions.math.gcd"
+kind = "null_argument"
+target = "integer, integer"
+note = "gcd with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.gcd.toml#t005_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.gcd.t006"
+form = "pg.functions.math.gcd"
+kind = "error_parity"
+target = "text, integer"
+note = "gcd with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.gcd.toml#t010_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.lcm.t001"
+form = "pg.functions.math.lcm"
+kind = "type_combination"
+target = "integer, integer"
+note = "lcm with arguments of type integer, integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.lcm.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.lcm.t002"
+form = "pg.functions.math.lcm"
+kind = "type_combination"
+target = "numeric, numeric"
+note = "lcm with arguments of type numeric, numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.lcm.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.lcm.t003"
+form = "pg.functions.math.lcm"
+kind = "type_combination"
+target = "bigint, bigint"
+note = "lcm with arguments of type bigint, bigint."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.lcm.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.lcm.t004"
+form = "pg.functions.math.lcm"
+kind = "null_argument"
+target = "integer, integer"
+note = "lcm with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.lcm.toml#t004_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.lcm.t005"
+form = "pg.functions.math.lcm"
+kind = "null_argument"
+target = "integer, integer"
+note = "lcm with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.lcm.toml#t005_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.lcm.t006"
+form = "pg.functions.math.lcm"
+kind = "error_parity"
+target = "text, integer"
+note = "lcm with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.lcm.toml#t010_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.lgamma.t001"
+form = "pg.functions.math.lgamma"
+kind = "type_combination"
+target = "double precision"
+note = "lgamma with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.lgamma.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.lgamma.t002"
+form = "pg.functions.math.lgamma"
+kind = "null_argument"
+target = "double precision"
+note = "lgamma with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.lgamma.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.lgamma.t003"
+form = "pg.functions.math.lgamma"
+kind = "error_parity"
+target = "text"
+note = "lgamma with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.lgamma.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.ln.t001"
+form = "pg.functions.math.ln"
+kind = "type_combination"
+target = "numeric"
+note = "ln with arguments of type numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.ln.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.ln.t002"
+form = "pg.functions.math.ln"
+kind = "type_combination"
+target = "double precision"
+note = "ln with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.ln.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.ln.t003"
+form = "pg.functions.math.ln"
+kind = "null_argument"
+target = "numeric"
+note = "ln with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.ln.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.ln.t004"
+form = "pg.functions.math.ln"
+kind = "error_parity"
+target = "text"
+note = "ln with a text value where the page documents numeric."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.ln.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.log.t001"
+form = "pg.functions.math.log"
+kind = "type_combination"
+target = "numeric"
+note = "log with arguments of type numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.log.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.log.t002"
+form = "pg.functions.math.log"
+kind = "type_combination"
+target = "double precision"
+note = "log with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.log.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.log.t003"
+form = "pg.functions.math.log"
+kind = "null_argument"
+target = "numeric"
+note = "log with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.log.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.log.t004"
+form = "pg.functions.math.log"
+kind = "error_parity"
+target = "text"
+note = "log with a text value where the page documents numeric."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.log.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.log10.t001"
+form = "pg.functions.math.log10"
+kind = "type_combination"
+target = "numeric"
+note = "log10 with arguments of type numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.log10.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.log10.t002"
+form = "pg.functions.math.log10"
+kind = "type_combination"
+target = "double precision"
+note = "log10 with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.log10.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.log10.t003"
+form = "pg.functions.math.log10"
+kind = "null_argument"
+target = "numeric"
+note = "log10 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.log10.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.log10.t004"
+form = "pg.functions.math.log10"
+kind = "error_parity"
+target = "text"
+note = "log10 with a text value where the page documents numeric."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.log10.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.min-scale.t001"
+form = "pg.functions.math.min-scale"
+kind = "type_combination"
+target = "numeric"
+note = "min_scale with arguments of type numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.min-scale.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.min-scale.t002"
+form = "pg.functions.math.min-scale"
+kind = "null_argument"
+target = "numeric"
+note = "min_scale with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.min-scale.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.min-scale.t003"
+form = "pg.functions.math.min-scale"
+kind = "error_parity"
+target = "text"
+note = "min_scale with a text value where the page documents numeric."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.min-scale.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.mod.t001"
+form = "pg.functions.math.mod"
+kind = "type_combination"
+target = "integer, integer"
+note = "mod with arguments of type integer, integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.mod.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.mod.t002"
+form = "pg.functions.math.mod"
+kind = "type_combination"
+target = "numeric, numeric"
+note = "mod with arguments of type numeric, numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.mod.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.mod.t003"
+form = "pg.functions.math.mod"
+kind = "type_combination"
+target = "bigint, bigint"
+note = "mod with arguments of type bigint, bigint."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.mod.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.mod.t004"
+form = "pg.functions.math.mod"
+kind = "null_argument"
+target = "integer, integer"
+note = "mod with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.mod.toml#t004_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.mod.t005"
+form = "pg.functions.math.mod"
+kind = "null_argument"
+target = "integer, integer"
+note = "mod with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.mod.toml#t005_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.mod.t006"
+form = "pg.functions.math.mod"
+kind = "error_parity"
+target = "text, integer"
+note = "mod with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.mod.toml#t010_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.pi.t001"
+form = "pg.functions.math.pi"
+kind = "type_combination"
+target = "no input"
+note = "pi with no arguments."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.pi.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.power.t001"
+form = "pg.functions.math.power"
+kind = "type_combination"
+target = "numeric, numeric"
+note = "power with arguments of type numeric, numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.power.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.power.t002"
+form = "pg.functions.math.power"
+kind = "type_combination"
+target = "double precision, double precision"
+note = "power with arguments of type double precision, double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.power.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.power.t003"
+form = "pg.functions.math.power"
+kind = "null_argument"
+target = "numeric, numeric"
+note = "power with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.power.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.power.t004"
+form = "pg.functions.math.power"
+kind = "null_argument"
+target = "numeric, numeric"
+note = "power with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.power.toml#t004_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.power.t005"
+form = "pg.functions.math.power"
+kind = "error_parity"
+target = "text, numeric"
+note = "power with a text value where the page documents numeric."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.power.toml#t009_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.radians.t001"
+form = "pg.functions.math.radians"
+kind = "type_combination"
+target = "double precision"
+note = "radians with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.radians.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.radians.t002"
+form = "pg.functions.math.radians"
+kind = "null_argument"
+target = "double precision"
+note = "radians with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.radians.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.radians.t003"
+form = "pg.functions.math.radians"
+kind = "error_parity"
+target = "text"
+note = "radians with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.radians.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.round.t001"
+form = "pg.functions.math.round"
+kind = "type_combination"
+target = "numeric"
+note = "round with arguments of type numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.round.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.round.t002"
+form = "pg.functions.math.round"
+kind = "type_combination"
+target = "double precision"
+note = "round with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.round.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.round.t003"
+form = "pg.functions.math.round"
+kind = "null_argument"
+target = "numeric"
+note = "round with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.round.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.round.t004"
+form = "pg.functions.math.round"
+kind = "error_parity"
+target = "text"
+note = "round with a text value where the page documents numeric."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.round.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.scale.t001"
+form = "pg.functions.math.scale"
+kind = "type_combination"
+target = "numeric"
+note = "scale with arguments of type numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.scale.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.scale.t002"
+form = "pg.functions.math.scale"
+kind = "null_argument"
+target = "numeric"
+note = "scale with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.scale.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.scale.t003"
+form = "pg.functions.math.scale"
+kind = "error_parity"
+target = "text"
+note = "scale with a text value where the page documents numeric."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.scale.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.sign.t001"
+form = "pg.functions.math.sign"
+kind = "type_combination"
+target = "numeric"
+note = "sign with arguments of type numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.sign.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.sign.t002"
+form = "pg.functions.math.sign"
+kind = "type_combination"
+target = "double precision"
+note = "sign with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.sign.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.sign.t003"
+form = "pg.functions.math.sign"
+kind = "null_argument"
+target = "numeric"
+note = "sign with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.sign.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.sign.t004"
+form = "pg.functions.math.sign"
+kind = "error_parity"
+target = "text"
+note = "sign with a text value where the page documents numeric."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.sign.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.sin.t001"
+form = "pg.functions.math.sin"
+kind = "type_combination"
+target = "double precision"
+note = "sin with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.sin.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.sin.t002"
+form = "pg.functions.math.sin"
+kind = "null_argument"
+target = "double precision"
+note = "sin with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.sin.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.sin.t003"
+form = "pg.functions.math.sin"
+kind = "error_parity"
+target = "text"
+note = "sin with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.sin.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.sind.t001"
+form = "pg.functions.math.sind"
+kind = "type_combination"
+target = "double precision"
+note = "sind with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.sind.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.sind.t002"
+form = "pg.functions.math.sind"
+kind = "null_argument"
+target = "double precision"
+note = "sind with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.sind.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.sind.t003"
+form = "pg.functions.math.sind"
+kind = "error_parity"
+target = "text"
+note = "sind with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.sind.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.sinh.t001"
+form = "pg.functions.math.sinh"
+kind = "type_combination"
+target = "double precision"
+note = "sinh with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.sinh.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.sinh.t002"
+form = "pg.functions.math.sinh"
+kind = "null_argument"
+target = "double precision"
+note = "sinh with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.sinh.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.sinh.t003"
+form = "pg.functions.math.sinh"
+kind = "error_parity"
+target = "text"
+note = "sinh with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.sinh.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.sqrt.t001"
+form = "pg.functions.math.sqrt"
+kind = "type_combination"
+target = "numeric"
+note = "sqrt with arguments of type numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.sqrt.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.sqrt.t002"
+form = "pg.functions.math.sqrt"
+kind = "type_combination"
+target = "double precision"
+note = "sqrt with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.sqrt.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.sqrt.t003"
+form = "pg.functions.math.sqrt"
+kind = "null_argument"
+target = "numeric"
+note = "sqrt with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.sqrt.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.sqrt.t004"
+form = "pg.functions.math.sqrt"
+kind = "error_parity"
+target = "text"
+note = "sqrt with a text value where the page documents numeric."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.sqrt.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.tan.t001"
+form = "pg.functions.math.tan"
+kind = "type_combination"
+target = "double precision"
+note = "tan with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.tan.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.tan.t002"
+form = "pg.functions.math.tan"
+kind = "null_argument"
+target = "double precision"
+note = "tan with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.tan.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.tan.t003"
+form = "pg.functions.math.tan"
+kind = "error_parity"
+target = "text"
+note = "tan with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.tan.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.tand.t001"
+form = "pg.functions.math.tand"
+kind = "type_combination"
+target = "double precision"
+note = "tand with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.tand.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.tand.t002"
+form = "pg.functions.math.tand"
+kind = "null_argument"
+target = "double precision"
+note = "tand with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.tand.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.tand.t003"
+form = "pg.functions.math.tand"
+kind = "error_parity"
+target = "text"
+note = "tand with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.tand.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.tanh.t001"
+form = "pg.functions.math.tanh"
+kind = "type_combination"
+target = "double precision"
+note = "tanh with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.tanh.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.tanh.t002"
+form = "pg.functions.math.tanh"
+kind = "null_argument"
+target = "double precision"
+note = "tanh with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.tanh.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.tanh.t003"
+form = "pg.functions.math.tanh"
+kind = "error_parity"
+target = "text"
+note = "tanh with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.tanh.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.trim-scale.t001"
+form = "pg.functions.math.trim-scale"
+kind = "type_combination"
+target = "numeric"
+note = "trim_scale with arguments of type numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.trim-scale.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.trim-scale.t002"
+form = "pg.functions.math.trim-scale"
+kind = "null_argument"
+target = "numeric"
+note = "trim_scale with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.trim-scale.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.trim-scale.t003"
+form = "pg.functions.math.trim-scale"
+kind = "error_parity"
+target = "text"
+note = "trim_scale with a text value where the page documents numeric."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.trim-scale.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.trunc.t001"
+form = "pg.functions.math.trunc"
+kind = "type_combination"
+target = "numeric"
+note = "trunc with arguments of type numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.trunc.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.trunc.t002"
+form = "pg.functions.math.trunc"
+kind = "type_combination"
+target = "double precision"
+note = "trunc with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.trunc.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.trunc.t003"
+form = "pg.functions.math.trunc"
+kind = "null_argument"
+target = "numeric"
+note = "trunc with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.trunc.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.trunc.t004"
+form = "pg.functions.math.trunc"
+kind = "error_parity"
+target = "text"
+note = "trunc with a text value where the page documents numeric."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.trunc.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.width-bucket.t001"
+form = "pg.functions.math.width-bucket"
+kind = "type_combination"
+target = "numeric, numeric, numeric, integer"
+note = "width_bucket with arguments of type numeric, numeric, numeric, @count."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.width-bucket.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.width-bucket.t002"
+form = "pg.functions.math.width-bucket"
+kind = "type_combination"
+target = "double precision, double precision, double precision, integer"
+note = "width_bucket with arguments of type double precision, double precision, double precision, @count."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.width-bucket.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.width-bucket.t003"
+form = "pg.functions.math.width-bucket"
+kind = "null_argument"
+target = "numeric, numeric, numeric, integer"
+note = "width_bucket with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.width-bucket.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.width-bucket.t004"
+form = "pg.functions.math.width-bucket"
+kind = "null_argument"
+target = "numeric, numeric, numeric, integer"
+note = "width_bucket with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.width-bucket.toml#t004_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.width-bucket.t005"
+form = "pg.functions.math.width-bucket"
+kind = "null_argument"
+target = "numeric, numeric, numeric, integer"
+note = "width_bucket with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.width-bucket.toml#t005_null_3"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.width-bucket.t006"
+form = "pg.functions.math.width-bucket"
+kind = "null_argument"
+target = "numeric, numeric, numeric, integer"
+note = "width_bucket with NULL as argument 4."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.width-bucket.toml#t006_null_4"]
+required = true
+
+[[obligation]]
+id = "pg.functions.math.width-bucket.t007"
+form = "pg.functions.math.width-bucket"
+kind = "error_parity"
+target = "text, numeric, numeric, integer"
+note = "width_bucket with a text value where the page documents numeric."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/math.width-bucket.toml#t011_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.uuid.uuid-extract-timestamp.t001"
+form = "pg.functions.uuid.uuid-extract-timestamp"
+kind = "type_combination"
+target = "uuid"
+note = "uuid_extract_timestamp with arguments of type uuid."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/uuid.uuid-extract-timestamp.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.uuid.uuid-extract-timestamp.t002"
+form = "pg.functions.uuid.uuid-extract-timestamp"
+kind = "null_argument"
+target = "uuid"
+note = "uuid_extract_timestamp with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/uuid.uuid-extract-timestamp.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.uuid.uuid-extract-timestamp.t003"
+form = "pg.functions.uuid.uuid-extract-timestamp"
+kind = "error_parity"
+target = "text"
+note = "uuid_extract_timestamp with a text value where the page documents uuid."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/uuid.uuid-extract-timestamp.toml#t003_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.uuid.uuid-extract-version.t001"
+form = "pg.functions.uuid.uuid-extract-version"
+kind = "type_combination"
+target = "uuid"
+note = "uuid_extract_version with arguments of type uuid."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/uuid.uuid-extract-version.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.uuid.uuid-extract-version.t002"
+form = "pg.functions.uuid.uuid-extract-version"
+kind = "null_argument"
+target = "uuid"
+note = "uuid_extract_version with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/uuid.uuid-extract-version.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.uuid.uuid-extract-version.t003"
+form = "pg.functions.uuid.uuid-extract-version"
+kind = "error_parity"
+target = "text"
+note = "uuid_extract_version with a text value where the page documents uuid."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/uuid.uuid-extract-version.toml#t003_wrong_kind"]
+required = true

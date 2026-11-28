@@ -3,7 +3,7 @@
 use sqlbabel_convert::snowflake::catalogue::main::builtin_catalogue::builtin_catalogue;
 
 use crate::cli::_helpers::convert_command::{
-    analysis_report, chosen_options, databricks_report, refused_session,
+    analysis_report, chosen_options, databricks_report, postgres_report, refused_session,
 };
 use crate::cli::_helpers::project::project_choices;
 use crate::cli::models::{ConvertArguments, ConvertReport, SourceDialect};
@@ -13,9 +13,15 @@ use sqlbabel_convert::snowflake::session::main::session_conversion_options::sess
 
 /// The report `convert` prints for `sql` under `arguments`, or why it cannot be made (exit 2).
 pub fn convert_report(arguments: &ConvertArguments, sql: &str) -> Result<ConvertReport, String> {
-    if arguments.dialect == SourceDialect::Databricks {
-        return databricks_report(arguments, sql);
+    match arguments.dialect {
+        SourceDialect::Databricks => databricks_report(arguments, sql),
+        SourceDialect::Postgres => postgres_report(arguments, sql),
+        SourceDialect::Snowflake => snowflake_report(arguments, sql),
     }
+}
+
+/// The report for Snowflake `sql`, under the project's choices and the session's parameters.
+fn snowflake_report(arguments: &ConvertArguments, sql: &str) -> Result<ConvertReport, String> {
     let project = project_choices(
         &arguments.conversion,
         (
