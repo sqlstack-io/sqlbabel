@@ -9,9 +9,9 @@ import sys
 from pathlib import Path
 
 REPOSITORY: Path = Path(__file__).resolve().parents[4]
-WORKSPACE_MANIFEST: str = '[workspace]\nmembers = ["crates/sqlquack-semantics"]\nresolver = "2"\n'
+WORKSPACE_MANIFEST: str = '[workspace]\nmembers = ["crates/sqlbabel-semantics"]\nresolver = "2"\n'
 CRATE_MANIFEST: str = (
-    '[package]\nname = "sqlquack-semantics"\nversion = "0.1.0"\nedition = "2021"\n\n'
+    '[package]\nname = "sqlbabel-semantics"\nversion = "0.1.0"\nedition = "2021"\n\n'
     "[features]\ndefault = []\nsnowflake = []\n"
 )
 LIB: str = '#[cfg(feature = "snowflake")]\nmod snowflake;\nmod schemas;\n'
@@ -19,7 +19,7 @@ LIB: str = '#[cfg(feature = "snowflake")]\nmod snowflake;\nmod schemas;\n'
 
 def write_semantics_crate(root: Path, config: str) -> None:
     """Write the semantics crate, fensu.toml from `config` and the policy rules under `root`."""
-    crate: Path = root / "crates" / "sqlquack-semantics"
+    crate: Path = root / "crates" / "sqlbabel-semantics"
     for folder in ("snowflake", "schemas"):
         (crate / "src" / folder).mkdir(parents=True)
         (crate / "src" / folder / "mod.rs").write_text("pub fn column() {}\n")

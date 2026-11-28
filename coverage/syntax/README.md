@@ -1,6 +1,6 @@
 # Snowflake syntax catalogue
 
-The denominator of SQLQuack's syntax coverage: every documented Snowflake syntax form, one
+The denominator of SQLBabel's syntax coverage: every documented Snowflake syntax form, one
 record per form, with a stable id. Syntax coverage, semantic analysis and translation equivalence
 are separate claims; hazards and domains (`coverage/hazards.toml`, `coverage/domains/`) stay the
 translation-equivalence measure.
@@ -26,7 +26,7 @@ translation-equivalence measure.
   judge the declared obligations and its fixed criteria only; a new criterion is a new version.
 - `reviews/exclusions.toml`: the reviewed reason for every page that catalogues no form
   (`out_of_scope` and `no_syntax_block`), bound to the sha256 of `sources.toml`.
-- `census/<family>.jsonl`: for each counted case that `sqlquack convert` refuses only
+- `census/<family>.jsonl`: for each counted case that `sqlbabel convert` refuses only
   with `unresolved name`, the smallest schema that resolves its names, one line per case sorted
   by case id: `{"case_id", "relations": [{"name", "columns": [{"name", "type"}]}]}`. Names are
   spelled as the case SQL spells them (unquoted, or with their double or single quotes); types

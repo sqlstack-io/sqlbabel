@@ -84,7 +84,7 @@ def write_reconciliation(*, run: Path, unrecorded: Row) -> Row:
     raw: bytes = (run / "capture" / "raw.jsonl").read_bytes()
     lines: list[bytes] = raw.splitlines()
     record: Row = {
-        "format": "sqlquack-run-reconciliation/1",
+        "format": "sqlbabel-run-reconciliation/1",
         "status": "reconciled",
         "run_id": run.name,
         "audit_sha256": sha(audit),
@@ -94,7 +94,7 @@ def write_reconciliation(*, run: Path, unrecorded: Row) -> Row:
         "observed_cleanup": {
             "drop_query_id": "q-drop",
             "drop_status": "SUCCESS",
-            "dropped": "SQLQUACK_DDL_ABC123",
+            "dropped": "SQLBABEL_DDL_ABC123",
         },
         "inventory_check": {"counts_equal": True, "run_owned_names_remaining": []},
         "raw_records": {

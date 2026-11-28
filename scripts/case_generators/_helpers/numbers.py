@@ -1,4 +1,4 @@
-"""NUMBER sample values and the arithmetic result types sqlquack-semantics types Snowflake with."""
+"""NUMBER sample values and the arithmetic result types sqlbabel-semantics types Snowflake with."""
 
 from __future__ import annotations
 

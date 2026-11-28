@@ -1,0 +1,42 @@
+[package]
+name = "sqlbabel-convert"
+version.workspace = true
+description = "SQLBabel's conversion to DuckDB: the rule catalogue, the converter and the pipeline that parses, classifies, converts or refuses."
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+# `engine`: DuckDB parses and binds every converted statement. Off, the converter skips that check,
+# and the caller binds the SQL itself (the browser playground does, in DuckDB-WASM).
+# `snowflake`: the Snowflake-to-DuckDB rules and pipeline.
+# `databricks`: the Databricks-to-DuckDB rules and pipeline.
+[features]
+default = []
+databricks = ["sqlbabel-parse/databricks"]
+engine = ["sqlbabel-blocks/engine"]
+snowflake = [
+  "sqlbabel-diagnostics/snowflake",
+  "sqlbabel-semantics/duckdb",
+  "sqlbabel-semantics/snowflake",
+]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+sqlbabel-diagnostics.workspace = true
+sqlbabel-parse.workspace = true
+sqlbabel-blocks.workspace = true
+sqlbabel-policy.workspace = true
+sqlbabel-semantics.workspace = true
+sqlbabel-syntax.workspace = true
+sqlbabel-tokenize.workspace = true
+
+[dev-dependencies]
+# The tests run the Snowflake and Databricks rules and pipelines.
+sqlbabel-convert = { workspace = true, features = ["databricks", "snowflake"] }
+
+[lints]
+workspace = true

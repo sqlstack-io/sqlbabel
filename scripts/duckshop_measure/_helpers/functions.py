@@ -1,4 +1,4 @@
-"""Project functions: SQL ones converted by `sqlquack function` and created in DuckDB."""
+"""Project functions: SQL ones converted by `sqlbabel function` and created in DuckDB."""
 
 from __future__ import annotations
 
@@ -132,7 +132,7 @@ def project_macros(
         return (), frozenset(), {}
     functions: list[ProjectFunction] = project_functions(arguments.functions)
     convert: FunctionConverter = function_converter or binary_function_converter(
-        binary=arguments.sqlquack,
+        binary=arguments.sqlbabel,
         library=arguments.library,
         policy=arguments.config,
         project=arguments.project,

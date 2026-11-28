@@ -1,0 +1,35 @@
+[package]
+name = "sqlbabel-python"
+description = "The sqlbabel Python module: evidence-backed translation of Snowflake and Databricks SQL into DuckDB SQL."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "_native"
+crate-type = ["cdylib"]
+# Loaded only by the interpreter; `make python-module` builds it and tests/unit/python tests it.
+test = false
+doctest = false
+
+[features]
+# Set when building the module the interpreter loads, so it does not link libpython itself.
+extension-module = ["pyo3/extension-module"]
+# DuckDB compiled in, as the sqlbabel wheel ships it.
+bundled = ["sqlbabel/bundled"]
+
+[dependencies]
+pyo3.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlbabel.workspace = true
+sqlbabel-diagnostics.workspace = true
+sqlbabel-parse.workspace = true
+sqlbabel-policy.workspace = true
+sqlbabel-semantics = { workspace = true, features = ["snowflake"] }
+
+[lints]
+workspace = true

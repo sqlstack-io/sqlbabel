@@ -59,7 +59,7 @@
   "packages": {
     ".": {
       "release-type": "simple",
-      "package-name": "sqlquack",
+      "package-name": "sqlbabel",
       "include-v-in-tag": true,
       "include-component-in-tag": false,
       "bump-minor-pre-major": true,

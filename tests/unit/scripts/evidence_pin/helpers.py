@@ -19,9 +19,9 @@ from tests.unit.scripts.evidence_pin._test_types import (
 )
 
 PIN_HEADER: str = (
-    "# The evidence SQLQuack's checks read: one commit of the evidence repository, "
+    "# The evidence SQLBabel's checks read: one commit of the evidence repository, "
     "and the SHA-256 of its files.\n"
-    'repository = "https://github.com/sqlstack-io/sqlquack-evidence.git"\n'
+    'repository = "https://github.com/sqlstack-io/sqlbabel-evidence.git"\n'
 )
 _PLACEHOLDER_HASH: str = "0" * 64
 _PLACEHOLDER_PIN: str = (
@@ -46,11 +46,11 @@ def git(repository: Path, *arguments: str) -> str:
 
 
 def evidence_repositories(tmp_path: Path) -> EvidenceRepositories:
-    """A bare evidence remote whose main holds one commit, and a SQLQuack checkout pinning none."""
+    """A bare evidence remote whose main holds one commit, and a SQLBabel checkout pinning none."""
     repositories: EvidenceRepositories = EvidenceRepositories(
         remote=tmp_path / "remote.git",
         author=tmp_path / "author",
-        root=tmp_path / "sqlquack",
+        root=tmp_path / "sqlbabel",
         clone=tmp_path / "clone",
     )
     git(tmp_path, "init", "--quiet", "--bare", "--initial-branch=main", str(repositories.remote))
@@ -94,7 +94,7 @@ def commit_evidence(
 def environment(repositories: EvidenceRepositories) -> dict[str, str]:
     """The variables that point the evidence script at the throwaway repositories."""
     return {
-        "SQLQUACK_ROOT": str(repositories.root),
+        "SQLBABEL_ROOT": str(repositories.root),
         "EVIDENCE_REPOSITORY": str(repositories.remote),
         "EVIDENCE_DIR": str(repositories.clone),
     }

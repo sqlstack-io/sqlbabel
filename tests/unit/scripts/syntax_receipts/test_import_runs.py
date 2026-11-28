@@ -71,11 +71,11 @@ _DDL_TEMPLATE: list[str] = [
 # Fixtures after the template that repeat each other and a template line, all kept.
 _FIXTURES_AFTER: list[str] = [*_FIXTURE, *_FIXTURE, "USE SCHEMA <run_database>.CASES"]
 _DDL_START: dict[str, object] = {
-    "run_database": "SQLQUACK_DDL_ABC123",
+    "run_database": "SQLBABEL_DDL_ABC123",
     "setup": [
-        "CREATE DATABASE SQLQUACK_DDL_ABC123 COMMENT = 'sqlquack ddl sweep ABC123'",
-        "CREATE SCHEMA SQLQUACK_DDL_ABC123.CASES",
-        "USE SCHEMA SQLQUACK_DDL_ABC123.CASES",
+        "CREATE DATABASE SQLBABEL_DDL_ABC123 COMMENT = 'sqlquack ddl sweep ABC123'",
+        "CREATE SCHEMA SQLBABEL_DDL_ABC123.CASES",
+        "USE SCHEMA SQLBABEL_DDL_ABC123.CASES",
     ],
 }
 _UNEXPECTED: str = "SQL compilation error:\nsyntax error line 1 at position 7 unexpected 'DATABSE'."
@@ -973,8 +973,8 @@ def test_given_receipt_published_before_a_field_was_added_when_imported_again_th
                 {**packet_case(case_id="c2", sql="SELECT FROM orders"), "setup": _FIXTURE},
             ],
             start={
-                "run_database": "SQLQUACK_DDL_ABC123",
-                "setup": ["CREATE DATABASE SQLQUACK_DDL_ABC123"],
+                "run_database": "SQLBABEL_DDL_ABC123",
+                "setup": ["CREATE DATABASE SQLBABEL_DDL_ABC123"],
                 "method": "EXPLAIN USING TEXT, once",
                 "measure": "missing_object_with_setup",
             },
@@ -1315,7 +1315,7 @@ def test_given_published_phase_changed_when_imported_then_it_is_superseded_expli
         ),
         ReconciledRunTestCase(
             description="a cleanup of another database",
-            edit=lambda r: replaced(r, ("observed_cleanup", "dropped"), "SQLQUACK_DDL_OTHER"),
+            edit=lambda r: replaced(r, ("observed_cleanup", "dropped"), "SQLBABEL_DDL_OTHER"),
             expected_receipts=[],
             expected_refusals=[("*", _HOLD + "observed_cleanup.dropped")],
         ),
@@ -1328,7 +1328,7 @@ def test_given_published_phase_changed_when_imported_then_it_is_superseded_expli
         ReconciledRunTestCase(
             description="run-owned names remaining",
             edit=lambda r: replaced(
-                r, ("inventory_check", "run_owned_names_remaining"), ["SQLQUACK_DDL_X"]
+                r, ("inventory_check", "run_owned_names_remaining"), ["SQLBABEL_DDL_X"]
             ),
             expected_receipts=[],
             expected_refusals=[("*", _HOLD + "inventory_check.run_owned_names_remaining")],
@@ -1576,7 +1576,7 @@ def test_given_a_reconciled_query_history_submission_when_imported_then_it_recor
         root=tmp_path,
         rows=_RECONCILED_ROWS,
         packet=_RECONCILED_PACKET,
-        start={"run_database": "SQLQUACK_DDL_ABC123", "setup": []},
+        start={"run_database": "SQLBABEL_DDL_ABC123", "setup": []},
         audit_events=2,
     )
     entry: Row = test_case.edit(unrecorded_submission(case_id="c3", sql=_BROKEN))

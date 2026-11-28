@@ -1,6 +1,6 @@
 [targets.python]
 analyzer = "python"
-roots = ["recorder/src/sqlquack_record", "python/src/sqlquack"]
+roots = ["recorder/src/sqlbabel_record", "python/src/sqlbabel"]
 tests = ["tests"]
 tooling = ["scripts"]
 rule_modules = ["scripts.fensu_policy.rules.script_names"]
@@ -25,55 +25,55 @@ select = ["FPRS", "XSQ001", "XSQ002", "XSQ003", "XSQ004", "XSQ007", "XSQ008", "X
 # Drop both entries once the playground engine moves onto the Snowflake pipeline's `analyze`.
 [[targets.rust.rule_exceptions]]
 rule = "FPRSL105"
-path = "crates/sqlquack-convert/src/snowflake/conversion/main/convert_statement.rs"
+path = "crates/sqlbabel-convert/src/snowflake/conversion/main/convert_statement.rs"
 reason = "imported by the playground engine website/wasm, outside the root cargo workspace, until the playground engine moves onto `analyze`"
 
 [[targets.rust.rule_exceptions]]
 rule = "FPRSL105"
-path = "crates/sqlquack-convert/src/snowflake/conversion/main/within_budget.rs"
+path = "crates/sqlbabel-convert/src/snowflake/conversion/main/within_budget.rs"
 reason = "imported by the playground engine website/wasm, outside the root cargo workspace, until the playground engine moves onto `analyze`"
 
 [[targets.rust.rule_exceptions]]
 rule = "FPRSL105"
-path = "crates/sqlquack-convert/src/snowflake/session/main/builtin_conversion_options.rs"
+path = "crates/sqlbabel-convert/src/snowflake/session/main/builtin_conversion_options.rs"
 reason = "imported by the playground engine website/wasm, outside the root cargo workspace, which lists each known difference's default from it"
 
 [[targets.rust.rule_exceptions]]
 rule = "FPRSL105"
-path = "crates/sqlquack-convert/src/snowflake/session/main/configured_choices.rs"
-reason = "imported by the playground engine website/wasm, outside the root cargo workspace, which reads the user's sqlquack.toml text without a file"
+path = "crates/sqlbabel-convert/src/snowflake/session/main/configured_choices.rs"
+reason = "imported by the playground engine website/wasm, outside the root cargo workspace, which reads the user's sqlbabel.toml text without a file"
 
-# SQLClean's lint engine, in its own repository, imports these two parse guards; SQLQuack's own lint
+# SQLClean's lint engine, in its own repository, imports these two parse guards; SQLBabel's own lint
 # crate did until its Rules moved there.
 [[targets.rust.rule_exceptions]]
 rule = "FPRSL105"
-path = "crates/sqlquack-parse/src/parsing/main/call_depth_hint.rs"
+path = "crates/sqlbabel-parse/src/parsing/main/call_depth_hint.rs"
 reason = "imported by SQLClean's lint engine (crates/sqlclean-lint/src/lint/_helpers/parsing.rs), outside this repository"
 
 [[targets.rust.rule_exceptions]]
 rule = "FPRSL105"
-path = "crates/sqlquack-syntax/src/guard/main/enforce_lexed_tokens.rs"
+path = "crates/sqlbabel-syntax/src/guard/main/enforce_lexed_tokens.rs"
 reason = "imported by SQLClean's lint engine (crates/sqlclean-lint/src/lint/_helpers/parsing.rs), outside this repository"
 
 # The evidence policy sits at the crate root, where `cargo package` keeps it and the evidence commands
 # read it, so the constant that compiles it in reaches outside src/policy/.
 [[targets.rust.rule_exceptions]]
 rule = "FPRSL106"
-path = "crates/sqlquack-policy/src/policy/constants.rs"
-reason = "compiles in crates/sqlquack-policy/policy.toml, which sits at the crate root for `cargo package` and the evidence commands"
+path = "crates/sqlbabel-policy/src/policy/constants.rs"
+reason = "compiles in crates/sqlbabel-policy/policy.toml, which sits at the crate root for `cargo package` and the evidence commands"
 
 # Format, lint, fingerprint and evidence take a dialect at run time, so each keeps one registry that maps
 # a dialect value to its src/<dialect>/ profile, with every line behind that dialect's feature.
 [targets.rust.rule_options.XSQ007]
 dialect_registries = [
-    "crates/sqlquack-semantics/src/dialects",
-    "crates/sqlquack-format/src/dialects",
-    "crates/sqlquack-fingerprint/src/dialects",
-    "crates/sqlquack-evidence/src/dialects",
+    "crates/sqlbabel-semantics/src/dialects",
+    "crates/sqlbabel-format/src/dialects",
+    "crates/sqlbabel-fingerprint/src/dialects",
+    "crates/sqlbabel-evidence/src/dialects",
 ]
 
 # A crate that is also a Python distribution keeps its pyproject.toml and shipped notices beside Cargo.toml,
-# and sqlquack-policy keeps the policy.toml it compiles in, so `cargo package` includes it, beside
+# and sqlbabel-policy keeps the policy.toml it compiles in, so `cargo package` includes it, beside
 # the Databricks policy the evidence commands read.
 [targets.rust.rule_options.FPRSR311]
 allowed_entries = [
@@ -97,15 +97,15 @@ analyzer = "rust"
 roots = ["crates", "tools"]
 tests = []
 tooling = [
-  "crates/sqlquack",
-  "crates/sqlquack-convert",
-  "crates/sqlquack-python",
+  "crates/sqlbabel",
+  "crates/sqlbabel-convert",
+  "crates/sqlbabel-python",
 ]
 rule_packs = ["rust"]
 select = ["FPRSL301"]
 
 [targets.rust_rules_layer.rule_options.FPRSL301]
-forbidden_packages = ["sqlquack-convert"]
+forbidden_packages = ["sqlbabel-convert"]
 
 # Layer: syntax, the parsers, diagnostics and semantics build without conversion, DuckDB or evidence.
 [targets.rust_analysis_layer]
@@ -113,26 +113,26 @@ analyzer = "rust"
 roots = ["crates", "tools"]
 tests = []
 tooling = [
-  "crates/sqlquack",
-  "crates/sqlquack-convert",
-  "crates/sqlquack-python",
-  "crates/sqlquack-blocks",
-  "crates/sqlquack-evidence",
-  "tools/sqlquack-format-check",
-  "crates/sqlquack-compare",
-  "crates/sqlquack-policy",
+  "crates/sqlbabel",
+  "crates/sqlbabel-convert",
+  "crates/sqlbabel-python",
+  "crates/sqlbabel-blocks",
+  "crates/sqlbabel-evidence",
+  "tools/sqlbabel-format-check",
+  "crates/sqlbabel-compare",
+  "crates/sqlbabel-policy",
 ]
 rule_packs = ["rust"]
 select = ["FPRSL301"]
 
 [targets.rust_analysis_layer.rule_options.FPRSL301]
 forbidden_packages = [
-  "sqlquack",
-  "sqlquack-convert",
-  "sqlquack-blocks",
-  "sqlquack-evidence",
-  "sqlquack-compare",
-  "sqlquack-policy",
+  "sqlbabel",
+  "sqlbabel-convert",
+  "sqlbabel-blocks",
+  "sqlbabel-evidence",
+  "sqlbabel-compare",
+  "sqlbabel-policy",
   "duckdb",
   "libduckdb-sys",
   "arrow",

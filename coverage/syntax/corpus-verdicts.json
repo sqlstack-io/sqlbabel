@@ -1,5 +1,5 @@
 {
-  "about": "SQLQuack's parse verdict on every statement of the corpora under corpora/polyglot-check: per file and dialect, how many statements it holds and the positions of those SQLQuack refuses. Any change, and any statement whose lossless tokens do not rebuild it or whose located parse differs from its faithful parse, fails `make corpus-verdicts`; record a reviewed change with `make corpus-verdicts-baseline`.",
+  "about": "SQLBabel's parse verdict on every statement of the corpora under corpora/polyglot-check: per file and dialect, how many statements it holds and the positions of those SQLBabel refuses. Any change, and any statement whose lossless tokens do not rebuild it or whose located parse differs from its faithful parse, fails `make corpus-verdicts`; record a reviewed change with `make corpus-verdicts-baseline`.",
   "corpora": {
     "polyglot_tests.json": {
       "duckdb": {

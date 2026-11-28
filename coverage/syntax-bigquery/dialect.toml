@@ -1,9 +1,9 @@
-format = "sqlquack-syntax-dialect/1"
+format = "sqlbabel-syntax-dialect/1"
 name = "bigquery"
 form_prefix = "bq"
 families = ["query", "dml", "ddl", "transaction_session", "security_admin", "utility", "functions", "expressions"]
 receipt_format = "sqlquack-syntax-receipt/2"
-parser_path = "crates/sqlquack-syntax-bigquery"
+parser_path = "crates/sqlbabel-syntax-bigquery"
 local_parser = "bigquery"
 # The referee's parser classes: PR001-PR151 (each a MakeSyntaxError message of the pinned
 # googlesql.tm), PI001-PI002 (the parser's own refusals) and SYNTX (any other `Syntax error:`).

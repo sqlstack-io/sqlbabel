@@ -26,9 +26,9 @@ from tests.unit.scripts.replay_scope._test_types import (
 from tests.unit.scripts.replay_scope.helpers import commit_all, committed_tree
 
 _BINARY_DIRS: frozenset[str] = frozenset(
-    {"crates/sqlquack/", "crates/sqlquack-convert/", "crates/sqlquack-diagnostics/"}
+    {"crates/sqlbabel/", "crates/sqlbabel-convert/", "crates/sqlbabel-diagnostics/"}
 )
-_SITE_DIRS: frozenset[str] = frozenset({"crates/sqlquack-convert/"})
+_SITE_DIRS: frozenset[str] = frozenset({"crates/sqlbabel-convert/"})
 _REPOSITORY: Path = Path(__file__).resolve().parents[4]
 
 
@@ -42,17 +42,17 @@ _REPOSITORY: Path = Path(__file__).resolve().parents[4]
         ),
         ScopeTestCase(
             description="a crate the binary is not built from replays nothing",
-            changed=("crates/sqlquack-fingerprint/src/lib.rs",),
+            changed=("crates/sqlbabel-fingerprint/src/lib.rs",),
             expected_scope="none",
         ),
         ScopeTestCase(
             description="a rule in the converter replays the changed cases",
-            changed=("README.md", "crates/sqlquack-convert/src/snowflake/rules/cast.rs"),
+            changed=("README.md", "crates/sqlbabel-convert/src/snowflake/rules/cast.rs"),
             expected_scope="changed",
         ),
         ScopeTestCase(
             description="a directory's name alone is not inside it",
-            changed=("crates/sqlquack-convert-extra/src/lib.rs",),
+            changed=("crates/sqlbabel-convert-extra/src/lib.rs",),
             expected_scope="none",
         ),
         ScopeTestCase(
@@ -62,22 +62,22 @@ _REPOSITORY: Path = Path(__file__).resolve().parents[4]
         ),
         ScopeTestCase(
             description="the replay engine replays every case",
-            changed=("crates/sqlquack-evidence/src/replay/main/replay_on_engine.rs",),
+            changed=("crates/sqlbabel-evidence/src/replay/main/replay_on_engine.rs",),
             expected_scope="full",
         ),
         ScopeTestCase(
             description="a refusal message replays the changed cases",
-            changed=("crates/sqlquack-diagnostics/src/refusals/constants.rs",),
+            changed=("crates/sqlbabel-diagnostics/src/refusals/constants.rs",),
             expected_scope="changed",
         ),
         ScopeTestCase(
             description="an error kind, which error checks read, replays every case",
-            changed=("crates/sqlquack-diagnostics/src/failures/constants.rs",),
+            changed=("crates/sqlbabel-diagnostics/src/failures/constants.rs",),
             expected_scope="full",
         ),
         ScopeTestCase(
             description="a forced file wins over a rule change",
-            changed=("crates/sqlquack-convert/src/lib.rs", "Cargo.lock"),
+            changed=("crates/sqlbabel-convert/src/lib.rs", "Cargo.lock"),
             expected_scope="full",
         ),
     ),
@@ -113,13 +113,13 @@ def test_given_changed_paths_when_scoping_then_the_replay_matches_what_they_feed
         ),
         ChecksTestCase(
             description="a Markdown file inside a crate is code",
-            changed=("crates/sqlquack/README.md",),
+            changed=("crates/sqlbabel/README.md",),
             expected_code=True,
             expected_site=False,
         ),
         ChecksTestCase(
             description="a crate the engine is built from needs both",
-            changed=("crates/sqlquack-convert/src/lib.rs",),
+            changed=("crates/sqlbabel-convert/src/lib.rs",),
             expected_code=True,
             expected_site=True,
         ),
@@ -151,12 +151,12 @@ def test_given_changed_paths_when_planning_checks_then_only_what_they_need_runs(
         ),
         DigestTestCase(
             description="a file in a forced directory",
-            edited="crates/sqlquack-evidence/src/lib.rs",
+            edited="crates/sqlbabel-evidence/src/lib.rs",
             expected_changed=True,
         ),
         DigestTestCase(
             description="a converter file",
-            edited="crates/sqlquack-convert/src/lib.rs",
+            edited="crates/sqlbabel-convert/src/lib.rs",
             expected_changed=False,
         ),
     ),
@@ -169,8 +169,8 @@ def test_given_an_edit_when_digesting_the_scope_then_only_forced_paths_change_it
         root=tmp_path,
         files={
             "Cargo.lock": "a",
-            "crates/sqlquack-evidence/src/lib.rs": "b",
-            "crates/sqlquack-convert/src/lib.rs": "c",
+            "crates/sqlbabel-evidence/src/lib.rs": "b",
+            "crates/sqlbabel-convert/src/lib.rs": "c",
         },
     )
     before: str = scope_digest(root=root)
@@ -194,7 +194,7 @@ def test_given_an_edit_when_digesting_the_scope_then_only_forced_paths_change_it
 def test_given_the_repository_when_checking_the_declared_paths_then_each_is_honoured(
     test_case: RepositoryTestCase,
 ) -> None:
-    binary_dirs: frozenset[str] = crate_dirs(root=_REPOSITORY, packages=("sqlquack",))
+    binary_dirs: frozenset[str] = crate_dirs(root=_REPOSITORY, packages=("sqlbabel",))
     forced_files: list[str] = [
         tracked(root=_REPOSITORY, prefixes=(prefix,))[0] for prefix in FULL_REPLAY_PATHS
     ]
@@ -202,9 +202,9 @@ def test_given_the_repository_when_checking_the_declared_paths_then_each_is_hono
         replay_scope(paths=[path], binary_dirs=binary_dirs) for path in forced_files
     )
     binary_crates: tuple[bool, bool, bool] = (
-        "crates/sqlquack-convert/" in binary_dirs,
-        "crates/sqlquack-evidence/" in binary_dirs,
-        "crates/sqlquack-fingerprint/" in binary_dirs,
+        "crates/sqlbabel-convert/" in binary_dirs,
+        "crates/sqlbabel-evidence/" in binary_dirs,
+        "crates/sqlbabel-fingerprint/" in binary_dirs,
     )
     assert (tuple(unmatched(root=_REPOSITORY)), forced_scopes, binary_crates) == (
         test_case.expected_unmatched,
@@ -218,9 +218,9 @@ def test_given_the_repository_when_checking_the_declared_paths_then_each_is_hono
     (
         RenameTestCase(
             description="a file moved out of a crate into the docs lists both of its paths",
-            source="crates/sqlquack-evidence/notes.md",
+            source="crates/sqlbabel-evidence/notes.md",
             destination="docs/notes.md",
-            expected_changed=("crates/sqlquack-evidence/notes.md", "docs/notes.md"),
+            expected_changed=("crates/sqlbabel-evidence/notes.md", "docs/notes.md"),
         ),
     ),
     ids=lambda case: case.description,

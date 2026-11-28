@@ -1,0 +1,54 @@
+[package]
+name = "sqlbabel"
+version.workspace = true
+description = "Evidence-backed SQL translation: Snowflake and Databricks SQL into DuckDB SQL, or a coded refusal."
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "../../README.md"
+keywords = ["sql", "duckdb", "snowflake", "transpiler"]
+categories = ["database", "command-line-utilities"]
+publish.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "sqlbabel"
+path = "src/bin/sqlbabel.rs"
+
+[features]
+# DuckDB compiled in, as the sqlbabel-cli wheel ships it.
+bundled = ["sqlbabel-blocks/bundled"]
+# DuckDB's parquet and json extensions, as the sqlbabel-cli wheel ships them for `sqlbabel run`.
+extensions = ["bundled", "sqlbabel-blocks/extensions"]
+
+[dependencies]
+anstream.workspace = true
+clap.workspace = true
+duckdb.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+sqlbabel-compare.workspace = true
+sqlbabel-convert = { workspace = true, features = ["databricks", "engine", "snowflake"] }
+sqlbabel-diagnostics = { workspace = true, features = ["snowflake"] }
+sqlbabel-parse = { workspace = true, features = ["databricks"] }
+sqlbabel-blocks = { workspace = true, features = ["engine"] }
+sqlbabel-format = { workspace = true, features = ["duckdb"] }
+sqlbabel-evidence = { workspace = true, features = ["databricks"] }
+sqlbabel-policy.workspace = true
+sqlbabel-semantics = { workspace = true, features = ["snowflake"] }
+sqlbabel-syntax.workspace = true
+sqlbabel-tokenize.workspace = true
+sqlbabel-syntax-snowflake.workspace = true
+walkdir.workspace = true
+
+[dev-dependencies]
+arrow.workspace = true
+duckdb.workspace = true
+tempfile.workspace = true
+toml.workspace = true
+
+[lints]
+workspace = true

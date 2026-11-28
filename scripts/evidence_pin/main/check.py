@@ -18,7 +18,7 @@ from scripts.evidence_pin.models import EvidencePin
 def run_pin_check(argv: list[str] | None = None) -> int:
     """Check evidence.toml's shape and snapshot hash, its commit's place on main, and its moves."""
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=run_pin_check.__doc__)
-    parser.add_argument("--base", help="the SQLQuack revision whose pin the current one replaces")
+    parser.add_argument("--base", help="the SQLBabel revision whose pin the current one replaces")
     parser.add_argument("--repository", type=Path, default=Path.cwd())
     arguments: argparse.Namespace = parser.parse_args(argv)
     repository: Path = arguments.repository.resolve()

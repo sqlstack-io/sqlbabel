@@ -1,22 +1,22 @@
 # Architecture
 
-The tokenizer, parser and syntax tree, and how they came from polyglot into SQLQuack, are
+The tokenizer, parser and syntax tree, and how they came from polyglot into SQLBabel, are
 described in [syntax.md](syntax.md).
 
 ## Principle
 
-SQLQuack never passes a construct through unconverted. Identical syntax in two dialects is not
+SQLBabel never passes a construct through unconverted. Identical syntax in two dialects is not
 evidence of identical meaning, so every node of the output must come from a rule that is verified
 against recorded Snowflake results, under stated type conditions. Anything else is refused.
 
 ## Pipeline
 
 ```
-source SQL ─ parse (sqlquack-syntax, source dialect, calls as written) ─▶ tree   (else refuse: parse fidelity)
+source SQL ─ parse (sqlbabel-syntax, source dialect, calls as written) ─▶ tree   (else refuse: parse fidelity)
   ├─ classify: every node, function, cast type, join kind and clause  (one construct each)
   ├─ convert:  each construct must be claimed by a rule               (else refuse: missing rule,
   │                                                                     or not expressible)
-  ├─ print:    SQLQuack's DuckDB building blocks
+  ├─ print:    SQLBabel's DuckDB building blocks
   └─ check:    DuckDB parses and binds the printed SQL
 ```
 
@@ -27,33 +27,33 @@ a parameter of every entry point; Snowflake is the only one implemented.
 
 | Crate | Role |
 |---|---|
-| `sqlquack-syntax` | The shared syntax tree, token and span types, complexity guards and parse diagnostics that every dialect parser builds on. It names no dialect and holds no tokenizer or parser, so a crate that depends on it alone (SQLClean's Rules) can read trees but never re-read SQL. Derived from polyglot; see [syntax.md](syntax.md). |
-| `sqlquack-tokenize` | The tokenizer, its dialect configuration and the lossless tokenizer (significant tokens and trivia), apart from the tree. Derived from polyglot. |
-| `sqlquack-syntax-snowflake` | The Snowflake parser, with strict and tolerant modes, building the shared tree. It also reads DuckDB, PostgreSQL and SQLite. |
-| `sqlquack-derive` | The derive that generates the tree's child traversal. |
-| `sqlquack-syntax-bigquery`, `-clickhouse`, `-databricks`, `-duckdb`, `-postgres`, `-sqlite`, `-sqlserver` | Native parsers, one per dialect, each following its engine's own grammar and building the shared `sqlquack-syntax` tree. Each README lists what it covers and its gaps. |
-| `sqlquack-parse` | The one way the other crates reach a parser. The Snowflake parser's entry points are always there; each native parser is a module behind the feature of its dialect's name. |
-| `sqlquack-diagnostics` | Diagnostics, the failure taxonomy, refusals, constructs and conversion provenance. Snowflake's error taxonomy and rejections sit in `src/snowflake/` behind the `snowflake` feature. |
-| `sqlquack-semantics` | SQL semantics apart from conversion: dialect profiles (Snowflake and DuckDB), relation and column name resolution in query scopes, column types with the marks VARIANT values carry, and lineage (each output's value sources, plus the query's `row_sources`: the columns filters, join keys, groups, CONNECT BY, PIVOT FOR, ORDER BY under a limit and table-function inputs decide rows by, with `rows_resolved` false when one of those could not be traced). Snowflake's typing layer is in `src/snowflake/`: polyglot leaves many Snowflake expressions untyped, so exact types (`NUMBER(p, s)`, timestamp kinds, semi-structured values) are computed there. It builds without the conversion, DuckDB and evidence crates. |
-| `sqlquack-convert` | Conversion to DuckDB: the rule catalogue, the rules with their type conditions and declared refusals (`src/snowflake/`), and the pipeline itself, `analyze`: parse, classify, convert each statement or refuse it. It builds without DuckDB's engine, so the bind check in the last step is skipped where it is linked alone; every crate that enables the engine gets the check, and `make engine-free` fails when this crate reaches DuckDB. |
-| `sqlquack-blocks` | DuckDB building blocks shared by rules, and, behind the `engine` feature, DuckDB's own parse-and-bind check of every converted statement. |
-| `sqlquack-policy` | The policy file `sqlquack.toml`: schema, validation and type-pattern matching. |
-| `sqlquack-format` | The SQL formatter: lays SQL out over lines, changing only the whitespace between tokens and keyword case. A layout guide prints the authored tokens as a parse-tree pretty printer would; the output is refused unless it keeps every token, keeps comments attached and is idempotent. It reaches parsers through `sqlquack-parse`: for SQL Server the Transact-SQL scanner supplies the tokens and its parser validates the input; for BigQuery the GoogleSQL scanner does the same, as the Databricks scanner does for Databricks; and for PostgreSQL the native scanner decides keywords and its parser validates the input. |
-| `sqlquack-fingerprint` | Change fingerprints of SQL that ignore whitespace, comments and keyword case, over SQLQuack's tokenizers; SQLClean uses them. |
-| `sqlquack-compare` | The strict comparator between a recorded result and a DuckDB replay or a fresh recording. |
-| `sqlquack-evidence` | Cases, case hashes, pending files, stored results, DuckDB replay, verification and audits. |
-| `sqlquack` | The `sqlquack` command line and the library entry points: the pipeline, `run` over fixtures, the census, the index and the evidence commands. |
-| `sqlquack-python` | The Python module `sqlquack._native`, built into the PyPI package `sqlquack`. |
+| `sqlbabel-syntax` | The shared syntax tree, token and span types, complexity guards and parse diagnostics that every dialect parser builds on. It names no dialect and holds no tokenizer or parser, so a crate that depends on it alone (SQLClean's Rules) can read trees but never re-read SQL. Derived from polyglot; see [syntax.md](syntax.md). |
+| `sqlbabel-tokenize` | The tokenizer, its dialect configuration and the lossless tokenizer (significant tokens and trivia), apart from the tree. Derived from polyglot. |
+| `sqlbabel-syntax-snowflake` | The Snowflake parser, with strict and tolerant modes, building the shared tree. It also reads DuckDB, PostgreSQL and SQLite. |
+| `sqlbabel-derive` | The derive that generates the tree's child traversal. |
+| `sqlbabel-syntax-bigquery`, `-clickhouse`, `-databricks`, `-duckdb`, `-postgres`, `-sqlite`, `-sqlserver` | Native parsers, one per dialect, each following its engine's own grammar and building the shared `sqlbabel-syntax` tree. Each README lists what it covers and its gaps. |
+| `sqlbabel-parse` | The one way the other crates reach a parser. The Snowflake parser's entry points are always there; each native parser is a module behind the feature of its dialect's name. |
+| `sqlbabel-diagnostics` | Diagnostics, the failure taxonomy, refusals, constructs and conversion provenance. Snowflake's error taxonomy and rejections sit in `src/snowflake/` behind the `snowflake` feature. |
+| `sqlbabel-semantics` | SQL semantics apart from conversion: dialect profiles (Snowflake and DuckDB), relation and column name resolution in query scopes, column types with the marks VARIANT values carry, and lineage (each output's value sources, plus the query's `row_sources`: the columns filters, join keys, groups, CONNECT BY, PIVOT FOR, ORDER BY under a limit and table-function inputs decide rows by, with `rows_resolved` false when one of those could not be traced). Snowflake's typing layer is in `src/snowflake/`: polyglot leaves many Snowflake expressions untyped, so exact types (`NUMBER(p, s)`, timestamp kinds, semi-structured values) are computed there. It builds without the conversion, DuckDB and evidence crates. |
+| `sqlbabel-convert` | Conversion to DuckDB: the rule catalogue, the rules with their type conditions and declared refusals (`src/snowflake/`), and the pipeline itself, `analyze`: parse, classify, convert each statement or refuse it. It builds without DuckDB's engine, so the bind check in the last step is skipped where it is linked alone; every crate that enables the engine gets the check, and `make engine-free` fails when this crate reaches DuckDB. |
+| `sqlbabel-blocks` | DuckDB building blocks shared by rules, and, behind the `engine` feature, DuckDB's own parse-and-bind check of every converted statement. |
+| `sqlbabel-policy` | The policy file `sqlbabel.toml`: schema, validation and type-pattern matching. |
+| `sqlbabel-format` | The SQL formatter: lays SQL out over lines, changing only the whitespace between tokens and keyword case. A layout guide prints the authored tokens as a parse-tree pretty printer would; the output is refused unless it keeps every token, keeps comments attached and is idempotent. It reaches parsers through `sqlbabel-parse`: for SQL Server the Transact-SQL scanner supplies the tokens and its parser validates the input; for BigQuery the GoogleSQL scanner does the same, as the Databricks scanner does for Databricks; and for PostgreSQL the native scanner decides keywords and its parser validates the input. |
+| `sqlbabel-fingerprint` | Change fingerprints of SQL that ignore whitespace, comments and keyword case, over SQLBabel's tokenizers; SQLClean uses them. |
+| `sqlbabel-compare` | The strict comparator between a recorded result and a DuckDB replay or a fresh recording. |
+| `sqlbabel-evidence` | Cases, case hashes, pending files, stored results, DuckDB replay, verification and audits. |
+| `sqlbabel` | The `sqlbabel` command line and the library entry points: the pipeline, `run` over fixtures, the census, the index and the evidence commands. |
+| `sqlbabel-python` | The Python module `sqlbabel._native`, built into the PyPI package `sqlbabel`. |
 
 Development tools live under `tools/`. No shipped crate depends on them:
 
 | Crate | Role |
 |---|---|
-| `sqlquack-coverage-check` | The syntax catalogues of every dialect root under `coverage/` checked against the parsers (binary `syntax-coverage`), the translation-results measure, the nesting-depth probe, the instruction-count guard and the corpora's parse verdicts (`corpus-verdicts`). See [syntax-coverage.md](syntax-coverage.md). |
-| `sqlquack-format-check` | Proves that formatting DuckDB SQL leaves the output columns DuckDB binds it to unchanged, on the format corpus. |
+| `sqlbabel-coverage-check` | The syntax catalogues of every dialect root under `coverage/` checked against the parsers (binary `syntax-coverage`), the translation-results measure, the nesting-depth probe, the instruction-count guard and the corpora's parse verdicts (`corpus-verdicts`). See [syntax-coverage.md](syntax-coverage.md). |
+| `sqlbabel-format-check` | Proves that formatting DuckDB SQL leaves the output columns DuckDB binds it to unchanged, on the format corpus. |
 
 Fensu layer targets keep the rules out of every crate but the command line ones and
-`sqlquack-convert`, and keep the conversion, DuckDB and evidence crates out of syntax, diagnostics
+`sqlbabel-convert`, and keep the conversion, DuckDB and evidence crates out of syntax, diagnostics
 and semantics.
 
 Dialect code lives only in each crate's `src/<dialect>/` folder, behind a feature of the same
@@ -61,12 +61,12 @@ name, and no dialect is a default feature (fensu rule XSQ007). Shared code names
 the dialect's profile through the crate's `src/dialects` registry, which keeps the run-time dialect
 values of the public APIs and returns an error naming the dialect when its feature is not built in.
 Semantics, format, lint, fingerprint, diagnostics and convert take one feature per dialect they
-support, and `sqlquack-blocks` takes `engine` to link DuckDB; a consumer enables the ones it uses.
+support, and `sqlbabel-blocks` takes `engine` to link DuckDB; a consumer enables the ones it uses.
 
 DuckDB is pinned exactly (`duckdb = "=1.20000.0"`, DuckDB v2.0.0). Its build script downloads the
 matching prebuilt `libduckdb`, so binaries are run with `cargo run`, which sets the library path.
 
-The recorder, `sqlquack-record`, is a separate Python package under `recorder/`. Rust and Python
+The recorder, `sqlbabel-record`, is a separate Python package under `recorder/`. Rust and Python
 share files only.
 
 No crate depends on polyglot. Real Snowflake results, not polyglot's behaviour, are the bar for the
@@ -111,7 +111,7 @@ else at the whole input.
 - **divergence refused**: converting needs a known divergence that the policy refuses in this mode,
   such as under `--strict` or `--builtin-policy`; the reason names the divergence;
 - **conversion budget exceeded**: converting the statement took longer, or emitted more DuckDB SQL
-  relative to its source, than the `[conversion_budget]` in `sqlquack.toml` allows. The reason gives
+  relative to its source, than the `[conversion_budget]` in `sqlbabel.toml` allows. The reason gives
   the measured time or size. A conversion that grows pathologically is refused, never kept.
 
 ## Spelling pairs
@@ -119,8 +119,8 @@ else at the whole input.
 The tree keeps every call as written, so each spelling reaches a rule only through its own entry in
 `CALL_SPELLINGS`, backed by recorded cases that use it. Where two spellings mean the same thing,
 recorded pairs prove it: a case file under `cases/fidelity/` declares `equivalence = "<id>"`, one of
-the pairs in `SPELLING_PAIRS` (`sqlquack-convert`), and gives every case a second, `canonical`
-spelling. Both are recorded, and `sqlquack verify` requires the two results to be identical. A rule
+the pairs in `SPELLING_PAIRS` (`sqlbabel-convert`), and gives every case a second, `canonical`
+spelling. Both are recorded, and `sqlbabel verify` requires the two results to be identical. A rule
 that converts both spellings of a pair cites the pair in its provenance.
 
 | Id | Spelling | Second spelling |
@@ -154,14 +154,14 @@ rule for `:` paths must read the path from the source tokens.
 
 Conversion works on the parsed tree, statement by statement, in three layers:
 
-- **Typing** (`sqlquack-semantics`, `src/snowflake/`): exact Snowflake result types, each function derived from
+- **Typing** (`sqlbabel-semantics`, `src/snowflake/`): exact Snowflake result types, each function derived from
   recorded results, such as `NUMBER(p,s)` for `+ - * /`, the unification of CASE, COALESCE, IFF,
   NVL and set operation branches, and cast targets.
-- **Building blocks** (`sqlquack-blocks`): DuckDB fragments with Snowflake semantics, such as exact
+- **Building blocks** (`sqlbabel-blocks`): DuckDB fragments with Snowflake semantics, such as exact
   decimal division rounding half away from zero, NULL-propagating concatenation, explicit NULL
   ordering, or text conversions that accept only spellings Snowflake is recorded to read.
-- **Rules** (`sqlquack-convert`, `src/snowflake/`): one rule per construct family, each stating the type conditions it
-  needs and refusing outside them. Names resolve through `sqlquack-semantics` against a schema
+- **Rules** (`sqlbabel-convert`, `src/snowflake/`): one rule per construct family, each stating the type conditions it
+  needs and refusing outside them. Names resolve through `sqlbabel-semantics` against a schema
   of typed relations and the statement's CTEs, as Snowflake reads them and refusing names DuckDB
   cannot tell apart; anything unresolved is refused.
 
@@ -169,7 +169,7 @@ DuckDB parses and binds the emitted SQL as a final check.
 
 ### Schema interface
 
-SQLBuild hands SQLQuack one neutral schema: typed relations and the signatures of project
+SQLBuild hands SQLBabel one neutral schema: typed relations and the signatures of project
 functions, keyed by the names statements use once resolved (unquoted names upper-cased):
 
 ```json
@@ -187,7 +187,7 @@ functions, keyed by the names statements use once resolved (unquoted names upper
 ```
 
 A file holding only the relations map, the earlier form, still loads. A relation or function using
-a type SQLQuack does not know is left out, so statements using it are refused.
+a type SQLBabel does not know is left out, so statements using it are refused.
 
 A column may also be written as an object, `{"name": "PAYLOAD", "type": "VARIANT",
 "typed_leaves": true}`. `typed_leaves` marks a VARIANT column that may hold DATE, TIME, timestamp
@@ -219,8 +219,8 @@ nothing. Undeclared TIMESTAMP_TZ columns keep refusing offset-dependent operatio
   macro under the name calls use.
 - DuckDB's check of a statement defines a stand-in macro of each called function's shape.
 
-The census rewrites `__udf("name")` and `__table_fn("name")` to `__sqlquack_udf__name` and
-`__sqlquack_table_fn__name`, so a schema can declare them; calls are classified as `fn:<udf>`.
+The census rewrites `__udf("name")` and `__table_fn("name")` to `__sqlbabel_udf__name` and
+`__sqlbabel_table_fn__name`, so a schema can declare them; calls are classified as `fn:<udf>`.
 Until SQLBuild writes the `functions` section itself, the census-only script
 `scripts/add_census_functions.py` reads the `CREATE FUNCTION` headers SQLBuild compiles under
 `target/compiled/functions` and adds them under those names; it is not part of the crates.
@@ -330,21 +330,21 @@ breaks: literal hash values in expected output, hashes compared with Snowflake-c
 `HASH(x) % n` bucketing and ordering by a hash. RANDOM, UUID_STRING and sequences are to follow
 the same pattern.
 
-`sqlquack census --strict` and
-`sqlquack index --strict` refuse what strict mode refuses.
+`sqlbabel census --strict` and
+`sqlbabel index --strict` refuse what strict mode refuses.
 
 ### Provenance
 
 `ProvenanceLog::rule` returns a scope; while it is held, every building block and typing function
 called is attributed to that rule. A conversion's provenance holds the equivalences, rules,
 building blocks and typing functions it used, plus each rule's own uses, all sorted. A refusal
-records the refused construct. `sqlquack verify --json` reports both per case, the census reports
-how many converted files use each identifier, and `sqlquack index` inverts the records into
+records the refused construct. `sqlbabel verify --json` reports both per case, the census reports
+how many converted files use each identifier, and `sqlbabel index` inverts the records into
 identifier → rules → cases and files.
 
 ## Census
 
-`sqlquack census` runs the pipeline over every `.sql` file. SQLBuild reference calls (`__ref`,
+`sqlbabel census` runs the pipeline over every `.sql` file. SQLBuild reference calls (`__ref`,
 `__source`, `__seed`, `__udf`, `__table_fn`, cursor bounds) are replaced with neutral placeholders
 before parsing; each model, source or seed reference becomes a relation named after its arguments,
 so a project's source file can type it. With `--chain-models`, each converted file types the
@@ -361,8 +361,8 @@ when it cannot run, in every mode.
 it, plus how many files would convert as the top N constructs get rules, in frequency order and in
 greedy order (each next rule is the one that completes the most files). With `--anonymous`, which
 wins over `--detailed`, the report holds counts and construct keys only. With
-`SQLQUACK_GUARDS_DIR` set, census also writes each converted file's known divergences there, and
-with `SQLQUACK_CONVERTED_DIR` set, each converted file's DuckDB SQL, named after its path.
+`SQLBABEL_GUARDS_DIR` set, census also writes each converted file's known divergences there, and
+with `SQLBABEL_CONVERTED_DIR` set, each converted file's DuckDB SQL, named after its path.
 Progress goes to stderr every few seconds, and the conversion times of the slowest files, over every
 pass, are listed there at the end of a `--detailed` run. `--detailed` without `--anonymous` names
 files, models and relations: the slowest files' paths, the blockers' model names and the relation
@@ -397,7 +397,7 @@ roots fold into `upstream model` and `unknown relation`.
 Each refused file also lists its refusals in source order under `placed`, each with its category,
 construct and the line and column it is at in the file as written: positions after a replaced
 reference call are mapped back through the replacement. The text report prints them for the first
-refused files, at most five per file and then a count of the rest. `sqlquack review` writes each
+refused files, at most five per file and then a count of the rest. `sqlbabel review` writes each
 refusal as `<category> at <line>:<column>: <reason>`.
 
 ### Guards in conditions
@@ -411,7 +411,7 @@ whose value Snowflake would not need: a loud failure, never a different value.
 
 ### Comparing converted models with recorded results
 
-`sqlquack compare --manifest <file>` replays converted SQL on DuckDB and judges each result against a
+`sqlbabel compare --manifest <file>` replays converted SQL on DuckDB and judges each result against a
 recording with the strict comparator. The manifest is a JSON list of entries
 `{id, recorded, database, sql, ordered}`: a recording's sidecar, beside its `.arrow` file; a DuckDB
 database attached read-only as `inputs`, holding the recorded inputs the SQL reads; the converted
@@ -438,8 +438,8 @@ optionally `<relation>.types.json` with Snowflake types for columns the sources 
 
 Each probe becomes the body of a table function `SELECT (<expression>) IS NULL AS r FROM
 guard_sample` (a semi-structured result is wrapped in `TO_JSON`, as output writes it) and is
-converted by `sqlquack function` with the policy's divergences, so the measured SQL is exactly what
-SQLQuack emits. It runs over the sample's distinct value tuples in one pass: every raise site
+converted by `sqlbabel function` with the policy's divergences, so the measured SQL is exactly what
+SQLBabel emits. It runs over the sample's distinct value tuples in one pass: every raise site
 (`CAST(CAST('<message>' AS INTEGER) AS "NULL")`) is replaced by a call to a Python hook that
 records the tuple and message and returns NULL, so each raising tuple and the first raise it reaches
 are known exactly, with common-subexpression elimination off so guards stay inside their CASE. When
@@ -478,7 +478,7 @@ Every conversion targets DuckDB, so only the source dialect is named; Snowflake 
 
 ### Cases
 
-Case files live in the evidence repository, `sqlstack-io/sqlquack-evidence`, at the commit
+Case files live in the evidence repository, `sqlstack-io/sqlbabel-evidence`, at the commit
 `evidence.toml` pins, under `convert/snowflake/cases/<category>/<construct>.toml`; the `cases/`
 paths in this document are relative to `convert/snowflake/`. Each file names an edge-case category
 from the policy, the construct it exercises and a session profile, then lists cases. A case has
@@ -555,7 +555,7 @@ expression or a table function's query. Later functions may call earlier ones.
 - Recording: the pending file carries `setup_sql`, one `CREATE FUNCTION ... AS $$ body $$` per
   function. The recorder runs such a case on its own in the session's schema (set
   `SNOWFLAKE_SCHEMA` to a scratch schema; the recorder never creates one): it renames each
-  function `<name>__sqlquack_<first 16 hash digits>_<run nonce>` in the setup and case SQL,
+  function `<name>__sqlbabel_<first 16 hash digits>_<run nonce>` in the setup and case SQL,
   creates them, runs the case and drops them again, also when the case fails. A failing `CREATE FUNCTION` stops the
   run; it is a case-file error, not an outcome.
 - Replay: verify types the functions into the conversion's schema, converts each body with
@@ -636,17 +636,17 @@ hashed parameters, but are not hashed. The recorder stores each set and pinned p
 `SHOW PARAMETERS IN SESSION` reports it (`effective_parameters`) and the SHA-256 of every reported
 parameter (`parameters_sha256`). Verify fails a result whose recorded value differs from the
 profile's. Results recorded before pinning have no effective values; they are vouched for by
-`convert/snowflake/session_defaults.json` in the evidence repository, which `sqlquack-record --session-defaults` writes from a session
+`convert/snowflake/session_defaults.json` in the evidence repository, which `sqlbabel-record --session-defaults` writes from a session
 that sets no parameters; it keeps only the parameters pending cases set or pin, so no other account
 setting reaches the repository. A pinned parameter whose account default differs fails those results, and
 `verify --require-verified` fails while no defaults are recorded.
 
 ### Flow
 
-1. `make pending DIALECT=snowflake` (`sqlquack pending`) writes `evidence/pending/<hash>.json` for
+1. `make pending DIALECT=snowflake` (`sqlbabel pending`) writes `evidence/pending/<hash>.json` for
    every case without a result.
-2. The maintainer runs `make record-convert DIALECT=snowflake` (`sqlquack pending`, then
-   `sqlquack-record` with any options in `RECORD_ARGS`) from a machine with a Snowflake connection;
+2. The maintainer runs `make record-convert DIALECT=snowflake` (`sqlbabel pending`, then
+   `sqlbabel-record` with any options in `RECORD_ARGS`) from a machine with a Snowflake connection;
    CI never records, and the target refuses when `RECORDER=0`. Before running anything it compiles every pending
    case's SQL with `EXPLAIN`, which runs nothing and creates nothing, and when any fails with a
    SQLSTATE class 0A or 42 error it stops and lists them, so a mistake such as a reserved word used
@@ -668,7 +668,7 @@ setting reaches the repository. A pinned parameter whose account default differs
    the same query finds no value with sub-microsecond digits; the column is then marked
    `sub_microsecond_checked` and compares exactly. Otherwise, or if the check fails, the case is
    refused: a rounded value is never recorded. Existing results are never overwritten.
-3. `sqlquack verify` converts each recorded case, replays it on DuckDB in a fresh in-memory
+3. `sqlbabel verify` converts each recorded case, replays it on DuckDB in a fresh in-memory
    database under the profile's time zone and the policy's NULL order, and compares. A refusal is
    always acceptable; a difference fails. Equivalence pairs are compared with each other instead.
    Every proven equivalence and every rule is a claim; a claim is verified once at least one
@@ -683,18 +683,18 @@ setting reaches the repository. A pinned parameter whose account default differs
    recorded cases. A new case's results are committed with the case once `make check-convert
    DIALECT=snowflake` passes.
    Where Snowflake and DuckDB both raised, verify also checks the errors (see Error checks).
-4. `sqlquack review` writes every case as a sqllogictest-style record (`source snowflake`,
+4. `sqlbabel review` writes every case as a sqllogictest-style record (`source snowflake`,
    `converted duckdb` or `refused`, then `query snowflake nosort|rowsort` with the column names and
    Snowflake types as comments and one tab-separated line per row). Values are exact: decimals at
    the declared scale, timestamps to the nanosecond, text with tabs and line breaks escaped. The
    format is for review only, because sqllogictest's own typing is too lossy to be evidence.
-5. `sqlquack audit --errors` writes pending files for every case recorded as a warehouse error,
+5. `sqlbabel audit --errors` writes pending files for every case recorded as a warehouse error,
    to re-record it with its message into the evidence repository's `convert/snowflake/repeats`.
    Verify reads those messages (`--audit-results`) for stored errors kept without one, when the
    re-recording raised the same errno and SQLSTATE, so stored results stay append-only.
-   `sqlquack audit --sample 10%` writes pending files for a reproducible sample of recorded cases
+   `sqlbabel audit --sample 10%` writes pending files for a reproducible sample of recorded cases
    into `evidence/audit/pending`; once recorded into `convert/snowflake/repeats`,
-   `sqlquack audit --compare` checks that the fresh results equal the stored ones exactly.
+   `sqlbabel audit --compare` checks that the fresh results equal the stored ones exactly.
 
 ### Comparison
 
@@ -717,20 +717,20 @@ Recorded results are only ever added to. `make evidence-pin-check`, part of `mak
 when the pinned evidence commit is not on the evidence repository's main branch, when its files do
 not hash to the pinned `content_sha256`, or when a pin change does anything but move forward with
 files only added or appended to. An added result must be named by a case hash, have exactly the recorder's metadata keys, name
-`sqlquack-record` as its recorder and carry an Arrow file matching its hash. Its query ID must be
+`sqlbabel-record` as its recorder and carry an Arrow file matching its hash. Its query ID must be
 a SHA-256 digest, and an error may hold only `errno`, `sqlstate` and a text `message`.
 
 ### Error checks
 
-A raised error passes only as the same failure. `sqlquack-diagnostics`' `failures` module maps each
+A raised error passes only as the same failure. `sqlbabel-diagnostics`' `failures` module maps each
 recorded Snowflake error (errno and SQLSTATE) to a kind (numeric overflow, number text, date
 text, division by zero, JSON parse, VARIANT cast, string too long, …) and DuckDB messages to
-kinds. Building blocks raise tagged errors, `sqlquack:<errno>: <message>`, naming the exact
+kinds. Building blocks raise tagged errors, `sqlbabel:<errno>: <message>`, naming the exact
 Snowflake error they stand for; a text conversion raises text's error for a cast of text and
 Snowflake's VARIANT-cast error (100071) for a cast of a VARIANT string. Each rule declares its
 failure modes: a kind and the Snowflake errors meaning it.
 
-Every raise carries an ID naming the expression it guards: `sqlquack:<errno>#<id>: <message>` for
+Every raise carries an ID naming the expression it guards: `sqlbabel:<errno>#<id>: <message>` for
 a Snowflake error and `<divergence>#<id>: <message>` for a guard. A raise is emitted waiting for
 its ID (`#?`); when the expression, query or FROM source holding it is converted, the ID becomes
 twelve hexadecimal digits of a hash of that converted SQL, without any raise ID, and the raise's
@@ -741,7 +741,7 @@ conversion result's `raises` maps each ID to every source location of its expres
 `Converted::raise_locations` resolves an error message through it. Error matching compares only
 what it compared before: the errno before the ID, and a guard's divergence name followed by `:` or
 `#`. A replay that raises where Snowflake returned rows names the locations in its failure, and
-`sqlquack review` lists each raise ID with its locations.
+`sqlbabel review` lists each raise ID with its locations.
 
 The located parse keeps the positioned tree beside the stripped one conversion reads, so a
 statement's tree is held twice while it converts; this is a known cost.

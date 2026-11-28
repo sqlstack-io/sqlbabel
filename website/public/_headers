@@ -1,6 +1,6 @@
 # Response headers for hosts that read a _headers file, such as Cloudflare Pages and Netlify. Both
 # compress with Brotli on their own, .wasm included, so no encoding is set here. GitHub Pages, which
-# serves sqlquack.io, ignores this file: it serves gzip with a 10-minute cache.
+# serves sqlbabel.io, ignores this file: it serves gzip with a 10-minute cache.
 
 # Content-hashed by Astro: a changed file gets a new name.
 /_astro/*

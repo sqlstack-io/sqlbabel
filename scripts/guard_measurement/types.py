@@ -19,7 +19,7 @@ class ProbeStatus(StrEnum):
 
 
 class Origin(StrEnum):
-    """Where a raise comes from: a guard, a Snowflake error SQLQuack raises, or DuckDB itself."""
+    """Where a raise comes from: a guard, a Snowflake error SQLBabel raises, or DuckDB itself."""
 
     DIVERGENCE = "divergence"
     SNOWFLAKE_ERROR = "snowflake_error"

@@ -25,7 +25,7 @@ DOCS_PREFIX: str = "https://docs.snowflake.com/en/"
 
 TOP_LEVEL_PARTS: int = 2
 
-USER_AGENT: str = "sqlquack-syntax-catalogue/1"
+USER_AGENT: str = "sqlbabel-syntax-catalogue/1"
 
 FETCH_WORKERS: int = 6
 

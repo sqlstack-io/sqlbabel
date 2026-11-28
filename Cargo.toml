@@ -1,30 +1,30 @@
 [workspace]
 members = [
-    "crates/sqlquack-syntax",
-    "crates/sqlquack-tokenize",
-    "crates/sqlquack-syntax-snowflake",
-    "crates/sqlquack-derive",
-    "crates/sqlquack-diagnostics",
-    "crates/sqlquack-parse",
-    "crates/sqlquack-semantics",
-    "crates/sqlquack-convert",
-    "crates/sqlquack-blocks",
-    "crates/sqlquack-policy",
-    "crates/sqlquack-compare",
-    "crates/sqlquack-evidence",
-    "crates/sqlquack",
-    "tools/sqlquack-coverage-check",
-    "crates/sqlquack-syntax-postgres",
-    "crates/sqlquack-syntax-bigquery",
-    "crates/sqlquack-syntax-sqlite",
-    "crates/sqlquack-fingerprint",
-    "crates/sqlquack-format",
-    "tools/sqlquack-format-check",
-    "crates/sqlquack-syntax-duckdb",
-    "crates/sqlquack-syntax-databricks",
-    "crates/sqlquack-syntax-clickhouse",
-    "crates/sqlquack-syntax-sqlserver",
-    "crates/sqlquack-python",
+    "crates/sqlbabel-syntax",
+    "crates/sqlbabel-tokenize",
+    "crates/sqlbabel-syntax-snowflake",
+    "crates/sqlbabel-derive",
+    "crates/sqlbabel-diagnostics",
+    "crates/sqlbabel-parse",
+    "crates/sqlbabel-semantics",
+    "crates/sqlbabel-convert",
+    "crates/sqlbabel-blocks",
+    "crates/sqlbabel-policy",
+    "crates/sqlbabel-compare",
+    "crates/sqlbabel-evidence",
+    "crates/sqlbabel",
+    "tools/sqlbabel-coverage-check",
+    "crates/sqlbabel-syntax-postgres",
+    "crates/sqlbabel-syntax-bigquery",
+    "crates/sqlbabel-syntax-sqlite",
+    "crates/sqlbabel-fingerprint",
+    "crates/sqlbabel-format",
+    "tools/sqlbabel-format-check",
+    "crates/sqlbabel-syntax-duckdb",
+    "crates/sqlbabel-syntax-databricks",
+    "crates/sqlbabel-syntax-clickhouse",
+    "crates/sqlbabel-syntax-sqlserver",
+    "crates/sqlbabel-python",
 ]
 exclude = ["fuzz"]
 resolver = "2"
@@ -33,8 +33,8 @@ resolver = "2"
 version = "0.27.0"
 edition = "2024"
 license = "Apache-2.0"
-repository = "https://github.com/sqlstack-io/sqlquack"
-homepage = "https://github.com/sqlstack-io/sqlquack"
+repository = "https://github.com/sqlstack-io/sqlbabel"
+homepage = "https://github.com/sqlstack-io/sqlbabel"
 readme = "README.md"
 publish = false
 rust-version = "1.88"
@@ -56,28 +56,28 @@ serde_json = "1"
 saphyr-parser = "0.1"
 pyo3 = { version = "0.30.1", features = ["abi3-py312"] }
 sha2 = "0.10"
-sqlquack = { path = "crates/sqlquack" }
-sqlquack-compare = { path = "crates/sqlquack-compare" }
-sqlquack-convert = { path = "crates/sqlquack-convert" }
-sqlquack-diagnostics = { path = "crates/sqlquack-diagnostics" }
-sqlquack-blocks = { path = "crates/sqlquack-blocks", default-features = false }
-sqlquack-evidence = { path = "crates/sqlquack-evidence" }
-sqlquack-fingerprint = { path = "crates/sqlquack-fingerprint" }
-sqlquack-format = { path = "crates/sqlquack-format" }
-sqlquack-parse = { path = "crates/sqlquack-parse" }
-sqlquack-policy = { path = "crates/sqlquack-policy" }
-sqlquack-semantics = { path = "crates/sqlquack-semantics" }
-sqlquack-syntax = { path = "crates/sqlquack-syntax" }
-sqlquack-tokenize = { path = "crates/sqlquack-tokenize" }
-sqlquack-syntax-snowflake = { path = "crates/sqlquack-syntax-snowflake" }
-sqlquack-derive = { path = "crates/sqlquack-derive" }
-sqlquack-syntax-postgres = { path = "crates/sqlquack-syntax-postgres" }
-sqlquack-syntax-bigquery = { path = "crates/sqlquack-syntax-bigquery" }
-sqlquack-syntax-sqlite = { path = "crates/sqlquack-syntax-sqlite" }
-sqlquack-syntax-duckdb = { path = "crates/sqlquack-syntax-duckdb" }
-sqlquack-syntax-databricks = { path = "crates/sqlquack-syntax-databricks" }
-sqlquack-syntax-clickhouse = { path = "crates/sqlquack-syntax-clickhouse" }
-sqlquack-syntax-sqlserver = { path = "crates/sqlquack-syntax-sqlserver" }
+sqlbabel = { path = "crates/sqlbabel" }
+sqlbabel-compare = { path = "crates/sqlbabel-compare" }
+sqlbabel-convert = { path = "crates/sqlbabel-convert" }
+sqlbabel-diagnostics = { path = "crates/sqlbabel-diagnostics" }
+sqlbabel-blocks = { path = "crates/sqlbabel-blocks", default-features = false }
+sqlbabel-evidence = { path = "crates/sqlbabel-evidence" }
+sqlbabel-fingerprint = { path = "crates/sqlbabel-fingerprint" }
+sqlbabel-format = { path = "crates/sqlbabel-format" }
+sqlbabel-parse = { path = "crates/sqlbabel-parse" }
+sqlbabel-policy = { path = "crates/sqlbabel-policy" }
+sqlbabel-semantics = { path = "crates/sqlbabel-semantics" }
+sqlbabel-syntax = { path = "crates/sqlbabel-syntax" }
+sqlbabel-tokenize = { path = "crates/sqlbabel-tokenize" }
+sqlbabel-syntax-snowflake = { path = "crates/sqlbabel-syntax-snowflake" }
+sqlbabel-derive = { path = "crates/sqlbabel-derive" }
+sqlbabel-syntax-postgres = { path = "crates/sqlbabel-syntax-postgres" }
+sqlbabel-syntax-bigquery = { path = "crates/sqlbabel-syntax-bigquery" }
+sqlbabel-syntax-sqlite = { path = "crates/sqlbabel-syntax-sqlite" }
+sqlbabel-syntax-duckdb = { path = "crates/sqlbabel-syntax-duckdb" }
+sqlbabel-syntax-databricks = { path = "crates/sqlbabel-syntax-databricks" }
+sqlbabel-syntax-clickhouse = { path = "crates/sqlbabel-syntax-clickhouse" }
+sqlbabel-syntax-sqlserver = { path = "crates/sqlbabel-syntax-sqlserver" }
 stacker = "0.1"
 syn = { version = "2", features = ["full"] }
 tempfile = "3"
@@ -115,7 +115,7 @@ overflow-checks = true
 strip = "none"
 
 # DuckDB from the duckdb-rs commit that crates.io's 1.20000.0 was published from, with its DuckDB
-# sources checkout: compiling ICU in (sqlquack-blocks' `bundled`) needs those sources, which the
+# sources checkout: compiling ICU in (sqlbabel-blocks' `bundled`) needs those sources, which the
 # crates.io package does not ship. Published manifests keep the crates.io versions.
 [patch.crates-io]
 duckdb = { git = "https://github.com/duckdb/duckdb-rs", rev = "1b8f7cca6e28c5ea8c4185aaa266424f25c3dfdc" }

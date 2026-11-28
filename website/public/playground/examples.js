@@ -109,7 +109,7 @@ FROM orders`,
 FROM orders`,
 };
 
-// The example chips above the editor, grouped by what SQLQuack does with them. `slug` is the
+// The example chips above the editor, grouped by what SQLBabel does with them. `slug` is the
 // example's `?example=` link and `stops` the stage where its run stops (null when all four pass);
 // tests/playground.test.mjs checks each `stops` against the engine and DuckDB-WASM.
 export const EXAMPLE_GROUPS = [

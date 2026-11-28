@@ -80,7 +80,7 @@ options) are undocumented and stay reviewed gaps in `audit.toml`.
 
 ## Local parser limits
 
-The DuckDB parser in `crates/sqlquack-syntax-duckdb` refuses some deep or long inputs that
+The DuckDB parser in `crates/sqlbabel-syntax-duckdb` refuses some deep or long inputs that
 DuckDB 2.0.0 accepts, so that no input exhausts the caller's stack or takes exponential time.
 These are declared gaps, named below, not differences for the checker to find. No case reaches
 them, since the deepest `nesting_depth` obligation asks for 8 levels, and the catalogue claims
@@ -203,15 +203,15 @@ never guesses a code.
 | Any other `Error` whose message starts "An error occurred while trying to automatically install the required extension" | `EXTLD` | unsupported_feature |
 
 `syntax_codes` in `dialect.toml` is `["PARSE"]`. `parser_path` names
-`crates/sqlquack-syntax-duckdb`, and `local_parser = "duckdb"` links the checker to it.
+`crates/sqlbabel-syntax-duckdb`, and `local_parser = "duckdb"` links the checker to it.
 
 ## Checking
 
 The root is checked with the coverage checker, which reads `dialect.toml` and parses every case
-with `crates/sqlquack-syntax-duckdb`:
+with `crates/sqlbabel-syntax-duckdb`:
 
 ```sh
-cargo build -p sqlquack-coverage-check --bin syntax-coverage
+cargo build -p sqlbabel-coverage-check --bin syntax-coverage
 target/debug/syntax-coverage validate --root coverage/syntax-duckdb
 target/debug/syntax-coverage summary --root coverage/syntax-duckdb
 ```

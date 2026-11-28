@@ -1,4 +1,4 @@
-"""Probe bodies converted by the sqlquack binary's `function` command."""
+"""Probe bodies converted by the sqlbabel binary's `function` command."""
 
 from __future__ import annotations
 

@@ -221,7 +221,7 @@ TYPE_TABLES: dict[str, tuple[tuple[str, str, bool], ...]] = {
         ("datatype-character-special-table", "Special Character Types table", False),
     ),
 }
-USER_AGENT: str = "sqlquack-syntax-catalogue-pg/1"
+USER_AGENT: str = "sqlbabel-syntax-catalogue-pg/1"
 UTC_FORMAT: str = "%Y-%m-%dT%H:%M:%SZ"
 
 FUNCTIONS_FAMILY: str = "functions"

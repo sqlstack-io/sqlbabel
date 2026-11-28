@@ -26,7 +26,7 @@ def run_split_models(argv: list[str] | None = None) -> int:
     parser.add_argument("--repository", type=Path, default=Path.cwd())
     arguments: argparse.Namespace = parser.parse_args(argv)
     repository: Path = arguments.repository
-    src: Path = repository / "crates" / "sqlquack-syntax" / "src"
+    src: Path = repository / "crates" / "sqlbabel-syntax" / "src"
     print("split-models: reading the syntax crate", file=sys.stderr)
     crate: Crate = Crate(root=src / LIB_FILE)
     splitter: Splitter = Splitter(crate=crate, src=src, placements=MODEL_PLACEMENTS)

@@ -1,1 +1,1 @@
-"""Publishing SQLQuack's recorded evidence in the evidence repository's layout."""
+"""Publishing SQLBabel's recorded evidence in the evidence repository's layout."""

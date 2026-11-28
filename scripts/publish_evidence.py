@@ -1,4 +1,4 @@
-"""Direct wrapper for writing SQLQuack's evidence in the published evidence layout."""
+"""Direct wrapper for writing SQLBabel's evidence in the published evidence layout."""
 
 from __future__ import annotations
 

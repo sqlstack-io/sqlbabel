@@ -9,7 +9,7 @@ from typing import NamedTuple
 
 
 class EvidenceRepositories(NamedTuple):
-    """A bare evidence remote, a working copy pushing to it, a SQLQuack checkout and a clone."""
+    """A bare evidence remote, a working copy pushing to it, a SQLBabel checkout and a clone."""
 
     remote: Path
     author: Path

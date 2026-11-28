@@ -1,5 +1,5 @@
 // Inline code keeps each word on one line, so `--verbose` never splits after its dashes, yet a long
-// piece of inline code still wraps at its spaces: sqlquack.css sets inline code to nowrap and the
+// piece of inline code still wraps at its spaces: sqlbabel.css sets inline code to nowrap and the
 // span this puts around each run of spaces back to normal.
 export const inlineCodeSpaces = {
 	name: 'inline-code-spaces',

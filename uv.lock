@@ -9,8 +9,8 @@ resolution-markers = [
 
 [manifest]
 members = [
-    "sqlquack-record",
-    "sqlquack-workspace",
+    "sqlbabel-record",
+    "sqlbabel-workspace",
 ]
 
 [[package]]
@@ -967,7 +967,7 @@ wheels = [
 ]
 
 [[package]]
-name = "sqlquack-record"
+name = "sqlbabel-record"
 version = "0.1.0"
 source = { editable = "recorder" }
 dependencies = [
@@ -982,7 +982,7 @@ requires-dist = [
 ]
 
 [[package]]
-name = "sqlquack-workspace"
+name = "sqlbabel-workspace"
 version = "0.0.0"
 source = { virtual = "." }
 
@@ -999,7 +999,7 @@ dev = [
     { name = "ty" },
 ]
 recorder = [
-    { name = "sqlquack-record" },
+    { name = "sqlbabel-record" },
 ]
 
 [package.metadata]
@@ -1016,7 +1016,7 @@ dev = [
     { name = "ruff", specifier = ">=0.12.0" },
     { name = "ty", specifier = ">=0.0.1a19" },
 ]
-recorder = [{ name = "sqlquack-record", editable = "recorder" }]
+recorder = [{ name = "sqlbabel-record", editable = "recorder" }]
 
 [[package]]
 name = "tomlkit"

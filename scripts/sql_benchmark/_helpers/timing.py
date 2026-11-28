@@ -22,9 +22,9 @@ from scripts.sql_benchmark.models import Workload
 from scripts.sql_benchmark.types import Timing
 
 
-def timed(*, workload: Workload, sqlquack: Path, policy: Path, rows: int) -> Timing:
+def timed(*, workload: Workload, sqlbabel: Path, policy: Path, rows: int) -> Timing:
     """The workload converted, then it and its reference timed over fresh rows."""
-    report: dict[str, Any] = converted(sql=workload.snowflake, sqlquack=sqlquack, policy=policy)
+    report: dict[str, Any] = converted(sql=workload.snowflake, sqlbabel=sqlbabel, policy=policy)
     connection: duckdb.DuckDBPyConnection = duckdb.connect()
     connection.execute("SET TimeZone = 'UTC'")
     connection.execute(workload.rows.replace(ROWS_PLACEHOLDER, str(rows * workload.row_factor)))
@@ -40,14 +40,14 @@ def timed(*, workload: Workload, sqlquack: Path, policy: Path, rows: int) -> Tim
     }
 
 
-def converted(*, sql: str, sqlquack: Path, policy: Path) -> dict[str, Any]:
-    """`sqlquack convert --json`'s report for `sql`, which must convert."""
+def converted(*, sql: str, sqlbabel: Path, policy: Path) -> dict[str, Any]:
+    """`sqlbabel convert --json`'s report for `sql`, which must convert."""
     with tempfile.TemporaryDirectory() as directory:
         sources: Path = Path(directory) / "sources"
         sources.mkdir()
         (sources / "tables.yml").write_text(json.dumps({"sources": source_entries()}))
         completed: subprocess.CompletedProcess[str] = subprocess.run(
-            [str(sqlquack), "convert", "--json", "--compact"]
+            [str(sqlbabel), "convert", "--json", "--compact"]
             + ["--project", directory, "--config", str(policy)],
             input=sql,
             capture_output=True,
@@ -56,7 +56,7 @@ def converted(*, sql: str, sqlquack: Path, policy: Path) -> dict[str, Any]:
         )
     report: dict[str, Any] = json.loads(completed.stdout)
     if not report["converted"]:
-        raise SystemExit(f"sql benchmark: SQLQuack refused {sql!r}: {completed.stderr}")
+        raise SystemExit(f"sql benchmark: SQLBabel refused {sql!r}: {completed.stderr}")
     return report
 
 

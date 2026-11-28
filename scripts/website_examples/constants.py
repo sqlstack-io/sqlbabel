@@ -14,7 +14,7 @@ PYTHON_KIND: str = "python"
 FILE_KEY: str = "file="
 PREAMBLE_KEY: str = "preamble="
 OUTPUT_KEY: str = "output: "
-SKIPPED_COMMANDS: tuple[str, ...] = ("pip install sqlquack",)
+SKIPPED_COMMANDS: tuple[str, ...] = ("pip install sqlbabel",)
 COMMAND_TIMEOUT_SECONDS: int = 60
 MDX_BLOCK: re.Pattern[str] = re.compile(
     r"^(?:\{/\* example: (?P<spec>[^*\n]+?) \*/\}\n)?```(?P<language>\w*)[^\n]*\n(?P<body>.*?)^```",
@@ -26,5 +26,5 @@ TERMINAL_BLOCK: re.Pattern[str] = re.compile(
 )
 COMMAND_SPAN: re.Pattern[str] = re.compile(r'<span class="cmd">(.*?)</span>', re.DOTALL)
 TAG: re.Pattern[str] = re.compile(r"<[^>]+>")
-PROGRESS_LINE: re.Pattern[str] = re.compile(r"sqlquack \w+: \w+ing\b[^\n]*…")
+PROGRESS_LINE: re.Pattern[str] = re.compile(r"sqlbabel \w+: \w+ing\b[^\n]*…")
 RESULT_COMMENT: re.Pattern[str] = re.compile(r"^(?P<expression>\S.*?)\s+# (?P<value>.+)$")

@@ -1,0 +1,132 @@
+//! Result metadata, as the recorder writes it.
+
+use std::collections::BTreeMap;
+
+use serde::{Deserialize, Serialize};
+use sqlbabel_compare::comparison::models::RecordedResult;
+use sqlbabel_policy::policy::models::{EvidenceDialect, SessionValue};
+
+/// The metadata file beside each recorded result. Unknown keys are rejected.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ResultMetadata {
+    /// The evidence format.
+    pub format: u32,
+    /// The case hash; also the file name.
+    pub case_hash: String,
+    /// Whether the warehouse returned rows or an error.
+    pub outcome: RecordedOutcome,
+    /// The recorder name and version.
+    pub recorder: String,
+    /// The warehouse client name and version.
+    pub connector: String,
+    /// SHA-256 of the warehouse query ID, as lower-case hex; the ID itself is never stored.
+    pub query_id_sha256: Option<String>,
+    /// The warehouse version.
+    pub warehouse_version: String,
+    /// The DuckDB version the case was prepared against.
+    pub duckdb_version: String,
+    /// When the result was recorded, in UTC, RFC 3339.
+    pub recorded_at: String,
+    /// The session parameters the result was recorded under.
+    pub session_parameters: BTreeMap<String, SessionValue>,
+    /// Each set and pinned parameter as the session reported it; absent before pinning.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effective_parameters: Option<BTreeMap<String, Option<String>>>,
+    /// SHA-256 of every session parameter as sorted `KEY=value` lines.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parameters_sha256: Option<String>,
+    /// The result columns as the warehouse described them.
+    pub columns: Vec<WarehouseColumn>,
+    /// Rows returned.
+    pub row_count: Option<u64>,
+    /// SHA-256 of the Arrow IPC file, as lower-case hex.
+    pub arrow_sha256: Option<String>,
+    /// The warehouse error, for error outcomes.
+    pub error: Option<RecordedFailure>,
+    /// The warehouse recorded on, whose evidence profile reads the Arrow file; absent for Snowflake.
+    #[serde(default, skip_serializing_if = "EvidenceDialect::is_snowflake")]
+    pub source_dialect: EvidenceDialect,
+}
+
+/// Whether the warehouse returned rows or an error.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RecordedOutcome {
+    /// Rows, in the Arrow file.
+    Rows,
+    /// An error; there is no Arrow file.
+    Error,
+    /// Rows whose values were not kept: column types and the row count only, no Arrow file.
+    Types,
+}
+
+/// One result column as the warehouse client describes it.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WarehouseColumn {
+    /// The column name.
+    pub name: String,
+    /// The connector's numeric type code; Databricks has none.
+    pub type_code: Option<i64>,
+    /// The connector's type name, such as `FIXED` or `TEXT`, or a full type such as `ARRAY<INT>`.
+    pub type_name: String,
+    /// Precision, for numbers.
+    pub precision: Option<i64>,
+    /// Scale, for numbers and time types.
+    pub scale: Option<i64>,
+    /// Length, for text and binary.
+    pub internal_size: Option<i64>,
+    /// Whether NULL is allowed.
+    pub nullable: Option<bool>,
+    /// Whether the recorder proved this microsecond-held nanosecond column has no sub-µs digits.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub sub_microsecond_checked: bool,
+}
+
+/// A warehouse error recorded as the case outcome.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecordedFailure {
+    /// The warehouse error number.
+    pub errno: Option<i64>,
+    /// The SQLSTATE.
+    pub sqlstate: Option<String>,
+    /// The warehouse's message without its query ID; absent from results recorded before it was kept.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
+}
+
+/// A loaded, integrity-checked result.
+#[derive(Clone, Debug)]
+pub struct StoredResult {
+    /// Its metadata.
+    pub metadata: ResultMetadata,
+    /// Its rows, absent for error and types outcomes.
+    pub rows: Option<RecordedResult>,
+}
+
+/// The account's default session parameters, read from a session that sets none.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SessionDefaults {
+    /// The evidence format.
+    pub format: u32,
+    /// The recorder name and version.
+    pub recorder: String,
+    /// When the defaults were read, in UTC, RFC 3339.
+    pub recorded_at: String,
+    /// Every session parameter's default value, by upper-case name.
+    pub parameters: BTreeMap<String, String>,
+    /// SHA-256 of `parameters` as sorted `KEY=value` lines.
+    pub parameters_sha256: String,
+}
+
+/// The fields of a project-run recording's sidecar a comparison reads; other fields are ignored.
+#[derive(Debug, Deserialize)]
+pub(crate) struct RecordingSidecar {
+    pub(crate) outcome: String,
+    pub(crate) columns: Vec<WarehouseColumn>,
+    pub(crate) row_count: Option<u64>,
+    pub(crate) arrow_sha256: Option<String>,
+}

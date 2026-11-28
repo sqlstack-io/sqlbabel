@@ -1,12 +1,12 @@
 ---
 title: "Reading diagnostics"
-description: "What a SQLQuack diagnostic says, and the two kinds of problem it reports."
+description: "What a SQLBabel diagnostic says, and the two kinds of problem it reports."
 ---
 
-Every problem SQLQuack reports is a coded diagnostic, underlined in the source as rustc does:
+Every problem SQLBabel reports is a coded diagnostic, underlined in the source as rustc does:
 
 ```text
-error[SQ0004]: SQLQuack doesn't know this name
+error[SBL0004]: SQLBabel doesn't know this name
  --> query.sql:1:15
   |
 1 | SELECT a FROM orders
@@ -23,10 +23,10 @@ lines follow when the code has them.
 
 | Kind | Codes | What to do |
 |------|-------|------------|
-| The SQL is not valid Snowflake | `SQ0001`, `SQ01xx`, `SQ02xx` | Fix the SQL. `sqlquack check` finds these without a schema. |
-| Valid SQL that can't be translated safely | `SQ0002` to `SQ0008` | Declare the schema, change the policy, or rewrite the construct. |
+| The SQL is not valid Snowflake | `SBL0001`, `SBL01xx`, `SBL02xx` | Fix the SQL. `sqlbabel check` finds these without a schema. |
+| Valid SQL that can't be translated safely | `SBL0002` to `SBL0008` | Declare the schema, change the policy, or rewrite the construct. |
 
-`sqlquack check` reports only the first kind. `sqlquack convert` reports both: a statement that
+`sqlbabel check` reports only the first kind. `sqlbabel convert` reports both: a statement that
 does not parse, or that Snowflake rejects, is refused before conversion is tried.
 
 ## JSON output
@@ -36,7 +36,7 @@ With `--json`, each diagnostic is an object:
 ```json
 {
   "severity": "error",
-  "code": "SQ0203",
+  "code": "SBL0203",
   "name": "qualify_without_window",
   "alias": null,
   "message": "QUALIFY needs a window function",
@@ -49,7 +49,7 @@ With `--json`, each diagnostic is an object:
 
 | Field | Meaning |
 |-------|---------|
-| `code` | `SQ` and four digits. Never reused or renumbered. |
+| `code` | `SBL` and four digits. Never reused or renumbered. |
 | `name` | The code's stable name, such as `unresolved_name`. |
 | `alias` | A parser guard's former `E_GUARD_*` name, or `null`. |
 | `message` | The code's title, sometimes with the construct. |
@@ -60,8 +60,8 @@ With `--json`, each diagnostic is an object:
 Every code is listed in the [diagnostic reference](/docs/diagnostics/reference/). To read one in the terminal, by code or by name:
 
 ```sh
-sqlquack explain SQ0203
-sqlquack explain qualify_without_window
+sqlbabel explain SBL0203
+sqlbabel explain qualify_without_window
 ```
 
 It prints the code's title, explanation, help and an example that draws it, and exits 2 for an unknown code.

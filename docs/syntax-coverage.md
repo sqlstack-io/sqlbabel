@@ -1,6 +1,6 @@
 # Syntax coverage
 
-This file describes how SQLQuack measures how much documented Snowflake syntax its parser handles.
+This file describes how SQLBabel measures how much documented Snowflake syntax its parser handles.
 The figure that gets published is the share of catalogued documented syntax **forms** that meet
 every obligation declared for them. Test counts, session counts and weights never count.
 Syntax, semantic analysis and translation equivalence are separate claims and are reported as
@@ -9,7 +9,7 @@ separate numbers. Hazards in `coverage/hazards.toml` stay the measure of transla
 Everything lives under `coverage/syntax/`. The catalogue owner's build
 (`scripts/syntax_catalogue/`, described in `coverage/syntax/README.md`) generates the sources and
 the catalogue. The evidence owner's importer generates the receipts. The loader in
-`tools/sqlquack-coverage-check` refuses all of the following, and names the file and record for
+`tools/sqlbabel-coverage-check` refuses all of the following, and names the file and record for
 each:
 
 - an unknown field;
@@ -19,7 +19,7 @@ each:
 - a stray file;
 - an id declared twice.
 
-To validate a tree, run `cargo run -p sqlquack-coverage-check -- validate [--root coverage/syntax]`.
+To validate a tree, run `cargo run -p sqlbabel-coverage-check -- validate [--root coverage/syntax]`.
 
 ## Families
 
@@ -227,7 +227,7 @@ that edits or removes a committed one.
 
 The importer reads a run only when its audit has one `complete` event whose `raw_sha256` is the
 hash of `capture/raw.jsonl`. A DDL run that stopped before writing that event can instead carry a
-`reconciliation.json` in the format `sqlquack-run-reconciliation/1`. The importer
+`reconciliation.json` in the format `sqlbabel-run-reconciliation/1`. The importer
 then reports the run as `reconciled` instead of `imported`, with the file's hash as
 `reconciliation_sha256`, and its report counts `reconciled_receipts`. It refuses the whole run
 when:
@@ -382,7 +382,7 @@ is satisfied, and an approved review of its family is current for it. A review w
 `definitions` is current when the form's recorded definition hash and fingerprint both equal its
 current ones. Any other review is current when it matches the current catalogue and obligation file
 hashes and either the form's recorded fingerprint or, without one, the current parser tree.
-The parser tree is `git rev-parse HEAD:crates/sqlquack-syntax`, and none at all while that path has
+The parser tree is `git rev-parse HEAD:crates/sqlbabel-syntax`, and none at all while that path has
 uncommitted changes, so every review without fingerprints is stale then.
 
 A form's fingerprint is the SHA-256 of one line per distinct case citing any of its obligations,
@@ -411,7 +411,7 @@ and an exclusion naming an unknown form or page.
 
 ## Reports
 
-`cargo run -p sqlquack-coverage-check -- <command> [--root coverage/syntax] [--json]` prints
+`cargo run -p sqlbabel-coverage-check -- <command> [--root coverage/syntax] [--json]` prints
 results on stdout and progress on stderr:
 
 - `summary`: the verified share of catalogued forms, obligation completion, forms per reason, and
@@ -487,14 +487,14 @@ head's binary, then `diff BASE HEAD`.
 
 ## Translation
 
-`syntax-coverage translation --sqlquack <binary> [--config sqlquack.toml] [--family <family>]
+`syntax-coverage translation --sqlbabel <binary> [--config sqlbabel.toml] [--family <family>]
 [--jobs 4] [--json]` measures what conversion makes of the syntax Snowflake parsed. It never
-changes a coverage verdict. The `sqlquack` binary must find `libduckdb.so`, for example through
+changes a coverage verdict. The `sqlbabel` binary must find `libduckdb.so`, for example through
 `LD_LIBRARY_PATH`.
 
 A case counts when its current receipt phase is `accepted`, `semantic_error` or `runtime_error`
 and it does not expect a rejection. Each counted case runs in its own
-`sqlquack convert --json --config <config> -` process, bounded to 120
+`sqlbabel convert --json --config <config> -` process, bounded to 120
 seconds and 4 GiB. Its outcome is one of:
 
 - `translated`: convert converted it. For a query, that includes DuckDB parsing and binding the

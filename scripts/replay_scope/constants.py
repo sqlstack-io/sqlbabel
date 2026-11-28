@@ -9,13 +9,13 @@ FULL_REPLAY_PATHS: tuple[str, ...] = (
     "uv.lock",
     ".cargo/config.toml",
     ".github/workflows/ci.yml",
-    "crates/sqlquack-compare/",
-    "crates/sqlquack-diagnostics/src/failures/",
-    "crates/sqlquack-diagnostics/src/provenance/",
-    "crates/sqlquack-diagnostics/src/snowflake/failures/",
-    "crates/sqlquack-evidence/",
-    "crates/sqlquack-policy/",
-    "crates/sqlquack/src/cli/_helpers/verify_command.rs",
+    "crates/sqlbabel-compare/",
+    "crates/sqlbabel-diagnostics/src/failures/",
+    "crates/sqlbabel-diagnostics/src/provenance/",
+    "crates/sqlbabel-diagnostics/src/snowflake/failures/",
+    "crates/sqlbabel-evidence/",
+    "crates/sqlbabel-policy/",
+    "crates/sqlbabel/src/cli/_helpers/verify_command.rs",
     "scripts/replay_scope/",
 )
 REPLAY_INPUT_PATHS: tuple[str, ...] = (
@@ -25,7 +25,7 @@ REPLAY_INPUT_PATHS: tuple[str, ...] = (
     "coverage/translation/",
     "scripts/check_sql_sizes.py",
     "scripts/sql_sizes/",
-    "tools/sqlquack-coverage-check/",
+    "tools/sqlbabel-coverage-check/",
 )
 DOCUMENTATION_PATHS: tuple[str, ...] = ("website/", "docs/")
 CHECKED_DOCUMENTATION_FILES: tuple[str, ...] = ("website/src/data/figures.json",)
@@ -35,7 +35,7 @@ SITE_PATHS: tuple[str, ...] = (
     "rust-toolchain.toml",
 )
 SITE_MANIFEST: str = "website/wasm/Cargo.toml"
-BINARY_PACKAGE: str = "sqlquack"
+BINARY_PACKAGE: str = "sqlbabel"
 BUILD_TABLES: tuple[str, ...] = ("dependencies", "build-dependencies")
 PATH_KEY: str = "path"
 DIRECTORY_SUFFIX: str = "/"

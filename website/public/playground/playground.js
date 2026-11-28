@@ -1,4 +1,4 @@
-// The SQLQuack playground: each edit runs the engine (SQLQuack compiled to WebAssembly, in a
+// The SQLBabel playground: each edit runs the engine (SQLBabel compiled to WebAssembly, in a
 // worker) and shows its stages; translated SQL runs in DuckDB-WASM, which downloads in the
 // background once the page is idle.
 
@@ -8,14 +8,14 @@ import { EXAMPLE_GROUPS, EXAMPLES, ROWS, SOURCES, stopLabel } from './examples.j
 import { escape, previewLimit, rendered, resultTable, underlined } from './spans.js';
 
 const here = (path) => new URL(path, import.meta.url).href;
-const ENGINE_WASM = here(`${ENGINE_DIR}sqlquack_wasm_bg.wasm`);
+const ENGINE_WASM = here(`${ENGINE_DIR}sqlbabel_wasm_bg.wasm`);
 const DUCKDB_FILES = ['duckdb-browser.mjs', 'duckdb-browser-base.worker.js', 'duckdb-base.wasm'].map((file) => here(DUCKDB_DIR + file));
 
 // The engine and DuckDB live in directories named for their content or version, so a URL never
 // changes meaning: the page keeps them in Cache Storage, and a second visit loads them without the
 // network whatever the host's cache headers (GitHub Pages sends ten minutes). Earlier versions'
 // files are dropped.
-const cache = (self.caches ? caches.open('sqlquack-playground') : Promise.reject()).catch(() => null);
+const cache = (self.caches ? caches.open('sqlbabel-playground') : Promise.reject()).catch(() => null);
 cache.then(async (store) => {
 	for (const request of (await store?.keys()) ?? []) if (![ENGINE_WASM, ...DUCKDB_FILES].includes(request.url)) store.delete(request);
 });
@@ -122,7 +122,7 @@ function sessionParameters() {
 const tomlValue = (value) =>
 	/^(true|false)$/i.test(value) ? value.toLowerCase() : /^-?\d+$/.test(value) ? value : JSON.stringify(value);
 
-// The sqlquack.toml these choices make: only what differs from the defaults.
+// The sqlbabel.toml these choices make: only what differs from the defaults.
 function configText() {
 	const parts = [];
 	const session = sessionParameters();
@@ -150,7 +150,7 @@ function choicesSummary() {
 	return added.length ? `allows: ${added.map((difference) => difference.name).join(', ')}` : 'the defaults';
 }
 
-// The engine reads the session from the config's [project.session], as `sqlquack convert` does.
+// The engine reads the session from the config's [project.session], as `sqlbabel convert` does.
 const settings = () => JSON.stringify({ config: configText(), strict: strictBox.checked });
 const verdict = $('#pg-verdict');
 const marks = $('#pg-marks');
@@ -186,7 +186,7 @@ function helperMacros(setup) {
 	if (!setup.length) return '';
 	const count = setup.length - 1;
 	return (
-		`<details class="pg-helpers"><summary>${count} SQLQuack helper macro${count === 1 ? '' : 's'}, created before the SQL runs</summary>` +
+		`<details class="pg-helpers"><summary>${count} SQLBabel helper macro${count === 1 ? '' : 's'}, created before the SQL runs</summary>` +
 		`<pre class="terminal sql">${escape(setup.map((statement) => `${statement};`).join('\n'))}</pre></details>`
 	);
 }
@@ -206,7 +206,7 @@ async function run() {
 	verdict.hidden = true;
 	if (report.sources_error || report.settings_error) {
 		underline(chars, []);
-		const what = report.sources_error ? 'The sources are not valid' : 'The sqlquack.toml or session is not valid';
+		const what = report.sources_error ? 'The sources are not valid' : 'The sqlbabel.toml or session is not valid';
 		setStage('parse', 'skipped', terminal(`<span class="bad">${what}:</span> ${escape(report.sources_error ?? report.settings_error)}`));
 		for (const id of ['checks', 'translate', 'run']) setStage(id, 'skipped');
 		return;
@@ -221,7 +221,7 @@ async function run() {
 		for (const diagnostic of diagnostics ?? []) spans.push({ kind, span: diagnostic.span, text: rendered(diagnostic, chars) });
 	};
 
-	// A source left out, as `sqlquack convert` warns about it; the other sources still declare.
+	// A source left out, as `sqlbabel convert` warns about it; the other sources still declare.
 	const warnings = (report.warnings ?? []).map((w) => terminal(`<span class="warn">warning:</span> ${escape(w)}`)).join('');
 	const parse = report.parse;
 	add(parse.diagnostics, 'error');
@@ -247,7 +247,7 @@ async function run() {
 	);
 
 	const translate = report.translate;
-	// Valid SQL that SQLQuack declines to translate is not an error in the SQL: shown in amber, not red.
+	// Valid SQL that SQLBabel declines to translate is not an error in the SQL: shown in amber, not red.
 	const refused = parse.status === 'pass' && checks.status === 'pass' && translate.status === 'fail';
 	const tone = (html) => (refused ? html.replace('class="bad"', 'class="warn"') : html);
 	for (const diagnostic of translate.diagnostics ?? [])
@@ -304,7 +304,7 @@ function allowDifference(name) {
 	schedule();
 }
 
-// What the translation relies on that a reader should know, as `sqlquack convert` prints it:
+// What the translation relies on that a reader should know, as `sqlbabel convert` prints it:
 // each known difference the policy allows, and each assumption, which gives a wrong value
 // silently where it does not hold.
 function conversionNotes(translate) {
@@ -318,7 +318,7 @@ function conversionNotes(translate) {
 	return [...new Set(notes)].map((note) => `<p class="pg-conversion-note"><strong>Note.</strong> ${note}</p>`).join('');
 }
 
-// A relation the sources do not declare: SQLQuack needs its columns and Snowflake types, and
+// A relation the sources do not declare: SQLBabel needs its columns and Snowflake types, and
 // does not guess them. Each one gets a line saying so, with a button that adds a stub to fill in.
 const UNKNOWN_RELATION = /^relation `(.+)` has no known columns$/;
 const SOURCE_NAME = /^ {2}- name: *(.+?) *$/gm;
@@ -340,7 +340,7 @@ function declaredRelations() {
 function unknownRelationHints(diagnostics) {
 	const relations = new Set();
 	for (const d of diagnostics ?? []) {
-		const match = d.code === 'SQ0004' && UNKNOWN_RELATION.exec(d.label ?? '');
+		const match = d.code === 'SBL0004' && UNKNOWN_RELATION.exec(d.label ?? '');
 		if (match) relations.add(match[1]);
 	}
 	const declared = declaredRelations();
@@ -348,8 +348,8 @@ function unknownRelationHints(diagnostics) {
 		.map((name) => {
 			const code = `<code>${escape(name)}</code>`;
 			return declared.includes(name)
-				? `<p class="pg-hint"><span>SQLQuack needs each table's columns and Snowflake types. Fill in ${code}'s in the Sources box.</span></p>`
-				: `<p class="pg-hint"><span>SQLQuack needs each table's columns and Snowflake types. Add ${code} to the Sources box.</span>` +
+				? `<p class="pg-hint"><span>SQLBabel needs each table's columns and Snowflake types. Fill in ${code}'s in the Sources box.</span></p>`
+				: `<p class="pg-hint"><span>SQLBabel needs each table's columns and Snowflake types. Add ${code} to the Sources box.</span>` +
 						`<button class="pg-link" type="button" data-add-relation="${escape(name)}">Add ${escape(name)} to sources</button></p>`;
 		})
 		.join('');
@@ -496,8 +496,8 @@ async function execute() {
 				'run',
 				'refused',
 				'<p class="pg-conversion-note"><strong>A limit of the in-browser DuckDB, not of the translation.</strong> ' +
-					'This page runs a preview build of DuckDB-WASM, which could not run this translated SQL. SQLQuack translates for ' +
-					'native DuckDB 2.0: <code>sqlquack convert</code> binds every translated statement in native DuckDB before ' +
+					'This page runs a preview build of DuckDB-WASM, which could not run this translated SQL. SQLBabel translates for ' +
+					'native DuckDB 2.0: <code>sqlbabel convert</code> binds every translated statement in native DuckDB before ' +
 					'returning it, so run it there to see the result.</p>' +
 					terminal(`<span class="dim">DuckDB-WASM:</span> ${escape(message)}`),
 				version,

@@ -6,14 +6,14 @@ import re
 
 from fensu import RuleOption
 
-CRATE_PREFIX: str = "sqlquack"
+CRATE_PREFIX: str = "sqlbabel"
 CRATE_SEPARATOR: str = "-"
 SCRIPT_SEPARATOR: str = "_"
 PYTHON_SUFFIX: str = ".py"
 PRODUCT_ROOT: str = "crates"
 TOOLS_ROOT: str = "tools"
 TOOL_SUFFIX: str = "check"
-SHARED_SYNTAX_CRATE: str = "sqlquack-syntax"
+SHARED_SYNTAX_CRATE: str = "sqlbabel-syntax"
 SYNTAX_ROLE: str = "syntax"
 DIALECT_ENUM: str = "Dialect"
 CATALOG_WORD: str = "catalog"
@@ -96,7 +96,7 @@ DEFAULT_DIALECTS: tuple[str, ...] = (
 DIALECTS: RuleOption[tuple[str, ...]] = RuleOption.string_list(
     name="dialects",
     default=DEFAULT_DIALECTS,
-    description="Every SQL dialect SQLQuack names, as it appears in crate and script names.",
+    description="Every SQL dialect SQLBabel names, as it appears in crate and script names.",
 )
 
 DEFAULT_ROLES: tuple[str, ...] = (
@@ -123,10 +123,10 @@ DEFAULT_ROLES: tuple[str, ...] = (
 ROLES: RuleOption[tuple[str, ...]] = RuleOption.string_list(
     name="roles",
     default=DEFAULT_ROLES,
-    description="The roles a product crate name may start with, after sqlquack-.",
+    description="The roles a product crate name may start with, after sqlbabel-.",
 )
 
-DEFAULT_FRONT_DOORS: tuple[str, ...] = ("sqlquack", "sqlquack-python", "sqlquack-parse")
+DEFAULT_FRONT_DOORS: tuple[str, ...] = ("sqlbabel", "sqlbabel-python", "sqlbabel-parse")
 
 FRONT_DOORS: RuleOption[tuple[str, ...]] = RuleOption.string_list(
     name="front_doors",
@@ -164,14 +164,14 @@ SHARED_SYNTAX_MODULES: RuleOption[tuple[str, ...]] = RuleOption.string_list(
     name="shared_syntax_modules",
     default=("lib", "expressions", "functions", "guard", "lossless", "tokens", "traversal"),
     description=(
-        "The only top-level modules and test folders the shared sqlquack-syntax crate may hold: "
+        "The only top-level modules and test folders the shared sqlbabel-syntax crate may hold: "
         "the tree, tokens, spans and diagnostics every dialect parser builds on."
     ),
 )
 
 DIALECT_REGISTRIES: RuleOption[tuple[str, ...]] = RuleOption.string_list(
     name="dialect_registries",
-    default=("crates/sqlquack-semantics/src/dialects",),
+    default=("crates/sqlbabel-semantics/src/dialects",),
     description=(
         "Folders that map each dialect to its folder's code. Their lines may name a dialect "
         'when a #[cfg(feature = "<dialect>")] attribute gates the line or sits directly above it.'

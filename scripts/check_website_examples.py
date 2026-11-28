@@ -6,7 +6,7 @@ from scripts.website_examples.main.examples import run_examples
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Check the website's examples against the real output of the built `sqlquack`."""
+    """Check the website's examples against the real output of the built `sqlbabel`."""
     return run_examples(argv)
 
 

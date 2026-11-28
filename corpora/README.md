@@ -5,8 +5,8 @@ SQL that tests and development checks read. Nothing here is recorded evidence; t
 
 ## Conversion regression corpora
 
-Snowflake statements with the outcome SQLQuack gives each. The `everyday_corpus` test in
-`crates/sqlquack` fails when an outcome changes, and `make corpus-rerecord` rewrites the recorded
+Snowflake statements with the outcome SQLBabel gives each. The `everyday_corpus` test in
+`crates/sqlbabel` fails when an outcome changes, and `make corpus-rerecord` rewrites the recorded
 outcomes from the current converter. Run it in the change that moves an outcome and commit the
 corpora with it.
 
@@ -22,6 +22,6 @@ Inputs of checks that never ship. Their outcomes are not recorded here.
 
 | Directory | Read by |
 |---|---|
-| `polyglot-check/` | `syntax-coverage corpus-verdicts` (`make corpus-verdicts`), against SQLQuack's verdicts recorded in `coverage/syntax/corpus-verdicts.json`, and the fuzz corpus seed (`scripts/fuzz_corpus`). The `*.NOTICE` files and `THIRD_PARTY_NOTICES` give the sources' licences. |
-| `duckdb-core/` | The DuckDB parser's corpus tests in `crates/sqlquack-syntax-duckdb`; see its README. |
+| `polyglot-check/` | `syntax-coverage corpus-verdicts` (`make corpus-verdicts`), against SQLBabel's verdicts recorded in `coverage/syntax/corpus-verdicts.json`, and the fuzz corpus seed (`scripts/fuzz_corpus`). The `*.NOTICE` files and `THIRD_PARTY_NOTICES` give the sources' licences. |
+| `duckdb-core/` | The DuckDB parser's corpus tests in `crates/sqlbabel-syntax-duckdb`; see its README. |
 | `databricks-core/` | The acceptance corpus for the Databricks parser, each statement tagged with the catalogue forms it uses; no test reads it yet. See its README. |

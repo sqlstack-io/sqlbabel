@@ -1,4 +1,4 @@
-"""The sizes file `sqlquack verify --sql-sizes` writes, and the committed baseline."""
+"""The sizes file `sqlbabel verify --sql-sizes` writes, and the committed baseline."""
 
 from __future__ import annotations
 

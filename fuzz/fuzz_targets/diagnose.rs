@@ -3,13 +3,13 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use sqlquack_diagnostics::diagnostics::main::{
+use sqlbabel_diagnostics::diagnostics::main::{
     diagnose::diagnose, render_diagnostics::render_diagnostics,
 };
-use sqlquack_diagnostics::refusals::main::refuse_unparsed::refuse_unparsed;
-use sqlquack_parse::parsing::main::parse_source::parse_source;
-use sqlquack_syntax::tokens::models::SourceLines;
-use sqlquack_syntax::Dialect;
+use sqlbabel_diagnostics::refusals::main::refuse_unparsed::refuse_unparsed;
+use sqlbabel_parse::parsing::main::parse_source::parse_source;
+use sqlbabel_syntax::tokens::models::SourceLines;
+use sqlbabel_syntax::Dialect;
 
 fuzz_target!(|data: &[u8]| {
     let Ok(sql) = std::str::from_utf8(data) else {
@@ -22,11 +22,11 @@ fuzz_target!(|data: &[u8]| {
     let diagnostics = diagnose(std::slice::from_ref(&refusal), sql);
     let length = sql.chars().count();
     for diagnostic in &diagnostics {
-        assert!(diagnostic.code.starts_with("SQ"));
+        assert!(diagnostic.code.starts_with("SBL"));
         if let Some(span) = diagnostic.span {
             assert!(span.start <= span.end && span.end <= length, "{span:?}");
             assert!(span.line >= 1 && span.column >= 1 && span.end_line >= span.line);
         }
     }
-    assert!(render_diagnostics(&diagnostics, sql, "query.sql").starts_with("error[SQ"));
+    assert!(render_diagnostics(&diagnostics, sql, "query.sql").starts_with("error[SBL"));
 });

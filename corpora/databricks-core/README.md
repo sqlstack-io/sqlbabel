@@ -1,6 +1,6 @@
 # Databricks core corpus
 
-The acceptance bar for SQLQuack's strict Databricks parser: SQL that real Databricks users write, each
+The acceptance bar for SQLBabel's strict Databricks parser: SQL that real Databricks users write, each
 statement tagged with the Databricks syntax-catalogue forms it uses
 (`coverage/syntax-databricks/catalogue/*.toml`). It is meant to become a regression test: every
 statement must parse, and together they must cover the forms listed.

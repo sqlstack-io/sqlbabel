@@ -1,4 +1,4 @@
-"""Test outcomes and the injected conversion and execution, so tests need no sqlquack binary."""
+"""Test outcomes and the injected conversion and execution, so tests need no sqlbabel binary."""
 
 from __future__ import annotations
 

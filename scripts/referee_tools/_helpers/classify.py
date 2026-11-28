@@ -1,4 +1,4 @@
-"""Classifying each referee case by Snowflake's recorded outcome and SQLQuack's parse."""
+"""Classifying each referee case by Snowflake's recorded outcome and SQLBabel's parse."""
 
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ def is_syntax_error(outcome: dict[str, Any]) -> bool:
 def comparisons(
     *, cases: list[RefereeCase], verdicts: dict[str, ParseVerdict], results: Path
 ) -> list[Comparison]:
-    """Each case with its recorded outcome, if any, SQLQuack's parse and their category."""
+    """Each case with its recorded outcome, if any, SQLBabel's parse and their category."""
     compared: list[Comparison] = []
     for case in cases:
         path: Path = results / f"{case.case_hash}{JSON_SUFFIX}"

@@ -2,7 +2,7 @@
 # deduplication, FLATTEN, MERGE and other materialization DML, date spines, window frames,
 # PIVOT/UNPIVOT, marts, snapshots and the SQL generic tests compile to. The fields are those of
 # corpora/everyday/queries.toml: `expect` under the built-in default policy, `expect_repository`
-# under the repository's sqlquack.toml with a UTC session, `snowflake` for Snowflake's recorded
+# under the repository's sqlbabel.toml with a UTC session, `snowflake` for Snowflake's recorded
 # verdict from snowflake-receipts.json, and `uncertain` for a query whose validity is not recorded.
 # The test fails and reports changes as for that corpus; `make corpus-rerecord` records them.
 
@@ -404,15 +404,15 @@ expect_repository = "translated"
 category = "dbt_staging"
 sql = '''select * rename (id as order_id, user_id as customer_id)
 from raw_orders'''
-expect = "refused SQ0002 node:star at 0..72"
-expect_repository = "refused SQ0002 node:star at 0..72"
+expect = "refused SBL0002 node:star at 0..72"
+expect_repository = "refused SBL0002 node:star at 0..72"
 
 [[query]]
 category = "dbt_staging"
 sql = '''select * exclude (_loaded_at) rename (id as customer_id)
 from raw_customers'''
-expect = "refused SQ0002 node:star at 0..75"
-expect_repository = "refused SQ0002 node:star at 0..75"
+expect = "refused SBL0002 node:star at 0..75"
+expect_repository = "refused SBL0002 node:star at 0..75"
 uncertain = true
 
 [[query]]
@@ -508,8 +508,8 @@ final as (
     left join customer_payments on customers.customer_id = customer_payments.customer_id
 )
 select * from final'''
-expect = "refused SQ0004 statement at 448..454"
-expect_repository = "refused SQ0004 statement at 448..454"
+expect = "refused SBL0004 statement at 448..454"
+expect_repository = "refused SBL0004 statement at 448..454"
 snowflake = "rejects 2028"
 
 [[query]]
@@ -1299,8 +1299,8 @@ sql = '''with recursive numbers as (
     select n + 1 from numbers where n < 10
 )
 select n from numbers'''
-expect = "refused SQ0002 node:with at 0..126"
-expect_repository = "refused SQ0002 node:with at 0..126"
+expect = "refused SBL0002 node:with at 0..126"
+expect_repository = "refused SBL0002 node:with at 0..126"
 
 [[query]]
 category = "dbt_cte_chain"
@@ -1463,8 +1463,8 @@ sql = '''select
 from stg_orders
 where updated_at > (select coalesce(max(updated_at), '1900-01-01') from fct_orders)
 '''
-expect = "refused SQ0003 fn:COALESCE at 136..175"
-expect_repository = "refused SQ0003 fn:COALESCE at 136..175"
+expect = "refused SBL0003 fn:COALESCE at 136..175"
+expect_repository = "refused SBL0003 fn:COALESCE at 136..175"
 
 [[query]]
 category = "dbt_incremental"
@@ -1679,8 +1679,8 @@ category = "dbt_incremental"
 sql = '''select *
 from raw_orders
 where _loaded_at > (select coalesce(max(updated_at), '1970-01-01') from fct_orders)'''
-expect = "refused SQ0003 fn:COALESCE at 52..91"
-expect_repository = "refused SQ0003 fn:COALESCE at 52..91"
+expect = "refused SBL0003 fn:COALESCE at 52..91"
+expect_repository = "refused SBL0003 fn:COALESCE at 52..91"
 
 [[query]]
 category = "dbt_incremental"
@@ -1766,8 +1766,8 @@ category = "dbt_incremental"
 sql = '''select order_id, amount, updated_at
 from stg_orders
 where updated_at > ifnull((select max(updated_at) from fct_orders), '1900-01-01')'''
-expect = "refused SQ0003 fn:IFNULL at 71..133"
-expect_repository = "refused SQ0003 fn:IFNULL at 71..133"
+expect = "refused SBL0003 fn:IFNULL at 71..133"
+expect_repository = "refused SBL0003 fn:IFNULL at 71..133"
 
 [[query]]
 category = "dbt_incremental"
@@ -2245,8 +2245,8 @@ sql = '''select
     f.value:sku::varchar as sku
 from events e
 join lateral flatten(input => e.payload:items) f'''
-expect = "refused SQ0002 node:lateral at 74..117"
-expect_repository = "refused SQ0002 node:lateral at 74..117"
+expect = "refused SBL0002 node:lateral at 74..117"
+expect_repository = "refused SBL0002 node:lateral at 74..117"
 snowflake = "compiles"
 
 [[query]]
@@ -2256,8 +2256,8 @@ sql = '''select
     f.value:sku::varchar as sku
 from events e
 inner join lateral flatten(input => e.payload:items) f on true'''
-expect = "refused SQ0002 node:lateral at 80..123"
-expect_repository = "refused SQ0002 node:lateral at 80..123"
+expect = "refused SBL0002 node:lateral at 80..123"
+expect_repository = "refused SBL0002 node:lateral at 80..123"
 snowflake = "rejects 2"
 
 [[query]]
@@ -2265,16 +2265,16 @@ category = "dbt_flatten"
 sql = '''select
     f.value::varchar as tag
 from table(flatten(input => parse_json('["a", "b", "c"]'))) f'''
-expect = "refused SQ0002 fn:FLATTEN at 40..96"
-expect_repository = "refused SQ0002 fn:FLATTEN at 40..96"
+expect = "refused SBL0002 fn:FLATTEN at 40..96"
+expect_repository = "refused SBL0002 fn:FLATTEN at 40..96"
 
 [[query]]
 category = "dbt_flatten"
 sql = '''select
     f.value::number as n
 from table(flatten(input => array_construct(1, 2, 3))) f'''
-expect = "refused SQ0002 fn:FLATTEN at 37..88"
-expect_repository = "refused SQ0002 fn:FLATTEN at 37..88"
+expect = "refused SBL0002 fn:FLATTEN at 37..88"
+expect_repository = "refused SBL0002 fn:FLATTEN at 37..88"
 
 [[query]]
 category = "dbt_flatten"
@@ -2308,8 +2308,8 @@ sql = '''select
     f.value
 from events e,
     lateral flatten(input => e.payload) f'''
-expect = "refused SQ0003 node:column at 27..32"
-expect_repository = "refused SQ0003 node:column at 27..32"
+expect = "refused SBL0003 node:column at 27..32"
+expect_repository = "refused SBL0003 node:column at 27..32"
 
 [[query]]
 category = "dbt_flatten"
@@ -2344,8 +2344,8 @@ when matched then update set
     target.updated_at = source.updated_at
 when not matched then insert (order_id, customer_id, order_date, status, amount, updated_at)
     values (source.order_id, source.customer_id, source.order_date, source.status, source.amount, source.updated_at)'''
-expect = "refused SQ0002 node:merge at 11..531"
-expect_repository = "refused SQ0002 node:merge at 11..531"
+expect = "refused SBL0002 node:merge at 11..531"
+expect_repository = "refused SBL0002 node:merge at 11..531"
 
 [[query]]
 category = "ddl_dml"
@@ -2355,8 +2355,8 @@ on t.order_id = s.order_id
 when matched and s.status = 'deleted' then delete
 when matched then update set status = s.status, amount = s.amount, updated_at = s.updated_at
 when not matched then insert values (s.order_id, s.customer_id, s.order_date, s.status, s.amount, s.updated_at)'''
-expect = "refused SQ0002 node:merge at 11..323"
-expect_repository = "refused SQ0002 node:merge at 11..323"
+expect = "refused SBL0002 node:merge at 11..323"
+expect_repository = "refused SBL0002 node:merge at 11..323"
 
 [[query]]
 category = "ddl_dml"
@@ -2365,15 +2365,15 @@ using (select * from stg_orders qualify row_number() over (partition by order_id
 on t.order_id = s.order_id
 when matched then update set t.amount = s.amount
 when not matched then insert (order_id, amount) values (s.order_id, s.amount)'''
-expect = "refused SQ0002 node:merge at 11..290"
-expect_repository = "refused SQ0002 node:merge at 11..290"
+expect = "refused SBL0002 node:merge at 11..290"
+expect_repository = "refused SBL0002 node:merge at 11..290"
 
 [[query]]
 category = "ddl_dml"
 sql = '''delete from fct_orders
 where order_id in (select order_id from stg_orders where updated_at > (select max(updated_at) from fct_orders))'''
-expect = "refused SQ0002 node:delete at 12..134"
-expect_repository = "refused SQ0002 node:delete at 12..134"
+expect = "refused SBL0002 node:delete at 12..134"
+expect_repository = "refused SBL0002 node:delete at 12..134"
 
 [[query]]
 category = "ddl_dml"
@@ -2381,52 +2381,52 @@ sql = '''insert into fct_orders (order_id, customer_id, order_date, status, amou
 select order_id, customer_id, order_date, status, amount, updated_at
 from stg_orders
 where updated_at > (select max(updated_at) from fct_orders)'''
-expect = "refused SQ0002 node:insert at 12..231"
-expect_repository = "refused SQ0002 node:insert at 12..231"
+expect = "refused SBL0002 node:insert at 12..231"
+expect_repository = "refused SBL0002 node:insert at 12..231"
 
 [[query]]
 category = "ddl_dml"
 sql = '''insert overwrite into fct_orders
 select * from stg_orders'''
-expect = "refused SQ0002 node:insert at 22..57"
-expect_repository = "refused SQ0002 node:insert at 22..57"
+expect = "refused SBL0002 node:insert at 22..57"
+expect_repository = "refused SBL0002 node:insert at 22..57"
 
 [[query]]
 category = "ddl_dml"
 sql = '''create or replace table fct_orders as (
     select * from stg_orders
 )'''
-expect = "refused SQ0002 node:create_table at 24..68"
-expect_repository = "refused SQ0002 node:create_table at 24..68"
+expect = "refused SBL0002 node:create_table at 24..68"
+expect_repository = "refused SBL0002 node:create_table at 24..68"
 
 [[query]]
 category = "ddl_dml"
 sql = '''create or replace transient table fct_orders as
 select * from stg_orders'''
-expect = "refused SQ0002 node:create_table at 34..72"
-expect_repository = "refused SQ0002 node:create_table at 34..72"
+expect = "refused SBL0002 node:create_table at 34..72"
+expect_repository = "refused SBL0002 node:create_table at 34..72"
 
 [[query]]
 category = "ddl_dml"
 sql = '''create or replace view stg_orders_v as
 select order_id, status from stg_orders'''
-expect = "refused SQ0002 node:create_view at 23..78"
-expect_repository = "refused SQ0002 node:create_view at 23..78"
+expect = "refused SBL0002 node:create_view at 23..78"
+expect_repository = "refused SBL0002 node:create_view at 23..78"
 
 [[query]]
 category = "ddl_dml"
 sql = '''create or replace temporary table fct_orders__dbt_tmp as
 select * from stg_orders where updated_at > (select max(updated_at) from fct_orders)'''
-expect = "refused SQ0002 node:create_table at 34..141"
-expect_repository = "refused SQ0002 node:create_table at 34..141"
+expect = "refused SBL0002 node:create_table at 34..141"
+expect_repository = "refused SBL0002 node:create_table at 34..141"
 
 [[query]]
 category = "ddl_dml"
 sql = '''update fct_orders
 set status = 'archived'
 where order_date < dateadd(year, -2, current_date())'''
-expect = "refused SQ0002 node:update at 7..94"
-expect_repository = "refused SQ0002 node:update at 7..94"
+expect = "refused SBL0002 node:update at 7..94"
+expect_repository = "refused SBL0002 node:update at 7..94"
 
 [[query]]
 category = "ddl_dml"
@@ -2434,20 +2434,20 @@ sql = '''update fct_orders t
 set amount = s.amount
 from stg_orders s
 where t.order_id = s.order_id'''
-expect = "refused SQ0002 node:update at 7..89"
-expect_repository = "refused SQ0002 node:update at 7..89"
+expect = "refused SBL0002 node:update at 7..89"
+expect_repository = "refused SBL0002 node:update at 7..89"
 
 [[query]]
 category = "ddl_dml"
 sql = '''alter table fct_orders add column if not exists channel varchar'''
-expect = "refused SQ0002 node:alter_table at 12..55"
-expect_repository = "refused SQ0002 node:alter_table at 12..55"
+expect = "refused SBL0002 node:alter_table at 12..55"
+expect_repository = "refused SBL0002 node:alter_table at 12..55"
 
 [[query]]
 category = "ddl_dml"
 sql = '''truncate table fct_orders'''
-expect = "refused SQ0002 node:truncate at 15..25"
-expect_repository = "refused SQ0002 node:truncate at 15..25"
+expect = "refused SBL0002 node:truncate at 15..25"
+expect_repository = "refused SBL0002 node:truncate at 15..25"
 
 [[query]]
 category = "ddl_dml"
@@ -2455,8 +2455,8 @@ sql = '''begin;
 delete from fct_orders where order_date = current_date();
 insert into fct_orders select * from stg_orders where order_date = current_date();
 commit;'''
-expect = "refused SQ0002 node:transaction at 0..155"
-expect_repository = "refused SQ0002 node:transaction at 0..155"
+expect = "refused SBL0002 node:transaction at 0..155"
+expect_repository = "refused SBL0002 node:transaction at 0..155"
 
 [[query]]
 category = "dbt_date_spine"
@@ -2503,8 +2503,8 @@ category = "dbt_date_spine"
 sql = '''select
     uniform(1, 100, random()) as roll
 from table(generator(rowcount => 5))'''
-expect = "refused SQ0002 fn:UNIFORM at 11..36"
-expect_repository = "refused SQ0002 fn:UNIFORM at 11..36"
+expect = "refused SBL0002 fn:UNIFORM at 11..36"
+expect_repository = "refused SBL0002 fn:UNIFORM at 11..36"
 
 [[query]]
 category = "dbt_date_spine"
@@ -2554,8 +2554,8 @@ select
     weekofyear(date_day) as week_of_year,
     dayofweek(date_day) in (0, 6) as is_weekend
 from spine'''
-expect = "refused SQ0002 fn:DAYOFWEEK at 242..261"
-expect_repository = "refused SQ0002 fn:DAYOFWEEK at 242..261"
+expect = "refused SBL0002 fn:DAYOFWEEK at 242..261"
+expect_repository = "refused SBL0002 fn:DAYOFWEEK at 242..261"
 
 [[query]]
 category = "dbt_date_spine"
@@ -2680,8 +2680,8 @@ category = "dbt_date_spine"
 sql = '''select
     dateadd(day, value::int, '2024-01-01'::date) as date_day
 from table(flatten(input => array_generate_range(0, 366)))'''
-expect = "refused SQ0002 fn:FLATTEN at 73..126"
-expect_repository = "refused SQ0002 fn:FLATTEN at 73..126"
+expect = "refused SBL0002 fn:FLATTEN at 73..126"
+expect_repository = "refused SBL0002 fn:FLATTEN at 73..126"
 snowflake = "compiles"
 
 [[query]]
@@ -2692,8 +2692,8 @@ sql = '''with recursive spine as (
     select dateadd(day, 1, date_day) from spine where date_day < '2024-12-31'
 )
 select date_day from spine'''
-expect = "refused SQ0002 node:with at 0..188"
-expect_repository = "refused SQ0002 node:with at 0..188"
+expect = "refused SBL0002 node:with at 0..188"
+expect_repository = "refused SBL0002 node:with at 0..188"
 
 [[query]]
 category = "dbt_date_spine"
@@ -2749,8 +2749,8 @@ category = "dbt_date_spine"
 sql = '''select
     dateadd(day, seq4(), '2024-01-01'::date) as date_day
 from table(generator(timelimit => 1))'''
-expect = "refused SQ0003 fn:GENERATOR at 69..101"
-expect_repository = "refused SQ0003 fn:GENERATOR at 69..101"
+expect = "refused SBL0003 fn:GENERATOR at 69..101"
+expect_repository = "refused SBL0003 fn:GENERATOR at 69..101"
 snowflake = "compiles"
 
 [[query]]
@@ -2854,8 +2854,8 @@ sql = '''select
     sum(total) over (partition by customer_id order by ordered_at range between unbounded preceding and current row) as running_total_range
 from orders
 '''
-expect = "refused SQ0003 fn:SUM at 69..181"
-expect_repository = "refused SQ0003 fn:SUM at 69..181"
+expect = "refused SBL0003 fn:SUM at 69..181"
+expect_repository = "refused SBL0003 fn:SUM at 69..181"
 
 [[query]]
 category = "dbt_window_frames"
@@ -2997,8 +2997,8 @@ sql = '''select
     nth_value(total, 2) over (partition by customer_id order by ordered_at) as second_total
 from orders
 '''
-expect = "refused SQ0002 fn:NTH_VALUE at 69..140"
-expect_repository = "refused SQ0002 fn:NTH_VALUE at 69..140"
+expect = "refused SBL0002 fn:NTH_VALUE at 69..140"
+expect_repository = "refused SBL0002 fn:NTH_VALUE at 69..140"
 
 [[query]]
 category = "dbt_window_frames"
@@ -3049,8 +3049,8 @@ sql = '''select
     percent_rank() over (order by total) as total_percentile
 from orders
 '''
-expect = "refused SQ0002 fn:PERCENT_RANK at 69..105"
-expect_repository = "refused SQ0002 fn:PERCENT_RANK at 69..105"
+expect = "refused SBL0002 fn:PERCENT_RANK at 69..105"
+expect_repository = "refused SBL0002 fn:PERCENT_RANK at 69..105"
 
 [[query]]
 category = "dbt_window_frames"
@@ -3062,8 +3062,8 @@ sql = '''select
     cume_dist() over (order by total) as total_cume_dist
 from orders
 '''
-expect = "refused SQ0002 fn:CUME_DIST at 69..102"
-expect_repository = "refused SQ0002 fn:CUME_DIST at 69..102"
+expect = "refused SBL0002 fn:CUME_DIST at 69..102"
+expect_repository = "refused SBL0002 fn:CUME_DIST at 69..102"
 
 [[query]]
 category = "dbt_window_frames"
@@ -3128,8 +3128,8 @@ sql = '''select
     conditional_true_event(datediff('minute', lag(ordered_at) over (partition by customer_id order by ordered_at), ordered_at) > 30) over (partition by customer_id order by ordered_at) as session_number
 from orders
 '''
-expect = "refused SQ0002 fn:CONDITIONAL_TRUE_EVENT at 69..249"
-expect_repository = "refused SQ0002 fn:CONDITIONAL_TRUE_EVENT at 69..249"
+expect = "refused SBL0002 fn:CONDITIONAL_TRUE_EVENT at 69..249"
+expect_repository = "refused SBL0002 fn:CONDITIONAL_TRUE_EVENT at 69..249"
 snowflake = "compiles"
 
 [[query]]
@@ -3142,8 +3142,8 @@ sql = '''select
     avg(total) over (partition by customer_id order by ordered_at range between interval '7 days' preceding and current row) as avg_7_days
 from orders
 '''
-expect = "refused SQ0003 fn:AVG at 69..189"
-expect_repository = "refused SQ0003 fn:AVG at 69..189"
+expect = "refused SBL0003 fn:AVG at 69..189"
+expect_repository = "refused SBL0003 fn:AVG at 69..189"
 snowflake = "compiles"
 
 [[query]]
@@ -3170,8 +3170,8 @@ sql = '''select
     median(total) over (partition by customer_id) as median_total
 from orders
 '''
-expect = "refused SQ0002 fn:MEDIAN at 69..114"
-expect_repository = "refused SQ0002 fn:MEDIAN at 69..114"
+expect = "refused SBL0002 fn:MEDIAN at 69..114"
+expect_repository = "refused SBL0002 fn:MEDIAN at 69..114"
 
 [[query]]
 category = "dbt_window_frames"
@@ -3181,8 +3181,8 @@ sql = '''select
     avg(total) over w as running_avg
 from orders
 window w as (partition by customer_id order by ordered_at)'''
-expect = "refused SQ0002 node:select at 0..168"
-expect_repository = "refused SQ0002 node:select at 0..168"
+expect = "refused SBL0002 node:select at 0..168"
+expect_repository = "refused SBL0002 node:select at 0..168"
 snowflake = "rejects 1003"
 
 [[query]]
@@ -3244,16 +3244,16 @@ category = "dbt_pivot"
 sql = '''select *
 from (select customer_id, channel, total from orders)
 pivot (count(total) for channel in ('web', 'store', 'phone'))'''
-expect = "refused SQ0003 node:pivot at 22..94"
-expect_repository = "refused SQ0003 node:pivot at 22..94"
+expect = "refused SBL0003 node:pivot at 22..94"
+expect_repository = "refused SBL0003 node:pivot at 22..94"
 
 [[query]]
 category = "dbt_pivot"
 sql = '''select *
 from (select customer_id, channel, total from orders)
 pivot (sum(total) for channel in (any order by channel))'''
-expect = "refused SQ0003 node:pivot at 22..117"
-expect_repository = "refused SQ0003 node:pivot at 22..117"
+expect = "refused SBL0003 node:pivot at 22..117"
+expect_repository = "refused SBL0003 node:pivot at 22..117"
 snowflake = "compiles"
 
 [[query]]
@@ -3261,8 +3261,8 @@ category = "dbt_pivot"
 sql = '''select *
 from (select customer_id, channel, total from orders)
 pivot (sum(total) for channel in (select distinct channel from orders))'''
-expect = "refused SQ0003 node:pivot at 22..132"
-expect_repository = "refused SQ0003 node:pivot at 22..132"
+expect = "refused SBL0003 node:pivot at 22..132"
+expect_repository = "refused SBL0003 node:pivot at 22..132"
 snowflake = "compiles"
 
 [[query]]
@@ -3270,8 +3270,8 @@ category = "dbt_pivot"
 sql = '''select *
 from (select customer_id, channel, total from orders)
 pivot (sum(total) for channel in ('web', 'store') default on null (0))'''
-expect = "refused SQ0002 node:pivot at 22..92"
-expect_repository = "refused SQ0002 node:pivot at 22..92"
+expect = "refused SBL0002 node:pivot at 22..92"
+expect_repository = "refused SBL0002 node:pivot at 22..92"
 snowflake = "compiles"
 
 [[query]]
@@ -3332,8 +3332,8 @@ category = "dbt_pivot"
 sql = '''select order_id, metric, value
 from (select order_id, total, discount from orders)
 unpivot (value for metric in (total, discount))'''
-expect = "refused SQ0002 node:unpivot at 44..128"
-expect_repository = "refused SQ0002 node:unpivot at 44..128"
+expect = "refused SBL0002 node:unpivot at 44..128"
+expect_repository = "refused SBL0002 node:unpivot at 44..128"
 
 [[query]]
 category = "dbt_pivot"
@@ -3344,16 +3344,16 @@ from (
     group by 1
 )
 unpivot (value for metric in (revenue, discounts))'''
-expect = "refused SQ0002 node:unpivot at 52..196"
-expect_repository = "refused SQ0002 node:unpivot at 52..196"
+expect = "refused SBL0002 node:unpivot at 52..196"
+expect_repository = "refused SBL0002 node:unpivot at 52..196"
 
 [[query]]
 category = "dbt_pivot"
 sql = '''select order_id, metric, value
 from (select order_id, total, discount from orders)
 unpivot include nulls (value for metric in (total, discount))'''
-expect = "refused SQ0002 node:unpivot at 44..142"
-expect_repository = "refused SQ0002 node:unpivot at 44..142"
+expect = "refused SBL0002 node:unpivot at 44..142"
+expect_repository = "refused SBL0002 node:unpivot at 44..142"
 snowflake = "compiles"
 
 [[query]]
@@ -3382,8 +3382,8 @@ category = "dbt_pivot"
 sql = '''select customer_id, channel, total_web, total_store
 from (select customer_id, channel, total from orders)
 pivot (sum(total) for channel in ('web' as total_web, 'store' as total_store))'''
-expect = "refused SQ0003 node:pivot at 65..182"
-expect_repository = "refused SQ0003 node:pivot at 65..182"
+expect = "refused SBL0003 node:pivot at 65..182"
+expect_repository = "refused SBL0003 node:pivot at 65..182"
 snowflake = "rejects 904"
 
 [[query]]
@@ -3650,8 +3650,8 @@ sql = '''select
     count(distinct customer_id) as customers
 from orders
 group by 1'''
-expect = "refused SQ0002 fn:APPROX_COUNT_DISTINCT at 61..95"
-expect_repository = "refused SQ0002 fn:APPROX_COUNT_DISTINCT at 61..95"
+expect = "refused SBL0002 fn:APPROX_COUNT_DISTINCT at 61..95"
+expect_repository = "refused SBL0002 fn:APPROX_COUNT_DISTINCT at 61..95"
 
 [[query]]
 category = "dbt_marts"
@@ -3769,8 +3769,8 @@ sql = '''select
     count(*) as orders
 from orders o
 group by rollup (o.channel, o.status)'''
-expect = "refused SQ0002 fn:ROLLUP at 90..109"
-expect_repository = "refused SQ0002 fn:ROLLUP at 90..109"
+expect = "refused SBL0002 fn:ROLLUP at 90..109"
+expect_repository = "refused SBL0002 fn:ROLLUP at 90..109"
 
 [[query]]
 category = "dbt_marts"
@@ -3781,8 +3781,8 @@ sql = '''select
     grouping(o.channel) as channel_rollup
 from orders o
 group by grouping sets ((o.channel), (o.status), ())'''
-expect = "refused SQ0002 fn:GROUPING SETS at 141..162"
-expect_repository = "refused SQ0002 fn:GROUPING SETS at 141..162"
+expect = "refused SBL0002 fn:GROUPING SETS at 141..162"
+expect_repository = "refused SBL0002 fn:GROUPING SETS at 141..162"
 
 [[query]]
 category = "dbt_snapshot"
@@ -3805,8 +3805,8 @@ sql = '''select
     coalesce(lead(updated_at) over (partition by customer_id order by updated_at), '9999-12-31'::timestamp_ntz) as valid_to,
     lead(updated_at) over (partition by customer_id order by updated_at) is null as is_current
 from stg_customers'''
-expect = "refused SQ0003 node:cast at 148..175"
-expect_repository = "refused SQ0003 node:cast at 148..175"
+expect = "refused SBL0003 node:cast at 148..175"
+expect_repository = "refused SBL0003 node:cast at 148..175"
 
 [[query]]
 category = "dbt_snapshot"
@@ -3899,8 +3899,8 @@ category = "dbt_snapshot"
 sql = '''select *
 from stg_customers
 at (timestamp => '2024-06-30 00:00:00'::timestamp_ltz)'''
-expect = "refused SQ0002 node:table at 14..81"
-expect_repository = "refused SQ0002 node:table at 14..81"
+expect = "refused SBL0002 node:table at 14..81"
+expect_repository = "refused SBL0002 node:table at 14..81"
 snowflake = "compiles"
 
 [[query]]
@@ -3909,8 +3909,8 @@ sql = '''select *
 from stg_customers
 changes (information => default)
 at (offset => -3600)'''
-expect = "refused SQ0002 node:table at 14..80"
-expect_repository = "refused SQ0002 node:table at 14..80"
+expect = "refused SBL0002 node:table at 14..80"
+expect_repository = "refused SBL0002 node:table at 14..80"
 snowflake = "rejects 91930"
 
 [[query]]
@@ -4516,7 +4516,7 @@ expect_repository = "translated"
 category = "dbt_flatten"
 sql = '''select event_id, array_contains('vip'::variant, payload:tags) as is_vip
 from events'''
-expect = "refused SQ0008 fn:ARRAY_CONTAINS at 17..61"
+expect = "refused SBL0008 fn:ARRAY_CONTAINS at 17..61"
 expect_repository = "translated"
 uncertain = true
 
@@ -4570,8 +4570,8 @@ category = "dbt_window_frames"
 sql = '''select order_id, customer_id, amount,
     sum(amount) over (partition by customer_id order by order_id range between 10 preceding and current row) as nearby_amount
 from stg_orders'''
-expect = "refused SQ0003 fn:SUM at 42..146"
-expect_repository = "refused SQ0003 fn:SUM at 42..146"
+expect = "refused SBL0003 fn:SUM at 42..146"
+expect_repository = "refused SBL0003 fn:SUM at 42..146"
 
 [[query]]
 category = "dbt_window_frames"
@@ -4843,8 +4843,8 @@ on t.order_id = s.order_id
 when matched then update set t.status = s.status, t.amount = s.amount, t.updated_at = s.updated_at
 when not matched then insert (order_id, customer_id, order_date, status, amount, updated_at)
     values (s.order_id, s.customer_id, s.order_date, s.status, s.amount, s.updated_at)'''
-expect = "refused SQ0002 node:merge at 11..347"
-expect_repository = "refused SQ0002 node:merge at 11..347"
+expect = "refused SBL0002 node:merge at 11..347"
+expect_repository = "refused SBL0002 node:merge at 11..347"
 
 [[query]]
 category = "ddl_dml"
@@ -4854,8 +4854,8 @@ on t.order_id = s.order_id and t.order_date >= dateadd(day, -3, current_date())
 when matched and s.updated_at > t.updated_at then update set t.status = s.status
 when not matched then insert (order_id, customer_id, order_date, status, amount, updated_at)
     values (s.order_id, s.customer_id, s.order_date, s.status, s.amount, s.updated_at)'''
-expect = "refused SQ0002 node:merge at 11..451"
-expect_repository = "refused SQ0002 node:merge at 11..451"
+expect = "refused SBL0002 node:merge at 11..451"
+expect_repository = "refused SBL0002 node:merge at 11..451"
 
 # Launch shapes, round 3: dbt_utils and dbt_date macro output compiled by dbt-snowflake 1.12
 # (date_spine, get_date_dimension, pivot, generate_surrogate_key, deduplicate, cross-database
@@ -5861,8 +5861,8 @@ sql = '''merge into fct_orders as DBT_INTERNAL_DEST
         ("ORDER_ID", "CUSTOMER_ID", "ORDER_DATE", "STATUS", "AMOUNT", "UPDATED_AT")
     values
         ("ORDER_ID", "CUSTOMER_ID", "ORDER_DATE", "STATUS", "AMOUNT", "UPDATED_AT")'''
-expect = "refused SQ0002 node:merge at 11..694"
-expect_repository = "refused SQ0002 node:merge at 11..694"
+expect = "refused SBL0002 node:merge at 11..694"
+expect_repository = "refused SBL0002 node:merge at 11..694"
 
 [[query]]
 category = "ddl_dml"
@@ -5875,8 +5875,8 @@ sql = '''merge into fct_orders as DBT_INTERNAL_DEST
         ("ORDER_ID", "CUSTOMER_ID", "ORDER_DATE", "STATUS", "AMOUNT", "UPDATED_AT")
     values
         ("ORDER_ID", "CUSTOMER_ID", "ORDER_DATE", "STATUS", "AMOUNT", "UPDATED_AT")'''
-expect = "refused SQ0002 node:merge at 11..763"
-expect_repository = "refused SQ0002 node:merge at 11..763"
+expect = "refused SBL0002 node:merge at 11..763"
+expect_repository = "refused SBL0002 node:merge at 11..763"
 
 [[query]]
 category = "ddl_dml"
@@ -5893,8 +5893,8 @@ sql = '''merge into fct_orders as DBT_INTERNAL_DEST
         ("ORDER_ID", "CUSTOMER_ID", "ORDER_DATE", "STATUS", "AMOUNT", "UPDATED_AT")
     values
         ("ORDER_ID", "CUSTOMER_ID", "ORDER_DATE", "STATUS", "AMOUNT", "UPDATED_AT")'''
-expect = "refused SQ0002 node:merge at 11..838"
-expect_repository = "refused SQ0002 node:merge at 11..838"
+expect = "refused SBL0002 node:merge at 11..838"
+expect_repository = "refused SBL0002 node:merge at 11..838"
 
 [[query]]
 category = "ddl_dml"
@@ -5903,8 +5903,8 @@ sql = '''insert into fct_orders ("ORDER_ID", "CUSTOMER_ID", "ORDER_DATE", "STATU
             select "ORDER_ID", "CUSTOMER_ID", "ORDER_DATE", "STATUS", "AMOUNT", "UPDATED_AT"
             from fct_orders__dbt_tmp
         )'''
-expect = "refused SQ0002 node:insert at 12..238"
-expect_repository = "refused SQ0002 node:insert at 12..238"
+expect = "refused SBL0002 node:insert at 12..238"
+expect_repository = "refused SBL0002 node:insert at 12..238"
 
 [[query]]
 category = "ddl_dml"
@@ -5913,8 +5913,8 @@ sql = '''delete from fct_orders as DBT_INTERNAL_DEST
             select distinct order_id
             from fct_orders__dbt_tmp as DBT_INTERNAL_SOURCE
         )'''
-expect = "refused SQ0002 node:delete at 12..180"
-expect_repository = "refused SQ0002 node:delete at 12..180"
+expect = "refused SBL0002 node:delete at 12..180"
+expect_repository = "refused SBL0002 node:delete at 12..180"
 
 [[query]]
 category = "ddl_dml"
@@ -5923,8 +5923,8 @@ sql = '''insert into fct_orders ("ORDER_ID", "CUSTOMER_ID", "ORDER_DATE", "STATU
         select "ORDER_ID", "CUSTOMER_ID", "ORDER_DATE", "STATUS", "AMOUNT", "UPDATED_AT"
         from fct_orders__dbt_tmp
     )'''
-expect = "refused SQ0002 node:insert at 12..226"
-expect_repository = "refused SQ0002 node:insert at 12..226"
+expect = "refused SBL0002 node:insert at 12..226"
+expect_repository = "refused SBL0002 node:insert at 12..226"
 
 [[query]]
 category = "ddl_dml"
@@ -5934,8 +5934,8 @@ sql = '''delete from fct_orders as DBT_INTERNAL_DEST
             from fct_orders__dbt_tmp as DBT_INTERNAL_SOURCE
         )
                 and order_date >= dateadd(day, -7, current_date)'''
-expect = "refused SQ0002 node:delete at 12..245"
-expect_repository = "refused SQ0002 node:delete at 12..245"
+expect = "refused SBL0002 node:delete at 12..245"
+expect_repository = "refused SBL0002 node:delete at 12..245"
 
 [[query]]
 category = "ddl_dml"
@@ -5944,8 +5944,8 @@ sql = '''insert into fct_orders ("ORDER_ID", "CUSTOMER_ID", "ORDER_DATE", "STATU
         select "ORDER_ID", "CUSTOMER_ID", "ORDER_DATE", "STATUS", "AMOUNT", "UPDATED_AT"
         from fct_orders__dbt_tmp
     )'''
-expect = "refused SQ0002 node:insert at 12..226"
-expect_repository = "refused SQ0002 node:insert at 12..226"
+expect = "refused SBL0002 node:insert at 12..226"
+expect_repository = "refused SBL0002 node:insert at 12..226"
 
 [[query]]
 category = "ddl_dml"
@@ -5959,8 +5959,8 @@ sql = '''merge into fct_orders as DBT_INTERNAL_DEST
         ("ORDER_ID", "CUSTOMER_ID", "ORDER_DATE", "STATUS", "AMOUNT", "UPDATED_AT")
     values
         ("ORDER_ID", "CUSTOMER_ID", "ORDER_DATE", "STATUS", "AMOUNT", "UPDATED_AT")'''
-expect = "refused SQ0002 node:merge at 11..436"
-expect_repository = "refused SQ0002 node:merge at 11..436"
+expect = "refused SBL0002 node:merge at 11..436"
+expect_repository = "refused SBL0002 node:merge at 11..436"
 
 [[query]]
 category = "ddl_dml"
@@ -5976,8 +5976,8 @@ sql = '''merge into orders_snapshot as DBT_INTERNAL_DEST
      and DBT_INTERNAL_SOURCE.dbt_change_type = 'insert'
         then insert ("ORDER_ID", "CUSTOMER_ID", "ORDER_DATE", "STATUS", "AMOUNT", "UPDATED_AT", "DBT_SCD_ID", "DBT_UPDATED_AT", "DBT_VALID_FROM", "DBT_VALID_TO")
         values ("ORDER_ID", "CUSTOMER_ID", "ORDER_DATE", "STATUS", "AMOUNT", "UPDATED_AT", "DBT_SCD_ID", "DBT_UPDATED_AT", "DBT_VALID_FROM", "DBT_VALID_TO")'''
-expect = "refused SQ0002 node:merge at 11..785"
-expect_repository = "refused SQ0002 node:merge at 11..785"
+expect = "refused SBL0002 node:merge at 11..785"
+expect_repository = "refused SBL0002 node:merge at 11..785"
 
 [[query]]
 category = "dbt_flatten"
@@ -6458,8 +6458,8 @@ sql = '''merge into analytics.dbt_dev.fct_orders as DBT_INTERNAL_DEST
         ("ORDER_ID", "CUSTOMER_ID", "ORDER_DATE", "STATUS", "AMOUNT", "UPDATED_AT")
     values
         ("ORDER_ID", "CUSTOMER_ID", "ORDER_DATE", "STATUS", "AMOUNT", "UPDATED_AT")'''
-expect = "refused SQ0002 node:merge at 11..845"
-expect_repository = "refused SQ0002 node:merge at 11..845"
+expect = "refused SBL0002 node:merge at 11..845"
+expect_repository = "refused SBL0002 node:merge at 11..845"
 
 [[query]]
 category = "ddl_dml"
@@ -6472,8 +6472,8 @@ sql = '''merge into analytics.dbt_dev.fct_orders as DBT_INTERNAL_DEST
         ("ORDER_ID", "CUSTOMER_ID", "ORDER_DATE", "STATUS", "AMOUNT", "UPDATED_AT")
     values
         ("ORDER_ID", "CUSTOMER_ID", "ORDER_DATE", "STATUS", "AMOUNT", "UPDATED_AT")'''
-expect = "refused SQ0002 node:merge at 11..803"
-expect_repository = "refused SQ0002 node:merge at 11..803"
+expect = "refused SBL0002 node:merge at 11..803"
+expect_repository = "refused SBL0002 node:merge at 11..803"
 
 [[query]]
 category = "ddl_dml"
@@ -6482,8 +6482,8 @@ sql = '''delete from analytics.dbt_dev.fct_orders as DBT_INTERNAL_DEST
             select distinct order_id, customer_id
             from analytics.dbt_dev.fct_orders__dbt_tmp as DBT_INTERNAL_SOURCE
         )'''
-expect = "refused SQ0002 node:delete at 12..242"
-expect_repository = "refused SQ0002 node:delete at 12..242"
+expect = "refused SBL0002 node:delete at 12..242"
+expect_repository = "refused SBL0002 node:delete at 12..242"
 
 [[query]]
 category = "ddl_dml"
@@ -6492,8 +6492,8 @@ sql = '''insert into analytics.dbt_dev.fct_orders ("ORDER_ID", "CUSTOMER_ID", "O
         select "ORDER_ID", "CUSTOMER_ID", "ORDER_DATE", "STATUS", "AMOUNT", "UPDATED_AT"
         from analytics.dbt_dev.fct_orders__dbt_tmp
     )'''
-expect = "refused SQ0002 node:insert at 12..262"
-expect_repository = "refused SQ0002 node:insert at 12..262"
+expect = "refused SBL0002 node:insert at 12..262"
+expect_repository = "refused SBL0002 node:insert at 12..262"
 
 [[query]]
 category = "dbt_dedup"
@@ -6576,8 +6576,8 @@ on t.order_id = s.order_id
 when matched and s.status = 'deleted' then delete
 when matched and s.updated_at > t.updated_at then update set t.status = s.status, t.amount = s.amount, t.updated_at = s.updated_at
 when not matched and s.status != 'deleted' then insert (order_id, customer_id, order_date, status, amount, updated_at) values (s.order_id, s.customer_id, s.order_date, s.status, s.amount, s.updated_at)'''
-expect = "refused SQ0002 node:merge at 11..546"
-expect_repository = "refused SQ0002 node:merge at 11..546"
+expect = "refused SBL0002 node:merge at 11..546"
+expect_repository = "refused SBL0002 node:merge at 11..546"
 
 [[query]]
 category = "ddl_dml"
@@ -6585,8 +6585,8 @@ sql = '''merge into fct_orders t
 using stg_orders s
 on t.order_id = s.order_id
 when not matched then insert values (s.order_id, s.customer_id, s.order_date, s.status, s.amount, s.updated_at)'''
-expect = "refused SQ0002 node:merge at 11..180"
-expect_repository = "refused SQ0002 node:merge at 11..180"
+expect = "refused SBL0002 node:merge at 11..180"
+expect_repository = "refused SBL0002 node:merge at 11..180"
 
 [[query]]
 category = "ddl_dml"
@@ -6594,8 +6594,8 @@ sql = '''merge into fct_orders t
 using stg_orders s
 on t.order_id = s.order_id
 when matched then update set status = s.status'''
-expect = "refused SQ0002 node:merge at 11..116"
-expect_repository = "refused SQ0002 node:merge at 11..116"
+expect = "refused SBL0002 node:merge at 11..116"
+expect_repository = "refused SBL0002 node:merge at 11..116"
 
 [[query]]
 category = "ddl_dml"
@@ -6603,8 +6603,8 @@ sql = '''merge into fct_orders t
 using (select order_id, max(updated_at) as updated_at from stg_orders group by order_id) s
 on t.order_id = s.order_id
 when matched then update set t.updated_at = s.updated_at'''
-expect = "refused SQ0002 node:merge at 11..198"
-expect_repository = "refused SQ0002 node:merge at 11..198"
+expect = "refused SBL0002 node:merge at 11..198"
+expect_repository = "refused SBL0002 node:merge at 11..198"
 
 [[query]]
 category = "ddl_dml"
@@ -6612,5 +6612,5 @@ sql = '''merge into fct_orders t
 using stg_orders s
 on t.order_id = s.order_id
 when not matched by source then delete'''
-expect = "refused SQ0002 node:merge at 11..69"
-expect_repository = "refused SQ0002 node:merge at 11..69"
+expect = "refused SBL0002 node:merge at 11..69"
+expect_repository = "refused SBL0002 node:merge at 11..69"

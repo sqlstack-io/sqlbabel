@@ -14,7 +14,7 @@ from scripts.sql_sizes.models import Allowances
 def run_sql_size_check(argv: list[str] | None = None) -> int:
     """Fail when the baseline is stale, or when SQL grew against the base branch's baseline."""
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("sizes", type=Path, help="the file `sqlquack verify --sql-sizes` wrote")
+    parser.add_argument("sizes", type=Path, help="the file `sqlbabel verify --sql-sizes` wrote")
     parser.add_argument("--baseline", type=Path, required=True)
     parser.add_argument("--against", type=Path, help="the base branch's baseline")
     parser.add_argument("--allowances", type=Path, help="ruled growth, honoured against --against")

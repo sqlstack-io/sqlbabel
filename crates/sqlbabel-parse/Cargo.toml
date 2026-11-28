@@ -1,0 +1,36 @@
+[package]
+name = "sqlbabel-parse"
+version.workspace = true
+description = "SQLBabel's one way to reach a parser: parse SQL in a dialect."
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+# Each dialect's own parser crate, for the scanners, keywords and strict parses only it has.
+# Snowflake's parser also reads DuckDB, PostgreSQL and SQLite, so it is always on.
+[features]
+default = []
+bigquery = ["dep:sqlbabel-syntax-bigquery"]
+clickhouse = ["dep:sqlbabel-syntax-clickhouse"]
+databricks = ["dep:sqlbabel-syntax-databricks"]
+duckdb = ["dep:sqlbabel-syntax-duckdb"]
+postgres = ["dep:sqlbabel-syntax-postgres"]
+sqlite = ["dep:sqlbabel-syntax-sqlite"]
+sqlserver = ["dep:sqlbabel-syntax-sqlserver"]
+
+[dependencies]
+sqlbabel-syntax.workspace = true
+sqlbabel-syntax-snowflake.workspace = true
+sqlbabel-syntax-bigquery = { workspace = true, optional = true }
+sqlbabel-syntax-clickhouse = { workspace = true, optional = true }
+sqlbabel-syntax-databricks = { workspace = true, optional = true }
+sqlbabel-syntax-duckdb = { workspace = true, optional = true }
+sqlbabel-syntax-postgres = { workspace = true, optional = true }
+sqlbabel-syntax-sqlite = { workspace = true, optional = true }
+sqlbabel-syntax-sqlserver = { workspace = true, optional = true }
+
+[lints]
+workspace = true

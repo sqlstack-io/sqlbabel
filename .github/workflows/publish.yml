@@ -132,8 +132,8 @@ jobs:
           for file in "${files[@]}"; do
             name="$(basename "${file}")"
             case "${name}" in
-              sqlquack-"${version}"-*.whl|sqlquack-"${version}".tar.gz) ;;
-              sqlquack_cli-"${version}"-*.whl|sqlquack_cli-"${version}".tar.gz) ;;
+              sqlbabel-"${version}"-*.whl|sqlbabel-"${version}".tar.gz) ;;
+              sqlbabel_cli-"${version}"-*.whl|sqlbabel_cli-"${version}".tar.gz) ;;
               *)
                 echo "Unexpected distribution ${name} for ${TAG}" >&2
                 exit 1

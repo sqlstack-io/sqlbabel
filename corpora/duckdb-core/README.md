@@ -1,7 +1,7 @@
 # DuckDB core corpus (WIP)
 
 **Work in progress, not yet usable as a regression test.** This will be the acceptance bar for
-SQLQuack's strict DuckDB parser: SQLBuild's DuckShop benchmark project ported to native DuckDB
+SQLBabel's strict DuckDB parser: SQLBuild's DuckShop benchmark project ported to native DuckDB
 2.0.0 SQL, plus common extras, with each statement tagged with the DuckDB syntax-catalogue forms it
 uses (`coverage/syntax-duckdb/catalogue/*.toml`). It follows `corpora/databricks-core`.
 

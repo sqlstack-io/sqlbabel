@@ -587,7 +587,7 @@ catches = "matching resumed past the last row, so the overlapping matches are mi
 reading = "the MATCH_RECOGNIZE page: PARTITION BY, ORDER BY, MEASURES with MATCH_NUMBER(), MATCH_SEQUENCE_NUMBER(), CLASSIFIER(), FIRST, LAST and COUNT; ONE ROW PER MATCH by default or ALL ROWS PER MATCH with SHOW EMPTY MATCHES (default), OMIT EMPTY MATCHES or WITH UNMATCHED ROWS; AFTER MATCH SKIP PAST LAST ROW (default), TO NEXT ROW or TO [FIRST | LAST] <symbol>; PATTERN like a regular expression with greedy quantifiers; DEFINE <symbol> AS <expr>, undefined symbols match every row"
 cases = []
 required = true
-held = "parse gap: SQLQuack does not parse AFTER MATCH SKIP TO NEXT ROW"
+held = "parse gap: SQLBabel does not parse AFTER MATCH SKIP TO NEXT ROW"
 
 [[obligation]]
 id = "sf.query.match-recognize.match-recognize-pattern-define-as.t006"
@@ -643,7 +643,7 @@ catches = "empty matches omitted, or given a symbol"
 reading = "the MATCH_RECOGNIZE page: PARTITION BY, ORDER BY, MEASURES with MATCH_NUMBER(), MATCH_SEQUENCE_NUMBER(), CLASSIFIER(), FIRST, LAST and COUNT; ONE ROW PER MATCH by default or ALL ROWS PER MATCH with SHOW EMPTY MATCHES (default), OMIT EMPTY MATCHES or WITH UNMATCHED ROWS; AFTER MATCH SKIP PAST LAST ROW (default), TO NEXT ROW or TO [FIRST | LAST] <symbol>; PATTERN like a regular expression with greedy quantifiers; DEFINE <symbol> AS <expr>, undefined symbols match every row"
 cases = []
 required = true
-held = "parse gap: SQLQuack does not parse ALL ROWS PER MATCH SHOW EMPTY MATCHES"
+held = "parse gap: SQLBabel does not parse ALL ROWS PER MATCH SHOW EMPTY MATCHES"
 
 [[obligation]]
 id = "sf.query.match-recognize.match-recognize-pattern-define-as.t011"
@@ -688,7 +688,7 @@ catches = "the bare symbol read as its first row (2-4, 3-4, 5-8, 6-8, 7-8)"
 reading = "the MATCH_RECOGNIZE page: PARTITION BY, ORDER BY, MEASURES with MATCH_NUMBER(), MATCH_SEQUENCE_NUMBER(), CLASSIFIER(), FIRST, LAST and COUNT; ONE ROW PER MATCH by default or ALL ROWS PER MATCH with SHOW EMPTY MATCHES (default), OMIT EMPTY MATCHES or WITH UNMATCHED ROWS; AFTER MATCH SKIP PAST LAST ROW (default), TO NEXT ROW or TO [FIRST | LAST] <symbol>; PATTERN like a regular expression with greedy quantifiers; DEFINE <symbol> AS <expr>, undefined symbols match every row"
 cases = []
 required = true
-held = "parse gap: SQLQuack does not parse AFTER MATCH SKIP TO <symbol> without FIRST or LAST"
+held = "parse gap: SQLBabel does not parse AFTER MATCH SKIP TO <symbol> without FIRST or LAST"
 
 [[obligation]]
 id = "sf.query.match-recognize.match-recognize-pattern-define-as.t015"
@@ -810,7 +810,7 @@ catches = "the alias refused or read as part of the expression"
 reading = "the MATCH_RECOGNIZE page: PARTITION BY, ORDER BY, MEASURES with MATCH_NUMBER(), MATCH_SEQUENCE_NUMBER(), CLASSIFIER(), FIRST, LAST and COUNT; ONE ROW PER MATCH by default or ALL ROWS PER MATCH with SHOW EMPTY MATCHES (default), OMIT EMPTY MATCHES or WITH UNMATCHED ROWS; AFTER MATCH SKIP PAST LAST ROW (default), TO NEXT ROW or TO [FIRST | LAST] <symbol>; PATTERN like a regular expression with greedy quantifiers; DEFINE <symbol> AS <expr>, undefined symbols match every row"
 cases = []
 required = true
-held = "parse gap: SQLQuack does not parse a MEASURES alias without AS"
+held = "parse gap: SQLBabel does not parse a MEASURES alias without AS"
 
 [[obligation]]
 id = "sf.query.match-recognize.match-recognize-pattern-define-as.t026"

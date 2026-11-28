@@ -6,7 +6,7 @@ from scripts.referee_tools.main.report import run_report
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Compare SQLQuack's parse with Snowflake's recorded referee outcomes."""
+    """Compare SQLBabel's parse with Snowflake's recorded referee outcomes."""
     return run_report(argv)
 
 

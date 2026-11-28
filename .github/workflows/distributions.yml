@@ -10,8 +10,8 @@ on:
   pull_request:
     paths:
       - "python/**"
-      - "crates/sqlquack/pyproject.toml"
-      - "crates/sqlquack-python/**"
+      - "crates/sqlbabel/pyproject.toml"
+      - "crates/sqlbabel-python/**"
       - "Cargo.toml"
       - "Cargo.lock"
       - "rust-toolchain.toml"
@@ -34,7 +34,7 @@ jobs:
       platforms: ${{ github.event_name == 'workflow_dispatch' && '' || 'linux-x86_64' }}
       sdist: ${{ github.event_name == 'workflow_dispatch' }}
 
-  # The command line built with `bundled` alone, as the sqlquack wheel compiles DuckDB in: no system
+  # The command line built with `bundled` alone, as the sqlbabel wheel compiles DuckDB in: no system
   # DuckDB.
   bundled-convert:
     name: Convert with DuckDB compiled in
@@ -47,7 +47,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Run the convert tests
         run: >-
-          cargo test --locked -p sqlquack --features bundled --test cli --
+          cargo test --locked -p sqlbabel --features bundled --test cli --
           given_snowflake_sql_when_converting_then_duckdb_sql_or_named_refusals_are_printed
           given_zone_free_snowflake_sql_when_converting_then_the_checking_engine_binds_it
           given_the_linked_duckdb_when_asked_its_version_then_it_names_the_pinned_release

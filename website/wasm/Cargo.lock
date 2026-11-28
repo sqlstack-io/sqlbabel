@@ -219,32 +219,32 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
-name = "sqlquack-blocks"
+name = "sqlbabel-blocks"
 version = "0.27.0"
 dependencies = [
  "serde_json",
- "sqlquack-diagnostics",
- "sqlquack-format",
- "sqlquack-semantics",
+ "sqlbabel-diagnostics",
+ "sqlbabel-format",
+ "sqlbabel-semantics",
 ]
 
 [[package]]
-name = "sqlquack-convert"
+name = "sqlbabel-convert"
 version = "0.27.0"
 dependencies = [
  "serde",
  "serde_json",
- "sqlquack-blocks",
- "sqlquack-diagnostics",
- "sqlquack-parse",
- "sqlquack-policy",
- "sqlquack-semantics",
- "sqlquack-syntax",
- "sqlquack-tokenize",
+ "sqlbabel-blocks",
+ "sqlbabel-diagnostics",
+ "sqlbabel-parse",
+ "sqlbabel-policy",
+ "sqlbabel-semantics",
+ "sqlbabel-syntax",
+ "sqlbabel-tokenize",
 ]
 
 [[package]]
-name = "sqlquack-derive"
+name = "sqlbabel-derive"
 version = "0.27.0"
 dependencies = [
  "proc-macro2",
@@ -253,34 +253,34 @@ dependencies = [
 ]
 
 [[package]]
-name = "sqlquack-diagnostics"
+name = "sqlbabel-diagnostics"
 version = "0.27.0"
 dependencies = [
  "serde",
  "serde_json",
- "sqlquack-syntax",
+ "sqlbabel-syntax",
 ]
 
 [[package]]
-name = "sqlquack-format"
+name = "sqlbabel-format"
 version = "0.27.0"
 dependencies = [
  "serde_json",
- "sqlquack-parse",
- "sqlquack-syntax",
- "sqlquack-tokenize",
+ "sqlbabel-parse",
+ "sqlbabel-syntax",
+ "sqlbabel-tokenize",
 ]
 
 [[package]]
-name = "sqlquack-parse"
+name = "sqlbabel-parse"
 version = "0.27.0"
 dependencies = [
- "sqlquack-syntax",
- "sqlquack-syntax-snowflake",
+ "sqlbabel-syntax",
+ "sqlbabel-syntax-snowflake",
 ]
 
 [[package]]
-name = "sqlquack-policy"
+name = "sqlbabel-policy"
 version = "0.27.0"
 dependencies = [
  "serde",
@@ -288,7 +288,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "sqlquack-semantics"
+name = "sqlbabel-semantics"
 version = "0.27.0"
 dependencies = [
  "regex",
@@ -296,59 +296,59 @@ dependencies = [
  "saphyr-parser",
  "serde",
  "serde_json",
- "sqlquack-diagnostics",
- "sqlquack-parse",
- "sqlquack-syntax",
+ "sqlbabel-diagnostics",
+ "sqlbabel-parse",
+ "sqlbabel-syntax",
  "stacker",
 ]
 
 [[package]]
-name = "sqlquack-syntax"
+name = "sqlbabel-syntax"
 version = "0.27.0"
 dependencies = [
  "serde",
  "serde_json",
- "sqlquack-derive",
- "stacker",
- "thiserror 1.0.69",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "sqlquack-syntax-snowflake"
-version = "0.27.0"
-dependencies = [
- "serde",
- "serde_json",
- "sqlquack-syntax",
- "sqlquack-tokenize",
+ "sqlbabel-derive",
  "stacker",
  "thiserror 1.0.69",
  "unicode-segmentation",
 ]
 
 [[package]]
-name = "sqlquack-tokenize"
-version = "0.27.0"
-dependencies = [
- "sqlquack-syntax",
- "thiserror 1.0.69",
-]
-
-[[package]]
-name = "sqlquack-wasm"
+name = "sqlbabel-syntax-snowflake"
 version = "0.27.0"
 dependencies = [
  "serde",
  "serde_json",
- "sqlquack-blocks",
- "sqlquack-convert",
- "sqlquack-diagnostics",
- "sqlquack-format",
- "sqlquack-parse",
- "sqlquack-policy",
- "sqlquack-semantics",
- "sqlquack-syntax",
+ "sqlbabel-syntax",
+ "sqlbabel-tokenize",
+ "stacker",
+ "thiserror 1.0.69",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "sqlbabel-tokenize"
+version = "0.27.0"
+dependencies = [
+ "sqlbabel-syntax",
+ "thiserror 1.0.69",
+]
+
+[[package]]
+name = "sqlbabel-wasm"
+version = "0.27.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sqlbabel-blocks",
+ "sqlbabel-convert",
+ "sqlbabel-diagnostics",
+ "sqlbabel-format",
+ "sqlbabel-parse",
+ "sqlbabel-policy",
+ "sqlbabel-semantics",
+ "sqlbabel-syntax",
  "wasm-bindgen",
 ]
 

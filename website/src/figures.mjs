@@ -42,7 +42,7 @@ async function builtFiles(dir) {
 
 export function figuresIntegration() {
 	return {
-		name: 'sqlquack-figures',
+		name: 'sqlbabel-figures',
 		hooks: {
 			'astro:server:setup': ({ server }) => {
 				server.middlewares.use(async (req, res, next) => {

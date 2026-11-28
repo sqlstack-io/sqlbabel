@@ -7,7 +7,7 @@ import re
 TABLE_PATTERN: re.Pattern[str] = re.compile(r"CREATE TEMPORARY TABLE (\w+) \((.*)\)\s*$", re.S)
 NOT_NULL: re.Pattern[str] = re.compile(r"\s+NOT NULL\s*$")
 ENVIRONMENT_PREFIX: str = "rel__"
-CENSUS_RELATION_PREFIX: str = "__SQLQUACK_RELATION__"
+CENSUS_RELATION_PREFIX: str = "__SQLBABEL_RELATION__"
 OPEN_PARENTHESIS: str = "("
 CLOSE_PARENTHESIS: str = ")"
 TOP_LEVEL_SEPARATOR: str = ","
@@ -29,11 +29,11 @@ TESTS_COMMAND: str = "tests"
 TESTS_LABEL: str = "matches SQLBuild test expectations"
 SNOWFLAKE_COMMAND: str = "snowflake"
 SNOWFLAKE_LABEL: str = "matches Snowflake"
-CENSUS_TABLE_PREFIX: str = "__sqlquack_relation__"
+CENSUS_TABLE_PREFIX: str = "__sqlbabel_relation__"
 COMPILED_PREFIX: str = "target/compiled/"
 MISSING_TABLE: re.Pattern[str] = re.compile(
     r"(?:Table|Scalar Function|Table Function) with name "
-    r"(__sqlquack_(?:relation|udf|table_fn)__\w+) does not exist",
+    r"(__sqlbabel_(?:relation|udf|table_fn)__\w+) does not exist",
     re.IGNORECASE,
 )
 MICROSECOND_SCALE: int = 6
@@ -80,4 +80,4 @@ ORDER_BY: tuple[str, str] = ("ORDER", "BY")
 FIXED_TYPE: str = "FIXED"
 TIMESTAMP_NTZ_TYPE: str = "TIMESTAMP_NTZ"
 
-EVIDENCE_FILE: str = "crates/sqlquack-policy/policy.toml"
+EVIDENCE_FILE: str = "crates/sqlbabel-policy/policy.toml"

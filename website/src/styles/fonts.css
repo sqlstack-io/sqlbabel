@@ -25,7 +25,7 @@
 /* IBM Plex Mono has no box-drawing glyphs. DejaVu Sans Mono fills them in, and draws whole
    diagrams so every cell has the same advance width. */
 @font-face {
-	font-family: 'SQLQuack Box Drawing';
+	font-family: 'SQLBabel Box Drawing';
 	font-style: normal;
 	font-weight: 400;
 	font-display: swap;
@@ -34,7 +34,7 @@
 }
 
 @font-face {
-	font-family: 'SQLQuack Diagram';
+	font-family: 'SQLBabel Diagram';
 	font-style: normal;
 	font-weight: 400;
 	font-display: swap;

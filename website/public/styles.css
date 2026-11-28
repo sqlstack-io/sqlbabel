@@ -25,7 +25,7 @@
 /* IBM Plex Mono has no box-drawing glyphs. DejaVu Sans Mono fills them in, and draws whole
    diagrams so every cell has the same advance width. */
 @font-face {
-	font-family: 'SQLQuack Box Drawing';
+	font-family: 'SQLBabel Box Drawing';
 	font-style: normal;
 	font-weight: 400;
 	font-display: swap;
@@ -34,14 +34,14 @@
 }
 
 @font-face {
-	font-family: 'SQLQuack Diagram';
+	font-family: 'SQLBabel Diagram';
 	font-style: normal;
 	font-weight: 400;
 	font-display: swap;
 	src: url('/fonts/dejavu-sans-mono-diagram.woff2') format('woff2');
 }
 
-/* Tokens shared with the docs theme in src/styles/sqlquack.css. */
+/* Tokens shared with the docs theme in src/styles/sqlbabel.css. */
 :root {
 	color-scheme: light;
 	--radius: 2px;
@@ -63,7 +63,7 @@
 	--stale: #7756b9;
 	--accent-soft: rgba(143, 116, 0, 0.08);
 	--font-sans: 'Inter', system-ui, sans-serif;
-	--font-mono: 'IBM Plex Mono', 'SQLQuack Box Drawing', ui-monospace, monospace;
+	--font-mono: 'IBM Plex Mono', 'SQLBabel Box Drawing', ui-monospace, monospace;
 }
 
 :root[data-theme='dark'] {
@@ -522,13 +522,13 @@ h3 {
 
 .terminal .boxes {
 	display: block;
-	font-family: 'SQLQuack Diagram', var(--font-mono);
+	font-family: 'SQLBabel Diagram', var(--font-mono);
 	line-height: 1.15;
 }
 
 .terminal .tree {
 	display: block;
-	font-family: 'SQLQuack Diagram', var(--font-mono);
+	font-family: 'SQLBabel Diagram', var(--font-mono);
 }
 
 .terminal .dim {
@@ -841,7 +841,7 @@ footer a {
 	margin-top: 0;
 }
 
-/* Hero visual: sqlquack fix turns a messy query into a clean one. */
+/* Hero visual: sqlbabel fix turns a messy query into a clean one. */
 .hero {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto;
@@ -1023,7 +1023,7 @@ footer a {
 	transform-origin: left;
 }
 
-.race .is-sqlquack .race-fill {
+.race .is-sqlbabel .race-fill {
 	background: var(--primary);
 }
 
@@ -1032,7 +1032,7 @@ footer a {
 	font-variant-numeric: tabular-nums;
 }
 
-.race .is-sqlquack .race-time {
+.race .is-sqlbabel .race-time {
 	color: var(--primary);
 	font-weight: 500;
 }
@@ -1137,7 +1137,7 @@ footer a {
 	font-weight: 500;
 }
 
-/* Example chips above the editor, in groups by what SQLQuack does with them. */
+/* Example chips above the editor, in groups by what SQLBabel does with them. */
 .pg-examples {
 	display: flex;
 	flex-wrap: wrap;

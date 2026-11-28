@@ -7,10 +7,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 
-import { initSync, analyze, fixture_tables, known_differences, run_failure } from '../wasm/pkg/sqlquack_wasm.js';
+import { initSync, analyze, fixture_tables, known_differences, run_failure } from '../wasm/pkg/sqlbabel_wasm.js';
 import { previewLimit, rendered, resultTable, underlined } from '../public/playground/spans.js';
 
-initSync({ module: readFileSync(new URL('../wasm/pkg/sqlquack_wasm_bg.wasm', import.meta.url)) });
+initSync({ module: readFileSync(new URL('../wasm/pkg/sqlbabel_wasm_bg.wasm', import.meta.url)) });
 
 const SOURCES = 'sources:\n  - name: orders\n    columns:\n      - name: order_id\n        type: NUMBER(38,0)\n      - name: note\n        type: VARCHAR\n';
 
@@ -44,7 +44,7 @@ test('spans after non-ASCII text underline the characters the diagnostic names',
 	const sql = "SELECT 'é😀ß' AS note, nope FROM orders";
 	const report = JSON.parse(analyze(sql, SOURCES));
 	const [refusal] = report.translate.diagnostics;
-	assert.equal(refusal.code, 'SQ0004');
+	assert.equal(refusal.code, 'SBL0004');
 	const chars = Array.from(sql);
 	assert.equal(chars.slice(refusal.span.start, refusal.span.end).join(''), 'nope');
 	// Slicing the string by UTF-16 units would land one unit early, on ` nop`.
@@ -60,7 +60,7 @@ test('a parse failure on a later line renders at its line and column', () => {
 	const report = JSON.parse(analyze(sql, SOURCES));
 	assert.equal(report.parse.status, 'fail');
 	const [failure] = report.parse.diagnostics;
-	assert.equal(failure.code, 'SQ0001');
+	assert.equal(failure.code, 'SBL0001');
 	assert.equal(Array.from(sql).slice(failure.span.start, failure.span.end).join(''), 'WHERE');
 	assert.match(rendered(failure, Array.from(sql)), /--> query\.sql:3:1\n/);
 	assert.deepEqual(marked(underlined(Array.from(sql), [{ kind: 'error', span: failure.span }]).html), ['WHERE']);
@@ -86,14 +86,14 @@ test('the configuration and session parameters choose the profile, or refuse, as
 	// Only utc-qiic-v1 records quoted identifiers resolving to upper case, from the flag or the file.
 	assert.equal(translate({ session: 'quoted_identifiers_ignore_case = TRUE\n' }).profile, 'utc-qiic-v1');
 	assert.equal(translate({ config: '[project.session]\nQUOTED_IDENTIFIERS_IGNORE_CASE = true\n' }).profile, 'utc-qiic-v1');
-	// No recorded profile starts the week on Monday: refused with SQ0007, before any conversion.
+	// No recorded profile starts the week on Monday: refused with SBL0007, before any conversion.
 	const monday = translate({ session: 'WEEK_START=1' });
 	assert.equal(monday.status, 'fail');
-	assert.deepEqual(monday.diagnostics.map((d) => d.code), ['SQ0007']);
+	assert.deepEqual(monday.diagnostics.map((d) => d.code), ['SBL0007']);
 	assert.equal(monday.statements, undefined);
 	// A misspelt known difference names the one it is near, as the command line does.
-	assert.equal(translate({ config: '[allow]\nhsah = true\n' }).error, 'sqlquack.toml: [allow] names no known difference `hsah`; did you mean `hash`?');
-	assert.match(translate({ config: 'not_a_key = 2' }).error, /^sqlquack\.toml: /);
+	assert.equal(translate({ config: '[allow]\nhsah = true\n' }).error, 'sqlbabel.toml: [allow] names no known difference `hsah`; did you mean `hash`?');
+	assert.match(translate({ config: 'not_a_key = 2' }).error, /^sqlbabel\.toml: /);
 	assert.match(translate({ session: 'TIMEZONE' }).error, /NAME=VALUE/);
 });
 
@@ -116,9 +116,9 @@ test('every example chip stops at the stage its label names, the Run stage inclu
 		}
 	};
 	for (const chip of chips) assert.equal(await stops(EXAMPLES[chip.key]), chip.stops, chip.name);
-	// The one deliberate refusal is a known difference, explained once by its SQ0008.
+	// The one deliberate refusal is a known difference, explained once by its SBL0008.
 	const refused = JSON.parse(analyze(EXAMPLES.refused, PAGE_SOURCES)).translate;
-	assert.deepEqual(refused.diagnostics.map((d) => d.code), ['SQ0008']);
+	assert.deepEqual(refused.diagnostics.map((d) => d.code), ['SBL0008']);
 });
 
 test('a refused known difference is worded from its entry, with the one fix that works here, as the CLI words it', () => {
@@ -131,10 +131,10 @@ test('a refused known difference is worded from its entry, with the one fix that
 		'fine when: Joins, grouping, removing duplicates and spotting changed rows by hash.',
 		'wrong when: Storing, comparing or sorting by the hash value itself: it differs, with no error.',
 	]);
-	assert.equal(builtin.help, 'allow it with hash = true under [allow] in sqlquack.toml; `sqlquack explain hash` says when it is safe');
+	assert.equal(builtin.help, 'allow it with hash = true under [allow] in sqlbabel.toml; `sqlbabel explain hash` says when it is safe');
 	// Strict mode says so, rather than sending the reader to [allow], whatever [allow] says.
 	assert.equal(refused({ strict: true, config: '[allow]\nhash = true\n' }).help, 'strict mode refuses every known difference');
-	// Allowed in the sqlquack.toml, it converts.
+	// Allowed in the sqlbabel.toml, it converts.
 	const allowed = JSON.parse(analyze('SELECT HASH(order_id) AS h FROM orders', SOURCES, JSON.stringify({ config: '[allow]\nhash = true\n' }))).translate;
 	assert.equal(allowed.status, 'pass');
 	// The refusal names its known difference, which the page lists by name and title.
@@ -147,7 +147,7 @@ test('a refused known difference is worded from its entry, with the one fix that
 	assert.deepEqual([byName.current_time, byName.hash], [true, false]);
 	// A refusal that needs no known difference names none.
 	const missing = JSON.parse(analyze("SELECT SOUNDEX('a') AS s", SOURCES)).translate.diagnostics[0];
-	assert.deepEqual([missing.code, missing.known_difference], ['SQ0002', undefined]);
+	assert.deepEqual([missing.code, missing.known_difference], ['SBL0002', undefined]);
 });
 
 test('date arithmetic against CURRENT_DATE runs in the in-browser DuckDB, on its first statement', async () => {
@@ -215,15 +215,15 @@ test('an undeclared relation is refused by name, and the stub the page adds stay
 	assert.equal(unknown.status, 'fail');
 	assert.deepEqual(
 		unknown.diagnostics.map((d) => [d.code, d.label]),
-		[['SQ0004', 'relation `T` has no known columns']],
+		[['SBL0004', 'relation `T` has no known columns']],
 	);
 	// The stub's placeholder type is not a Snowflake type: no column is assumed, so it still refuses.
 	const stub = `${PAGE_SOURCES}  - name: t\n    columns:\n      - name: column_name\n        type: SNOWFLAKE_TYPE\n`;
 	const stubbed = JSON.parse(analyze('SELECT * FROM t', stub));
-	assert.deepEqual(stubbed.translate.diagnostics.map((d) => d.code), ['SQ0004']);
-	// The page says why the stub is left out, as `sqlquack convert` warns, and analysis goes on.
+	assert.deepEqual(stubbed.translate.diagnostics.map((d) => d.code), ['SBL0004']);
+	// The page says why the stub is left out, as `sqlbabel convert` warns, and analysis goes on.
 	assert.deepEqual(stubbed.warnings, [
-		'the source t is left out, because its column column_name has no type SQLQuack reads: unknown Snowflake type `SNOWFLAKE_TYPE`',
+		'the source t is left out, because its column column_name has no type SQLBabel reads: unknown Snowflake type `SNOWFLAKE_TYPE`',
 	]);
 	// The other sources still declare beside the one left out.
 	assert.equal(JSON.parse(analyze('SELECT * FROM orders', stub)).translate.status, 'pass');
@@ -254,7 +254,7 @@ test('each known difference a translation relies on is reported with its constru
 test('a run error a building block raised reads back as the Snowflake error, at the expression that raised it', () => {
 	const sql = 'SELECT CAST(note AS NUMBER(10,2)) AS v FROM orders';
 	const [statement] = JSON.parse(analyze(sql, SOURCES)).translate.statements;
-	const tag = /sqlquack:100038#[0-9a-f]{12}: [^']*/.exec(statement.sql)[0];
+	const tag = /sqlbabel:100038#[0-9a-f]{12}: [^']*/.exec(statement.sql)[0];
 	// As DuckDB reports a failed cast of the raised text.
 	const failure = JSON.parse(run_failure(`Conversion Error: Could not convert string '${tag}' to INT32\n\nLINE 1: ...`));
 	assert.equal(failure.errno, 100038);
@@ -269,10 +269,10 @@ test('a raised message holding a quote reads back whole, as DuckDB quotes it une
 	const sql = "SELECT TO_DATE(note, 'YYYY-MM-DD') AS d FROM orders";
 	// The defaults allow the date-text known difference.
 	const [statement] = JSON.parse(analyze(sql, SOURCES)).translate.statements;
-	const [, id] = /sqlquack:100097#([0-9a-f]{12}): /.exec(statement.sql);
+	const [, id] = /sqlbabel:100097#([0-9a-f]{12}): /.exec(statement.sql);
 	const text = "Can't parse the text as date with the format";
 	// As DuckDB 2.0.0 reports the failed cast of the raised text.
-	const failure = JSON.parse(run_failure(`Conversion Error: Could not convert string 'sqlquack:100097#${id}: ${text}' to INT32\n\nLINE 1: ...`));
+	const failure = JSON.parse(run_failure(`Conversion Error: Could not convert string 'sqlbabel:100097#${id}: ${text}' to INT32\n\nLINE 1: ...`));
 	assert.equal(failure.errno, 100097);
 	assert.equal(failure.message, text);
 	assert.equal(failure.raise_id, id);

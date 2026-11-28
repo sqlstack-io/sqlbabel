@@ -17,7 +17,7 @@ FUZZ_SECONDS ?= 90
 FUZZ_TARGETS ?= tolerant diagnose
 
 # The Python module `make python-module` builds into its package, and the tests of its API.
-PYTHON_PACKAGE := python/src/sqlquack
+PYTHON_PACKAGE := python/src/sqlbabel
 PYTHON_MODULE := $(PYTHON_PACKAGE)/_native.abi3.so
 PYTHON_BUILD_JSON = $(or $(CARGO_TARGET_DIR),target)/python-module-build.json
 PYTHON_API_TESTS := tests/unit/python
@@ -77,11 +77,11 @@ website-figures website-figures-update: gate-build
 	uv run python -m scripts.check_website_figures $(if $(filter website-figures-update,$@),write,check) $(SYNTAX_SUMMARY_FILE)
 
 # Fails when an example the website shows (homepage terminals and docs blocks marked as examples)
-# differs from what the built sqlquack prints for its inputs in website/examples, or when a
+# differs from what the built sqlbabel prints for its inputs in website/examples, or when a
 # terminal or console block names no example.
 website-examples: gate-build python-module
 	PYTHONPATH=$(abspath python/src) LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) \
-	  uv run python -m scripts.check_website_examples $(GATE_DIR)/sqlquack
+	  uv run python -m scripts.check_website_examples $(GATE_DIR)/sqlbabel
 
 # Fails when a native parser crashes, panics or hangs on deeply nested SQL on a 2 MiB thread and
 # coverage/deep-nesting.toml does not list it, or when a listed failure no longer happens.
@@ -101,7 +101,7 @@ instruction-baseline: gate-build
 
 # The same probe on a debug build, whose larger frames fail at shallower depths; not in check-ci.
 depth-probe-debug:
-	cargo build --locked -p sqlquack-coverage-check --bin syntax-coverage
+	cargo build --locked -p sqlbabel-coverage-check --bin syntax-coverage
 	$(or $(CARGO_TARGET_DIR),target)/debug/syntax-coverage depth-probe --profile dev
 
 # The evidence snapshot evidence.toml pins, fetched and verified by the first recipe that reads it,
@@ -133,24 +133,24 @@ clutter-guard:
 
 # Fails when the conversion pipeline crate, which builds without DuckDB's engine, reaches it.
 engine-free:
-	@tree="$$(cargo tree --locked -p sqlquack-convert -e normal --prefix none)" || exit 1; \
+	@tree="$$(cargo tree --locked -p sqlbabel-convert -e normal --prefix none)" || exit 1; \
 	  if grep -E '^(duckdb|libduckdb-sys) ' <<<"$$tree"; then \
-	    echo "sqlquack-convert reaches DuckDB's engine" >&2; exit 1; \
+	    echo "sqlbabel-convert reaches DuckDB's engine" >&2; exit 1; \
 	  fi
 
 # Fails when DuckDB compiled into a distribution lacks its json extension, which the checking
-# engine's helper macros need: the sqlquack wheel and the sqlquack-cli wheel both bundle DuckDB.
+# engine's helper macros need: the sqlbabel wheel and the sqlbabel-cli wheel both bundle DuckDB.
 bundled-extensions:
-	@features="$$(cargo tree --locked -p sqlquack-blocks --features bundled -e features -i duckdb --prefix none)" || exit 1; \
+	@features="$$(cargo tree --locked -p sqlbabel-blocks --features bundled -e features -i duckdb --prefix none)" || exit 1; \
 	  for extension in json icu; do \
 	    grep -q "^duckdb feature \"$$extension\"" <<<"$$features" || { \
-	      echo "sqlquack-blocks' bundled feature compiles DuckDB without its $$extension extension" >&2; exit 1; \
+	      echo "sqlbabel-blocks' bundled feature compiles DuckDB without its $$extension extension" >&2; exit 1; \
 	    }; \
 	  done
 
 # The crates whose features include dialects, as consumers build them one dialect at a time.
-DIALECT_CRATES ?= sqlquack-semantics sqlquack-parse sqlquack-fingerprint sqlquack-format \
-  sqlquack-convert sqlquack-diagnostics sqlquack-evidence
+DIALECT_CRATES ?= sqlbabel-semantics sqlbabel-parse sqlbabel-fingerprint sqlbabel-format \
+  sqlbabel-convert sqlbabel-diagnostics sqlbabel-evidence
 
 # Fails when a DIALECT_CRATES library does not build with one of its dialect features alone. The
 # other targets build every feature together, so they cannot see library code that needs another
@@ -159,7 +159,7 @@ DIALECT_CRATES ?= sqlquack-semantics sqlquack-parse sqlquack-fingerprint sqlquac
 # its dev-dependency on itself.
 dialect-builds:
 	@set -e; builds="$$(cargo metadata --locked --no-deps --format-version 1 | uv run python -c \
-	  'import json, sys; features = {p["name"]: set(p["features"]) for p in json.load(sys.stdin)["packages"]}; dialects = features["sqlquack-semantics"] - {"default"}; print(*(f"{crate}:{dialect}" for crate in sys.argv[1:] for dialect in sorted(features[crate] & dialects)))' \
+	  'import json, sys; features = {p["name"]: set(p["features"]) for p in json.load(sys.stdin)["packages"]}; dialects = features["sqlbabel-semantics"] - {"default"}; print(*(f"{crate}:{dialect}" for crate in sys.argv[1:] for dialect in sorted(features[crate] & dialects)))' \
 	  $(DIALECT_CRATES))"; \
 	  test -n "$$builds"; \
 	  for build in $$builds; do \
@@ -179,9 +179,9 @@ generate-cases:
 # Rewrites the outcomes recorded in corpora/everyday, everyday-models and basics from the current
 # converter. Run it in the PR whose change moves an outcome, and commit the corpora with it.
 corpus-rerecord:
-	SQLQUACK_RERECORD=1 cargo test --locked -p sqlquack --lib everyday_corpus
+	SQLBABEL_RERECORD=1 cargo test --locked -p sqlbabel --lib everyday_corpus
 
-# Checks SQLQuack's parse verdict on every statement of the corpora under corpora/polyglot-check
+# Checks SQLBabel's parse verdict on every statement of the corpora under corpora/polyglot-check
 # against coverage/syntax/corpus-verdicts.json, and fails on any change.
 corpus-verdicts: gate-build
 	$(GATE_DIR)/syntax-coverage corpus-verdicts
@@ -260,7 +260,7 @@ check-ci: rust-lint python-check fensu syntax-coverage website-figures website-e
 
 # Each distribution ships the licence and third-party notices; its copies must match the root files.
 distribution-notices:
-	@for dir in python crates/sqlquack; do \
+	@for dir in python crates/sqlbabel; do \
 	  for file in LICENSE THIRD_PARTY_NOTICES; do \
 	    cmp -s "$$file" "$$dir/$$file" || { echo "$$dir/$$file differs from $$file; copy it again"; exit 1; }; \
 	  done; \
@@ -271,7 +271,7 @@ distribution-notices:
 # single package would resolve them differently and compile the workspace again. The test binaries
 # run RUST_TEST_JOBS at a time; any failure fails the target.
 GATE_PROFILE ?= gate
-GATE_FEATURES = sqlquack-python/extension-module
+GATE_FEATURES = sqlbabel-python/extension-module
 GATE_DIR = $(or $(CARGO_TARGET_DIR),target)/$(GATE_PROFILE)
 RUST_TEST_PROFILE ?= $(GATE_PROFILE)
 RUST_TEST_JOBS ?= 4
@@ -288,8 +288,8 @@ test-rust: gate-build
 	  scripts/run_rust_tests.sh $(RUST_TEST_PROFILE)
 
 # One crate's tests in the gate profile, for the edit-test loop; it builds only that crate's graph.
-test-crate: ## One crate's tests: make test-crate CRATE=sqlquack-evidence.
-	@test -n "$(CRATE)" || { echo "test-crate: name the crate, as in make test-crate CRATE=sqlquack-evidence" >&2; exit 2; }
+test-crate: ## One crate's tests: make test-crate CRATE=sqlbabel-evidence.
+	@test -n "$(CRATE)" || { echo "test-crate: name the crate, as in make test-crate CRATE=sqlbabel-evidence" >&2; exit 2; }
 	$(TEST_EVIDENCE) cargo test --locked --profile $(GATE_PROFILE) -p $(CRATE)
 
 # What every merge to main must pass, on the exact head: the static gate and the Rust tests. It does
@@ -301,18 +301,18 @@ test-python: python-api
 	  -n auto --dist loadfile
 
 # The build python-module copies from. `python-build`, the default, compiles only the module's
-# library and the `sqlquack` binary; CI sets `gate-build`, so its one gate build serves every step.
+# library and the `sqlbabel` binary; CI sets `gate-build`, so its one gate build serves every step.
 PYTHON_MODULE_BUILD ?= python-build
 
-# The Python module's library and the `sqlquack` binary, in the gate profile with the gate features.
+# The Python module's library and the `sqlbabel` binary, in the gate profile with the gate features.
 # Cargo unifies features over only these two, so the crates whose features the rest of the workspace
 # widens compile apart from gate-build's.
 python-build: | .venv/bin/python
 	mkdir -p $(dir $(PYTHON_BUILD_JSON))
-	cargo build --locked --profile $(GATE_PROFILE) -p sqlquack-python --lib -p sqlquack --bin sqlquack \
+	cargo build --locked --profile $(GATE_PROFILE) -p sqlbabel-python --lib -p sqlbabel --bin sqlbabel \
 	  --features $(GATE_FEATURES) --message-format=json-render-diagnostics > $(PYTHON_BUILD_JSON)
 
-# The `sqlquack` Python module, built from the workspace into its package, where the tests import it.
+# The `sqlbabel` Python module, built from the workspace into its package, where the tests import it.
 # The DuckDB library it links goes next to it, where its rpath looks.
 python-module: $(PYTHON_MODULE_BUILD)
 	cp $(GATE_DIR)/lib_native.so $(PYTHON_MODULE)
@@ -322,7 +322,7 @@ python-module: $(PYTHON_MODULE_BUILD)
 
 # The API tests compare the module's reports with the command line's, both built with GATE_PROFILE.
 python-api: python-module ## Build the Python module and run its API tests.
-	SQLQUACK_BIN=$(abspath $(GATE_DIR)/sqlquack) \
+	SQLBABEL_BIN=$(abspath $(GATE_DIR)/sqlbabel) \
 	  LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) uv run pytest $(PYTHON_API_TESTS) -n auto --dist loadfile
 
 # A local wheel of the Python module in target/wheels; never published.
@@ -370,7 +370,7 @@ REPLAY_FLAGS = $(if $(REPLAY_CACHE),--replay-cache $(REPLAY_CACHE) --replay-scop
 # verify runs the binary python-module builds, with the DuckDB library it puts beside the module.
 verify-recorded: python-module ## Replay every recorded translation on DuckDB; check-convert DIALECT=snowflake runs it.
 	mkdir -p $(dir $(COVERAGE_REPORT))
-	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(GATE_DIR)/sqlquack verify $(VERIFY_FLAGS) $(COVERAGE_FLAGS) \
+	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(GATE_DIR)/sqlbabel verify $(VERIFY_FLAGS) $(COVERAGE_FLAGS) \
 	  --python $(VERIFY_PYTHON) $(REPLAY_FLAGS) \
 	  $(call convert_paths,snowflake) --audit-results $(call convert_dir,snowflake,repeats) \
 	  --translation-statements $(TRANSLATION_STATEMENTS) --sql-sizes $(SQL_SIZES)
@@ -411,7 +411,7 @@ convert_paths = --cases $(call convert_dir,$(1),cases) --results $(call convert_
 SYNTAX_EVIDENCE = $(if $(EVIDENCE_PINNED),--evidence $(EVIDENCE_ROOT)/syntax/$(DIALECT))
 # Points the tests that read the recorded evidence at the pinned snapshot; until the first pin they
 # read it from the repository.
-TEST_EVIDENCE = $(if $(EVIDENCE_PINNED),SQLQUACK_EVIDENCE_ROOT=$(EVIDENCE_ROOT))
+TEST_EVIDENCE = $(if $(EVIDENCE_PINNED),SQLBABEL_EVIDENCE_ROOT=$(EVIDENCE_ROOT))
 CONVERT_CASES = $(call convert_dir,$(DIALECT),cases)
 # The referee that records each dialect's syntax receipts on its engine, with the arguments its
 # coverage README gives passed in RECORD_ARGS. Snowflake's capture tool and the Postgres referee are
@@ -442,7 +442,7 @@ pending: ## What DIALECT has not recorded yet, in both suites.
 	$(suite_dialect)
 	$(if $(wildcard $(SYNTAX_ROOT)),$(MAKE) --no-print-directory gate-build)
 	$(if $(wildcard $(SYNTAX_ROOT)),$(GATE_DIR)/syntax-coverage missing --root $(SYNTAX_ROOT) $(SYNTAX_EVIDENCE),@echo "pending: $(DIALECT) has no syntax suite yet")
-	$(if $(filter snowflake,$(DIALECT)),cargo run --profile $(VERIFY_PROFILE) --locked -p sqlquack -- pending $(call convert_paths,$(DIALECT)),@echo "pending: $(DIALECT) has no translation suite; Snowflake is the only source dialect today")
+	$(if $(filter snowflake,$(DIALECT)),cargo run --profile $(VERIFY_PROFILE) --locked -p sqlbabel -- pending $(call convert_paths,$(DIALECT)),@echo "pending: $(DIALECT) has no translation suite; Snowflake is the only source dialect today")
 
 # Every receipted case the parser contradicts must be in the root's receipt-disagreements.toml,
 # which only shrinks: an entry the target branch (EVIDENCE_BASE) does not have fails, as does one
@@ -475,7 +475,7 @@ record-syntax: ## Record DIALECT's syntax receipts on its engine; options in REC
 
 check-convert: ## Replay DIALECT's recorded translations on DuckDB, offline; CASES (a case folder, e.g. temporal) narrows it.
 	$(convert_dialect)
-	$(if $(CASES),cargo run --profile $(VERIFY_PROFILE) --locked -p sqlquack -- verify --strict-errors --cases $(CONVERT_CASES)/$(CASES) \
+	$(if $(CASES),cargo run --profile $(VERIFY_PROFILE) --locked -p sqlbabel -- verify --strict-errors --cases $(CONVERT_CASES)/$(CASES) \
 	  --results $(call convert_dir,snowflake,results) --audit-results $(call convert_dir,snowflake,repeats) --python $(VERIFY_PYTHON))
 	$(if $(CASES),,$(MAKE) --no-print-directory verify-recorded)
 
@@ -485,8 +485,8 @@ record-convert: EVIDENCE = working
 record-convert: ## Record DIALECT's pending translation cases on Snowflake; options in RECORD_ARGS.
 	$(convert_dialect)
 	$(recording)
-	cargo run --profile $(VERIFY_PROFILE) --locked -p sqlquack -- pending $(call convert_paths,$(DIALECT))
-	uv run sqlquack-record --results $(call convert_dir,$(DIALECT),results) $(RECORD_ARGS)
+	cargo run --profile $(VERIFY_PROFILE) --locked -p sqlbabel -- pending $(call convert_paths,$(DIALECT))
+	uv run sqlbabel-record --results $(call convert_dir,$(DIALECT),results) $(RECORD_ARGS)
 
 # The generated-SQL size ratchet over the sizes verify wrote; see verify-recorded.
 sql-sizes:
@@ -505,11 +505,11 @@ sql-size-baseline:
 # coverage/sql-size/benchmarks.json records. SQL_BENCHMARK_ARGS=--update records the ratios.
 SQL_BENCHMARK_ARGS ?=
 sql-benchmark:
-	cargo build --locked --release -p sqlquack
+	cargo build --locked --release -p sqlbabel
 	target="$${CARGO_TARGET_DIR:-target}"; \
 	  library="$$(ls "$$target"/duckdb-download/*/*/libduckdb.so 2>/dev/null | head -1)"; \
 	  test -n "$$library" || { echo "sql-benchmark: no libduckdb.so under $$target/duckdb-download" >&2; exit 1; }; \
-	  LD_LIBRARY_PATH="$$(dirname "$$library")" uv run python -m scripts.benchmark_sql --sqlquack "$$target/release/sqlquack" \
+	  LD_LIBRARY_PATH="$$(dirname "$$library")" uv run python -m scripts.benchmark_sql --sqlbabel "$$target/release/sqlbabel" \
 	  --budget coverage/sql-size/benchmarks.json $(SQL_BENCHMARK_ARGS)
 
 # The two roots `syntax-coverage results` reads cases from, and the only ones: Snowflake's recorded
@@ -560,9 +560,9 @@ DUCKSHOP_CENSUS_SECONDS ?= 300
 census-duckshop:
 	@for compiled in $(DUCKSHOP_COMPILED); do test -d "$$compiled" || \
 	  { echo "census-duckshop: $$compiled is missing; run make duckshop-compiled" >&2; exit 1; }; done
-	cargo build --locked --release -p sqlquack
+	cargo build --locked --release -p sqlbabel
 	for compiled in $(DUCKSHOP_COMPILED); do \
-	  status=0; timeout $(DUCKSHOP_CENSUS_SECONDS) cargo run --locked --release -q -p sqlquack -- \
+	  status=0; timeout $(DUCKSHOP_CENSUS_SECONDS) cargo run --locked --release -q -p sqlbabel -- \
 	    census --chain-models --json "$$compiled" > /dev/null || status=$$?; \
 	  [ $$status -le 1 ] \
 	    || { echo "census-duckshop: converting $$compiled failed or took over $(DUCKSHOP_CENSUS_SECONDS) s" >&2; exit 1; }; \
@@ -576,7 +576,7 @@ DUCKSHOP_MEASURE_DIR ?= target/duckshop-measure
 duckshop-measure: duckshop-compiled
 	@test -d "$(DUCKSHOP_RESULTS)" || \
 	  { echo "duckshop-measure: set DUCKSHOP_RESULTS to the recorded results directory" >&2; exit 1; }
-	cargo build --locked --release -p sqlquack
+	cargo build --locked --release -p sqlbabel
 	rm -rf $(DUCKSHOP_MEASURE_DIR)
 	mkdir -p $(DUCKSHOP_MEASURE_DIR)/converted $(DUCKSHOP_MEASURE_DIR)/guards
 	set -e; target="$${CARGO_TARGET_DIR:-target}"; \
@@ -584,16 +584,16 @@ duckshop-measure: duckshop-compiled
 	compiled="$(abspath $(word 1,$(DUCKSHOP_COMPILED)))"; out="$(DUCKSHOP_MEASURE_DIR)"; \
 	uv run python -m scripts.measure_duckshop project --environment referee/environments/duckshop.json \
 	  --recorded "$(DUCKSHOP_RESULTS)" --functions "$$compiled/functions" --out "$$out/project"; \
-	SQLQUACK_CONVERTED_DIR="$$out/converted" SQLQUACK_GUARDS_DIR="$$out/guards" \
-	  LD_LIBRARY_PATH="$$library" "$$target/release/sqlquack" census --config sqlquack.toml --json \
+	SQLBABEL_CONVERTED_DIR="$$out/converted" SQLBABEL_GUARDS_DIR="$$out/guards" \
+	  LD_LIBRARY_PATH="$$library" "$$target/release/sqlbabel" census --config sqlbabel.toml --json \
 	  --detailed --project "$$out/project" "$$compiled/models" \
 	  > "$$out/census.json" || [ $$? -eq 1 ]; \
 	uv run python -m scripts.measure_duckshop tests --compiled "$$compiled" \
-	  --sqlquack "$$target/release/sqlquack" --library "$$library" --out "$$out/tests.json"; \
+	  --sqlbabel "$$target/release/sqlbabel" --library "$$library" --out "$$out/tests.json"; \
 	uv run python -m scripts.measure_duckshop snowflake --results "$(DUCKSHOP_RESULTS)" \
 	  --compiled "$$compiled" --census "$$out/census.json" --converted "$$out/converted" \
 	  --guards "$$out/guards" --functions "$$compiled/functions" --project "$$out/project" \
-	  --sqlquack "$$target/release/sqlquack" --library "$$library" \
+	  --sqlbabel "$$target/release/sqlbabel" --library "$$library" \
 	  --work "$$out/work" --out "$$out/snowflake.json"
 
 # Fuzzes each of FUZZ_TARGETS from the corpora's statements for FUZZ_SECONDS: tolerant parsing,
@@ -619,4 +619,4 @@ gate-parallel: test-rust test-python verify-recorded census-duckshop
 
 # Example: make census CENSUS_ARGS="path/to/sql --json"
 census:
-	cargo run --release --locked -p sqlquack -- census $(CENSUS_ARGS)
+	cargo run --release --locked -p sqlbabel -- census $(CENSUS_ARGS)

@@ -1,13 +1,13 @@
 ---
-title: "sqlquack run"
+title: "sqlbabel run"
 description: "Convert a query and run it on DuckDB over a few rows you give it."
 sidebar:
   label: "run"
 ---
 
-`sqlquack run` converts a Snowflake query, runs it on DuckDB over small fixtures, and prints the
+`sqlbabel run` converts a Snowflake query, runs it on DuckDB over small fixtures, and prints the
 rows. Use it to see what a converted query returns before you trust it, or to pin that down in a
-test. DuckDB comes with `sqlquack`, so there is nothing else to install.
+test. DuckDB comes with `sqlbabel`, so there is nothing else to install.
 
 ## Usage
 
@@ -38,11 +38,11 @@ Give `orders` two rows and run it:
 
 {/* example: run */}
 ```console
-$ sqlquack run doubled.sql --fixture 'orders=[[1, 2.5], [2, 4]]'
+$ sqlbabel run doubled.sql --fixture 'orders=[[1, 2.5], [2, 4]]'
 ID  DOUBLED
 1   5.00
 2   8.00
-sqlquack run: done, 2 rows
+sqlbabel run: done, 2 rows
 ```
 
 Every table the project declares exists, typed as its source says. A table without a fixture is
@@ -58,11 +58,11 @@ columns it sets, the rest NULL:
 
 {/* example: run */}
 ```console
-$ sqlquack run doubled.sql --fixture 'orders=[{"id": 1, "amount": 2.5}, {"id": 2}]'
+$ sqlbabel run doubled.sql --fixture 'orders=[{"id": 1, "amount": 2.5}, {"id": 2}]'
 ID  DOUBLED
 1   5.00
 2   NULL
-sqlquack run: done, 2 rows
+sqlbabel run: done, 2 rows
 ```
 
 A value that contains a `/` is a file instead: a CSV file with a header row, or a Parquet file.
@@ -74,11 +74,11 @@ $ cat data/orders.csv
 id,amount
 1,2.5
 2,4
-$ sqlquack run doubled.sql --fixture orders=./data/orders.csv
+$ sqlbabel run doubled.sql --fixture orders=./data/orders.csv
 ID  DOUBLED
 1   5.00
 2   8.00
-sqlquack run: done, 2 rows
+sqlbabel run: done, 2 rows
 ```
 
 Write `./orders.csv` rather than `orders.csv`, so the value holds a `/`.
@@ -90,11 +90,11 @@ is cast to the result column's type before comparing, so `5` matches `5.00`:
 
 {/* example: run */}
 ```console
-$ sqlquack run doubled.sql --fixture 'orders=[[1, 2.5], [2, 4]]' --expect '[[1, 5], [2, 8]]'
+$ sqlbabel run doubled.sql --fixture 'orders=[[1, 2.5], [2, 4]]' --expect '[[1, 5], [2, 8]]'
 ID  DOUBLED
 1   5.00
 2   8.00
-sqlquack run: done, 2 rows as expected
+sqlbabel run: done, 2 rows as expected
 ```
 
 When the query has an `ORDER BY`, the rows must come in the same order. Otherwise they may come
@@ -102,11 +102,11 @@ in any order. A difference exits 1 and shows where:
 
 {/* example: run */}
 ```console
-$ sqlquack run doubled.sql --fixture 'orders=[[1, 2.5], [2, 4]]' --expect '[[1, 5], [2, 9]]'
+$ sqlbabel run doubled.sql --fixture 'orders=[[1, 2.5], [2, 4]]' --expect '[[1, 5], [2, 9]]'
 ID  DOUBLED
 1   5.00
 2   8.00
-sqlquack run: the result differs from --expect
+sqlbabel run: the result differs from --expect
   row 2: expected (2, 9.00)
   row 2: got      (2, 8.00)
 ```

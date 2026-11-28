@@ -1,10 +1,10 @@
-// Runs the SQLQuack engine off the page's thread, so typing never waits on a long statement.
+// Runs the SQLBabel engine off the page's thread, so typing never waits on a long statement.
 // The page fetches and compiles the engine's wasm (from its cache when it can) and sends the
 // compiled module first. Each later request carries an id; the reply echoes it, so the page can
 // drop replies it no longer needs.
 import { ENGINE_DIR } from './engine-version.js';
 
-const bindings = import(`${ENGINE_DIR}sqlquack_wasm.js`);
+const bindings = import(`${ENGINE_DIR}sqlbabel_wasm.js`);
 let ready;
 
 self.onmessage = async ({ data }) => {

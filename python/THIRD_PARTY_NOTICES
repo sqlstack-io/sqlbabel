@@ -6,7 +6,7 @@ sqlglot test suite
 
 Case files under cases/imported/ whose `origin` field names sqlglot are derived from the test
 suite of sqlglot (https://github.com/tobymao/sqlglot), file tests/dialects/test_snowflake.py.
-Only the Snowflake SQL of each fixture is used as case input; SQLQuack records the expected
+Only the Snowflake SQL of each fixture is used as case input; SQLBabel records the expected
 answer from Snowflake itself. sqlglot's expected DuckDB output is kept in the `sqlglot_duckdb`
 field as reference side data only: it is never asserted, does not count toward verification and
 is not part of the case hash.
@@ -24,7 +24,7 @@ The referee corpus referee/corpora/sqlglot.json holds the query statements passe
 `validate_identity` and `validate_all` in tests/dialects/test_snowflake.py at the sqlglot commit
 its `origin` field names. Only Snowflake's syntax verdict on each statement is recorded.
 
-The formatter corpus crates/sqlquack-format/src/format/tests/fixtures/format_corpus.json holds
+The formatter corpus crates/sqlbabel-format/src/format/tests/fixtures/format_corpus.json holds
 SELECT and WITH queries from sqlglot's dialect identity test fixtures, as extracted by polyglot,
 with the layouts SQLClean's formatter gives them. It is copied unchanged from SQLClean
 (https://github.com/sqlstack-io/sqlclean), with its notice FORMAT_CORPUS_NOTICE.md beside it.
@@ -57,18 +57,18 @@ SOFTWARE.
 polyglot
 --------
 
-SQLQuack's tokenizer, parser and syntax tree are a modified fork of polyglot
+SQLBabel's tokenizer, parser and syntax tree are a modified fork of polyglot
 (https://github.com/tobilg/polyglot), as forked at https://github.com/sqlstack-io/polyglot.
-The derived code is in crates/sqlquack-syntax-snowflake, which now holds most of it,
-crates/sqlquack-syntax, crates/sqlquack-tokenize and crates/sqlquack-derive. The corpus
+The derived code is in crates/sqlbabel-syntax-snowflake, which now holds most of it,
+crates/sqlbabel-syntax, crates/sqlbabel-tokenize and crates/sqlbabel-derive. The corpus
 corpora/polyglot-check/polyglot_tests.json holds the SQL inputs of polyglot's tests.
 DuckDB's widening of a signed integer mixed with an unsigned one, unsigned_coercion in
-crates/sqlquack-semantics/src/duckdb/profile/_helpers/duck_types.rs, is ported from polyglot's
-type annotation. SQLQuack's other DuckDB result-type rules, in
-crates/sqlquack-semantics/src/duckdb/profile/_helpers/typing.rs, and the fixture
-crates/sqlquack-semantics/src/duckdb/profile/tests/fixtures/duckdb_engine_types.json are
-SQLQuack's own, written in its fork of polyglot and never part of upstream polyglot.
-The semantic checks in crates/sqlquack-semantics/src/lineage/_helpers/checks are ported from
+crates/sqlbabel-semantics/src/duckdb/profile/_helpers/duck_types.rs, is ported from polyglot's
+type annotation. SQLBabel's other DuckDB result-type rules, in
+crates/sqlbabel-semantics/src/duckdb/profile/_helpers/typing.rs, and the fixture
+crates/sqlbabel-semantics/src/duckdb/profile/tests/fixtures/duckdb_engine_types.json are
+SQLBabel's own, written in its fork of polyglot and never part of upstream polyglot.
+The semantic checks in crates/sqlbabel-semantics/src/lineage/_helpers/checks are ported from
 polyglot's validation: the type families in families.rs, the built-in function signatures in
 signatures.rs and the scope rules in scope_rules.rs, and the type checks and their messages in
 node_checks.rs, relational.rs and sets.rs.
@@ -138,7 +138,7 @@ corpora/polyglot-check/sqllogictest.json holds SQL statements from sqllogictest
 (https://www.sqlite.org/sqllogictest), test/**/*.test: every hand-written statement under
 test/evidence/ that SQLite runs and a seeded random sample of the others. Its author offers it under
 any of the GNU General Public License, the BSD License, the MIT License or CC0, and requires no
-attribution; SQLQuack uses it under the MIT License:
+attribution; SQLBabel uses it under the MIT License:
 
 Copyright (c) 2008 D. Richard Hipp
 
@@ -160,7 +160,7 @@ OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWA
 DuckDB
 ------
 
-The sqlquack and sqlquack-cli wheels compile in DuckDB, from the sources the libduckdb-sys crate
+The sqlbabel and sqlbabel-cli wheels compile in DuckDB, from the sources the libduckdb-sys crate
 ships. DuckDB is distributed under the following licence:
 
 MIT License

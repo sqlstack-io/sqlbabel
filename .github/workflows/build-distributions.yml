@@ -187,7 +187,7 @@ jobs:
           # target and the CMake settings; sccache itself still checks every object's exact inputs.
           duckdb="$(grep -m 1 -o 'duckdb-rs?rev=[0-9a-f]*' Cargo.lock)"
           describe="$(grep -m 1 '^OVERRIDE_GIT_DESCRIBE' .cargo/config.toml)"
-          features="$(grep -E '^(bundled|extensions) =' crates/sqlquack-blocks/Cargo.toml)"
+          features="$(grep -E '^(bundled|extensions) =' crates/sqlbabel-blocks/Cargo.toml)"
           settings="${duckdb} ${describe} ${features} release ${{ matrix.platform.target }}"
           settings="${settings} ${{ matrix.platform.macos-target }} ${RUNNER_OS} ${VERSION}"
           key="$(sha256 <<< "${settings}" | cut -c 1-16)"
@@ -247,7 +247,7 @@ jobs:
         with:
           command: build
           args: --release --locked --out ../../dist
-          working-directory: crates/sqlquack
+          working-directory: crates/sqlbabel
           target: ${{ matrix.platform.target }}
           manylinux: "2_28"
           docker-options: ${{ env.MATURIN_DOCKER_OPTIONS }}
@@ -308,56 +308,56 @@ jobs:
             fi
           fi
           ls -l dist | tee -a "${GITHUB_STEP_SUMMARY}"
-          # Only the wheels just built: sqlquack-cli must resolve from dist, never from an index.
-          "${python[@]}" -m pip install --no-index --find-links dist sqlquack
+          # Only the wheels just built: sqlbabel-cli must resolve from dist, never from an index.
+          "${python[@]}" -m pip install --no-index --find-links dist sqlbabel
           cd "${RUNNER_TEMP}"
-          "${bin}/sqlquack" --version
-          "${python[@]}" -c "import sqlquack.api"
+          "${bin}/sqlbabel" --version
+          "${python[@]}" -c "import sqlbabel.api"
           set +e
-          check="$(echo "SELECT 1 QUALIFY TRUE" | "${bin}/sqlquack" check 2>&1)"
+          check="$(echo "SELECT 1 QUALIFY TRUE" | "${bin}/sqlbabel" check 2>&1)"
           status=$?
           set -e
           echo "${check}"
-          if [[ ${status} -ne 1 ]] || ! grep -q 'error\[SQ0203\]' <<< "${check}"; then
-            echo "check should refuse QUALIFY without a window function with SQ0203 and exit 1" >&2
+          if [[ ${status} -ne 1 ]] || ! grep -q 'error\[SBL0203\]' <<< "${check}"; then
+            echo "check should refuse QUALIFY without a window function with SBL0203 and exit 1" >&2
             exit 1
           fi
-          converted="$(echo "SELECT 1 AS total" | "${bin}/sqlquack" convert --no-config)"
+          converted="$(echo "SELECT 1 AS total" | "${bin}/sqlbabel" convert --no-config)"
           echo "${converted}"
           grep -qx 'SELECT CAST(1 AS DECIMAL(1, 0)) AS "TOTAL"' <<< "${converted}"
-          # A file converted in a project folder, with no sqlquack.toml in it: the built-in policy.
+          # A file converted in a project folder, with no sqlbabel.toml in it: the built-in policy.
           mkdir readme-smoke && cd readme-smoke
           printf "SELECT customer_id, SUM(total) AS revenue\nFROM orders\nGROUP BY customer_id\n" > query.sql
           mkdir sources
           printf 'sources:\n  - name: orders\n    columns:\n      - name: customer_id\n        type: NUMBER(38,0)\n      - name: total\n        type: NUMBER(12,2)\n' > sources/orders.yml
-          "${bin}/sqlquack" check query.sql
-          converted="$("${bin}/sqlquack" convert query.sql)"
+          "${bin}/sqlbabel" check query.sql
+          converted="$("${bin}/sqlbabel" convert query.sql)"
           echo "${converted}"
           grep -q 'CAST(sum("ORDERS"."TOTAL") AS DECIMAL(24, 2)) AS "REVENUE"' <<< "${converted}"
           # run executes the conversion on the bundled DuckDB, over inline rows and over a CSV file.
-          "${bin}/sqlquack" run query.sql --fixture 'orders=[[1, 2.5], [1, 4]]' --expect '[[1, 6.5]]'
+          "${bin}/sqlbabel" run query.sql --fixture 'orders=[[1, 2.5], [1, 4]]' --expect '[[1, 6.5]]'
           printf 'customer_id,total\n2,1.25\n' > orders.csv
-          ran="$("${bin}/sqlquack" run query.sql --fixture orders=./orders.csv)"
+          ran="$("${bin}/sqlbabel" run query.sql --fixture orders=./orders.csv)"
           echo "${ran}"
           grep -q '^2 *1.25$' <<< "${ran}"
           # The README's Python example.
-          "${python[@]}" -c 'import sqlquack
-          result = sqlquack.convert(sql="SELECT 1 AS total", options=sqlquack.ConvertOptions(no_config=True))
+          "${python[@]}" -c 'import sqlbabel
+          result = sqlbabel.convert(sql="SELECT 1 AS total", options=sqlbabel.ConvertOptions(no_config=True))
           assert result.sql == "SELECT CAST(1 AS DECIMAL(1, 0)) AS \"TOTAL\"", result.sql'
           # Deep function-call nesting on a small thread stack, where Windows threads are smallest:
           # 511 levels read at the 512 ceiling; 257 at the default is a clean error, not a crash.
-          "${python[@]}" -c 'import sqlquack, threading
+          "${python[@]}" -c 'import sqlbabel, threading
           def nested(levels):
               return "SELECT " + "ABS(" * levels + "1" + ")" * levels
           found = []
           threading.stack_size(256 * 1024)
           def check():
-              found.append(sqlquack.check(sql=nested(511), max_call_depth=512).ok)
-              found.append(sqlquack.check(sql=nested(257)).diagnostics[0].code)
+              found.append(sqlbabel.check(sql=nested(511), max_call_depth=512).ok)
+              found.append(sqlbabel.check(sql=nested(257)).diagnostics[0].code)
           thread = threading.Thread(target=check)
           thread.start()
           thread.join()
-          assert found == [True, "SQ0107"], found'
+          assert found == [True, "SBL0107"], found'
       # A transient network error in the upload would otherwise cost the whole build, so it retries
       # once, replacing any artifact the failed attempt left behind.
       - id: upload-wheel
@@ -400,7 +400,7 @@ jobs:
         with:
           command: sdist
           args: --out ../../dist
-          working-directory: crates/sqlquack
+          working-directory: crates/sqlbabel
       - name: Download prebuilt source distributions
         if: inputs.prebuilt-run-id != ''
         uses: actions/download-artifact@v4

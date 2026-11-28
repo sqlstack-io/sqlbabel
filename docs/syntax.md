@@ -5,8 +5,8 @@ Snowflake print-and-reparse fidelity check is retired, and no crate depends on p
 is no longer compared with polyglot: real Snowflake results (the referee and the recorded receipts)
 are the bar for the Snowflake parser, and the copied code diverges from polyglot as it is fixed.
 
-SQLQuack owns its whole stack. This note records how the tokenizer, parser and syntax tree got into
-SQLQuack, how their parse verdicts are held, and the order in which they became ours. Snowflake and
+SQLBabel owns its whole stack. This note records how the tokenizer, parser and syntax tree got into
+SQLBabel, how their parse verdicts are held, and the order in which they became ours. Snowflake and
 DuckDB are the first analysis dialects.
 
 ## Requirements
@@ -20,25 +20,25 @@ DuckDB are the first analysis dialects.
    - *Tolerant*, used for formatting and linting unfinished SQL: always returns the tokens, parses
      what it can statement by statement, keeps unparsed ranges as such, and never panics.
 3. **A faithful tree.** Functions stay as written, a name plus arguments, with no cross-dialect
-   canonicalisation at parse time. Meaning comes from SQLQuack's typing and rules.
+   canonicalisation at parse time. Meaning comes from SQLBabel's typing and rules.
 4. **Speed and memory** within sqlbuild's CI budgets.
 
 ## Crate layout
 
 | Crate | Contents | Depends on polyglot |
 |---|---|---|
-| `sqlquack-syntax` | the tokenizer (significant tokens and trivia), the parser (strict and tolerant), the tree, the Snowflake and DuckDB dialect settings | never |
-| `sqlquack-derive` | the proc macro that generates child traversal for tree nodes, copied from `polyglot-sql-ast-derive` | never |
-| `sqlquack-core` | parsing entry points re-pointed at `sqlquack-syntax`, plus classification, refusals and provenance as today | removed in step 5 |
-| `sqlquack-blocks` | building blocks, the DuckDB printer and DuckDB's own check of the printed SQL (step 4) | never |
+| `sqlbabel-syntax` | the tokenizer (significant tokens and trivia), the parser (strict and tolerant), the tree, the Snowflake and DuckDB dialect settings | never |
+| `sqlbabel-derive` | the proc macro that generates child traversal for tree nodes, copied from `polyglot-sql-ast-derive` | never |
+| `sqlbabel-core` | parsing entry points re-pointed at `sqlbabel-syntax`, plus classification, refusals and provenance as today | removed in step 5 |
+| `sqlbabel-blocks` | building blocks, the DuckDB printer and DuckDB's own check of the printed SQL (step 4) | never |
 
-Inside `sqlquack-syntax` the copied files are split into fensu's domain layout, by
+Inside `sqlbabel-syntax` the copied files are split into fensu's domain layout, by
 `scripts/fensu_split_modules.py` following the placements in `scripts/fensu/constants.py`: `tokens`
 (the tokenizer, its errors and the `Dialect` and `CallMode` settings), `lossless`, `modes`, `guard`,
 `parser` (the parser, split by statement family under `_helpers/`, and the dialect settings it
 parses with), `functions` (polyglot's function registry), `traversal` and `expressions` (the tree,
 see below). The split moves items without editing them and re-points every path; the tokenizer and
-`lossless` later moved again, into `sqlquack-tokenize`, so that the tree crate holds no tokenizer;
+`lossless` later moved again, into `sqlbabel-tokenize`, so that the tree crate holds no tokenizer;
 `scripts/fensu_prune_imports.py` then drops the imports no build needs.
 
 The tree's node types are about 12,000 lines, more than fensu's 2,000-line limit for one file, so
@@ -52,7 +52,7 @@ No crate depends on polyglot.
 ## Where the code comes from
 
 The tokenizer, parser and tree are copied from **sqlstack-io/polyglot `7d5fe2c`**, the commit
-SQLQuack's polyglot pin had moved to first. It includes the
+SQLBabel's polyglot pin had moved to first. It includes the
 fork's typed-marker lowering (`__polyglot_typed`, inert when the names are absent) and upstream
 0.13.4's parser fixes.
 
@@ -61,7 +61,7 @@ and `stacker` enabled: `tokens.rs`, `parser.rs`, `expressions.rs`, `error.rs`, `
 `function_registry.rs`, `traversal.rs`, `ast_children.rs`, and `dialects/` with `mod.rs`,
 `snowflake.rs`, `duckdb.rs` and `generic.rs`; plus the `AstNode` derive. The generator,
 transpiler, optimizer, lineage, validation, bindings and other dialects' modules stay behind.
-`lib.rs` is SQLQuack's own and exposes only Snowflake and DuckDB.
+`lib.rs` is SQLBabel's own and exposes only Snowflake and DuckDB.
 
 At the copy, the files were byte-for-byte polyglot's except for these edits:
 
@@ -142,19 +142,19 @@ semicolons, parses each on its own, and keeps the ranges it cannot parse; it nev
 
 ## Parse verdicts
 
-`coverage/syntax/corpus-verdicts.json` records SQLQuack's verdict on every statement of the corpora
+`coverage/syntax/corpus-verdicts.json` records SQLBabel's verdict on every statement of the corpora
 under `corpora/polyglot-check`: per file and dialect, how many statements it holds and the positions
-of those SQLQuack refuses. An entry for `both` dialects is parsed as Snowflake and as DuckDB. `make
+of those SQLBabel refuses. An entry for `both` dialects is parsed as Snowflake and as DuckDB. `make
 corpus-verdicts`, part of `check-ci`, parses them all again and fails on any change, naming each
 statement whose verdict moved. It also fails on any statement whose lossless tokens do not rebuild
 it, or whose located parse differs from its faithful parse once spans are removed. A change that
 moves a verdict on purpose records it with `make corpus-verdicts-baseline` and commits the file in
-the same pull request. Trees are not recorded: `crates/sqlquack-syntax-snowflake/tests/parser/` pins
+the same pull request. Trees are not recorded: `crates/sqlbabel-syntax-snowflake/tests/parser/` pins
 the trees that matter, and the recorded cases replay every conversion against real Snowflake
 results.
 
 
-SQLQuack's pipeline parses in `CallMode::FaithfulLocated`: the faithful parse that also records
+SQLBabel's pipeline parses in `CallMode::FaithfulLocated`: the faithful parse that also records
 each node's source range, so refusals and runtime raises can say where they come from. Ranges live
 in `span` fields of type `SourceSpan` on the node payloads that carry one (operators, casts, CASE,
 predicates, aliases, subqueries, queries, joins and CTEs, besides the names and calls that had spans
@@ -163,14 +163,14 @@ statements. A `SourceSpan` is left out of serialised trees when absent and is ig
 and a located parse never changes the spans the parser keeps on names, so the located tree equals
 the faithful one; `make corpus-verdicts` checks it on every corpus statement.
 
-Where polyglot parses valid Snowflake or DuckDB wrongly or not at all, SQLQuack fixes it, with a
-test in `crates/sqlquack-syntax-snowflake/tests/parser/test_fixes.rs` pinning the tree each fix
+Where polyglot parses valid Snowflake or DuckDB wrongly or not at all, SQLBabel fixes it, with a
+test in `crates/sqlbabel-syntax-snowflake/tests/parser/test_fixes.rs` pinning the tree each fix
 produces, such as `v[3]:a`, a key path on an array element. The faithful tree also keeps what
 polyglot drops or infers: the quoting of a star's `EXCLUDE ("note")` and of `COMMENT ON` names,
 unary plus, the role list of `USE SECONDARY ROLES`, the container kind of `SHOW ... IN a.b`,
 `TIMESTAMP WITHOUT TIME ZONE` as TIMESTAMP_NTZ, `ORDER BY ALL` apart from its keys, and a quoted
 variant path key that holds `.`, `[`, `]`, `"` or `:` in brackets (`v:a."x.y"` is the path
-`a["x.y"]`), which `crates/sqlquack-syntax-snowflake/tests/parser/test_faithful.rs` pins.
+`a["x.y"]`), which `crates/sqlbabel-syntax-snowflake/tests/parser/test_faithful.rs` pins.
 
 ## Corpora
 
@@ -199,7 +199,7 @@ integration tests, through a small `compat` module standing in for polyglot's ro
 - the fuzz target `fuzz_parser`, which became the tolerant-mode fuzzer.
 
 **Ported as corpus input.** Round-trip tests assert that `generate(parse(x))` equals `y`, and
-SQLQuack prints no Snowflake. Every SQL string in the tests that need the generator, in
+SQLBabel prints no Snowflake. Every SQL string in the tests that need the generator, in
 `identity_roundtrip`, `prefix_not_regression`, `set_operation_subquery_operand_regression`,
 `create_view_security_comment_regression` and `is_predicate_precedence`, and in the sqlglot
 fixtures `sqlglot_identity`, `sqlglot_dialect_identity` and `sqlglot_parser` read, is instead a
@@ -216,7 +216,7 @@ corpus entry, whose parse verdict is recorded.
 - `fuzz_transpile` and `fuzz_roundtrip`.
 
 **Our fork's typed-marker tests** that need only the parser came with the copy
-(`typed_expression`); those that need polyglot's analysis are rewritten against SQLQuack's tree
+(`typed_expression`); those that need polyglot's analysis are rewritten against SQLBabel's tree
 when the analysis API needs them.
 
 ## Steps and their checks
@@ -224,17 +224,17 @@ when the analysis API needs them.
 1. **This note.** Done.
 2. **Copy.** Check: zero differences from polyglot on every corpus; lossless tokens on every
    corpus. Done.
-3. **Port the rules and building blocks** to `sqlquack-syntax`. Check: identical conversions;
-   every recorded case passes. Done: every parse goes through `sqlquack-syntax`; the rules already
+3. **Port the rules and building blocks** to `sqlbabel-syntax`. Check: identical conversions;
+   every recorded case passes. Done: every parse goes through `sqlbabel-syntax`; the rules already
    read the serialised tree, which is unchanged. Printing still goes through polyglot's generator
-   in one place, `sqlquack-core`'s `printing` domain, which hands polyglot the identically
+   in one place, `sqlbabel-core`'s `printing` domain, which hands polyglot the identically
    serialised tree: the Snowflake print-and-reparse fidelity check, cast type names in
    classification, and the unused `check_duckdb_print`. The review export of every case, census
    and verify are identical before and after.
 4. **DuckDB printer.** Rules build DuckDB output through the printer instead of polyglot. DuckDB
    checks every output with `json_serialize_sql` (parse) and `PREPARE`/`EXPLAIN` (bind),
    replacing the polyglot re-parse. Polyglot then leaves the runtime dependency tree.
-   - Done: the rules' building blocks are SQLQuack's DuckDB printer. `sqlquack-blocks`'s
+   - Done: the rules' building blocks are SQLBabel's DuckDB printer. `sqlbabel-blocks`'s
      `check_printed` has DuckDB parse and bind every converted statement (`prepare`) over empty
      tables for the relations it reads, created from the schema; semi-structured columns are held
      as `JSON` (decision 3). A lexical pass, skipping strings, quoted names and comments, requires
@@ -245,7 +245,7 @@ when the analysis API needs them.
      the census once its completion pass bound thousands of statements. The engine is never
      closed, since a thread-local engine closing during process exit killed processes
      intermittently. The re-parse of emitted SQL and the unused `check_duckdb_print` are gone.
-   - Done: cast type names in classification are SQLQuack's own (`cast_type_name`), proven equal
+   - Done: cast type names in classification are SQLBabel's own (`cast_type_name`), proven equal
      to polyglot's printed base names on every cast in every corpus, and on every Snowflake type
      spelling in each cast form (`snowflake_types.json`), while polyglot was still compared.
    - The Snowflake print-and-reparse fidelity check, the last runtime use of polyglot, stayed
@@ -262,7 +262,7 @@ when the analysis API needs them.
      bounded number of times. DuckDB is unchanged. 144 spellings are listed, all spelling-only.
    - Done: the pipeline parses faithfully and the rules convert the parsed tree, not the
      canonical one. A call reaches a rule only through its spelling's entry in
-     `CALL_SPELLINGS` (`crates/sqlquack-convert/src/snowflake/conversion/constants.rs`), and
+     `CALL_SPELLINGS` (`crates/sqlbabel-convert/src/snowflake/conversion/constants.rs`), and
      every entry is a spelling recorded cases use. Spellings polyglot merged into a shared node without cases of
      their own (`LEN`, `CHAR_LENGTH`, `CHARACTER_LENGTH`, `UCASE`, `LCASE`, `IF`, `IIF`,
      `STARTS_WITH`, `ENDS_WITH`, `DATE_DIFF`, `TIMEDIFF`, `TIMESTAMPDIFF`, `YEAR`, `QUARTER`,
@@ -273,10 +273,10 @@ when the analysis API needs them.
      operator converts through the `REGEXP_LIKE` rule, proven by the recorded pairs in
      `cases/fidelity/rlike.toml`. No rule reads a node only an equivalence produces, so the
      equivalences no longer shape conversion.
-   - Done: the fidelity check retired with `sqlquack-core`'s `printing`, `canonical`, `reparse`
-     and `comparison` domains, and `sqlquack-core` no longer depends on polyglot. The six
+   - Done: the fidelity check retired with `sqlbabel-core`'s `printing`, `canonical`, `reparse`
+     and `comparison` domains, and `sqlbabel-core` no longer depends on polyglot. The six
      equivalences remain as recorded spelling pairs (`SPELLING_PAIRS` in
-     `crates/sqlquack-convert/src/snowflake/conversion/constants.rs`): `sqlquack verify` still
+     `crates/sqlbabel-convert/src/snowflake/conversion/constants.rs`): `sqlbabel verify` still
      requires both spellings of every pair to record one result, and a rule that converts both spellings of a
      pair records it in its provenance (`RLIKE`, and `TEXT` and `STRING` cast targets). The census
      loses its print-back section; files the check refused are refused by other rules.

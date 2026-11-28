@@ -1,4 +1,4 @@
-# sqlquack-syntax notes
+# sqlbabel-syntax notes
 
 Explanations kept from multi-line doc comments that became one-line doc comments.
 
@@ -92,7 +92,7 @@ Every `Expression` can be rendered back to SQL via [`Expression::sql()`]
 (generic dialect) or [`Expression::sql_for()`] (specific dialect). The
 actual generation logic lives in the `generator` module.
 
-## `expressions.rs`: #[derive(sqlquack_derive::AstNode, Debug, Clone, PartialEq, Ser
+## `expressions.rs`: #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Ser
 
 Represent any SQL expression or statement as a single, recursive AST node.
 
@@ -123,7 +123,7 @@ let expr = Expression::column("name");
 assert_eq!(expr.sql(), "name");
 ```
 
-## `expressions.rs`: #[derive(sqlquack_derive::AstNode, Debug, Clone, PartialEq, Ser
+## `expressions.rs`: #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Ser
 
 Represent a SQL literal value.
 
@@ -135,7 +135,7 @@ Dialect-specific literal forms (triple-quoted strings, dollar-quoted
 strings, raw strings, etc.) each have a dedicated variant so that the
 generator can emit them with the correct syntax.
 
-## `expressions.rs`: #[derive(sqlquack_derive::AstNode, Debug, Clone, PartialEq, Ser
+## `expressions.rs`: #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Ser
 
 Oracle-specific data types whose semantics cannot be represented losslessly by the
 generic [`DataType`] variants.
@@ -192,7 +192,7 @@ expression.
 
 ## `lib.rs`: (module)
 
-SQLQuack's tokenizer, parser and syntax tree, for Snowflake and DuckDB.
+SQLBabel's tokenizer, parser and syntax tree, for Snowflake and DuckDB.
 
 The modules below the crate root are derived from polyglot (see `THIRD_PARTY_NOTICES`). Only
 Snowflake and DuckDB are reachable through this API.

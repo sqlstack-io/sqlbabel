@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Record one demo to out/<demo>.gif and out/<demo>.png. Usage: record.sh <demo>
-# Uses target/release/sqlquack; set SQLQUACK_BIN to a directory containing another sqlquack to use that.
+# Uses target/release/sqlbabel; set SQLBABEL_BIN to a directory containing another sqlbabel to use that.
 set -euo pipefail
 demo="$1"
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"
-bin="${SQLQUACK_BIN:-$repo/target/release}"
+bin="${SQLBABEL_BIN:-$repo/target/release}"
 export PATH="$bin:$PATH"
 # The binary links the DuckDB shared library the build downloads beside its profile directory.
 lib="$(dirname "$(find "$bin/../duckdb-download" -name 'libduckdb.*' | sort | tail -1)")"

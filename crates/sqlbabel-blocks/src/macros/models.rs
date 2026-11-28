@@ -1,0 +1,23 @@
+//! One helper macro, and how a read check counts brackets.
+
+/// A helper macro: its versioned name, parameters, body and what `sqlbabel explain` says of it.
+#[derive(Clone, Copy, Debug)]
+pub struct HelperMacro {
+    /// The name in the `sqlbabel` schema, ending in its version, such as `variant_text_v1`.
+    pub name: &'static str,
+    /// The parameter names, in order; a raising macro takes its raise site first, as `site`.
+    pub parameters: &'static [&'static str],
+    /// The body; a version's body never changes once released.
+    pub body: fn() -> String,
+    /// What it computes, for `sqlbabel explain`.
+    pub explain: &'static str,
+}
+
+/// How the read check counts the brackets of text that may be unfinished JSON.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BracketCount {
+    /// From the first bracket, which raises on text with none where DuckDB evaluates the count: `json_read_v1`.
+    FirstBracket,
+    /// From an initial value, so text without brackets counts none: `json_read_v2`.
+    InitialValue,
+}

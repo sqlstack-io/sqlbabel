@@ -14,13 +14,13 @@ from scripts.website_examples.constants import EXAMPLES_DIR
 def run_examples(argv: list[str] | None = None) -> int:
     """Check each marked example block against its example's real output; 1 when any differs."""
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=run_examples.__doc__)
-    parser.add_argument("sqlquack", type=Path, help="the built sqlquack binary")
+    parser.add_argument("sqlbabel", type=Path, help="the built sqlbabel binary")
     parser.add_argument("--root", type=Path, default=Path())
     arguments: argparse.Namespace = parser.parse_args(argv)
     blocks, unmarked = shown_blocks(arguments.root)
     problems: list[str] = list(unmarked)
     for block in blocks:
-        problems += block_problems(block=block, root=arguments.root, sqlquack=arguments.sqlquack)
+        problems += block_problems(block=block, root=arguments.root, sqlbabel=arguments.sqlbabel)
     for problem in problems:
         print(f"website examples: {problem}", file=sys.stderr)
     if problems:

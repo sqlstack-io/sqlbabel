@@ -91,7 +91,7 @@ class ReconciledRunTestCase:
     edit: Callable[[Row], Row]
     expected_receipts: list[tuple[str, str]]
     expected_refusals: list[tuple[str, str]]
-    start: Row = field(default_factory=lambda: {"run_database": "SQLQUACK_DDL_ABC123", "setup": []})
+    start: Row = field(default_factory=lambda: {"run_database": "SQLBABEL_DDL_ABC123", "setup": []})
     audit_events: int = 2
     partial_line: bytes = b""
     render: Callable[[Row], str] = json.dumps

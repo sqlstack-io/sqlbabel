@@ -7,7 +7,7 @@ from typing import Literal
 ENGINE: str = "duckdb"
 ENGINE_VERSION: str = "2.0.0"
 RECEIPT_FORMAT: str = "sqlquack-syntax-receipt/2"
-RUN_AUDIT_FORMAT: str = "sqlquack-duckdb-run-audit/1"
+RUN_AUDIT_FORMAT: str = "sqlbabel-duckdb-run-audit/1"
 CAPTURE: str = "execute_autocommit_in_throwaway_database"
 PARSER_CHECK: str = "whole_text"
 RUN_PREFIX: str = "duckdb-2.0.0-"

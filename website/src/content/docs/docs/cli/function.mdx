@@ -1,21 +1,21 @@
 ---
-title: "sqlquack function"
+title: "sqlbabel function"
 description: "Convert a SQL project function's body into a DuckDB macro body."
 sidebar:
   label: "function"
 ---
 
-`sqlquack function` converts the body of a SQL function your project defines into the body of a
+`sqlbabel function` converts the body of a SQL function your project defines into the body of a
 DuckDB macro, and prints it as JSON.
 
 ## Usage
 
 ```bash
-sqlquack function --name <NAME> [OPTIONS] <BODY>
+sqlbabel function --name <NAME> [OPTIONS] <BODY>
 ```
 
 ```bash
-sqlquack function --name NET_TOTAL --no-config net_total.sql
+sqlbabel function --name NET_TOTAL --no-config net_total.sql
 ```
 
 `BODY` is the file holding the function's body: a scalar function's expression, or a table

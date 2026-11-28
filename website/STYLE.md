@@ -7,10 +7,10 @@ These rules apply to every page under `website/src/content/docs/`. Pages that fo
 
 - Document what a user does, sees and must decide: commands, flags, config keys, defaults, limits,
   diagnostic codes and messages, output, exit codes, and the fix for each problem.
-- Leave out how SQLQuack works inside: crate layout, internal tree formats, building blocks and
+- Leave out how SQLBabel works inside: crate layout, internal tree formats, building blocks and
   internal structures. Include a mechanism only when the user must act
   on it, and then say what to do (for example, which flag forces a fresh check).
-- Never document behaviour you haven't checked in the source or with the real `sqlquack` command.
+- Never document behaviour you haven't checked in the source or with the real `sqlbabel` command.
   Paste real output, trimmed.
 
 ## Structure

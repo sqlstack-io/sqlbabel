@@ -1,13 +1,13 @@
 # Translation results measure
 
-How much documented Snowflake syntax SQLQuack translates to DuckDB with results matching
+How much documented Snowflake syntax SQLBabel translates to DuckDB with results matching
 Snowflake, measured over the syntax catalogue in `coverage/syntax`. It is reported
 separately from syntax coverage, and every figure comes from the checker.
 
 ## Inputs
 
 - Recorded statements: every evidence case under `cases/`, with Snowflake's recorded result.
-  `sqlquack verify --translation-statements FILE` replays them on DuckDB and writes each
+  `sqlbabel verify --translation-statements FILE` replays them on DuckDB and writes each
   statement's outcome and the constructs it uses.
 - `form-links.toml`: how constructs link to catalogue forms. A function call links by name to every
   function form whose grammar calls that name; this file links operators, clauses, casts and the
@@ -39,8 +39,8 @@ A statement:
 | `matching_error` | Translated, and DuckDB raised the same kind of error Snowflake recorded. |
 | `shape_only` | Only types were recorded, or only two Snowflake spellings were compared. |
 | `declared_divergence` | Translated, and DuckDB raised a declared divergence's guard where Snowflake returned rows. |
-| `refused` | SQLQuack refused it, with its `SQ` code; an opt-in divergence counts as refused. |
-| `matching_rejection` | SQLQuack refused it, and its case declares `compile_error = true` and records Snowflake refusing to compile it (SQLSTATE class `42` or `0A`), and the refusal is specific to the invalid use: its code is not `SQ0002`, and no case of the same case file without `compile_error` is refused on one of its refused construct keys. It counts as `matching_error`; otherwise, or for a recorded runtime error, the statement stays `refused`. |
+| `refused` | SQLBabel refused it, with its `SBL` code; an opt-in divergence counts as refused. |
+| `matching_rejection` | SQLBabel refused it, and its case declares `compile_error = true` and records Snowflake refusing to compile it (SQLSTATE class `42` or `0A`), and the refusal is specific to the invalid use: its code is not `SBL0002`, and no case of the same case file without `compile_error` is refused on one of its refused construct keys. It counts as `matching_error`; otherwise, or for a recorded runtime error, the statement stays `refused`. |
 | `unrecorded_translates`, `unrecorded_refused` | No Snowflake result is recorded yet. |
 | `differs` | DuckDB's result differs from Snowflake's: a bug. |
 

@@ -1,0 +1,20 @@
+//! DuckDB building blocks shared by SQLBabel rules.
+
+#![forbid(unsafe_code)]
+
+pub mod aggregates;
+pub mod arrays;
+pub mod blocks;
+pub mod checking;
+pub mod floats;
+pub mod hashing;
+pub mod held;
+pub mod layout;
+pub mod macros;
+pub mod raises;
+pub mod semi_structured;
+pub mod temporal;
+pub mod text;
+pub mod times;
+pub mod variants;
+pub mod zones;
