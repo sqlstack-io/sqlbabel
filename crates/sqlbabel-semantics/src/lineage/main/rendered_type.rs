@@ -33,6 +33,10 @@ pub(crate) fn rendered_type(data_type: &DataType) -> Option<String> {
             length: Some(length),
             ..
         } => format!("VARCHAR({length})"),
+        DataType::Time {
+            precision: Some(precision),
+            ..
+        } => format!("TIME({precision})"),
         DataType::Time { .. } => "TIME".to_owned(),
         DataType::Timestamp {
             precision,
