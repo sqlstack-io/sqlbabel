@@ -1,6 +1,7 @@
 use crate::comparison::models::{MismatchKind, RowOrder};
 use crate::comparison::tests::helpers::{
-    column, date, decimal, float64, int64, replay_mismatch, text, timestamp_ns, timestamp_us,
+    column, databricks_replay_mismatch, date, decimal, float64, int64, replay_mismatch, text,
+    timestamp_ns, timestamp_us,
 };
 use crate::comparison::tests::test_types::ReplayTestCase;
 
@@ -212,6 +213,62 @@ fn given_recorded_and_replayed_results_when_comparing_then_only_exact_agreement_
                 test_case.order,
                 test_case.float64_ulps
             ),
+            test_case.expected_mismatch,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_the_databricks_policy_when_an_interval_compares_by_its_text_then_another_qualifier_differs()
+ {
+    let interval = |text_value: &str| text(&[Some(text_value), None]);
+    let test_cases = [
+        ReplayTestCase {
+            description: "the same value in the same qualifier matches",
+            recorded: vec![column("r", "INTERVAL DAY", interval("INTERVAL '3' DAY"))],
+            replayed: vec![column("r", "", interval("INTERVAL '3' DAY"))],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: None,
+        },
+        ReplayTestCase {
+            description: "the same span in a finer qualifier is a value difference",
+            recorded: vec![column("r", "INTERVAL DAY", interval("INTERVAL '3' DAY"))],
+            replayed: vec![column("r", "", interval("INTERVAL '72' HOUR"))],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: Some(MismatchKind::Value),
+        },
+        ReplayTestCase {
+            description: "the same span with more fields is a value difference",
+            recorded: vec![column("r", "INTERVAL DAY", interval("INTERVAL '3' DAY"))],
+            replayed: vec![column(
+                "r",
+                "",
+                interval("INTERVAL '3 00:00:00' DAY TO SECOND"),
+            )],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: Some(MismatchKind::Value),
+        },
+        ReplayTestCase {
+            description: "a year-month value against the same digits as a day-time one",
+            recorded: vec![column(
+                "r",
+                "INTERVAL YEAR TO MONTH",
+                interval("INTERVAL '1-2' YEAR TO MONTH"),
+            )],
+            replayed: vec![column("r", "", interval("INTERVAL '1-2' DAY TO HOUR"))],
+            order: RowOrder::Ordered,
+            float64_ulps: 0,
+            expected_mismatch: Some(MismatchKind::Value),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            databricks_replay_mismatch(&test_case.recorded, &test_case.replayed, test_case.order),
             test_case.expected_mismatch,
             "{}",
             test_case.description

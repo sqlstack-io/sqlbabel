@@ -6,6 +6,7 @@ use arrow::array::{
 };
 use arrow::datatypes::{Field, Schema};
 use arrow::record_batch::RecordBatch;
+use sqlbabel_policy::policy::main::load_policy::load_policy;
 use sqlbabel_policy::policy::models::{
     ColumnNameMatching, ComparatorPolicy, FloatUlps, NullOrder, TimestampTzComparison, TypeEquality,
 };
@@ -127,6 +128,25 @@ pub(crate) fn replay_mismatch(
         &result_set(replayed_columns),
         order,
         &comparator(float64_ulps),
+    )
+    .err()
+    .map(|mismatch| mismatch.kind)
+}
+
+/// [`replay_mismatch`] under the comparator of the Databricks policy itself.
+pub(crate) fn databricks_replay_mismatch(
+    recorded_columns: &[TestColumn],
+    replayed_columns: &[TestColumn],
+    order: RowOrder,
+) -> Option<MismatchKind> {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../sqlbabel-policy/policy-databricks.toml");
+    let policy = load_policy(&path).expect("the Databricks policy loads");
+    compare_with_replay(
+        &recorded(recorded_columns),
+        &result_set(replayed_columns),
+        order,
+        &policy.comparator,
     )
     .err()
     .map(|mismatch| mismatch.kind)
