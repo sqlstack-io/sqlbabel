@@ -217,6 +217,34 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::Int],
         },
         ConvertTestCase {
+            description: "TIME_FROM_MILLIS reads one day of milliseconds, raising for a negative count or one past the day",
+            query: "SELECT time_from_millis(x1) AS t FROM input",
+            expected_sql: &[
+                "WHEN \"x1\" BETWEEN 0 AND 86399999 THEN CAST(make_timestamp(CAST(\"x1\" AS BIGINT) * 1000) AS TIME)",
+                "ELSE CAST(error('argument rejected: a date or time field is out of bounds') AS TIME)",
+            ],
+            expected_types: &[DatabricksType::Time],
+        },
+        ConvertTestCase {
+            description: "TO_TIME raises time text for text without a colon, and loudly for other text outside HH:MM:SS[.ffffff]",
+            query: "SELECT to_time(s) AS t FROM input",
+            expected_sql: &[
+                "WHEN regexp_full_match(\"s\", '([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{6})?') THEN CAST(\"s\" AS TIME)",
+                "WHEN strpos(\"s\", ':') = 0 THEN CAST(error('the text holds no time to cast to TIME') AS TIME)",
+                "ELSE CAST(error('no rule reads this text as Databricks reads a time') AS TIME)",
+            ],
+            expected_types: &[DatabricksType::Time],
+        },
+        ConvertTestCase {
+            description: "TO_UNIX_TIMESTAMP reads only the default format's text, and raises timestamp text for text without a time",
+            query: "SELECT to_unix_timestamp(s) AS u FROM input",
+            expected_sql: &[
+                "WHEN regexp_full_match(\"s\", '[1-9][0-9]{3}-[0-9]{2}-[0-9]{2} ([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]')",
+                "WHEN strpos(\"s\", ':') = 0 THEN CAST(error('invalid timestamp field format: the text holds no time of the format yyyy-MM-dd HH:mm:ss') AS BIGINT)",
+            ],
+            expected_types: &[DatabricksType::BigInt],
+        },
+        ConvertTestCase {
             description: "PMOD of TINYINT adds in INT before narrowing, so pmod(-1Y, -128Y) stays -1",
             query: "SELECT pmod(CAST(x1 AS TINYINT), CAST(x1 AS TINYINT)) AS p FROM input",
             expected_sql: &[

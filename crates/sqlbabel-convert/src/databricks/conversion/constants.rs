@@ -368,6 +368,21 @@ pub const PLAIN_DATE_TEXT: &str =
 /// Text DuckDB reads as the timestamp Databricks casts it to: `YYYY-MM-DD[ HH:MM:SS]` with a year from 1000, an hour below 24 and up to six fraction digits.
 pub const PLAIN_TIMESTAMP_TEXT: &str =
     "[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}( ([01][0-9]|2[0-3]):[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?)?";
+/// Text DuckDB reads as the TIME Databricks reads in its format `HH:mm:ss.SSSSSS`: an hour below 24, and no fraction or all six digits.
+pub const PLAIN_TIME_TEXT: &str = "([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{6})?";
+/// Text Databricks reads as a timestamp in its default format `yyyy-MM-dd HH:mm:ss`, with a year from 1000.
+pub const DEFAULT_FORMAT_TIMESTAMP_TEXT: &str =
+    "[1-9][0-9]{3}-[0-9]{2}-[0-9]{2} ([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]";
+/// What a raise for text cast to TIME that holds no `:`, which every time does, says; DuckDB's kinds read `to TIME`.
+pub const TIMELESS_TEXT_ERROR: &str = "the text holds no time to cast to TIME";
+/// The error text cast to TIME raises when no rule shows how Databricks reads it.
+pub const TIME_READING_ERROR: &str = "no rule reads this text as Databricks reads a time";
+/// What a raise for text without the `:` of the default timestamp format says after the timestamp-text fragment.
+pub const UNFORMATTED_TIMESTAMP_ERROR: &str = "the text holds no time of the format yyyy-MM-dd HH:mm:ss";
+/// The error a time count raises when no rule shows how Databricks rounds it to microseconds.
+pub const TIME_ROUNDING_ERROR: &str = "no rule rounds this count of seconds to microseconds as Databricks does";
+/// The microseconds in a day, the end of the range of a time of day.
+pub const MICROS_PER_DAY: i64 = 86_400_000_000;
 /// What a raise for a timestamp text no timestamp reads says after the timestamp-text fragment.
 pub const INVALID_TIMESTAMP_ERROR: &str = "the text is no valid timestamp";
 /// What a raise for text with no digit cast to a timestamp says after the timestamp-text fragment.
@@ -463,6 +478,11 @@ const TIMESTAMP_TEXT: FailureMode = FailureMode {
     kind: ErrorKind::TimestampText,
     snowflake: &[],
 };
+/// Text no time reads, a malformed cast to TIME.
+const TIME_TEXT: FailureMode = FailureMode {
+    kind: ErrorKind::TimeText,
+    snowflake: &[],
+};
 /// Text no boolean reads, a malformed cast to BOOLEAN.
 const BOOLEAN_TEXT: FailureMode = FailureMode {
     kind: ErrorKind::BooleanText,
@@ -481,7 +501,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (AGGREGATE_RULE, &[OVERFLOW]),
     (
         DATE_FUNCTION_RULE,
-        &[OVERFLOW, ARGUMENT, DATE_TEXT, TIMESTAMP_TEXT],
+        &[OVERFLOW, ARGUMENT, DATE_TEXT, TIMESTAMP_TEXT, TIME_TEXT],
     ),
     (COMPARISON_RULE, &[NUMBER_TEXT]),
     (BETWEEN_RULE, &[NUMBER_TEXT]),

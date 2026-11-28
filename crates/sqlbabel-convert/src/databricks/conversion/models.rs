@@ -38,6 +38,8 @@ pub enum DatabricksType {
     Timestamp,
     /// `TIMESTAMP_NTZ`, a wall-clock time without a zone.
     TimestampNtz,
+    /// `TIME(6)`, a time of day to the microsecond.
+    Time,
     /// The type of a bare `NULL`, `VOID`.
     Null,
     /// `ARRAY<T>` of a scalar element type.
@@ -110,6 +112,7 @@ impl DatabricksType {
             Self::Date => "DATE".to_owned(),
             Self::Timestamp => "TIMESTAMPTZ".to_owned(),
             Self::TimestampNtz => "TIMESTAMP".to_owned(),
+            Self::Time => "TIME".to_owned(),
             Self::Null => "\"NULL\"".to_owned(),
             Self::Array(element) => format!("{}[]", element.scalar().duckdb_name()),
         }
@@ -136,6 +139,7 @@ impl DatabricksType {
             Self::Date => "DATE".to_owned(),
             Self::Timestamp => "TIMESTAMP".to_owned(),
             Self::TimestampNtz => "TIMESTAMP_NTZ".to_owned(),
+            Self::Time => "TIME(6)".to_owned(),
             Self::Null => "VOID".to_owned(),
             Self::Array(element) => format!("ARRAY<{}>", element.scalar().name()),
         }
