@@ -47,9 +47,12 @@ use sqlbabel_convert::snowflake::analysis::main::assumption_id::assumption_id;
 use sqlbabel_convert::snowflake::analysis::models::{Analysis, ConversionChoices};
 use sqlbabel_convert::snowflake::session::main::configured_options::configured_options;
 
-use crate::cli::constants::{DATABRICKS_OPTIONS_ERROR, DATABRICKS_PROFILE};
+use crate::cli::constants::{
+    DATABRICKS_OPTIONS_ERROR, DATABRICKS_PROFILE, POSTGRES_OPTIONS_ERROR, POSTGRES_PROFILE,
+};
 use crate::cli::main::convert_report::convert_report;
 use sqlbabel_convert::databricks::analysis::main::analyze::analyze as analyze_databricks;
+use sqlbabel_convert::postgres::analysis::main::analyze::analyze as analyze_postgres;
 use sqlbabel_convert::snowflake::analysis::main::with_divergence_help::with_divergence_help;
 
 /// What allows a known difference that the configuration does not allow, in `convert --json`.
@@ -748,6 +751,39 @@ pub(crate) fn databricks_report(
     Ok(ConvertReport {
         converted: refusals.is_empty(),
         profile: DATABRICKS_PROFILE.to_owned(),
+        sql: converted_sql,
+        refusals: refusals
+            .iter()
+            .zip(diagnose(&refusals, sql))
+            .map(convert_refusal)
+            .collect(),
+        ..empty_report()
+    })
+}
+
+/// The report of PostgreSQL `sql`: converted by the PostgreSQL rules or refused; the Snowflake options do not apply.
+pub(crate) fn postgres_report(
+    arguments: &ConvertArguments,
+    sql: &str,
+) -> Result<ConvertReport, String> {
+    let policy = &arguments.conversion;
+    let snowflake_options = arguments.schema.is_some()
+        || policy.project.is_some()
+        || policy.python_runtime
+        || !policy.allow.is_empty()
+        || arguments.overrides.is_some()
+        || !arguments.session.is_empty()
+        || !arguments.verified_overrides.is_empty();
+    if snowflake_options {
+        return Err(POSTGRES_OPTIONS_ERROR.to_owned());
+    }
+    let (converted_sql, refusals) = match analyze_postgres(sql) {
+        Ok(converted) => (converted.sql, Vec::new()),
+        Err(refusal) => (String::new(), vec![refusal]),
+    };
+    Ok(ConvertReport {
+        converted: refusals.is_empty(),
+        profile: POSTGRES_PROFILE.to_owned(),
         sql: converted_sql,
         refusals: refusals
             .iter()

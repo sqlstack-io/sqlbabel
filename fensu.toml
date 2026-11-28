@@ -74,7 +74,7 @@ dialect_registries = [
 
 # A crate that is also a Python distribution keeps its pyproject.toml and shipped notices beside Cargo.toml,
 # and sqlbabel-policy keeps the policy.toml it compiles in, so `cargo package` includes it, beside
-# the Databricks policy the evidence commands read.
+# the Databricks and PostgreSQL policies the evidence commands read.
 [targets.rust.rule_options.FPRSR311]
 allowed_entries = [
     "Cargo.toml",
@@ -89,6 +89,7 @@ allowed_entries = [
     "pyproject.toml",
     "policy.toml",
     "policy-databricks.toml",
+    "policy-postgres.toml",
 ]
 
 # Layer: only the command-line crates may depend on the conversion rules and pipeline.

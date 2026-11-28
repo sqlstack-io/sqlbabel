@@ -1,6 +1,7 @@
 //! `builtin_failure_modes`: the failure modes each built-in rule declares.
 
 use sqlbabel_convert::databricks::conversion::constants::FAILURE_MODES;
+use sqlbabel_convert::postgres::conversion::constants::FAILURE_MODES as POSTGRES_FAILURE_MODES;
 use sqlbabel_convert::snowflake::catalogue::constants::RULES;
 use sqlbabel_evidence::verify::types::FailureModes;
 
@@ -12,6 +13,11 @@ pub fn builtin_failure_modes() -> FailureModes {
         .map(|rule| (rule.id.to_owned(), rule.failures.to_vec()))
         .chain(
             FAILURE_MODES
+                .iter()
+                .map(|(rule, failures)| ((*rule).to_owned(), failures.to_vec())),
+        )
+        .chain(
+            POSTGRES_FAILURE_MODES
                 .iter()
                 .map(|(rule, failures)| ((*rule).to_owned(), failures.to_vec())),
         )

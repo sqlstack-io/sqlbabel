@@ -12,6 +12,11 @@ pub trait CaseConverter: std::fmt::Debug + Sync {
     /// The conversion of `case`.
     fn convert(&self, case: &LoadedCase) -> Conversion;
 
+    /// The source database's names of the result column types of `case` converted, if claimed; verify fails a recording naming others.
+    fn source_types(&self, _case: &LoadedCase) -> Option<Vec<String>> {
+        None
+    }
+
     /// The converted `sql` as users see it, or why laying it out changed more than whitespace.
     fn laid_out(&self, sql: &str) -> Result<String, String> {
         Ok(sql.to_owned())

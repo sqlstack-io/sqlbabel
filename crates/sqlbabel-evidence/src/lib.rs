@@ -11,6 +11,8 @@ pub mod databricks;
 pub mod dialects;
 pub mod errors;
 pub mod pending;
+#[cfg(feature = "postgres")]
+pub mod postgres;
 pub mod replay;
 pub mod results;
 pub mod verify;

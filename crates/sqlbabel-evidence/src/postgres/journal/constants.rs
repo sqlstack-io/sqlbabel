@@ -1,0 +1,14 @@
+//! How the PostgreSQL recording tool writes its journals.
+
+/// The client every PostgreSQL journal was recorded through.
+pub const POSTGRES_CONNECTOR: &str = "libpq simple query protocol, text results";
+/// What names the importer in the results it writes.
+pub const IMPORTER: &str = "sqlbabel import-postgres";
+/// The journal state of a statement that returned rows.
+pub const SUCCEEDED: &str = "SUCCEEDED";
+/// The journal state of a statement that raised an error.
+pub const FAILED: &str = "FAILED";
+/// The length of a SQLSTATE.
+pub const SQLSTATE_LENGTH: usize = 5;
+/// The length of a SQLSTATE's class.
+pub const SQLSTATE_CLASS_LENGTH: usize = 2;

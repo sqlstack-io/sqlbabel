@@ -1,9 +1,11 @@
 use crate::verify::tests::helpers::{
     TAMPERED_CANONICAL, TAMPERED_CASE, TAMPERED_TYPING, arrow_edited, defaults_with, errored,
-    pinned_value_changed, recorded_before_pinning, round_trip, round_trip_with_defaults, untouched,
-    value_changed, values_dropped,
+    pinned_value_changed, recorded_before_pinning, round_trip, round_trip_converted,
+    round_trip_with_defaults, untouched, value_changed, values_dropped,
 };
-use crate::verify::tests::test_types::{RoundTrip, RoundTripTestCase, SessionTestCase};
+use crate::verify::tests::test_types::{
+    ClaimedTypeTestCase, ClaimingTypesForTests, RoundTrip, RoundTripTestCase, SessionTestCase,
+};
 
 #[test]
 fn given_duckdb_stand_in_results_when_verifying_then_only_untampered_results_pass() {
@@ -171,6 +173,42 @@ fn given_recorded_session_parameters_when_verifying_then_only_the_profile_s_valu
         assert_eq!(
             round_trip_with_defaults((test_case.tampering, TAMPERED_CASE), test_case.defaults),
             test_case.expected_round_trip,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_converter_claiming_source_types_when_verifying_then_a_type_the_recording_does_not_name_fails()
+ {
+    // The stand-in recording names its column FIXED, Snowflake's decimal.
+    let test_cases = [
+        ClaimedTypeTestCase {
+            description: "the conversion claims text where the recording has FIXED",
+            claimed: "TEXT",
+            expected_verdict: "failed",
+        },
+        ClaimedTypeTestCase {
+            description: "the conversion claims the FIXED the recording has",
+            claimed: "FIXED",
+            expected_verdict: "passed",
+        },
+    ];
+    for test_case in test_cases {
+        let converter = ClaimingTypesForTests {
+            reference: TAMPERED_CASE,
+            claimed: test_case.claimed,
+        };
+        let round_trip = round_trip_converted((untouched, TAMPERED_CASE), None, &converter);
+        assert_eq!(
+            round_trip.verdicts,
+            vec![
+                test_case.expected_verdict.to_owned(),
+                "passed".to_owned(),
+                "typed".to_owned(),
+                "passed".to_owned(),
+            ],
             "{}",
             test_case.description
         );
