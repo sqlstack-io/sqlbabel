@@ -228,6 +228,36 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             ],
             expected_types: &[PostgresType::Bytea, PostgresType::Name],
         },
+        ConvertTestCase {
+            description: "a jsonb literal folds to PostgreSQL's order of keys, shorter first, with a repeated key's last value",
+            query: "SELECT '{\"bb\": 1, \"a\": [1, 2], \"a\": 3}'::jsonb AS r FROM input",
+            expected_sql: &["CAST('{\"a\":3,\"bb\":1}' AS JSON)"],
+            expected_types: &[PostgresType::Jsonb],
+        },
+        ConvertTestCase {
+            description: "a set-returning call's rows stay with their input row after ORDER BY, in the order the call makes them",
+            query: "SELECT generate_series(1, 2) AS r FROM input ORDER BY x1",
+            expected_sql: &[
+                "FROM (SELECT *, row_number() OVER () AS \"row\" FROM \"input\") AS \"input\"",
+                "ORDER BY \"x1\" ASC NULLS LAST, \"input\".\"row\", \"set\".\"position\"",
+            ],
+            expected_types: &[PostgresType::Integer],
+        },
+        ConvertTestCase {
+            description: "a subquery that may return several rows raises where its value is used, as PostgreSQL raises only where it evaluates it",
+            query: "SELECT (SELECT x1 FROM input) AS r FROM input",
+            expected_sql: &[
+                "CASE WHEN (SELECT count(*) FROM (",
+                "ELSE (SELECT any_value(",
+            ],
+            expected_types: &[PostgresType::Integer],
+        },
+        ConvertTestCase {
+            description: "text read as json keeps it as written, raising only where PostgreSQL rejects what DuckDB reads",
+            query: "SELECT s::json AS r FROM input",
+            expected_sql: &["(CASE WHEN (json_valid(\"s\") AND NOT regexp_matches("],
+            expected_types: &[PostgresType::JsonText],
+        },
     ];
     for test_case in test_cases {
         let converted =
@@ -422,6 +452,51 @@ fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_t
         RefuseTestCase {
             description: "a list typed real beside another number",
             query: "SELECT 0.1 IN (CAST(d AS real), 0.2) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "a jsonb number with a fraction, which DuckDB's JSON functions rewrite as a double",
+            query: "SELECT '{\"a\": 1.50}'::jsonb -> 'a' AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "jsonb containment of a nested container, which PostgreSQL compares in depth",
+            query: "SELECT '{\"a\": {\"b\": 1}}'::jsonb @> '{\"a\": {}}' AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "jsonb ordered, which PostgreSQL orders by its own rules, not as text",
+            query: "SELECT '10'::jsonb > '9'::jsonb AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "a condition's subquery that may return several rows, which PostgreSQL may evaluate once before any row",
+            query: "SELECT x1 AS r FROM input WHERE x1 = 5 AND (SELECT x1 FROM input) = 1",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "count(DISTINCT) of json, which PostgreSQL has no equality for",
+            query: "SELECT count(DISTINCT s::json) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "a value compared with a subquery's bare NULL, which PostgreSQL types as text",
+            query: "SELECT x1 IN (SELECT NULL) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "an array of smallint, which PostgreSQL keeps as smallint[]",
+            query: "SELECT (ARRAY[200::smallint])[1] * (ARRAY[200::smallint])[1] AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "IS JSON of a literal escaping a lone surrogate, which PostgreSQL's json accepts",
+            query: "SELECT '\"\\ud800\"' IS JSON AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "an operator on json kept as written, which DuckDB's JSON does not hold",
+            query: "SELECT '{\"a\": 1}'::json -> 'a' AS r FROM input",
             expected_refused: true,
         },
     ];

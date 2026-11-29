@@ -23,9 +23,15 @@ file lists only what differs.
   shapes the aggregate and window expression forms tell apart (a plain aggregate call, `ALL`,
   `DISTINCT` or `*`, and `OVER` a window definition or a window name), a cast's date and time type
   with or without a zone, and a typed string: one typed by a date or time type is a typed datetime
-  literal, one typed by `interval` the interval literal form. An operator links by how it is
-  written, not by its operands' types, so a refused `interval * double precision` counts against the
-  `*` of numbers too.
+  literal, one typed by `interval` the interval literal form. It tells apart `IN`, `ANY`, `SOME`
+  and `ALL` over a list from the same words over a subquery, a row on their left from a single value,
+  a row comparison and `IS [NOT] DISTINCT FROM` between rows from their scalar forms, and a scalar
+  subquery from a set one. The `json` and `jsonb` types and the SQL/JSON keyword calls (`JSON`,
+  `JSON_SCALAR`, `JSON_SERIALIZE`, `JSON_ARRAY`, `JSON_OBJECT`) each key their own form. An
+  operator whose datetime, JSON or array operand the case's input types show links to that type's
+  operator form, so a refused `interval * double precision` counts against the interval `*`, not
+  the `*` of numbers. Other operators link by how they are written.
+  A call to a variadic function written with `VARIADIC` links to that function's form.
 - `not-translatable.toml`: eleven groups, each unsigned until a reviewer signs it off in
   `reviews/results.toml`.
 - `obligations/<family>.toml`: one obligation per generated type-combination, NULL-argument and

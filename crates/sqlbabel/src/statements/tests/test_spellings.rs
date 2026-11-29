@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 
+use sqlbabel_evidence::cases::models::{CaseInput, InputColumn};
 use sqlbabel_policy::policy::models::EvidenceDialect;
 use sqlbabel_syntax::{Dialect, ParseOptions};
 use sqlbabel_syntax_snowflake::parse_statements;
@@ -57,6 +58,7 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
         PostgresSpellingsTestCase {
             description: "a plain aggregate, ALL, DISTINCT and * each key their aggregate shape",
             sql: "SELECT sum(x), sum(ALL x), count(DISTINCT x), count(*) FROM t",
+            columns: &[],
             expected_keys: &[
                 "spelling:aggregate_call",
                 "spelling:aggregate_all",
@@ -68,6 +70,7 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
         PostgresSpellingsTestCase {
             description: "OVER a definition or a name, after a FILTER, keys the window shape",
             sql: "SELECT sum(x) FILTER (WHERE x > 1) OVER (ORDER BY x), count(*) OVER w FROM t WINDOW w AS (ORDER BY x)",
+            columns: &[],
             expected_keys: &[
                 "spelling:window_call_definition",
                 "spelling:window_star_name",
@@ -77,6 +80,7 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
         PostgresSpellingsTestCase {
             description: "a date or time string keys a datetime literal, an interval string the interval literal",
             sql: "SELECT TIMESTAMP '2016-07-30 12:00', time with time zone '12:00+00', INTERVAL '1 day' FROM t",
+            columns: &[],
             expected_keys: &[
                 "spelling:datetime_string",
                 "spelling:interval_string",
@@ -89,6 +93,7 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
         PostgresSpellingsTestCase {
             description: "a cast target keys its type with or without a zone, and an interval's fields",
             sql: "SELECT CAST(x AS timestamp(3) with time zone), x::time, x::interval day to second FROM t",
+            columns: &[],
             expected_keys: &[
                 "spelling:type_timestamp_with_time_zone",
                 "spelling:type_time",
@@ -99,12 +104,147 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
         PostgresSpellingsTestCase {
             description: "the zone of AT TIME ZONE types no literal, and WITHIN GROUP is no plain call",
             sql: "SELECT x AT TIME ZONE 'UTC', mode() WITHIN GROUP (ORDER BY x) FROM t",
+            columns: &[],
             expected_keys: &[],
             expected_absent_keys: &["spelling:type_string", "spelling:aggregate_call"],
         },
+        PostgresSpellingsTestCase {
+            description: "an operator beside a date, time or interval column, cast or typed string keys its datetime form",
+            sql: "SELECT x1 * x2, -x1, d + 7, x2::date - 1, INTERVAL '1 day' / 2, 3 * interval '1 hour' FROM t",
+            columns: &[
+                ("x1", "interval"),
+                ("x2", "double precision"),
+                ("d", "timestamp(3) with time zone"),
+            ],
+            expected_keys: &[
+                "syntax:datetime_star",
+                "syntax:datetime_minus",
+                "syntax:datetime_plus",
+                "syntax:datetime_slash",
+            ],
+            expected_absent_keys: &[],
+        },
+        PostgresSpellingsTestCase {
+            description: "|| and @> beside an array or a JSON column key the operator form of that type, not the string or other one",
+            sql: "SELECT a || b, a @> b, j || '{}', j - 'k', j <@ jsonb '{}', s || 'x' FROM t",
+            columns: &[
+                ("a", "integer[]"),
+                ("b", "integer[]"),
+                ("j", "jsonb"),
+                ("s", "text"),
+            ],
+            expected_keys: &[
+                "syntax:array_bar_bar",
+                "syntax:array_at_gt",
+                "syntax:json_bar_bar",
+                "syntax:json_minus",
+                "syntax:json_lt_at",
+                "spelling:op_at_gt",
+            ],
+            expected_absent_keys: &[
+                "syntax:datetime_minus",
+                "syntax:json_at_gt",
+                "syntax:array_lt_at",
+            ],
+        },
+        PostgresSpellingsTestCase {
+            description: "IN, NOT IN, ANY, SOME and ALL over a subquery key their value or row form; IN over a list keys the list form",
+            sql: "SELECT x IN (SELECT y FROM u), (x, y) NOT IN (SELECT y, x FROM u), x <> ANY (SELECT y FROM u), ROW(x, y) = SOME (SELECT y, x FROM u), coalesce(x, y) < ALL (SELECT y FROM u), x NOT IN (1, 2) FROM t",
+            columns: &[],
+            expected_keys: &[
+                "spelling:in_query",
+                "spelling:row_not_in_query",
+                "spelling:any_query",
+                "spelling:row_some_query",
+                "spelling:all_query",
+                "spelling:not_in",
+            ],
+            expected_absent_keys: &[
+                "spelling:in",
+                "spelling:not_in_query",
+                "spelling:row_all_query",
+                "spelling:scalar_subquery",
+            ],
+        },
+        PostgresSpellingsTestCase {
+            description: "a row beside a comparison keys the row or subquery comparison, IS DISTINCT FROM its row form, and a lone subquery the scalar one",
+            sql: "SELECT (x, y) < (1, 2), ROW(x, y) IS NOT DISTINCT FROM ROW(1, NULL), (x, y) = (SELECT 1, 2), (SELECT max(y) FROM u), (x + 1) < (2) FROM t",
+            columns: &[],
+            expected_keys: &[
+                "spelling:row_comparison",
+                "spelling:row_not_distinct",
+                "spelling:row_query_comparison",
+                "spelling:scalar_subquery",
+            ],
+            expected_absent_keys: &["spelling:row_distinct"],
+        },
+        PostgresSpellingsTestCase {
+            description: "a call's parenthesis and a single parenthesised value are no row, and EXISTS takes no scalar subquery",
+            sql: "SELECT greatest(x, y) = least(x, y), (x) = (y), EXISTS (SELECT 1 FROM u) FROM t",
+            columns: &[],
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:row_comparison", "spelling:scalar_subquery"],
+        },
+        PostgresSpellingsTestCase {
+            description: "the SQL/JSON calls key their names, and a cast to json or jsonb its type",
+            sql: "SELECT JSON(x), json_scalar(x), JSON_SERIALIZE(x), json_array(), json_object(), x::json, CAST(x AS jsonb) FROM t",
+            columns: &[],
+            expected_keys: &[
+                "spelling:sql_json",
+                "spelling:sql_json_scalar",
+                "spelling:sql_json_serialize",
+                "spelling:sql_json_array",
+                "spelling:sql_json_object",
+                "spelling:type_json",
+                "spelling:type_jsonb",
+            ],
+            expected_absent_keys: &[],
+        },
+        PostgresSpellingsTestCase {
+            description: "a JSON or array column cast or subscripted beside an operator, a CTE's subquery and json_object of arrays key no JSON, array or SQL/JSON form",
+            sql: "WITH u AS (SELECT 1), v AS MATERIALIZED (SELECT 2) SELECT 'a' || j::text, 'x' || a[1], json_object(ARRAY['k', 'v']), x UNION DISTINCT (SELECT 2) FROM t",
+            columns: &[("j", "jsonb"), ("a", "text[]")],
+            expected_keys: &[],
+            expected_absent_keys: &[
+                "syntax:json_bar_bar",
+                "syntax:array_bar_bar",
+                "spelling:sql_json_object",
+                "spelling:scalar_subquery",
+            ],
+        },
+        PostgresSpellingsTestCase {
+            description: "a subquery after SELECT DISTINCT is a scalar subquery",
+            sql: "SELECT DISTINCT (SELECT max(y) FROM u) FROM t",
+            columns: &[],
+            expected_keys: &["spelling:scalar_subquery"],
+            expected_absent_keys: &[],
+        },
+        PostgresSpellingsTestCase {
+            description: "numeric arithmetic, and a datetime column away from the operator, key no datetime form",
+            sql: "SELECT x2 * 2 + 1 - x2 / 3, extract(day FROM x1) FROM t",
+            columns: &[("x1", "interval"), ("x2", "double precision")],
+            expected_keys: &[],
+            expected_absent_keys: &[
+                "syntax:datetime_star",
+                "syntax:datetime_plus",
+                "syntax:datetime_minus",
+                "syntax:datetime_slash",
+            ],
+        },
     ];
     for test_case in test_cases {
-        let keys = postgres_token_spellings(test_case.sql);
+        let inputs: Vec<CaseInput> = test_case
+            .columns
+            .iter()
+            .map(|(name, data_type)| CaseInput {
+                column: InputColumn {
+                    name: (*name).to_owned(),
+                    data_type: (*data_type).to_owned(),
+                },
+                cells: Vec::new(),
+            })
+            .collect();
+        let keys = postgres_token_spellings(test_case.sql, &inputs);
         let present: Vec<&str> = test_case
             .expected_keys
             .iter()

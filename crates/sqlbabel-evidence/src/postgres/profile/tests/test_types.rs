@@ -15,3 +15,11 @@ pub(crate) struct RecordedCellsTestCase {
     pub(crate) cells: &'static [&'static str],
     pub(crate) expected_values: Option<&'static [i64]>,
 }
+
+/// Cells PostgreSQL wrote as a JSON or array type, which are read as the text PostgreSQL wrote.
+pub(crate) struct RecordedTextTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) type_name: &'static str,
+    pub(crate) cells: &'static [&'static str],
+    pub(crate) expected_texts: &'static [&'static str],
+}

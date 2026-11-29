@@ -8,9 +8,10 @@ pub const NUMERIC_START: &str = "NUMERIC(";
 pub const NUMERIC_TYPE: &str = "NUMERIC";
 /// The most digits a decimal Arrow holds.
 pub const MAX_DECIMAL_DIGITS: u8 = 38;
-/// The recorded types whose values compare as PostgreSQL's text output.
+/// The recorded types whose values compare as PostgreSQL's text output: `json` and `jsonb` as written, arrays as `{...}` lists.
 pub const TEXT_TYPES: &[&str] = &[
-    "TEXT", "NAME", "UUID", "BIT", "VARBIT", "REGTYPE", "INTERVAL",
+    "TEXT", "NAME", "UUID", "BIT", "VARBIT", "REGTYPE", "INTERVAL", "JSON", "JSONB", "_TEXT",
+    "_INT4",
 ];
 /// How the text types with a length start.
 pub const TEXT_TYPE_STARTS: &[&str] = &["VARCHAR", "BPCHAR", "BIT(", "VARBIT("];
@@ -73,6 +74,9 @@ pub const INPUT_TYPE_KINDS: &[(&str, ErrorKind)] = &[
     ("json", ErrorKind::JsonParse),
     ("uuid", ErrorKind::InvalidArgument),
 ];
+/// Input syntax errors whose message names the type without quoting the input, and their kinds.
+pub const INPUT_SYNTAX_MESSAGES: &[(&str, ErrorKind)] =
+    &[("invalid input syntax for type json", ErrorKind::JsonParse)];
 /// The SQLSTATE of date and time input text a type does not read, named by the type like malformed input.
 pub const DATETIME_SYNTAX_SQLSTATE: &str = "22007";
 /// The SQLSTATE of a date or time out of range, whose kind depends on the message.
@@ -111,5 +115,7 @@ pub const SQLSTATE_KINDS: &[(&str, ErrorKind)] = &[
     ("22014", ErrorKind::InvalidArgument),
     ("22016", ErrorKind::InvalidArgument),
     ("2202E", ErrorKind::InvalidArgument),
+    ("21000", ErrorKind::InvalidArgument),
+    ("22004", ErrorKind::InvalidArgument),
     ("22001", ErrorKind::StringTooLong),
 ];

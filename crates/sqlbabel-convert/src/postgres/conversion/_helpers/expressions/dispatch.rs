@@ -3,10 +3,16 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::postgres::conversion::_helpers::expressions::arrays::{
+    array_concat, constructor, slice, subscript,
+};
 use crate::postgres::conversion::_helpers::expressions::bits::{bitwise_not, operator};
 use crate::postgres::conversion::_helpers::expressions::bitstrings::bit_concat;
 use crate::postgres::conversion::_helpers::expressions::bytes::bytea_concat;
 use crate::postgres::conversion::_helpers::expressions::datetimes::{at_local, at_time_zone};
+use crate::postgres::conversion::_helpers::expressions::json::{
+    json_concat, json_constructor, json_predicate,
+};
 use crate::postgres::conversion::_helpers::expressions::literals::{
     boolean, cast, literal, negated, null,
 };
@@ -19,6 +25,9 @@ use crate::postgres::conversion::_helpers::expressions::strings::{collate, text_
 use crate::postgres::conversion::_helpers::expressions::windows::window;
 use crate::postgres::conversion::_helpers::functions::aggregates::{aggregate, ordered_set};
 use crate::postgres::conversion::_helpers::functions::calls::call;
+use crate::postgres::conversion::_helpers::queries::subqueries::{
+    any_all, array_of, exists, scalar,
+};
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside, quoted, refused, understood,
@@ -92,6 +101,10 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
                 )),
             }
         }
+        "function" if payload.get("name").and_then(Value::as_str) == Some("ARRAY") => {
+            let array = understood(payload, "function", &["name", "args", "set_quantifier"])?;
+            array_of(list(array, "args"), site)
+        }
         "function" => call(payload, site),
         "at_time_zone" => {
             let at = understood(payload, "at_time_zone", &["this", "zone"])?;
@@ -108,6 +121,12 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             let concat = understood(payload, "concat", &["left", "right"])?;
             let left = expression(field(concat, "left"), site)?;
             let right = expression(field(concat, "right"), site)?;
+            if let Some(joined) = array_concat(&left, &right, site) {
+                return joined;
+            }
+            if let Some(joined) = json_concat(&left, &right, site) {
+                return joined;
+            }
             let is = |data_type: fn(PostgresType) -> bool| {
                 data_type(left.data_type) || data_type(right.data_type)
             };
@@ -120,9 +139,17 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
                 (false, false) => text_concat(&left, &right, site),
             }
         }
+        "subscript" => subscript(payload, site),
+        "subquery" => scalar(payload, site),
+        "exists" => exists(payload, site),
+        "any" | "all" => any_all(kind, payload, site),
+        "array_slice" => slice(payload, site),
+        "array_func" => constructor(payload, site),
         "like" | "i_like" => like(kind, payload, site),
         "similar_to" => similar(payload, site),
         "collation" => collate(payload, site),
+        "is_json" => json_predicate(payload, site),
+        "keyword_call" => json_constructor(payload, site),
         _ => Err(refused(kind, format!("no rule converts {kind}"))),
     }
 }

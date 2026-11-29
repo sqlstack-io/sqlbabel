@@ -4,17 +4,21 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::postgres::conversion::_helpers::expressions::arrays::array_text;
 use crate::postgres::conversion::_helpers::expressions::datetimes::interval_text;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
+use crate::postgres::conversion::_helpers::expressions::json::jsonb_text;
 use crate::postgres::conversion::_helpers::expressions::operators::{
-    boolean, coerced, common_type,
+    boolean, coerced, common_type, json_compared,
 };
+use crate::postgres::conversion::_helpers::queries::sets::{lateral, position, set_call};
 use crate::postgres::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::postgres::conversion::_helpers::support::tree::{
     Payload, digits_value, field, flag, identifier, list, node_kind, quoted, refused, understood,
 };
 use crate::postgres::conversion::constants::{
     AGGREGATE_NAMES, FIXTURE_RULE, GROUP_RULE, MAX_DECIMAL_PRECISION, ORDER_RULE, SELECT_RULE,
+    SET_ROW, SUBQUERY_COLUMN,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -31,7 +35,7 @@ pub(crate) fn statement(
     log: &ProvenanceLog,
 ) -> Result<(String, Vec<(String, PostgresType)>), Refusal> {
     match node_kind(node) {
-        Some(("select", payload)) => select(payload, log),
+        Some(("select", payload)) => block(payload, log, &[], true),
         Some((kind, _)) => Err(refused(
             kind,
             format!("no rule converts a {kind} statement"),
@@ -43,10 +47,12 @@ pub(crate) fn statement(
     }
 }
 
-/// One query block: `[WITH input AS (...)] SELECT ... [FROM ...] [WHERE] [ORDER BY] [LIMIT]`.
-fn select(
+/// One query block: `[WITH input AS (...)] SELECT ... [FROM ...] [WHERE] [ORDER BY] [LIMIT]`, reading the relations `visible` names; the statement's own block writes its results as the recording reads them, a subquery's stay DuckDB values, its unnamed columns named by place and a bare NULL cast to text, as PostgreSQL types it.
+pub(crate) fn block(
     payload: &Value,
     log: &ProvenanceLog,
+    visible: &[(String, Columns)],
+    top: bool,
 ) -> Result<(String, Vec<(String, PostgresType)>), Refusal> {
     let select = understood(
         payload,
@@ -65,11 +71,24 @@ fn select(
         ],
     )?;
     let _rule = log.rule(SELECT_RULE);
-    let tables = match field(select, "with") {
-        Value::Null => Vec::new(),
-        with => common_tables(with, log)?,
+    let tables = match (field(select, "with"), top) {
+        (Value::Null, _) => Vec::new(),
+        (with, true) => common_tables(with, log)?,
+        (_, false) => {
+            return Err(refused(
+                "with",
+                "no rule converts a WITH inside a subquery".to_owned(),
+            ));
+        }
     };
-    let mut scope = from(field(select, "from"), &tables)?;
+    let mut readable: Vec<(String, Columns)> = visible.to_vec();
+    readable.extend(
+        tables
+            .iter()
+            .map(|table| (table.name.clone(), table.columns.clone())),
+    );
+    let mut scope = from(field(select, "from"), &readable)?;
+    scope.tables = readable;
     let groups = group_keys(field(select, "group_by"), &scope)?;
     let aggregated = groups.is_some()
         || !field(select, "having").is_null()
@@ -96,6 +115,7 @@ fn select(
         outputs: false,
         aggregates: false,
         windows: false,
+        filter: false,
     };
     let projection = Site {
         aggregates: true,
@@ -104,26 +124,67 @@ fn select(
     };
     let having = Site {
         windows: false,
+        filter: true,
         ..projection
     };
+    let set = set_item(select, row, aggregated)?;
     let mut outputs: Vec<(String, Emitted)> = Vec::new();
-    for item in list(select, "expressions") {
-        outputs.extend(projected(item, projection)?);
+    for (index, item) in list(select, "expressions").iter().enumerate() {
+        match &set {
+            Some(item) if item.at == index => {
+                outputs.push((item.name.clone(), item.element.clone()));
+            }
+            _ if top || matches!(node_kind(item), Some(("alias" | "star" | "column", _))) => {
+                outputs.extend(projected(item, projection)?);
+            }
+            _ => outputs.push((
+                format!("{SUBQUERY_COLUMN}{}", index + 1),
+                expression(item, projection)?,
+            )),
+        }
     }
     if outputs.is_empty() {
         return Err(refused("select", "the query projects nothing".to_owned()));
     }
     distinct_names(outputs.iter().map(|(name, _)| name))?;
+    if flag(select, "distinct") {
+        json_compared(
+            "distinct",
+            &outputs.iter().map(|(_, value)| value).collect::<Vec<_>>(),
+        )?;
+    }
     let items: Vec<String> = outputs
         .iter()
-        .map(|(name, emitted)| format!("{} AS {}", rendered(emitted), quoted(name)))
+        .map(|(name, emitted)| match top {
+            true => format!("{} AS {}", rendered(emitted), quoted(name)),
+            false if emitted.data_type == PostgresType::Null => {
+                format!("CAST({} AS VARCHAR) AS {}", emitted.sql, quoted(name))
+            }
+            false => format!("{} AS {}", emitted.sql, quoted(name)),
+        })
         .collect();
     sql.push_str(&items.join(", "));
     if let Some(relation) = &scope.relation {
-        sql.push_str(&format!(" FROM {}", quoted(relation)));
+        let relation = quoted(relation);
+        match &set {
+            Some(_) => sql.push_str(&format!(
+                " FROM (SELECT *, row_number() OVER () AS {} FROM {relation}) AS {relation}",
+                quoted(SET_ROW)
+            )),
+            None => sql.push_str(&format!(" FROM {relation}")),
+        }
+    }
+    if let Some(item) = &set {
+        sql.push_str(&format!(", {}", lateral(&item.source)));
     }
     if let Some(filter) = clause(select, "where_clause")? {
-        let condition = expression(filter, row)?;
+        let condition = expression(
+            filter,
+            Site {
+                filter: true,
+                ..row
+            },
+        )?;
         sql.push_str(&format!(" WHERE {}", boolean(&condition, "where")?));
     }
     if let Some(groups) = &groups {
@@ -147,11 +208,20 @@ fn select(
             outputs: true,
             aggregates: true,
             windows: true,
+            filter: false,
         };
         sql.push_str(&format!(
             " ORDER BY {}",
             order(order_by, ordering, flag(select, "distinct"))?
         ));
+        if let (Some(_), Some(relation)) = (&set, &scope.relation) {
+            sql.push_str(&format!(
+                ", {}.{}, {}",
+                quoted(relation),
+                quoted(SET_ROW),
+                position()
+            ));
+        }
     }
     if let Some(limit) = select.get("limit").filter(|limit| !limit.is_null()) {
         sql.push_str(&format!(" LIMIT {}", row_limit(limit)?));
@@ -179,13 +249,18 @@ fn distinct_names<'a>(names: impl Iterator<Item = &'a String>) -> Result<(), Ref
     Ok(())
 }
 
-/// A result column as the recording reads it: a UUID as its lower-case text, an interval as PostgreSQL's text, a bit string as its digits, an unconstrained numeric as a 38-digit decimal of its scale, a constant's digits cast once.
+/// A result column as the recording reads it: a UUID as its lower-case text, an interval or an array as PostgreSQL's text, a bit string as its digits, an unconstrained numeric as a 38-digit decimal of its scale, a constant's digits cast once.
 fn rendered(emitted: &Emitted) -> String {
     match emitted.data_type {
         PostgresType::Uuid | PostgresType::Bit { .. } => {
             format!("CAST({} AS VARCHAR)", emitted.sql)
         }
         PostgresType::Interval => interval_text(&emitted.sql),
+        PostgresType::IntegerArray | PostgresType::TextArray => {
+            array_text(&emitted.sql, emitted.data_type)
+        }
+        PostgresType::Json => format!("CAST({} AS VARCHAR)", emitted.sql),
+        PostgresType::Jsonb => jsonb_text(&emitted.sql),
         PostgresType::Numeric {
             scale,
             declared: false,
@@ -199,6 +274,63 @@ fn rendered(emitted: &Emitted) -> String {
         }
         _ => emitted.sql.clone(),
     }
+}
+
+/// The select list's one set-returning item.
+struct SetItem {
+    /// Its place in the select list.
+    at: usize,
+    /// Its output name.
+    name: String,
+    /// The lateral source of its rows.
+    source: String,
+    /// Each row's element.
+    element: Emitted,
+}
+
+/// The select list's one set-returning item; it needs `ORDER BY` and a relation, and no aggregate or `DISTINCT`.
+fn set_item(
+    select: &Payload,
+    site: Site<'_>,
+    aggregated: bool,
+) -> Result<Option<SetItem>, Refusal> {
+    let mut found: Option<SetItem> = None;
+    for (index, item) in list(select, "expressions").iter().enumerate() {
+        let Some(call) = set_call(item, site) else {
+            continue;
+        };
+        let (source, element) = call?;
+        let name = match node_kind(item) {
+            Some(("alias", alias)) => identifier(field(
+                understood(alias, "alias", &["this", "alias"])?,
+                "alias",
+            ))?,
+            _ => String::new(),
+        };
+        if found.is_some() {
+            return Err(refused(
+                "select",
+                "no rule converts several set-returning calls in one select list".to_owned(),
+            ));
+        }
+        found = Some(SetItem {
+            at: index,
+            name,
+            source,
+            element,
+        });
+    }
+    let ordered = select.get("order_by").is_some_and(|order| !order.is_null());
+    if found.is_some()
+        && (aggregated || flag(select, "distinct") || !ordered || site.scope.relation.is_none())
+    {
+        return Err(refused(
+            "select",
+            "no rule converts a set-returning call without ORDER BY and a relation, or beside an aggregate or DISTINCT"
+                .to_owned(),
+        ));
+    }
+    Ok(found)
 }
 
 /// A clause holding one expression, such as `WHERE`.
@@ -276,6 +408,7 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
         outputs: false,
         aggregates: false,
         windows: false,
+        filter: false,
     };
     let mut rows: Vec<Vec<Emitted>> = Vec::new();
     for tuple in list(values, "expressions") {
@@ -345,7 +478,7 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
 }
 
 /// The relation the block reads: none, or one common table by name.
-fn from(node: &Value, tables: &[Table]) -> Result<Scope, Refusal> {
+fn from(node: &Value, tables: &[(String, Columns)]) -> Result<Scope, Refusal> {
     if node.is_null() {
         return Ok(Scope::default());
     }
@@ -362,18 +495,19 @@ fn from(node: &Value, tables: &[Table]) -> Result<Scope, Refusal> {
     };
     let table = understood(table, "table", &["name"])?;
     let name = identifier(field(table, "name"))?;
-    let Some(defined) = tables.iter().find(|table| table.name == name) else {
+    let Some((defined, columns)) = tables.iter().find(|(table, _)| *table == name) else {
         return Err(refused(
             "table",
             format!("`{name}` is no relation the statement defines"),
         ));
     };
     Ok(Scope {
-        relation: Some(defined.name.clone()),
-        columns: defined.columns.clone(),
+        relation: Some(defined.clone()),
+        columns: columns.clone(),
         outputs: Vec::new(),
         groups: None,
         windows: Vec::new(),
+        tables: Vec::new(),
     })
 }
 
@@ -415,6 +549,7 @@ fn group_keys(node: &Value, scope: &Scope) -> Result<Option<Vec<String>>, Refusa
             ));
         };
         if data_type.is_float()
+            || matches!(data_type, PostgresType::Json | PostgresType::JsonText)
             || matches!(
                 data_type,
                 PostgresType::Numeric {
@@ -448,7 +583,7 @@ fn window_aggregates(window: &serde_json::Map<String, Value>) -> bool {
     })
 }
 
-/// Whether `node` holds an aggregate call that makes its block aggregate, leaving out window calls but not their arguments.
+/// Whether `node` holds an aggregate call that makes its block aggregate, leaving out window calls but not their arguments, and subqueries, whose aggregates belong to their own block.
 fn aggregates_in(node: &Value) -> bool {
     match node {
         Value::Object(fields) => fields.iter().any(|(key, value)| match key.as_str() {
@@ -462,6 +597,7 @@ fn aggregates_in(node: &Value) -> bool {
                 true
             }
             "window_function" => value.as_object().is_some_and(window_aggregates),
+            "select" | "subquery" | "query" => false,
             _ => aggregates_in(value),
         }),
         Value::Array(items) => items.iter().any(aggregates_in),
@@ -548,6 +684,7 @@ fn order(order_by: &Value, site: Site<'_>, distinct: bool) -> Result<String, Ref
             ..site
         };
         let key = expression(field(ordered, "this"), key_site)?;
+        json_compared("order_by", &[&key])?;
         if key.literal.is_some() {
             return Err(refused(
                 "order_by",
@@ -606,7 +743,7 @@ fn column_name(column: &Payload) -> Option<String> {
 }
 
 /// A `LIMIT` of a non-negative integer literal.
-fn row_limit(limit: &Value) -> Result<String, Refusal> {
+pub(crate) fn row_limit(limit: &Value) -> Result<String, Refusal> {
     let limit = understood(limit, "limit", &["this"])?;
     let count = match node_kind(field(limit, "this")) {
         Some(("literal", literal)) => {

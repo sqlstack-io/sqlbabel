@@ -50,7 +50,7 @@ impl CastTarget {
     }
 }
 
-/// The cast target a serialised data type names, or a refusal for a type no rule maps.
+/// The cast target a serialised data type names, or a refusal for a type no rule maps. An array type is read as PostgreSQL reads it, ignoring its sizes and count of dimensions: `int[3]` and `int[][]` are `int[]`.
 pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
     let name = node
         .get("data_type")
@@ -73,6 +73,7 @@ pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
             "element_type",
             "timezone",
             "unit",
+            "dimension",
         ],
     )
     .map_err(|_| refusal("no rule maps this type to DuckDB"))?;
@@ -98,11 +99,13 @@ pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
         };
     }
     if name == ARRAY_TYPE {
-        return match field(payload, "element_type")
-            .get("data_type")
-            .and_then(Value::as_str)
-        {
+        let mut element = field(payload, "element_type");
+        while element.get("data_type").and_then(Value::as_str) == Some(ARRAY_TYPE) {
+            element = element.get("element_type").unwrap_or(&Value::Null);
+        }
+        return match element.get("data_type").and_then(Value::as_str) {
             Some("int") => exact(PostgresType::IntegerArray),
+            Some("text") => exact(PostgresType::TextArray),
             _ => Err(refusal("no rule maps this array type to DuckDB")),
         };
     }
@@ -139,6 +142,8 @@ pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
         )),
         "interval" => exact(PostgresType::Interval),
         "uuid" => exact(PostgresType::Uuid),
+        "json" => exact(PostgresType::Json),
+        "json_b" => exact(PostgresType::Jsonb),
         "custom" => match field(payload, "name").as_str() {
             Some("bytea") => exact(PostgresType::Bytea),
             Some("name") => exact(PostgresType::Name),
@@ -182,6 +187,7 @@ pub(crate) fn cast_construct(name: &str) -> Construct {
         "text" | "var_char" => "VARCHAR",
         "boolean" | "bit" => "BOOLEAN",
         "var_bit" => "VARBIT",
+        "json" | "json_b" => "VARIANT",
         other => return Construct::new(ConstructFamily::Cast, other.to_ascii_uppercase()),
     };
     Construct::new(ConstructFamily::Cast, classified)
@@ -206,7 +212,9 @@ pub(crate) fn target_type_name(target: CastTarget) -> &'static str {
             PostgresType::RegType => "regtype",
             PostgresType::Bytea | PostgresType::Name => "custom",
             PostgresType::Bpchar { .. } => "char",
-            PostgresType::IntegerArray => "array",
+            PostgresType::IntegerArray | PostgresType::TextArray => "array",
+            PostgresType::Json | PostgresType::JsonText => "json",
+            PostgresType::Jsonb => "json_b",
             PostgresType::Date => "date",
             PostgresType::Timestamp | PostgresType::Timestamptz => "timestamp",
             PostgresType::Time => "time",
@@ -240,6 +248,7 @@ pub(crate) fn same_cast(from: PostgresType, to: PostgresType) -> bool {
         (from, T::Name) if from.is_integral() => true,
         (T::Numeric { declared: true, .. } | T::Boolean | T::Date | T::Uuid, T::Text) => true,
         (T::Integer, T::Boolean) | (T::Boolean, T::Integer) => true,
+        (T::IntegerArray, T::TextArray) => true,
         _ => false,
     }
 }
