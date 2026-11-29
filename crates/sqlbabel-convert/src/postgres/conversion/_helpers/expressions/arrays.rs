@@ -1,0 +1,453 @@
+//! Arrays: `integer[]` and `text[]` of one dimension from 1, as DuckDB lists, their functions, operators, subscripts and slices, and PostgreSQL's text of them.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::postgres::conversion::_helpers::expressions::bitstrings::{guarded, rejected};
+use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
+use crate::postgres::conversion::_helpers::expressions::literals::typed;
+use crate::postgres::conversion::_helpers::expressions::operators::coerced;
+use crate::postgres::conversion::_helpers::support::scope::Site;
+use crate::postgres::conversion::_helpers::support::tree::{
+    field, list, outside, outside_function, outside_syntax, refused, refused_function, understood,
+};
+use crate::postgres::conversion::constants::{
+    ARRAY_CONCAT, ARRAY_CONTAINED, ARRAY_CONTAINS, ARRAY_FUNCTIONS, ARRAY_RULE, TRIM_ARRAY_ERROR,
+};
+use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
+
+/// Whether `value` takes the place of an array of `array`: one, a NULL or a string PostgreSQL reads as one.
+fn fits_array(value: &Emitted, array: PostgresType) -> bool {
+    value.data_type == array
+        || value.data_type == PostgresType::Null
+        || matches!(value.literal, Some(Literal::Text(_)))
+}
+
+/// Whether `value` takes the place of an element of `array` without PostgreSQL widening the array to another type.
+fn fits_element(value: &Emitted, array: PostgresType) -> bool {
+    use PostgresType as T;
+    let element = array.element();
+    value.data_type == T::Null
+        || matches!(value.literal, Some(Literal::Text(_)))
+        || Some(value.data_type) == element
+        || matches!(
+            (value.data_type, element),
+            (T::SmallInt, Some(T::Integer)) | (T::Varchar | T::Name, Some(T::Text))
+        )
+}
+
+/// `value` as an array of `array` in DuckDB, a NULL typed as the list.
+fn array_sql(value: &Emitted, array: PostgresType, kind: &str) -> Result<String, Refusal> {
+    match value.data_type {
+        PostgresType::Null => Ok(format!("CAST(NULL AS {})", array.duckdb_name())),
+        _ => coerced(value, array, kind),
+    }
+}
+
+/// `value` as an element of `array` in DuckDB, a NULL typed as the element.
+fn element_sql(value: &Emitted, array: PostgresType, kind: &str) -> Result<String, Refusal> {
+    let element = array.element().unwrap_or(PostgresType::Null);
+    match value.data_type {
+        PostgresType::Null => Ok(format!("CAST(NULL AS {})", element.duckdb_name())),
+        _ => coerced(value, element, kind),
+    }
+}
+
+/// The array type of the first array argument.
+fn array_type(args: &[&Emitted]) -> Option<PostgresType> {
+    args.iter()
+        .map(|value| value.data_type)
+        .find(|data_type| data_type.element().is_some())
+}
+
+/// An array function of an `integer[]` or `text[]` argument; `None` for other names or when no argument is such an array.
+pub(crate) fn array_function(
+    name: &str,
+    args: &[Emitted],
+    site: Site<'_>,
+) -> Option<Result<Emitted, Refusal>> {
+    if !ARRAY_FUNCTIONS.contains(&name) {
+        return None;
+    }
+    let array = array_type(&args.iter().collect::<Vec<_>>())?;
+    let _rule = site.log.rule(ARRAY_RULE);
+    Some(array_call(name, args, array).map_err(|refusal| outside_function(name, refusal.reason)))
+}
+
+/// One array function, its arguments resolved as PostgreSQL resolves them.
+fn array_call(name: &str, args: &[Emitted], array: PostgresType) -> Result<Emitted, Refusal> {
+    use PostgresType as T;
+    let mismatch = || {
+        refused(
+            name,
+            format!(
+                "PostgreSQL resolves {name} of {} to another type or none",
+                args.iter()
+                    .map(|value| value.data_type.name())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        )
+    };
+    let a = |value: &Emitted| match fits_array(value, array) {
+        true => array_sql(value, array, name),
+        false => Err(mismatch()),
+    };
+    let e = |value: &Emitted| match fits_element(value, array) {
+        true => element_sql(value, array, name),
+        false => Err(mismatch()),
+    };
+    let index = |value: &Emitted| match value.data_type {
+        T::Integer | T::SmallInt | T::Null => Ok(value.sql.clone()),
+        _ => Err(mismatch()),
+    };
+    let integer = |sql: String| Ok(typed(format!("CAST({sql} AS INTEGER)"), T::Integer));
+    let same = |sql: String| Ok(typed(sql, array));
+    match (name, args) {
+        ("array_append", [list, item]) => same(format!("list_append({}, {})", a(list)?, e(item)?)),
+        ("array_prepend", [item, list]) => {
+            same(format!("list_prepend({}, {})", e(item)?, a(list)?))
+        }
+        ("array_cat", [left, right]) => same(concatenated(&a(left)?, &a(right)?)),
+        ("array_length" | "array_upper", [list, dimension]) => integer(first_dimension(
+            dimension,
+            &index(dimension)?,
+            &format!("nullif(len({}), 0)", a(list)?),
+        )),
+        ("array_lower", [list, dimension]) => integer(first_dimension(
+            dimension,
+            &index(dimension)?,
+            &format!("CASE WHEN len({}) > 0 THEN 1 END", a(list)?),
+        )),
+        ("array_ndims", [list]) => integer(format!("CASE WHEN len({}) > 0 THEN 1 END", a(list)?)),
+        ("array_dims", [list]) => {
+            let x = a(list)?;
+            Ok(typed(
+                format!("CASE WHEN len({x}) > 0 THEN '[1:' || len({x}) || ']' END"),
+                T::Text,
+            ))
+        }
+        ("cardinality", [list]) => integer(format!("len({})", a(list)?)),
+        ("array_position", [list, item]) => {
+            integer(format!("list_position({}, {})", a(list)?, e(item)?))
+        }
+        ("array_positions", [list, item]) => {
+            let x = a(list)?;
+            Ok(typed(
+                format!(
+                    "CAST(list_filter(range(1, len({x}) + 1), lambda i: {x}[i] IS NOT DISTINCT FROM {}) AS INTEGER[])",
+                    e(item)?
+                ),
+                T::IntegerArray,
+            ))
+        }
+        ("array_remove", [list, item]) => same(format!(
+            "list_filter({}, lambda v: v IS DISTINCT FROM {})",
+            a(list)?,
+            e(item)?
+        )),
+        ("array_replace", [list, from, to]) => same(format!(
+            "list_transform({}, lambda v: CASE WHEN v IS NOT DISTINCT FROM {} THEN {} ELSE v END)",
+            a(list)?,
+            e(from)?,
+            e(to)?
+        )),
+        ("array_reverse", [list]) => same(format!("list_reverse({})", a(list)?)),
+        ("array_sort", [list]) => same(format!("list_sort({}, 'ASC', 'NULLS LAST')", a(list)?)),
+        ("array_sort", [list, descending]) => {
+            let order = match descending.sql.as_str() {
+                "true" => "'DESC', 'NULLS FIRST'",
+                "false" => "'ASC', 'NULLS LAST'",
+                _ => return Err(mismatch()),
+            };
+            same(format!("list_sort({}, {order})", a(list)?))
+        }
+        ("array_to_string", [list, separator]) => joined(&a(list)?, separator, None),
+        ("array_to_string", [list, separator, null]) => joined(&a(list)?, separator, Some(null)),
+        ("trim_array", [list, count]) => {
+            let (x, n) = (a(list)?, index(count)?);
+            Ok(typed(
+                guarded(
+                    args,
+                    &[(
+                        format!("NOT ({n} BETWEEN 0 AND len({x}))"),
+                        format!("{} || len({x})", rejected(TRIM_ARRAY_ERROR)),
+                    )],
+                    &format!("{x}[1:len({x}) - {n}]"),
+                    &array.duckdb_name(),
+                ),
+                array,
+            ))
+        }
+        _ => Err(refused_function(
+            name,
+            format!("no rule converts {name} with these arguments"),
+        )),
+    }
+}
+
+/// `body`, a value of the first dimension, where `dimension` names it: folded for a literal.
+fn first_dimension(dimension: &Emitted, index: &str, body: &str) -> String {
+    match (&dimension.literal, dimension.data_type) {
+        (_, PostgresType::Null) => "NULL".to_owned(),
+        (Some(Literal::Number(digits)), _) if digits == "1" => body.to_owned(),
+        (Some(Literal::Number(_)), _) => "NULL".to_owned(),
+        _ => format!("CASE WHEN {index} = 1 THEN {body} END"),
+    }
+}
+
+/// Two arrays joined, NULL only when both are, as `array_cat` and `||` join them.
+fn concatenated(left: &str, right: &str) -> String {
+    format!(
+        "(CASE WHEN {left} IS NOT NULL OR {right} IS NOT NULL THEN list_concat({left}, {right}) END)"
+    )
+}
+
+/// `array_to_string`: the elements' text joined by `separator`, NULLs left out or written as `null`; a NULL separator makes NULL.
+fn joined(list: &str, separator: &Emitted, null: Option<&Emitted>) -> Result<Emitted, Refusal> {
+    let text = |value: &Emitted| match value.data_type {
+        PostgresType::Null => Ok("NULL".to_owned()),
+        data_type if data_type.is_text() || matches!(value.literal, Some(Literal::Text(_))) => {
+            coerced(value, PostgresType::Text, "array_to_string")
+        }
+        _ => Err(refused(
+            "array_to_string",
+            format!(
+                "PostgreSQL has no array_to_string with a {} separator",
+                value.data_type.name()
+            ),
+        )),
+    };
+    let sep = text(separator)?;
+    let items = match null {
+        None => list.to_owned(),
+        Some(null) => format!(
+            "list_transform({list}, lambda v: coalesce(CAST(v AS VARCHAR), {}))",
+            text(null)?
+        ),
+    };
+    let sql = match separator.literal {
+        Some(Literal::Text(_)) => format!("array_to_string({items}, {sep})"),
+        // DuckDB joins by a constant only: the elements' text is folded from the first, with the empty array's ''.
+        _ => {
+            let w = format!("CAST(list_filter({items}, lambda v: v IS NOT NULL) AS VARCHAR[])");
+            format!(
+                "CASE WHEN {sep} IS NOT NULL AND {list} IS NOT NULL THEN \
+                 coalesce(list_reduce({w}[2:], lambda x, y: x || {sep} || y, {w}[1]), '') END"
+            )
+        }
+    };
+    Ok(typed(sql, PostgresType::Text))
+}
+
+/// `&&`, `@>` or `<@` of two arrays of one type; `None` when neither operand is an array.
+pub(crate) fn array_operator(
+    name: &str,
+    left: &Emitted,
+    right: &Emitted,
+    site: Site<'_>,
+) -> Option<Result<Emitted, Refusal>> {
+    let array = array_type(&[left, right])?;
+    let kind = format!("operator {name}");
+    let _rule = site.log.rule(ARRAY_RULE);
+    if !(fits_array(left, array) && fits_array(right, array)) {
+        return Some(Err(typed_refusal(
+            name,
+            format!(
+                "PostgreSQL has no {name} of {} and {}",
+                left.data_type.name(),
+                right.data_type.name()
+            ),
+        )));
+    }
+    let sides =
+        array_sql(left, array, &kind).and_then(|a| Ok((a, array_sql(right, array, &kind)?)));
+    let (a, b) = match sides {
+        Ok(sides) => sides,
+        Err(refusal) => return Some(Err(refusal)),
+    };
+    let sql = match name {
+        "&&" => format!("list_has_any({a}, {b})"),
+        "@>" => contains(&a, &b),
+        _ => contains(&b, &a),
+    };
+    Some(Ok(typed(sql, PostgresType::Boolean)))
+}
+
+/// The refusal of an array operator outside its rule's types, naming `@>` and `<@` by their array forms, which their spelling alone does not tell from the JSON ones.
+fn typed_refusal(name: &str, reason: String) -> Refusal {
+    match name {
+        "@>" => outside_syntax(ARRAY_CONTAINS, reason),
+        "<@" => outside_syntax(ARRAY_CONTAINED, reason),
+        _ => outside(&format!("operator {name}"), reason),
+    }
+}
+
+/// Whether `outer` holds every element of `inner`, which a NULL element never matches.
+fn contains(outer: &str, inner: &str) -> String {
+    format!(
+        "(CASE WHEN list_position({inner}, NULL) IS NULL THEN list_has_all({outer}, {inner}) WHEN {outer} IS NOT NULL THEN false END)"
+    )
+}
+
+/// `||` with an array operand: two arrays joined, or an element appended or prepended; `None` when neither operand is an array.
+pub(crate) fn array_concat(
+    left: &Emitted,
+    right: &Emitted,
+    site: Site<'_>,
+) -> Option<Result<Emitted, Refusal>> {
+    let array = array_type(&[left, right])?;
+    let _rule = site.log.rule(ARRAY_RULE);
+    let call = match (left.data_type == array, right.data_type == array) {
+        (true, _) if fits_array(right, array) => "array_cat",
+        (_, true) if fits_array(left, array) => "array_cat",
+        (true, false) => "array_append",
+        _ => "array_prepend",
+    };
+    Some(
+        array_call(call, &[left.clone(), right.clone()], array)
+            .map_err(|refusal| outside_syntax(ARRAY_CONCAT, refusal.reason)),
+    )
+}
+
+/// `array[index]`: an element, NULL outside the array, which DuckDB reads from the end for a negative index.
+pub(crate) fn subscript(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let node = understood(payload, "subscript", &["this", "index"])?;
+    let value = expression(field(node, "this"), site)?;
+    let index = expression(field(node, "index"), site)?;
+    let Some(element) = value.data_type.element() else {
+        return Err(outside(
+            "subscript",
+            format!("no rule subscripts a {}", value.data_type.name()),
+        ));
+    };
+    let _rule = site.log.rule(ARRAY_RULE);
+    let i = bound(&index, "subscript")?;
+    let x = &value.sql;
+    let sql = match (&index.literal, index.data_type) {
+        (_, PostgresType::Null) | (Some(Literal::Number(_)), _) if !positive(&index) => {
+            format!("CAST(NULL AS {})", element.duckdb_name())
+        }
+        (Some(Literal::Number(_)), _) => format!("{x}[{i}]"),
+        _ => format!("(CASE WHEN {i} > 0 THEN {x}[{i}] END)"),
+    };
+    Ok(typed(sql, element))
+}
+
+/// `array[lower:upper]`, either bound left out: PostgreSQL clamps each bound to the array, where DuckDB reads a negative one from the end.
+pub(crate) fn slice(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let node = understood(payload, "array_slice", &["this", "start", "end"])?;
+    let value = expression(field(node, "this"), site)?;
+    if value.data_type.element().is_none() {
+        return Err(outside(
+            "array_slice",
+            format!("no rule slices a {}", value.data_type.name()),
+        ));
+    }
+    let _rule = site.log.rule(ARRAY_RULE);
+    let mut nulls: Vec<String> = Vec::new();
+    let mut bounds: Vec<String> = Vec::new();
+    for end in [field(node, "start"), field(node, "end")] {
+        if end.is_null() {
+            bounds.push(String::new());
+            continue;
+        }
+        let end = expression(end, site)?;
+        let b = bound(&end, "array_slice")?;
+        bounds.push(match &end.literal {
+            Some(Literal::Number(digits)) if !digits.starts_with('-') => b,
+            Some(Literal::Number(_)) => "0".to_owned(),
+            _ => {
+                nulls.push(format!("{b} IS NULL"));
+                format!("greatest({b}, 0)")
+            }
+        });
+    }
+    let sliced = format!("{}[{}:{}]", value.sql, bounds[0], bounds[1]);
+    let sql = match nulls.is_empty() {
+        true => sliced,
+        false => format!(
+            "(CASE WHEN {} THEN NULL ELSE {sliced} END)",
+            nulls.join(" OR ")
+        ),
+    };
+    Ok(typed(sql, value.data_type))
+}
+
+/// Whether `value` is a literal integer above 0.
+fn positive(value: &Emitted) -> bool {
+    matches!(&value.literal, Some(Literal::Number(digits)) if !digits.starts_with('-') && digits.trim_start_matches('0') != "")
+}
+
+/// A subscript's or a slice bound's SQL: an integer, as PostgreSQL takes one.
+fn bound(value: &Emitted, kind: &str) -> Result<String, Refusal> {
+    match value.data_type {
+        PostgresType::Integer | PostgresType::SmallInt | PostgresType::Null => {
+            Ok(value.sql.clone())
+        }
+        other => Err(outside(
+            kind,
+            format!("no rule converts a {} array subscript", other.name()),
+        )),
+    }
+}
+
+/// `ARRAY[...]` of integers or text, its elements resolved to one type as PostgreSQL resolves them.
+pub(crate) fn constructor(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let node = understood(payload, "array_func", &["expressions", "bracket_notation"])?;
+    let items: Vec<Emitted> = list(node, "expressions")
+        .iter()
+        .map(|item| expression(item, site))
+        .collect::<Result<_, _>>()?;
+    let typed_items: Vec<PostgresType> = items
+        .iter()
+        .filter(|item| {
+            item.data_type != PostgresType::Null && !matches!(item.literal, Some(Literal::Text(_)))
+        })
+        .map(|item| match item.data_type {
+            PostgresType::SmallInt => PostgresType::Integer,
+            PostgresType::Varchar | PostgresType::Name => PostgresType::Text,
+            other => other,
+        })
+        .collect();
+    let element = match typed_items.first() {
+        Some(first) if typed_items.iter().all(|other| other == first) => *first,
+        None if items
+            .iter()
+            .any(|item| matches!(item.literal, Some(Literal::Text(_)))) =>
+        {
+            PostgresType::Text
+        }
+        _ => {
+            return Err(refused(
+                "array_func",
+                "no rule types this array's elements as PostgreSQL does".to_owned(),
+            ));
+        }
+    };
+    let Some(array) = element.array() else {
+        return Err(refused(
+            "array_func",
+            format!("no rule holds an array of {}", element.name()),
+        ));
+    };
+    let _rule = site.log.rule(ARRAY_RULE);
+    let sql: Vec<String> = items
+        .iter()
+        .map(|item| element_sql(item, array, "array_func"))
+        .collect::<Result<_, _>>()?;
+    Ok(typed(format!("[{}]", sql.join(", ")), array))
+}
+
+/// An array as PostgreSQL writes it: `{...}`, NULL elements as `NULL`, a text element quoted when empty, spelled NULL, or holding a brace, quote, comma, backslash or space.
+pub(crate) fn array_text(sql: &str, data_type: PostgresType) -> String {
+    let item = match data_type {
+        PostgresType::TextArray => {
+            "CASE WHEN v IS NULL THEN 'NULL' \
+             WHEN v = '' OR lower(v) = 'null' OR regexp_matches(v, '[{}\",\\\\ \\t\\n\\r\\x0B\\f]') \
+             THEN '\"' || regexp_replace(v, '([\"\\\\])', '\\\\\\1', 'g') || '\"' ELSE v END"
+        }
+        _ => "coalesce(CAST(v AS VARCHAR), 'NULL')",
+    };
+    format!("'{{' || array_to_string(list_transform({sql}, lambda v: {item}), ',') || '}}'")
+}

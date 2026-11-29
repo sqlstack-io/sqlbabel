@@ -26,6 +26,19 @@ const OPERATORS: &[(&str, &str)] = &[
     ("|/", "op_bar_slash"),
     ("||/", "op_bar_bar_slash"),
     ("||", "op_bar_bar"),
+    ("&&", "op_amp_amp"),
+    ("@>", "op_at_gt"),
+    ("<@", "op_lt_at"),
+    ("->", "op_minus_gt"),
+    ("->>", "op_minus_gt_gt"),
+    ("#>", "op_hash_gt"),
+    ("#>>", "op_hash_gt_gt"),
+    ("#-", "op_hash_minus"),
+    ("?", "op_qmark"),
+    ("?|", "op_qmark_bar"),
+    ("?&", "op_qmark_amp"),
+    ("@?", "op_at_qmark"),
+    ("@@", "op_at_at"),
 ];
 
 /// Words a type name starts with, as the scanner folds them; a string after one is a typed literal.
@@ -98,12 +111,23 @@ const DATETIME_WORDS: &[&str] = &["date", "time", "timestamp", "timestamptz", "t
 /// The fields an interval type may name after it, as `interval day to second`.
 const INTERVAL_FIELDS: &[&str] = &["year", "month", "day", "hour", "minute", "second"];
 
-/// The arithmetic operators that are datetime operator forms beside a date, time or interval operand, and those forms' syntax keys.
-const DATETIME_OPERATORS: &[(&str, &str)] = &[
-    ("+", "datetime_plus"),
-    ("-", "datetime_minus"),
-    ("*", "datetime_star"),
-    ("/", "datetime_slash"),
+/// The operand classes whose operators PostgreSQL documents apart from numeric and string ones, and those operators.
+const TYPED_OPERATORS: &[(&str, &[&str])] = &[
+    ("datetime", &["+", "-", "*", "/"]),
+    ("json", &["||", "-", "@>", "<@", "@@"]),
+    ("array", &["||", "@>", "<@"]),
+];
+
+/// The names of those operators in their syntax keys, `<class>_<name>`.
+const OPERATOR_NAMES: &[(&str, &str)] = &[
+    ("+", "plus"),
+    ("-", "minus"),
+    ("*", "star"),
+    ("/", "slash"),
+    ("||", "bar_bar"),
+    ("@>", "at_gt"),
+    ("<@", "lt_at"),
+    ("@@", "at_at"),
 ];
 
 /// The words that start or end a date, time or interval type name, as a column type, a cast target or a typed string writes it.
@@ -116,6 +140,9 @@ const DATETIME_TYPE_WORDS: &[&str] = &[
     "timetz",
     "zone",
 ];
+
+/// The words naming the JSON types.
+const JSON_TYPE_WORDS: &[&str] = &["json", "jsonb"];
 
 /// PostgreSQL's general-purpose and statistical aggregates, whose plain calls the aggregate expression form writes.
 const AGGREGATES: &[&str] = &[
@@ -168,7 +195,7 @@ const AGGREGATES: &[&str] = &[
     "xmlagg",
 ];
 
-/// The spelling keys of PostgreSQL `sql`: how its literals, numbers, comments, operators, keywords and cast targets are written, and its datetime operators over `inputs`.
+/// The spelling keys of PostgreSQL `sql`: how its literals, numbers, comments, operators, keywords and cast targets are written, and its typed operators over `inputs`.
 pub(crate) fn postgres_token_spellings(sql: &str, inputs: &[CaseInput]) -> BTreeSet<String> {
     let tokens: Vec<Token> = scan(sql)
         .into_iter()
@@ -242,47 +269,66 @@ pub(crate) fn postgres_token_spellings(sql: &str, inputs: &[CaseInput]) -> BTree
         .into_iter()
         .map(|key| format!("{SPELLING}{key}"))
         .collect();
-    spellings.extend(datetime_operators(&tokens, sql, inputs));
+    spellings.extend(typed_operators(&tokens, sql, inputs));
     spellings
 }
 
-/// The syntax keys of the arithmetic operators beside a date, time or interval operand, which PostgreSQL documents apart from numeric arithmetic.
-fn datetime_operators(tokens: &[Token], sql: &str, inputs: &[CaseInput]) -> BTreeSet<String> {
-    let typed = |index: usize| {
-        tokens
-            .get(index)
-            .and_then(word)
-            .is_some_and(|word| DATETIME_TYPE_WORDS.contains(&word))
-    };
+/// The operand class of a type as a column, a cast or a typed string names it: an array, a JSON type, or a date, time or interval.
+fn type_class(type_text: &str) -> Option<&'static str> {
+    let lower = type_text.trim().to_ascii_lowercase();
+    if lower.ends_with(']') {
+        return Some("array");
+    }
+    let first = lower
+        .split(|character: char| !character.is_ascii_alphanumeric())
+        .next()
+        .unwrap_or_default();
+    match first {
+        word if DATETIME_TYPE_WORDS.contains(&word) => Some("datetime"),
+        word if JSON_TYPE_WORDS.contains(&word) => Some("json"),
+        _ => None,
+    }
+}
+
+/// The syntax keys of the operators beside an operand of a class PostgreSQL documents them for apart: a column of its type, a cast to it or a string it types.
+fn typed_operators(tokens: &[Token], sql: &str, inputs: &[CaseInput]) -> BTreeSet<String> {
+    let typed = |index: usize| tokens.get(index).and_then(word).and_then(type_class);
     let column = |index: usize| {
-        tokens.get(index).and_then(word).is_some_and(|word| {
-            inputs.iter().any(|input| {
-                let type_word = input
-                    .column
-                    .data_type
-                    .split(|character: char| !character.is_ascii_alphanumeric())
-                    .next()
-                    .unwrap_or_default()
-                    .to_ascii_lowercase();
-                input.column.name == word && DATETIME_TYPE_WORDS.contains(&type_word.as_str())
-            })
-        })
+        let name = tokens.get(index).and_then(word)?;
+        inputs
+            .iter()
+            .find(|input| input.column.name == name)
+            .and_then(|input| type_class(&input.column.data_type))
     };
     let literal = |index: usize| {
-        tokens.get(index).is_some_and(is_string) && index.checked_sub(1).is_some_and(typed)
+        tokens
+            .get(index)
+            .filter(|token| is_string(token))
+            .and_then(|_| index.checked_sub(1).and_then(typed))
     };
-    let operand = |index: usize| typed(index) || column(index) || literal(index);
+    let operand = |index: usize| {
+        typed(index)
+            .or_else(|| column(index))
+            .or_else(|| literal(index))
+    };
     let mut keys: BTreeSet<String> = BTreeSet::new();
     for (position, token) in tokens.iter().enumerate() {
         let text = sql.get(token.start..token.end).unwrap_or_default();
-        let Some((_, key)) = DATETIME_OPERATORS
-            .iter()
-            .find(|(spelled, _)| *spelled == text)
-        else {
+        let Some((_, name)) = OPERATOR_NAMES.iter().find(|(spelled, _)| *spelled == text) else {
             continue;
         };
-        if position.checked_sub(1).is_some_and(operand) || operand(position + 1) {
-            keys.insert(Construct::new(ConstructFamily::Syntax, *key).key());
+        let classes = [
+            position.checked_sub(1).and_then(operand),
+            operand(position + 1),
+        ];
+        for class in classes.into_iter().flatten() {
+            let documented = TYPED_OPERATORS
+                .iter()
+                .any(|(documented, operators)| *documented == class && operators.contains(&text));
+            if documented {
+                let key = format!("{class}_{name}");
+                keys.insert(Construct::new(ConstructFamily::Syntax, key).key());
+            }
         }
     }
     keys

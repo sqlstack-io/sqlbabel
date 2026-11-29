@@ -1,3 +1,4 @@
+pub(crate) mod arrays;
 pub(crate) mod bits;
 pub(crate) mod bitstrings;
 pub(crate) mod bytes;

@@ -3,6 +3,9 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::postgres::conversion::_helpers::expressions::arrays::{
+    array_concat, constructor, slice, subscript,
+};
 use crate::postgres::conversion::_helpers::expressions::bits::{bitwise_not, operator};
 use crate::postgres::conversion::_helpers::expressions::bitstrings::bit_concat;
 use crate::postgres::conversion::_helpers::expressions::bytes::bytea_concat;
@@ -108,6 +111,9 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             let concat = understood(payload, "concat", &["left", "right"])?;
             let left = expression(field(concat, "left"), site)?;
             let right = expression(field(concat, "right"), site)?;
+            if let Some(joined) = array_concat(&left, &right, site) {
+                return joined;
+            }
             let is = |data_type: fn(PostgresType) -> bool| {
                 data_type(left.data_type) || data_type(right.data_type)
             };
@@ -120,6 +126,9 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
                 (false, false) => text_concat(&left, &right, site),
             }
         }
+        "subscript" => subscript(payload, site),
+        "array_slice" => slice(payload, site),
+        "array_func" => constructor(payload, site),
         "like" | "i_like" => like(kind, payload, site),
         "similar_to" => similar(payload, site),
         "collation" => collate(payload, site),

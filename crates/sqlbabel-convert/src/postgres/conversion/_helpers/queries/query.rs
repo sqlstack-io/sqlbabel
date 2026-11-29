@@ -4,11 +4,13 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::postgres::conversion::_helpers::expressions::arrays::array_text;
 use crate::postgres::conversion::_helpers::expressions::datetimes::interval_text;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::operators::{
     boolean, coerced, common_type,
 };
+use crate::postgres::conversion::_helpers::queries::sets::{lateral, position, set_call};
 use crate::postgres::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::postgres::conversion::_helpers::support::tree::{
     Payload, digits_value, field, flag, identifier, list, node_kind, quoted, refused, understood,
@@ -106,9 +108,15 @@ fn select(
         windows: false,
         ..projection
     };
+    let set = set_item(select, row, aggregated)?;
     let mut outputs: Vec<(String, Emitted)> = Vec::new();
-    for item in list(select, "expressions") {
-        outputs.extend(projected(item, projection)?);
+    for (index, item) in list(select, "expressions").iter().enumerate() {
+        match &set {
+            Some((at, name, _, element)) if *at == index => {
+                outputs.push((name.clone(), element.clone()));
+            }
+            _ => outputs.extend(projected(item, projection)?),
+        }
     }
     if outputs.is_empty() {
         return Err(refused("select", "the query projects nothing".to_owned()));
@@ -121,6 +129,9 @@ fn select(
     sql.push_str(&items.join(", "));
     if let Some(relation) = &scope.relation {
         sql.push_str(&format!(" FROM {}", quoted(relation)));
+    }
+    if let Some((_, _, source, _)) = &set {
+        sql.push_str(&format!(", {}", lateral(source)));
     }
     if let Some(filter) = clause(select, "where_clause")? {
         let condition = expression(filter, row)?;
@@ -152,6 +163,9 @@ fn select(
             " ORDER BY {}",
             order(order_by, ordering, flag(select, "distinct"))?
         ));
+        if set.is_some() {
+            sql.push_str(&format!(", {}", position()));
+        }
     }
     if let Some(limit) = select.get("limit").filter(|limit| !limit.is_null()) {
         sql.push_str(&format!(" LIMIT {}", row_limit(limit)?));
@@ -179,13 +193,16 @@ fn distinct_names<'a>(names: impl Iterator<Item = &'a String>) -> Result<(), Ref
     Ok(())
 }
 
-/// A result column as the recording reads it: a UUID as its lower-case text, an interval as PostgreSQL's text, a bit string as its digits, an unconstrained numeric as a 38-digit decimal of its scale, a constant's digits cast once.
+/// A result column as the recording reads it: a UUID as its lower-case text, an interval or an array as PostgreSQL's text, a bit string as its digits, an unconstrained numeric as a 38-digit decimal of its scale, a constant's digits cast once.
 fn rendered(emitted: &Emitted) -> String {
     match emitted.data_type {
         PostgresType::Uuid | PostgresType::Bit { .. } => {
             format!("CAST({} AS VARCHAR)", emitted.sql)
         }
         PostgresType::Interval => interval_text(&emitted.sql),
+        PostgresType::IntegerArray | PostgresType::TextArray => {
+            array_text(&emitted.sql, emitted.data_type)
+        }
         PostgresType::Numeric {
             scale,
             declared: false,
@@ -199,6 +216,46 @@ fn rendered(emitted: &Emitted) -> String {
         }
         _ => emitted.sql.clone(),
     }
+}
+
+/// The select list's one set-returning item: its place, its name, the source of its rows and their element; it needs `ORDER BY` and a relation, and no aggregate or `DISTINCT`.
+fn set_item(
+    select: &Payload,
+    site: Site<'_>,
+    aggregated: bool,
+) -> Result<Option<(usize, String, String, Emitted)>, Refusal> {
+    let mut found: Option<(usize, String, String, Emitted)> = None;
+    for (index, item) in list(select, "expressions").iter().enumerate() {
+        let Some(call) = set_call(item, site) else {
+            continue;
+        };
+        let (source, element) = call?;
+        let name = match node_kind(item) {
+            Some(("alias", alias)) => identifier(field(
+                understood(alias, "alias", &["this", "alias"])?,
+                "alias",
+            ))?,
+            _ => String::new(),
+        };
+        if found.is_some() {
+            return Err(refused(
+                "select",
+                "no rule converts several set-returning calls in one select list".to_owned(),
+            ));
+        }
+        found = Some((index, name, source, element));
+    }
+    let ordered = select.get("order_by").is_some_and(|order| !order.is_null());
+    if found.is_some()
+        && (aggregated || flag(select, "distinct") || !ordered || site.scope.relation.is_none())
+    {
+        return Err(refused(
+            "select",
+            "no rule converts a set-returning call without ORDER BY and a relation, or beside an aggregate or DISTINCT"
+                .to_owned(),
+        ));
+    }
+    Ok(found)
 }
 
 /// A clause holding one expression, such as `WHERE`.

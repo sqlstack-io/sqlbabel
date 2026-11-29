@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::postgres::conversion::_helpers::expressions::arrays::array_operator;
 use crate::postgres::conversion::_helpers::expressions::bitstrings::{
     bit_binary, bit_not, bit_shift,
 };
@@ -44,6 +45,16 @@ pub(crate) fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
             let left = expression(field(operator, "this"), site)?;
             let right = expression(field(operator, "expression"), site)?;
             return regex_operator(pattern, &left, &right, site);
+        }
+        "&&" | "@>" | "<@" => {
+            let left = expression(field(operator, "this"), site)?;
+            let right = expression(field(operator, "expression"), site)?;
+            return array_operator(&name, &left, &right, site).unwrap_or_else(|| {
+                Err(refused(
+                    &kind,
+                    format!("no rule converts the {name} operator of these operands"),
+                ))
+            });
         }
         _ => {
             return Err(refused(

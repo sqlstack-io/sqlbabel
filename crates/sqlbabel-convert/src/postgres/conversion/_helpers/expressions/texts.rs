@@ -115,15 +115,18 @@ pub(crate) fn text_value(value: &str, target: CastTarget) -> Option<Emitted> {
                 false => Some(typed(padded_sql(&quoted_text(value), length), to)),
             }
         }
-        CastTarget::Exact(PostgresType::IntegerArray) => {
-            let body = value.strip_prefix('{')?.strip_suffix('}')?;
-            let items: Option<Vec<String>> = match body.trim_matches(is_input_space).is_empty() {
-                true => Some(Vec::new()),
-                false => body.split(',').map(array_integer).collect(),
-            };
+        CastTarget::Exact(to @ (PostgresType::IntegerArray | PostgresType::TextArray)) => {
+            let items: Option<Vec<String>> = array_items(value)?
+                .iter()
+                .map(|item| match (item, to) {
+                    (None, _) => Some("NULL".to_owned()),
+                    (Some(text), PostgresType::IntegerArray) => array_integer(text),
+                    (Some(text), _) => Some(quoted_text(text)),
+                })
+                .collect();
             Some(typed(
-                format!("CAST([{}] AS INTEGER[])", items?.join(", ")),
-                PostgresType::IntegerArray,
+                format!("CAST([{}] AS {})", items?.join(", "), to.duckdb_name()),
+                to,
             ))
         }
         CastTarget::Exact(_) | CastTarget::Bits { .. } => None,
@@ -135,6 +138,67 @@ fn array_integer(item: &str) -> Option<String> {
     match item.trim_matches(is_input_space).parse::<i32>() {
         Ok(number) => Some(number.to_string()),
         Err(_) => None,
+    }
+}
+
+/// The elements of a one-dimensional array literal as `array_in` reads them, `None` for an unquoted NULL; `None` for any other shape, which PostgreSQL rejects or bounds.
+fn array_items(value: &str) -> Option<Vec<Option<String>>> {
+    let body = value
+        .trim_matches(is_input_space)
+        .strip_prefix('{')?
+        .strip_suffix('}')?;
+    if body.trim_matches(is_input_space).is_empty() {
+        return Some(Vec::new());
+    }
+    let mut items: Vec<Option<String>> = Vec::new();
+    let mut chars = body.chars();
+    loop {
+        let mut text = String::new();
+        let mut kept = 0;
+        let mut quoted = false;
+        let mut escaped = false;
+        let ended = loop {
+            match chars.next() {
+                None => break true,
+                Some(',') => break false,
+                Some('"') if text.is_empty() && !quoted && !escaped => {
+                    quoted = true;
+                    loop {
+                        match chars.next()? {
+                            '"' => break,
+                            '\\' => text.push(chars.next()?),
+                            character => text.push(character),
+                        }
+                    }
+                    kept = text.len();
+                }
+                Some(character) if is_input_space(character) => {
+                    if !text.is_empty() || escaped {
+                        text.push(character);
+                    }
+                }
+                Some(_) if quoted => return None,
+                Some('{' | '}' | '"') => return None,
+                Some('\\') => {
+                    text.push(chars.next()?);
+                    escaped = true;
+                    kept = text.len();
+                }
+                Some(character) => {
+                    text.push(character);
+                    kept = text.len();
+                }
+            }
+        };
+        text.truncate(kept);
+        if text.is_empty() && !quoted && !escaped {
+            return None;
+        }
+        let null = !quoted && !escaped && text.eq_ignore_ascii_case("NULL");
+        items.push((!null).then_some(text));
+        if ended {
+            return Some(items);
+        }
     }
 }
 

@@ -73,6 +73,7 @@ pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
             "element_type",
             "timezone",
             "unit",
+            "dimension",
         ],
     )
     .map_err(|_| refusal("no rule maps this type to DuckDB"))?;
@@ -98,11 +99,14 @@ pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
         };
     }
     if name == ARRAY_TYPE {
-        return match field(payload, "element_type")
-            .get("data_type")
-            .and_then(Value::as_str)
-        {
+        // PostgreSQL ignores an array type's sizes and its count of dimensions: int[3] and int[][] are int[].
+        let mut element = field(payload, "element_type");
+        while element.get("data_type").and_then(Value::as_str) == Some(ARRAY_TYPE) {
+            element = element.get("element_type").unwrap_or(&Value::Null);
+        }
+        return match element.get("data_type").and_then(Value::as_str) {
             Some("int") => exact(PostgresType::IntegerArray),
+            Some("text") => exact(PostgresType::TextArray),
             _ => Err(refusal("no rule maps this array type to DuckDB")),
         };
     }
@@ -206,7 +210,7 @@ pub(crate) fn target_type_name(target: CastTarget) -> &'static str {
             PostgresType::RegType => "regtype",
             PostgresType::Bytea | PostgresType::Name => "custom",
             PostgresType::Bpchar { .. } => "char",
-            PostgresType::IntegerArray => "array",
+            PostgresType::IntegerArray | PostgresType::TextArray => "array",
             PostgresType::Date => "date",
             PostgresType::Timestamp | PostgresType::Timestamptz => "timestamp",
             PostgresType::Time => "time",
@@ -240,6 +244,7 @@ pub(crate) fn same_cast(from: PostgresType, to: PostgresType) -> bool {
         (from, T::Name) if from.is_integral() => true,
         (T::Numeric { declared: true, .. } | T::Boolean | T::Date | T::Uuid, T::Text) => true,
         (T::Integer, T::Boolean) | (T::Boolean, T::Integer) => true,
+        (T::IntegerArray, T::TextArray) => true,
         _ => false,
     }
 }

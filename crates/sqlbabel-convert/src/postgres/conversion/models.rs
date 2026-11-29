@@ -62,8 +62,10 @@ pub enum PostgresType {
         /// The length every value is padded to.
         length: u32,
     },
-    /// `integer[]`, which only a fixture's literal reads and no rule takes.
+    /// `integer[]`, one-dimensional with lower bound 1, as a DuckDB `INTEGER[]`.
     IntegerArray,
+    /// `text[]`, one-dimensional with lower bound 1, as a DuckDB `VARCHAR[]`.
+    TextArray,
     /// The type of a bare `NULL`, which PostgreSQL resolves from its context.
     Null,
 }
@@ -92,6 +94,7 @@ impl PostgresType {
             Self::Bytea => "BLOB".to_owned(),
             Self::Name | Self::Bpchar { .. } => "VARCHAR".to_owned(),
             Self::IntegerArray => "INTEGER[]".to_owned(),
+            Self::TextArray => "VARCHAR[]".to_owned(),
             Self::Null => "\"NULL\"".to_owned(),
         }
     }
@@ -118,6 +121,7 @@ impl PostgresType {
             Self::Name => "NAME".to_owned(),
             Self::Bpchar { length } => format!("BPCHAR({length})"),
             Self::IntegerArray => "_INT4".to_owned(),
+            Self::TextArray => "_TEXT".to_owned(),
             Self::Date => "DATE".to_owned(),
             Self::Timestamp => "TIMESTAMP".to_owned(),
             Self::Timestamptz => "TIMESTAMPTZ".to_owned(),
@@ -162,6 +166,7 @@ impl PostgresType {
             Self::Name => "name",
             Self::Bpchar { .. } => "character",
             Self::IntegerArray => "integer[]",
+            Self::TextArray => "text[]",
             Self::Null => "unknown",
             Self::Text => return None,
         })
@@ -205,6 +210,24 @@ impl PostgresType {
     /// Whether the type is a float.
     pub fn is_float(self) -> bool {
         matches!(self, Self::Real | Self::Double)
+    }
+
+    /// The element type of an array type, `None` for other types.
+    pub fn element(self) -> Option<Self> {
+        match self {
+            Self::IntegerArray => Some(Self::Integer),
+            Self::TextArray => Some(Self::Text),
+            _ => None,
+        }
+    }
+
+    /// The array type of an element type, `None` where no rule holds such arrays.
+    pub fn array(self) -> Option<Self> {
+        match self {
+            Self::Integer => Some(Self::IntegerArray),
+            Self::Text => Some(Self::TextArray),
+            _ => None,
+        }
     }
 }
 

@@ -1,5 +1,7 @@
 //! PostgreSQL's text output of dates and times read as the values DuckDB holds.
 
+use arrow::array::AsArray;
+
 use crate::postgres::profile::tests::helpers::{held_values, read};
 use crate::postgres::profile::tests::test_types::RecordedCellsTestCase;
 
@@ -88,5 +90,20 @@ fn given_postgres_dates_and_times_when_read_then_they_are_duckdbs_values_or_fail
             "{}",
             test_case.description
         );
+    }
+}
+
+#[test]
+fn given_postgres_json_and_arrays_when_read_then_their_text_is_kept_as_written() {
+    let test_cases: [(&str, &[&str]); 4] = [
+        ("JSON", &["{\"b\": 1,  \"a\":2}", "[1, 2]"]),
+        ("JSONB", &["{\"a\": 2, \"b\": 1}", "null"]),
+        ("_TEXT", &["{a,\"b c\",NULL}", "{}"]),
+        ("_INT4", &["{1,2,3}", "[0:1]={7,8}"]),
+    ];
+    for (type_name, cells) in test_cases {
+        let array = read(type_name, cells).expect("the column reads");
+        let texts: Vec<&str> = array.as_string::<i32>().iter().flatten().collect();
+        assert_eq!(texts, cells, "{type_name}");
     }
 }

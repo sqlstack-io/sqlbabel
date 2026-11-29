@@ -97,6 +97,97 @@ forms = ["pg.expressions.datetime.op-star"]
 constructs = ["syntax:datetime_slash"]
 forms = ["pg.expressions.datetime.op-slash"]
 
+# Array and JSON operators. `||`, `-`, `@>`, `<@` and `@@` are spelled alike for other types, so the
+# reader keys them by an operand's type (syntax:array_*, syntax:json_*), and a refusal of one names that key.
+[[link]]
+constructs = ["syntax:array_bar_bar"]
+forms = ["pg.expressions.array.op-bar-bar"]
+
+[[link]]
+constructs = ["syntax:array_at_gt"]
+forms = ["pg.expressions.array.op-at-gt"]
+
+[[link]]
+constructs = ["syntax:array_lt_at"]
+forms = ["pg.expressions.array.op-lt-at"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_amp_amp"]
+forms = ["pg.expressions.array.op-amp-amp"]
+
+[[link]]
+constructs = ["syntax:json_bar_bar"]
+forms = ["pg.expressions.json.op-bar-bar"]
+
+[[link]]
+constructs = ["syntax:json_minus"]
+forms = ["pg.expressions.json.op-minus"]
+
+[[link]]
+constructs = ["syntax:json_at_gt"]
+forms = ["pg.expressions.json.op-at-gt"]
+
+[[link]]
+constructs = ["syntax:json_lt_at"]
+forms = ["pg.expressions.json.op-lt-at"]
+
+[[link]]
+constructs = ["syntax:json_at_at"]
+forms = ["pg.expressions.json.op-at-at"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_minus_gt"]
+forms = ["pg.expressions.json.op-minus-gt"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_minus_gt_gt"]
+forms = ["pg.expressions.json.op-minus-gt-gt"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_hash_gt"]
+forms = ["pg.expressions.json.op-hash-gt"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_hash_gt_gt"]
+forms = ["pg.expressions.json.op-hash-gt-gt"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_hash_minus"]
+forms = ["pg.expressions.json.op-hash-minus"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_qmark"]
+forms = ["pg.expressions.json.op-qmark"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_qmark_bar"]
+forms = ["pg.expressions.json.op-qmark-bar"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_qmark_amp"]
+forms = ["pg.expressions.json.op-qmark-amp"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_at_qmark"]
+forms = ["pg.expressions.json.op-at-qmark"]
+
+[[no_form]]
+constructs = ["spelling:op_at_gt", "spelling:op_lt_at", "spelling:op_at_at"]
+reason = "@>, <@ and @@ are one spelling for arrays, JSON, ranges and text search; their forms link by the operand's type (syntax:array_*, syntax:json_*)."
+
+# Subscripts, slices and the ARRAY constructor.
+[[link]]
+constructs = ["node:subscript"]
+forms = ["pg.expressions.sql-expressions.subscript"]
+
+[[link]]
+constructs = ["node:array_slice"]
+forms = ["pg.expressions.sql-expressions.slice"]
+
+[[link]]
+constructs = ["node:array_func"]
+forms = ["pg.expressions.sql-expressions.array-constructor"]
+
 # Calls written with keywords between their arguments; each spelling is one for bit strings, text and bytea.
 [[link]]
 constructs = ["fn:OVERLAY", "spelling:overlay_placing"]

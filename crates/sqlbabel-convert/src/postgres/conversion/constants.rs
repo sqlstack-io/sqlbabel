@@ -170,6 +170,42 @@ pub const NUMBER_FUNCTION_RULE: &str = "rule.postgres.number_function";
 pub const TYPE_OF_RULE: &str = "rule.postgres.type_of";
 /// A string function DuckDB computes as PostgreSQL does in the C collation, case changing ASCII letters only.
 pub const STRING_FUNCTION_RULE: &str = "rule.postgres.string_function";
+/// `integer[]` and `text[]` as DuckDB lists of one dimension from 1: literals, constructors, subscripts, slices, `||`, `&&`, `@>`, `<@` and the array functions.
+pub const ARRAY_RULE: &str = "rule.postgres.array";
+/// A set-returning call in the select list, as a lateral source DuckDB numbers WITH ORDINALITY.
+pub const SET_RULE: &str = "rule.postgres.set";
+/// The set-returning calls the set rule converts.
+pub const SET_FUNCTIONS: &[&str] = &["unnest", "generate_series", "generate_subscripts"];
+/// The lateral source a set-returning call becomes, and its element and position columns.
+pub const SET_RELATION: &str = "set";
+pub const SET_ELEMENT: &str = "element";
+pub const SET_POSITION: &str = "position";
+/// The syntax keys of `||`, `@>` and `<@` beside an array operand, the array operator forms a refusal names; the statement reader keys them the same.
+pub const ARRAY_CONCAT: &str = "array_bar_bar";
+pub const ARRAY_CONTAINS: &str = "array_at_gt";
+pub const ARRAY_CONTAINED: &str = "array_lt_at";
+/// The array functions the array rule converts, for `integer[]` and `text[]` arguments.
+pub const ARRAY_FUNCTIONS: &[&str] = &[
+    "array_append",
+    "array_cat",
+    "array_dims",
+    "array_length",
+    "array_lower",
+    "array_ndims",
+    "array_position",
+    "array_positions",
+    "array_prepend",
+    "array_remove",
+    "array_replace",
+    "array_reverse",
+    "array_sort",
+    "array_to_string",
+    "array_upper",
+    "cardinality",
+    "trim_array",
+];
+/// PostgreSQL's error when `trim_array` is asked to trim more elements than the array has, or fewer than none; the count follows.
+pub const TRIM_ARRAY_ERROR: &str = "number of elements to trim must be between 0 and ";
 /// `bytea` as DuckDB BLOB: literals, casts, `||` and the binary string functions, bytes addressed through their hex digits.
 pub const BYTEA_RULE: &str = "rule.postgres.bytea";
 /// `LIKE`, `ILIKE`, `SIMILAR TO` and the regular expression matches, a constant pattern read as RE2 reads it.
@@ -743,6 +779,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (BIT_STRING_RULE, &[ARGUMENT, OVERFLOW]),
     (STRING_FUNCTION_RULE, &[ARGUMENT, OVERFLOW]),
     (BYTEA_RULE, &[ARGUMENT, OVERFLOW]),
+    (ARRAY_RULE, &[ARGUMENT]),
     (WINDOW_RULE, &[ARGUMENT]),
     (AGGREGATE_RULE, &[OVERFLOW]),
     (

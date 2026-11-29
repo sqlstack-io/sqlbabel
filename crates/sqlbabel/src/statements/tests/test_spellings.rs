@@ -125,6 +125,29 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
             expected_absent_keys: &[],
         },
         PostgresSpellingsTestCase {
+            description: "|| and @> beside an array or a JSON column key the operator form of that type, not the string or other one",
+            sql: "SELECT a || b, a @> b, j || '{}', j - 'k', j <@ jsonb '{}', s || 'x' FROM t",
+            columns: &[
+                ("a", "integer[]"),
+                ("b", "integer[]"),
+                ("j", "jsonb"),
+                ("s", "text"),
+            ],
+            expected_keys: &[
+                "syntax:array_bar_bar",
+                "syntax:array_at_gt",
+                "syntax:json_bar_bar",
+                "syntax:json_minus",
+                "syntax:json_lt_at",
+                "spelling:op_at_gt",
+            ],
+            expected_absent_keys: &[
+                "syntax:datetime_minus",
+                "syntax:json_at_gt",
+                "syntax:array_lt_at",
+            ],
+        },
+        PostgresSpellingsTestCase {
             description: "numeric arithmetic, and a datetime column away from the operator, key no datetime form",
             sql: "SELECT x2 * 2 + 1 - x2 / 3, extract(day FROM x1) FROM t",
             columns: &[("x1", "interval"), ("x2", "double precision")],

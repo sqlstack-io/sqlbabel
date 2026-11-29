@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::postgres::conversion::_helpers::expressions::arrays::array_function;
 use crate::postgres::conversion::_helpers::expressions::bitstrings::bit_function;
 use crate::postgres::conversion::_helpers::expressions::bytes::bytea_function;
 use crate::postgres::conversion::_helpers::expressions::datetimes::datetime_function;
@@ -89,6 +90,7 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         };
     }
     for function in [
+        array_function,
         bit_function,
         bytea_function,
         datetime_function,
