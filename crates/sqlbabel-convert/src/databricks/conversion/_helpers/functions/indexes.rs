@@ -4,11 +4,14 @@ use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 
 use crate::databricks::conversion::_helpers::expressions::literals::typed;
 use crate::databricks::conversion::_helpers::expressions::operators::as_type;
-use crate::databricks::conversion::_helpers::functions::arrays::{element, known, small_index};
+use crate::databricks::conversion::_helpers::functions::arrays::{
+    captured, element, known, small_index,
+};
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
 use crate::databricks::conversion::_helpers::support::typing::same_cast;
 use crate::databricks::conversion::constants::{
-    INDEX_BOUNDS_ERROR, INDEX_ZERO_ERROR, SLICE_LENGTH_ERROR, SLICE_START_ERROR,
+    INDEX_BOUNDS_ERROR, INDEX_ZERO_ERROR, INSERT_LENGTH_ERROR, LAMBDA_ELEMENT, MAX_ARRAY_LENGTH,
+    SLICE_LENGTH_ERROR, SLICE_START_ERROR,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted};
 
@@ -20,6 +23,7 @@ pub(crate) fn index_rewrite(name: &str) -> Option<Rewrite> {
         "TRY_ELEMENT_AT" => try_element_at,
         "ELT" => elt,
         "SLICE" => slice,
+        "ARRAY_INSERT" => array_insert,
         _ => return None,
     };
     Some(rewrite)
@@ -66,6 +70,42 @@ fn slice(values: &[Emitted]) -> Option<Emitted> {
              WHEN {l} < 0 THEN error('{ARGUMENT_REJECTED}: {SLICE_LENGTH_ERROR}') \
              WHEN {from} < 0 OR {from} >= len({a}) THEN list_slice({a}, 1, 0) \
              ELSE list_slice({a}, {from} + 1, least({from} + {l}, len({a}))) END)"
+        ),
+        array.data_type,
+    ))
+}
+
+/// `ARRAY_INSERT(a, p, v)` at the 1-based `p`, a negative `p` counting from after the last element, NULLs padding a `p` beyond either end; 0 or a result longer than Databricks's limit raises.
+fn array_insert(values: &[Emitted]) -> Option<Emitted> {
+    let [array, position, value] = values else {
+        return None;
+    };
+    let element = known(element(array)?)?;
+    small_index(position)?;
+    let fits = value.data_type == DatabricksType::Null || value.data_type == element.scalar();
+    if !fits || captured(&array.sql) {
+        return None;
+    }
+    let (a, n) = (&array.sql, format!("CAST(len({}) AS BIGINT)", array.sql));
+    let p = format!("CAST({} AS BIGINT)", position.sql);
+    let item = format!("[{}]", as_type(value, element.scalar()));
+    let nulls = |count: &str| {
+        format!(
+            "list_transform(range({count}), lambda {LAMBDA_ELEMENT}: CAST(NULL AS {}))",
+            element.scalar().duckdb_name()
+        )
+    };
+    Some(typed(
+        format!(
+            "(CASE WHEN {a} IS NULL OR {p} IS NULL THEN NULL \
+             WHEN {p} = 0 THEN error('{ARGUMENT_REJECTED}: {INDEX_ZERO_ERROR}') \
+             WHEN greatest(abs({p}), {n} + 1) > {MAX_ARRAY_LENGTH} THEN error('{ARGUMENT_REJECTED}: {INSERT_LENGTH_ERROR}') \
+             WHEN {p} > {n} + 1 THEN list_concat({a}, {before}, {item}) \
+             WHEN {p} > 0 THEN list_concat(list_slice({a}, 1, {p} - 1), {item}, list_slice({a}, {p}, {n})) \
+             WHEN -{p} <= {n} THEN list_concat(list_slice({a}, 1, {n} + {p} + 1), {item}, list_slice({a}, {n} + {p} + 2, {n})) \
+             ELSE list_concat({item}, {after}, {a}) END)",
+            before = nulls(&format!("{p} - 1 - {n}")),
+            after = nulls(&format!("-{p} - 1 - {n}")),
         ),
         array.data_type,
     ))

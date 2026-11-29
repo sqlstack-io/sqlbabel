@@ -209,6 +209,10 @@ pub const LAST_PLACE_DIVERGENCES: [(&str, &str); 8] = [
 pub const INDEX_RULE: &str = "rule.databricks.index";
 /// What a raise for an index of 0 says after the rejected-argument fragment.
 pub const INDEX_ZERO_ERROR: &str = "the index 0 is invalid, as the first element has index 1";
+/// The most elements a Databricks array holds, Java's largest array length rounded down to a multiple of 16.
+pub const MAX_ARRAY_LENGTH: &str = "2147483632";
+/// What a raise for an ARRAY_INSERT result longer than [`MAX_ARRAY_LENGTH`] says after the rejected-argument fragment.
+pub const INSERT_LENGTH_ERROR: &str = "the array would exceed the most elements an array holds";
 /// What a raise for a SLICE start of 0 says after the rejected-argument fragment.
 pub const SLICE_START_ERROR: &str = "the slice start is 0, as the first element has index 1";
 /// What a raise for a negative SLICE length says after the rejected-argument fragment.
@@ -252,6 +256,11 @@ pub const TEXT_READINGS: &[(&str, DatabricksType, &[usize])] = &[
     ("PMOD", DatabricksType::BigInt, &[0, 1]),
     ("FACTORIAL", DatabricksType::Int, &[0]),
     ("ELT", DatabricksType::Int, &[0]),
+    ("LPAD", DatabricksType::Int, &[1]),
+    ("RPAD", DatabricksType::Int, &[1]),
+    ("SPACE", DatabricksType::Int, &[0]),
+    ("BITMAP_BIT_POSITION", DatabricksType::BigInt, &[0]),
+    ("BITMAP_BUCKET_NUMBER", DatabricksType::BigInt, &[0]),
     ("MAKE_DATE", DatabricksType::Int, &[0, 1, 2]),
     ("FROM_UTC_TIMESTAMP", DatabricksType::Timestamp, &[0]),
     ("TO_UTC_TIMESTAMP", DatabricksType::Timestamp, &[0]),
@@ -342,6 +351,7 @@ pub const INT_PARAMETERS: &[(&str, &[usize])] = &[
     ("TRY_MAKE_INTERVAL", &[0, 1, 2, 3, 4, 5]),
     ("FACTORIAL", &[0]),
     ("ELT", &[0]),
+    ("GET", &[1]),
     ("MAKE_DATE", &[0, 1, 2]),
     ("MAKE_TIMESTAMP", &[0, 1, 2, 3, 4]),
     ("MAKE_TIMESTAMP_LTZ", &[0, 1, 2, 3, 4]),
@@ -542,6 +552,21 @@ pub const SPECIAL_DOUBLE_TEXTS: &[&str] = &["NaN", "Infinity", "-Infinity"];
 pub const FLOAT_MANTISSA_BITS: u32 = 24;
 /// The most significant bits a DOUBLE holds.
 pub const DOUBLE_MANTISSA_BITS: u32 = 53;
+/// A lambda such as `x -> x + 1`, which only a higher-order function's argument may be.
+pub const LAMBDA_KIND: &str = "lambda";
+/// A higher-order function such as TRANSFORM or AGGREGATE, its lambdas' bodies converted as Databricks evaluates them per element.
+pub const LAMBDA_RULE: &str = "rule.databricks.lambda";
+/// What starts the DuckDB name of a lambda parameter, then the count of parameters around it.
+pub const LAMBDA_PARAMETER_PREFIX: &str = "lambda_";
+/// The higher-order functions over arrays a lambda rule converts.
+pub const LAMBDA_FUNCTIONS: &[&str] = &[
+    "TRANSFORM",
+    "FILTER",
+    "FORALL",
+    "AGGREGATE",
+    "REDUCE",
+    "ZIP_WITH",
+];
 /// The parameter name of the lambdas array rewrites emit.
 pub const LAMBDA_ELEMENT: &str = "element";
 /// The lambda parameter of an element's 1-based place, such as ARRAY_DISTINCT's.
@@ -676,6 +701,8 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     ),
 ];
 
+/// The bits in one Databricks bitmap, which BITMAP_BIT_POSITION and BITMAP_BUCKET_NUMBER split a value by.
+pub const BITMAP_BITS: u16 = 32768;
 /// The largest BIGINT, where Java's cast of a larger DOUBLE saturates.
 pub const BIGINT_MAX: &str = "9223372036854775807";
 /// The smallest BIGINT, where Java's cast of a smaller DOUBLE saturates.
