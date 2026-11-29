@@ -68,6 +68,8 @@ pub(crate) struct Site<'a> {
     pub(crate) outputs: bool,
     /// Whether a window function may appear: in the projection of a block without GROUP BY or HAVING.
     pub(crate) windows: bool,
+    /// Whether an array's element order cannot show here: the array argument of an order-free reader such as SIZE.
+    pub(crate) order_free: bool,
 }
 
 impl Site<'_> {
@@ -76,6 +78,15 @@ impl Site<'_> {
         Site {
             aggregates: false,
             windows: false,
+            order_free: false,
+            ..self
+        }
+    }
+
+    /// The same site, where an array's element order may show, or with `free` true cannot.
+    pub(crate) fn order_free(self, free: bool) -> Self {
+        Site {
+            order_free: free,
             ..self
         }
     }

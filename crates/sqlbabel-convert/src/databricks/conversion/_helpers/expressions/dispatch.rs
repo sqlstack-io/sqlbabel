@@ -31,6 +31,8 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             "the expression is no single node".to_owned(),
         ));
     };
+    let free = site.order_free;
+    let site = site.order_free(false);
     match kind {
         "column" => column(payload, site),
         "literal" => literal(payload, site),
@@ -40,7 +42,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "interval" => interval_literal(payload, site),
         "paren" => {
             let paren = understood(payload, "paren", &["this"])?;
-            let inner = expression(field(paren, "this"), site)?;
+            let inner = expression(field(paren, "this"), site.order_free(free))?;
             Ok(Emitted {
                 sql: format!("({})", inner.sql),
                 ..inner
@@ -69,7 +71,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "pos" => plus(payload, site),
         "concat" => concat_operator(payload, site),
         "is_true" | "is_false" => truth_test(kind, payload, site),
-        "function" | "aggregate_function" => call(kind, payload, site),
+        "function" | "aggregate_function" => call(kind, payload, site.order_free(free)),
         "within_group" => within_group(payload, site),
         "window_function" => window(payload, site),
         _ => Err(refused(kind, format!("no rule converts {kind}"))),

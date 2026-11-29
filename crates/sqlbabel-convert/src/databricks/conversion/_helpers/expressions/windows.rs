@@ -231,6 +231,7 @@ fn aggregate_window(
     };
     let aggregating = Site {
         aggregates: true,
+        order_free: false,
         ..site
     };
     let call = Aggregate {

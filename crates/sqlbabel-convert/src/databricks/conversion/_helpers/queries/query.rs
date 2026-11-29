@@ -92,6 +92,7 @@ fn select(
             aggregates: true,
             outputs: false,
             windows,
+            order_free: false,
         };
         let mark = log.divergence_mark();
         let first = outputs.len();
@@ -134,6 +135,7 @@ fn select(
         aggregates: false,
         outputs: false,
         windows: false,
+        order_free: false,
     };
     if let Some(filter) = clause(select, "where_clause")? {
         sql.push_str(&format!(" WHERE {}", condition(filter, row, "where")?));
@@ -189,6 +191,7 @@ fn select(
             aggregates: false,
             outputs: true,
             windows: true,
+            order_free: false,
         };
         sql.push_str(&format!(
             " QUALIFY {}",
@@ -202,6 +205,7 @@ fn select(
             aggregates: true,
             outputs: true,
             windows: false,
+            order_free: false,
         };
         sql.push_str(&format!(" ORDER BY {}", order(order_by, ordering)?));
     }
@@ -374,6 +378,7 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
         aggregates: false,
         outputs: false,
         windows: false,
+        order_free: false,
     };
     let mut rows: Vec<Vec<Emitted>> = Vec::new();
     for tuple in list(values, "expressions") {

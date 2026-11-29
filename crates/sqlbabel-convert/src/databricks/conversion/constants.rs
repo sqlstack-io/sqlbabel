@@ -80,14 +80,51 @@ pub const FORMAT_SPECIFIER_ERROR: &str =
     "the format holds a % no rule writes as the Java Formatter does without arguments";
 /// The first code point outside UTF-16's basic plane, which Java holds as two UTF-16 units.
 pub const UTF16_SUPPLEMENTARY: u32 = 0x10000;
-/// U+E000, from which a private-use character stands for each of the 1024 UTF-16 high surrogates.
-pub const HIGH_UNIT_PLACEHOLDER: u32 = 0xE000;
-/// U+E400, from which a private-use character stands for each of the 1024 UTF-16 low surrogates.
-pub const LOW_UNIT_PLACEHOLDER: u32 = 0xE400;
-/// The private-use characters standing for UTF-16 surrogates, which text must not hold itself.
-pub const UNIT_PLACEHOLDERS: &str = r"[\x{e000}-\x{e7ff}]";
-/// The error a UTF-16 count raises for text holding a character that stands for a surrogate.
-pub const UNIT_PLACEHOLDER_ERROR: &str = "the text holds a private-use character from U+E000 to U+E7FF, which a rule counting UTF-16 units writes surrogates as";
+/// The first UTF-16 high surrogate, U+D800.
+pub const HIGH_SURROGATE: u32 = 0xD800;
+/// The first UTF-16 low surrogate, U+DC00.
+pub const LOW_SURROGATE: u32 = 0xDC00;
+/// The lambda parameter of a character split from a text, named so that `captured` refuses arguments that could name it.
+pub const JARO_UNIT: &str = "total_unit";
+/// JARO_WINKLER_SIMILARITY's lambda parameters: the longer and shorter units, the matching so far, a unit, a match, a place, the matching, the counts, the score, a prefix place and a matched pair.
+pub const JARO_PARAMETERS: [&str; 10] = [
+    "total_pair",
+    "total_acc",
+    "total_i",
+    "total_hit",
+    "total_x",
+    "total_run",
+    "total_counts",
+    "total_j",
+    "total_k",
+    "total_z",
+];
+/// What JARO_WINKLER_SIMILARITY raises for a Jaro score below 2/3 with a common prefix, where no recording shows whether Databricks adds the prefix boost.
+pub const JARO_BOOST_ERROR: &str =
+    "no recording shows whether Databricks raises a Jaro score below 2/3 by its common prefix";
+/// What SUBSTRING_INDEX raises for INT's least count, which Spark negates to itself and then fails on.
+pub const SUBSTRING_INDEX_COUNT_ERROR: &str =
+    "the count is the least INT value, which no recording shows Databricks reading";
+/// What PARSE_URL raises after the rejected-argument fragment for a URL java.net.URI rejects.
+pub const URL_INVALID_ERROR: &str = "the url is invalid";
+/// What PARSE_URL raises for a URL outside the shapes a rule reads, or a query key holding a regular-expression character.
+pub const URL_SHAPE_ERROR: &str = "no recording shows how Databricks reads this URL or query key";
+/// Text java.net.URI rejects in any URL: a space, a character it never allows, a control character, a malformed escape, or a second `#`.
+pub const URL_INVALID_TEXT: &str =
+    r##"[ "<>\\^`{|}\x00-\x1f\x7f]|%(?:[^0-9A-Fa-f]|[0-9A-Fa-f][^0-9A-Fa-f]|[0-9A-Fa-f]?$)|#.*#"##;
+/// An absolute URL java.net.URI reads with a server authority: scheme (1), user information (2), a host name or IPv4 address (3), port (4), path (5), query (6) and fragment (7), in ASCII.
+pub const URL_SHAPE: &str = concat!(
+    r"^([A-Za-z][A-Za-z0-9+.\-]*)://",
+    r"(?:([A-Za-z0-9\-._~!$&'()*+,;=:%]+)@)?",
+    r"((?:(?:[A-Za-z0-9](?:[A-Za-z0-9\-]*[A-Za-z0-9])?\.)*[A-Za-z](?:[A-Za-z0-9\-]*[A-Za-z0-9])?\.?)",
+    r"|(?:(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9]))",
+    r"(?::([0-9]{1,5}))?",
+    r"((?:/[A-Za-z0-9\-._~!$&'()*+,;=:@%]*)*)",
+    r"(?:\?([A-Za-z0-9\-._~!$&'()*+,;=:@%/?]*))?",
+    r"(?:#([A-Za-z0-9\-._~!$&'()*+,;=:@%/?]*))?$"
+);
+/// A query key PARSE_URL reads alike in Java's and RE2's regular expressions, holding no metacharacter.
+pub const URL_KEY_TEXT: &str = "[A-Za-z0-9_]*";
 /// The most common leading units JARO_WINKLER_SIMILARITY raises its score by.
 pub const JARO_WINKLER_PREFIX: usize = 4;
 /// The charsets `ENCODE` and `DECODE` name, in lower case; a name is matched in any case.
@@ -174,7 +211,30 @@ pub const MAX_WINDOW_COUNT: u64 = 2_147_483_647;
 /// The one ranking function whose frame Databricks names RANGE rather than ROWS.
 pub const CUME_DIST_NAME: &str = "CUME_DIST";
 /// The aggregates converted as several DuckDB aggregates, which no rule converts over a window.
-pub const WHOLE_AGGREGATES: &[&str] = &["AVG", "MEAN", "TRY_AVG", "MEDIAN"];
+pub const WHOLE_AGGREGATES: &[&str] = &[
+    "AVG",
+    "MEAN",
+    "TRY_AVG",
+    "MEDIAN",
+    "COLLECT_LIST",
+    "ARRAY_AGG",
+];
+/// The divergence of COLLECT_LIST and ARRAY_AGG, whose element order neither engine defines.
+pub const COLLECT_ORDER: &str = "collect_list_order";
+/// What COLLECT_LIST or ARRAY_AGG raises for several distinct values where their order could show.
+pub const COLLECT_ORDER_ERROR: &str =
+    "collect_list_order: COLLECT_LIST or ARRAY_AGG of several distinct values in no defined order";
+/// The functions whose result an array's element order cannot change, so a COLLECT_LIST passed straight in needs no check.
+pub const ORDER_FREE_READERS: &[&str] = &[
+    "SIZE",
+    "CARDINALITY",
+    "ARRAY_SIZE",
+    "ARRAY_MAX",
+    "ARRAY_MIN",
+    "SORT_ARRAY",
+];
+/// ARRAY_SORT without a comparator, which reads its array without regard to order.
+pub const ARRAY_SORT_NAME: &str = "ARRAY_SORT";
 /// The frame bound at the current row, which is no offset.
 pub const CURRENT_ROW: &str = "CURRENT ROW";
 /// The frame kind counting rows.
@@ -211,8 +271,8 @@ pub const STRING_FUNCTION_RULE: &str = "rule.databricks.string_function";
 pub const REGEX_RULE: &str = "rule.databricks.regex";
 /// A number function such as MOD, CEIL or SIGN, typed and bounded as Databricks types and bounds it.
 pub const NUMBER_FUNCTION_RULE: &str = "rule.databricks.number_function";
-/// Each function whose DOUBLE may differ from Databricks's in its last bit, with its divergence.
-pub const LAST_PLACE_DIVERGENCES: [(&str, &str); 8] = [
+/// Each function relying on a divergence whenever it converts: a DOUBLE that may differ in its last bit, or TO_BINARY's odd hex.
+pub const FUNCTION_DIVERGENCES: [(&str, &str); 10] = [
     ("SIN", "sin_last_place"),
     ("COS", "cos_last_place"),
     ("ASIN", "asin_last_place"),
@@ -221,6 +281,8 @@ pub const LAST_PLACE_DIVERGENCES: [(&str, &str); 8] = [
     ("POWER", "pow_last_place"),
     ("LN", "ln_last_place"),
     ("LOG", "ln_last_place"),
+    ("TO_BINARY", "to_binary_odd_hex"),
+    ("TRY_TO_BINARY", "to_binary_odd_hex"),
 ];
 /// A map function, raising where Databricks rejects a NULL or repeated key.
 pub const MAP_RULE: &str = "rule.databricks.map";
@@ -434,6 +496,22 @@ pub const HEX_READING_ERROR: &str = "the text is not hex digits";
 /// What TO_BINARY raises for text that is not hex digits and holds a non-ASCII character after its first, which no recording shows Databricks reading.
 pub const HEX_MIXED_ERROR: &str =
     "no recording shows whether TO_BINARY of this text raises or is NULL in Databricks";
+/// What TO_BINARY and TRY_TO_BINARY raise for an odd count of hex digits, which Databricks was recorded reading as neither UNHEX nor Spark does.
+pub const ODD_HEX_ERROR: &str =
+    "to_binary_odd_hex: an odd count of hex digits, which Databricks reads in a way no rule knows";
+/// A character above U+FFFF, two UTF-16 units in Java.
+pub const SUPPLEMENTARY_CHARACTER: &str = r"[\x{10000}-\x{10ffff}]";
+/// Text of an odd count of hex digits.
+pub const ODD_HEX_TEXT: &str = "[0-9A-Fa-f]([0-9A-Fa-f]{2})*";
+/// What a JSON getter raises for text it may read, which no recording shows Databricks reading.
+pub const JSON_RECORDING_ERROR: &str =
+    "no recording shows what Databricks reads from this JSON text or path";
+/// A JSON path Spark's path parser may accept: one starting with `$`, or with whitespace it skips.
+pub const JSON_PATH_READ: &str = r"^[$ \t\n\x0B\f\r]";
+/// JSON text whose first token, after the whitespace Jackson skips, cannot open an object: none, or a character that is no `{`, comment, byte order mark or control character.
+pub const JSON_OBJECT_UNREAD: &str = r"(?s)[ \t\r\n]*([^{/#\x00-\x1f\x{FEFF} ].*)?";
+/// JSON text whose first token cannot open an array, as [`JSON_OBJECT_UNREAD`] for `[`.
+pub const JSON_ARRAY_UNREAD: &str = r"(?s)[ \t\r\n]*([^\[/#\x00-\x1f\x{FEFF} ].*)?";
 /// Text of hex digits only, which UNHEX reads.
 pub const HEX_TEXT: &str = "[0-9A-Fa-f]*";
 /// A `%` not followed by two hex digits, which Java's URLDecoder rejects.
@@ -894,6 +972,8 @@ pub const INT_SPAN: u64 = 4_294_967_296;
 
 /// The aggregates converted, with the DuckDB function computing each.
 pub const AGGREGATES: &[(&str, &str)] = &[
+    ("COLLECT_LIST", "list"),
+    ("ARRAY_AGG", "list"),
     ("COUNT", "count"),
     ("MIN", "min"),
     ("MAX", "max"),

@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_blocks::floats::constants::FLOAT_SUM_ORDER;
 use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
+use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
@@ -24,11 +25,12 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::_helpers::support::typing::rejected_cast;
 use crate::databricks::conversion::constants::{
-    AGGREGATE_RULE, AGGREGATES, CASE_RULE, CAST_FUNCTIONS, CAST_RULE, COALESCE_NAME, CONCAT_RULE,
-    COUNT_NAME, DECODE_CHARSET_ARGUMENTS, DOUBLE_EXACT_DIGITS, DOUBLE_EXACT_INTEGERS,
-    EXACT_FRACTION_STEPS, FLOAT_ELEMENTS, IN_LIST_RULE, INEXACT_SUM_ERROR, LAMBDA_ELEMENT,
-    LAMBDA_FUNCTIONS, MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS,
-    MIN_LIST_ARGUMENTS, ORDERING_FUNCTIONS, SAME_FUNCTION_RULE, SAME_FUNCTIONS, WHOLE_AGGREGATES,
+    AGGREGATE_RULE, AGGREGATES, ARRAY_SORT_NAME, CASE_RULE, CAST_FUNCTIONS, CAST_RULE,
+    COALESCE_NAME, COLLECT_ORDER, COLLECT_ORDER_ERROR, CONCAT_RULE, COUNT_NAME,
+    DECODE_CHARSET_ARGUMENTS, DOUBLE_EXACT_DIGITS, DOUBLE_EXACT_INTEGERS, EXACT_FRACTION_STEPS,
+    FLOAT_ELEMENTS, IN_LIST_RULE, INEXACT_SUM_ERROR, LAMBDA_ELEMENT, LAMBDA_FUNCTIONS,
+    MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS, MIN_LIST_ARGUMENTS,
+    ORDER_FREE_READERS, ORDERING_FUNCTIONS, SAME_FUNCTION_RULE, SAME_FUNCTIONS, WHOLE_AGGREGATES,
     WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal, Signature};
@@ -55,16 +57,19 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         }
     };
     let args = list(call, "args");
+    if AGGREGATES.iter().any(|(aggregate, _)| *aggregate == name) {
+        let call = Aggregate {
+            name: &name,
+            args,
+            distinct,
+            over: None,
+        };
+        return aggregate(&call, site);
+    }
+    let reader =
+        ORDER_FREE_READERS.contains(&name.as_str()) || (name == ARRAY_SORT_NAME && args.len() == 1);
+    let site = site.order_free(reader);
     match name.as_str() {
-        _ if AGGREGATES.iter().any(|(aggregate, _)| *aggregate == name) => {
-            let call = Aggregate {
-                name: &name,
-                args,
-                distinct,
-                over: None,
-            };
-            aggregate(&call, site)
-        }
         _ if distinct => Err(refused_function(
             &name,
             format!("{name} is no aggregate DISTINCT applies to"),
@@ -159,6 +164,7 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
             DatabricksType::BigInt,
         ));
     }
+    let free = site.order_free;
     let value = expression(argument, site.without_aggregates())?;
     let value = match name {
         "SUM" | "TRY_SUM" | "MEDIAN" => as_number(value, DatabricksType::Double),
@@ -255,6 +261,26 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
             ),
             T::Double,
         )),
+        ("COLLECT_LIST" | "ARRAY_AGG", data_type) if !distinct => Element::of(data_type)
+            .filter(|element| !element.is_float())
+            .map(|element| {
+                let list = DatabricksType::Array(element).duckdb_name();
+                let x = &value.sql;
+                let collected = format!(
+                    "coalesce(list({x}) FILTER (WHERE {x} IS NOT NULL), CAST([] AS {list}))"
+                );
+                let sql = match free {
+                    true => collected,
+                    false => {
+                        site.log.divergence(COLLECT_ORDER, &format!("fn:{name}"));
+                        format!(
+                            "(CASE WHEN count(DISTINCT {x}) > 1 THEN {raise} ELSE {collected} END)",
+                            raise = raised(COLLECT_ORDER_ERROR)
+                        )
+                    }
+                };
+                typed(sql, T::Array(element))
+            }),
         ("BOOL_AND" | "EVERY" | "BOOL_OR" | "SOME" | "ANY", T::Boolean) => {
             Some(typed(call, T::Boolean))
         }
@@ -512,7 +538,10 @@ fn mismatched(name: &str, types: &[DatabricksType]) -> Refusal {
 /// Each argument converted at the call's own site.
 fn arguments(args: &[Value], site: Site<'_>) -> Result<Vec<Emitted>, Refusal> {
     args.iter()
-        .map(|argument| expression(argument, site))
+        .enumerate()
+        .map(|(index, argument)| {
+            expression(argument, site.order_free(site.order_free && index == 0))
+        })
         .collect()
 }
 

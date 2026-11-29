@@ -177,7 +177,7 @@ pub(crate) fn negated(operand: Emitted) -> Result<Emitted, Refusal> {
     }
 }
 
-/// A number typed as Databricks types it, `-2147483648` a negated BIGINT: INT, BIGINT, DECIMAL or DOUBLE.
+/// A number typed as Databricks types it, `-2147483648` a negated BIGINT and a whole number past BIGINT a DECIMAL of scale 0: INT, BIGINT, DECIMAL or DOUBLE.
 fn number(value: &str) -> Result<Emitted, Refusal> {
     let digits = value.strip_prefix('-').unwrap_or(value);
     let (mantissa, exponent) = match digits.split_once(['e', 'E']) {
@@ -212,19 +212,21 @@ fn number(value: &str) -> Result<Emitted, Refusal> {
     }
     if !mantissa.contains('.') {
         let data_type = match whole.parse::<u64>() {
-            Ok(number) if number <= i32::MAX as u64 => DatabricksType::Int,
-            Ok(number) if number <= i64::MAX as u64 => DatabricksType::BigInt,
-            _ => return Err(out_of_range(value)),
+            Ok(number) if number <= i32::MAX as u64 => Some(DatabricksType::Int),
+            Ok(number) if number <= i64::MAX as u64 => Some(DatabricksType::BigInt),
+            _ => None,
         };
-        let sql = match data_type {
-            DatabricksType::BigInt => format!("CAST({value} AS BIGINT)"),
-            _ => value.to_owned(),
-        };
-        return Ok(Emitted {
-            sql,
-            data_type,
-            literal,
-        });
+        if let Some(data_type) = data_type {
+            let sql = match data_type {
+                DatabricksType::BigInt => format!("CAST({value} AS BIGINT)"),
+                _ => value.to_owned(),
+            };
+            return Ok(Emitted {
+                sql,
+                data_type,
+                literal,
+            });
+        }
     }
     let scale = fraction.len();
     let precision = (whole.trim_start_matches('0').len() + scale).max(1);

@@ -73,4 +73,5 @@ pub const ERROR_CLASS_KINDS: &[(&str, ErrorKind)] = &[
     ("INVALID_FORMAT", ErrorKind::InvalidArgument),
     ("NULL_MAP_KEY", ErrorKind::InvalidArgument),
     ("DUPLICATED_MAP_KEY", ErrorKind::InvalidArgument),
+    ("INVALID_URL", ErrorKind::InvalidArgument),
 ];
