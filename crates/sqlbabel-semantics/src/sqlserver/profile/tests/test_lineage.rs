@@ -141,6 +141,16 @@ fn given_a_sql_server_query_when_typing_then_outputs_take_the_engines_types() {
             ],
         },
         SqlServerOutputsTestCase {
+            description: "a cast to TIME keeps the precision it states",
+            sql: "SELECT CAST(created_at AS TIME(3)) AS a, CAST(created_at AS TIME(0)) AS b, \
+                  CAST(created_at AS TIME) AS c FROM orders",
+            expected_outputs: &[
+                ("a", Some("TIME(3)")),
+                ("b", Some("TIME(0)")),
+                ("c", Some("TIME")),
+            ],
+        },
+        SqlServerOutputsTestCase {
             description: "an N string is nvarchar and a plain one varchar",
             sql: "SELECT N'x' AS n, 'x' AS v",
             expected_outputs: &[("n", Some("NVARCHAR")), ("v", Some("VARCHAR"))],

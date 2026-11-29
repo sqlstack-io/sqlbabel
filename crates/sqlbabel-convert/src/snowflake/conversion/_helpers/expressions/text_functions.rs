@@ -17,8 +17,10 @@ use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 
+use crate::snowflake::conversion::_helpers::expressions::named_aggregates::is_named_aggregate;
 use crate::snowflake::conversion::_helpers::expressions::result_types::result_type;
 use crate::snowflake::conversion::_helpers::expressions::scalar::{call_name, convert_expression};
+use crate::snowflake::conversion::_helpers::expressions::statistics::is_statistic;
 use crate::snowflake::conversion::_helpers::expressions::strings::text_operand;
 use crate::snowflake::conversion::_helpers::support::divergence::diverge;
 use crate::snowflake::conversion::_helpers::support::scope::{Emitted, Literal, resolve};
@@ -28,12 +30,13 @@ use crate::snowflake::conversion::_helpers::support::tree::{
     payload_object, require_understood,
 };
 use crate::snowflake::conversion::constants::{
-    COMPUTED_SUBSTR_LENGTH, FUNCTION_KIND, ILIKE_FOLDING, INFIX_NEGATION, LENGTH_TYPE, LIKE,
-    LIKE_WILDCARDS, NEGATED_FACET, NO_QUANTIFIER, NULL_KIND, POSIX_SPACE_CLASS, QUANTIFIER_FACET,
-    REGEXP, REGEXP_COLUMN_PATTERN, REGEXP_CONTROL_ESCAPES, REGEXP_COUNT_TYPE, REGEXP_COUNTING,
-    REGEXP_EXTRACTING_FUNCTIONS, REGEXP_PARAMETERS, REGEXP_POSIX_SPACE, REGEXP_SHORTHANDS,
-    STORAGE_SUFFIX_PATTERN, SYSTEM_TYPE_NAME, SYSTEM_TYPEOF_NAME, TEXT_PAD, TEXT_POSITION,
-    TEXT_POSITION_LIMIT, TEXT_REPLACE, TEXT_TRANSLATE, WIDENING_DATE_ADDS,
+    AGGREGATE_NODE_KINDS, COMPUTED_SUBSTR_LENGTH, FUNCTION_KIND, ILIKE_FOLDING, INFIX_NEGATION,
+    LENGTH_TYPE, LIKE, LIKE_WILDCARDS, NEGATED_FACET, NO_QUANTIFIER, NULL_KIND, POSIX_SPACE_CLASS,
+    QUANTIFIER_FACET, REGEXP, REGEXP_COLUMN_PATTERN, REGEXP_CONTROL_ESCAPES, REGEXP_COUNT_TYPE,
+    REGEXP_COUNTING, REGEXP_EXTRACTING_FUNCTIONS, REGEXP_PARAMETERS, REGEXP_POSIX_SPACE,
+    REGEXP_SHORTHANDS, STORAGE_SUFFIX_PATTERN, SYSTEM_TYPE_NAME, SYSTEM_TYPEOF_NAME, TEXT_PAD,
+    TEXT_POSITION, TEXT_POSITION_LIMIT, TEXT_REPLACE, TEXT_TRANSLATE, UNAGGREGATING_KINDS,
+    WIDENING_DATE_ADDS,
 };
 
 /// The quantifier LIKE ANY is written with.
@@ -1158,12 +1161,40 @@ fn null_pattern(node: &Value) -> bool {
     })
 }
 
-/// SYSTEM$TYPEOF(operand): the type name without its plan-decided suffix, marked as suffixed.
+/// Whether `node` holds an aggregate of the query it sits in: windows, whose rows stay apart, and subqueries, which aggregate their own rows, are not searched.
+fn holds_aggregate(node: &Value) -> bool {
+    if let Some((kind, payload)) = node_kind(node) {
+        if UNAGGREGATING_KINDS.contains(&kind) {
+            return false;
+        }
+        if AGGREGATE_NODE_KINDS.contains(&kind)
+            || (kind == FUNCTION_KIND && {
+                let name = call_name(payload);
+                is_named_aggregate(&name) || is_statistic(&name)
+            })
+        {
+            return true;
+        }
+    }
+    match node {
+        Value::Object(object) => object.values().any(holds_aggregate),
+        Value::Array(items) => items.iter().any(holds_aggregate),
+        _ => false,
+    }
+}
+
+/// SYSTEM$TYPEOF(operand): the type name without its plan-decided suffix, marked as suffixed. Where the operand holds an aggregate the name is held in one, so the query still returns a row per group, as Snowflake's does.
 pub(crate) fn type_name(operand: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let log = site.context.log;
     let _rule = log.rule(SYSTEM_TYPE_NAME);
     let construct = function_construct(SYSTEM_TYPEOF_NAME);
     let refuse = |reason: String| outside_conditions(construct.clone(), reason);
+    let aggregated = holds_aggregate(operand);
+    if aggregated && !site.placement.aggregates {
+        return Err(refuse(
+            "SYSTEM$TYPEOF of an aggregate where none may appear".to_owned(),
+        ));
+    }
     let data_type = match convert_expression(operand, site) {
         Ok(converted) => converted.data_type,
         Err(refusal) => result_type(operand).ok_or(refusal)?,
@@ -1200,8 +1231,13 @@ pub(crate) fn type_name(operand: &Value, site: Site<'_>) -> Result<Emitted, Refu
         }
         _ => data_type.to_string(),
     };
+    let text = string_literal(&name, log);
+    let sql = match aggregated {
+        true => format!("(CASE WHEN count(*) >= 0 THEN {text} END)"),
+        false => text,
+    };
     Ok(Emitted {
         suffixed: true,
-        ..Emitted::new(string_literal(&name, log), SnowflakeType::Varchar)
+        ..Emitted::new(sql, SnowflakeType::Varchar)
     })
 }

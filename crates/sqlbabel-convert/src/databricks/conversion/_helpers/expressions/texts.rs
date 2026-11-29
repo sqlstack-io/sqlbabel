@@ -7,10 +7,13 @@ use crate::databricks::conversion::_helpers::expressions::operators::whole_text;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::constants::{
     BOOLEAN_READING_ERROR, BOOLEAN_TEXT_ERROR, CAST_RULE, DATE_READING_ERROR, DATE_TEXT_FRAGMENT,
-    DIGITLESS_DATE_ERROR, DIGITLESS_NUMBER_ERROR, DIGITLESS_TIMESTAMP_ERROR, FALSE_TEXTS,
-    INT_PARAMETERS, INVALID_TIMESTAMP_ERROR, NARROW_NUMBER_ERROR, NUMBER_READING_ERROR,
-    NUMBER_SHAPED_TEXT, PLAIN_DATE_TEXT, PLAIN_DOUBLE_TEXT, PLAIN_TIMESTAMP_TEXT, TEXT_READINGS,
-    TIMESTAMP_READING_ERROR, TIMESTAMP_TEXT_FRAGMENT, TRUE_TEXTS, UNTRIMMED_TEXT,
+    DECIMAL_READING_ERROR, DECIMAL_TEXT_RANGE_ERROR, DIGITLESS_DATE_ERROR, DIGITLESS_DECIMAL_ERROR,
+    DIGITLESS_FLOAT_ERROR, DIGITLESS_NUMBER_ERROR, DIGITLESS_TIMESTAMP_ERROR, FALSE_TEXTS,
+    FLOAT_READING_ERROR, FLOAT_TEXT_LIMIT, INT_PARAMETERS, INVALID_TIMESTAMP_ERROR,
+    MALFORMED_NUMBER_TEXT, NARROW_NUMBER_ERROR, NOT_NUMBER_CHARACTER, NUMBER_READING_ERROR,
+    NUMBER_SHAPED_TEXT, PLAIN_DATE_TEXT, PLAIN_DECIMAL_TEXT, PLAIN_DOUBLE_TEXT,
+    PLAIN_TIMESTAMP_TEXT, TEXT_READINGS, TIMESTAMP_READING_ERROR, TIMESTAMP_TEXT_FRAGMENT,
+    TRUE_TEXTS, TRY_TEXT_FUNCTIONS, UNREAD_NUMBER_ERROR, UNTRIMMED_TEXT, WHOLE_NUMBER_TEXT,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted};
 
@@ -27,6 +30,79 @@ fn text_as_double(text: &Emitted) -> Emitted {
         ),
         DatabricksType::Double,
     )
+}
+
+/// A STRING column read as FLOAT as Databricks casts it: as [`text_as_double`] reads it, DuckDB rounding the text to FLOAT directly as Java does; a magnitude near FLOAT's largest raises as unread.
+fn text_as_float(text: &Emitted) -> Emitted {
+    let t = &text.sql;
+    typed(
+        format!(
+            "(CASE WHEN {t} IS NULL THEN CAST(NULL AS FLOAT) \
+             WHEN regexp_full_match({t}, '{PLAIN_DOUBLE_TEXT}') \
+             AND abs(CAST(trim({t}, ' ') AS DOUBLE)) < {FLOAT_TEXT_LIMIT} THEN CAST(trim({t}, ' ') AS FLOAT) \
+             WHEN NOT regexp_matches({t}, '{NUMBER_SHAPED_TEXT}') \
+             THEN CAST(error('{TEXT_NOT_A_NUMBER}: {DIGITLESS_FLOAT_ERROR}') AS FLOAT) \
+             ELSE CAST(error('{FLOAT_READING_ERROR}') AS FLOAT) END)"
+        ),
+        DatabricksType::Float,
+    )
+}
+
+/// A STRING column read as DECIMAL(p, s) as Databricks casts it: a plain decimal rounds half up, raising past the type; text without a digit raises as malformed.
+fn text_as_decimal(text: &Emitted, target: DatabricksType) -> Emitted {
+    let (t, name) = (&text.sql, target.duckdb_name());
+    let read = format!("TRY_CAST(trim({t}, ' ') AS {name})");
+    typed(
+        format!(
+            "(CASE WHEN {t} IS NULL THEN CAST(NULL AS {name}) \
+             WHEN regexp_full_match({t}, '{PLAIN_DECIMAL_TEXT}') THEN coalesce({read}, \
+             CAST(error('{DECIMAL_TEXT_RANGE_ERROR}') AS {name})) \
+             WHEN NOT regexp_matches({t}, '[0-9]') \
+             THEN CAST(error('{TEXT_NOT_A_NUMBER}: {DIGITLESS_DECIMAL_ERROR}') AS {name}) \
+             ELSE CAST(error('{DECIMAL_READING_ERROR}') AS {name}) END)"
+        ),
+        target,
+    )
+}
+
+/// A STRING column read as BIGINT under TRY evaluation: as [`whole_text`] reads it, malformed text NULL instead of raising.
+fn try_text_as_bigint(text: &Emitted) -> Emitted {
+    let t = &text.sql;
+    typed(
+        format!(
+            "(CASE WHEN {t} IS NULL THEN CAST(NULL AS BIGINT) \
+             WHEN regexp_full_match({t}, '{WHOLE_NUMBER_TEXT}') THEN CAST(trim({t}, ' ') AS BIGINT) \
+             WHEN {t} = '' OR regexp_matches({t}, '{NOT_NUMBER_CHARACTER}') \
+             OR regexp_full_match({t}, '{MALFORMED_NUMBER_TEXT}') THEN CAST(NULL AS BIGINT) \
+             ELSE CAST(error('{UNREAD_NUMBER_ERROR}') AS BIGINT) END)"
+        ),
+        DatabricksType::BigInt,
+    )
+}
+
+/// Whether `value` is a STRING column, which Databricks casts where a number is wanted; a literal is left to the rules that fold it.
+pub(crate) fn text_column(value: &Emitted) -> bool {
+    value.data_type == DatabricksType::String && value.literal.is_none()
+}
+
+/// `value` read as `target` when it is a STRING column, else `value` itself.
+pub(crate) fn as_number(value: Emitted, target: DatabricksType) -> Emitted {
+    match text_column(&value) {
+        true => read_text(&value, target).unwrap_or(value),
+        false => value,
+    }
+}
+
+/// An operator's operands with a STRING column beside an integer read as `target`, as Databricks's implicit cast reads it.
+pub(crate) fn beside_integer(
+    (left, right): (Emitted, Emitted),
+    target: DatabricksType,
+) -> (Emitted, Emitted) {
+    match (text_column(&left), text_column(&right)) {
+        (true, false) if right.data_type.is_integral() => (as_number(left, target), right),
+        (false, true) if left.data_type.is_integral() => (left, as_number(right, target)),
+        _ => (left, right),
+    }
 }
 
 /// A STRING column read as DATE as Databricks casts it: NULL stays NULL, `YYYY-MM-DD` converts, digitless text raises.
@@ -108,6 +184,8 @@ fn text_as_boolean(text: &Emitted) -> Emitted {
 pub(crate) fn read_text(value: &Emitted, target: DatabricksType) -> Option<Emitted> {
     match target {
         DatabricksType::Double => Some(text_as_double(value)),
+        DatabricksType::Float => Some(text_as_float(value)),
+        DatabricksType::Decimal { .. } => Some(text_as_decimal(value, target)),
         DatabricksType::BigInt => Some(typed(whole_text(&value.sql), DatabricksType::BigInt)),
         DatabricksType::TinyInt | DatabricksType::SmallInt | DatabricksType::Int => {
             text_as_narrow(value, target)
@@ -152,12 +230,14 @@ pub(crate) fn text_arguments(name: &str, values: Vec<Emitted>, site: Site<'_>) -
         return values;
     }
     let _rule = site.log.rule(CAST_RULE);
+    let tried = TRY_TEXT_FUNCTIONS.contains(&name) && *target == DatabricksType::BigInt;
     values
         .into_iter()
         .enumerate()
-        .map(|(position, value)| match read(position, &value) {
-            true => read_text(&value, *target).unwrap_or(value),
-            false => value,
+        .map(|(position, value)| match (read(position, &value), tried) {
+            (true, true) => try_text_as_bigint(&value),
+            (true, false) => read_text(&value, *target).unwrap_or(value),
+            (false, _) => value,
         })
         .collect()
 }

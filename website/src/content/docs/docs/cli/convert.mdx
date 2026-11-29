@@ -44,16 +44,23 @@ converts only what recorded Databricks results prove and refuses the rest with a
 It reads no project, and `--project`, `--session`, `--overrides`, `--verified-override` and
 `--python-runtime` exit 2.
 
+SIN, COS, ASIN, ATAN, POW, POWER, LN and one-argument LOG convert with a known difference: their
+DOUBLE result can be one unit in the last place from Databricks's. The summary line names it, as
+for Snowflake SQL, and `sqlbabel explain <name>` describes it.
+
 {/* example: no-inputs */}
 ```console
 $ echo "SELECT abs(-7) AS total" | sqlbabel convert --dialect databricks
 SELECT abs(-7) AS "total"
 sqlbabel convert: done, converted
 $ echo "SELECT sin(1.0) AS total" | sqlbabel convert --dialect databricks
-error[SBL0002]: SQLBabel can't convert SIN yet
+SELECT sin(CAST(CAST(1.0 AS DECIMAL(2, 1)) AS DOUBLE)) AS "total"
+sqlbabel convert: done, converted (1 known difference allowed: sin_last_place — sqlbabel explain sin_last_place)
+$ echo "SELECT tan(1.0) AS total" | sqlbabel convert --dialect databricks
+error[SBL0002]: SQLBabel can't convert TAN yet
  --> <stdin>
   |
-  = note: no rule converts the function SIN
+  = note: no rule converts the function TAN
 sqlbabel convert: refused, 1 refusal
 ```
 

@@ -105,8 +105,16 @@ constructs = ["node:neq", "spelling:neq_bang"]
 forms = ["db.functions.bangeqsign"]
 
 [[link]]
-constructs = ["node:null_safe_eq"]
+constructs = ["node:null_safe_eq", "spelling:null_safe_eq_operator"]
 forms = ["db.functions.lteqgtsign"]
+
+[[link]]
+constructs = ["node:null_safe_eq", "spelling:is_distinct_from"]
+forms = ["db.functions.isdistinct"]
+
+[[link]]
+constructs = ["node:null_safe_eq", "spelling:is_not_distinct_from"]
+forms = ["db.functions.isdistinct"]
 
 [[link]]
 constructs = ["node:gt"]

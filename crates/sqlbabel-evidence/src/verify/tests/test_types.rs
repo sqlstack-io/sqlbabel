@@ -108,3 +108,10 @@ pub(crate) struct CompileErrorTestCase {
     /// Whether a refusal of the case would match Snowflake's: a declared compile-class error.
     pub(crate) expected_rejected: bool,
 }
+
+/// The divergences a conversion relies on and the 64-bit float tolerance its comparison gets.
+pub(crate) struct FloatToleranceTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) relied: &'static [&'static str],
+    pub(crate) expected_float64_ulps: u32,
+}

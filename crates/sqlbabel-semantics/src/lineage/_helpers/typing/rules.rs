@@ -60,11 +60,16 @@ pub(crate) fn computed_type(
     )
 }
 
-/// A timestamp spelled without its kind, as the profile's TIMESTAMP_TYPE_MAPPING maps it.
+/// A timestamp spelled without its kind, as the profile's TIMESTAMP_TYPE_MAPPING maps it, keeping its precision.
 pub(crate) fn mapped_timestamp(data_type: Rc<str>, context: LineageContext<'_>) -> Rc<str> {
-    match data_type.eq_ignore_ascii_case(UNMAPPED_TIMESTAMP) {
-        true => Rc::from(context.profile.timestamp_type()),
-        false => data_type,
+    let (name, precision) = match data_type.split_once('(') {
+        Some((name, rest)) => (name, Some(rest)),
+        None => (data_type.as_ref(), None),
+    };
+    match (name.eq_ignore_ascii_case(UNMAPPED_TIMESTAMP), precision) {
+        (true, None) => Rc::from(context.profile.timestamp_type()),
+        (true, Some(rest)) => Rc::from(format!("{}({rest}", context.profile.timestamp_type())),
+        (false, _) => data_type,
     }
 }
 

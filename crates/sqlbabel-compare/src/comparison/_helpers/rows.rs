@@ -120,12 +120,18 @@ fn values_match(expected: &CanonicalValue, actual: &CanonicalValue, rules: &RowR
                 <= u64::from(rules.float32_ulps)
         }
         (CanonicalValue::Float64(left), CanonicalValue::Float64(right))
-            if rules.float64_ulps > 0 =>
+            if rules.float64_ulps > 0 && comparable_by_ulps(*left, *right) =>
         {
             ulps_apart(ordered64(*left), ordered64(*right)) <= u64::from(rules.float64_ulps)
         }
         _ => expected == actual,
     }
+}
+
+/// Whether two 64-bit floats are both finite with one sign, the only pairs a tolerance applies to.
+fn comparable_by_ulps(left: u64, right: u64) -> bool {
+    let (left, right) = (f64::from_bits(left), f64::from_bits(right));
+    left.is_finite() && right.is_finite() && left.is_sign_negative() == right.is_sign_negative()
 }
 
 fn ordered32(bits: u32) -> i32 {

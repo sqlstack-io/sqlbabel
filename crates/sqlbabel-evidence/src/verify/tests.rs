@@ -4,6 +4,8 @@ mod helpers;
 mod test_compile_errors;
 #[path = "tests/test_divergence_error.rs"]
 mod test_divergence_error;
+#[path = "tests/test_float_tolerance.rs"]
+mod test_float_tolerance;
 #[path = "tests/test_microsecond_evidence.rs"]
 mod test_microsecond_evidence;
 #[path = "tests/test_round_trip.rs"]

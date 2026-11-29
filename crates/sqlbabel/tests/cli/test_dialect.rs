@@ -1,5 +1,208 @@
-use crate::helpers::{convert_outcome, run_convert};
-use crate::test_types::ConvertTestCase;
+use crate::helpers::{convert_outcome, databricks_column, run_convert};
+use crate::test_types::{ChainValueTestCase, ConvertTestCase, RunErrorTestCase};
+
+#[test]
+fn given_a_databricks_string_column_where_a_number_is_wanted_when_running_then_duckdb_reads_it_as_databricks_casts_it()
+ {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "TRY_ADD reads text holding a whole number as BIGINT",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('3' AS STRING)) AS input(s)) SELECT try_add(s, 1) AS r FROM input",
+            expected_value: "BigInt(4)",
+        },
+        ChainValueTestCase {
+            description: "TRY_ADD gives NULL for text no number reads, as Databricks records",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('x' AS STRING)) AS input(s)) SELECT try_add(s, 1) AS r FROM input",
+            expected_value: "Null",
+        },
+        ChainValueTestCase {
+            description: "TRY_MULTIPLY gives NULL for a fraction, which the BIGINT reading rejects",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('-2.5' AS STRING)) AS input(s)) SELECT try_multiply(s, 2) AS r FROM input",
+            expected_value: "Null",
+        },
+        ChainValueTestCase {
+            description: "TRY_DIVIDE reads the text as BIGINT and divides as DOUBLE",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('3' AS STRING)) AS input(s)) SELECT try_divide(s, 2) AS r FROM input",
+            expected_value: "Double(1.5)",
+        },
+        ChainValueTestCase {
+            description: "ABS reads text as DOUBLE, keeping its fraction",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('-2.5' AS STRING)) AS input(s)) SELECT abs(s) AS r FROM input",
+            expected_value: "Double(2.5)",
+        },
+        ChainValueTestCase {
+            description: "unary minus reads text as DOUBLE",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('3' AS STRING)) AS input(s)) SELECT -s AS r FROM input",
+            expected_value: "Double(-3.0)",
+        },
+        ChainValueTestCase {
+            description: "DECIMAL(10,2) * INT is exact in DECIMAL(21,2), past the 18 digits DuckDB's own product keeps",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(99999999.99 AS DECIMAL(10,2)), CAST(2147483647 AS INT)) AS input(d, i)) SELECT d * i AS r FROM input",
+            expected_value: "Decimal(Decimal { width: 21, scale: 2, value: 21474836467852516353 })",
+        },
+        ChainValueTestCase {
+            description: "DECIMAL(10,2) / INT rounds a tie half up at scale 13",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(0.01 AS DECIMAL(10,2)), CAST(1600000000 AS INT)) AS input(d, i)) SELECT d / i AS r FROM input",
+            expected_value: "Decimal(Decimal { width: 21, scale: 13, value: 63 })",
+        },
+        ChainValueTestCase {
+            description: "a negative tie rounds away from zero",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(-0.01 AS DECIMAL(10,2)), CAST(1600000000 AS INT)) AS input(d, i)) SELECT d / i AS r FROM input",
+            expected_value: "Decimal(Decimal { width: 21, scale: 13, value: -63 })",
+        },
+        ChainValueTestCase {
+            description: "TRY_DIVIDE of a decimal by zero is NULL",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(3.25 AS DECIMAL(10,2)), CAST(0 AS INT)) AS input(d, i)) SELECT try_divide(d, i) AS r FROM input",
+            expected_value: "Null",
+        },
+        ChainValueTestCase {
+            description: "text cast to DECIMAL(10,0) rounds half up, away from zero",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(' -2.5 ' AS STRING)) AS input(s)) SELECT CAST(s AS DECIMAL(10,0)) AS r FROM input",
+            expected_value: "Decimal(Decimal { width: 10, scale: 0, value: -3 })",
+        },
+        ChainValueTestCase {
+            description: "text cast to FLOAT rounds straight to FLOAT, not through DOUBLE",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('1.00000017881393432617187499' AS STRING)) AS input(s)) SELECT float(s) AS r FROM input",
+            expected_value: "Float(1.0000001)",
+        },
+        ChainValueTestCase {
+            description: "an INT shifted by a BIGINT count stays INT, the count masked to 31",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(-7 AS INT), CAST(-7 AS BIGINT)) AS input(x, n)) SELECT x << n AS r FROM input",
+            expected_value: "Int(-234881024)",
+        },
+        ChainValueTestCase {
+            description: "a decimal DIV an integer truncates toward zero as BIGINT",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(3.25 AS DECIMAL(10,2)), CAST(-2 AS INT)) AS input(d, i)) SELECT d DIV i AS r FROM input",
+            expected_value: "BigInt(-1)",
+        },
+        ChainValueTestCase {
+            description: "SUM of DOUBLE values every order adds exactly is their total",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(0.5 AS DOUBLE)), (CAST(-2.25 AS DOUBLE)), (CAST(4 AS DOUBLE)) AS input(d)) SELECT sum(d) AS r FROM input",
+            expected_value: "Double(2.25)",
+        },
+        ChainValueTestCase {
+            description: "SUM of text reads it as DOUBLE before the exact sum",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('1.5' AS STRING)), (CAST(' 2 ' AS STRING)) AS input(s)) SELECT sum(s) AS r FROM input",
+            expected_value: "Double(3.5)",
+        },
+        ChainValueTestCase {
+            description: "MEDIAN of two DOUBLEs is lo + 0.5 * (hi - lo), as Spark interpolates, not DuckDB's quantile",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(0.1 AS DOUBLE)), (CAST(0.7 AS DOUBLE)) AS input(d)) SELECT median(d) AS r FROM input",
+            expected_value: "Double(0.4)",
+        },
+        ChainValueTestCase {
+            description: "an array cast to STRING is written as Spark writes it, NULL elements as null",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1 AS INT)) AS input(x)) SELECT string(array(x, NULL, 3)) AS r FROM input",
+            expected_value: "Text(\"[1, null, 3]\")",
+        },
+        ChainValueTestCase {
+            description: "CONV of a decimal reads its text up to the point",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(-3.25 AS DECIMAL(10,2))) AS input(d)) SELECT conv(d, 10, -2) AS r FROM input",
+            expected_value: "Text(\"-11\")",
+        },
+        ChainValueTestCase {
+            description: "LIKE with ESCAPE reads the escaped wildcard as itself, as Databricks does",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('abc' AS STRING)), (CAST('a_c' AS STRING)) AS input(s)) SELECT s LIKE 'a/_c' ESCAPE '/' AS r FROM input",
+            expected_value: "Boolean(false), Boolean(true)",
+        },
+        ChainValueTestCase {
+            description: "PI() is Java's Math.PI, the DOUBLE nearest pi",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1 AS INT)) AS input(x)) SELECT pi() AS r FROM input",
+            expected_value: "Double(3.141592653589793)",
+        },
+        ChainValueTestCase {
+            description: "E() is Java's Math.E, the DOUBLE nearest e",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1 AS INT)) AS input(x)) SELECT e() AS r FROM input",
+            expected_value: "Double(2.718281828459045)",
+        },
+        ChainValueTestCase {
+            description: "a 16-digit decimal literal cast to DOUBLE is the DOUBLE nearest its digits, as Java's BigDecimal.doubleValue",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1 AS INT)) AS input(x)) SELECT CAST(0.1234567890123456789 AS DOUBLE) AS r FROM input",
+            expected_value: "Double(0.12345678901234568)",
+        },
+        ChainValueTestCase {
+            description: "+ beside an integer reads the text as BIGINT",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('3' AS STRING)) AS input(s)) SELECT s + 1 AS r FROM input",
+            expected_value: "BigInt(4)",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            databricks_column(test_case.sql).as_deref(),
+            Ok(test_case.expected_value),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_databricks_string_column_no_number_reads_when_running_then_duckdb_raises_as_databricks_does()
+ {
+    let test_cases = [
+        RunErrorTestCase {
+            description: "ABS raises where Databricks's cast to DOUBLE rejects the text",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('x' AS STRING)) AS input(s)) SELECT abs(s) AS r FROM input",
+            expected_mention: "the text cast to DOUBLE holds no number",
+        },
+        RunErrorTestCase {
+            description: "a decimal / a zero integer raises, as Databricks's DIVIDE_BY_ZERO does",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(3.25 AS DECIMAL(10,2)), CAST(0 AS INT)) AS input(d, i)) SELECT d / i AS r FROM input",
+            expected_mention: "Division by zero",
+        },
+        RunErrorTestCase {
+            description: "text cast to DECIMAL raises where rounding passes the type",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('99999999.995' AS STRING)) AS input(s)) SELECT CAST(s AS DECIMAL(10,2)) AS r FROM input",
+            expected_mention: "the text read as a decimal is out of range of its type",
+        },
+        RunErrorTestCase {
+            description: "text cast to DECIMAL raises as malformed without a digit",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('x' AS STRING)) AS input(s)) SELECT decimal(s) AS r FROM input",
+            expected_mention: "the text cast to DECIMAL holds no number",
+        },
+        RunErrorTestCase {
+            description: "a BIGINT shift count outside INT raises rather than guessing how Databricks reads it",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1 AS INT), CAST(4294967296 AS BIGINT)) AS input(x, n)) SELECT x >> n AS r FROM input",
+            expected_mention: "the shift count is outside INT",
+        },
+        RunErrorTestCase {
+            description: "SUM of DOUBLE values whose total depends on the order of addition raises",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(0.1 AS DOUBLE)), (CAST(0.2 AS DOUBLE)), (CAST(0.3 AS DOUBLE)) AS input(d)) SELECT try_sum(d) AS r FROM input",
+            expected_mention: "a FLOAT sum whose value depends on the order of addition",
+        },
+        RunErrorTestCase {
+            description: "SUM raises where Databricks's cast of the text to DOUBLE rejects it",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('x' AS STRING)) AS input(s)) SELECT sum(s) AS r FROM input",
+            expected_mention: "the text cast to DOUBLE holds no number",
+        },
+        RunErrorTestCase {
+            description: "MEDIAN raises where its middle zero's sign depends on how -0.0 and 0.0 order",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('-0.0' AS DOUBLE)), (CAST(0 AS DOUBLE)), (CAST(1 AS DOUBLE)) AS input(d)) SELECT median(d) AS r FROM input",
+            expected_mention: "the median is a zero whose sign depends",
+        },
+        RunErrorTestCase {
+            description: "LIKE of a column pattern raises as a rejected argument where Databricks rejects its escape",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('ab' AS STRING), CAST('a\\\\b' AS STRING)) AS input(s, p)) SELECT s LIKE p AS r FROM input",
+            expected_mention: "argument rejected: the LIKE pattern has an escape Databricks rejects",
+        },
+        RunErrorTestCase {
+            description: "+ raises where Databricks's cast to BIGINT rejects the text",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('x' AS STRING)) AS input(s)) SELECT s + 1 AS r FROM input",
+            expected_mention: "text rejected as a number",
+        },
+    ];
+    for test_case in test_cases {
+        let error = databricks_column(test_case.sql).err();
+
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|error| error.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
 
 #[test]
 fn given_databricks_sql_when_converting_with_the_dialect_then_proven_forms_convert_and_others_refuse()
@@ -13,10 +216,31 @@ fn given_databricks_sql_when_converting_with_the_dialect_then_proven_forms_conve
             expected_outcome: convert_outcome(0, true),
         },
         ConvertTestCase {
-            description: "a function no Databricks rule proves is refused by name",
+            description: "a function whose last bit may differ names the known difference it relies on",
             sql: "SELECT sin(1.0) AS r",
             flags: &["--dialect", "databricks"],
-            mention: "no rule converts the function SIN",
+            mention: "done, converted (1 known difference allowed: sin_last_place — sqlbabel explain sin_last_place)\n",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "a DOUBLE sum names the order-of-addition difference, in Databricks's words",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(0.5 AS DOUBLE)) AS input(d)) SELECT sum(d) AS r FROM input",
+            flags: &["--dialect", "databricks", "--verbose"],
+            mention: "Databricks adds DOUBLE values in an order DuckDB does not share",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "LIKE with an ESCAPE Databricks rejects before a character other than a wildcard is refused",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('ab' AS STRING)) AS input(s)) SELECT s LIKE 'a/b' ESCAPE '/' AS r FROM input",
+            flags: &["--dialect", "databricks"],
+            mention: "every escape Databricks accepts",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "a function no Databricks rule proves is refused by name",
+            sql: "SELECT tan(1.0) AS r",
+            flags: &["--dialect", "databricks"],
+            mention: "no rule converts the function TAN",
             expected_outcome: convert_outcome(1, false),
         },
         ConvertTestCase {

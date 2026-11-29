@@ -9,7 +9,7 @@ use crate::databricks::conversion::_helpers::support::tree::{field, understood};
 use crate::databricks::conversion::constants::{
     DEFAULT_DECIMAL, DOUBLE_EXACT_DIGITS, MAX_DECIMAL_PRECISION, TIMESTAMP_NTZ_NAME,
 };
-use crate::databricks::conversion::models::{DatabricksType, Element};
+use crate::databricks::conversion::models::{DatabricksType, Element, IntervalField};
 
 /// The Databricks type a serialised data type names, or a refusal for a type no rule maps.
 pub(crate) fn databricks_type(node: &Value) -> Result<DatabricksType, Refusal> {
@@ -41,6 +41,21 @@ pub(crate) fn databricks_type(node: &Value) -> Result<DatabricksType, Refusal> {
                     "no rule maps arrays of this element type to DuckDB",
                 )),
             };
+        }
+        "interval" => {
+            let payload = understood(node, "data_type", &["data_type", "unit", "to"])?;
+            let keyword = |name: &str| field(payload, name).as_str().map(str::to_ascii_uppercase);
+            let start = keyword("unit").as_deref().and_then(IntervalField::named);
+            let end = match keyword("to") {
+                Some(to) => IntervalField::named(&to),
+                None => start,
+            };
+            return start
+                .zip(end)
+                .and_then(|(start, end)| DatabricksType::ansi_interval(start, end))
+                .ok_or_else(|| {
+                    refusal("no rule maps an interval without one ANSI qualifier to DuckDB")
+                });
         }
         "custom" if node.get("name").and_then(Value::as_str) == Some(TIMESTAMP_NTZ_NAME) => {
             return understood(node, "data_type", &["data_type", "name"])
@@ -93,6 +108,17 @@ fn decimal(precision: Option<u64>, scale: Option<u64>) -> Option<DatabricksType>
         }
         _ => None,
     }
+}
+
+/// Whether Databricks rejects a cast of `from` to `to` when it compiles the query: only NULL, text and numbers cast to BOOLEAN.
+pub(crate) fn rejected_cast(from: DatabricksType, to: DatabricksType) -> bool {
+    use DatabricksType as T;
+    to == T::Boolean
+        && (from.is_ansi_interval()
+            || matches!(
+                from,
+                T::Binary | T::Date | T::Timestamp | T::TimestampNtz | T::Array(_)
+            ))
 }
 
 /// Whether DuckDB casts every value of `from` to `to` as Databricks does; a decimal of 15 digits becomes DOUBLE by one exact division.

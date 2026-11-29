@@ -7,13 +7,17 @@ use crate::databricks::conversion::_helpers::expressions::operators::{
     as_type, common_type, comparable,
 };
 use crate::databricks::conversion::_helpers::functions::arrays::array_rewrite;
-use crate::databricks::conversion::_helpers::functions::dates::date_rewrite;
+use crate::databricks::conversion::_helpers::functions::dates::{date_plus_days, date_rewrite};
 use crate::databricks::conversion::_helpers::functions::encodings::encoding_rewrite;
 use crate::databricks::conversion::_helpers::functions::formats::format_rewrite;
 use crate::databricks::conversion::_helpers::functions::indexes::index_rewrite;
-use crate::databricks::conversion::_helpers::functions::intervals::interval_rewrite;
+use crate::databricks::conversion::_helpers::functions::intervals::{
+    interval_product, interval_quotient, interval_rewrite,
+};
 use crate::databricks::conversion::_helpers::functions::maths::math_rewrite;
-use crate::databricks::conversion::_helpers::functions::numbers::{number_rewrite, remainder};
+use crate::databricks::conversion::_helpers::functions::numbers::{
+    decimal_arithmetic, decimal_quotient, number_rewrite, remainder,
+};
 use crate::databricks::conversion::_helpers::functions::regexes::regex_rewrite;
 use crate::databricks::conversion::_helpers::functions::strings::{digest, string_rewrite};
 use crate::databricks::conversion::_helpers::functions::zones::zone_rewrite;
@@ -21,8 +25,9 @@ use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{outside_function, refused_function};
 use crate::databricks::conversion::_helpers::support::typing::wider_integer;
 use crate::databricks::conversion::constants::{
-    DATE_FUNCTION_RULE, DIGEST_ERROR, INDEX_RULE, NUMBER_FUNCTION_RULE, REGEX_RULE, REWRITE_RULE,
-    SHA2_DEFAULT_BITS, SHA2_MISSING_BITS, SHA2_SHA256_BITS, STRING_FUNCTION_RULE,
+    DATE_FUNCTION_RULE, DIGEST_ERROR, INDEX_RULE, LAST_PLACE_DIVERGENCES, NUMBER_FUNCTION_RULE,
+    REGEX_RULE, REWRITE_RULE, SHA2_DEFAULT_BITS, SHA2_MISSING_BITS, SHA2_SHA256_BITS,
+    STRING_FUNCTION_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -96,7 +101,7 @@ pub(crate) fn applied(
             format!("no rule types {name} of a bare NULL"),
         ));
     }
-    rewrite(values).ok_or_else(|| {
+    let converted = rewrite(values).ok_or_else(|| {
         let names: Vec<String> = values.iter().map(|value| value.data_type.name()).collect();
         outside_function(
             name,
@@ -105,7 +110,14 @@ pub(crate) fn applied(
                 names.join(", ")
             ),
         )
-    })
+    })?;
+    if let Some((_, divergence)) = LAST_PLACE_DIVERGENCES
+        .iter()
+        .find(|(function, _)| *function == name)
+    {
+        site.log.divergence(divergence, &format!("fn:{name}"));
+    }
+    Ok(converted)
 }
 
 /// `NVL(a, b)` and `IFNULL(a, b)`: `coalesce` over one type.
@@ -206,15 +218,24 @@ fn sha2(values: &[Emitted]) -> Option<Emitted> {
 }
 
 fn try_add(values: &[Emitted]) -> Option<Emitted> {
-    try_integer(values, "+")
+    try_number(values, "+")
 }
 
 fn try_subtract(values: &[Emitted]) -> Option<Emitted> {
-    try_integer(values, "-")
+    try_number(values, "-")
 }
 
 fn try_multiply(values: &[Emitted]) -> Option<Emitted> {
-    try_integer(values, "*")
+    let [left, right] = values else { return None };
+    try_number(values, "*").or_else(|| interval_product(left, right, true))
+}
+
+/// `TRY_ADD`, `TRY_SUBTRACT` or `TRY_MULTIPLY` of integers, of a decimal and a decimal or an integer, or of a date and a number of days.
+fn try_number(values: &[Emitted], symbol: &str) -> Option<Emitted> {
+    let [left, right] = values else { return None };
+    try_integer(values, symbol)
+        .or_else(|| decimal_arithmetic(symbol, left, right))
+        .or_else(|| date_plus_days(symbol, left, right))
 }
 
 /// `TRY_ADD`, `TRY_SUBTRACT` or `TRY_MULTIPLY` of integers: NULL when the exact result leaves the type, and an argument's own error still raised.
@@ -252,6 +273,12 @@ fn integer_bounds(data_type: DatabricksType) -> Option<(i128, i128)> {
 /// `TRY_DIVIDE` of integers: a DOUBLE quotient, NULL for a zero divisor where DuckDB gives NaN or infinity.
 fn try_divide(values: &[Emitted]) -> Option<Emitted> {
     let [left, right] = values else { return None };
+    if left.data_type.is_ansi_interval() {
+        return interval_quotient(left, right, true);
+    }
+    if let Some(decimal) = decimal_quotient(left, right, true) {
+        return Some(decimal);
+    }
     wider_integer(left.data_type, right.data_type)?;
     let divisor = as_type(right, DatabricksType::Double);
     Some(typed(

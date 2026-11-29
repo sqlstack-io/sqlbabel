@@ -12,7 +12,7 @@ use crate::errors::EvidenceError;
 use crate::results::main::recorded_hashes::recorded_hashes;
 use crate::results::models::SessionDefaults;
 use crate::verify::_helpers::claims::claim_verdicts;
-use crate::verify::_helpers::judge::judge;
+use crate::verify::_helpers::judge::{judge, relied_float64_ulps};
 use crate::verify::_helpers::messages::recorded_message;
 use crate::verify::_helpers::replay_cache::replay_context;
 use crate::verify::models::{CaseVerdict, ReplayCache, Verdict, VerifyInputs, VerifyReport};
@@ -81,6 +81,12 @@ fn judged_case(
         Some(_) => recorded_message(&case.hash, results, audit_results)?,
         None => None,
     };
+    let float64_ulps = match (&verdict, &provenance) {
+        (Verdict::Passed, Some(provenance)) => {
+            Some(relied_float64_ulps(policy, provenance)).filter(|ulps| *ulps > 0)
+        }
+        _ => None,
+    };
     let verdict = CaseVerdict {
         reference: case.reference.clone(),
         hash: case.hash.clone(),
@@ -88,6 +94,7 @@ fn judged_case(
         provenance,
         error_check,
         snowflake_message,
+        float64_ulps,
     };
     Ok((verdict, unproven))
 }

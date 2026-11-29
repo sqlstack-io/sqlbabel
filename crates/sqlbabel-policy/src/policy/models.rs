@@ -227,6 +227,9 @@ pub struct Divergence {
     /// A named assumption: relying on it gives a wrong value, not an error, where it does not hold.
     #[serde(default)]
     pub assumption: bool,
+    /// How many units in the last place a 64-bit float may differ by in a case relying on it.
+    #[serde(default)]
+    pub float64_ulps: u32,
 }
 
 /// What relying on a known divergence can do where DuckDB and Snowflake differ.

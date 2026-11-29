@@ -1,11 +1,12 @@
 //! Databricks statements converted to DuckDB, and the ones refused.
 
 use crate::databricks::analysis::main::analyze::analyze;
-use crate::databricks::conversion::models::{DatabricksType, Element};
+use crate::databricks::conversion::constants::{DAY_TO_SECOND, YEAR_TO_MONTH};
+use crate::databricks::conversion::models::{DatabricksType, Element, IntervalField};
 use sqlbabel_diagnostics::refusals::models::RefusalCategory;
 
 use crate::databricks::conversion::tests::test_types::{
-    CategoryTestCase, ConvertTestCase, RefuseTestCase,
+    CategoryTestCase, ConvertTestCase, DivergenceTestCase, RefuseTestCase,
 };
 
 const FIXTURE: &str = "WITH input AS (SELECT * FROM VALUES (1, CAST(-7 AS INT), CAST('a' AS STRING)), \
@@ -199,6 +200,22 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::Double, DatabricksType::Double],
         },
         ConvertTestCase {
+            description: "RINT rounds the DOUBLE half to even, LN and LOG give NULL at or below zero, POW gives Java's NaN where C gives 1",
+            query: "SELECT rint(x1) AS i, ln(x1) AS l, log(s) AS g, pow(x1, 2) AS p FROM input",
+            expected_sql: &[
+                "round_even(CAST(\"x1\" AS DOUBLE), 0) AS \"i\"",
+                "(CASE WHEN CAST(\"x1\" AS DOUBLE) <= 0 THEN NULL ELSE ln(CAST(\"x1\" AS DOUBLE)) END) AS \"l\"",
+                "THEN NULL ELSE ln(",
+                "(CASE WHEN CAST(\"x1\" AS DOUBLE) IS NULL THEN NULL WHEN isnan(CAST(2 AS DOUBLE)) OR (abs(CAST(\"x1\" AS DOUBLE)) = 1 AND isinf(CAST(2 AS DOUBLE))) THEN CAST('NaN' AS DOUBLE) ELSE pow(CAST(\"x1\" AS DOUBLE), CAST(2 AS DOUBLE)) END) AS \"p\"",
+            ],
+            expected_types: &[
+                DatabricksType::Double,
+                DatabricksType::Double,
+                DatabricksType::Double,
+                DatabricksType::Double,
+            ],
+        },
+        ConvertTestCase {
             description: "a STRING argument to HOUR reads as a timestamp only with an hour below 24, raising where DuckDB cannot read the fields",
             query: "SELECT hour(s) AS h FROM input",
             expected_sql: &[
@@ -252,7 +269,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
                 "lpad(CAST((abs(element) % 86400000000) // 3600000000 AS VARCHAR), 2, '0')",
                 "''' DAY TO SECOND'",
             ],
-            expected_types: &[DatabricksType::DayTimeInterval],
+            expected_types: &[DAY_TO_SECOND],
         },
         ConvertTestCase {
             description: "TIME_FROM_SECONDS of a DOUBLE truncates it to nanoseconds as Databricks does, converting only whole microseconds",
@@ -279,7 +296,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
                 "THEN CAST(error('the months or days of the interval are out of range of INT') AS INTEGER)",
                 "''' YEAR TO MONTH'",
             ],
-            expected_types: &[DatabricksType::YearMonthInterval],
+            expected_types: &[YEAR_TO_MONTH],
         },
         ConvertTestCase {
             description: "TRY_MAKE_INTERVAL is NULL when the months or days leave INT, and writes 0 seconds for an empty interval",
@@ -289,6 +306,126 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
                 "'0 seconds')",
             ],
             expected_types: &[DatabricksType::CalendarInterval],
+        },
+        ConvertTestCase {
+            description: "the function in(x, ...) is IN, and IFF casts a STRING result beside a BOOLEAN one to BOOLEAN",
+            query: "SELECT in(x1, 3, -7) AS a, iff(x1 > 0, s, x1 = 1) AS b FROM input",
+            expected_sql: &[
+                "(\"x1\" IN (3, -7)) AS \"a\"",
+                "(CASE WHEN (\"x1\" > 0) THEN (CASE WHEN \"s\" IS NULL THEN CAST(NULL AS BOOLEAN)",
+                "ELSE (\"x1\" = 1) END) AS \"b\"",
+            ],
+            expected_types: &[DatabricksType::Boolean, DatabricksType::Boolean],
+        },
+        ConvertTestCase {
+            description: "a decimal and an integer column type as Databricks's decimal arithmetic does, BIGINT as DECIMAL(20,0)",
+            query: "SELECT 2.50 * x1 AS m, 2.50 / x1 AS q, 2.50 + CAST(x1 AS BIGINT) AS a, try_divide(2.50, x1) AS t FROM input",
+            expected_sql: &["CAST(0.0000000000001 AS DECIMAL(13, 13)) AS DECIMAL(14, 13))"],
+            expected_types: &[
+                DatabricksType::Decimal {
+                    precision: 14,
+                    scale: 2,
+                },
+                DatabricksType::Decimal {
+                    precision: 14,
+                    scale: 13,
+                },
+                DatabricksType::Decimal {
+                    precision: 23,
+                    scale: 2,
+                },
+                DatabricksType::Decimal {
+                    precision: 14,
+                    scale: 13,
+                },
+            ],
+        },
+        ConvertTestCase {
+            description: "AVG of a decimal widens by four digits, TRY_SUM keeps SUM's types, and MEDIAN of a decimal is DOUBLE",
+            query: "SELECT avg(CAST(x1 AS DECIMAL(12,2))) AS a, try_sum(x1) AS t, try_sum(CAST(x1 AS DECIMAL(12,2))) AS d, median(CAST(x1 AS DECIMAL(12,2))) AS m FROM input",
+            expected_sql: &["TRY_CAST(sum(\"x1\") AS BIGINT) AS \"t\""],
+            expected_types: &[
+                DatabricksType::Decimal {
+                    precision: 16,
+                    scale: 6,
+                },
+                DatabricksType::BigInt,
+                DatabricksType::Decimal {
+                    precision: 22,
+                    scale: 2,
+                },
+                DatabricksType::Double,
+            ],
+        },
+        ConvertTestCase {
+            description: "an integer beside a DOUBLE widens to DOUBLE, in GREATEST and in CASE",
+            query: "SELECT greatest(x1, CAST(1.5 AS DOUBLE)) AS g, CASE WHEN x1 > 0 THEN x1 ELSE CAST(0.5 AS DOUBLE) END AS c FROM input",
+            expected_sql: &["greatest(CAST(\"x1\" AS DOUBLE), "],
+            expected_types: &[DatabricksType::Double, DatabricksType::Double],
+        },
+        ConvertTestCase {
+            description: "a date plus or minus an INT column is DATE_ADD or DATE_SUB, either way round for plus",
+            query: "SELECT DATE'2016-07-30' + x1 AS a, x1 + DATE'2016-07-30' AS b, DATE'2016-07-30' - x1 AS c FROM input",
+            expected_sql: &["DATE '1970-01-01' + CAST("],
+            expected_types: &[
+                DatabricksType::Date,
+                DatabricksType::Date,
+                DatabricksType::Date,
+            ],
+        },
+        ConvertTestCase {
+            description: "an interval divided by an integer rounds half up as microseconds, raising on a zero divisor",
+            query: "SELECT INTERVAL '1 02:03:04.5' DAY TO SECOND / x1 AS q FROM input",
+            expected_sql: &[
+                "WHEN CAST(\"x1\" AS HUGEINT) = 0 THEN CAST(0 % CAST(CAST(\"x1\" AS HUGEINT) AS INTEGER) AS BIGINT)",
+                "THEN sign(CAST(CAST(93784500000 AS BIGINT) AS HUGEINT)) * sign(CAST(\"x1\" AS HUGEINT)) ELSE 0 END) AS BIGINT)",
+            ],
+            expected_types: &[DAY_TO_SECOND],
+        },
+        ConvertTestCase {
+            description: "TRY_MULTIPLY of an interval is NULL past INT months, and the smallest YEAR TO MONTH literal reads",
+            query: "SELECT try_multiply(INTERVAL '-1-2' YEAR TO MONTH, x1) AS p, \
+                    INTERVAL '-178956970-8' YEAR TO MONTH AS m FROM input",
+            expected_sql: &[
+                "TRY_CAST((CAST(CAST(-14 AS INTEGER) AS HUGEINT) * CAST(\"x1\" AS HUGEINT)) AS INTEGER)",
+                "CAST(-2147483648 AS INTEGER)",
+            ],
+            expected_types: &[YEAR_TO_MONTH, YEAR_TO_MONTH],
+        },
+        ConvertTestCase {
+            description: "a cast between day-time intervals drops the fields past the target's end toward zero",
+            query: "SELECT CAST(INTERVAL '-1 02:03:04.5' DAY TO SECOND AS INTERVAL HOUR) AS c FROM input",
+            expected_sql: &[
+                "(CAST(-93784500000 AS BIGINT) - CAST(-93784500000 AS BIGINT) % 3600000000)",
+                "''' HOUR'",
+            ],
+            expected_types: &[DatabricksType::DayTimeInterval {
+                start: IntervalField::Hour,
+                end: IntervalField::Hour,
+            }],
+        },
+        ConvertTestCase {
+            description: "a date plus a year-month interval adds months as ADD_MONTHS does",
+            query: "SELECT DATE'2024-01-31' + INTERVAL '1' MONTH AS d FROM input",
+            expected_sql: &["CAST(DATE '2024-01-31' + to_months(CAST(1 AS INTEGER)) AS DATE)"],
+            expected_types: &[DatabricksType::Date],
+        },
+        ConvertTestCase {
+            description: "SUM keeps an interval's qualifier, AVG and MEDIAN give the widest, and MEDIAN interpolates as Spark does",
+            query: "SELECT sum(INTERVAL '3' DAY) AS s, avg(INTERVAL '3' DAY) AS a, \
+                    median(INTERVAL '-0-3' YEAR TO MONTH) AS m FROM input",
+            expected_sql: &[
+                "THEN CAST(error('the partial sums of the intervals may leave their range, in an order no rule shows Databricks summing in') AS BIGINT)",
+                "list_sort(list(CAST(CAST(-3 AS INTEGER) AS DOUBLE))",
+            ],
+            expected_types: &[
+                DatabricksType::DayTimeInterval {
+                    start: IntervalField::Day,
+                    end: IntervalField::Day,
+                },
+                DAY_TO_SECOND,
+                YEAR_TO_MONTH,
+            ],
         },
         ConvertTestCase {
             description: "FROM_UTC_TIMESTAMP keeps the instant only for a zone at offset zero; text no zone ID can be raises, other zones loudly",
@@ -353,7 +490,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             description: "a column pattern raises on an escape Databricks rejects; OVERLAY's p - 1 never wraps",
             query: "SELECT s LIKE s AS l, overlay(s PLACING s FROM x1) AS o FROM input",
             expected_sql: &[
-                "THEN error('the LIKE pattern has an escape Databricks rejects') ELSE (\"s\" LIKE \"s\" ESCAPE '\\')",
+                "THEN error('argument rejected: the LIKE pattern has an escape Databricks rejects') ELSE (\"s\" LIKE \"s\" ESCAPE '\\')",
                 "ELSE 0 END) + (CAST(\"x1\" AS BIGINT) - 1)) THEN ''",
             ],
             expected_types: &[DatabricksType::Boolean, DatabricksType::String],
@@ -407,7 +544,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
                 "THEN error('the text holds a character whose case no rule maps as Databricks does') ELSE lower(\"s\") END)",
                 "LIKE (CASE WHEN regexp_matches('A\\%', '[^\\x{0}-\\x{12f}\\x{131}-",
                 "ESCAPE '\\')",
-                "THEN error('the LIKE pattern has an escape Databricks rejects')",
+                "THEN error('argument rejected: the LIKE pattern has an escape Databricks rejects')",
             ],
             expected_types: &[DatabricksType::Boolean, DatabricksType::Boolean],
         },
@@ -742,6 +879,26 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
 fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
     let test_cases = [
         RefuseTestCase {
+            description: "an interval literal with a fraction of days, which no rule reads as Databricks does",
+            query: "SELECT INTERVAL '1.5' DAY AS r FROM input",
+            expected_reason: "no rule reads this interval literal",
+        },
+        RefuseTestCase {
+            description: "an interval plus an integer, which Databricks rejects",
+            query: "SELECT INTERVAL '1-2' YEAR TO MONTH + x1 AS r FROM input",
+            expected_reason: "INTERVAL YEAR TO MONTH add INT",
+        },
+        RefuseTestCase {
+            description: "IF with a test that is not BOOLEAN, which Databricks rejects",
+            query: "SELECT if(CAST(s AS DATE), 1, 2) AS r FROM input",
+            expected_reason: "only a BOOLEAN test",
+        },
+        RefuseTestCase {
+            description: "a cast from a day-time to a year-month interval",
+            query: "SELECT CAST(INTERVAL '1' DAY AS INTERVAL YEAR) AS r FROM input",
+            expected_reason: "no rule shows DuckDB casts",
+        },
+        RefuseTestCase {
             description: "a date field of an integer, which Databricks would read as text",
             query: "SELECT dayofweek(x1) AS r FROM input",
             expected_reason: "DAYOFWEEK of (INT)",
@@ -812,9 +969,9 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             expected_reason: "SPLIT",
         },
         RefuseTestCase {
-            description: "a decimal quotient, which Databricks keeps exact and DOUBLE would round",
-            query: "SELECT CAST(x1 AS DECIMAL(12,2)) / x1 AS r FROM input",
-            expected_reason: "DECIMAL(12,2) div INT",
+            description: "a decimal quotient past 38 digits, whose scale Databricks adjusts",
+            query: "SELECT CAST(x1 AS DECIMAL(30,2)) / x1 AS r FROM input",
+            expected_reason: "DECIMAL(30,2) div INT",
         },
         RefuseTestCase {
             description: "a LIKE pattern holding Databricks's escape",
@@ -887,9 +1044,14 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             expected_reason: "1.7976931348623158e308",
         },
         RefuseTestCase {
-            description: "SIN, whose last bit Databricks rounds unlike DuckDB's libm",
-            query: "SELECT sin(x1) AS r FROM input",
-            expected_reason: "SIN",
+            description: "TAN, whose libm error Table 3 puts above 1 ulp, so its last bit may differ by more",
+            query: "SELECT tan(x1) AS r FROM input",
+            expected_reason: "TAN",
+        },
+        RefuseTestCase {
+            description: "two-argument LOG, a quotient of two logarithms whose rounding can add up beyond 1 ulp",
+            query: "SELECT log(x1, x1) AS r FROM input",
+            expected_reason: "LOG",
         },
         RefuseTestCase {
             description: "EXP, whose last bit Databricks's StrictMath rounds unlike DuckDB",
@@ -1023,8 +1185,38 @@ fn given_arguments_outside_a_rule_when_converted_then_the_refusal_is_a_type_cond
             expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
+            description: "an array LIKE a pattern, which Databricks rejects at compile time",
+            query: "SELECT array(x1) LIKE 'a%' AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "an integer LIKE a pattern, which Databricks may cast to text, lacks a rule rather than being rejected",
+            query: "SELECT x1 LIKE 'a%' AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "BOOLEAN of a DATE, which Databricks's cast rejects at compile time",
+            query: "SELECT boolean(DATE'2016-07-30') AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "a TIMESTAMP cast to BOOLEAN, which Databricks's cast rejects at compile time",
+            query: "SELECT CAST(TIMESTAMP'2016-07-30 12:34:56' AS BOOLEAN) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "a timestamp plus an integer, which Databricks rejects at compile time",
+            query: "SELECT TIMESTAMP'2016-07-30 12:34:56' + x1 AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "an integer minus a date, which no rule converts",
+            query: "SELECT x1 - DATE'2016-07-30' AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
             description: "a function no rule converts at all",
-            query: "SELECT sin(x1) AS r FROM input",
+            query: "SELECT tan(x1) AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
         },
     ];
@@ -1034,6 +1226,52 @@ fn given_arguments_outside_a_rule_when_converted_then_the_refusal_is_a_type_cond
             .category;
         assert_eq!(
             category, test_case.expected_category,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_last_place_function_when_converted_then_it_relies_on_that_function_s_divergence() {
+    let test_cases = [
+        DivergenceTestCase {
+            description: "SIN and COS each rely on their own divergence",
+            query: "SELECT sin(x1) AS a, cos(x1) AS b FROM input",
+            expected_divergences: &["cos_last_place", "sin_last_place"],
+        },
+        DivergenceTestCase {
+            description: "ASIN and ATAN each rely on their own divergence",
+            query: "SELECT asin(x1) AS a, atan(x1) AS b FROM input",
+            expected_divergences: &["asin_last_place", "atan_last_place"],
+        },
+        DivergenceTestCase {
+            description: "POW and POWER share one divergence",
+            query: "SELECT pow(x1, 2) AS a, power(x1, 3) AS b FROM input",
+            expected_divergences: &["pow_last_place"],
+        },
+        DivergenceTestCase {
+            description: "LN and one-argument LOG share one divergence",
+            query: "SELECT ln(x1) AS a, log(x1) AS b FROM input",
+            expected_divergences: &["ln_last_place"],
+        },
+        DivergenceTestCase {
+            description: "RINT and DEGREES are exact, relying on none",
+            query: "SELECT rint(x1) AS a, degrees(x1) AS b FROM input",
+            expected_divergences: &[],
+        },
+    ];
+    for test_case in test_cases {
+        let converted =
+            analyze(&format!("{FIXTURE}{}", test_case.query)).expect("the query converts");
+        let relied: Vec<&str> = converted
+            .provenance
+            .divergences
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            relied, test_case.expected_divergences,
             "{}",
             test_case.description
         );

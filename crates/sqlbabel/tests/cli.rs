@@ -54,5 +54,7 @@ mod test_set_chains;
 mod test_set_quantifier;
 #[path = "cli/test_text_float.rs"]
 mod test_text_float;
+#[path = "cli/test_type_names.rs"]
+mod test_type_names;
 #[path = "cli/test_types.rs"]
 mod test_types;

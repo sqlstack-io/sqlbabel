@@ -198,8 +198,25 @@ fn given_obligations_when_measuring_then_a_form_matches_only_when_every_required
     let met = obligation(1, &citing(COUNT_IF_CASE));
     let test_cases = [
         ObligationStateTestCase {
+            description: "the cited case matches only within a declared float tolerance: met, but the form is not exact",
+            cited_outcome: StatementOutcome::MatchingWithinUlps,
+            other_outcome: StatementOutcome::MatchingWithinUlps,
+            obligations: met.clone(),
+            expected_form: ResultState::MatchingWithinUlps,
+            expected_states: vec![ObligationState::Met],
+        },
+        ObligationStateTestCase {
+            description: "a case within a float tolerance beside an exact one: the form is not exact",
+            cited_outcome: StatementOutcome::Matching,
+            other_outcome: StatementOutcome::MatchingWithinUlps,
+            obligations: met.clone(),
+            expected_form: ResultState::MatchingWithinUlps,
+            expected_states: vec![ObligationState::Met],
+        },
+        ObligationStateTestCase {
             description: "the cited case matches",
             cited_outcome: StatementOutcome::Matching,
+            other_outcome: StatementOutcome::Matching,
             obligations: met.clone(),
             expected_form: ResultState::Matching,
             expected_states: vec![ObligationState::Met],
@@ -207,6 +224,7 @@ fn given_obligations_when_measuring_then_a_form_matches_only_when_every_required
         ObligationStateTestCase {
             description: "the cited case only has its shape recorded, beside a matching statement",
             cited_outcome: StatementOutcome::ShapeOnly,
+            other_outcome: StatementOutcome::Matching,
             obligations: met.clone(),
             expected_form: ResultState::UnmetObligations,
             expected_states: vec![ObligationState::Unmet],
@@ -214,6 +232,7 @@ fn given_obligations_when_measuring_then_a_form_matches_only_when_every_required
         ObligationStateTestCase {
             description: "the cited case has no Snowflake result",
             cited_outcome: StatementOutcome::UnrecordedTranslates,
+            other_outcome: StatementOutcome::Matching,
             obligations: met.clone(),
             expected_form: ResultState::UnmetObligations,
             expected_states: vec![ObligationState::Unmet],
@@ -221,6 +240,7 @@ fn given_obligations_when_measuring_then_a_form_matches_only_when_every_required
         ObligationStateTestCase {
             description: "one of two cited cases only has its shape recorded",
             cited_outcome: StatementOutcome::ShapeOnly,
+            other_outcome: StatementOutcome::Matching,
             obligations: obligation(
                 1,
                 &format!(
@@ -233,6 +253,7 @@ fn given_obligations_when_measuring_then_a_form_matches_only_when_every_required
         ObligationStateTestCase {
             description: "no obligation declared: matching rows alone do not match the form",
             cited_outcome: StatementOutcome::Matching,
+            other_outcome: StatementOutcome::Matching,
             obligations: String::new(),
             expected_form: ResultState::NoObligations,
             expected_states: vec![],
@@ -240,6 +261,7 @@ fn given_obligations_when_measuring_then_a_form_matches_only_when_every_required
         ObligationStateTestCase {
             description: "only an unmeasured obligation: no required one, so the form cannot match",
             cited_outcome: StatementOutcome::Matching,
+            other_outcome: StatementOutcome::Matching,
             obligations: obligation(
                 3,
                 "cases = []\nrequired = false\nreason = \"row order unspecified\"",
@@ -250,6 +272,7 @@ fn given_obligations_when_measuring_then_a_form_matches_only_when_every_required
         ObligationStateTestCase {
             description: "a held obligation is never met, though every statement matches",
             cited_outcome: StatementOutcome::Matching,
+            other_outcome: StatementOutcome::Matching,
             obligations: met.clone()
                 + &obligation(2, "cases = []\nrequired = true\nheld = \"waits on #118\""),
             expected_form: ResultState::UnmetObligations,
@@ -258,6 +281,7 @@ fn given_obligations_when_measuring_then_a_form_matches_only_when_every_required
         ObligationStateTestCase {
             description: "an unmeasured obligation is never met and does not block the form",
             cited_outcome: StatementOutcome::Matching,
+            other_outcome: StatementOutcome::Matching,
             obligations: met
                 + &obligation(
                     3,
@@ -270,7 +294,7 @@ fn given_obligations_when_measuring_then_a_form_matches_only_when_every_required
     for test_case in test_cases {
         let report = measure_obligations(
             vec![
-                statement(MATCHING, StatementOutcome::Matching, &["fn:COUNT_IF"]),
+                statement(MATCHING, test_case.other_outcome, &["fn:COUNT_IF"]),
                 statement(COUNT_IF_CASE, test_case.cited_outcome, &["fn:COUNT_IF"]),
             ],
             (&test_case.obligations, ""),

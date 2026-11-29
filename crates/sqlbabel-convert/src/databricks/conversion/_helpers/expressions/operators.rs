@@ -5,8 +5,15 @@ use sqlbabel_diagnostics::failures::constants::TEXT_NOT_A_NUMBER;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
-use crate::databricks::conversion::_helpers::expressions::literals::typed;
-use crate::databricks::conversion::_helpers::functions::numbers::{quotient, remainder};
+use crate::databricks::conversion::_helpers::expressions::literals::{cast_value, typed};
+use crate::databricks::conversion::_helpers::expressions::texts::beside_integer;
+use crate::databricks::conversion::_helpers::functions::dates::{date_plus_days, rejected_days};
+use crate::databricks::conversion::_helpers::functions::intervals::{
+    date_plus_interval, interval_product, interval_quotient,
+};
+use crate::databricks::conversion::_helpers::functions::numbers::{
+    decimal_arithmetic, decimal_quotient, quotient, remainder,
+};
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     digits_value, field, flag, list, outside, refused, understood,
@@ -19,10 +26,38 @@ use crate::databricks::conversion::constants::{
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
-/// `+`, `-` or `*` on integers, both cast to the wider type as Databricks widens them.
+/// `+`, `-` or `*` on integers, both cast to the wider type as Databricks widens them, on a decimal and a decimal or an integer, an interval times an integer, or a date plus an interval or a number of days.
 pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    let (left, right) = operands(kind, payload, site)?;
+    let (left, right) = beside_integer(operands(kind, payload, site)?, DatabricksType::BigInt);
     let _rule = site.log.rule(ARITHMETIC_RULE);
+    let interval = match kind {
+        "mul" => interval_product(&left, &right, false),
+        "add" => date_plus_interval(&left, &right),
+        _ => None,
+    };
+    if let Some(interval) = interval {
+        return Ok(interval);
+    }
+    let (symbol, additive) = match kind {
+        "add" => ("+", true),
+        "sub" => ("-", true),
+        _ => ("*", false),
+    };
+    if let Some(decimal) =
+        decimal_arithmetic(symbol, &left, &right).or_else(|| date_plus_days(symbol, &left, &right))
+    {
+        return Ok(decimal);
+    }
+    if additive && rejected_days(&left, &right) {
+        return Err(outside(
+            kind,
+            format!(
+                "Databricks rejects {} {kind} {}",
+                left.data_type.name(),
+                right.data_type.name()
+            ),
+        ));
+    }
     let Some(wider) = wider_integer(left.data_type, right.data_type) else {
         return Err(refused(
             kind,
@@ -32,11 +67,6 @@ pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<
                 right.data_type.name()
             ),
         ));
-    };
-    let symbol = match kind {
-        "add" => "+",
-        "sub" => "-",
-        _ => "*",
     };
     Ok(typed(
         format!(
@@ -48,10 +78,18 @@ pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<
     ))
 }
 
-/// `/` or `%`: by a nonzero integer constant directly, else raising on a zero divisor as Databricks does.
+/// `/` or `%`: by a nonzero integer constant directly, else raising on a zero divisor as Databricks does; an interval or a decimal `/` an integer rounds half up.
 pub(crate) fn division(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    let (left, right) = operands(kind, payload, site)?;
+    let (left, right) = beside_integer(operands(kind, payload, site)?, DatabricksType::BigInt);
     let _rule = site.log.rule(DIVISION_RULE);
+    let interval = match kind {
+        "div" => interval_quotient(&left, &right, false)
+            .or_else(|| decimal_quotient(&left, &right, false)),
+        _ => None,
+    };
+    if let Some(quotient) = interval {
+        return Ok(quotient);
+    }
     let divisor = match &right.literal {
         Some(Literal::Number(number)) => match number.strip_prefix('-') {
             Some(digits) => digits_value(digits).map(|value| (true, value)),
@@ -194,10 +232,15 @@ pub(crate) fn in_list(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         values.push(expression(item, site)?);
     }
     let _rule = site.log.rule(IN_LIST_RULE);
-    if common_type(&values).is_none() {
-        return mixed_in_list(&values, flag(test, "not"));
+    membership(&values, flag(test, "not"))
+}
+
+/// Whether the first of `values` is [not] among the rest, as `x IN (...)` and the function `in(x, ...)` test it.
+pub(crate) fn membership(values: &[Emitted], not: bool) -> Result<Emitted, Refusal> {
+    if common_type(values).is_none() {
+        return mixed_in_list(values, not);
     }
-    let common = common_type(&values).ok_or_else(|| {
+    let common = common_type(values).ok_or_else(|| {
         refused(
             "in",
             "no rule shows DuckDB compares the IN list's values as Databricks does".to_owned(),
@@ -208,7 +251,7 @@ pub(crate) fn in_list(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
     }
     let mut sqls = values.iter().map(|value| as_type(value, common));
     let operand_sql = sqls.next().unwrap_or_default();
-    let not = match flag(test, "not") {
+    let not = match not {
         true => " NOT",
         false => "",
     };
@@ -326,14 +369,48 @@ pub(crate) fn case(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     Ok(typed(sql, common))
 }
 
-/// The type a list of values compares or unifies as: one shared type, or the widest integer.
+/// `IF(test, then, otherwise)` and `IFF`: a CASE on a boolean test; a STRING result beside a BOOLEAN one is cast to BOOLEAN, as Databricks coerces it.
+pub(crate) fn conditional(values: &[Emitted]) -> Option<Emitted> {
+    let [test, then, otherwise] = values else {
+        return None;
+    };
+    if !matches!(
+        test.data_type,
+        DatabricksType::Boolean | DatabricksType::Null
+    ) {
+        return None;
+    }
+    let results = [then.clone(), otherwise.clone()];
+    let common = common_type(&results).filter(|common| *common != DatabricksType::Null);
+    let (then, otherwise) = match common {
+        Some(common) => (as_type(then, common), as_type(otherwise, common)),
+        None => {
+            let text_or_truth = |value: &Emitted| match value.data_type {
+                DatabricksType::Boolean => Some(value.sql.clone()),
+                DatabricksType::String => {
+                    cast_value(value, DatabricksType::Boolean).map(|cast| cast.sql)
+                }
+                _ => None,
+            };
+            (text_or_truth(then)?, text_or_truth(otherwise)?)
+        }
+    };
+    Some(typed(
+        format!("(CASE WHEN {} THEN {then} ELSE {otherwise} END)", test.sql),
+        common.unwrap_or(DatabricksType::Boolean),
+    ))
+}
+
+/// The type a list of values compares or unifies as: one shared type, the widest integer, or DOUBLE for integers beside a DOUBLE.
 pub(crate) fn common_type(values: &[Emitted]) -> Option<DatabricksType> {
-    let mut common = DatabricksType::Null;
+    use DatabricksType as T;
+    let mut common = T::Null;
     for value in values {
         common = match (common, value.data_type) {
-            (common, DatabricksType::Null) => common,
-            (DatabricksType::Null, data_type) => data_type,
+            (common, T::Null) => common,
+            (T::Null, data_type) => data_type,
             (common, data_type) if common == data_type => common,
+            (T::Double, data_type) | (data_type, T::Double) if data_type.is_integral() => T::Double,
             (common, data_type) => wider_integer(common, data_type)?,
         };
     }

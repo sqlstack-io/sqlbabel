@@ -24,11 +24,11 @@ pub(crate) fn form_state(
     if outcomes.iter().any(|outcome| outcome.refused()) {
         return ResultState::Refused;
     }
-    match (
-        outcomes.contains(&StatementOutcome::Matching),
-        obligations_met,
-    ) {
-        (true, Some(true)) => ResultState::Matching,
+    let exact = outcomes.contains(&StatementOutcome::Matching);
+    let within_ulps = outcomes.contains(&StatementOutcome::MatchingWithinUlps);
+    match (exact || within_ulps, obligations_met) {
+        (true, Some(true)) if !within_ulps => ResultState::Matching,
+        (true, Some(true)) => ResultState::MatchingWithinUlps,
         (true, Some(false)) => ResultState::UnmetObligations,
         (true, None) => ResultState::NoObligations,
         (false, _) => ResultState::SyntaxOnly,
@@ -72,6 +72,7 @@ pub(crate) fn tally<'a>(forms: impl Iterator<Item = &'a FormResult>) -> FormTall
         let count = match form.state {
             ResultState::NotTranslatable => &mut tally.not_translatable,
             ResultState::Matching => &mut tally.matching,
+            ResultState::MatchingWithinUlps => &mut tally.matching_within_ulps,
             ResultState::SyntaxOnly => &mut tally.syntax_only,
             ResultState::Refused => &mut tally.refused,
             ResultState::UnmetObligations => &mut tally.unmet_obligations,
@@ -111,6 +112,7 @@ pub(crate) fn statement_tally(
         tally.recorded += 1;
         tally.matching += usize::from(outcome.matches());
         tally.matching_rows += usize::from(outcome == StatementOutcome::Matching);
+        tally.matching_within_ulps += usize::from(outcome == StatementOutcome::MatchingWithinUlps);
         tally.matching_errors += usize::from(matches!(
             outcome,
             StatementOutcome::MatchingError | StatementOutcome::MatchingRejection

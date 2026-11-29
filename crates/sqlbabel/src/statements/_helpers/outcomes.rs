@@ -73,6 +73,7 @@ fn passed(case: &LoadedCase, verdict: &CaseVerdict) -> Judged {
         return (Outcome::ShapeOnly, Vec::new(), Vec::new());
     }
     let outcome = match &verdict.error_check {
+        None if verdict.float64_ulps.is_some() => Outcome::MatchingWithinUlps,
         None => Outcome::Matching,
         Some(ErrorCheck::Agrees { .. }) => Outcome::MatchingError,
         Some(ErrorCheck::DivergenceRaise { divergence }) => {
