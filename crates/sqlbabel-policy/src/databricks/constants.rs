@@ -116,6 +116,21 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "first_last_order",
+        title: "FIRST and LAST as aggregates raise an error when the order of their rows could show",
+        differs: "Databricks returns the value of the first or last row to arrive, which it does \
+                  not define, and DuckDB may see the rows in another order.",
+        details: Some(
+            "The converted SQL returns the value where every row of the group gives the same \
+             one. NULLs count as a value unless the second argument is TRUE, which skips them. \
+             FIRST, FIRST_VALUE, LAST and LAST_VALUE without OVER are affected.",
+        ),
+        fine_when: "Every row of each group gives the same value.",
+        wrong_when: "A group gives several values: DuckDB raises an error where Databricks \
+                     returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
         name: "to_binary_odd_hex",
         title: "TO_BINARY and TRY_TO_BINARY raise an error for an odd count of hex digits",
         differs: "Databricks reads an odd count of hex digits in a way no rule knows: 'abc' gives \

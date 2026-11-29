@@ -30,7 +30,8 @@ use crate::databricks::conversion::constants::{
     DECODE_CHARSET_ARGUMENTS, DOUBLE_EXACT_DIGITS, DOUBLE_EXACT_INTEGERS, EXACT_FRACTION_STEPS,
     FLOAT_ELEMENTS, IN_LIST_RULE, INEXACT_SUM_ERROR, LAMBDA_ELEMENT, LAMBDA_FUNCTIONS,
     MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS, MIN_LIST_ARGUMENTS,
-    ORDER_FREE_READERS, ORDERING_FUNCTIONS, SAME_FUNCTION_RULE, SAME_FUNCTIONS, WHOLE_AGGREGATES,
+    ORDER_FREE_READERS, ORDERED_PICKS, ORDERING_FUNCTIONS, PICK_ORDER, PICK_ORDER_ERROR,
+    SAME_FUNCTION_RULE, SAME_FUNCTIONS, WHOLE_AGGREGATES,
     WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal, Signature};
@@ -57,6 +58,9 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         }
     };
     let args = list(call, "args");
+    if ORDERED_PICKS.contains(&name.as_str()) && !distinct {
+        return ordered_pick(&name, args, site);
+    }
     if AGGREGATES.iter().any(|(aggregate, _)| *aggregate == name) {
         let call = Aggregate {
             name: &name,
@@ -128,6 +132,73 @@ pub(crate) struct Aggregate<'a> {
     pub(crate) args: &'a [Value],
     pub(crate) distinct: bool,
     pub(crate) over: Option<&'a str>,
+}
+
+/// `FIRST`, `LAST` or a `_VALUE` spelling as an aggregate: the value where every row of the group gives the same one, NULLs counted unless the second argument is TRUE; elsewhere it raises, relying on first_last_order.
+fn ordered_pick(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+    if !site.aggregates {
+        return Err(refused_function(
+            name,
+            format!("no rule converts {name} where an aggregate cannot appear"),
+        ));
+    }
+    let (argument, ignore_nulls) = match args {
+        [argument] => (argument, false),
+        [argument, skip] => match node_kind(skip) {
+            Some(("boolean", payload)) => (
+                argument,
+                payload.get("value").and_then(Value::as_bool) == Some(true),
+            ),
+            _ => {
+                return Err(refused_function(
+                    name,
+                    format!("no rule converts {name} whose second argument is no TRUE or FALSE"),
+                ));
+            }
+        },
+        _ => {
+            return Err(refused_function(
+                name,
+                format!("only {name} of one or two arguments converts"),
+            ));
+        }
+    };
+    let _rule = site.log.rule(AGGREGATE_RULE);
+    let value = expression(argument, site.without_aggregates())?;
+    use DatabricksType as T;
+    let comparable = value.data_type.is_integral()
+        || matches!(
+            value.data_type,
+            T::Decimal { .. }
+                | T::String
+                | T::Boolean
+                | T::Binary
+                | T::Date
+                | T::Timestamp
+                | T::TimestampNtz
+        );
+    if !comparable {
+        return Err(outside_function(
+            name,
+            format!(
+                "no rule converts {name} of a {} as Databricks does",
+                value.data_type.name()
+            ),
+        ));
+    }
+    site.log.divergence(PICK_ORDER, &format!("fn:{name}"));
+    let x = &value.sql;
+    let single = match ignore_nulls {
+        true => format!("count(DISTINCT {x}) <= 1"),
+        false => format!("count(DISTINCT {x}) <= 1 AND (count({x}) = 0 OR count({x}) = count(*))"),
+    };
+    Ok(typed(
+        format!(
+            "(CASE WHEN {single} THEN min({x}) ELSE {raise} END)",
+            raise = raised(PICK_ORDER_ERROR)
+        ),
+        value.data_type,
+    ))
 }
 
 /// An aggregate of one argument or `COUNT(*)`, typed as Databricks types it: an INT SUM as BIGINT, COUNT_IF 0 over NULLs, a DOUBLE SUM only where every order of addition is exact, relying on float_sum_order.

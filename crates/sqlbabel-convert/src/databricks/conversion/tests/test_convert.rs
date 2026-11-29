@@ -1011,6 +1011,21 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_sql: &["dayofweek(", ") + 1 AS INTEGER)"],
             expected_types: &[DatabricksType::Int],
         },
+        ConvertTestCase {
+            description: "FIRST as an aggregate counts a NULL as a value, so a NULL beside a value raises",
+            query: "SELECT first(x1) AS r FROM input",
+            expected_sql: &[
+                "WHEN count(DISTINCT \"x1\") <= 1 AND (count(\"x1\") = 0 OR count(\"x1\") = count(*)) THEN min(\"x1\")",
+                "first_last_order",
+            ],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "LAST with TRUE skips NULLs, so only several distinct values raise",
+            query: "SELECT last(s, true) AS r FROM input",
+            expected_sql: &["(CASE WHEN count(DISTINCT \"s\") <= 1 THEN min(\"s\") ELSE"],
+            expected_types: &[DatabricksType::String],
+        },
     ];
     for test_case in test_cases {
         let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
@@ -1359,6 +1374,11 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             description: "CONCAT_WS of a DECIMAL whose scale lets Java write an exponent",
             query: "SELECT concat_ws(',', CAST(x1 AS DECIMAL(17, 7))) AS c FROM input",
             expected_reason: "CONCAT_WS of (STRING, DECIMAL(17,7))",
+        },
+        RefuseTestCase {
+            description: "FIRST of a DOUBLE, whose -0.0 and 0.0 count as one value but print apart",
+            query: "SELECT first(CAST(x1 AS DOUBLE)) AS r FROM input",
+            expected_reason: "no rule converts FIRST of a DOUBLE",
         },
         RefuseTestCase {
             description: "DATE_PART of a column field, which Databricks rejects as not foldable",

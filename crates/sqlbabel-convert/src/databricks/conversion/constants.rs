@@ -224,6 +224,13 @@ pub const COLLECT_ORDER: &str = "collect_list_order";
 /// What COLLECT_LIST or ARRAY_AGG raises for several distinct values where their order could show.
 pub const COLLECT_ORDER_ERROR: &str =
     "collect_list_order: COLLECT_LIST or ARRAY_AGG of several distinct values in no defined order";
+/// FIRST and LAST as aggregates, in each spelling, whose value depends on the order rows arrive.
+pub const ORDERED_PICKS: &[&str] = &["FIRST", "FIRST_VALUE", "LAST", "LAST_VALUE"];
+/// The divergence of FIRST and LAST as aggregates, whose row order neither engine defines.
+pub const PICK_ORDER: &str = "first_last_order";
+/// What FIRST or LAST raises where the rows of a group give several values.
+pub const PICK_ORDER_ERROR: &str =
+    "first_last_order: FIRST or LAST over rows giving several values in no defined order";
 /// The functions whose result an array's element order cannot change, so a COLLECT_LIST passed straight in needs no check.
 pub const ORDER_FREE_READERS: &[&str] = &[
     "SIZE",
