@@ -5,6 +5,9 @@ use sqlbabel_policy::policy::models::EvidenceDialect;
 use sqlbabel_syntax::{Dialect, ParseOptions};
 use sqlbabel_syntax_snowflake::parse_statements;
 
+use sqlbabel_parse::databricks::parse::main::parse::parse as parse_databricks;
+
+use crate::statements::_helpers::databricks_effect_spellings::databricks_effect_spellings;
 use crate::statements::_helpers::postgres_effect_spellings::postgres_effect_spellings;
 use crate::statements::_helpers::postgres_spellings::postgres_token_spellings;
 use crate::statements::_helpers::spellings::tree_spellings;
@@ -422,6 +425,114 @@ fn given_sqlite_clauses_the_tree_reads_as_others_when_reading_spellings_then_eac
     ];
     for test_case in test_cases {
         let keys = sqlite_token_spellings(test_case.sql);
+        let present: Vec<&str> = test_case
+            .expected_keys
+            .iter()
+            .chain(test_case.expected_absent_keys)
+            .copied()
+            .filter(|key| keys.contains(*key))
+            .collect();
+        assert_eq!(
+            present, test_case.expected_keys,
+            "{}: {keys:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_databricks_effect_statements_when_reading_spellings_then_each_keys_the_statement_form_it_is()
+ {
+    let test_cases = [
+        EffectSpellingsTestCase {
+            description: "a parenthesized column list is the ADD or DROP COLUMNS form; one bare column is ALTER TABLE's own",
+            sql: "ALTER TABLE t ADD COLUMNS (c INT, d STRING);\nALTER TABLE t DROP COLUMN c",
+            expected_keys: &[
+                "spelling:stmt_alter_table_add_columns",
+                "spelling:stmt_alter_table_drop_column",
+            ],
+            expected_absent_keys: &[
+                "spelling:stmt_alter_table_add_column",
+                "spelling:stmt_alter_table_drop_columns",
+            ],
+        },
+        EffectSpellingsTestCase {
+            description: "ADD COLUMN with parentheses is the ADD COLUMNS form; DROP COLUMNS (...) the DROP COLUMNS form",
+            sql: "ALTER TABLE t ADD COLUMN (c INT);\nALTER TABLE t DROP COLUMNS IF EXISTS (c, d)",
+            expected_keys: &[
+                "spelling:stmt_alter_table_add_columns",
+                "spelling:stmt_alter_table_drop_columns",
+            ],
+            expected_absent_keys: &[
+                "spelling:stmt_alter_table_add_column",
+                "spelling:stmt_alter_table_drop_column",
+            ],
+        },
+        EffectSpellingsTestCase {
+            description: "CHANGE COLUMN is not ALTER COLUMN, and a constraint is not a column",
+            sql: "ALTER TABLE t CHANGE COLUMN c COMMENT 'x';\nALTER TABLE t ADD CONSTRAINT k PRIMARY KEY (a)",
+            expected_keys: &[
+                "spelling:stmt_alter_table_add_constraint",
+                "spelling:stmt_alter_table_change_column",
+            ],
+            expected_absent_keys: &[
+                "spelling:stmt_alter_table_add_column",
+                "spelling:stmt_alter_table_alter_column",
+            ],
+        },
+        EffectSpellingsTestCase {
+            description: "CREATE TABLE LIKE is its own form; a primary key and the table clauses each key theirs",
+            sql: "CREATE TABLE u LIKE t;\nCREATE TABLE w (a INT NOT NULL, CONSTRAINT k PRIMARY KEY (a)) PARTITIONED BY (a) TBLPROPERTIES ('x' = '1')",
+            expected_keys: &[
+                "spelling:stmt_create_table",
+                "spelling:stmt_create_table_like",
+                "spelling:stmt_partitioned_by",
+                "spelling:stmt_table_constraint",
+                "spelling:stmt_tblproperties",
+            ],
+            expected_absent_keys: &["spelling:stmt_cluster_by"],
+        },
+        EffectSpellingsTestCase {
+            description: "INSERT OVERWRITE wins over its column list, BY NAME over VALUES, and DEFAULT in VALUES is its own form",
+            sql: "INSERT OVERWRITE t (a) VALUES (1);\nINSERT INTO t BY NAME SELECT 1 AS a;\nINSERT INTO t VALUES (DEFAULT, 1)",
+            expected_keys: &[
+                "spelling:stmt_insert_by_name",
+                "spelling:stmt_insert_overwrite",
+                "spelling:stmt_insert_values_default",
+            ],
+            expected_absent_keys: &["spelling:stmt_insert_into"],
+        },
+        EffectSpellingsTestCase {
+            description: "SET VAR of a list from a query, SET VAR of one value, and the two time zone spellings are four forms",
+            sql: "SET VAR (x, y) = (SELECT 1, 2);\nSET VARIABLE x = 3;\nSET TIME ZONE 'UTC';\nSET TIMEZONE = 'UTC'",
+            expected_keys: &[
+                "spelling:stmt_set_time_zone",
+                "spelling:stmt_set_timezone",
+                "spelling:stmt_set_variable",
+                "spelling:stmt_set_variable_query",
+            ],
+            expected_absent_keys: &[],
+        },
+        EffectSpellingsTestCase {
+            description: "a configuration SET keys no form; the transaction statements and DROP TEMPORARY VARIABLE each key theirs",
+            sql: "SET spark.sql.ansi.enabled = true;\nBEGIN TRANSACTION;\nCOMMIT;\nROLLBACK;\nDROP TEMPORARY VARIABLE x",
+            expected_keys: &[
+                "spelling:stmt_begin",
+                "spelling:stmt_commit",
+                "spelling:stmt_drop_variable",
+                "spelling:stmt_rollback",
+            ],
+            expected_absent_keys: &["spelling:stmt_set_variable", "spelling:stmt_set_time_zone"],
+        },
+    ];
+    for test_case in test_cases {
+        let statements = parse_databricks(test_case.sql)
+            .map(|parsed| parsed.statements)
+            .unwrap_or_default();
+        let keys: BTreeSet<String> = statements
+            .iter()
+            .flat_map(databricks_effect_spellings)
+            .collect();
         let present: Vec<&str> = test_case
             .expected_keys
             .iter()

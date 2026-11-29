@@ -75,6 +75,7 @@ pub(crate) fn create_table(
         if if_not_exists { "IF NOT EXISTS " } else { "" },
         quoted(&name)
     );
+    let mut primary_key: Option<String> = None;
     let (sql, columns) = match (like, field(create, "as_select")) {
         (Some(like), Value::Null) if list(create, "columns").is_empty() => {
             let source = object_name(like.pointer("/Like/source").unwrap_or(&Value::Null))?;
@@ -95,7 +96,7 @@ pub(crate) fn create_table(
         }
         (None, Value::Null) => {
             let columns = defined_columns(create, &features, (catalog, log))?;
-            primary_keys(&constraints, &columns)?;
+            primary_key = primary_keys(&constraints, &columns)?;
             (format!("{head} ({})", column_list(&columns)), columns)
         }
         (None, query) if list(create, "columns").is_empty() && constraints.is_empty() => {
@@ -130,6 +131,7 @@ pub(crate) fn create_table(
         defaults: features.defaults,
         catalog_managed: features.catalog_managed,
         column_mapping: features.column_mapping,
+        primary_key,
     });
     Ok(sql)
 }
@@ -213,8 +215,9 @@ fn stored_type(node: &Value) -> Result<DatabricksType, Refusal> {
     }
 }
 
-/// Checks `PRIMARY KEY (columns)` constraints: Databricks keeps them as information only, never enforced, so DuckDB is not told; each key column must exist and be `NOT NULL`, as Databricks requires.
-fn primary_keys(constraints: &[&Value], columns: &[Column]) -> Result<(), Refusal> {
+/// The name of a table's one `CONSTRAINT name PRIMARY KEY (columns)`: Databricks keeps it as information only, never enforced, so DuckDB is not told; each key column must exist and be `NOT NULL`, as Databricks requires.
+fn primary_keys(constraints: &[&Value], columns: &[Column]) -> Result<Option<String>, Refusal> {
+    let mut named: Option<String> = None;
     for constraint in constraints {
         let Some(key) = constraint.get("PrimaryKey") else {
             return Err(refused(
@@ -222,13 +225,19 @@ fn primary_keys(constraints: &[&Value], columns: &[Column]) -> Result<(), Refusa
                 "no rule converts a constraint other than an informational PRIMARY KEY".to_owned(),
             ));
         };
-        key_columns(key, columns)?;
+        if named.is_some() {
+            return Err(refused(
+                "create_table",
+                "a table has one primary key, and Databricks rejects a second".to_owned(),
+            ));
+        }
+        named = Some(key_columns(key, columns)?);
     }
-    Ok(())
+    Ok(named)
 }
 
-/// Checks the columns of an informational `PRIMARY KEY`: each must exist and be `NOT NULL`.
-pub(crate) fn key_columns(key: &Value, columns: &[Column]) -> Result<(), Refusal> {
+/// The name of an informational `CONSTRAINT name PRIMARY KEY`, its columns each existing and `NOT NULL`; a key without a name is refused, as Databricks names it.
+pub(crate) fn key_columns(key: &Value, columns: &[Column]) -> Result<String, Refusal> {
     let key = understood(
         key,
         "primary_key",
@@ -252,7 +261,14 @@ pub(crate) fn key_columns(key: &Value, columns: &[Column]) -> Result<(), Refusal
             ));
         }
     }
-    Ok(())
+    match field(key, "name") {
+        Value::Null => Err(refused(
+            "primary_key",
+            "no rule converts a primary key without a name, which Databricks names itself"
+                .to_owned(),
+        )),
+        name => plain_name(&identifier(name)?, "primary_key"),
+    }
 }
 
 /// The DuckDB column list of `columns`, with each `NOT NULL` and default.

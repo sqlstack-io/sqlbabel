@@ -42,6 +42,8 @@ pub(crate) struct Relation {
     pub(crate) catalog_managed: bool,
     /// Whether its columns may be dropped and renamed: `delta.columnMapping.mode` is `name`.
     pub(crate) column_mapping: bool,
+    /// The name of its informational primary key, when it has one.
+    pub(crate) primary_key: Option<String>,
 }
 
 /// A session variable the case declared: its name, type and default as DuckDB SQL of that type.

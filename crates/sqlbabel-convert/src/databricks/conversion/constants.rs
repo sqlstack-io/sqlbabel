@@ -1279,3 +1279,5 @@ pub const STAR_KIND: &str = "star";
 pub const NULL_KIND: &str = "null";
 /// What a `COMMENT ON` names when it comments on a table.
 pub const TABLE_COMMENT_KIND: &str = "TABLE";
+/// The name of the one-row relation a `SET VAR (...) = (query)` reads each variable's column from.
+pub const QUERY_ROW_NAME: &str = "sqlbabel_set_row";

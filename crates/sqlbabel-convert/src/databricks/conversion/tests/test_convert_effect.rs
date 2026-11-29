@@ -122,6 +122,50 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
+            description: "a parenthesized drop of a missing column with IF EXISTS changes nothing; CHANGE COLUMN comments as ALTER COLUMN does, a backslash-escaped quote kept",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING) TBLPROPERTIES ('delta.columnMapping.mode' = 'name')",
+            ],
+            statements: &[
+                "ALTER TABLE t DROP COLUMNS IF EXISTS (z)",
+                "ALTER TABLE t CHANGE COLUMN b COMMENT 'a\\'b'",
+            ],
+            expected_statements: &["CHECKPOINT", "COMMENT ON COLUMN \"t\".\"b\" IS 'a''b'"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a named primary key on NOT NULL columns is information only, dropped and added again by name",
+            setup: &["CREATE TABLE t (a INT NOT NULL, b STRING, CONSTRAINT k PRIMARY KEY (a))"],
+            statements: &[
+                "ALTER TABLE t DROP CONSTRAINT k",
+                "ALTER TABLE t DROP CONSTRAINT IF EXISTS k",
+                "ALTER TABLE t ADD CONSTRAINT j PRIMARY KEY (a)",
+            ],
+            expected_statements: &["CHECKPOINT", "CHECKPOINT", "CHECKPOINT"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a primary key on a nullable column is refused, as Databricks rejects it",
+            setup: &["CREATE TABLE t (a INT, CONSTRAINT k PRIMARY KEY (a))"],
+            statements: &["INSERT INTO t VALUES (1)"],
+            expected_statements: &[],
+            expected_refusal: "`a` is no NOT NULL column",
+        },
+        EffectTestCase {
+            description: "a second primary key is refused, as Databricks rejects it",
+            setup: &["CREATE TABLE t (a INT NOT NULL, CONSTRAINT k PRIMARY KEY (a))"],
+            statements: &["ALTER TABLE t ADD CONSTRAINT j PRIMARY KEY (a)"],
+            expected_statements: &[],
+            expected_refusal: "rejects a second",
+        },
+        EffectTestCase {
+            description: "dropping a constraint the table lacks, without IF EXISTS, is refused",
+            setup: &["CREATE TABLE t (a INT NOT NULL)"],
+            statements: &["ALTER TABLE t DROP CONSTRAINT k"],
+            expected_statements: &[],
+            expected_refusal: "`k` is no constraint of `t`",
+        },
+        EffectTestCase {
             description: "dropping a column without column mapping is refused, as Databricks rejects it",
             setup: &["CREATE TABLE t (a INT, b STRING)"],
             statements: &["ALTER TABLE t DROP COLUMN b"],
@@ -180,6 +224,22 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
                 "INSERT INTO \"t\" VALUES (CAST(getvariable('x') AS INTEGER))",
                 "SET VARIABLE x = 1",
                 "RESET VARIABLE x",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "SET VAR of a list from a query sets each variable from its column of the one row",
+            setup: &[],
+            statements: &[
+                "DECLARE VARIABLE x INT",
+                "DECLARE VARIABLE y STRING",
+                "SET VAR (x, y) = (SELECT 2 AS p, 'b' AS q)",
+            ],
+            expected_statements: &[
+                "SET VARIABLE x = CAST(NULL AS INTEGER)",
+                "SET VARIABLE y = CAST(NULL AS VARCHAR)",
+                "SET VARIABLE x = (SELECT \"p\" FROM (SELECT 2 AS \"p\", 'b' AS \"q\") AS \"sqlbabel_set_row\"); \
+                 SET VARIABLE y = (SELECT \"q\" FROM (SELECT 2 AS \"p\", 'b' AS \"q\") AS \"sqlbabel_set_row\")",
             ],
             expected_refusal: "",
         },
