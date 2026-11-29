@@ -6,6 +6,8 @@ use crate::databricks::conversion::models::{DatabricksType, Element, IntervalFie
 
 /// A query block: its source, filter, grouping, ordering and limit.
 pub const SELECT_RULE: &str = "rule.databricks.select";
+/// The rule converting `UNION`, `INTERSECT` and `EXCEPT` of blocks giving the same types.
+pub const SET_OPERATION_RULE: &str = "rule.databricks.set_operation";
 /// The input rows, `VALUES ... AS input(...)`, read as a parenthesised DuckDB `VALUES` list.
 pub const FIXTURE_RULE: &str = "rule.databricks.fixture";
 /// A column reference.
@@ -194,6 +196,8 @@ pub const MAX_GROUP: usize = 9;
 pub const WINDOW_RULE: &str = "rule.databricks.window";
 /// The node kind of a window function call.
 pub const WINDOW_KIND: &str = "window_function";
+/// The node kind of a `VALUES` row list read as a table.
+pub const VALUES_KIND: &str = "values";
 /// The window functions without arguments that return INT, which DuckDB returns as BIGINT.
 pub const INTEGER_WINDOWS: &[&str] = &["ROW_NUMBER", "RANK", "DENSE_RANK"];
 /// The window functions without arguments that return a DOUBLE fraction of the partition.

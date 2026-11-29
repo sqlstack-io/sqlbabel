@@ -102,6 +102,21 @@ fn given_arguments_outside_a_rule_when_converted_then_the_refusal_is_a_type_cond
             expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {
+            description: "a set operation whose branches give different types, which no rule widens",
+            query: "SELECT x1 AS r FROM input UNION ALL SELECT s FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "UNION removing duplicate DOUBLE rows, which no recording shows both engines compare alike",
+            query: "SELECT CAST(x1 AS DOUBLE) AS r FROM input UNION SELECT CAST(x1 AS DOUBLE) AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "a FROM subquery without an alias, which no rule names",
+            query: "SELECT r FROM (SELECT x1 AS r FROM input)",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
             description: "COUNTER_DIFF without OVER, which Databricks rejects as a window function",
             query: "SELECT counter_diff(x1) AS r FROM input",
             expected_category: RefusalCategory::TypeCondition,

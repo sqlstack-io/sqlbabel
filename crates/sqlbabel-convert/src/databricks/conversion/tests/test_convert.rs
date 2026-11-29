@@ -1078,6 +1078,41 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::Date],
         },
         ConvertTestCase {
+            description: "a common table built on the fixture keeps its columns' types",
+            query: ", t AS (SELECT x1 + 1 AS y FROM input) SELECT y AS r FROM t",
+            expected_sql: &[
+                "\"t\" AS (SELECT (\"x1\" + 1) AS \"y\" FROM \"input\")",
+                "SELECT \"y\" AS \"r\" FROM \"t\"",
+            ],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "an aliased FROM subquery is a relation of its result columns",
+            query: "SELECT q.r AS r FROM (SELECT s AS r FROM input) AS q",
+            expected_sql: &["FROM (SELECT \"s\" AS \"r\" FROM \"input\") AS \"q\""],
+            expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "UNION ALL of blocks of one type keeps the left block's names, then orders its result",
+            query: "SELECT x1 AS r FROM input UNION ALL SELECT x1 FROM input ORDER BY r",
+            expected_sql: &[
+                "(SELECT \"x1\" AS \"r\" FROM \"input\") UNION ALL (SELECT \"x1\" AS \"x1\" FROM \"input\") ORDER BY \"r\" ASC NULLS FIRST",
+            ],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "MINUS is EXCEPT, which removes duplicates",
+            query: "SELECT s AS r FROM input MINUS SELECT s FROM input WHERE x1 > 0",
+            expected_sql: &[") EXCEPT (SELECT"],
+            expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "INTERSECT ALL keeps the smaller count of each row",
+            query: "SELECT x1 AS r FROM input INTERSECT ALL SELECT x1 FROM input",
+            expected_sql: &[") INTERSECT ALL (SELECT"],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
             description: "TIMESTAMP of an INT reads it as epoch seconds, as recorded",
             query: "SELECT timestamp(x1) AS r FROM input",
             expected_sql: &[
