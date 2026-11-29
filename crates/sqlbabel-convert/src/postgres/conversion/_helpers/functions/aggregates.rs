@@ -6,7 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::literals::typed;
-use crate::postgres::conversion::_helpers::expressions::operators::boolean;
+use crate::postgres::conversion::_helpers::expressions::operators::{boolean, json_compared};
 use crate::postgres::conversion::_helpers::expressions::strings::{is_text_like, text_sql};
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
@@ -168,6 +168,9 @@ fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Re
         ));
     }
     let _rule = site.log.rule(AGGREGATE_RULE);
+    if distinct {
+        json_compared("distinct", &args.iter().collect::<Vec<_>>())?;
+    }
     if !order.is_empty() && name != STRING_AGG {
         return Err(refused_function(
             &name,

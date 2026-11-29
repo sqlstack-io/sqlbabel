@@ -110,6 +110,11 @@ pub(crate) fn outside(kind: &str, reason: String) -> Refusal {
     outside_conditions(node(kind), reason)
 }
 
+/// A refusal of the syntax `name`, a spelling the source documents as its own form, for operands outside its rule's types.
+pub(crate) fn outside_syntax(name: &str, reason: String) -> Refusal {
+    outside_conditions(Construct::new(ConstructFamily::Syntax, name), reason)
+}
+
 /// The construct of the function `name`, upper case as the statement's constructs name calls.
 fn function(name: &str) -> Construct {
     Construct::new(ConstructFamily::Function, name.to_ascii_uppercase())

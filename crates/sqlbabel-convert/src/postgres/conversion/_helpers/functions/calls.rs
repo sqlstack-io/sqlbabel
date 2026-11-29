@@ -3,16 +3,18 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::postgres::conversion::_helpers::expressions::arrays::array_function;
 use crate::postgres::conversion::_helpers::expressions::bitstrings::bit_function;
 use crate::postgres::conversion::_helpers::expressions::bytes::bytea_function;
 use crate::postgres::conversion::_helpers::expressions::datetimes::datetime_function;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::fields::field_function;
+use crate::postgres::conversion::_helpers::expressions::json::json_function;
 use crate::postgres::conversion::_helpers::expressions::literals::{
     cast_value, double_constant, quoted_text, typed,
 };
 use crate::postgres::conversion::_helpers::expressions::operators::{
-    coerced, common_type, comparable, divide,
+    coerced, common_type, comparable, divide, json_compared,
 };
 use crate::postgres::conversion::_helpers::expressions::patterns::pattern_function;
 use crate::postgres::conversion::_helpers::expressions::strings::string_function;
@@ -62,6 +64,9 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             ));
         }
     }
+    if let Some(converted) = json_function(&name, list(call, "args"), site) {
+        return converted;
+    }
     let args: Vec<Emitted> = list(call, "args")
         .iter()
         .map(|argument| expression(argument, site))
@@ -89,6 +94,7 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         };
     }
     for function in [
+        array_function,
         bit_function,
         bytea_function,
         datetime_function,
@@ -151,6 +157,9 @@ fn same_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted
             Ok(typed(format!("nullif({left_sql}, {right_sql})"), common))
         }
         ("coalesce" | "greatest" | "least", values) if !values.is_empty() => {
+            if matches!(name, "greatest" | "least") {
+                json_compared(name, &values.iter().collect::<Vec<_>>())?;
+            }
             let common = common_type(name, values)?;
             let sqls: Vec<String> = values
                 .iter()

@@ -2,6 +2,8 @@
 
 use std::collections::BTreeSet;
 
+use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
+use sqlbabel_evidence::cases::models::CaseInput;
 use sqlbabel_parse::postgres::scan::main::scan::scan;
 use sqlbabel_parse::postgres::scan::models::{Token, TokenKind};
 
@@ -24,6 +26,45 @@ const OPERATORS: &[(&str, &str)] = &[
     ("|/", "op_bar_slash"),
     ("||/", "op_bar_bar_slash"),
     ("||", "op_bar_bar"),
+    ("&&", "op_amp_amp"),
+    ("@>", "op_at_gt"),
+    ("<@", "op_lt_at"),
+    ("->", "op_minus_gt"),
+    ("->>", "op_minus_gt_gt"),
+    ("#>", "op_hash_gt"),
+    ("#>>", "op_hash_gt_gt"),
+    ("#-", "op_hash_minus"),
+    ("?", "op_qmark"),
+    ("?|", "op_qmark_bar"),
+    ("?&", "op_qmark_amp"),
+    ("@?", "op_at_qmark"),
+    ("@@", "op_at_at"),
+];
+
+/// The comparison operators a row compares with, as written.
+const COMPARISONS: &[&str] = &["=", "<>", "!=", "<", "<=", ">", ">="];
+
+/// Words before `( SELECT` that make it something other than a scalar subquery.
+const QUERY_OPENERS: &[&str] = &[
+    "in",
+    "any",
+    "some",
+    "all",
+    "exists",
+    "array",
+    "from",
+    "join",
+    "lateral",
+    "as",
+    "union",
+    "intersect",
+    "except",
+    "materialized",
+];
+
+/// Words a row's parenthesis may follow without being a call's: clause and logic keywords.
+const ROW_LEADERS: &[&str] = &[
+    "select", "where", "and", "or", "not", "on", "when", "then", "else", "having", "case", "by",
 ];
 
 /// Words a type name starts with, as the scanner folds them; a string after one is a typed literal.
@@ -96,6 +137,39 @@ const DATETIME_WORDS: &[&str] = &["date", "time", "timestamp", "timestamptz", "t
 /// The fields an interval type may name after it, as `interval day to second`.
 const INTERVAL_FIELDS: &[&str] = &["year", "month", "day", "hour", "minute", "second"];
 
+/// The operand classes whose operators PostgreSQL documents apart from numeric and string ones, and those operators.
+const TYPED_OPERATORS: &[(&str, &[&str])] = &[
+    ("datetime", &["+", "-", "*", "/"]),
+    ("json", &["||", "-", "@>", "<@", "@@"]),
+    ("array", &["||", "@>", "<@"]),
+];
+
+/// The names of those operators in their syntax keys, `<class>_<name>`.
+const OPERATOR_NAMES: &[(&str, &str)] = &[
+    ("+", "plus"),
+    ("-", "minus"),
+    ("*", "star"),
+    ("/", "slash"),
+    ("||", "bar_bar"),
+    ("@>", "at_gt"),
+    ("<@", "lt_at"),
+    ("@@", "at_at"),
+];
+
+/// The words that start or end a date, time or interval type name, as a column type, a cast target or a typed string writes it.
+const DATETIME_TYPE_WORDS: &[&str] = &[
+    "date",
+    "interval",
+    "time",
+    "timestamp",
+    "timestamptz",
+    "timetz",
+    "zone",
+];
+
+/// The words naming the JSON types.
+const JSON_TYPE_WORDS: &[&str] = &["json", "jsonb"];
+
 /// PostgreSQL's general-purpose and statistical aggregates, whose plain calls the aggregate expression form writes.
 const AGGREGATES: &[&str] = &[
     "any_value",
@@ -147,8 +221,8 @@ const AGGREGATES: &[&str] = &[
     "xmlagg",
 ];
 
-/// The spelling keys of PostgreSQL `sql`: how its literals, numbers, comments, operators, keywords and cast targets are written.
-pub(crate) fn postgres_token_spellings(sql: &str) -> BTreeSet<String> {
+/// The spelling keys of PostgreSQL `sql`: how its literals, numbers, comments, operators, keywords and cast targets are written, and its typed operators over `inputs`.
+pub(crate) fn postgres_token_spellings(sql: &str, inputs: &[CaseInput]) -> BTreeSet<String> {
     let tokens: Vec<Token> = scan(sql)
         .into_iter()
         .filter(|token| !matches!(token.kind, TokenKind::Fault(_)))
@@ -212,14 +286,85 @@ pub(crate) fn postgres_token_spellings(sql: &str) -> BTreeSet<String> {
     keys.extend(comments(sql.get(previous_end..).unwrap_or_default()));
     keys.extend(call_keywords(&tokens));
     keys.extend(call_shapes(&tokens));
+    keys.extend(row_and_subquery_keys(&tokens, sql));
     for start in type_starts(&tokens) {
         if let Some(key) = type_key(&tokens, start) {
             keys.insert(key);
         }
     }
-    keys.into_iter()
+    let mut spellings: BTreeSet<String> = keys
+        .into_iter()
         .map(|key| format!("{SPELLING}{key}"))
-        .collect()
+        .collect();
+    spellings.extend(typed_operators(&tokens, sql, inputs));
+    spellings
+}
+
+/// The operand class of a type as a column, a cast or a typed string names it: an array, a JSON type, or a date, time or interval.
+fn type_class(type_text: &str) -> Option<&'static str> {
+    let lower = type_text.trim().to_ascii_lowercase();
+    if lower.ends_with(']') {
+        return Some("array");
+    }
+    let first = lower
+        .split(|character: char| !character.is_ascii_alphanumeric())
+        .next()
+        .unwrap_or_default();
+    match first {
+        word if DATETIME_TYPE_WORDS.contains(&word) => Some("datetime"),
+        word if JSON_TYPE_WORDS.contains(&word) => Some("json"),
+        _ => None,
+    }
+}
+
+/// The syntax keys of the operators beside an operand of a class PostgreSQL documents them for apart: a column of its type, a cast to it or a string it types. A column cast, subscripted or qualified after its name is an operand of another type.
+fn typed_operators(tokens: &[Token], sql: &str, inputs: &[CaseInput]) -> BTreeSet<String> {
+    let typed = |index: usize| tokens.get(index).and_then(word).and_then(type_class);
+    let column = |index: usize| {
+        let followed = tokens.get(index + 1).is_some_and(|next| {
+            matches!(next.kind, TokenKind::Typecast | TokenKind::Char('[' | '.'))
+        });
+        if followed {
+            return None;
+        }
+        let name = tokens.get(index).and_then(word)?;
+        inputs
+            .iter()
+            .find(|input| input.column.name == name)
+            .and_then(|input| type_class(&input.column.data_type))
+    };
+    let literal = |index: usize| {
+        tokens
+            .get(index)
+            .filter(|token| is_string(token))
+            .and_then(|_| index.checked_sub(1).and_then(typed))
+    };
+    let operand = |index: usize| {
+        typed(index)
+            .or_else(|| column(index))
+            .or_else(|| literal(index))
+    };
+    let mut keys: BTreeSet<String> = BTreeSet::new();
+    for (position, token) in tokens.iter().enumerate() {
+        let text = sql.get(token.start..token.end).unwrap_or_default();
+        let Some((_, name)) = OPERATOR_NAMES.iter().find(|(spelled, _)| *spelled == text) else {
+            continue;
+        };
+        let classes = [
+            position.checked_sub(1).and_then(operand),
+            operand(position + 1),
+        ];
+        for class in classes.into_iter().flatten() {
+            let documented = TYPED_OPERATORS
+                .iter()
+                .any(|(documented, operators)| *documented == class && operators.contains(&text));
+            if documented {
+                let key = format!("{class}_{name}");
+                keys.insert(Construct::new(ConstructFamily::Syntax, key).key());
+            }
+        }
+    }
+    keys
 }
 
 /// The keys of the comments between two tokens: the scanner skips them, so their text is read from the gap.
@@ -317,7 +462,8 @@ fn keyword_key(tokens: &[Token], position: usize) -> Option<&'static str> {
         },
         "in" if tokens
             .get(position + 1)
-            .is_some_and(|next| next.kind == TokenKind::Char('(')) =>
+            .is_some_and(|next| next.kind == TokenKind::Char('('))
+            && !opens_query(tokens, position + 1) =>
         {
             match before {
                 Some("not") => "not_in",
@@ -335,6 +481,20 @@ fn keyword_key(tokens: &[Token], position: usize) -> Option<&'static str> {
             _ => "similar_to",
         },
         "some" => "some",
+        "json" | "json_scalar" | "json_serialize" | "json_array" | "json_object"
+            if tokens
+                .get(position + 1)
+                .is_some_and(|next| next.kind == TokenKind::Char('('))
+                && (at(0) != Some("json_object") || sql_json_object(tokens, position + 1)) =>
+        {
+            match at(0)? {
+                "json" => "sql_json",
+                "json_scalar" => "sql_json_scalar",
+                "json_serialize" => "sql_json_serialize",
+                "json_array" => "sql_json_array",
+                _ => "sql_json_object",
+            }
+        }
         "trim"
             if tokens
                 .get(position + 1)
@@ -406,6 +566,167 @@ fn zone_of_at(tokens: &[Token], position: usize) -> bool {
             .and_then(word)
     };
     at(0) == Some("zone") && at(1) == Some("time") && at(2) == Some("at")
+}
+
+/// The keys of the subquery and row forms PostgreSQL documents apart: `IN`, `ANY`, `SOME` and `ALL` over a subquery after a value or a row, a scalar subquery, and a row compared with a row or a subquery.
+fn row_and_subquery_keys(tokens: &[Token], sql: &str) -> Vec<&'static str> {
+    let comparison = |index: usize| {
+        tokens
+            .get(index)
+            .and_then(|token| sql.get(token.start..token.end))
+            .is_some_and(|text| COMPARISONS.contains(&text))
+    };
+    let row_before = |index: Option<usize>| index.is_some_and(|index| row_ends(tokens, index));
+    let mut keys: Vec<&'static str> = Vec::new();
+    for (position, token) in tokens.iter().enumerate() {
+        let at = |offset: usize| tokens.get(position + offset).and_then(word);
+        let before = position.checked_sub(1);
+        match word(token) {
+            Some(name @ ("in" | "any" | "some" | "all")) if opens_query(tokens, position + 1) => {
+                let is_in = matches!(name, "in");
+                let negated = is_in && before.and_then(|index| word(&tokens[index])) == Some("not");
+                let left = position.checked_sub(1 + usize::from(!is_in || negated));
+                keys.push(match (name, negated, row_before(left)) {
+                    ("in", false, false) => "in_query",
+                    ("in", false, true) => "row_in_query",
+                    ("in", true, false) => "not_in_query",
+                    ("in", true, true) => "row_not_in_query",
+                    ("any", _, false) => "any_query",
+                    ("any", _, true) => "row_any_query",
+                    ("some", _, false) => "some_query",
+                    ("some", _, true) => "row_some_query",
+                    (_, _, false) => "all_query",
+                    (_, _, true) => "row_all_query",
+                });
+            }
+            Some("is") if row_before(before) => match (at(1), at(2)) {
+                (Some("distinct"), _) => keys.push("row_distinct"),
+                (Some("not"), Some("distinct")) => keys.push("row_not_distinct"),
+                _ => {}
+            },
+            _ if comparison(position) && row_before(before) => {
+                if opens_query(tokens, position + 1) {
+                    keys.push("row_query_comparison");
+                } else if row_starts(tokens, position + 1) {
+                    keys.push("row_comparison");
+                }
+            }
+            _ if opens_query(tokens, position) => {
+                let word_at = |index: Option<usize>| index.and_then(|index| word(&tokens[index]));
+                let set_distinct = word_at(before) == Some("distinct")
+                    && word_at(before.and_then(|index| index.checked_sub(1)))
+                        .is_some_and(|word| ["union", "intersect", "except"].contains(&word));
+                let quantified = set_distinct
+                    || word_at(before).is_some_and(|word| QUERY_OPENERS.contains(&word));
+                let row_compared = before
+                    .is_some_and(|index| comparison(index) && row_before(index.checked_sub(1)));
+                if !quantified && !row_compared {
+                    keys.push("scalar_subquery");
+                }
+            }
+            _ => {}
+        }
+    }
+    keys
+}
+
+/// Whether the `json_object(` whose `(` is at `open` is SQL/JSON's `JSON_OBJECT`, not the older function of text arrays: empty, or with `:`, `VALUE`, `KEY`, `ABSENT`, `RETURNING` or `UNIQUE` at its top level.
+fn sql_json_object(tokens: &[Token], open: usize) -> bool {
+    let mut depth = 0usize;
+    for token in &tokens[open..] {
+        match token.kind {
+            TokenKind::Char('(' | '[') => depth += 1,
+            TokenKind::Char(')' | ']') => {
+                depth -= 1;
+                if depth == 0 {
+                    break;
+                }
+            }
+            _ if depth != 1 => {}
+            TokenKind::Char(':') => return true,
+            _ if word(token).is_some_and(|word| {
+                ["value", "key", "absent", "returning", "unique"].contains(&word)
+            }) =>
+            {
+                return true;
+            }
+            _ => {}
+        }
+    }
+    tokens
+        .get(open + 1)
+        .is_some_and(|next| next.kind == TokenKind::Char(')'))
+}
+
+/// Whether the `(` at `open` starts a subquery, `( SELECT`.
+fn opens_query(tokens: &[Token], open: usize) -> bool {
+    tokens
+        .get(open)
+        .is_some_and(|token| token.kind == TokenKind::Char('('))
+        && tokens.get(open + 1).and_then(word) == Some("select")
+}
+
+/// Whether the parenthesised group whose `(` is at `open` is a row: `ROW` before it, or a comma at its top level, and no call name before it.
+fn row_group(tokens: &[Token], open: usize, close: usize) -> bool {
+    let named = open
+        .checked_sub(1)
+        .and_then(|index| tokens.get(index))
+        .and_then(word);
+    if named == Some("row") {
+        return true;
+    }
+    if named.is_some_and(|word| !ROW_LEADERS.contains(&word)) {
+        return false;
+    }
+    let mut depth: usize = 0;
+    tokens[open + 1..close].iter().any(|token| {
+        match token.kind {
+            TokenKind::Char('(') => depth += 1,
+            TokenKind::Char(')') => depth = depth.saturating_sub(1),
+            TokenKind::Char(',') => return depth == 0,
+            _ => {}
+        }
+        false
+    })
+}
+
+/// Whether the token at `close` is the `)` ending a row.
+fn row_ends(tokens: &[Token], close: usize) -> bool {
+    if tokens
+        .get(close)
+        .is_none_or(|token| token.kind != TokenKind::Char(')'))
+    {
+        return false;
+    }
+    let mut depth: usize = 0;
+    for open in (0..=close).rev() {
+        match tokens[open].kind {
+            TokenKind::Char(')') => depth += 1,
+            TokenKind::Char('(') => {
+                depth -= 1;
+                if depth == 0 {
+                    return row_group(tokens, open, close);
+                }
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
+/// Whether a row starts at `start`: `ROW (` or a parenthesised group with a comma at its top level.
+fn row_starts(tokens: &[Token], start: usize) -> bool {
+    let open = match tokens.get(start).and_then(word) {
+        Some("row") => start + 1,
+        _ => start,
+    };
+    if tokens
+        .get(open)
+        .is_none_or(|token| token.kind != TokenKind::Char('('))
+    {
+        return false;
+    }
+    closing(tokens, open).is_some_and(|close| row_group(tokens, open, close))
 }
 
 /// The position of the `)` closing the `(` at `open`.
@@ -584,6 +905,8 @@ fn type_key(tokens: &[Token], start: usize) -> Option<&'static str> {
         "interval" => "type_interval",
         "bytea" => "type_bytea",
         "name" => "type_name",
+        "json" => "type_json",
+        "jsonb" => "type_jsonb",
         _ => return None,
     })
 }

@@ -29,6 +29,18 @@ fn given_a_recorded_postgres_error_when_read_then_its_sqlstate_names_the_kind() 
             expected_kind: None,
         },
         FailureKindTestCase {
+            description: "malformed json input, whose message quotes no input, is a JSON parse error",
+            sqlstate: "22P02",
+            message: "invalid input syntax for type json",
+            expected_kind: Some(ErrorKind::JsonParse),
+        },
+        FailureKindTestCase {
+            description: "a NULL object key is an argument the JSON builders reject",
+            sqlstate: "22004",
+            message: "null value not allowed for object key",
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
             description: "malformed date input names its type under the date and time SQLSTATE",
             sqlstate: "22007",
             message: "invalid input syntax for type date: \"abc\"",

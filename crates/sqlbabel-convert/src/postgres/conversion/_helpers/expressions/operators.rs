@@ -7,9 +7,11 @@ use crate::postgres::conversion::_helpers::expressions::datetimes::{
     date_arithmetic, interval_scaling, stamp_arithmetic,
 };
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
+use crate::postgres::conversion::_helpers::expressions::json::json_minus;
 use crate::postgres::conversion::_helpers::expressions::literals::{
     cast_value, double_constant, quoted_text, typed,
 };
+use crate::postgres::conversion::_helpers::queries::subqueries::{in_subquery, row_comparison};
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside, refused, understood,
@@ -28,6 +30,11 @@ use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 /// `+`, `-` or `*`: integers in the wider type, `numeric` exactly with a product's operands keeping their digits, floats raising as PostgreSQL does.
 pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let (left, right) = operands(kind, payload, site)?;
+    if matches!(kind, "sub")
+        && let Some(converted) = json_minus(&left, &right, site)
+    {
+        return converted;
+    }
     if let Some(converted) = date_arithmetic(kind, &left, &right, site) {
         return converted;
     }
@@ -348,6 +355,9 @@ fn numeric_operands(kind: &str, left: &Emitted, right: &Emitted) -> Result<Postg
 
 /// `=`, `<>`, `<`, `<=`, `>`, `>=` and `IS [NOT] DISTINCT FROM` on values both engines compare the same way.
 pub(crate) fn comparison(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    if let Some(rows) = row_comparison(kind, payload, site) {
+        return rows;
+    }
     let (left, right) = operands(kind, payload, site)?;
     let _rule = site.log.rule(COMPARISON_RULE);
     let symbol = match kind {
@@ -463,6 +473,7 @@ pub(crate) fn between(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
     if mixed_real(&[&operand, &low, &high]) {
         return Err(real_refusal("between"));
     }
+    json_compared("between", &[&operand, &low, &high])?;
     let common = common_type("between", &[operand.clone(), low.clone(), high.clone()])?;
     let [x, low, high] = [&operand, &low, &high].map(|value| coerced(value, common, "between"));
     let (x, low, high) = (x?, low?, high?);
@@ -479,7 +490,10 @@ pub(crate) fn between(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
 
 /// `[NOT] IN` a list, every value coerced to the type PostgreSQL compares them in, even listed reals as DOUBLE beside a non-real.
 pub(crate) fn in_list(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    let test = understood(payload, "in", &["this", "expressions", "not"])?;
+    let test = understood(payload, "in", &["this", "expressions", "not", "query"])?;
+    if !field(test, "query").is_null() {
+        return in_subquery(test, site);
+    }
     let mut values = vec![expression(field(test, "this"), site)?];
     for item in list(test, "expressions") {
         values.push(expression(item, site)?);
@@ -495,6 +509,7 @@ pub(crate) fn in_list(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
     {
         return Err(real_refusal("in"));
     }
+    json_compared("in", &values.iter().collect::<Vec<_>>())?;
     let common = common_type("in", &values)?;
     let sqls: Vec<String> = values
         .iter()
@@ -749,8 +764,36 @@ pub(crate) fn comparable(
     if mixed_real(&[left, right]) {
         return Err(real_refusal(kind));
     }
+    json_compared(kind, &[left, right])?;
     let common = common_type(kind, &[left.clone(), right.clone()])?;
     Ok((coerced(left, common, kind)?, coerced(right, common, kind)?))
+}
+
+/// Refuses comparing `json`, which PostgreSQL cannot, and ordering `jsonb`, which PostgreSQL orders by its own rules, not as text; `jsonb` equality is kept, since equal held values are written alike.
+pub(crate) fn json_compared(kind: &str, values: &[&Emitted]) -> Result<(), Refusal> {
+    let ordering = matches!(
+        kind,
+        "lt" | "lte" | "gt" | "gte" | "between" | "greatest" | "least" | "order_by"
+    );
+    let json =
+        |value: &&Emitted| matches!(value.data_type, PostgresType::Json | PostgresType::JsonText);
+    if values.iter().any(json) {
+        return Err(outside(
+            kind,
+            "PostgreSQL has no comparison for json".to_owned(),
+        ));
+    }
+    if ordering
+        && values
+            .iter()
+            .any(|value| value.data_type == PostgresType::Jsonb)
+    {
+        return Err(refused(
+            kind,
+            "no rule orders jsonb as PostgreSQL does".to_owned(),
+        ));
+    }
+    Ok(())
 }
 
 /// Whether the values are numbers, some `real` and some another number type.

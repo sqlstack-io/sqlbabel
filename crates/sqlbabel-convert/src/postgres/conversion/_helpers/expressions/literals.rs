@@ -7,6 +7,7 @@ use crate::postgres::conversion::_helpers::expressions::bitstrings::{
     bit_literal, cast_bits, may_be_empty_bits,
 };
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
+use crate::postgres::conversion::_helpers::expressions::json::cast_from_json;
 use crate::postgres::conversion::_helpers::expressions::texts::{read_text, text_value};
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{field, node_kind, refused, understood};
@@ -314,6 +315,10 @@ pub(crate) fn cast_value(source: &Emitted, target: CastTarget) -> Option<Emitted
             CastTarget::Bits { .. } => return None,
         }),
         (_, PostgresType::Text) => read_text(source, target),
+        (_, PostgresType::Json | PostgresType::Jsonb | PostgresType::JsonText) => match target {
+            CastTarget::Exact(to) => cast_from_json(source, to),
+            _ => None,
+        },
         (_, from) => match target {
             CastTarget::Exact(to) if from == to => Some(Emitted {
                 literal: None,

@@ -2182,6 +2182,787 @@ cases = ["cases/translation/functions/aggregate.variance.toml#t008_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "pg.functions.array.array-append.t001"
+form = "pg.functions.array.array-append"
+kind = "type_combination"
+target = "integer[], integer"
+note = "array_append with arguments of type integer[], integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-append.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-append.t002"
+form = "pg.functions.array.array-append"
+kind = "null_argument"
+target = "integer[], integer"
+note = "array_append with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-append.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-append.t003"
+form = "pg.functions.array.array-append"
+kind = "null_argument"
+target = "integer[], integer"
+note = "array_append with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-append.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-append.t004"
+form = "pg.functions.array.array-append"
+kind = "error_parity"
+target = "text, integer"
+note = "array_append with a text value where the page documents integer[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-append.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-cat.t001"
+form = "pg.functions.array.array-cat"
+kind = "type_combination"
+target = "integer[], integer[]"
+note = "array_cat with arguments of type integer[], integer[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-cat.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-cat.t002"
+form = "pg.functions.array.array-cat"
+kind = "null_argument"
+target = "integer[], integer[]"
+note = "array_cat with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-cat.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-cat.t003"
+form = "pg.functions.array.array-cat"
+kind = "null_argument"
+target = "integer[], integer[]"
+note = "array_cat with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-cat.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-cat.t004"
+form = "pg.functions.array.array-cat"
+kind = "error_parity"
+target = "text, integer[]"
+note = "array_cat with a text value where the page documents integer[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-cat.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-dims.t001"
+form = "pg.functions.array.array-dims"
+kind = "type_combination"
+target = "integer[]"
+note = "array_dims with arguments of type integer[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-dims.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-dims.t002"
+form = "pg.functions.array.array-dims"
+kind = "null_argument"
+target = "integer[]"
+note = "array_dims with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-dims.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-dims.t003"
+form = "pg.functions.array.array-dims"
+kind = "error_parity"
+target = "text"
+note = "array_dims with a text value where the page documents integer[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-dims.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-fill.t001"
+form = "pg.functions.array.array-fill"
+kind = "type_combination"
+target = "integer, integer[]"
+note = "array_fill with arguments of type integer, integer[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-fill.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-fill.t002"
+form = "pg.functions.array.array-fill"
+kind = "null_argument"
+target = "integer, integer[]"
+note = "array_fill with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-fill.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-fill.t003"
+form = "pg.functions.array.array-fill"
+kind = "null_argument"
+target = "integer, integer[]"
+note = "array_fill with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-fill.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-fill.t004"
+form = "pg.functions.array.array-fill"
+kind = "error_parity"
+target = "text, integer[]"
+note = "array_fill with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-fill.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-length.t001"
+form = "pg.functions.array.array-length"
+kind = "type_combination"
+target = "integer[], integer"
+note = "array_length with arguments of type integer[], integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-length.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-length.t002"
+form = "pg.functions.array.array-length"
+kind = "null_argument"
+target = "integer[], integer"
+note = "array_length with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-length.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-length.t003"
+form = "pg.functions.array.array-length"
+kind = "null_argument"
+target = "integer[], integer"
+note = "array_length with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-length.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-length.t004"
+form = "pg.functions.array.array-length"
+kind = "error_parity"
+target = "text, integer"
+note = "array_length with a text value where the page documents integer[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-length.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-lower.t001"
+form = "pg.functions.array.array-lower"
+kind = "type_combination"
+target = "integer[], integer"
+note = "array_lower with arguments of type integer[], integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-lower.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-lower.t002"
+form = "pg.functions.array.array-lower"
+kind = "null_argument"
+target = "integer[], integer"
+note = "array_lower with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-lower.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-lower.t003"
+form = "pg.functions.array.array-lower"
+kind = "null_argument"
+target = "integer[], integer"
+note = "array_lower with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-lower.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-lower.t004"
+form = "pg.functions.array.array-lower"
+kind = "error_parity"
+target = "text, integer"
+note = "array_lower with a text value where the page documents integer[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-lower.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-ndims.t001"
+form = "pg.functions.array.array-ndims"
+kind = "type_combination"
+target = "integer[]"
+note = "array_ndims with arguments of type integer[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-ndims.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-ndims.t002"
+form = "pg.functions.array.array-ndims"
+kind = "null_argument"
+target = "integer[]"
+note = "array_ndims with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-ndims.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-ndims.t003"
+form = "pg.functions.array.array-ndims"
+kind = "error_parity"
+target = "text"
+note = "array_ndims with a text value where the page documents integer[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-ndims.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-position.t001"
+form = "pg.functions.array.array-position"
+kind = "type_combination"
+target = "integer[], integer"
+note = "array_position with arguments of type integer[], integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-position.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-position.t002"
+form = "pg.functions.array.array-position"
+kind = "null_argument"
+target = "integer[], integer"
+note = "array_position with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-position.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-position.t003"
+form = "pg.functions.array.array-position"
+kind = "null_argument"
+target = "integer[], integer"
+note = "array_position with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-position.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-position.t004"
+form = "pg.functions.array.array-position"
+kind = "error_parity"
+target = "text, integer"
+note = "array_position with a text value where the page documents integer[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-position.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-positions.t001"
+form = "pg.functions.array.array-positions"
+kind = "type_combination"
+target = "integer[], integer"
+note = "array_positions with arguments of type integer[], integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-positions.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-positions.t002"
+form = "pg.functions.array.array-positions"
+kind = "null_argument"
+target = "integer[], integer"
+note = "array_positions with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-positions.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-positions.t003"
+form = "pg.functions.array.array-positions"
+kind = "null_argument"
+target = "integer[], integer"
+note = "array_positions with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-positions.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-positions.t004"
+form = "pg.functions.array.array-positions"
+kind = "error_parity"
+target = "text, integer"
+note = "array_positions with a text value where the page documents integer[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-positions.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-prepend.t001"
+form = "pg.functions.array.array-prepend"
+kind = "type_combination"
+target = "integer, integer[]"
+note = "array_prepend with arguments of type integer, integer[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-prepend.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-prepend.t002"
+form = "pg.functions.array.array-prepend"
+kind = "null_argument"
+target = "integer, integer[]"
+note = "array_prepend with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-prepend.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-prepend.t003"
+form = "pg.functions.array.array-prepend"
+kind = "null_argument"
+target = "integer, integer[]"
+note = "array_prepend with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-prepend.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-prepend.t004"
+form = "pg.functions.array.array-prepend"
+kind = "error_parity"
+target = "text, integer[]"
+note = "array_prepend with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-prepend.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-remove.t001"
+form = "pg.functions.array.array-remove"
+kind = "type_combination"
+target = "integer[], integer"
+note = "array_remove with arguments of type integer[], integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-remove.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-remove.t002"
+form = "pg.functions.array.array-remove"
+kind = "null_argument"
+target = "integer[], integer"
+note = "array_remove with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-remove.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-remove.t003"
+form = "pg.functions.array.array-remove"
+kind = "null_argument"
+target = "integer[], integer"
+note = "array_remove with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-remove.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-remove.t004"
+form = "pg.functions.array.array-remove"
+kind = "error_parity"
+target = "text, integer"
+note = "array_remove with a text value where the page documents integer[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-remove.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-replace.t001"
+form = "pg.functions.array.array-replace"
+kind = "type_combination"
+target = "integer[], integer, integer"
+note = "array_replace with arguments of type integer[], integer, integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-replace.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-replace.t002"
+form = "pg.functions.array.array-replace"
+kind = "null_argument"
+target = "integer[], integer, integer"
+note = "array_replace with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-replace.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-replace.t003"
+form = "pg.functions.array.array-replace"
+kind = "null_argument"
+target = "integer[], integer, integer"
+note = "array_replace with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-replace.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-replace.t004"
+form = "pg.functions.array.array-replace"
+kind = "null_argument"
+target = "integer[], integer, integer"
+note = "array_replace with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-replace.toml#t004_null_3"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-replace.t005"
+form = "pg.functions.array.array-replace"
+kind = "error_parity"
+target = "text, integer, integer"
+note = "array_replace with a text value where the page documents integer[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-replace.toml#t009_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-reverse.t001"
+form = "pg.functions.array.array-reverse"
+kind = "type_combination"
+target = "integer[]"
+note = "array_reverse with arguments of type integer[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-reverse.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-reverse.t002"
+form = "pg.functions.array.array-reverse"
+kind = "null_argument"
+target = "integer[]"
+note = "array_reverse with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-reverse.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-reverse.t003"
+form = "pg.functions.array.array-reverse"
+kind = "error_parity"
+target = "text"
+note = "array_reverse with a text value where the page documents integer[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-reverse.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-sort.t001"
+form = "pg.functions.array.array-sort"
+kind = "type_combination"
+target = "integer[]"
+note = "array_sort with arguments of type integer[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-sort.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-sort.t002"
+form = "pg.functions.array.array-sort"
+kind = "null_argument"
+target = "integer[]"
+note = "array_sort with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-sort.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-sort.t003"
+form = "pg.functions.array.array-sort"
+kind = "error_parity"
+target = "text"
+note = "array_sort with a text value where the page documents integer[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-sort.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-to-string.t001"
+form = "pg.functions.array.array-to-string"
+kind = "type_combination"
+target = "integer[], text"
+note = "array_to_string with arguments of type integer[], text."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-to-string.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-to-string.t002"
+form = "pg.functions.array.array-to-string"
+kind = "null_argument"
+target = "integer[], text"
+note = "array_to_string with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-to-string.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-to-string.t003"
+form = "pg.functions.array.array-to-string"
+kind = "null_argument"
+target = "integer[], text"
+note = "array_to_string with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-to-string.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-to-string.t004"
+form = "pg.functions.array.array-to-string"
+kind = "error_parity"
+target = "text, text"
+note = "array_to_string with a text value where the page documents integer[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-to-string.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-upper.t001"
+form = "pg.functions.array.array-upper"
+kind = "type_combination"
+target = "integer[], integer"
+note = "array_upper with arguments of type integer[], integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-upper.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-upper.t002"
+form = "pg.functions.array.array-upper"
+kind = "null_argument"
+target = "integer[], integer"
+note = "array_upper with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-upper.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-upper.t003"
+form = "pg.functions.array.array-upper"
+kind = "null_argument"
+target = "integer[], integer"
+note = "array_upper with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-upper.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.array-upper.t004"
+form = "pg.functions.array.array-upper"
+kind = "error_parity"
+target = "text, integer"
+note = "array_upper with a text value where the page documents integer[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.array-upper.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.cardinality.t001"
+form = "pg.functions.array.cardinality"
+kind = "type_combination"
+target = "integer[]"
+note = "cardinality with arguments of type integer[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.cardinality.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.cardinality.t002"
+form = "pg.functions.array.cardinality"
+kind = "null_argument"
+target = "integer[]"
+note = "cardinality with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.cardinality.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.cardinality.t003"
+form = "pg.functions.array.cardinality"
+kind = "error_parity"
+target = "text"
+note = "cardinality with a text value where the page documents integer[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.cardinality.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.trim-array.t001"
+form = "pg.functions.array.trim-array"
+kind = "type_combination"
+target = "integer[], integer"
+note = "trim_array with arguments of type integer[], @n."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.trim-array.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.trim-array.t002"
+form = "pg.functions.array.trim-array"
+kind = "null_argument"
+target = "integer[], integer"
+note = "trim_array with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.trim-array.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.trim-array.t003"
+form = "pg.functions.array.trim-array"
+kind = "null_argument"
+target = "integer[], integer"
+note = "trim_array with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.trim-array.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.trim-array.t004"
+form = "pg.functions.array.trim-array"
+kind = "error_parity"
+target = "text, integer"
+note = "trim_array with a text value where the page documents integer[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.trim-array.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.unnest.t001"
+form = "pg.functions.array.unnest"
+kind = "type_combination"
+target = "integer[]"
+note = "unnest with arguments of type integer[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.unnest.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.unnest.t002"
+form = "pg.functions.array.unnest"
+kind = "null_argument"
+target = "integer[]"
+note = "unnest with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.unnest.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.array.unnest.t003"
+form = "pg.functions.array.unnest"
+kind = "error_parity"
+target = "text"
+note = "unnest with a text value where the page documents integer[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array.unnest.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
 id = "pg.functions.binarystring.bit-count.t001"
 form = "pg.functions.binarystring.bit-count"
 kind = "type_combination"
@@ -5482,6 +6263,2481 @@ cases = ["cases/translation/functions/info.pg-typeof.hand.toml#h003"]
 required = true
 
 [[obligation]]
+id = "pg.functions.json.array-to-json.t001"
+form = "pg.functions.json.array-to-json"
+kind = "type_combination"
+target = "integer[], text[]"
+note = "array_to_json of integer and text arrays with NULLs and empty Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.array-to-json.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.array-to-json.t002"
+form = "pg.functions.json.array-to-json"
+kind = "type_combination"
+target = "integer[]"
+note = "array_to_json with arguments of type integer[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.array-to-json.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.array-to-json.t003"
+form = "pg.functions.json.array-to-json"
+kind = "null_argument"
+target = "integer[]"
+note = "array_to_json with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.array-to-json.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.array-to-json.t004"
+form = "pg.functions.json.array-to-json"
+kind = "error_parity"
+target = "text"
+note = "array_to_json with a text value where the page documents integer[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.array-to-json.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json.t001"
+form = "pg.functions.json.json"
+kind = "type_combination"
+target = "text"
+note = "JSON() of text keeps it as written, and of NULL Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json.t002"
+form = "pg.functions.json.json"
+kind = "error_parity"
+target = "text"
+note = "JSON() of text PostgreSQL rejects Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json.t003"
+form = "pg.functions.json.json"
+kind = "type_combination"
+target = "integer"
+note = "json with arguments of type integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json.t004"
+form = "pg.functions.json.json"
+kind = "type_combination"
+target = "text"
+note = "json with arguments of type text."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json.t005"
+form = "pg.functions.json.json"
+kind = "null_argument"
+target = "integer"
+note = "json with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json.t006"
+form = "pg.functions.json.json"
+kind = "error_parity"
+target = "text"
+note = "json with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-array.t001"
+form = "pg.functions.json.json-array"
+kind = "type_combination"
+target = "no input"
+note = "json_array with no arguments."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-array.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-array-elements.t001"
+form = "pg.functions.json.json-array-elements"
+kind = "type_combination"
+target = "json"
+note = "json_array_elements keeps each element as written Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-array-elements.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-array-elements.t002"
+form = "pg.functions.json.json-array-elements"
+kind = "error_parity"
+target = "json"
+note = "json_array_elements of an object, which PostgreSQL rejects Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-array-elements.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-array-elements.t003"
+form = "pg.functions.json.json-array-elements"
+kind = "type_combination"
+target = "json"
+note = "json_array_elements with arguments of type json."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-array-elements.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-array-elements.t004"
+form = "pg.functions.json.json-array-elements"
+kind = "null_argument"
+target = "json"
+note = "json_array_elements with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-array-elements.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-array-elements.t005"
+form = "pg.functions.json.json-array-elements"
+kind = "error_parity"
+target = "integer"
+note = "json_array_elements with a integer value where the page documents json."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-array-elements.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-array-elements-text.t001"
+form = "pg.functions.json.json-array-elements-text"
+kind = "type_combination"
+target = "json"
+note = "json_array_elements_text with arguments of type json."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-array-elements-text.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-array-elements-text.t002"
+form = "pg.functions.json.json-array-elements-text"
+kind = "null_argument"
+target = "json"
+note = "json_array_elements_text with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-array-elements-text.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-array-elements-text.t003"
+form = "pg.functions.json.json-array-elements-text"
+kind = "error_parity"
+target = "integer"
+note = "json_array_elements_text with a integer value where the page documents json."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-array-elements-text.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-array-length.t001"
+form = "pg.functions.json.json-array-length"
+kind = "type_combination"
+target = "json"
+note = "json_array_length with arguments of type json."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-array-length.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-array-length.t002"
+form = "pg.functions.json.json-array-length"
+kind = "null_argument"
+target = "json"
+note = "json_array_length with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-array-length.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-array-length.t003"
+form = "pg.functions.json.json-array-length"
+kind = "error_parity"
+target = "integer"
+note = "json_array_length with a integer value where the page documents json."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-array-length.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-build-array.t001"
+form = "pg.functions.json.json-build-array"
+kind = "type_combination"
+target = "integer[], text[]"
+note = "json_build_array of an array's elements: NULLs, empty and NULL arrays Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-build-array.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-build-array.t002"
+form = "pg.functions.json.json-build-array"
+kind = "type_combination"
+target = "integer[]"
+note = "json_build_array with arguments of type integer[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-build-array.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-build-array.t003"
+form = "pg.functions.json.json-build-array"
+kind = "type_combination"
+target = "text[]"
+note = "json_build_array with arguments of type text[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-build-array.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-build-array.t004"
+form = "pg.functions.json.json-build-array"
+kind = "null_argument"
+target = "integer[]"
+note = "json_build_array with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-build-array.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-build-array.t005"
+form = "pg.functions.json.json-build-array"
+kind = "error_parity"
+target = "text"
+note = "json_build_array with a text value where the page documents integer[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-build-array.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-build-object.t001"
+form = "pg.functions.json.json-build-object"
+kind = "type_combination"
+target = "text[]"
+note = "json_build_object of pairs, a repeated key kept, an empty array Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-build-object.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-build-object.t002"
+form = "pg.functions.json.json-build-object"
+kind = "error_parity"
+target = "text[]"
+note = "json_build_object of a NULL key, which PostgreSQL rejects Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-build-object.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-build-object.t003"
+form = "pg.functions.json.json-build-object"
+kind = "type_combination"
+target = "integer[]"
+note = "json_build_object with arguments of type integer[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-build-object.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-build-object.t004"
+form = "pg.functions.json.json-build-object"
+kind = "type_combination"
+target = "text[]"
+note = "json_build_object with arguments of type text[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-build-object.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-build-object.t005"
+form = "pg.functions.json.json-build-object"
+kind = "null_argument"
+target = "integer[]"
+note = "json_build_object with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-build-object.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-build-object.t006"
+form = "pg.functions.json.json-build-object"
+kind = "error_parity"
+target = "text"
+note = "json_build_object with a text value where the page documents integer[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-build-object.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-each.t001"
+form = "pg.functions.json.json-each"
+kind = "type_combination"
+target = "json"
+note = "json_each with arguments of type json."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-each.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-each.t002"
+form = "pg.functions.json.json-each"
+kind = "null_argument"
+target = "json"
+note = "json_each with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-each.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-each.t003"
+form = "pg.functions.json.json-each"
+kind = "error_parity"
+target = "integer"
+note = "json_each with a integer value where the page documents json."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-each.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-each-text.t001"
+form = "pg.functions.json.json-each-text"
+kind = "type_combination"
+target = "json"
+note = "json_each_text with arguments of type json."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-each-text.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-each-text.t002"
+form = "pg.functions.json.json-each-text"
+kind = "null_argument"
+target = "json"
+note = "json_each_text with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-each-text.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-each-text.t003"
+form = "pg.functions.json.json-each-text"
+kind = "error_parity"
+target = "integer"
+note = "json_each_text with a integer value where the page documents json."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-each-text.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-extract-path.t001"
+form = "pg.functions.json.json-extract-path"
+kind = "type_combination"
+target = "json"
+note = "json_extract_path with keys listed one by one Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-extract-path.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-extract-path.t002"
+form = "pg.functions.json.json-extract-path"
+kind = "type_combination"
+target = "json, text[]"
+note = "json_extract_path with arguments of type json, text[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-extract-path.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-extract-path.t003"
+form = "pg.functions.json.json-extract-path"
+kind = "null_argument"
+target = "json, text[]"
+note = "json_extract_path with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-extract-path.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-extract-path.t004"
+form = "pg.functions.json.json-extract-path"
+kind = "null_argument"
+target = "json, text[]"
+note = "json_extract_path with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-extract-path.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-extract-path.t005"
+form = "pg.functions.json.json-extract-path"
+kind = "error_parity"
+target = "integer, text[]"
+note = "json_extract_path with a integer value where the page documents json."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-extract-path.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-extract-path-text.t001"
+form = "pg.functions.json.json-extract-path-text"
+kind = "type_combination"
+target = "json, text[]"
+note = "json_extract_path_text with arguments of type json, text[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-extract-path-text.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-extract-path-text.t002"
+form = "pg.functions.json.json-extract-path-text"
+kind = "null_argument"
+target = "json, text[]"
+note = "json_extract_path_text with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-extract-path-text.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-extract-path-text.t003"
+form = "pg.functions.json.json-extract-path-text"
+kind = "null_argument"
+target = "json, text[]"
+note = "json_extract_path_text with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-extract-path-text.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-extract-path-text.t004"
+form = "pg.functions.json.json-extract-path-text"
+kind = "error_parity"
+target = "integer, text[]"
+note = "json_extract_path_text with a integer value where the page documents json."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-extract-path-text.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-object.t001"
+form = "pg.functions.json.json-object"
+kind = "type_combination"
+target = "text[]"
+note = "json_object of an odd count of elements, which PostgreSQL rejects Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-object.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-object.t002"
+form = "pg.functions.json.json-object"
+kind = "type_combination"
+target = "text[]"
+note = "json_object with arguments of type text[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-object.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-object.t003"
+form = "pg.functions.json.json-object"
+kind = "null_argument"
+target = "text[]"
+note = "json_object with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-object.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-object.t004"
+form = "pg.functions.json.json-object"
+kind = "error_parity"
+target = "integer"
+note = "json_object with a integer value where the page documents text[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-object.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-object-keys.t001"
+form = "pg.functions.json.json-object-keys"
+kind = "type_combination"
+target = "json"
+note = "json_object_keys with arguments of type json."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-object-keys.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-object-keys.t002"
+form = "pg.functions.json.json-object-keys"
+kind = "null_argument"
+target = "json"
+note = "json_object_keys with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-object-keys.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-object-keys.t003"
+form = "pg.functions.json.json-object-keys"
+kind = "error_parity"
+target = "integer"
+note = "json_object_keys with a integer value where the page documents json."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-object-keys.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-object-value-format-json-encoding.t001"
+form = "pg.functions.json.json-object-value-format-json-encoding"
+kind = "type_combination"
+target = "no input"
+note = "json_object with no arguments."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-object-value-format-json-encoding.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-populate-record.t001"
+form = "pg.functions.json.json-populate-record"
+kind = "type_combination"
+target = "integer, json"
+note = "json_populate_record with arguments of type integer, json."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-populate-record.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-populate-record.t002"
+form = "pg.functions.json.json-populate-record"
+kind = "null_argument"
+target = "integer, json"
+note = "json_populate_record with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-populate-record.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-populate-record.t003"
+form = "pg.functions.json.json-populate-record"
+kind = "null_argument"
+target = "integer, json"
+note = "json_populate_record with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-populate-record.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-populate-record.t004"
+form = "pg.functions.json.json-populate-record"
+kind = "error_parity"
+target = "text, json"
+note = "json_populate_record with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-populate-record.toml#t007_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-populate-recordset.t001"
+form = "pg.functions.json.json-populate-recordset"
+kind = "type_combination"
+target = "integer, json"
+note = "json_populate_recordset with arguments of type integer, json."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-populate-recordset.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-populate-recordset.t002"
+form = "pg.functions.json.json-populate-recordset"
+kind = "null_argument"
+target = "integer, json"
+note = "json_populate_recordset with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-populate-recordset.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-populate-recordset.t003"
+form = "pg.functions.json.json-populate-recordset"
+kind = "null_argument"
+target = "integer, json"
+note = "json_populate_recordset with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-populate-recordset.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-populate-recordset.t004"
+form = "pg.functions.json.json-populate-recordset"
+kind = "error_parity"
+target = "text, json"
+note = "json_populate_recordset with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-populate-recordset.toml#t007_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-scalar.t001"
+form = "pg.functions.json.json-scalar"
+kind = "type_combination"
+target = "integer, text, boolean"
+note = "JSON_SCALAR of an integer, text and a boolean Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-scalar.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-scalar.t002"
+form = "pg.functions.json.json-scalar"
+kind = "type_combination"
+target = "integer"
+note = "json_scalar with arguments of type integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-scalar.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-scalar.t003"
+form = "pg.functions.json.json-scalar"
+kind = "type_combination"
+target = "text"
+note = "json_scalar with arguments of type text."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-scalar.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-scalar.t004"
+form = "pg.functions.json.json-scalar"
+kind = "null_argument"
+target = "integer"
+note = "json_scalar with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-scalar.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-scalar.t005"
+form = "pg.functions.json.json-scalar"
+kind = "error_parity"
+target = "text"
+note = "json_scalar with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-scalar.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-serialize.t001"
+form = "pg.functions.json.json-serialize"
+kind = "type_combination"
+target = "text, json"
+note = "JSON_SERIALIZE of text and of json, as written Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-serialize.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-serialize.t002"
+form = "pg.functions.json.json-serialize"
+kind = "type_combination"
+target = "integer"
+note = "json_serialize with arguments of type integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-serialize.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-serialize.t003"
+form = "pg.functions.json.json-serialize"
+kind = "type_combination"
+target = "text"
+note = "json_serialize with arguments of type text."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-serialize.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-serialize.t004"
+form = "pg.functions.json.json-serialize"
+kind = "null_argument"
+target = "integer"
+note = "json_serialize with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-serialize.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-serialize.t005"
+form = "pg.functions.json.json-serialize"
+kind = "error_parity"
+target = "text"
+note = "json_serialize with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-serialize.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-strip-nulls.t001"
+form = "pg.functions.json.json-strip-nulls"
+kind = "type_combination"
+target = "json"
+note = "json_strip_nulls with arguments of type json."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-strip-nulls.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-strip-nulls.t002"
+form = "pg.functions.json.json-strip-nulls"
+kind = "null_argument"
+target = "json"
+note = "json_strip_nulls with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-strip-nulls.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-strip-nulls.t003"
+form = "pg.functions.json.json-strip-nulls"
+kind = "error_parity"
+target = "integer"
+note = "json_strip_nulls with a integer value where the page documents json."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-strip-nulls.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-to-record.t001"
+form = "pg.functions.json.json-to-record"
+kind = "type_combination"
+target = "json"
+note = "json_to_record with arguments of type json."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-to-record.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-to-record.t002"
+form = "pg.functions.json.json-to-record"
+kind = "null_argument"
+target = "json"
+note = "json_to_record with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-to-record.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-to-record.t003"
+form = "pg.functions.json.json-to-record"
+kind = "error_parity"
+target = "integer"
+note = "json_to_record with a integer value where the page documents json."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-to-record.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-to-recordset.t001"
+form = "pg.functions.json.json-to-recordset"
+kind = "type_combination"
+target = "json"
+note = "json_to_recordset with arguments of type json."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-to-recordset.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-to-recordset.t002"
+form = "pg.functions.json.json-to-recordset"
+kind = "null_argument"
+target = "json"
+note = "json_to_recordset with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-to-recordset.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-to-recordset.t003"
+form = "pg.functions.json.json-to-recordset"
+kind = "error_parity"
+target = "integer"
+note = "json_to_recordset with a integer value where the page documents json."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-to-recordset.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-typeof.t001"
+form = "pg.functions.json.json-typeof"
+kind = "type_combination"
+target = "json"
+note = "json_typeof of every kind Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-typeof.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-typeof.t002"
+form = "pg.functions.json.json-typeof"
+kind = "type_combination"
+target = "json"
+note = "json_typeof with arguments of type json."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-typeof.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-typeof.t003"
+form = "pg.functions.json.json-typeof"
+kind = "null_argument"
+target = "json"
+note = "json_typeof with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-typeof.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.json-typeof.t004"
+form = "pg.functions.json.json-typeof"
+kind = "error_parity"
+target = "integer"
+note = "json_typeof with a integer value where the page documents json."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.json-typeof.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-array-elements.t001"
+form = "pg.functions.json.jsonb-array-elements"
+kind = "type_combination"
+target = "jsonb"
+note = "jsonb_array_elements with arguments of type jsonb."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-array-elements.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-array-elements.t002"
+form = "pg.functions.json.jsonb-array-elements"
+kind = "null_argument"
+target = "jsonb"
+note = "jsonb_array_elements with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-array-elements.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-array-elements.t003"
+form = "pg.functions.json.jsonb-array-elements"
+kind = "error_parity"
+target = "integer"
+note = "jsonb_array_elements with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-array-elements.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-array-elements-text.t001"
+form = "pg.functions.json.jsonb-array-elements-text"
+kind = "type_combination"
+target = "jsonb"
+note = "jsonb_array_elements_text of strings, numbers, nulls and containers Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-array-elements-text.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-array-elements-text.t002"
+form = "pg.functions.json.jsonb-array-elements-text"
+kind = "type_combination"
+target = "jsonb"
+note = "jsonb_array_elements_text with arguments of type jsonb."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-array-elements-text.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-array-elements-text.t003"
+form = "pg.functions.json.jsonb-array-elements-text"
+kind = "null_argument"
+target = "jsonb"
+note = "jsonb_array_elements_text with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-array-elements-text.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-array-elements-text.t004"
+form = "pg.functions.json.jsonb-array-elements-text"
+kind = "error_parity"
+target = "integer"
+note = "jsonb_array_elements_text with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-array-elements-text.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-array-length.t001"
+form = "pg.functions.json.jsonb-array-length"
+kind = "type_combination"
+target = "jsonb"
+note = "jsonb_array_length of empty, nested and NULL arrays Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-array-length.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-array-length.t002"
+form = "pg.functions.json.jsonb-array-length"
+kind = "error_parity"
+target = "jsonb"
+note = "jsonb_array_length of an object, which PostgreSQL rejects Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-array-length.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-array-length.t003"
+form = "pg.functions.json.jsonb-array-length"
+kind = "type_combination"
+target = "jsonb"
+note = "jsonb_array_length with arguments of type jsonb."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-array-length.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-array-length.t004"
+form = "pg.functions.json.jsonb-array-length"
+kind = "null_argument"
+target = "jsonb"
+note = "jsonb_array_length with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-array-length.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-array-length.t005"
+form = "pg.functions.json.jsonb-array-length"
+kind = "error_parity"
+target = "integer"
+note = "jsonb_array_length with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-array-length.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-build-array.t001"
+form = "pg.functions.json.jsonb-build-array"
+kind = "type_combination"
+target = "integer[], text[]"
+note = "jsonb_build_array of an array's elements Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-build-array.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-build-array.t002"
+form = "pg.functions.json.jsonb-build-array"
+kind = "type_combination"
+target = "integer[]"
+note = "jsonb_build_array with arguments of type integer[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-build-array.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-build-array.t003"
+form = "pg.functions.json.jsonb-build-array"
+kind = "type_combination"
+target = "text[]"
+note = "jsonb_build_array with arguments of type text[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-build-array.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-build-array.t004"
+form = "pg.functions.json.jsonb-build-array"
+kind = "null_argument"
+target = "integer[]"
+note = "jsonb_build_array with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-build-array.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-build-array.t005"
+form = "pg.functions.json.jsonb-build-array"
+kind = "error_parity"
+target = "text"
+note = "jsonb_build_array with a text value where the page documents integer[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-build-array.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-build-object.t001"
+form = "pg.functions.json.jsonb-build-object"
+kind = "type_combination"
+target = "text[], integer[]"
+note = "jsonb_build_object keeps a repeated key's last value and orders keys by length then bytes Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-build-object.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-build-object.t002"
+form = "pg.functions.json.jsonb-build-object"
+kind = "error_parity"
+target = "text[]"
+note = "jsonb_build_object of an odd count of elements, which PostgreSQL rejects Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-build-object.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-build-object.t003"
+form = "pg.functions.json.jsonb-build-object"
+kind = "type_combination"
+target = "integer[]"
+note = "jsonb_build_object with arguments of type integer[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-build-object.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-build-object.t004"
+form = "pg.functions.json.jsonb-build-object"
+kind = "type_combination"
+target = "text[]"
+note = "jsonb_build_object with arguments of type text[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-build-object.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-build-object.t005"
+form = "pg.functions.json.jsonb-build-object"
+kind = "null_argument"
+target = "integer[]"
+note = "jsonb_build_object with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-build-object.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-build-object.t006"
+form = "pg.functions.json.jsonb-build-object"
+kind = "error_parity"
+target = "text"
+note = "jsonb_build_object with a text value where the page documents integer[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-build-object.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-each.t001"
+form = "pg.functions.json.jsonb-each"
+kind = "type_combination"
+target = "jsonb"
+note = "jsonb_each with arguments of type jsonb."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-each.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-each.t002"
+form = "pg.functions.json.jsonb-each"
+kind = "null_argument"
+target = "jsonb"
+note = "jsonb_each with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-each.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-each.t003"
+form = "pg.functions.json.jsonb-each"
+kind = "error_parity"
+target = "integer"
+note = "jsonb_each with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-each.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-each-text.t001"
+form = "pg.functions.json.jsonb-each-text"
+kind = "type_combination"
+target = "jsonb"
+note = "jsonb_each_text with arguments of type jsonb."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-each-text.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-each-text.t002"
+form = "pg.functions.json.jsonb-each-text"
+kind = "null_argument"
+target = "jsonb"
+note = "jsonb_each_text with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-each-text.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-each-text.t003"
+form = "pg.functions.json.jsonb-each-text"
+kind = "error_parity"
+target = "integer"
+note = "jsonb_each_text with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-each-text.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-extract-path.t001"
+form = "pg.functions.json.jsonb-extract-path"
+kind = "type_combination"
+target = "jsonb, text[]"
+note = "jsonb_extract_path with arguments of type jsonb, text[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-extract-path.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-extract-path.t002"
+form = "pg.functions.json.jsonb-extract-path"
+kind = "null_argument"
+target = "jsonb, text[]"
+note = "jsonb_extract_path with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-extract-path.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-extract-path.t003"
+form = "pg.functions.json.jsonb-extract-path"
+kind = "null_argument"
+target = "jsonb, text[]"
+note = "jsonb_extract_path with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-extract-path.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-extract-path.t004"
+form = "pg.functions.json.jsonb-extract-path"
+kind = "error_parity"
+target = "integer, text[]"
+note = "jsonb_extract_path with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-extract-path.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-extract-path-text.t001"
+form = "pg.functions.json.jsonb-extract-path-text"
+kind = "type_combination"
+target = "jsonb, text[]"
+note = "jsonb_extract_path_text with keys listed and a VARIADIC path with NULL Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-extract-path-text.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-extract-path-text.t002"
+form = "pg.functions.json.jsonb-extract-path-text"
+kind = "type_combination"
+target = "jsonb, text[]"
+note = "jsonb_extract_path_text with arguments of type jsonb, text[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-extract-path-text.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-extract-path-text.t003"
+form = "pg.functions.json.jsonb-extract-path-text"
+kind = "null_argument"
+target = "jsonb, text[]"
+note = "jsonb_extract_path_text with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-extract-path-text.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-extract-path-text.t004"
+form = "pg.functions.json.jsonb-extract-path-text"
+kind = "null_argument"
+target = "jsonb, text[]"
+note = "jsonb_extract_path_text with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-extract-path-text.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-extract-path-text.t005"
+form = "pg.functions.json.jsonb-extract-path-text"
+kind = "error_parity"
+target = "integer, text[]"
+note = "jsonb_extract_path_text with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-extract-path-text.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-insert.t001"
+form = "pg.functions.json.jsonb-insert"
+kind = "type_combination"
+target = "jsonb, text[], jsonb"
+note = "jsonb_insert with arguments of type jsonb, @path, jsonb."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-insert.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-insert.t002"
+form = "pg.functions.json.jsonb-insert"
+kind = "null_argument"
+target = "jsonb, text[], jsonb"
+note = "jsonb_insert with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-insert.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-insert.t003"
+form = "pg.functions.json.jsonb-insert"
+kind = "null_argument"
+target = "jsonb, text[], jsonb"
+note = "jsonb_insert with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-insert.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-insert.t004"
+form = "pg.functions.json.jsonb-insert"
+kind = "null_argument"
+target = "jsonb, text[], jsonb"
+note = "jsonb_insert with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-insert.toml#t004_null_3"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-insert.t005"
+form = "pg.functions.json.jsonb-insert"
+kind = "error_parity"
+target = "integer, text[], jsonb"
+note = "jsonb_insert with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-insert.toml#t007_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-object.t001"
+form = "pg.functions.json.jsonb-object"
+kind = "type_combination"
+target = "text[]"
+note = "jsonb_object of a text array of pairs with a NULL value Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-object.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-object.t002"
+form = "pg.functions.json.jsonb-object"
+kind = "type_combination"
+target = "text[]"
+note = "jsonb_object with arguments of type text[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-object.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-object.t003"
+form = "pg.functions.json.jsonb-object"
+kind = "null_argument"
+target = "text[]"
+note = "jsonb_object with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-object.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-object.t004"
+form = "pg.functions.json.jsonb-object"
+kind = "error_parity"
+target = "integer"
+note = "jsonb_object with a integer value where the page documents text[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-object.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-object-keys.t001"
+form = "pg.functions.json.jsonb-object-keys"
+kind = "type_combination"
+target = "jsonb"
+note = "jsonb_object_keys lists keys in jsonb's order, row by row Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-object-keys.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-object-keys.t002"
+form = "pg.functions.json.jsonb-object-keys"
+kind = "error_parity"
+target = "jsonb"
+note = "jsonb_object_keys of an array, which PostgreSQL rejects Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-object-keys.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-object-keys.t003"
+form = "pg.functions.json.jsonb-object-keys"
+kind = "type_combination"
+target = "jsonb"
+note = "jsonb_object_keys with arguments of type jsonb."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-object-keys.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-object-keys.t004"
+form = "pg.functions.json.jsonb-object-keys"
+kind = "null_argument"
+target = "jsonb"
+note = "jsonb_object_keys with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-object-keys.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-object-keys.t005"
+form = "pg.functions.json.jsonb-object-keys"
+kind = "error_parity"
+target = "integer"
+note = "jsonb_object_keys with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-object-keys.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-exists.t001"
+form = "pg.functions.json.jsonb-path-exists"
+kind = "type_combination"
+target = "jsonb, jsonpath"
+note = "jsonb_path_exists with arguments of type jsonb, jsonpath."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-exists.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-exists.t002"
+form = "pg.functions.json.jsonb-path-exists"
+kind = "null_argument"
+target = "jsonb, jsonpath"
+note = "jsonb_path_exists with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-exists.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-exists.t003"
+form = "pg.functions.json.jsonb-path-exists"
+kind = "null_argument"
+target = "jsonb, jsonpath"
+note = "jsonb_path_exists with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-exists.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-exists.t004"
+form = "pg.functions.json.jsonb-path-exists"
+kind = "error_parity"
+target = "integer, jsonpath"
+note = "jsonb_path_exists with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-exists.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-exists-tz.t001"
+form = "pg.functions.json.jsonb-path-exists-tz"
+kind = "type_combination"
+target = "jsonb, jsonpath"
+note = "jsonb_path_exists_tz with arguments of type jsonb, jsonpath."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-exists-tz.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-exists-tz.t002"
+form = "pg.functions.json.jsonb-path-exists-tz"
+kind = "null_argument"
+target = "jsonb, jsonpath"
+note = "jsonb_path_exists_tz with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-exists-tz.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-exists-tz.t003"
+form = "pg.functions.json.jsonb-path-exists-tz"
+kind = "null_argument"
+target = "jsonb, jsonpath"
+note = "jsonb_path_exists_tz with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-exists-tz.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-exists-tz.t004"
+form = "pg.functions.json.jsonb-path-exists-tz"
+kind = "error_parity"
+target = "integer, jsonpath"
+note = "jsonb_path_exists_tz with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-exists-tz.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-match.t001"
+form = "pg.functions.json.jsonb-path-match"
+kind = "type_combination"
+target = "jsonb, jsonpath"
+note = "jsonb_path_match with arguments of type jsonb, jsonpath."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-match.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-match.t002"
+form = "pg.functions.json.jsonb-path-match"
+kind = "null_argument"
+target = "jsonb, jsonpath"
+note = "jsonb_path_match with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-match.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-match.t003"
+form = "pg.functions.json.jsonb-path-match"
+kind = "null_argument"
+target = "jsonb, jsonpath"
+note = "jsonb_path_match with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-match.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-match.t004"
+form = "pg.functions.json.jsonb-path-match"
+kind = "error_parity"
+target = "integer, jsonpath"
+note = "jsonb_path_match with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-match.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-match-tz.t001"
+form = "pg.functions.json.jsonb-path-match-tz"
+kind = "type_combination"
+target = "jsonb, jsonpath"
+note = "jsonb_path_match_tz with arguments of type jsonb, jsonpath."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-match-tz.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-match-tz.t002"
+form = "pg.functions.json.jsonb-path-match-tz"
+kind = "null_argument"
+target = "jsonb, jsonpath"
+note = "jsonb_path_match_tz with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-match-tz.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-match-tz.t003"
+form = "pg.functions.json.jsonb-path-match-tz"
+kind = "null_argument"
+target = "jsonb, jsonpath"
+note = "jsonb_path_match_tz with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-match-tz.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-match-tz.t004"
+form = "pg.functions.json.jsonb-path-match-tz"
+kind = "error_parity"
+target = "integer, jsonpath"
+note = "jsonb_path_match_tz with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-match-tz.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-query.t001"
+form = "pg.functions.json.jsonb-path-query"
+kind = "type_combination"
+target = "jsonb, jsonpath"
+note = "jsonb_path_query with arguments of type jsonb, jsonpath."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-query.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-query.t002"
+form = "pg.functions.json.jsonb-path-query"
+kind = "null_argument"
+target = "jsonb, jsonpath"
+note = "jsonb_path_query with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-query.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-query.t003"
+form = "pg.functions.json.jsonb-path-query"
+kind = "null_argument"
+target = "jsonb, jsonpath"
+note = "jsonb_path_query with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-query.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-query.t004"
+form = "pg.functions.json.jsonb-path-query"
+kind = "error_parity"
+target = "integer, jsonpath"
+note = "jsonb_path_query with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-query.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-query-array.t001"
+form = "pg.functions.json.jsonb-path-query-array"
+kind = "type_combination"
+target = "jsonb, jsonpath"
+note = "jsonb_path_query_array with arguments of type jsonb, jsonpath."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-query-array.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-query-array.t002"
+form = "pg.functions.json.jsonb-path-query-array"
+kind = "null_argument"
+target = "jsonb, jsonpath"
+note = "jsonb_path_query_array with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-query-array.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-query-array.t003"
+form = "pg.functions.json.jsonb-path-query-array"
+kind = "null_argument"
+target = "jsonb, jsonpath"
+note = "jsonb_path_query_array with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-query-array.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-query-array.t004"
+form = "pg.functions.json.jsonb-path-query-array"
+kind = "error_parity"
+target = "integer, jsonpath"
+note = "jsonb_path_query_array with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-query-array.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-query-array-tz.t001"
+form = "pg.functions.json.jsonb-path-query-array-tz"
+kind = "type_combination"
+target = "jsonb, jsonpath"
+note = "jsonb_path_query_array_tz with arguments of type jsonb, jsonpath."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-query-array-tz.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-query-array-tz.t002"
+form = "pg.functions.json.jsonb-path-query-array-tz"
+kind = "null_argument"
+target = "jsonb, jsonpath"
+note = "jsonb_path_query_array_tz with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-query-array-tz.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-query-array-tz.t003"
+form = "pg.functions.json.jsonb-path-query-array-tz"
+kind = "null_argument"
+target = "jsonb, jsonpath"
+note = "jsonb_path_query_array_tz with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-query-array-tz.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-query-array-tz.t004"
+form = "pg.functions.json.jsonb-path-query-array-tz"
+kind = "error_parity"
+target = "integer, jsonpath"
+note = "jsonb_path_query_array_tz with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-query-array-tz.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-query-first.t001"
+form = "pg.functions.json.jsonb-path-query-first"
+kind = "type_combination"
+target = "jsonb, jsonpath"
+note = "jsonb_path_query_first with arguments of type jsonb, jsonpath."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-query-first.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-query-first.t002"
+form = "pg.functions.json.jsonb-path-query-first"
+kind = "null_argument"
+target = "jsonb, jsonpath"
+note = "jsonb_path_query_first with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-query-first.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-query-first.t003"
+form = "pg.functions.json.jsonb-path-query-first"
+kind = "null_argument"
+target = "jsonb, jsonpath"
+note = "jsonb_path_query_first with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-query-first.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-query-first.t004"
+form = "pg.functions.json.jsonb-path-query-first"
+kind = "error_parity"
+target = "integer, jsonpath"
+note = "jsonb_path_query_first with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-query-first.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-query-first-tz.t001"
+form = "pg.functions.json.jsonb-path-query-first-tz"
+kind = "type_combination"
+target = "jsonb, jsonpath"
+note = "jsonb_path_query_first_tz with arguments of type jsonb, jsonpath."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-query-first-tz.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-query-first-tz.t002"
+form = "pg.functions.json.jsonb-path-query-first-tz"
+kind = "null_argument"
+target = "jsonb, jsonpath"
+note = "jsonb_path_query_first_tz with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-query-first-tz.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-query-first-tz.t003"
+form = "pg.functions.json.jsonb-path-query-first-tz"
+kind = "null_argument"
+target = "jsonb, jsonpath"
+note = "jsonb_path_query_first_tz with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-query-first-tz.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-query-first-tz.t004"
+form = "pg.functions.json.jsonb-path-query-first-tz"
+kind = "error_parity"
+target = "integer, jsonpath"
+note = "jsonb_path_query_first_tz with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-query-first-tz.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-query-tz.t001"
+form = "pg.functions.json.jsonb-path-query-tz"
+kind = "type_combination"
+target = "jsonb, jsonpath"
+note = "jsonb_path_query_tz with arguments of type jsonb, jsonpath."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-query-tz.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-query-tz.t002"
+form = "pg.functions.json.jsonb-path-query-tz"
+kind = "null_argument"
+target = "jsonb, jsonpath"
+note = "jsonb_path_query_tz with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-query-tz.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-query-tz.t003"
+form = "pg.functions.json.jsonb-path-query-tz"
+kind = "null_argument"
+target = "jsonb, jsonpath"
+note = "jsonb_path_query_tz with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-query-tz.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-path-query-tz.t004"
+form = "pg.functions.json.jsonb-path-query-tz"
+kind = "error_parity"
+target = "integer, jsonpath"
+note = "jsonb_path_query_tz with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-path-query-tz.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-populate-record.t001"
+form = "pg.functions.json.jsonb-populate-record"
+kind = "type_combination"
+target = "integer, jsonb"
+note = "jsonb_populate_record with arguments of type integer, jsonb."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-populate-record.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-populate-record.t002"
+form = "pg.functions.json.jsonb-populate-record"
+kind = "null_argument"
+target = "integer, jsonb"
+note = "jsonb_populate_record with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-populate-record.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-populate-record.t003"
+form = "pg.functions.json.jsonb-populate-record"
+kind = "null_argument"
+target = "integer, jsonb"
+note = "jsonb_populate_record with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-populate-record.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-populate-record.t004"
+form = "pg.functions.json.jsonb-populate-record"
+kind = "error_parity"
+target = "text, jsonb"
+note = "jsonb_populate_record with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-populate-record.toml#t007_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-populate-record-valid.t001"
+form = "pg.functions.json.jsonb-populate-record-valid"
+kind = "type_combination"
+target = "integer, json"
+note = "jsonb_populate_record_valid with arguments of type integer, json."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-populate-record-valid.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-populate-record-valid.t002"
+form = "pg.functions.json.jsonb-populate-record-valid"
+kind = "null_argument"
+target = "integer, json"
+note = "jsonb_populate_record_valid with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-populate-record-valid.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-populate-record-valid.t003"
+form = "pg.functions.json.jsonb-populate-record-valid"
+kind = "null_argument"
+target = "integer, json"
+note = "jsonb_populate_record_valid with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-populate-record-valid.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-populate-record-valid.t004"
+form = "pg.functions.json.jsonb-populate-record-valid"
+kind = "error_parity"
+target = "text, json"
+note = "jsonb_populate_record_valid with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-populate-record-valid.toml#t007_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-populate-recordset.t001"
+form = "pg.functions.json.jsonb-populate-recordset"
+kind = "type_combination"
+target = "integer, jsonb"
+note = "jsonb_populate_recordset with arguments of type integer, jsonb."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-populate-recordset.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-populate-recordset.t002"
+form = "pg.functions.json.jsonb-populate-recordset"
+kind = "null_argument"
+target = "integer, jsonb"
+note = "jsonb_populate_recordset with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-populate-recordset.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-populate-recordset.t003"
+form = "pg.functions.json.jsonb-populate-recordset"
+kind = "null_argument"
+target = "integer, jsonb"
+note = "jsonb_populate_recordset with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-populate-recordset.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-populate-recordset.t004"
+form = "pg.functions.json.jsonb-populate-recordset"
+kind = "error_parity"
+target = "text, jsonb"
+note = "jsonb_populate_recordset with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-populate-recordset.toml#t007_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-pretty.t001"
+form = "pg.functions.json.jsonb-pretty"
+kind = "type_combination"
+target = "jsonb"
+note = "jsonb_pretty with arguments of type jsonb."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-pretty.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-pretty.t002"
+form = "pg.functions.json.jsonb-pretty"
+kind = "null_argument"
+target = "jsonb"
+note = "jsonb_pretty with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-pretty.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-pretty.t003"
+form = "pg.functions.json.jsonb-pretty"
+kind = "error_parity"
+target = "integer"
+note = "jsonb_pretty with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-pretty.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-set.t001"
+form = "pg.functions.json.jsonb-set"
+kind = "type_combination"
+target = "jsonb, text[], jsonb"
+note = "jsonb_set with arguments of type jsonb, @path, jsonb."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-set.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-set.t002"
+form = "pg.functions.json.jsonb-set"
+kind = "null_argument"
+target = "jsonb, text[], jsonb"
+note = "jsonb_set with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-set.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-set.t003"
+form = "pg.functions.json.jsonb-set"
+kind = "null_argument"
+target = "jsonb, text[], jsonb"
+note = "jsonb_set with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-set.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-set.t004"
+form = "pg.functions.json.jsonb-set"
+kind = "null_argument"
+target = "jsonb, text[], jsonb"
+note = "jsonb_set with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-set.toml#t004_null_3"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-set.t005"
+form = "pg.functions.json.jsonb-set"
+kind = "error_parity"
+target = "integer, text[], jsonb"
+note = "jsonb_set with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-set.toml#t007_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-set-lax.t001"
+form = "pg.functions.json.jsonb-set-lax"
+kind = "type_combination"
+target = "jsonb, text[], jsonb"
+note = "jsonb_set_lax with arguments of type jsonb, @path, jsonb."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-set-lax.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-set-lax.t002"
+form = "pg.functions.json.jsonb-set-lax"
+kind = "null_argument"
+target = "jsonb, text[], jsonb"
+note = "jsonb_set_lax with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-set-lax.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-set-lax.t003"
+form = "pg.functions.json.jsonb-set-lax"
+kind = "null_argument"
+target = "jsonb, text[], jsonb"
+note = "jsonb_set_lax with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-set-lax.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-set-lax.t004"
+form = "pg.functions.json.jsonb-set-lax"
+kind = "null_argument"
+target = "jsonb, text[], jsonb"
+note = "jsonb_set_lax with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-set-lax.toml#t004_null_3"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-set-lax.t005"
+form = "pg.functions.json.jsonb-set-lax"
+kind = "error_parity"
+target = "integer, text[], jsonb"
+note = "jsonb_set_lax with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-set-lax.toml#t007_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-strip-nulls.t001"
+form = "pg.functions.json.jsonb-strip-nulls"
+kind = "type_combination"
+target = "jsonb"
+note = "jsonb_strip_nulls with arguments of type jsonb."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-strip-nulls.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-strip-nulls.t002"
+form = "pg.functions.json.jsonb-strip-nulls"
+kind = "null_argument"
+target = "jsonb"
+note = "jsonb_strip_nulls with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-strip-nulls.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-strip-nulls.t003"
+form = "pg.functions.json.jsonb-strip-nulls"
+kind = "error_parity"
+target = "integer"
+note = "jsonb_strip_nulls with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-strip-nulls.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-to-record.t001"
+form = "pg.functions.json.jsonb-to-record"
+kind = "type_combination"
+target = "jsonb"
+note = "jsonb_to_record with arguments of type jsonb."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-to-record.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-to-record.t002"
+form = "pg.functions.json.jsonb-to-record"
+kind = "null_argument"
+target = "jsonb"
+note = "jsonb_to_record with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-to-record.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-to-record.t003"
+form = "pg.functions.json.jsonb-to-record"
+kind = "error_parity"
+target = "integer"
+note = "jsonb_to_record with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-to-record.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-to-recordset.t001"
+form = "pg.functions.json.jsonb-to-recordset"
+kind = "type_combination"
+target = "jsonb"
+note = "jsonb_to_recordset with arguments of type jsonb."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-to-recordset.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-to-recordset.t002"
+form = "pg.functions.json.jsonb-to-recordset"
+kind = "null_argument"
+target = "jsonb"
+note = "jsonb_to_recordset with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-to-recordset.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-to-recordset.t003"
+form = "pg.functions.json.jsonb-to-recordset"
+kind = "error_parity"
+target = "integer"
+note = "jsonb_to_recordset with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-to-recordset.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-typeof.t001"
+form = "pg.functions.json.jsonb-typeof"
+kind = "type_combination"
+target = "jsonb"
+note = "jsonb_typeof of every kind and of NULL Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-typeof.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-typeof.t002"
+form = "pg.functions.json.jsonb-typeof"
+kind = "type_combination"
+target = "jsonb"
+note = "jsonb_typeof with arguments of type jsonb."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-typeof.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-typeof.t003"
+form = "pg.functions.json.jsonb-typeof"
+kind = "null_argument"
+target = "jsonb"
+note = "jsonb_typeof with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-typeof.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.jsonb-typeof.t004"
+form = "pg.functions.json.jsonb-typeof"
+kind = "error_parity"
+target = "integer"
+note = "jsonb_typeof with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.jsonb-typeof.toml#t004_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.to-json.t001"
+form = "pg.functions.json.to-json"
+kind = "type_combination"
+target = "bigint, text, text[]"
+note = "to_json of a bigint, text and arrays, written without spaces Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.to-json.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.to-json.t002"
+form = "pg.functions.json.to-json"
+kind = "type_combination"
+target = "integer"
+note = "to_json with arguments of type integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.to-json.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.to-json.t003"
+form = "pg.functions.json.to-json"
+kind = "null_argument"
+target = "integer"
+note = "to_json with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.to-json.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.to-json.t004"
+form = "pg.functions.json.to-json"
+kind = "error_parity"
+target = "text"
+note = "to_json with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.to-json.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.to-jsonb.t001"
+form = "pg.functions.json.to-jsonb"
+kind = "type_combination"
+target = "text, boolean, text[], integer[]"
+note = "to_jsonb of text with quotes, a backslash, a newline, a control and other scripts, of a boolean and of arrays Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.to-jsonb.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.to-jsonb.t002"
+form = "pg.functions.json.to-jsonb"
+kind = "type_combination"
+target = "integer"
+note = "to_jsonb with arguments of type integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.to-jsonb.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.to-jsonb.t003"
+form = "pg.functions.json.to-jsonb"
+kind = "null_argument"
+target = "integer"
+note = "to_jsonb with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.to-jsonb.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.json.to-jsonb.t004"
+form = "pg.functions.json.to-jsonb"
+kind = "error_parity"
+target = "text"
+note = "to_jsonb with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/json.to-jsonb.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
 id = "pg.functions.matching.substring.t001"
 form = "pg.functions.matching.substring"
 kind = "type_combination"
@@ -7580,6 +10836,116 @@ note = "width_bucket with a text value where the page documents numeric."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/math.width-bucket.toml#t011_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.srf.generate-series.t001"
+form = "pg.functions.srf.generate-series"
+kind = "type_combination"
+target = "integer, integer"
+note = "generate_series with arguments of type integer, integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/srf.generate-series.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.srf.generate-series.t002"
+form = "pg.functions.srf.generate-series"
+kind = "type_combination"
+target = "numeric, numeric"
+note = "generate_series with arguments of type numeric, numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/srf.generate-series.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.srf.generate-series.t003"
+form = "pg.functions.srf.generate-series"
+kind = "type_combination"
+target = "bigint, bigint"
+note = "generate_series with arguments of type bigint, bigint."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/srf.generate-series.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.functions.srf.generate-series.t004"
+form = "pg.functions.srf.generate-series"
+kind = "null_argument"
+target = "integer, integer"
+note = "generate_series with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/srf.generate-series.toml#t004_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.srf.generate-series.t005"
+form = "pg.functions.srf.generate-series"
+kind = "null_argument"
+target = "integer, integer"
+note = "generate_series with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/srf.generate-series.toml#t005_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.srf.generate-series.t006"
+form = "pg.functions.srf.generate-series"
+kind = "error_parity"
+target = "text, integer"
+note = "generate_series with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/srf.generate-series.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.srf.generate-subscripts.t001"
+form = "pg.functions.srf.generate-subscripts"
+kind = "type_combination"
+target = "integer[], integer"
+note = "generate_subscripts with arguments of type integer[], integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/srf.generate-subscripts.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.srf.generate-subscripts.t002"
+form = "pg.functions.srf.generate-subscripts"
+kind = "null_argument"
+target = "integer[], integer"
+note = "generate_subscripts with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/srf.generate-subscripts.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.srf.generate-subscripts.t003"
+form = "pg.functions.srf.generate-subscripts"
+kind = "null_argument"
+target = "integer[], integer"
+note = "generate_subscripts with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/srf.generate-subscripts.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.srf.generate-subscripts.t004"
+form = "pg.functions.srf.generate-subscripts"
+kind = "error_parity"
+target = "text, integer"
+note = "generate_subscripts with a text value where the page documents integer[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/srf.generate-subscripts.toml#t008_wrong_kind"]
 required = true
 
 [[obligation]]

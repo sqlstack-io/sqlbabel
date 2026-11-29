@@ -549,7 +549,7 @@ pub(crate) fn text_concat(
         (true, _, _)
             if ![left, right]
                 .iter()
-                .any(|value| value.data_type == PostgresType::IntegerArray) =>
+                .any(|value| value.data_type.element().is_some()) =>
         {
             Err(refused(
                 "concat",
