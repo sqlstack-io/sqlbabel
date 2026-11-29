@@ -470,3 +470,9 @@ forms = ["sl.functions.window.last-value"]
 [[link]]
 constructs = ["fn:NTH_VALUE", "call_over:NTH_VALUE"]
 forms = ["sl.functions.window.nth-value"]
+
+# Forms every statement's grammar holds, which no construct key tells apart: each counts only for
+# the cases its own required obligations cite.
+[[cited_forms]]
+forms = ["sl.query.table-or-subquery.table", "sl.query.ordering-term", "sl.query.select.join-keywords-any-order", "sl.expressions.aggregate-function-invocation", "sl.expressions.function-arguments"]
+reason = "A table name, an ordering term, the join keywords, an aggregate call and its arguments are part of nearly every query's grammar, so a construct key would credit them for any statement."
