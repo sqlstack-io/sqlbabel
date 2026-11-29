@@ -69,7 +69,19 @@ pub(crate) fn array_function(
     if !ARRAY_FUNCTIONS.contains(&name) {
         return None;
     }
-    let array = array_type(&args.iter().collect::<Vec<_>>())?;
+    let typed_apart = |value: &Emitted| {
+        value.data_type != PostgresType::Null && !matches!(value.literal, Some(Literal::Text(_)))
+    };
+    let Some(array) = array_type(&args.iter().collect::<Vec<_>>()) else {
+        if !args.is_empty() && args.iter().all(typed_apart) {
+            let types: Vec<String> = args.iter().map(|value| value.data_type.name()).collect();
+            return Some(Err(outside_function(
+                name,
+                format!("PostgreSQL has no {name} of {}", types.join(", ")),
+            )));
+        }
+        return None;
+    };
     let _rule = site.log.rule(ARRAY_RULE);
     Some(array_call(name, args, array).map_err(|refusal| outside_function(name, refusal.reason)))
 }

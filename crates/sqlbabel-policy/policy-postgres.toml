@@ -133,6 +133,26 @@ snowflake = "REGTYPE"
 duckdb = "VARCHAR"
 reason = "Compared by PostgreSQL's text output of the type's name."
 
+[[comparator.type_equality]]
+snowflake = "_INT4"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a one-dimensional integer[], such as {1,NULL,3}, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "_TEXT"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of a one-dimensional text[], elements quoted and escaped as array_out does, which the conversion writes."
+
+[[comparator.type_equality]]
+snowflake = "JSON"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of json, the input as written, which the conversion keeps or writes."
+
+[[comparator.type_equality]]
+snowflake = "JSONB"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of jsonb, keys in its order with a space after each , and :, which the conversion writes."
+
 [session_profiles.pg-default-v1]
 description = "PostgreSQL defaults in a database created with the C collation, the session in UTC."
 duckdb_time_zone = "UTC"

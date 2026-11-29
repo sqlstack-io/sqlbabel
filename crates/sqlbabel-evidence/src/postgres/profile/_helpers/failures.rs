@@ -3,8 +3,9 @@
 use sqlbabel_diagnostics::failures::models::ErrorKind;
 
 use crate::postgres::profile::constants::{
-    DATETIME_RANGE_KINDS, DATETIME_RANGE_SQLSTATE, DATETIME_SYNTAX_SQLSTATE, INPUT_SYNTAX_SQLSTATE,
-    INPUT_TYPE_KINDS, INPUT_TYPE_MARKER, SQLSTATE_KINDS, UNSUPPORTED_KINDS, UNSUPPORTED_SQLSTATE,
+    DATETIME_RANGE_KINDS, DATETIME_RANGE_SQLSTATE, DATETIME_SYNTAX_SQLSTATE, INPUT_SYNTAX_MESSAGES,
+    INPUT_SYNTAX_SQLSTATE, INPUT_TYPE_KINDS, INPUT_TYPE_MARKER, SQLSTATE_KINDS, UNSUPPORTED_KINDS,
+    UNSUPPORTED_SQLSTATE,
 };
 use crate::results::models::RecordedFailure;
 
@@ -25,6 +26,12 @@ pub(crate) fn postgres_kind(failure: &RecordedFailure) -> Option<ErrorKind> {
     }
     if sqlstate == INPUT_SYNTAX_SQLSTATE || sqlstate == DATETIME_SYNTAX_SQLSTATE {
         let message = failure.message.as_deref()?;
+        if let Some((_, kind)) = INPUT_SYNTAX_MESSAGES
+            .iter()
+            .find(|(whole, _)| *whole == message)
+        {
+            return Some(*kind);
+        }
         let target = message.split_once(INPUT_TYPE_MARKER)?.1.split_once(':')?.0;
         return INPUT_TYPE_KINDS
             .iter()

@@ -12,7 +12,7 @@ use crate::postgres::conversion::_helpers::expressions::operators::{
 use crate::postgres::conversion::_helpers::queries::query::block;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
-    field, flag, list, node_kind, quoted, refused, understood,
+    field, flag, list, node_kind, outside, quoted, refused, understood,
 };
 use crate::postgres::conversion::constants::{
     AGGREGATE_NAMES, SUBQUERY_COLUMN, SUBQUERY_ROWS_ERROR, SUBQUERY_RULE, SUBQUERY_TABLE,
@@ -204,7 +204,7 @@ fn compare_rows(
     right_types: &[PostgresType],
 ) -> Result<String, Refusal> {
     if left.len() != right.len() || left.is_empty() {
-        return Err(refused(
+        return Err(outside(
             "tuple",
             "PostgreSQL compares only rows of as many values".to_owned(),
         ));

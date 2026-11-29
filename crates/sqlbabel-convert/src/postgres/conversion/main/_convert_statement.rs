@@ -25,9 +25,6 @@ pub(crate) fn convert_statement(tree: &Expression) -> Result<Converted, Refusal>
     }
     let node = serde_json::to_value(tree)
         .map_err(|error| refused("statement", format!("the tree does not serialise: {error}")))?;
-    if std::env::var_os("SQLBABEL_TREE_DEBUG").is_some() {
-        eprintln!("TREE {node}");
-    }
     let log = ProvenanceLog::default();
     let (sql, columns) = statement(&node, &log)?;
     check_printed(&sql, (&|_| None, &|_| None)).map_err(|failure| {

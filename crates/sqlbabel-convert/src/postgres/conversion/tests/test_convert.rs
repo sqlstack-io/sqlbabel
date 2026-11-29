@@ -228,6 +228,18 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             ],
             expected_types: &[PostgresType::Bytea, PostgresType::Name],
         },
+        ConvertTestCase {
+            description: "a jsonb literal folds to PostgreSQL's order of keys, shorter first, with a repeated key's last value",
+            query: "SELECT '{\"bb\": 1, \"a\": [1, 2], \"a\": 3}'::jsonb AS r FROM input",
+            expected_sql: &["CAST('{\"a\":3,\"bb\":1}' AS JSON)"],
+            expected_types: &[PostgresType::Jsonb],
+        },
+        ConvertTestCase {
+            description: "text read as json keeps it as written, raising only where PostgreSQL rejects what DuckDB reads",
+            query: "SELECT s::json AS r FROM input",
+            expected_sql: &["(CASE WHEN (json_valid(\"s\") AND NOT regexp_matches("],
+            expected_types: &[PostgresType::JsonText],
+        },
     ];
     for test_case in test_cases {
         let converted =
@@ -422,6 +434,21 @@ fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_t
         RefuseTestCase {
             description: "a list typed real beside another number",
             query: "SELECT 0.1 IN (CAST(d AS real), 0.2) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "a jsonb number with a fraction, which DuckDB's JSON functions rewrite as a double",
+            query: "SELECT '{\"a\": 1.50}'::jsonb -> 'a' AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "jsonb containment of a nested container, which PostgreSQL compares in depth",
+            query: "SELECT '{\"a\": {\"b\": 1}}'::jsonb @> '{\"a\": {}}' AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "an operator on json kept as written, which DuckDB's JSON does not hold",
+            query: "SELECT '{\"a\": 1}'::json -> 'a' AS r FROM input",
             expected_refused: true,
         },
     ];
