@@ -3,12 +3,14 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::formats::models::SyntaxCoverage;
-use crate::results::_helpers::files::{group_sha256, signed, subjects};
+use crate::results::_helpers::files::{cited_forms, group_sha256, signed, subjects};
 use crate::results::_helpers::forms::{family_tallies, form_result, statement_tally};
 use crate::results::_helpers::links::{FunctionIndex, link_statement};
 use crate::results::_helpers::obligations::uncited_cases;
 use crate::results::_helpers::worklist::worklist;
-use crate::results::constants::{NOT_TRANSLATABLE_SUBJECT, QUERY_FAMILIES};
+use crate::results::constants::{
+    NOT_TRANSLATABLE_SUBJECT, OBLIGATION_CASES_PREFIX, QUERY_FAMILIES,
+};
 use crate::results::models::{
     FormResult, ObligationKind, ObligationState, ObligationTally, RecordedStatement, ResultState,
     ResultsFiles, ResultsReport, StatementOutcome, TranslationObligation,
@@ -40,12 +42,32 @@ fn unmapped(construct: &str, references: &[&str]) -> String {
     )
 }
 
-/// The forms each statement counts for: a refused one only for the forms its refusal names.
+/// The cited forms of the links file by each statement reference their required obligations cite.
+fn cited_cases(files: &ResultsFiles) -> BTreeMap<&str, BTreeSet<String>> {
+    let forms: BTreeSet<&str> = cited_forms(&files.links);
+    let mut cases: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
+    for obligation in &files.obligations {
+        if !obligation.required || !forms.contains(obligation.form.as_str()) {
+            continue;
+        }
+        for case in &obligation.cases {
+            let reference = case.strip_prefix(OBLIGATION_CASES_PREFIX).unwrap_or(case);
+            cases
+                .entry(reference)
+                .or_default()
+                .insert(obligation.form.clone());
+        }
+    }
+    cases
+}
+
+/// The forms each statement counts for: a refused one only for the forms its refusal names, and a cited case also for the cited forms its obligations name unless its refusal names other forms.
 pub(crate) fn link_all<'a>(
     statements: &'a [RecordedStatement],
     functions: &FunctionIndex,
     files: &ResultsFiles,
 ) -> Result<Links<'a>, Vec<String>> {
+    let cited = cited_cases(files);
     let mut links: Links = BTreeMap::new();
     let mut unaccounted: BTreeMap<String, Vec<&str>> = BTreeMap::new();
     for statement in statements {
@@ -56,10 +78,20 @@ pub(crate) fn link_all<'a>(
                 .or_default()
                 .push(&statement.reference);
         }
-        let forms = match statement.outcome.refused() {
+        let refused = statement.outcome.refused();
+        let mut forms = match refused {
             true => linked.refused_forms,
             false => linked.forms,
         };
+        if !refused || linked.whole_refusal {
+            forms.extend(
+                cited
+                    .get(statement.reference.as_str())
+                    .into_iter()
+                    .flatten()
+                    .cloned(),
+            );
+        }
         if links.insert(&statement.reference, forms).is_some() {
             return Err(vec![format!(
                 "statement {} listed twice",

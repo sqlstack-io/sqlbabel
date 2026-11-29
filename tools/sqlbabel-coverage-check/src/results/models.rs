@@ -130,6 +130,8 @@ pub struct LinksFile {
     pub links: Vec<FormLink>,
     #[serde(default, rename = "no_form")]
     pub no_forms: Vec<NoForm>,
+    #[serde(default)]
+    pub cited_forms: Vec<CitedForms>,
 }
 
 /// A statement using every one of `constructs` exercises each of `forms`.
@@ -138,6 +140,14 @@ pub struct LinksFile {
 pub struct FormLink {
     pub constructs: Vec<String>,
     pub forms: Vec<String>,
+}
+
+/// Forms whose grammar no construct key tells apart, each linked only to the cases its own required obligations cite.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CitedForms {
+    pub forms: Vec<String>,
+    pub reason: String,
 }
 
 /// Constructs that are part of other forms' grammar and name no form of their own.

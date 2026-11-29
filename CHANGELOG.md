@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.34.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.33.0...v0.34.0) (2026-11-29)
+
+
+### Features
+
+* **postgres:** record and convert DDL, DML and session effects with effect receipts ([34d05c8](https://github.com/sqlstack-io/sqlbabel/commit/34d05c887bdc65192769ae492e521f5a0b1fe261))
+
 ## [0.33.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.32.0...v0.33.0) (2026-11-29)
 
 
