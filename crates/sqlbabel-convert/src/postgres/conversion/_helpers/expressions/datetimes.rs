@@ -1,17 +1,25 @@
 //! Dates, timestamps, times and intervals: literals folded by PostgreSQL's input rules, text columns read with guards, PostgreSQL's interval text, date arithmetic and the constructors.
 
+use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::postgres::conversion::_helpers::expressions::literals::{quoted_text, typed};
+use crate::postgres::conversion::_helpers::expressions::literals::{
+    double_constant, quoted_text, typed,
+};
 use crate::postgres::conversion::_helpers::expressions::operators::coerced;
 use crate::postgres::conversion::_helpers::support::scope::Site;
-use crate::postgres::conversion::_helpers::support::tree::outside_function;
+use crate::postgres::conversion::_helpers::support::tree::{outside, outside_function};
 use crate::postgres::conversion::constants::{
-    DATE_FIELD_ERROR, DATE_RANGE, DATE_RANGE_ERROR, DATETIME_RULE, INTERVAL_AFTER_NEGATIVE,
-    INTERVAL_MINUS_ONE, INTERVAL_UNITS, LAST_YEAR_BC, MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MINUTE,
-    MICROS_PER_SECOND, MIN_TIMESTAMP_MICROS, PLAIN_DATE_TEXT, PLAIN_TIME_TEXT,
-    PLAIN_TIMESTAMP_TEXT, PLAIN_TIMESTAMPTZ_TEXT, TIME_FIELD_ERROR, TIMESTAMP_RANGE_ERROR,
-    UNREAD_DATETIME_ERROR,
+    CLOCK_UNITS, DATE_FIELD_ERROR, DATE_RANGE, DATE_RANGE_ERROR, DATETIME_RULE, DAYS_PER_MONTH,
+    DIVISION_ERROR, DUCKDB_LAST_EPOCH_SECONDS, DUCKDB_LAST_YEAR, EPOCH_SECONDS_RANGE,
+    INTERVAL_AFTER_NEGATIVE, INTERVAL_MINUS_ONE, INTERVAL_RANGE_ERROR, INTERVAL_TEXT_ERROR,
+    INTERVAL_UNITS, INTERVAL_WORDS, ISO_INTERVAL_TEXT, LAST_YEAR_BC, MICROS_PER_DAY,
+    MICROS_PER_HOUR, MICROS_PER_MINUTE, MICROS_PER_SECOND, MIN_TIMESTAMP_MICROS,
+    MONTH_STRIDE_ERROR, NAN_TIMESTAMP_ERROR, ORIGIN_RANGE_ERROR, PLAIN_DATE_TEXT,
+    PLAIN_INTERVAL_TEXT, PLAIN_TIME_TEXT, PLAIN_TIMESTAMP_TEXT, PLAIN_TIMESTAMPTZ_TEXT,
+    POSTGRES_EPOCH_SECONDS, SECONDS_PER_DAY, STRIDE_ERROR, TIME_FIELD_ERROR, TIMESTAMP_RANGE_ERROR,
+    TIMESTAMP_SPAN_DAYS, TIMESTAMP_SPAN_MONTHS, UNREAD_DATETIME_ERROR, UNREAD_DAYS_ERROR,
+    UNREAD_STAMP_ERROR, UNREAD_ZONE_ERROR, ZONE_NAME_TEXT,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -26,13 +34,19 @@ fn plain_clock(text: &str, end_of_day: bool) -> bool {
     if fields.len() < 2 || fields.len() > 3 || !fields.iter().all(|field| two_digits(field)) {
         return false;
     }
-    if !fraction.is_empty() && (fields.len() < 3 || fraction.len() > 6 || !fraction.bytes().all(|b| b.is_ascii_digit())) {
+    if !fraction.is_empty()
+        && (fields.len() < 3 || fraction.len() > 6 || !fraction.bytes().all(|b| b.is_ascii_digit()))
+    {
         return false;
     }
     if text.ends_with('.') {
         return false;
     }
-    let number = |index: usize| fields.get(index).map_or(0, |field| field.parse::<u32>().unwrap_or(99));
+    let number = |index: usize| {
+        fields
+            .get(index)
+            .map_or(0, |field| field.parse::<u32>().unwrap_or(99))
+    };
     let (hour, minute, second) = (number(0), number(1), number(2));
     match hour {
         24 => end_of_day && minute == 0 && second == 0 && fraction.bytes().all(|b| b == b'0'),
@@ -48,7 +62,9 @@ fn plain_date(text: &str) -> bool {
     }
     let digits = |range: std::ops::Range<usize>| -> Option<i64> {
         let part = &text[range];
-        part.bytes().all(|b| b.is_ascii_digit()).then(|| part.parse().ok())?
+        part.bytes()
+            .all(|b| b.is_ascii_digit())
+            .then(|| part.parse().ok())?
     };
     let (Some(year), Some(month), Some(day)) = (digits(0..4), digits(5..7), digits(8..10)) else {
         return false;
@@ -92,8 +108,12 @@ fn plain_timestamp(text: &str, zoned: bool) -> bool {
 }
 
 /// PostgreSQL's interval text in the units both engines read alike, as months, days and microseconds.
+///
+/// PostgreSQL rejects a unit given twice, a clock giving the hours, minutes and seconds, so such text folds to nothing.
 fn interval_parts(text: &str) -> Option<(i32, i32, i64)> {
     let (mut months, mut days, mut micros) = (0i64, 0i64, 0i64);
+    let clock_units = INTERVAL_UNITS.len() - CLOCK_UNITS..INTERVAL_UNITS.len();
+    let mut seen = vec![false; INTERVAL_UNITS.len()];
     let words: Vec<&str> = text.split_whitespace().collect();
     if words == ["0"] {
         return Some((0, 0, 0));
@@ -114,19 +134,28 @@ fn interval_parts(text: &str) -> Option<(i32, i32, i64)> {
             if fields.len() != 3
                 || fraction.len() > 6
                 || !fraction.bytes().all(|b| b.is_ascii_digit())
-                || !fields.iter().all(|field| !field.is_empty() && field.bytes().all(|b| b.is_ascii_digit()))
+                || !fields
+                    .iter()
+                    .all(|field| !field.is_empty() && field.bytes().all(|b| b.is_ascii_digit()))
             {
                 return None;
             }
-            let (hours, minutes, seconds): (i64, i64, i64) =
-                (fields[0].parse().ok()?, fields[1].parse().ok()?, fields[2].parse().ok()?);
+            let (hours, minutes, seconds): (i64, i64, i64) = (
+                fields[0].parse().ok()?,
+                fields[1].parse().ok()?,
+                fields[2].parse().ok()?,
+            );
             if minutes > 59 || seconds > 59 {
                 return None;
             }
+            if seen[clock_units.clone()].contains(&true) {
+                return None;
+            }
+            seen[clock_units.clone()].fill(true);
             let fraction: i64 = format!("{fraction:0<6}").parse().ok()?;
-            let clock = hours
-                .checked_mul(MICROS_PER_HOUR)?
-                .checked_add(minutes * MICROS_PER_MINUTE + seconds * MICROS_PER_SECOND + fraction)?;
+            let clock = hours.checked_mul(MICROS_PER_HOUR)?.checked_add(
+                minutes * MICROS_PER_MINUTE + seconds * MICROS_PER_SECOND + fraction,
+            )?;
             micros = micros.checked_add(if negative { -clock } else { clock })?;
             index += 1;
             continue;
@@ -137,15 +166,23 @@ fn interval_parts(text: &str) -> Option<(i32, i32, i64)> {
             return None;
         }
         let amount: i64 = word.parse().ok()?;
-        let (_, (month_factor, day_factor, micro_factor)) = INTERVAL_UNITS
+        let position = INTERVAL_UNITS
             .iter()
-            .find(|(names, _)| names.contains(unit))?;
-        months = months.checked_add(amount.checked_mul(*month_factor)?)?;
-        days = days.checked_add(amount.checked_mul(*day_factor)?)?;
-        micros = micros.checked_add(amount.checked_mul(*micro_factor)?)?;
+            .position(|(names, _)| names.contains(unit))?;
+        if std::mem::replace(&mut seen[position], true) {
+            return None;
+        }
+        let (_, (month_factor, day_factor, micro_factor)) = INTERVAL_UNITS[position];
+        months = months.checked_add(amount.checked_mul(month_factor)?)?;
+        days = days.checked_add(amount.checked_mul(day_factor)?)?;
+        micros = micros.checked_add(amount.checked_mul(micro_factor)?)?;
         index += 2;
     }
-    Some((i32::try_from(months).ok()?, i32::try_from(days).ok()?, micros))
+    Some((
+        i32::try_from(months).ok()?,
+        i32::try_from(days).ok()?,
+        micros,
+    ))
 }
 
 /// An interval's parts as text DuckDB reads to the same months, days and microseconds.
@@ -202,14 +239,17 @@ pub(crate) fn datetime_literal(value: &str, to: PostgresType) -> Option<Emitted>
 /// The text column `x` read as the date or time type `to`: the spellings both engines read alike, raising on the rest.
 pub(crate) fn read_datetime(x: &str, to: PostgresType) -> Option<Emitted> {
     let name = to.duckdb_name();
-    let unread = format!("WHEN {x} IS NOT NULL THEN CAST(error('{UNREAD_DATETIME_ERROR}') AS {name})");
+    let unread =
+        format!("WHEN {x} IS NOT NULL THEN CAST(error('{UNREAD_DATETIME_ERROR}') AS {name})");
     let sql = match to {
         PostgresType::Date | PostgresType::Time => {
             let pattern = match to {
                 PostgresType::Date => PLAIN_DATE_TEXT,
                 _ => PLAIN_TIME_TEXT,
             };
-            format!("(CASE WHEN regexp_full_match({x}, '{pattern}') THEN CAST({x} AS {name}) {unread} END)")
+            format!(
+                "(CASE WHEN regexp_full_match({x}, '{pattern}') THEN CAST({x} AS {name}) {unread} END)"
+            )
         }
         PostgresType::Timestamp | PostgresType::Timestamptz => {
             let pattern = match to {
@@ -224,6 +264,22 @@ pub(crate) fn read_datetime(x: &str, to: PostgresType) -> Option<Emitted> {
         _ => return None,
     };
     Some(typed(sql, to))
+}
+
+/// The text column `x` read as an interval: PostgreSQL's own text with its `+` signs dropped, raising where PostgreSQL rejects the text, and on the rest.
+///
+/// PostgreSQL rejects text with no letter or digit, and text whose last word, with no number after it, is no unit or word its input takes; it tries ISO 8601 only on text beginning `P`.
+pub(crate) fn read_interval(x: &str) -> Emitted {
+    typed(
+        format!(
+            "(CASE WHEN regexp_full_match({x}, '{PLAIN_INTERVAL_TEXT}') THEN CAST(replace({x}, '+', '') AS INTERVAL) \
+             WHEN NOT regexp_matches({x}, '{ISO_INTERVAL_TEXT}') AND (NOT regexp_matches({x}, '[A-Za-z0-9]') \
+             OR NOT regexp_full_match(left(regexp_extract(lower({x}), '([a-z]*)[^a-z0-9]*$', 1), 10), '{INTERVAL_WORDS}')) \
+             THEN CAST(error('{ARGUMENT_REJECTED}: {INTERVAL_TEXT_ERROR}') AS INTERVAL) \
+             WHEN {x} IS NOT NULL THEN CAST(error('{UNREAD_DATETIME_ERROR}') AS INTERVAL) END)"
+        ),
+        PostgresType::Interval,
+    )
 }
 
 /// An interval as PostgreSQL's text in the postgres style, which the recordings keep: DuckDB's own text with `mon` for `month`, `-1` taking a plural, and a `+` before a part after a negative one.
@@ -263,6 +319,474 @@ pub(crate) fn date_arithmetic(
         date_in_range(&result, Some(&date.sql)),
         PostgresType::Date,
     )))
+}
+
+/// The literal of the operand that is no interval.
+fn factor_literal(left: &Emitted, right: &Emitted) -> Option<Literal> {
+    match left.data_type {
+        PostgresType::Interval => right.literal.clone(),
+        _ => left.literal.clone(),
+    }
+}
+
+/// `interval * float8`, `float8 * interval` or `interval / float8` as PostgreSQL's `interval_mul` and `interval_div` compute it.
+///
+/// The months and days are scaled and truncated, their fractions spread over days at 30 a month and over seconds,
+/// each rounded to the microsecond, and the time scaled and rounded half to even. DuckDB's own operators spread the
+/// fractions otherwise. A NaN factor, a part beyond PostgreSQL's interval and a zero divisor raise as PostgreSQL does.
+/// A product with a float factor that is no finite literal is refused: an infinite factor makes an infinite interval.
+pub(crate) fn interval_scaling(
+    kind: &str,
+    left: &Emitted,
+    right: &Emitted,
+    site: Site<'_>,
+) -> Option<Result<Emitted, Refusal>> {
+    let literal = match &factor_literal(left, right) {
+        Some(Literal::Number(text)) => text.parse::<f64>().ok(),
+        _ => None,
+    };
+    // A numeric literal factor reads as the double PostgreSQL's implicit cast makes of it.
+    let factor_type = |value: &Emitted| {
+        value.data_type.is_float()
+            || value.data_type.is_integral()
+            || value.data_type == PostgresType::Null
+            || (value.data_type.is_numeric() && literal.is_some_and(f64::is_finite))
+    };
+    let (interval, factor, op) = match (kind, left.data_type, right.data_type) {
+        ("mul", PostgresType::Interval, _) if factor_type(right) => (left, right, "*"),
+        ("mul", _, PostgresType::Interval) if factor_type(left) => (right, left, "*"),
+        ("div", PostgresType::Interval, _) if factor_type(right) => (left, right, "/"),
+        _ => return None,
+    };
+    if op == "*" && factor.data_type.is_float() && !literal.is_some_and(f64::is_finite) {
+        return Some(Err(outside(
+            kind,
+            "PostgreSQL makes an infinite interval of an infinite factor, and DuckDB holds none"
+                .to_owned(),
+        )));
+    }
+    let _rule = site.log.rule(DATETIME_RULE);
+    let f = match (factor.data_type.is_numeric(), literal) {
+        (true, Some(value)) => double_constant(value).sql,
+        _ => match coerced(factor, PostgresType::Double, kind) {
+            Ok(f) => f,
+            Err(refusal) => return Some(Err(refusal)),
+        },
+    };
+    let i = &interval.sql;
+    let raise = |message: &str| format!("CAST(error('{message}') AS INTERVAL)");
+    let fits = |x: &str| format!("{x} >= -2147483648 AND {x} < 2147483648");
+    let p = |part: &str| format!("(v['{part}'] {op} v['f'])");
+    let (pm, pd, pt) = (p("m"), p("d"), p("t"));
+    let scaled = format!(
+        "list_transform([{{'m': CAST(datepart('year', {i}) * 12 + datepart('month', {i}) AS DOUBLE), \
+         'd': CAST(datepart('day', {i}) AS DOUBLE), \
+         't': CAST(datepart('hour', {i}) * {MICROS_PER_HOUR} + datepart('minute', {i}) * {MICROS_PER_MINUTE} \
+         + datepart('microseconds', {i}) AS DOUBLE), 'f': {f}}}], lambda v: \
+         CASE WHEN NOT ({months} AND {days}) THEN {range} ELSE \
+         list_transform([{{'m': trunc({pm}), 'd': trunc({pd}), \
+         'r': round_even(({pm} - trunc({pm})) * {DAYS_PER_MONTH} * {MICROS_PER_SECOND}, 0) / {MICROS_PER_SECOND}}}], lambda w: \
+         list_transform([round_even(({pd} - w['d'] + w['r'] - trunc(w['r'])) * {SECONDS_PER_DAY} * {MICROS_PER_SECOND}, 0) / {MICROS_PER_SECOND}], lambda s: \
+         list_transform([{{'d': w['d'] + trunc(s / {SECONDS_PER_DAY}) + trunc(w['r']), \
+         't': round_even({pt} + (s - trunc(s / {SECONDS_PER_DAY}) * {SECONDS_PER_DAY}) * {MICROS_PER_SECOND}, 0)}}], lambda y: \
+         CASE WHEN NOT ({total_days} AND y['t'] >= -9223372036854775808 AND y['t'] < 9223372036854775808) THEN {range} \
+         ELSE to_months(CAST(w['m'] AS INTEGER)) + to_days(CAST(y['d'] AS INTEGER)) + to_microseconds(CAST(y['t'] AS BIGINT)) END)[1])[1])[1] END)[1]",
+        months = fits(&pm),
+        days = fits(&pd),
+        total_days = fits("y['d']"),
+        range = raise(INTERVAL_RANGE_ERROR),
+    );
+    // PostgreSQL's operators are strict, so a NULL operand takes no guard.
+    if literal == Some(0.0) && op == "/" {
+        return Some(Ok(typed(
+            format!(
+                "(CASE WHEN {i} IS NOT NULL THEN {} END)",
+                raise(DIVISION_ERROR)
+            ),
+            PostgresType::Interval,
+        )));
+    }
+    let mut guards = Vec::new();
+    if literal.is_none() && op == "/" {
+        guards.push(format!("WHEN {f} = 0 THEN {}", raise(DIVISION_ERROR)));
+    }
+    if literal.is_none() && factor.data_type.is_float() {
+        guards.push(format!(
+            "WHEN isnan({f}) THEN {}",
+            raise(INTERVAL_RANGE_ERROR)
+        ));
+    }
+    let sql = match guards.is_empty() {
+        true => scaled,
+        false => format!(
+            "(CASE WHEN {i} IS NULL OR {f} IS NULL THEN NULL {} ELSE {scaled} END)",
+            guards.join(" ")
+        ),
+    };
+    Some(Ok(typed(sql, PostgresType::Interval)))
+}
+
+/// An interval's months, days and microseconds of time as BIGINT, as DuckDB's `datepart` splits them.
+fn interval_split(i: &str) -> (String, String, String) {
+    (
+        format!("(datepart('year', {i}) * 12 + datepart('month', {i}))"),
+        format!("datepart('day', {i})"),
+        format!(
+            "(datepart('hour', {i}) * {MICROS_PER_HOUR} + datepart('minute', {i}) * {MICROS_PER_MINUTE} \
+             + datepart('microseconds', {i}))"
+        ),
+    )
+}
+
+/// The interval of `months`, `days` and `micros`, each already within PostgreSQL's interval.
+fn interval_of(months: &str, days: &str, micros: &str) -> String {
+    format!(
+        "to_months(CAST({months} AS INTEGER)) + to_days(CAST({days} AS INTEGER)) + to_microseconds(CAST({micros} AS BIGINT))"
+    )
+}
+
+/// `timestamp ± interval` or `timestamptz ± interval`, and `interval + timestamp`: DuckDB adds the months, days and time in turn
+/// as PostgreSQL does, the zoned one in the session's zone; a result before PostgreSQL's first timestamp or beyond DuckDB's last raises.
+pub(crate) fn stamp_arithmetic(
+    kind: &str,
+    left: &Emitted,
+    right: &Emitted,
+    site: Site<'_>,
+) -> Option<Result<Emitted, Refusal>> {
+    let stamp = |value: &Emitted| {
+        matches!(
+            value.data_type,
+            PostgresType::Timestamp | PostgresType::Timestamptz
+        )
+    };
+    let (x, i, symbol) = match (kind, left.data_type, right.data_type) {
+        ("add" | "sub", _, PostgresType::Interval) if stamp(left) => {
+            (left, right, if kind == "add" { "+" } else { "-" })
+        }
+        ("add", PostgresType::Interval, _) if stamp(right) => (right, left, "+"),
+        _ => return None,
+    };
+    let _rule = site.log.rule(DATETIME_RULE);
+    Some(Ok(shifted_stamp(x, &i.sql, symbol)))
+}
+
+/// The timestamp `x` moved by the interval `i` as PostgreSQL moves it: by the months, then the days on the local calendar,
+/// then the time, each step raising before PostgreSQL's first timestamp, and as unread beyond DuckDB's last; an infinite one stays itself.
+fn shifted_stamp(x: &Emitted, i: &str, symbol: &str) -> Emitted {
+    let t = &x.sql;
+    let (months, days, time) = interval_split(i);
+    let (by_months, by_days) = (
+        format!("to_months(CAST({months} AS INTEGER))"),
+        format!("to_days(CAST({days} AS INTEGER))"),
+    );
+    let (after_months, after_days, moved) = match x.data_type {
+        PostgresType::Timestamptz => {
+            let local = format!("CAST({t} AS TIMESTAMP)");
+            let after_days =
+                format!("CAST({local} {symbol} {by_months} {symbol} {by_days} AS TIMESTAMPTZ)");
+            (
+                format!("CAST({local} {symbol} {by_months} AS TIMESTAMPTZ)"),
+                after_days.clone(),
+                format!("{after_days} {symbol} to_microseconds(CAST({time} AS BIGINT))"),
+            )
+        }
+        _ => (
+            format!("{t} {symbol} {by_months}"),
+            format!("{t} {symbol} {by_months} {symbol} {by_days}"),
+            format!("{t} {symbol} {i}"),
+        ),
+    };
+    let steps = [&after_months, &after_days, &moved];
+    let held = steps
+        .iter()
+        .map(|step| format!("epoch_us(try({step})) >= {MIN_TIMESTAMP_MICROS}"))
+        .collect::<Vec<_>>()
+        .join(" AND ");
+    let in_duckdb = steps
+        .iter()
+        .map(|step| format!("try({step}) IS NOT NULL"))
+        .collect::<Vec<_>>()
+        .join(" AND ");
+    let past_postgres =
+        format!("abs({months}) > {TIMESTAMP_SPAN_MONTHS} OR abs({days}) > {TIMESTAMP_SPAN_DAYS}");
+    let negatable = match symbol {
+        "-" => format!(
+            " AND {months} <> -2147483648 AND {days} <> -2147483648 AND {time} <> -9223372036854775808"
+        ),
+        _ => String::new(),
+    };
+    typed(
+        format!(
+            "(CASE WHEN {t} IS NULL OR {i} IS NULL THEN NULL WHEN NOT isfinite({t}) THEN {t} WHEN {held}{negatable} THEN {moved} \
+             ELSE CAST(error(CASE WHEN {in_duckdb} OR {past_postgres} THEN '{TIMESTAMP_RANGE_ERROR}' ELSE '{UNREAD_STAMP_ERROR}' END) AS {}) END)",
+            x.data_type.duckdb_name()
+        ),
+        x.data_type,
+    )
+}
+
+/// Whether `zone` is a time zone name both engines read alike.
+fn plain_zone(zone: &str) -> bool {
+    if zone == "UTC" {
+        return true;
+    }
+    let mut parts = zone.split('/');
+    let area = parts.next().unwrap_or_default();
+    let places: Vec<&str> = parts.collect();
+    let capital = |part: &str| part.starts_with(|c: char| c.is_ascii_uppercase());
+    capital(area)
+        && area[1..].bytes().all(|b| b.is_ascii_lowercase())
+        && area.len() > 1
+        && !places.is_empty()
+        && places.iter().all(|place| {
+            capital(place)
+                && place.len() > 1
+                && place.bytes().all(|b| b.is_ascii_alphabetic() || b == b'_')
+        })
+}
+
+/// `x AT TIME ZONE zone`, or `timezone(zone, x)`: a timestamp read in the zone, or a zoned one as the zone's local time. An infinite one stays infinite.
+pub(crate) fn at_time_zone(
+    x: &Emitted,
+    zone: &Emitted,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let to = match x.data_type {
+        PostgresType::Timestamp => PostgresType::Timestamptz,
+        PostgresType::Timestamptz => PostgresType::Timestamp,
+        _ => {
+            return Err(outside_function(
+                "timezone",
+                format!("no rule converts AT TIME ZONE of {}", x.data_type.name()),
+            ));
+        }
+    };
+    if !matches!(zone.data_type, PostgresType::Text | PostgresType::Varchar) {
+        return Err(outside_function(
+            "timezone",
+            format!("no rule reads a time zone of {}", zone.data_type.name()),
+        ));
+    }
+    let _rule = site.log.rule(DATETIME_RULE);
+    let (t, name) = (&x.sql, to.duckdb_name());
+    let shifted = format!("timezone({}, {t})", zone.sql);
+    let sql = match &zone.literal {
+        Some(Literal::Text(text)) if plain_zone(text) => shifted,
+        Some(Literal::Text(text)) => {
+            return Err(outside_function(
+                "timezone",
+                format!("no rule shows DuckDB reads the time zone {text:?} as PostgreSQL does"),
+            ));
+        }
+        _ => format!(
+            "(CASE WHEN {z} IS NULL THEN NULL WHEN NOT isfinite({t}) THEN CAST({t} AS {name}) WHEN regexp_full_match({z}, '{ZONE_NAME_TEXT}') THEN {shifted} \
+             WHEN {z} IS NOT NULL THEN CAST(error('{UNREAD_ZONE_ERROR}') AS {name}) END)",
+            z = zone.sql
+        ),
+    };
+    Ok(typed(sql, to))
+}
+
+/// `x AT LOCAL`, or `timezone(x)`: the session's zone, which DuckDB's casts between its timestamps take.
+pub(crate) fn at_local(x: &Emitted, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let to = match x.data_type {
+        PostgresType::Timestamp => PostgresType::Timestamptz,
+        PostgresType::Timestamptz => PostgresType::Timestamp,
+        _ => {
+            return Err(outside_function(
+                "timezone",
+                format!("no rule converts AT LOCAL of {}", x.data_type.name()),
+            ));
+        }
+    };
+    let _rule = site.log.rule(DATETIME_RULE);
+    Ok(typed(
+        format!("CAST({} AS {})", x.sql, to.duckdb_name()),
+        to,
+    ))
+}
+
+/// `date_bin(stride, source, origin)` of timestamps as `timestamp_bin` computes it: the source's distance from the origin cut to whole strides, toward the past.
+/// A row's first failing check names its error in one raise, so the first such row raises as in PostgreSQL.
+fn date_bin(stride: &Emitted, source: &Emitted, origin: &Emitted) -> Emitted {
+    let (s, x, o) = (&stride.sql, &source.sql, &origin.sql);
+    let (months, days, time) = interval_split(s);
+    let binned = format!(
+        "list_transform([{{'s': CASE WHEN isfinite({o}) AND {months} = 0 THEN try({days} * {MICROS_PER_DAY} + {time}) ELSE 0 END, \
+         'd': epoch_us({x}) - epoch_us({o})}}], lambda b: \
+         CASE WHEN NOT isfinite({o}) OR {months} <> 0 OR b['s'] IS NULL OR b['s'] <= 0 THEN CAST(error(CASE WHEN NOT isfinite({o}) THEN '{ORIGIN_RANGE_ERROR}' \
+         WHEN {months} <> 0 THEN '{ARGUMENT_REJECTED}: {MONTH_STRIDE_ERROR}' WHEN b['s'] IS NULL THEN '{INTERVAL_RANGE_ERROR}' \
+         ELSE '{ARGUMENT_REJECTED}: {STRIDE_ERROR}' END) AS TIMESTAMP) \
+         ELSE list_transform([epoch_us({o}) + b['d'] - b['d'] % b['s'] - CASE WHEN b['d'] % b['s'] < 0 THEN b['s'] ELSE 0 END], \
+         lambda r: CASE WHEN r < {MIN_TIMESTAMP_MICROS} THEN CAST(error('{TIMESTAMP_RANGE_ERROR}') AS TIMESTAMP) \
+         ELSE make_timestamp(r) END)[1] END)[1]"
+    );
+    typed(
+        format!(
+            "(CASE WHEN {s} IS NULL OR {x} IS NULL OR {o} IS NULL THEN NULL WHEN NOT isfinite({x}) THEN {x} ELSE {binned} END)"
+        ),
+        PostgresType::Timestamp,
+    )
+}
+
+/// `to_timestamp(seconds)` as `float8_timestamptz` computes it: rounded to the microsecond from 2000, NaN raising, an infinity infinite.
+fn to_timestamp(seconds: &Emitted) -> Result<Emitted, Refusal> {
+    let s = coerced(seconds, PostgresType::Double, "to_timestamp")?;
+    let (first, end) = EPOCH_SECONDS_RANGE;
+    let epoch = POSTGRES_EPOCH_SECONDS;
+    let raise = |message: &str| format!("CAST(error('{message}') AS TIMESTAMPTZ)");
+    Ok(typed(
+        format!(
+            "(CASE WHEN isnan({s}) THEN {nan} WHEN {s} = 'Infinity' THEN TIMESTAMPTZ 'infinity' \
+             WHEN {s} = '-Infinity' THEN TIMESTAMPTZ '-infinity' WHEN {s} < {first} OR {s} >= {end} THEN {range} \
+             WHEN {s} >= {DUCKDB_LAST_EPOCH_SECONDS} THEN {unread} \
+             ELSE timezone('UTC', make_timestamp(CAST(round_even(({s} - {epoch}) * {MICROS_PER_SECOND}, 0) AS BIGINT) \
+             + {epoch_micros})) END)",
+            nan = raise(&format!("{ARGUMENT_REJECTED}: {NAN_TIMESTAMP_ERROR}")),
+            range = raise(TIMESTAMP_RANGE_ERROR),
+            unread = raise(UNREAD_STAMP_ERROR),
+            epoch_micros = epoch * MICROS_PER_SECOND,
+        ),
+        PostgresType::Timestamptz,
+    ))
+}
+
+/// `justify_days`, `justify_hours` or `justify_interval` as PostgreSQL's C computes them, carrying 30 days into a month and 24 hours into a day.
+fn justify(name: &str, interval: &Emitted) -> String {
+    let (months, days, time) = interval_split(&interval.sql);
+    let day = MICROS_PER_DAY;
+    let month = DAYS_PER_MONTH;
+    let start = format!("[{{'m': {months}, 'd': {days}, 't': {time}}}]");
+    // Each step reads `v` and gives the next months, days and time.
+    let step = |m: String, d: String, t: String| format!("{{'m': {m}, 'd': {d}, 't': {t}}}");
+    let v = |field: &str| format!("v['{field}']");
+    let (m, d, t) = (v("m"), v("d"), v("t"));
+    let carry_days = step(
+        format!("{m} + {d} // {month}"),
+        format!("{d} % {month}"),
+        t.clone(),
+    );
+    let fix_months = |strict: bool| {
+        let (late, early) = match strict {
+            true => (format!("{d} < 0"), format!("{d} > 0")),
+            false => (
+                format!("({d} < 0 OR ({d} = 0 AND {t} < 0))"),
+                format!("({d} > 0 OR ({d} = 0 AND {t} > 0))"),
+            ),
+        };
+        format!(
+            "CASE WHEN {m} > 0 AND {late} THEN {} WHEN {m} < 0 AND {early} THEN {} ELSE v END",
+            step(format!("{m} - 1"), format!("{d} + {month}"), t.clone()),
+            step(format!("{m} + 1"), format!("{d} - {month}"), t.clone()),
+        )
+    };
+    let carry_time = step(
+        m.clone(),
+        format!("{d} + {t} // {day}"),
+        format!("{t} % {day}"),
+    );
+    let fix_days = format!(
+        "CASE WHEN {d} > 0 AND {t} < 0 THEN {} WHEN {d} < 0 AND {t} > 0 THEN {} ELSE v END",
+        step(m.clone(), format!("{d} - 1"), format!("{t} + {day}")),
+        step(m.clone(), format!("{d} + 1"), format!("{t} - {day}")),
+    );
+    let checked = |field: &str, message: &str| {
+        format!(
+            "CASE WHEN {} NOT BETWEEN -2147483648 AND 2147483647 THEN error('{message}') ELSE v END",
+            v(field)
+        )
+    };
+    let field_check = |field: &str| checked(field, INTERVAL_RANGE_ERROR);
+    let steps: Vec<String> = match name {
+        "justify_days" => vec![carry_days, field_check("m"), fix_months(true)],
+        "justify_hours" => vec![carry_time, field_check("d"), fix_days],
+        _ => vec![
+            format!(
+                "CASE WHEN ({d} > 0 AND {t} > 0) OR ({d} < 0 AND {t} < 0) THEN {carry_days} ELSE v END"
+            ),
+            field_check("m"),
+            carry_time,
+            checked("d", UNREAD_DAYS_ERROR),
+            carry_days.clone(),
+            field_check("m"),
+            fix_months(false),
+            fix_days,
+        ],
+    };
+    let mut sql = start;
+    for step in steps {
+        sql = format!("list_transform({sql}, lambda v: {step})");
+    }
+    format!(
+        "list_transform({sql}, lambda v: {})[1]",
+        interval_of(&m, &d, &t)
+    )
+}
+
+/// `make_interval(years, months, weeks, days, hours, mins, secs)` with PostgreSQL's zero defaults, raising on a field beyond its interval.
+fn make_interval(args: &[Emitted]) -> Result<Emitted, Refusal> {
+    if args.is_empty() {
+        return Ok(typed(
+            "INTERVAL '0 seconds'".to_owned(),
+            PostgresType::Interval,
+        ));
+    }
+    let mut fields: Vec<String> = Vec::new();
+    for (index, arg) in args.iter().enumerate() {
+        let target = if index == 6 {
+            PostgresType::Double
+        } else {
+            PostgresType::Integer
+        };
+        fields.push(format!(
+            "CAST({} AS {})",
+            coerced(arg, target, "make_interval")?,
+            if index == 6 { "DOUBLE" } else { "BIGINT" }
+        ));
+    }
+    while fields.len() < 7 {
+        fields.push(if fields.len() == 6 {
+            "CAST(0 AS DOUBLE)".to_owned()
+        } else {
+            "CAST(0 AS BIGINT)".to_owned()
+        });
+    }
+    let [years, months, weeks, days, hours, mins, secs] =
+        <[String; 7]>::try_from(fields).map_err(|_| {
+            outside_function(
+                "make_interval",
+                "make_interval takes at most seven arguments".to_owned(),
+            )
+        })?;
+    let fits32 = |x: &str| format!("{x} BETWEEN -2147483648 AND 2147483647");
+    let micros = format!("round_even({secs} * {MICROS_PER_SECOND}, 0)");
+    let time = format!("{hours} * {MICROS_PER_HOUR} + {mins} * {MICROS_PER_MINUTE}");
+    let valid = [
+        format!("NOT isinf({secs}) AND NOT isnan({secs})"),
+        fits32(&format!("{years} * 12")),
+        fits32(&format!("{years} * 12 + {months}")),
+        fits32(&format!("{weeks} * 7")),
+        fits32(&format!("{weeks} * 7 + {days}")),
+        format!("{micros} >= -9223372036854775808 AND {micros} < 9223372036854775808"),
+        format!("CAST({time} AS HUGEINT) + CAST({micros} AS HUGEINT) BETWEEN -9223372036854775808 AND 9223372036854775807"),
+    ]
+    .join(" AND ");
+    let present = args
+        .iter()
+        .map(|arg| format!("{} IS NOT NULL", arg.sql))
+        .collect::<Vec<_>>()
+        .join(" AND ");
+    Ok(typed(
+        format!(
+            "(CASE WHEN {valid} THEN {} WHEN {present} THEN CAST(error('{INTERVAL_RANGE_ERROR}') AS INTERVAL) END)",
+            interval_of(
+                &format!("{years} * 12 + {months}"),
+                &format!("{weeks} * 7 + {days}"),
+                &format!("{time} + CAST({micros} AS BIGINT)")
+            )
+        ),
+        PostgresType::Interval,
+    ))
 }
 
 /// The date `sql` raising where PostgreSQL holds no such date; `base` infinite keeps an infinite result.
@@ -307,12 +831,19 @@ pub(crate) fn datetime_function(
             PostgresType::Integer | PostgresType::SmallInt | PostgresType::Null
         )
     };
-    let seconds = |value: &Emitted| value.data_type.is_exact() || value.data_type.is_float() || value.data_type == PostgresType::Null;
+    let seconds = |value: &Emitted| {
+        value.data_type.is_exact()
+            || value.data_type.is_float()
+            || value.data_type == PostgresType::Null
+    };
     match name {
         "isfinite" => Some(match args {
             [value] if value.data_type.is_dated() => {
                 let _rule = site.log.rule(DATETIME_RULE);
-                Ok(typed(format!("isfinite({})", value.sql), PostgresType::Boolean))
+                Ok(typed(
+                    format!("isfinite({})", value.sql),
+                    PostgresType::Boolean,
+                ))
             }
             [value] if value.data_type == PostgresType::Interval => {
                 let _rule = site.log.rule(DATETIME_RULE);
@@ -339,7 +870,9 @@ pub(crate) fn datetime_function(
         }),
         "make_timestamp" | "make_timestamptz" => Some(match args {
             [year, month, day, hour, minute, second]
-                if [year, month, day, hour, minute].iter().all(|value| integer(value))
+                if [year, month, day, hour, minute]
+                    .iter()
+                    .all(|value| integer(value))
                     && seconds(second) =>
             {
                 let _rule = site.log.rule(DATETIME_RULE);
@@ -351,12 +884,75 @@ pub(crate) fn datetime_function(
             }
             _ => wrong(),
         }),
+        "date_add" | "date_subtract" => Some(match args {
+            [x, i]
+                if x.data_type == PostgresType::Timestamptz
+                    && matches!(i.data_type, PostgresType::Interval | PostgresType::Null) =>
+            {
+                let _rule = site.log.rule(DATETIME_RULE);
+                Ok(shifted_stamp(
+                    x,
+                    &i.sql,
+                    if name == "date_add" { "+" } else { "-" },
+                ))
+            }
+            _ => wrong(),
+        }),
+        "timezone" | "pg_catalog.timezone" => Some(match args {
+            [x] => at_local(x, site),
+            [zone, x] => at_time_zone(x, zone, site),
+            _ => wrong(),
+        }),
+        "date_bin" => Some(match args {
+            [stride, source, origin]
+                if stride.data_type == PostgresType::Interval
+                    && source.data_type == PostgresType::Timestamp
+                    && origin.data_type == PostgresType::Timestamp =>
+            {
+                let _rule = site.log.rule(DATETIME_RULE);
+                Ok(date_bin(stride, source, origin))
+            }
+            _ => wrong(),
+        }),
+        "to_timestamp" => Some(match args {
+            [seconds] if seconds.data_type.is_float() || seconds.data_type.is_exact() => {
+                let _rule = site.log.rule(DATETIME_RULE);
+                to_timestamp(seconds)
+            }
+            _ => wrong(),
+        }),
+        "justify_days" | "justify_hours" | "justify_interval" => Some(match args {
+            [interval] if interval.data_type == PostgresType::Interval => {
+                let _rule = site.log.rule(DATETIME_RULE);
+                Ok(typed(justify(name, interval), PostgresType::Interval))
+            }
+            _ => wrong(),
+        }),
+        "make_interval" => Some(match args.len() {
+            0..=7
+                if args.iter().enumerate().all(|(index, arg)| {
+                    if index == 6 {
+                        seconds(arg)
+                    } else {
+                        integer(arg)
+                    }
+                }) =>
+            {
+                let _rule = site.log.rule(DATETIME_RULE);
+                make_interval(args)
+            }
+            _ => wrong(),
+        }),
         _ => None,
     }
 }
 
 /// The date fields as DuckDB takes them, the year before 1 being 0, and whether PostgreSQL accepts them.
-fn date_fields(year: &Emitted, month: &Emitted, day: &Emitted) -> Result<((String, String, String), String), Refusal> {
+fn date_fields(
+    year: &Emitted,
+    month: &Emitted,
+    day: &Emitted,
+) -> Result<((String, String, String), String), Refusal> {
     let (y, m, d) = (
         coerced(year, PostgresType::Integer, "make_date")?,
         coerced(month, PostgresType::Integer, "make_date")?,
@@ -381,7 +977,11 @@ fn date_fields(year: &Emitted, month: &Emitted, day: &Emitted) -> Result<((Strin
 }
 
 /// The time fields as DuckDB takes them, the seconds rounded to the microsecond as PostgreSQL's `rint` does, and whether PostgreSQL accepts them.
-fn time_fields(hour: &Emitted, minute: &Emitted, second: &Emitted) -> Result<((String, String, String), String), Refusal> {
+fn time_fields(
+    hour: &Emitted,
+    minute: &Emitted,
+    second: &Emitted,
+) -> Result<((String, String, String), String), Refusal> {
     let (h, mi, s) = (
         coerced(hour, PostgresType::Integer, "make_time")?,
         coerced(minute, PostgresType::Integer, "make_time")?,
@@ -389,8 +989,9 @@ fn time_fields(hour: &Emitted, minute: &Emitted, second: &Emitted) -> Result<((S
     );
     let micros = format!("round_even({s} * {MICROS_PER_SECOND}, 0)");
     let valid = format!(
-        "{h} BETWEEN 0 AND 24 AND {mi} BETWEEN 0 AND 59 AND {s} BETWEEN 0 AND 60 \
-         AND (CAST({h} AS BIGINT) * 60 + {mi}) * {MICROS_PER_MINUTE} + {micros} <= {MICROS_PER_DAY}"
+        "{h} BETWEEN 0 AND 24 AND {mi} BETWEEN 0 AND 59 AND {micros} BETWEEN 0 AND {} \
+         AND (CAST({h} AS BIGINT) * 60 + {mi}) * {MICROS_PER_MINUTE} + {micros} <= {MICROS_PER_DAY}",
+        MICROS_PER_MINUTE
     );
     Ok(((h, mi, format!("{micros} / {MICROS_PER_SECOND}")), valid))
 }
@@ -448,8 +1049,8 @@ fn make_timestamp(
     let name = to.duckdb_name();
     Ok(typed(
         format!(
-            "(CASE WHEN {date_valid} AND {time_valid} THEN (CASE WHEN epoch_us({made}) < {MIN_TIMESTAMP_MICROS} \
-             THEN CAST(error('{TIMESTAMP_RANGE_ERROR}') AS {name}) ELSE {made} END) \
+            "(CASE WHEN {date_valid} AND {time_valid} THEN (CASE WHEN {y} > {DUCKDB_LAST_YEAR} THEN CAST(error('{UNREAD_STAMP_ERROR}') AS {name}) \
+             WHEN epoch_us({made}) < {MIN_TIMESTAMP_MICROS} THEN CAST(error('{TIMESTAMP_RANGE_ERROR}') AS {name}) ELSE {made} END) \
              WHEN {} THEN CAST(error(CASE WHEN {date_valid} THEN '{TIME_FIELD_ERROR}' ELSE '{DATE_FIELD_ERROR}' END) AS {name}) END)",
             all_present(&[year, month, day, hour, minute, second])
         ),

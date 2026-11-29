@@ -3,7 +3,7 @@
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
 
 use crate::postgres::conversion::_helpers::support::typing::CastTarget;
-use crate::postgres::conversion::models::PostgresType;
+use crate::postgres::conversion::models::{DateUnit, PostgresType};
 
 /// A query block: its source, filter, ordering and limit.
 pub const SELECT_RULE: &str = "rule.postgres.select";
@@ -113,6 +113,12 @@ pub const ROW_ORDER_ERROR: &str =
     "a window call reads rows tied on every ORDER BY key, whose order neither engine fixes";
 /// The divergence the exact float sum relies on: PostgreSQL adds a group's doubles in the order it reads them, which DuckDB need not share.
 pub const FLOAT_SUM_DIVERGENCE: &str = "float_sum_order";
+/// The error `avg` and `regr_avgx`/`regr_avgy` of doubles raise where PostgreSQL's running sums of squares, which they also keep, may overflow.
+pub const UNREAD_SQUARES_ERROR: &str =
+    "no rule reads doubles whose sums of squares may overflow, where PostgreSQL raises";
+/// The bound on a group's largest finite magnitude times its row count below which PostgreSQL's sums of squares
+/// cannot overflow: each term is at most (2mn)², and the sum at most 8nm².
+pub const SQUARES_BOUND: &str = "1e153";
 /// A column reference.
 pub const COLUMN_RULE: &str = "rule.postgres.column";
 /// A literal number, string, boolean or `NULL`, typed as PostgreSQL types it.
@@ -363,16 +369,109 @@ pub const UUID_TEXT_ERROR: &str = "the text is no UUID PostgreSQL reads";
 /// The error UUID text raises when no rule shows how PostgreSQL reads it.
 pub const UNREAD_UUID_ERROR: &str = "no rule reads this text as PostgreSQL reads a UUID";
 /// A date both engines read alike, `YYYY-MM-DD` from the year 0001, or an infinity; DuckDB raises for a field out of range as PostgreSQL does.
-pub const PLAIN_DATE_TEXT: &str = "(000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-9][0-9]{3})-[0-9]{2}-[0-9]{2}|-?infinity";
+pub const PLAIN_DATE_TEXT: &str =
+    "(000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-9][0-9]{3})-[0-9]{2}-[0-9]{2}|-?infinity";
 /// A timestamp both engines read alike, its clock before 24:00 to the microsecond, or an infinity; a date field out of range reads as no value.
-pub const PLAIN_TIMESTAMP_TEXT: &str =
-    r"(000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-9][0-9]{3})-[0-9]{2}-[0-9]{2} ([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9](\.[0-9]{1,6})?)?|-?infinity";
+pub const PLAIN_TIMESTAMP_TEXT: &str = r"(000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-9][0-9]{3})-[0-9]{2}-[0-9]{2} ([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9](\.[0-9]{1,6})?)?|-?infinity";
 /// A timestamp with an optional UTC offset both engines read alike, or an infinity.
 pub const PLAIN_TIMESTAMPTZ_TEXT: &str = r"(000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-9][0-9]{3})-[0-9]{2}-[0-9]{2} ([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9](\.[0-9]{1,6})?)?([+-](0[0-9]|1[0-5])(:[0-5][0-9])?)?|-?infinity";
 /// A time both engines read alike, before 24:00 to the microsecond, or the end of the day.
-pub const PLAIN_TIME_TEXT: &str = r"([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9](\.[0-9]{1,6})?)?|24:00(:00(\.0{1,6})?)?";
+pub const PLAIN_TIME_TEXT: &str =
+    r"([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9](\.[0-9]{1,6})?)?|24:00(:00(\.0{1,6})?)?";
+/// An interval both engines read alike once its `+` signs are dropped: PostgreSQL's own output text, each part once and in order, its years short of overflowing the months.
+pub const PLAIN_INTERVAL_TEXT: &str = r"[+-]?(178[0-8][0-9]{5}|17[0-7][0-9]{6}|1[0-6][0-9]{7}|[0-9]{1,8}) years?( [+-]?[0-9]{1,2} mons?)?( [+-]?[0-9]{1,9} days?)?( [+-]?[0-9]{1,9}:[0-5][0-9]:[0-5][0-9](\.[0-9]{1,6})?)?|[+-]?[0-9]{1,2} mons?( [+-]?[0-9]{1,9} days?)?( [+-]?[0-9]{1,9}:[0-5][0-9]:[0-5][0-9](\.[0-9]{1,6})?)?|[+-]?[0-9]{1,9} days?( [+-]?[0-9]{1,9}:[0-5][0-9]:[0-5][0-9](\.[0-9]{1,6})?)?|[+-]?[0-9]{1,9}:[0-5][0-9]:[0-5][0-9](\.[0-9]{1,6})?|0";
+/// Text PostgreSQL may read as an ISO 8601 interval, which only begins `P`.
+pub const ISO_INTERVAL_TEXT: &str = "^P[-+.0-9T]";
+/// The words PostgreSQL's interval input takes, or skips, cut to its ten-letter tokens; any other last word with no number after it is rejected.
+pub const INTERVAL_WORDS: &str = "(|ago|at|on|infinity|c|cent|centur(y|ies)|d|days?|dec(ades?|s)?|dow|doy|h|hours?|hrs?|isodow|isoyear|j|jd|julian|m|mm|microsecon|mils?|millenni(a|um)|millisecon|min(s|utes?)?|mons?|months?|ms(ecs?|econds)?|qtr|quarter|s|sec(s|onds?)?|timezone|us(ecs?|econds)?|w|weeks?|y|years?|yrs?)";
+/// What text PostgreSQL rejects as an interval raises after the rejected-argument fragment.
+pub const INTERVAL_TEXT_ERROR: &str = "invalid input syntax for type interval";
+/// The error an interval beyond PostgreSQL's raises, an overflow, as PostgreSQL's message reads.
+pub const INTERVAL_RANGE_ERROR: &str = "interval out of range";
+/// The days PostgreSQL counts in a month when it spreads a fraction of months over days.
+pub const DAYS_PER_MONTH: i64 = 30;
+/// The seconds in a day, over which PostgreSQL spreads a fraction of days.
+pub const SECONDS_PER_DAY: i64 = 86_400;
+/// The units PostgreSQL's interval tokens name, the tokens its own table holds cut to ten letters: every function reads these.
+pub const DELTA_UNITS: &[(DateUnit, &[&str])] = &[
+    (
+        DateUnit::Microseconds,
+        &["microsecon", "us", "usec", "useconds", "usecs"],
+    ),
+    (
+        DateUnit::Milliseconds,
+        &["millisecon", "ms", "msec", "mseconds", "msecs"],
+    ),
+    (DateUnit::Second, &["s", "sec", "second", "seconds", "secs"]),
+    (DateUnit::Minute, &["m", "min", "mins", "minute", "minutes"]),
+    (DateUnit::Hour, &["h", "hour", "hours", "hr", "hrs"]),
+    (DateUnit::Day, &["d", "day", "days"]),
+    (DateUnit::Week, &["w", "week", "weeks"]),
+    (DateUnit::Month, &["mon", "mons", "month", "months"]),
+    (DateUnit::Quarter, &["qtr", "quarter"]),
+    (DateUnit::Year, &["y", "year", "years", "yr", "yrs"]),
+    (DateUnit::Decade, &["dec", "decade", "decades", "decs"]),
+    (DateUnit::Century, &["c", "cent", "centuries", "century"]),
+    (
+        DateUnit::Millennium,
+        &["mil", "millennia", "millennium", "mils"],
+    ),
+];
+/// The units of PostgreSQL's date tokens, which `extract` and `date_part` also read and `date_trunc` does not.
+pub const SPECIAL_UNITS: &[(DateUnit, &[&str])] = &[
+    (DateUnit::Minute, &["mm"]),
+    (DateUnit::Isoyear, &["isoyear"]),
+    (DateUnit::Dow, &["dow"]),
+    (DateUnit::Isodow, &["isodow"]),
+    (DateUnit::Doy, &["doy"]),
+    (DateUnit::Epoch, &["epoch"]),
+];
+/// Interval tokens PostgreSQL reads as units no rule converts: the time zone's.
+pub const UNREAD_DELTA_UNITS: &[&str] = &["timezone", "timezone_h", "timezone_m"];
+/// Date tokens PostgreSQL reads as units or reserved words no rule converts: the Julian day and the special values.
+pub const UNREAD_SPECIAL_UNITS: &[&str] = &[
+    "j",
+    "jd",
+    "julian",
+    "infinity",
+    "-infinity",
+    "+infinity",
+    "allballs",
+    "now",
+    "today",
+    "tomorrow",
+    "yesterday",
+];
+/// The letters PostgreSQL compares of a unit.
+pub const UNIT_TOKEN_LENGTH: usize = 10;
+/// What a unit PostgreSQL does not recognize raises after the rejected-argument fragment.
+pub const UNIT_ERROR: &str = "unit not recognized";
+/// The error a unit raises that PostgreSQL reads and no rule converts.
+pub const UNREAD_UNIT_ERROR: &str = "no rule reads this unit as PostgreSQL reads it";
+/// The error a `date_bin` stride of no length raises after the rejected-argument fragment, as PostgreSQL's message reads.
+pub const STRIDE_ERROR: &str = "stride must be greater than zero";
+/// The error a `date_bin` stride with months raises, which PostgreSQL does not bin into.
+pub const MONTH_STRIDE_ERROR: &str =
+    "timestamps cannot be binned into intervals containing months or years";
+/// The error an infinite `date_bin` origin raises, an overflow, as PostgreSQL's message reads.
+pub const ORIGIN_RANGE_ERROR: &str = "origin out of range";
+/// The error `to_timestamp` of NaN raises after the rejected-argument fragment, as PostgreSQL's message reads.
+pub const NAN_TIMESTAMP_ERROR: &str = "timestamp cannot be NaN";
+/// The seconds since 1970 of PostgreSQL's first timestamp and of the end of its last day, which `to_timestamp` takes.
+pub const EPOCH_SECONDS_RANGE: (i64, i64) = (-210_866_803_200, 9_224_318_016_000);
+/// The seconds from 1970 to 2000, PostgreSQL's epoch, from which `to_timestamp` rounds.
+pub const POSTGRES_EPOCH_SECONDS: i64 = 946_684_800;
+/// The function PostgreSQL's parser makes of `x AT LOCAL`, always qualified.
+pub const AT_LOCAL_FUNCTION: &str = "pg_catalog.timezone";
+/// The time zone names both engines read alike: UTC and a region's names from the time zone database, `Area/Place`.
+pub const ZONE_NAME_TEXT: &str = "UTC|[A-Z][a-z]+(/[A-Z][A-Za-z_]+)+";
+/// The error `justify_interval` raises where PostgreSQL's carried days pass a 32-bit field, which it wraps without a check.
+pub const UNREAD_DAYS_ERROR: &str = "no rule reads days that PostgreSQL wraps past a 32-bit field";
+/// The error a time zone name raises that no rule shows both engines read alike.
+pub const UNREAD_ZONE_ERROR: &str = "no rule reads this time zone name as PostgreSQL reads it";
 /// The error date and time text raises when no rule shows how PostgreSQL reads it.
-pub const UNREAD_DATETIME_ERROR: &str = "no rule reads this text as PostgreSQL reads a date or time";
+pub const UNREAD_DATETIME_ERROR: &str =
+    "no rule reads this text as PostgreSQL reads a date or time";
 /// The error a date's fields raise where PostgreSQL rejects them, read as malformed date text.
 pub const DATE_FIELD_ERROR: &str =
     "date field value out of range: PostgreSQL rejects these fields of a date";
@@ -382,7 +481,18 @@ pub const TIME_FIELD_ERROR: &str =
 /// The error a date beyond PostgreSQL's dates raises, an overflow.
 pub const DATE_RANGE_ERROR: &str = "date out of range: PostgreSQL holds no such date";
 /// The error a timestamp before PostgreSQL's first raises, an overflow.
-pub const TIMESTAMP_RANGE_ERROR: &str = "timestamp out of range: PostgreSQL holds no such timestamp";
+pub const TIMESTAMP_RANGE_ERROR: &str =
+    "timestamp out of range: PostgreSQL holds no such timestamp";
+/// The error a timestamp PostgreSQL holds past DuckDB's last raises: DuckDB ends in 294247, PostgreSQL in 294276.
+pub const UNREAD_STAMP_ERROR: &str =
+    "no rule reads timestamps later than DuckDB holds, which PostgreSQL holds";
+/// More months, and more days, than PostgreSQL's timestamps span from 4714 BC to 294276: a shift by either leaves
+/// PostgreSQL's range from any timestamp, so it raises PostgreSQL's out-of-range error even where DuckDB overflows too.
+pub const TIMESTAMP_SPAN_MONTHS: i64 = 3_587_880;
+pub const TIMESTAMP_SPAN_DAYS: i64 = 109_203_490;
+/// The last year DuckDB holds whole, and the last whole second since 1970 before DuckDB's last timestamp.
+pub const DUCKDB_LAST_YEAR: i64 = 294_246;
+pub const DUCKDB_LAST_EPOCH_SECONDS: i64 = 9_223_372_036_854;
 /// PostgreSQL's first date, the start of the Julian days, and its last, as DuckDB literals.
 pub const DATE_RANGE: (&str, &str) = ("DATE '4714-11-24 (BC)'", "DATE '5874897-12-31'");
 /// PostgreSQL's first timestamp, 4714-11-24 00:00 BC, in microseconds since 1970; DuckDB's last comes before PostgreSQL's.
@@ -404,9 +514,17 @@ pub const INTERVAL_UNITS: &[(&[&str], (i64, i64, i64))] = &[
     (&["week", "weeks"], (0, 7, 0)),
     (&["day", "days"], (0, 1, 0)),
     (&["hour", "hours"], (0, 0, MICROS_PER_HOUR)),
-    (&["min", "mins", "minute", "minutes"], (0, 0, MICROS_PER_MINUTE)),
-    (&["sec", "secs", "second", "seconds"], (0, 0, MICROS_PER_SECOND)),
+    (
+        &["min", "mins", "minute", "minutes"],
+        (0, 0, MICROS_PER_MINUTE),
+    ),
+    (
+        &["sec", "secs", "second", "seconds"],
+        (0, 0, MICROS_PER_SECOND),
+    ),
 ];
+/// The last units of `INTERVAL_UNITS`, hours, minutes and seconds, which a clock in interval text gives.
+pub const CLOCK_UNITS: usize = 3;
 /// A part of DuckDB's interval text of -1, which PostgreSQL writes in the plural.
 pub const INTERVAL_MINUS_ONE: &str = r"-1 (year|mon|day)\b";
 /// A negative part of DuckDB's interval text and the positive part after it, before which PostgreSQL writes a `+`.
@@ -571,7 +689,10 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (BYTEA_RULE, &[ARGUMENT, OVERFLOW]),
     (WINDOW_RULE, &[ARGUMENT]),
     (AGGREGATE_RULE, &[OVERFLOW]),
-    (DATETIME_RULE, &[DATE_TEXT, TIME_TEXT, OVERFLOW]),
+    (
+        DATETIME_RULE,
+        &[DATE_TEXT, TIME_TEXT, OVERFLOW, DIVISION, ARGUMENT],
+    ),
     (
         CAST_RULE,
         &[OVERFLOW, NUMBER_TEXT, BOOLEAN_TEXT, DATE_TEXT, ARGUMENT],

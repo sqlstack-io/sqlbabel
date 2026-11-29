@@ -7,6 +7,7 @@ use crate::postgres::conversion::_helpers::expressions::bitstrings::bit_function
 use crate::postgres::conversion::_helpers::expressions::bytes::bytea_function;
 use crate::postgres::conversion::_helpers::expressions::datetimes::datetime_function;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
+use crate::postgres::conversion::_helpers::expressions::fields::field_function;
 use crate::postgres::conversion::_helpers::expressions::literals::{
     cast_value, double_constant, quoted_text, typed,
 };
@@ -91,6 +92,7 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         bit_function,
         bytea_function,
         datetime_function,
+        field_function,
         pattern_function,
         string_function,
     ] {

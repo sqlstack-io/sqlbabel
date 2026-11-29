@@ -69,7 +69,14 @@ fn recorded(type_name: &str, cells: &[&str]) -> Arc<dyn Array> {
 fn given_postgres_dates_when_read_then_they_are_duckdbs_days_with_its_infinities() {
     let dates = recorded(
         "DATE",
-        &["1970-01-01", "2000-03-01", "0001-12-25 BC", "5874897-12-31", "infinity", "-infinity"],
+        &[
+            "1970-01-01",
+            "2000-03-01",
+            "0001-12-25 BC",
+            "5874897-12-31",
+            "infinity",
+            "-infinity",
+        ],
     );
     let days: Vec<i32> = dates.as_primitive::<Date32Type>().values().to_vec();
     assert_eq!(
@@ -82,20 +89,34 @@ fn given_postgres_dates_when_read_then_they_are_duckdbs_days_with_its_infinities
 fn given_postgres_times_and_timestamps_when_read_then_the_end_of_day_and_infinities_are_duckdbs() {
     let times = recorded("TIME", &["12:34:56.5", "24:00:00"]);
     assert_eq!(
-        times.as_primitive::<Time64MicrosecondType>().values().to_vec(),
+        times
+            .as_primitive::<Time64MicrosecondType>()
+            .values()
+            .to_vec(),
         [45_296_500_000, 86_400_000_000]
     );
     let instants = recorded(
         "TIMESTAMPTZ",
-        &["1970-01-01 00:00:01.25+00", "0001-12-31 23:59:59+00 BC", "infinity", "-infinity"],
+        &[
+            "1970-01-01 00:00:01.25+00",
+            "0001-12-31 23:59:59+00 BC",
+            "infinity",
+            "-infinity",
+        ],
     );
     assert_eq!(
-        instants.as_primitive::<TimestampMicrosecondType>().values().to_vec(),
+        instants
+            .as_primitive::<TimestampMicrosecondType>()
+            .values()
+            .to_vec(),
         [1_250_000, -62_135_596_801_000_000, i64::MAX, -i64::MAX]
     );
     let naive = recorded("TIMESTAMP", &["12345-06-07 08:09:10.5"]);
     assert_eq!(
-        naive.as_primitive::<TimestampMicrosecondType>().values().to_vec(),
+        naive
+            .as_primitive::<TimestampMicrosecondType>()
+            .values()
+            .to_vec(),
         [327_416_976_550_500_000]
     );
     assert!(read("TIMESTAMPTZ", &["2016-07-30 12:34:56+02"]).is_err());

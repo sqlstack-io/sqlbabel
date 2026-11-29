@@ -66,13 +66,28 @@ pub const INPUT_TYPE_KINDS: &[(&str, ErrorKind)] = &[
 pub const DATETIME_SYNTAX_SQLSTATE: &str = "22007";
 /// The SQLSTATE of a date or time out of range, whose kind depends on the message.
 pub const DATETIME_RANGE_SQLSTATE: &str = "22008";
-/// The kinds of a date or time out of range by how the message starts: a field PostgreSQL's input rejects, which it names no type for, or a result beyond the type.
+/// The kinds of a date or time out of range by how the message starts: a field PostgreSQL's input rejects, which it names no type for, a result beyond the type, or an argument a function rejects.
 pub const DATETIME_RANGE_KINDS: &[(&str, ErrorKind)] = &[
     ("date/time field value out of range", ErrorKind::DateText),
+    ("date field value out of range", ErrorKind::DateText),
+    ("time field value out of range", ErrorKind::TimeText),
     ("date out of range", ErrorKind::NumericOverflow),
     ("timestamp out of range", ErrorKind::NumericOverflow),
     ("interval out of range", ErrorKind::NumericOverflow),
+    ("origin out of range", ErrorKind::NumericOverflow),
+    (
+        "stride must be greater than zero",
+        ErrorKind::InvalidArgument,
+    ),
+    ("timestamp cannot be NaN", ErrorKind::InvalidArgument),
 ];
+/// The SQLSTATE of a feature PostgreSQL does not support, whose kind depends on the message.
+pub const UNSUPPORTED_SQLSTATE: &str = "0A000";
+/// The kinds of an unsupported feature by how the message starts: an argument value a function rejects as it runs.
+pub const UNSUPPORTED_KINDS: &[(&str, ErrorKind)] = &[(
+    "timestamps cannot be binned into intervals containing months or years",
+    ErrorKind::InvalidArgument,
+)];
 /// The kinds of the SQLSTATEs a conversion may meet.
 pub const SQLSTATE_KINDS: &[(&str, ErrorKind)] = &[
     ("22012", ErrorKind::DivisionByZero),

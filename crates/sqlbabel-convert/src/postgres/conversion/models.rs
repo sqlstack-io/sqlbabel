@@ -242,3 +242,44 @@ pub(crate) enum Literal {
     /// A float constant folded at convert time, by its bits, so guards can leave out what it cannot do.
     Float(u64),
 }
+
+/// A field PostgreSQL's `extract`, `date_part` and `date_trunc` name, as its unit tables decode it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DateUnit {
+    /// Microseconds, with the seconds.
+    Microseconds,
+    /// Milliseconds, with the seconds.
+    Milliseconds,
+    /// Seconds with their fraction.
+    Second,
+    /// Minutes.
+    Minute,
+    /// Hours.
+    Hour,
+    /// The day of the month, or an interval's days.
+    Day,
+    /// The ISO week.
+    Week,
+    /// The month.
+    Month,
+    /// The quarter.
+    Quarter,
+    /// The year, before Christ negative.
+    Year,
+    /// The decade.
+    Decade,
+    /// The century.
+    Century,
+    /// The millennium.
+    Millennium,
+    /// The ISO 8601 week-numbering year.
+    Isoyear,
+    /// The day of the week, Sunday 0.
+    Dow,
+    /// The ISO day of the week, Sunday 7.
+    Isodow,
+    /// The day of the year.
+    Doy,
+    /// Seconds since 1970, or an interval's length in seconds.
+    Epoch,
+}

@@ -47,9 +47,33 @@ fn given_a_recorded_postgres_error_when_read_then_its_sqlstate_names_the_kind() 
             expected_kind: Some(ErrorKind::NumericOverflow),
         },
         FailureKindTestCase {
-            description: "another date and time range error has no kind",
+            description: "a date_bin stride of no length is a rejected argument under the range SQLSTATE",
+            sqlstate: "22008",
+            message: "stride must be greater than zero",
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
+            description: "a date_bin stride with months is a rejected argument under the unsupported-feature SQLSTATE",
+            sqlstate: "0A000",
+            message: "timestamps cannot be binned into intervals containing months or years",
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
+            description: "another unsupported feature has no kind",
+            sqlstate: "0A000",
+            message: "cannot use RETURNING with views",
+            expected_kind: None,
+        },
+        FailureKindTestCase {
+            description: "a time's fields make_time rejects are time text",
             sqlstate: "22008",
             message: "time field value out of range: 25:00:00",
+            expected_kind: Some(ErrorKind::TimeText),
+        },
+        FailureKindTestCase {
+            description: "another date and time range error has no kind",
+            sqlstate: "22008",
+            message: "time zone displacement out of range",
             expected_kind: None,
         },
         FailureKindTestCase {

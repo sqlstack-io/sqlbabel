@@ -59,6 +59,7 @@ const TYPE_WORDS: &[&str] = &[
     "time",
     "timestamp",
     "timestamptz",
+    "timetz",
     "uuid",
     "varbit",
     "varchar",
@@ -89,6 +90,63 @@ const ANGLE_NOT_EQUALS: &str = "<>";
 /// The words besides type words a type name before a typed string may hold, as `double precision` or `time with time zone`.
 const TYPE_PHRASE_WORDS: &[&str] = &["precision", "with"];
 
+/// The type words a typed date or time string is written after, `zone` ending `with time zone`.
+const DATETIME_WORDS: &[&str] = &["date", "time", "timestamp", "timestamptz", "timetz", "zone"];
+
+/// The fields an interval type may name after it, as `interval day to second`.
+const INTERVAL_FIELDS: &[&str] = &["year", "month", "day", "hour", "minute", "second"];
+
+/// PostgreSQL's general-purpose and statistical aggregates, whose plain calls the aggregate expression form writes.
+const AGGREGATES: &[&str] = &[
+    "any_value",
+    "array_agg",
+    "avg",
+    "bit_and",
+    "bit_or",
+    "bit_xor",
+    "bool_and",
+    "bool_or",
+    "corr",
+    "count",
+    "covar_pop",
+    "covar_samp",
+    "every",
+    "json_agg",
+    "json_agg_strict",
+    "json_object_agg",
+    "json_object_agg_strict",
+    "json_object_agg_unique",
+    "json_object_agg_unique_strict",
+    "jsonb_agg",
+    "jsonb_agg_strict",
+    "jsonb_object_agg",
+    "jsonb_object_agg_strict",
+    "jsonb_object_agg_unique",
+    "jsonb_object_agg_unique_strict",
+    "max",
+    "min",
+    "range_agg",
+    "range_intersect_agg",
+    "regr_avgx",
+    "regr_avgy",
+    "regr_count",
+    "regr_intercept",
+    "regr_r2",
+    "regr_slope",
+    "regr_sxx",
+    "regr_sxy",
+    "regr_syy",
+    "stddev",
+    "stddev_pop",
+    "stddev_samp",
+    "string_agg",
+    "sum",
+    "var_pop",
+    "var_samp",
+    "variance",
+    "xmlagg",
+];
+
 /// The spelling keys of PostgreSQL `sql`: how its literals, numbers, comments, operators, keywords and cast targets are written.
 pub(crate) fn postgres_token_spellings(sql: &str) -> BTreeSet<String> {
     let tokens: Vec<Token> = scan(sql)
@@ -114,10 +172,17 @@ pub(crate) fn postgres_token_spellings(sql: &str) -> BTreeSet<String> {
             if continued(text) {
                 keys.insert("string_continuation");
             }
-            if before
-                .is_some_and(|before| word(before).is_some_and(|word| TYPE_WORDS.contains(&word)))
-            {
+            let typed_by = before
+                .and_then(word)
+                .filter(|word| TYPE_WORDS.contains(word) && !zone_of_at(&tokens, position - 1));
+            if typed_by.is_some() {
                 keys.insert("type_string");
+            }
+            if typed_by.is_some_and(|word| DATETIME_WORDS.contains(&word)) {
+                keys.insert("datetime_string");
+            }
+            if typed_by == Some("interval") {
+                keys.insert("interval_string");
             }
             if next.is_some_and(|next| next.kind == TokenKind::Typecast) {
                 keys.insert("string_cast");
@@ -146,6 +211,7 @@ pub(crate) fn postgres_token_spellings(sql: &str) -> BTreeSet<String> {
     }
     keys.extend(comments(sql.get(previous_end..).unwrap_or_default()));
     keys.extend(call_keywords(&tokens));
+    keys.extend(call_shapes(&tokens));
     for start in type_starts(&tokens) {
         if let Some(key) = type_key(&tokens, start) {
             keys.insert(key);
@@ -331,6 +397,79 @@ fn continued(text: &str) -> bool {
     })
 }
 
+/// Whether the word at `position` is the `ZONE` of `AT TIME ZONE`, whose string names a zone rather than typing a literal.
+fn zone_of_at(tokens: &[Token], position: usize) -> bool {
+    let at = |back: usize| {
+        position
+            .checked_sub(back)
+            .and_then(|index| tokens.get(index))
+            .and_then(word)
+    };
+    at(0) == Some("zone") && at(1) == Some("time") && at(2) == Some("at")
+}
+
+/// The position of the `)` closing the `(` at `open`.
+fn closing(tokens: &[Token], open: usize) -> Option<usize> {
+    let mut depth: usize = 0;
+    for (position, token) in tokens.iter().enumerate().skip(open) {
+        match token.kind {
+            TokenKind::Char('(') => depth += 1,
+            TokenKind::Char(')') => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some(position);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+/// The keys of the calls written in the shapes the aggregate and window expression forms tell apart: a `*`, `DISTINCT`
+/// or `ALL` argument, a plain aggregate call, and `OVER` a window definition or a window name after an optional `FILTER`.
+fn call_shapes(tokens: &[Token]) -> Vec<&'static str> {
+    let opens = |position: usize| {
+        tokens
+            .get(position)
+            .is_some_and(|token| token.kind == TokenKind::Char('('))
+    };
+    let mut keys: Vec<&'static str> = Vec::new();
+    for open in (1..tokens.len()).filter(|position| opens(*position)) {
+        let Some(name) = word(&tokens[open - 1]) else {
+            continue;
+        };
+        let Some(close) = closing(tokens, open) else {
+            continue;
+        };
+        let mut after = close + 1;
+        if tokens.get(after).and_then(word) == Some("filter") && opens(after + 1) {
+            match closing(tokens, after + 1) {
+                Some(end) => after = end + 1,
+                None => continue,
+            }
+        }
+        let star = close == open + 2 && tokens[open + 1].kind == TokenKind::Char('*');
+        let first = tokens.get(open + 1).and_then(word);
+        let key = match tokens.get(after).and_then(word) {
+            Some("over") => match (star, opens(after + 1)) {
+                (true, true) => "window_star_definition",
+                (true, false) => "window_star_name",
+                (false, true) => "window_call_definition",
+                (false, false) => "window_call_name",
+            },
+            Some("within") => continue,
+            _ if star => "aggregate_star",
+            _ if first == Some("distinct") => "aggregate_distinct",
+            _ if first == Some("all") => "aggregate_all",
+            _ if AGGREGATES.contains(&name) => "aggregate_call",
+            _ => continue,
+        };
+        keys.push(key);
+    }
+    keys
+}
+
 /// Whether the token is a string literal of any quoting.
 fn is_string(token: &Token) -> bool {
     matches!(
@@ -378,6 +517,9 @@ fn type_starts(tokens: &[Token]) -> Vec<usize> {
                 .then_some(position)
         });
     for end in typed_strings {
+        if zone_of_at(tokens, end) {
+            continue;
+        }
         let mut start = end;
         while start > 0
             && tokens
@@ -420,6 +562,27 @@ fn type_key(tokens: &[Token], start: usize) -> Option<&'static str> {
         "varbit" => "type_bit_varying",
         "uuid" => "type_uuid",
         "date" => "type_date",
+        "time" | "timestamp" => {
+            let mut next = start + 1;
+            if opens {
+                next = closing(tokens, next)? + 1;
+            }
+            let zoned = tokens.get(next).and_then(word) == Some("with")
+                && tokens.get(next + 1).and_then(word) == Some("time")
+                && tokens.get(next + 2).and_then(word) == Some("zone");
+            match (at(0)?, zoned) {
+                ("time", false) => "type_time",
+                ("time", true) => "type_time_with_time_zone",
+                (_, false) => "type_timestamp",
+                (_, true) => "type_timestamp_with_time_zone",
+            }
+        }
+        "timetz" => "type_time_with_time_zone",
+        "timestamptz" => "type_timestamp_with_time_zone",
+        "interval" if at(1).is_some_and(|field| INTERVAL_FIELDS.contains(&field)) => {
+            "type_interval_fields"
+        }
+        "interval" => "type_interval",
         "bytea" => "type_bytea",
         "name" => "type_name",
         _ => return None,

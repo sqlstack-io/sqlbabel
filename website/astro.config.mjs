@@ -15,7 +15,7 @@ export default defineConfig({
 		figuresIntegration(),
 		starlight({
 			title: 'SQLBabel',
-			description: 'Evidence-backed SQL translation: convert Snowflake and Databricks SQL into DuckDB SQL, or refuse it with coded diagnostics.',
+			description: 'Evidence-backed SQL translation: convert Snowflake, Databricks and PostgreSQL SQL into DuckDB SQL, or refuse it with coded diagnostics.',
 			logo: {
 				light: './src/assets/logo-light.png',
 				dark: './src/assets/logo-dark.png',

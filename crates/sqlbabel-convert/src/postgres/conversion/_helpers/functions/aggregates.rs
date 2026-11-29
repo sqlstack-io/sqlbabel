@@ -14,7 +14,7 @@ use crate::postgres::conversion::_helpers::support::tree::{
 };
 use crate::postgres::conversion::constants::{
     AGGREGATE_RULE, FLOAT_SUM_DIVERGENCE, HYPOTHETICAL_AGGREGATES, MAX_DECIMAL_PRECISION,
-    ORDERED_SET_AGGREGATES, PLAIN_AGGREGATES,
+    ORDERED_SET_AGGREGATES, PLAIN_AGGREGATES, SQUARES_BOUND, UNREAD_SQUARES_ERROR,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -199,8 +199,9 @@ fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Re
                     return Err(float_distinct());
                 }
                 let x = rows.kept(&double(value));
+                let mean = format!("{} / count({x}){over}", float_sum(&x, &name, over, site));
                 Ok(typed(
-                    format!("({} / count({x}){over})", float_sum(&x, &name, over, site)),
+                    squares_guarded(&[&x], &format!("count({x}){over}"), over, &mean),
                     T::Double,
                 ))
             }
@@ -247,14 +248,15 @@ fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Re
             data_type if data_type.is_integral() => {
                 Ok(typed(rows.call(&name, &sqls, ""), data_type))
             }
+            // PostgreSQL's result is `bit` with no length, whatever the column declares.
             T::Bit {
                 varying: false,
-                length: Some(length),
+                length: Some(_),
             } => Ok(typed(
                 rows.call(&name, &sqls, ""),
                 T::Bit {
                     varying: false,
-                    length: Some(length),
+                    length: None,
                 },
             )),
             T::Bit { .. } => Err(refused_function(
@@ -281,11 +283,10 @@ fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Re
                         "regr_avgx" => double(x),
                         _ => double(y),
                     };
+                    let mean = format!("{} / {count}", float_sum(&pair(&value), &name, over, site));
+                    let (y, x) = (pair(&double(y)), pair(&double(x)));
                     Ok(typed(
-                        format!(
-                            "({} / {count})",
-                            float_sum(&pair(&value), &name, over, site)
-                        ),
+                        squares_guarded(&[&y, &x], &count, over, &mean),
                         T::Double,
                     ))
                 }
@@ -310,6 +311,24 @@ fn double(value: &Emitted) -> String {
         PostgresType::Double => value.sql.clone(),
         _ => format!("CAST({} AS DOUBLE)", value.sql),
     }
+}
+
+/// `result`, raising where PostgreSQL's sums of squares of `values` over `count` rows may overflow: PostgreSQL keeps them
+/// beside the sum and raises when one overflows, while no input is infinite. Their terms stay below the bound while
+/// the largest finite magnitude times the row count does.
+fn squares_guarded(values: &[&str], count: &str, over: &str, result: &str) -> String {
+    let magnitudes: Vec<String> = values
+        .iter()
+        .map(|value| format!("CASE WHEN isfinite({value}) THEN abs({value}) END"))
+        .collect();
+    let largest = match magnitudes.as_slice() {
+        [one] => one.clone(),
+        _ => format!("greatest({})", magnitudes.join(", ")),
+    };
+    format!(
+        "(CASE WHEN max({largest}){over} * {count} >= {SQUARES_BOUND} \
+         THEN CAST(error('{UNREAD_SQUARES_ERROR}') AS DOUBLE) ELSE {result} END)"
+    )
 }
 
 /// The sum of the doubles `value`, exact in every order of addition or raising, as PostgreSQL adds rows in an order DuckDB need not share.
@@ -415,7 +434,58 @@ fn string_agg(
     ))
 }
 
-/// `mode()`, `percentile_disc(f)` or `percentile_cont(f)` `WITHIN GROUP (ORDER BY key)`.
+/// A hypothetical-set aggregate `name(value) WITHIN GROUP (ORDER BY key)`: the rank `value` would take among the group's keys,
+/// counted from the keys that sort before it and those tied with it, NULLs where the order puts them; `value` is a literal or NULL.
+fn hypothetical(
+    name: &str,
+    x: &str,
+    v: &str,
+    (desc, nulls_first): (bool, bool),
+    filter: Option<&str>,
+) -> Emitted {
+    let before = if desc { ">" } else { "<" };
+    let (precedes, tied) = match (v, nulls_first) {
+        ("NULL", true) => ("FALSE".to_owned(), format!("{x} IS NULL")),
+        ("NULL", false) => (format!("{x} IS NOT NULL"), format!("{x} IS NULL")),
+        (_, true) => (
+            format!("({x} IS NULL OR {x} {before} {v})"),
+            format!("{x} = {v}"),
+        ),
+        (_, false) => (format!("{x} {before} {v}"), format!("{x} = {v}")),
+    };
+    let only = |condition: &str| match filter {
+        Some(filter) => format!(" FILTER (WHERE ({filter}) AND {condition})"),
+        None => format!(" FILTER (WHERE {condition})"),
+    };
+    let rows = filter.map_or_else(String::new, |filter| format!(" FILTER (WHERE {filter})"));
+    let rank = format!("(1 + count(*){})", only(&precedes));
+    match name {
+        "rank" => typed(rank, PostgresType::BigInt),
+        "dense_rank" => typed(
+            format!(
+                "(1 + count(DISTINCT {x}){} + CAST(coalesce(bool_or({x} IS NULL){}, FALSE) AS BIGINT))",
+                only(&precedes),
+                only(&precedes)
+            ),
+            PostgresType::BigInt,
+        ),
+        "percent_rank" => typed(
+            format!(
+                "(CASE WHEN count(*){rows} = 0 THEN CAST(0 AS DOUBLE) ELSE CAST({rank} - 1 AS DOUBLE) / CAST(count(*){rows} AS DOUBLE) END)"
+            ),
+            PostgresType::Double,
+        ),
+        _ => typed(
+            format!(
+                "(CAST(count(*){} + 1 AS DOUBLE) / CAST(count(*){rows} + 1 AS DOUBLE))",
+                only(&format!("({precedes} OR {tied})"))
+            ),
+            PostgresType::Double,
+        ),
+    }
+}
+
+/// `mode()`, `percentile_disc(f)` or `percentile_cont(f)`, or a hypothetical-set aggregate, `WITHIN GROUP (ORDER BY key)`.
 pub(crate) fn ordered_set(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let within = understood(payload, "within_group", &["this", "order_by"])?;
     let Some(("aggregate_function", call)) = node_kind(field(within, "this")) else {
@@ -499,31 +569,48 @@ pub(crate) fn ordered_set(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
                 true => "DESC",
                 false => "ASC",
             };
+            let sorted = |x: &str| {
+                let kept = match rows.filter {
+                    Some(filter) => format!("({filter}) AND {x} IS NOT NULL"),
+                    None => format!("{x} IS NOT NULL"),
+                };
+                format!("list_sort(list({x}) FILTER (WHERE {kept}), '{direction}')")
+            };
             match name.as_str() {
-                "percentile_disc" if sortable(key.data_type) => Ok(typed(
-                    format!(
-                        "percentile_disc({f}) WITHIN GROUP (ORDER BY {} {direction}){}",
-                        key.sql,
-                        rows.filter
-                            .map_or_else(String::new, |filter| format!(" FILTER (WHERE {filter})"))
-                    ),
-                    key.data_type,
-                )),
+                "percentile_disc" if sortable(key.data_type) => {
+                    Ok(typed(discrete(&sorted(&key.sql), &f), key.data_type))
+                }
                 "percentile_cont" if float_input(key.data_type) => {
-                    let x = double(&key);
-                    let kept = match rows.filter {
-                        Some(filter) => format!("({filter}) AND {x} IS NOT NULL"),
-                        None => format!("{x} IS NOT NULL"),
-                    };
-                    let sorted =
-                        format!("list_sort(list({x}) FILTER (WHERE {kept}), '{direction}')");
-                    Ok(typed(continuous(&sorted, &f), T::Double))
+                    Ok(typed(continuous(&sorted(&double(&key)), &f), T::Double))
                 }
                 _ => Err(outside_function(
                     &name,
                     format!("PostgreSQL has no {name} of {}", key.data_type.name()),
                 )),
             }
+        }
+        ("rank" | "dense_rank" | "percent_rank" | "cume_dist", [value])
+            if sortable(key.data_type)
+                && (value.literal.is_some() || value.data_type == T::Null)
+                && (value.data_type == key.data_type
+                    || value.data_type == T::Null
+                    || (value.data_type.is_integral() && key.data_type.is_integral())) =>
+        {
+            let nulls_first = ordered
+                .get("nulls_first")
+                .and_then(Value::as_bool)
+                .unwrap_or(desc);
+            let v = match value.data_type {
+                T::Null => "NULL",
+                _ => value.sql.as_str(),
+            };
+            Ok(hypothetical(
+                &name,
+                &key.sql,
+                v,
+                (desc, nulls_first),
+                rows.filter,
+            ))
         }
         _ => Err(outside_function(
             &name,
@@ -532,13 +619,23 @@ pub(crate) fn ordered_set(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
     }
 }
 
-/// A fraction literal from 0 to 1 as DuckDB SQL, `None` for any other argument.
+/// A fraction literal from 0 to 1 as a DuckDB `DOUBLE`, which PostgreSQL computes the position in, `None` for any other argument.
 fn fraction_value(fraction: &Emitted) -> Option<String> {
     let Some(Literal::Number(text)) = &fraction.literal else {
         return None;
     };
     let value: f64 = text.parse().ok()?;
-    (0.0..=1.0).contains(&value).then(|| format!("{value:?}"))
+    (0.0..=1.0)
+        .contains(&value)
+        .then(|| format!("CAST({value:?} AS DOUBLE)"))
+}
+
+/// PostgreSQL's `percentile_disc` over the list `sorted`: the value at row `ceil(f × n)`, the first row at least.
+fn discrete(sorted: &str, f: &str) -> String {
+    format!(
+        "list_transform([{sorted}], lambda percentile_values: \
+         percentile_values[greatest(CAST(ceil({f} * len(percentile_values)) AS BIGINT), 1)])[1]"
+    )
 }
 
 /// PostgreSQL's `percentile_cont` over the list `sorted`: `lo + f' × (hi − lo)` between the values at `floor` and `ceil` of `f × (n − 1)`.

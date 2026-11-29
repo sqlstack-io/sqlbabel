@@ -277,10 +277,12 @@ fn date_days(text: &str) -> Result<i32, String> {
     };
     let fields: Vec<i64> = written
         .split('-')
-        .map(|field| match !field.is_empty() && field.bytes().all(|b| b.is_ascii_digit()) {
-            true => field.parse::<i64>().map_err(|_| unreadable()),
-            false => Err(unreadable()),
-        })
+        .map(
+            |field| match !field.is_empty() && field.bytes().all(|b| b.is_ascii_digit()) {
+                true => field.parse::<i64>().map_err(|_| unreadable()),
+                false => Err(unreadable()),
+            },
+        )
         .collect::<Result<_, _>>()?;
     let [year, month, day] = fields[..] else {
         return Err(unreadable());
@@ -351,7 +353,9 @@ fn timestamp_micros(text: &str, zoned: bool) -> Result<i64, String> {
     if hour > 23 || minute > 59 || second > 59 {
         return Err(unreadable());
     }
-    let micro: i64 = format!("{fraction:0<6}").parse().map_err(|_| unreadable())?;
+    let micro: i64 = format!("{fraction:0<6}")
+        .parse()
+        .map_err(|_| unreadable())?;
     let clock = ((hour * 60 + minute) * 60 + second) * 1_000_000 + micro;
     i64::from(days)
         .checked_mul(MICROS_PER_DAY)

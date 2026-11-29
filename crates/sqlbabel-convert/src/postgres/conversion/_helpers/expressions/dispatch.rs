@@ -6,6 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::postgres::conversion::_helpers::expressions::bits::{bitwise_not, operator};
 use crate::postgres::conversion::_helpers::expressions::bitstrings::bit_concat;
 use crate::postgres::conversion::_helpers::expressions::bytes::bytea_concat;
+use crate::postgres::conversion::_helpers::expressions::datetimes::{at_local, at_time_zone};
 use crate::postgres::conversion::_helpers::expressions::literals::{
     boolean, cast, literal, negated, null,
 };
@@ -20,9 +21,9 @@ use crate::postgres::conversion::_helpers::functions::aggregates::{aggregate, or
 use crate::postgres::conversion::_helpers::functions::calls::call;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
-    field, identifier, node_kind, outside, quoted, refused, understood,
+    field, identifier, list, node_kind, outside, quoted, refused, understood,
 };
-use crate::postgres::conversion::constants::COLUMN_RULE;
+use crate::postgres::conversion::constants::{AT_LOCAL_FUNCTION, COLUMN_RULE};
 use crate::postgres::conversion::models::{Emitted, PostgresType};
 
 /// `node` as DuckDB SQL with its PostgreSQL type, or the refusal of the first unhandled part.
@@ -77,7 +78,29 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "case" => case(payload, site),
         "operator" => operator(payload, site),
         "bitwise_not" => bitwise_not(payload, site),
+        "function" if payload.get("name").and_then(Value::as_str) == Some(AT_LOCAL_FUNCTION) => {
+            let local = understood(
+                payload,
+                "function",
+                &["name", "qualified_name", "args", "set_quantifier"],
+            )?;
+            match (list(local, "args"), field(local, "set_quantifier").as_str()) {
+                ([value], None | Some("none")) => at_local(&expression(value, site)?, site),
+                _ => Err(refused(
+                    "function",
+                    format!("no rule converts {AT_LOCAL_FUNCTION} with these arguments"),
+                )),
+            }
+        }
         "function" => call(payload, site),
+        "at_time_zone" => {
+            let at = understood(payload, "at_time_zone", &["this", "zone"])?;
+            at_time_zone(
+                &expression(field(at, "this"), site)?,
+                &expression(field(at, "zone"), site)?,
+                site,
+            )
+        }
         "aggregate_function" => aggregate(payload, site),
         "within_group" => ordered_set(payload, site),
         "window_function" => window(payload, site),

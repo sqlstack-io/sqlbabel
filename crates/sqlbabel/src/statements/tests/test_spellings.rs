@@ -4,6 +4,7 @@ use sqlbabel_policy::policy::models::EvidenceDialect;
 use sqlbabel_syntax::{Dialect, ParseOptions};
 use sqlbabel_syntax_snowflake::parse_statements;
 
+use crate::statements::_helpers::postgres_spellings::postgres_token_spellings;
 use crate::statements::_helpers::spellings::tree_spellings;
 use crate::statements::tests::test_types::SpellingsTestCase;
 
@@ -46,5 +47,69 @@ fn given_calls_when_reading_spellings_then_each_call_keys_its_full_name_and_shap
             .collect();
 
         assert_eq!(calls, test_case.expected_keys, "{}", test_case.description);
+    }
+}
+
+#[test]
+fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_the_form_it_writes()
+{
+    let test_cases = [
+        SpellingsTestCase {
+            description: "a plain aggregate, ALL, DISTINCT and * each key their aggregate shape",
+            sql: "SELECT sum(x), sum(ALL x), count(DISTINCT x), count(*) FROM t",
+            expected_keys: &[
+                "spelling:aggregate_call",
+                "spelling:aggregate_all",
+                "spelling:aggregate_distinct",
+                "spelling:aggregate_star",
+            ],
+        },
+        SpellingsTestCase {
+            description: "OVER a definition or a name, after a FILTER, keys the window shape",
+            sql: "SELECT sum(x) FILTER (WHERE x > 1) OVER (ORDER BY x), count(*) OVER w FROM t WINDOW w AS (ORDER BY x)",
+            expected_keys: &[
+                "spelling:window_call_definition",
+                "spelling:window_star_name",
+            ],
+        },
+        SpellingsTestCase {
+            description: "a date or time string keys a datetime literal, an interval string the interval literal",
+            sql: "SELECT TIMESTAMP '2016-07-30 12:00', time with time zone '12:00+00', INTERVAL '1 day' FROM t",
+            expected_keys: &[
+                "spelling:datetime_string",
+                "spelling:interval_string",
+                "spelling:type_timestamp",
+                "spelling:type_time_with_time_zone",
+                "spelling:type_interval",
+            ],
+        },
+        SpellingsTestCase {
+            description: "a cast target keys its type with or without a zone, and an interval's fields",
+            sql: "SELECT CAST(x AS timestamp(3) with time zone), x::time, x::interval day to second FROM t",
+            expected_keys: &[
+                "spelling:type_timestamp_with_time_zone",
+                "spelling:type_time",
+                "spelling:type_interval_fields",
+            ],
+        },
+    ];
+    for test_case in test_cases {
+        let keys = postgres_token_spellings(test_case.sql);
+        for expected in test_case.expected_keys {
+            assert!(
+                keys.contains(*expected),
+                "{}: expected {expected} in {keys:?}",
+                test_case.description
+            );
+        }
+    }
+    let zoned = postgres_token_spellings(
+        "SELECT x AT TIME ZONE 'UTC', mode() WITHIN GROUP (ORDER BY x) FROM t",
+    );
+    for absent in ["spelling:type_string", "spelling:aggregate_call"] {
+        assert!(
+            !zoned.contains(absent),
+            "the zone of AT TIME ZONE types no literal, and WITHIN GROUP is no plain call: {absent} in {zoned:?}"
+        );
     }
 }

@@ -1,19 +1,24 @@
-//! The kind of a PostgreSQL error: its SQLSTATE, for malformed input the type read, and for a date or time out of range the message.
+//! The kind of a PostgreSQL error: its SQLSTATE, for malformed input the type read, and for a date or time out of range or an unsupported feature the message.
 
 use sqlbabel_diagnostics::failures::models::ErrorKind;
 
 use crate::postgres::profile::constants::{
-    DATETIME_RANGE_KINDS, DATETIME_RANGE_SQLSTATE, DATETIME_SYNTAX_SQLSTATE,
-    INPUT_SYNTAX_SQLSTATE, INPUT_TYPE_KINDS, INPUT_TYPE_MARKER, SQLSTATE_KINDS,
+    DATETIME_RANGE_KINDS, DATETIME_RANGE_SQLSTATE, DATETIME_SYNTAX_SQLSTATE, INPUT_SYNTAX_SQLSTATE,
+    INPUT_TYPE_KINDS, INPUT_TYPE_MARKER, SQLSTATE_KINDS, UNSUPPORTED_KINDS, UNSUPPORTED_SQLSTATE,
 };
 use crate::results::models::RecordedFailure;
 
 /// The kind of the recorded PostgreSQL error, `None` for a SQLSTATE no kind is known for.
 pub(crate) fn postgres_kind(failure: &RecordedFailure) -> Option<ErrorKind> {
     let sqlstate = failure.sqlstate.as_deref()?;
-    if sqlstate == DATETIME_RANGE_SQLSTATE {
+    let by_message = match sqlstate {
+        DATETIME_RANGE_SQLSTATE => Some(DATETIME_RANGE_KINDS),
+        UNSUPPORTED_SQLSTATE => Some(UNSUPPORTED_KINDS),
+        _ => None,
+    };
+    if let Some(kinds) = by_message {
         let message = failure.message.as_deref()?;
-        return DATETIME_RANGE_KINDS
+        return kinds
             .iter()
             .find(|(start, _)| message.starts_with(start))
             .map(|(_, kind)| *kind);
