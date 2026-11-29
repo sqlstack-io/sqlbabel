@@ -11,7 +11,7 @@
 <h3 align="center">Evidence-backed SQL translation.</h3>
 
 <p align="center">
-  Translate Snowflake, Databricks and PostgreSQL SQL into DuckDB SQL. Every rule is proven against real warehouse results. When SQLBabel won't translate, it tells you exactly why.
+  Translate Snowflake, Databricks, BigQuery and Postgres SQL to DuckDB. Every rule is proven against real warehouse results. When SQLBabel won't translate, it tells you exactly why.
   <br>
   <a href="https://sqlbabel.io/">Website</a> ·
   <a href="https://sqlbabel.io/docs/">Docs</a> ·
