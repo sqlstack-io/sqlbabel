@@ -30,7 +30,7 @@ use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{outside_function, refused_function};
 use crate::databricks::conversion::_helpers::support::typing::{recorded_rejection, wider_integer};
 use crate::databricks::conversion::constants::{
-    DATE_FUNCTION_RULE, DIGEST_ERROR, FLOAT_ELEMENT_FUNCTIONS, FLOAT_ELEMENTS,
+    COLUMN_PATTERN, DATE_FUNCTION_RULE, DIGEST_ERROR, FLOAT_ELEMENT_FUNCTIONS, FLOAT_ELEMENTS,
     FUNCTION_DIVERGENCES, INDEX_RULE, INT_COUNT_ERROR, MAP_RULE, NUMBER_FUNCTION_RULE, REGEX_RULE,
     REWRITE_RULE, SHA2_DEFAULT_BITS, SHA2_MISSING_BITS, SHA2_SHA256_BITS, STRING_FUNCTION_RULE,
 };
@@ -131,6 +131,13 @@ pub(crate) fn applied(
         .find(|(function, _)| *function == name)
     {
         site.log.divergence(divergence, &format!("fn:{name}"));
+    }
+    if rule == REGEX_RULE
+        && values
+            .get(1)
+            .is_some_and(|pattern| pattern.literal.is_none())
+    {
+        site.log.divergence(COLUMN_PATTERN, &format!("fn:{name}"));
     }
     Ok(converted)
 }

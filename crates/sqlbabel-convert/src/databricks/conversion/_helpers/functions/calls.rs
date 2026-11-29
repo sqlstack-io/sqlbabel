@@ -349,6 +349,7 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
             ))
         }
         ("AVG" | "MEAN" | "TRY_AVG", data_type) if data_type.is_integral() && !distinct => {
+            site.log.divergence(FLOAT_SUM_ORDER, &format!("fn:{name}"));
             let x = &value.sql;
             Some(typed(
                 format!(

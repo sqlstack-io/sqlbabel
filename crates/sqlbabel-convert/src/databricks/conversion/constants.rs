@@ -282,8 +282,8 @@ pub const STRING_FUNCTION_RULE: &str = "rule.databricks.string_function";
 pub const REGEX_RULE: &str = "rule.databricks.regex";
 /// A number function such as MOD, CEIL or SIGN, typed and bounded as Databricks types and bounds it.
 pub const NUMBER_FUNCTION_RULE: &str = "rule.databricks.number_function";
-/// Each function relying on a divergence whenever it converts: a DOUBLE that may differ in its last bit, or TO_BINARY's odd hex.
-pub const FUNCTION_DIVERGENCES: [(&str, &str); 10] = [
+/// Each function relying on a divergence whenever it converts: a DOUBLE that may differ in its last bit, TO_BINARY's odd hex, or URL_DECODE's invalid UTF-8.
+pub const FUNCTION_DIVERGENCES: [(&str, &str); 12] = [
     ("SIN", "sin_last_place"),
     ("COS", "cos_last_place"),
     ("ASIN", "asin_last_place"),
@@ -294,7 +294,11 @@ pub const FUNCTION_DIVERGENCES: [(&str, &str); 10] = [
     ("LOG", "ln_last_place"),
     ("TO_BINARY", "to_binary_odd_hex"),
     ("TRY_TO_BINARY", "to_binary_odd_hex"),
+    ("URL_DECODE", "url_decode_invalid_utf8"),
+    ("TRY_URL_DECODE", "url_decode_invalid_utf8"),
 ];
+/// The divergence a regular-expression function relies on when its pattern is no constant, raising for a metacharacter.
+pub const COLUMN_PATTERN: &str = "regex_column_pattern";
 /// A map function, raising where Databricks rejects a NULL or repeated key.
 pub const MAP_RULE: &str = "rule.databricks.map";
 /// What a raise for a NULL map key says after the rejected-argument fragment.

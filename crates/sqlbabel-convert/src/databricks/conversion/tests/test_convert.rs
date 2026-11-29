@@ -1644,7 +1644,7 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
 }
 
 #[test]
-fn given_a_last_place_function_when_converted_then_it_relies_on_that_function_s_divergence() {
+fn given_a_function_with_a_known_difference_when_converted_then_it_relies_on_that_divergence() {
     let test_cases = [
         DivergenceTestCase {
             description: "SIN and COS each rely on their own divergence",
@@ -1665,6 +1665,26 @@ fn given_a_last_place_function_when_converted_then_it_relies_on_that_function_s_
             description: "LN and one-argument LOG share one divergence",
             query: "SELECT ln(x1) AS a, log(x1) AS b FROM input",
             expected_divergences: &["ln_last_place"],
+        },
+        DivergenceTestCase {
+            description: "AVG of integers adds them as DOUBLE, as SUM of DOUBLE does",
+            query: "SELECT avg(x1) AS a FROM input",
+            expected_divergences: &["float_sum_order"],
+        },
+        DivergenceTestCase {
+            description: "URL_DECODE and TRY_URL_DECODE share one divergence",
+            query: "SELECT url_decode(s) AS a, try_url_decode(s) AS b FROM input",
+            expected_divergences: &["url_decode_invalid_utf8"],
+        },
+        DivergenceTestCase {
+            description: "a regular-expression function of a column pattern relies on its runtime guard",
+            query: "SELECT rlike(s, s) AS a, split(s, s) AS b FROM input",
+            expected_divergences: &["regex_column_pattern"],
+        },
+        DivergenceTestCase {
+            description: "a constant pattern is settled when converted, relying on none",
+            query: "SELECT rlike(s, 'a.b') AS a, regexp_extract(s, 'a', 0) AS b FROM input",
+            expected_divergences: &[],
         },
         DivergenceTestCase {
             description: "RINT and DEGREES are exact, relying on none",
