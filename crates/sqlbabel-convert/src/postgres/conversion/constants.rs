@@ -743,6 +743,40 @@ pub const UNREAD_ESCAPE_ERROR: &str = "no rule writes these bytes in escape form
 pub const UNREAD_UNISTR_ERROR: &str = "no rule decodes the escapes of this text";
 /// The digits of a zero decimal.
 pub const ZERO_DIGITS: &str = "0";
+/// The digits of one, the only dimension of the arrays the rules hold.
+pub const ONE_DIGITS: &str = "1";
+/// Minus zero as JSON writes it, which DuckDB's JSON writes as 0.
+pub const MINUS_ZERO_DIGITS: &str = "-0";
+/// The first character JSON writes as itself; those before it are controls written as escapes.
+pub const JSON_FIRST_PRINTABLE: u32 = 0x20;
+/// The tree's node kind of a keyword option, such as a JSON constructor's `ABSENT ON NULL`.
+pub const OPTION_NODE: &str = "var";
+/// The JSON constructor option that leaves out NULLs.
+pub const ABSENT_ON_NULL: &str = "ABSENT ON NULL";
+/// The JSON functions this rule converts.
+pub const JSON_FUNCTIONS: &[&str] = &[
+    "json_typeof",
+    "jsonb_typeof",
+    "json_array_length",
+    "jsonb_array_length",
+    "json_extract_path",
+    "json_extract_path_text",
+    "jsonb_extract_path",
+    "jsonb_extract_path_text",
+    "to_json",
+    "to_jsonb",
+    "array_to_json",
+    "json_scalar",
+    "json",
+    "json_build_array",
+    "jsonb_build_array",
+    "json_build_object",
+    "jsonb_build_object",
+    "json_object",
+    "jsonb_object",
+    "json_serialize",
+];
+
 /// Zero as a DOUBLE, which both signed zeros equal.
 pub const DOUBLE_ZERO: f64 = 0.0;
 /// Zero as a REAL, which both signed zeros equal.

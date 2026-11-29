@@ -12,7 +12,7 @@ use crate::postgres::conversion::_helpers::support::tree::{
     field, list, node_kind, outside_function, quoted, refused, understood,
 };
 use crate::postgres::conversion::constants::{
-    JSON_RULE, SET_ELEMENT, SET_FUNCTIONS, SET_POSITION, SET_RELATION, SET_RULE,
+    JSON_RULE, ONE_DIGITS, SET_ELEMENT, SET_FUNCTIONS, SET_POSITION, SET_RELATION, SET_RULE,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -101,7 +101,9 @@ fn source(name: &str, call: &Value, site: Site<'_>) -> Result<(String, Emitted),
         ("generate_subscripts", [array, dimension]) if whole(dimension) => {
             array.data_type.element().ok_or_else(unsupported)?;
             let last = match &dimension.literal {
-                Some(Literal::Number(digits)) if digits == "1" => format!("len({})", array.sql),
+                Some(Literal::Number(digits)) if digits == ONE_DIGITS => {
+                    format!("len({})", array.sql)
+                }
                 _ => format!(
                     "CASE WHEN {} = 1 THEN len({}) END",
                     dimension.sql, array.sql

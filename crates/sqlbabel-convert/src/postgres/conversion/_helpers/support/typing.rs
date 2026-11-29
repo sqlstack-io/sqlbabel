@@ -50,7 +50,7 @@ impl CastTarget {
     }
 }
 
-/// The cast target a serialised data type names, or a refusal for a type no rule maps.
+/// The cast target a serialised data type names, or a refusal for a type no rule maps. An array type is read as PostgreSQL reads it, ignoring its sizes and count of dimensions: `int[3]` and `int[][]` are `int[]`.
 pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
     let name = node
         .get("data_type")
@@ -99,7 +99,6 @@ pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
         };
     }
     if name == ARRAY_TYPE {
-        // PostgreSQL ignores an array type's sizes and its count of dimensions: int[3] and int[][] are int[].
         let mut element = field(payload, "element_type");
         while element.get("data_type").and_then(Value::as_str) == Some(ARRAY_TYPE) {
             element = element.get("element_type").unwrap_or(&Value::Null);

@@ -13,9 +13,10 @@ use crate::postgres::conversion::_helpers::support::tree::{
     understood,
 };
 use crate::postgres::conversion::constants::{
-    JSON_CONTROLS, JSON_INDEX_STEP, JSON_LENIENT, JSON_MAX_DEPTH, JSON_MAX_DIGITS, JSON_RESPACE,
-    JSON_RULE, JSON_STRING, JSON_SURROGATE, JSON_TEXT_ERROR, JSONB_UNHELD_ESCAPES,
-    JSONB_UNHELD_TOKENS, UNREAD_JSON_ERROR, UNREAD_JSON_TEXT_ERROR,
+    ABSENT_ON_NULL, JSON_CONTROLS, JSON_FIRST_PRINTABLE, JSON_FUNCTIONS, JSON_INDEX_STEP,
+    JSON_LENIENT, JSON_MAX_DEPTH, JSON_MAX_DIGITS, JSON_RESPACE, JSON_RULE, JSON_STRING,
+    JSON_SURROGATE, JSON_TEXT_ERROR, JSONB_UNHELD_ESCAPES, JSONB_UNHELD_TOKENS, MINUS_ZERO_DIGITS,
+    OPTION_NODE, UNREAD_JSON_ERROR, UNREAD_JSON_TEXT_ERROR, ZERO_DIGITS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -165,14 +166,22 @@ impl Reader<'_> {
                 return None;
             }
         }
-        String::from_utf8(self.text[start..self.at].to_vec()).ok()
+        let Ok(number) = String::from_utf8(self.text[start..self.at].to_vec()) else {
+            return None;
+        };
+        Some(number)
     }
 
     /// Four hex digits of a `\u` escape.
     fn code_unit(&mut self) -> Option<u32> {
-        let hex = std::str::from_utf8(self.text.get(self.at..self.at + 4)?).ok()?;
+        let Ok(hex) = std::str::from_utf8(self.text.get(self.at..self.at + 4)?) else {
+            return None;
+        };
         self.at += 4;
-        u32::from_str_radix(hex, 16).ok()
+        let Ok(unit) = u32::from_str_radix(hex, 16) else {
+            return None;
+        };
+        Some(unit)
     }
 
     /// A string, its escapes decoded; a surrogate must pair, as PostgreSQL's lexer requires.
@@ -232,7 +241,10 @@ impl Reader<'_> {
             let mut buffer = [0u8; 4];
             bytes.extend_from_slice(decoded.encode_utf8(&mut buffer).as_bytes());
         }
-        String::from_utf8(bytes).ok()
+        let Ok(text) = String::from_utf8(bytes) else {
+            return None;
+        };
+        Some(text)
     }
 }
 
@@ -252,15 +264,10 @@ fn read(text: &str) -> Result<Parsed, bool> {
     }
 }
 
-/// The JSON value `text` is, `None` where PostgreSQL rejects it or it nests too deep to read.
-fn parsed(text: &str) -> Option<Parsed> {
-    read(text).ok()
-}
-
 /// Whether DuckDB's JSON writes `number` as written: an integer of up to 18 digits, never minus zero.
 fn number_held(number: &str) -> bool {
     let digits = number.strip_prefix('-').unwrap_or(number);
-    number == "0"
+    number == ZERO_DIGITS
         || (digits.len() <= JSON_MAX_DIGITS
             && digits.starts_with(|first: char| ('1'..='9').contains(&first))
             && digits.bytes().all(|byte| byte.is_ascii_digit()))
@@ -281,16 +288,24 @@ fn held(value: &Parsed, jsonb: bool) -> bool {
         Parsed::String(text) => string_held(text),
         Parsed::Array(items) => items.iter().all(|item| held(item, jsonb)),
         Parsed::Object(members) => {
-            let repeats = members
-                .iter()
-                .enumerate()
-                .any(|(index, (key, _))| members[..index].iter().any(|(other, _)| other == key));
-            (jsonb || !repeats)
+            (jsonb || !repeated_key(members))
                 && members
                     .iter()
                     .all(|(key, value)| string_held(key) && held(value, jsonb))
         }
     }
+}
+
+/// Whether an object's members repeat a key.
+fn repeated_key(members: &[(String, Parsed)]) -> bool {
+    let mut keys: Vec<&String> = Vec::new();
+    for (key, _) in members {
+        if keys.contains(&key) {
+            return true;
+        }
+        keys.push(key);
+    }
+    false
 }
 
 /// `text` as a JSON string, escaped as DuckDB escapes it.
@@ -305,7 +320,7 @@ fn escaped(text: &str) -> String {
             '\n' => out.push_str("\\n"),
             '\r' => out.push_str("\\r"),
             '\t' => out.push_str("\\t"),
-            control if u32::from(control) < 0x20 => {
+            control if u32::from(control) < JSON_FIRST_PRINTABLE => {
                 out.push_str(&format!("\\u{:04X}", u32::from(control)));
             }
             other => out.push(other),
@@ -321,7 +336,7 @@ fn written(value: &Parsed, jsonb: bool) -> String {
         Parsed::Null => "null".to_owned(),
         Parsed::True => "true".to_owned(),
         Parsed::False => "false".to_owned(),
-        Parsed::Number(number) if number == "-0" => "0".to_owned(),
+        Parsed::Number(number) if number == MINUS_ZERO_DIGITS => "0".to_owned(),
         Parsed::Number(number) => number.clone(),
         Parsed::String(text) => escaped(text),
         Parsed::Array(items) => {
@@ -385,7 +400,7 @@ fn json_valid_sql(x: &str) -> String {
     format!("(json_valid({x}) AND NOT regexp_matches({between}, '{JSON_LENIENT}'))")
 }
 
-/// Text read at run time as `json`, kept as written, or as `jsonb`, where a guard raises for a value no rule holds as PostgreSQL's jsonb holds it; text PostgreSQL rejects raises as malformed JSON.
+/// Text read at run time as `json`, kept as written, or as `jsonb`, where a guard raises for a value no rule holds as PostgreSQL's jsonb holds it; text PostgreSQL rejects raises as malformed JSON. For `json`, text with a lone surrogate escape, which DuckDB's reader rejects and PostgreSQL's json accepts, raises as unread.
 pub(crate) fn read_json(source: &Emitted, target: PostgresType) -> Emitted {
     let x = &source.sql;
     let valid = json_valid_sql(x);
@@ -403,7 +418,6 @@ pub(crate) fn read_json(source: &Emitted, target: PostgresType) -> Emitted {
                 PostgresType::Jsonb,
             )
         }
-        // DuckDB's reader rejects a lone surrogate escape, which PostgreSQL's json accepts.
         _ => typed(
             format!(
                 "(CASE WHEN {valid} THEN {x} WHEN regexp_matches({x}, '{JSON_SURROGATE}') \
@@ -731,37 +745,13 @@ struct Argument {
     variadic: bool,
 }
 
-/// The JSON functions this rule converts.
-const FUNCTIONS: &[&str] = &[
-    "json_typeof",
-    "jsonb_typeof",
-    "json_array_length",
-    "jsonb_array_length",
-    "json_extract_path",
-    "json_extract_path_text",
-    "jsonb_extract_path",
-    "jsonb_extract_path_text",
-    "to_json",
-    "to_jsonb",
-    "array_to_json",
-    "json_scalar",
-    "json",
-    "json_build_array",
-    "jsonb_build_array",
-    "json_build_object",
-    "jsonb_build_object",
-    "json_object",
-    "jsonb_object",
-    "json_serialize",
-];
-
 /// A JSON function of its argument nodes; `None` for other names.
 pub(crate) fn json_function(
     name: &str,
     nodes: &[Value],
     site: Site<'_>,
 ) -> Option<Result<Emitted, Refusal>> {
-    if !FUNCTIONS.contains(&name) {
+    if !JSON_FUNCTIONS.contains(&name) {
         return None;
     }
     let _rule = site.log.rule(JSON_RULE);
@@ -800,9 +790,11 @@ fn json_call(name: &str, args: &[Argument]) -> Result<Emitted, Refusal> {
             ),
         )
     };
-    let typed_for = |value: &Emitted| match (name.starts_with("jsonb"), value.data_type) {
-        (true, T::Jsonb) | (false, T::Json) => true,
-        _ => false,
+    let typed_for = |value: &Emitted| {
+        matches!(
+            (name.starts_with("jsonb"), value.data_type),
+            (true, T::Jsonb) | (false, T::Json)
+        )
     };
     match (name, values.as_slice()) {
         ("json_typeof" | "jsonb_typeof", [x]) if typed_for(x) && !variadic => {
@@ -995,7 +987,7 @@ fn pairs(array: &Emitted, odd: &str, jsonb: bool) -> Emitted {
              coalesce(CAST({value} AS VARCHAR), 'null')), ', ') || '}}'"
         );
         return typed(
-            guarded(&[array.clone()], &checks, &body, "VARCHAR"),
+            guarded(std::slice::from_ref(array), &checks, &body, "VARCHAR"),
             PostgresType::JsonText,
         );
     }
@@ -1008,7 +1000,7 @@ fn pairs(array: &Emitted, odd: &str, jsonb: bool) -> Emitted {
          lambda e: {{'key': e['key'], 'value': e['value']}})))"
     );
     typed(
-        guarded(&[array.clone()], &checks, &body, "JSON"),
+        guarded(std::slice::from_ref(array), &checks, &body, "JSON"),
         PostgresType::Jsonb,
     )
 }
@@ -1038,7 +1030,7 @@ pub(crate) fn json_constructor(payload: &Value, site: Site<'_>) -> Result<Emitte
     }
     let absent = |option: &Value| {
         node_kind(option).is_some_and(|(kind, var)| {
-            kind == "var" && var.get("this").and_then(Value::as_str) == Some("ABSENT ON NULL")
+            kind == OPTION_NODE && var.get("this").and_then(Value::as_str) == Some(ABSENT_ON_NULL)
         })
     };
     let options = list(call, "options");
@@ -1059,7 +1051,7 @@ pub(crate) fn json_constructor(payload: &Value, site: Site<'_>) -> Result<Emitte
 }
 
 /// `x IS [NOT] JSON [VALUE | SCALAR | ARRAY | OBJECT]`: of text, whether PostgreSQL reads it as JSON of that kind, a guard raising where DuckDB's reading is wider; of a JSON value, whether it is of that kind.
-pub(crate) fn is_json(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+pub(crate) fn json_predicate(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     use PostgresType as T;
     let test = understood(
         payload,
@@ -1098,11 +1090,12 @@ pub(crate) fn is_json(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
                         "no rule reads JSON this deep or with a lone surrogate escape as PostgreSQL does".to_owned(),
                     ));
                 }
-                (Err(false), _) => false,
-                (Ok(_), None) => true,
-                (Ok(Parsed::Array(_)), Some(kind)) => kind == "ARRAY",
-                (Ok(Parsed::Object(_)), Some(kind)) => kind == "OBJECT",
-                (Ok(_), Some(kind)) => kind == "SCALAR",
+                (Ok(_), None)
+                | (Ok(Parsed::Array(_)), Some("ARRAY"))
+                | (Ok(Parsed::Object(_)), Some("OBJECT")) => true,
+                (Ok(Parsed::Array(_) | Parsed::Object(_)), _) => false,
+                (Ok(_), Some("SCALAR")) => true,
+                (Ok(_), Some(_)) | (Err(false), _) => false,
             };
             (verdict != negated).to_string().to_ascii_uppercase()
         }
@@ -1254,12 +1247,19 @@ fn nests(value: &Emitted) -> Option<bool> {
     let Some(Literal::Text(text)) = &value.literal else {
         return None;
     };
-    let nested = |item: &Parsed| matches!(item, Parsed::Array(_) | Parsed::Object(_));
-    parsed(text).map(|parsed| match parsed {
-        Parsed::Array(items) => items.iter().any(nested),
-        Parsed::Object(members) => members.iter().any(|(_, item)| nested(item)),
-        _ => false,
-    })
+    let Ok(parsed) = read(text) else {
+        return None;
+    };
+    let items: Vec<&Parsed> = match &parsed {
+        Parsed::Array(items) => items.iter().collect(),
+        Parsed::Object(members) => members.iter().map(|(_, item)| item).collect(),
+        _ => Vec::new(),
+    };
+    Some(
+        items
+            .into_iter()
+            .any(|item| matches!(item, Parsed::Array(_) | Parsed::Object(_))),
+    )
 }
 
 /// jsonb `@>`, or `<@` when `contained`: of values that nest no container in a container, objects by their members, arrays by their elements, an array holding a scalar, and scalars by equality; a guard raises for nested values, which PostgreSQL compares in depth. `None` when neither operand is JSON.

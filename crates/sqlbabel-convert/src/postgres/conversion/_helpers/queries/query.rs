@@ -47,7 +47,7 @@ pub(crate) fn statement(
     }
 }
 
-/// One query block: `[WITH input AS (...)] SELECT ... [FROM ...] [WHERE] [ORDER BY] [LIMIT]`, reading the relations `visible` names; the statement's own block writes its results as the recording reads them, a subquery's stay DuckDB values.
+/// One query block: `[WITH input AS (...)] SELECT ... [FROM ...] [WHERE] [ORDER BY] [LIMIT]`, reading the relations `visible` names; the statement's own block writes its results as the recording reads them, a subquery's stay DuckDB values, its unnamed columns named by place and a bare NULL cast to text, as PostgreSQL types it.
 pub(crate) fn block(
     payload: &Value,
     log: &ProvenanceLog,
@@ -131,13 +131,12 @@ pub(crate) fn block(
     let mut outputs: Vec<(String, Emitted)> = Vec::new();
     for (index, item) in list(select, "expressions").iter().enumerate() {
         match &set {
-            Some((at, name, _, element)) if *at == index => {
-                outputs.push((name.clone(), element.clone()));
+            Some(item) if item.at == index => {
+                outputs.push((item.name.clone(), item.element.clone()));
             }
             _ if top || matches!(node_kind(item), Some(("alias" | "star" | "column", _))) => {
                 outputs.extend(projected(item, projection)?);
             }
-            // A subquery's unnamed result column: the SQL that reads it names its columns by place.
             _ => outputs.push((
                 format!("{SUBQUERY_COLUMN}{}", index + 1),
                 expression(item, projection)?,
@@ -158,7 +157,6 @@ pub(crate) fn block(
         .iter()
         .map(|(name, emitted)| match top {
             true => format!("{} AS {}", rendered(emitted), quoted(name)),
-            // A subquery's bare NULL is text to PostgreSQL.
             false if emitted.data_type == PostgresType::Null => {
                 format!("CAST({} AS VARCHAR) AS {}", emitted.sql, quoted(name))
             }
@@ -168,7 +166,7 @@ pub(crate) fn block(
     sql.push_str(&items.join(", "));
     if let Some(relation) = &scope.relation {
         let relation = quoted(relation);
-        match set {
+        match &set {
             Some(_) => sql.push_str(&format!(
                 " FROM (SELECT *, row_number() OVER () AS {} FROM {relation}) AS {relation}",
                 quoted(SET_ROW)
@@ -176,8 +174,8 @@ pub(crate) fn block(
             None => sql.push_str(&format!(" FROM {relation}")),
         }
     }
-    if let Some((_, _, source, _)) = &set {
-        sql.push_str(&format!(", {}", lateral(source)));
+    if let Some(item) = &set {
+        sql.push_str(&format!(", {}", lateral(&item.source)));
     }
     if let Some(filter) = clause(select, "where_clause")? {
         let condition = expression(
@@ -278,13 +276,25 @@ fn rendered(emitted: &Emitted) -> String {
     }
 }
 
-/// The select list's one set-returning item: its place, its name, the source of its rows and their element; it needs `ORDER BY` and a relation, and no aggregate or `DISTINCT`.
+/// The select list's one set-returning item.
+struct SetItem {
+    /// Its place in the select list.
+    at: usize,
+    /// Its output name.
+    name: String,
+    /// The lateral source of its rows.
+    source: String,
+    /// Each row's element.
+    element: Emitted,
+}
+
+/// The select list's one set-returning item; it needs `ORDER BY` and a relation, and no aggregate or `DISTINCT`.
 fn set_item(
     select: &Payload,
     site: Site<'_>,
     aggregated: bool,
-) -> Result<Option<(usize, String, String, Emitted)>, Refusal> {
-    let mut found: Option<(usize, String, String, Emitted)> = None;
+) -> Result<Option<SetItem>, Refusal> {
+    let mut found: Option<SetItem> = None;
     for (index, item) in list(select, "expressions").iter().enumerate() {
         let Some(call) = set_call(item, site) else {
             continue;
@@ -303,7 +313,12 @@ fn set_item(
                 "no rule converts several set-returning calls in one select list".to_owned(),
             ));
         }
-        found = Some((index, name, source, element));
+        found = Some(SetItem {
+            at: index,
+            name,
+            source,
+            element,
+        });
     }
     let ordered = select.get("order_by").is_some_and(|order| !order.is_null());
     if found.is_some()
@@ -568,7 +583,7 @@ fn window_aggregates(window: &serde_json::Map<String, Value>) -> bool {
     })
 }
 
-/// Whether `node` holds an aggregate call that makes its block aggregate, leaving out window calls but not their arguments.
+/// Whether `node` holds an aggregate call that makes its block aggregate, leaving out window calls but not their arguments, and subqueries, whose aggregates belong to their own block.
 fn aggregates_in(node: &Value) -> bool {
     match node {
         Value::Object(fields) => fields.iter().any(|(key, value)| match key.as_str() {
@@ -582,7 +597,6 @@ fn aggregates_in(node: &Value) -> bool {
                 true
             }
             "window_function" => value.as_object().is_some_and(window_aggregates),
-            // A subquery's aggregates belong to its own block.
             "select" | "subquery" | "query" => false,
             _ => aggregates_in(value),
         }),

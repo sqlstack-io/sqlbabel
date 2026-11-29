@@ -317,10 +317,9 @@ fn type_class(type_text: &str) -> Option<&'static str> {
     }
 }
 
-/// The syntax keys of the operators beside an operand of a class PostgreSQL documents them for apart: a column of its type, a cast to it or a string it types.
+/// The syntax keys of the operators beside an operand of a class PostgreSQL documents them for apart: a column of its type, a cast to it or a string it types. A column cast, subscripted or qualified after its name is an operand of another type.
 fn typed_operators(tokens: &[Token], sql: &str, inputs: &[CaseInput]) -> BTreeSet<String> {
     let typed = |index: usize| tokens.get(index).and_then(word).and_then(type_class);
-    // A column cast, subscripted or qualified after its name is an operand of another type.
     let column = |index: usize| {
         let followed = tokens.get(index + 1).is_some_and(|next| {
             matches!(next.kind, TokenKind::Typecast | TokenKind::Char('[' | '.'))
@@ -584,9 +583,9 @@ fn row_and_subquery_keys(tokens: &[Token], sql: &str) -> Vec<&'static str> {
         let before = position.checked_sub(1);
         match word(token) {
             Some(name @ ("in" | "any" | "some" | "all")) if opens_query(tokens, position + 1) => {
-                let negated =
-                    name == "in" && before.and_then(|index| word(&tokens[index])) == Some("not");
-                let left = position.checked_sub(1 + usize::from(name != "in" || negated));
+                let is_in = matches!(name, "in");
+                let negated = is_in && before.and_then(|index| word(&tokens[index])) == Some("not");
+                let left = position.checked_sub(1 + usize::from(!is_in || negated));
                 keys.push(match (name, negated, row_before(left)) {
                     ("in", false, false) => "in_query",
                     ("in", false, true) => "row_in_query",

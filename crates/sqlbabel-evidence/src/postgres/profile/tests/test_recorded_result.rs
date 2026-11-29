@@ -3,7 +3,7 @@
 use arrow::array::AsArray;
 
 use crate::postgres::profile::tests::helpers::{held_values, read};
-use crate::postgres::profile::tests::test_types::RecordedCellsTestCase;
+use crate::postgres::profile::tests::test_types::{RecordedCellsTestCase, RecordedTextTestCase};
 
 #[test]
 fn given_postgres_dates_and_times_when_read_then_they_are_duckdbs_values_or_fail() {
@@ -95,15 +95,43 @@ fn given_postgres_dates_and_times_when_read_then_they_are_duckdbs_values_or_fail
 
 #[test]
 fn given_postgres_json_and_arrays_when_read_then_their_text_is_kept_as_written() {
-    let test_cases: [(&str, &[&str]); 4] = [
-        ("JSON", &["{\"b\": 1,  \"a\":2}", "[1, 2]"]),
-        ("JSONB", &["{\"a\": 2, \"b\": 1}", "null"]),
-        ("_TEXT", &["{a,\"b c\",NULL}", "{}"]),
-        ("_INT4", &["{1,2,3}", "[0:1]={7,8}"]),
+    let test_cases = [
+        RecordedTextTestCase {
+            description: "json keeps its spacing and key order",
+            type_name: "JSON",
+            cells: &["{\"b\": 1,  \"a\":2}", "[1, 2]"],
+            expected_texts: &["{\"b\": 1,  \"a\":2}", "[1, 2]"],
+        },
+        RecordedTextTestCase {
+            description: "jsonb keeps the text PostgreSQL wrote",
+            type_name: "JSONB",
+            cells: &["{\"a\": 2, \"b\": 1}", "null"],
+            expected_texts: &["{\"a\": 2, \"b\": 1}", "null"],
+        },
+        RecordedTextTestCase {
+            description: "a text array keeps its quotes and NULL",
+            type_name: "_TEXT",
+            cells: &["{a,\"b c\",NULL}", "{}"],
+            expected_texts: &["{a,\"b c\",NULL}", "{}"],
+        },
+        RecordedTextTestCase {
+            description: "an integer array keeps its bounds",
+            type_name: "_INT4",
+            cells: &["{1,2,3}", "[0:1]={7,8}"],
+            expected_texts: &["{1,2,3}", "[0:1]={7,8}"],
+        },
     ];
-    for (type_name, cells) in test_cases {
-        let array = read(type_name, cells).expect("the column reads");
-        let texts: Vec<&str> = array.as_string::<i32>().iter().flatten().collect();
-        assert_eq!(texts, cells, "{type_name}");
+    for test_case in test_cases {
+        let texts: Vec<String> = read(test_case.type_name, test_case.cells)
+            .map(|array| {
+                array
+                    .as_string::<i32>()
+                    .iter()
+                    .flatten()
+                    .map(str::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default();
+        assert_eq!(texts, test_case.expected_texts, "{}", test_case.description);
     }
 }

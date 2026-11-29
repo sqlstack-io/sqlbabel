@@ -12,7 +12,8 @@ use crate::postgres::conversion::_helpers::support::tree::{
     field, list, outside, outside_function, outside_syntax, refused, refused_function, understood,
 };
 use crate::postgres::conversion::constants::{
-    ARRAY_CONCAT, ARRAY_CONTAINED, ARRAY_CONTAINS, ARRAY_FUNCTIONS, ARRAY_RULE, TRIM_ARRAY_ERROR,
+    ARRAY_CONCAT, ARRAY_CONTAINED, ARRAY_CONTAINS, ARRAY_FUNCTIONS, ARRAY_RULE, ONE_DIGITS,
+    TRIM_ARRAY_ERROR,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -202,7 +203,7 @@ fn array_call(name: &str, args: &[Emitted], array: PostgresType) -> Result<Emitt
 fn first_dimension(dimension: &Emitted, index: &str, body: &str) -> String {
     match (&dimension.literal, dimension.data_type) {
         (_, PostgresType::Null) => "NULL".to_owned(),
-        (Some(Literal::Number(digits)), _) if digits == "1" => body.to_owned(),
+        (Some(Literal::Number(digits)), _) if digits == ONE_DIGITS => body.to_owned(),
         (Some(Literal::Number(_)), _) => "NULL".to_owned(),
         _ => format!("CASE WHEN {index} = 1 THEN {body} END"),
     }
@@ -215,7 +216,7 @@ fn concatenated(left: &str, right: &str) -> String {
     )
 }
 
-/// `array_to_string`: the elements' text joined by `separator`, NULLs left out or written as `null`; a NULL separator makes NULL.
+/// `array_to_string`: the elements' text joined by `separator`, NULLs left out or written as `null`; a NULL separator makes NULL. DuckDB joins by a constant only, so for a separator column the text is folded from the first element, with the empty array's ''.
 fn joined(list: &str, separator: &Emitted, null: Option<&Emitted>) -> Result<Emitted, Refusal> {
     let text = |value: &Emitted| match value.data_type {
         PostgresType::Null => Ok("NULL".to_owned()),
@@ -240,7 +241,6 @@ fn joined(list: &str, separator: &Emitted, null: Option<&Emitted>) -> Result<Emi
     };
     let sql = match separator.literal {
         Some(Literal::Text(_)) => format!("array_to_string({items}, {sep})"),
-        // DuckDB joins by a constant only: the elements' text is folded from the first, with the empty array's ''.
         _ => {
             let w = format!("CAST(list_filter({items}, lambda v: v IS NOT NULL) AS VARCHAR[])");
             format!(
@@ -388,7 +388,7 @@ pub(crate) fn slice(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal>
 
 /// Whether `value` is a literal integer above 0.
 fn positive(value: &Emitted) -> bool {
-    matches!(&value.literal, Some(Literal::Number(digits)) if !digits.starts_with('-') && digits.trim_start_matches('0') != "")
+    matches!(&value.literal, Some(Literal::Number(digits)) if !digits.starts_with('-') && !digits.trim_start_matches('0').is_empty())
 }
 
 /// A subscript's or a slice bound's SQL: an integer, as PostgreSQL takes one.

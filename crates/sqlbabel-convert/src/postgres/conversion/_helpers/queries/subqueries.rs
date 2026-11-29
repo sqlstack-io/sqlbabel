@@ -29,11 +29,19 @@ const SYMBOLS: &[(&str, &str)] = &[
     ("gte", ">="),
 ];
 
-/// A subquery's DuckDB block, the types of its columns, and whether it returns at most one row: without FROM, a lone aggregate, or with a `LIMIT` of 0 or 1.
+/// A subquery's DuckDB block, the types of its columns, a bare NULL's as text as PostgreSQL resolves it, and whether it returns at most one row: without FROM, a lone aggregate, or with a `LIMIT` of 0 or 1.
 struct Inner {
     sql: String,
     types: Vec<PostgresType>,
     single: bool,
+}
+
+/// A quantified comparison as written: the comparison, its left side, the subquery, and whether it is `ANY` rather than `ALL`.
+struct Quantified<'a> {
+    op: &'a str,
+    this: &'a Value,
+    query: &'a Value,
+    any: bool,
 }
 
 /// The block of a subquery node, `(SELECT ...)` or a bare `SELECT`, reading the statement's relations.
@@ -82,7 +90,6 @@ fn inner(node: &Value, site: Site<'_>) -> Result<Inner, Refusal> {
     };
     Ok(Inner {
         sql,
-        // PostgreSQL resolves a subquery's bare NULL column as text.
         types: columns
             .into_iter()
             .map(|(_, data_type)| match data_type {
@@ -302,7 +309,15 @@ pub(crate) fn in_subquery(
     test: &serde_json::Map<String, Value>,
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
-    let sql = quantified("eq", field(test, "this"), field(test, "query"), true, site)?;
+    let sql = quantified(
+        Quantified {
+            op: "eq",
+            this: field(test, "this"),
+            query: field(test, "query"),
+            any: true,
+        },
+        site,
+    )?;
     Ok(typed(
         match flag(test, "not") {
             true => format!("(NOT {sql})"),
@@ -325,23 +340,25 @@ pub(crate) fn any_all(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emi
         }
     };
     let sql = quantified(
-        &op,
-        field(node, "this"),
-        field(node, "subquery"),
-        kind == "any",
+        Quantified {
+            op: &op,
+            this: field(node, "this"),
+            query: field(node, "subquery"),
+            any: matches!(kind, "any"),
+        },
         site,
     )?;
     Ok(typed(sql, PostgresType::Boolean))
 }
 
 /// A quantified comparison: true if any (or every) row compares true, false if none (or one compares false), else unknown.
-fn quantified(
-    op: &str,
-    this: &Value,
-    query: &Value,
-    any: bool,
-    site: Site<'_>,
-) -> Result<String, Refusal> {
+fn quantified(test: Quantified<'_>, site: Site<'_>) -> Result<String, Refusal> {
+    let Quantified {
+        op,
+        this,
+        query,
+        any,
+    } = test;
     let Some((_, symbol)) = SYMBOLS.iter().find(|(name, _)| *name == op) else {
         return Err(refused(
             "any",

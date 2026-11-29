@@ -30,7 +30,7 @@ use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 /// `+`, `-` or `*`: integers in the wider type, `numeric` exactly with a product's operands keeping their digits, floats raising as PostgreSQL does.
 pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let (left, right) = operands(kind, payload, site)?;
-    if kind == "sub"
+    if matches!(kind, "sub")
         && let Some(converted) = json_minus(&left, &right, site)
     {
         return converted;

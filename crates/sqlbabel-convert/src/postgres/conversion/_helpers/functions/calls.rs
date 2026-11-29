@@ -157,7 +157,7 @@ fn same_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted
             Ok(typed(format!("nullif({left_sql}, {right_sql})"), common))
         }
         ("coalesce" | "greatest" | "least", values) if !values.is_empty() => {
-            if name != "coalesce" {
+            if matches!(name, "greatest" | "least") {
                 json_compared(name, &values.iter().collect::<Vec<_>>())?;
             }
             let common = common_type(name, values)?;
