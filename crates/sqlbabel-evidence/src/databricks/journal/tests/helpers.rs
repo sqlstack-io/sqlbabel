@@ -4,12 +4,20 @@ use sha2::{Digest, Sha256};
 use sqlbabel_compare::values::main::canonical_rows::canonical_rows;
 use sqlbabel_compare::values::models::CanonicalValue;
 
+use sqlbabel_policy::policy::main::load_policy::load_policy;
+
+use crate::cases::main::effect_parts::effect_parts;
+use crate::cases::main::load_cases::load_cases;
 use crate::constants::MICROSECOND_RESULTS_DIR;
 use crate::databricks::journal::main::import_databricks_journal::import_databricks_journal;
 use crate::databricks::journal::models::ImportSummary;
 use crate::databricks::journal::tests::test_types::{MicrosecondRead, Outcome, Refusal};
 use crate::errors::EvidenceError;
+use crate::pending::main::write_pending::write_pending;
+use crate::results::main::content_sha256::content_sha256;
+use crate::results::main::load_receipt::load_receipt;
 use crate::results::main::load_result::load_result;
+use crate::results::models::ResultMetadata;
 use crate::verify::_helpers::microsecond_evidence::with_microseconds;
 use sqlbabel_compare::comparison::models::RowOrder;
 
@@ -180,4 +188,98 @@ pub(crate) fn read_with_microseconds(
                 .map_or(error.clone(), str::to_owned)
         }),
     }
+}
+
+/// Two Databricks effect cases running the same statement after different setups, so their SQL hashes alike.
+const EFFECT_FORM: &str = r#"
+category = "effect"
+construct = "db.dml.insert-into.into"
+session_profile = "dbx-default-v1"
+
+[[case]]
+id = "e001"
+description = "an insert into an empty table"
+columns = []
+rows = []
+setup = ["CREATE TABLE t (a INT)"]
+tags = ["effect"]
+
+[case.effect]
+statements = ["INSERT INTO t VALUES (1)"]
+state = [{ table = "t" }]
+
+[[case]]
+id = "e002"
+description = "the same insert into a table holding a row"
+columns = []
+rows = []
+setup = ["CREATE TABLE t (a INT)", "INSERT INTO t VALUES (0)"]
+tags = ["effect"]
+
+[case.effect]
+statements = ["INSERT INTO t VALUES (1)"]
+state = [{ table = "t" }]
+"#;
+
+/// Imports one journal line answering `e001` with `outcomes` statement outcomes, keyed as the recording tool keys pending cases, naming `e001`'s pending case hash when `own_hash` and `e002`'s otherwise: the effect receipts written, the cases left pending, whether `e002` got a result, and whether `e001`'s receipt reads back with its case's part hashes.
+pub(crate) fn effect_import(outcomes: usize, own_hash: bool) -> (usize, usize, bool, bool) {
+    let directory = tempfile::tempdir().expect("temporary directory");
+    let root = directory.path();
+    let cases_dir = root.join("cases").join("translation").join("dml");
+    std::fs::create_dir_all(&cases_dir).expect("cases directory");
+    std::fs::write(cases_dir.join("insert-into.toml"), EFFECT_FORM).expect("case file");
+    let policy_path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../sqlbabel-policy/policy-databricks.toml");
+    let policy = load_policy(&policy_path).expect("the Databricks policy is valid");
+    let cases = load_cases(&root.join("cases"), &policy).expect("cases load");
+    let (results, pending) = (root.join("results"), root.join("pending"));
+    std::fs::create_dir_all(&results).expect("results directory");
+    write_pending(&cases, &results, &pending, "v2.0.0").expect("pending written");
+    let [first, second] = cases.as_slice() else {
+        panic!("the form holds two cases");
+    };
+    let column = serde_json::json!([{ "name": "a", "type_name": "INT", "type_text": "INT" }]);
+    let statement =
+        serde_json::json!({ "state": "SUCCEEDED", "command": "INSERT", "affected_rows": 1 });
+    let line = serde_json::json!({
+        "key": format!("p:{}", first.reference),
+        "construct": first.construct,
+        "kind": "effect",
+        "case_hash": "recording-tool-hash",
+        "sql_sha256": content_sha256(first.source_sql.as_bytes()),
+        "statement_id_sha256": "ab",
+        "recorded_at": "2026-11-29T00:00:00+00:00",
+        "state": "SUCCEEDED",
+        "effect": {
+            "case_hash": match own_hash {
+                true => &first.hash,
+                false => &second.hash,
+            },
+            "statements": vec![statement; outcomes],
+            "before": [{ "columns": column, "rows": [], "row_count": 0 }],
+            "after": [{ "columns": column, "rows": [["1"]], "row_count": 1 }],
+        },
+    });
+    let journal = root.join("journal.jsonl");
+    std::fs::write(&journal, line.to_string()).expect("journal written");
+    let summary = import_databricks_journal(&[journal], (&pending, &results), "2026.47")
+        .expect("the journal imports");
+    let receipt = std::fs::read_to_string(results.join(format!("{}.json", first.hash)))
+        .ok()
+        .and_then(|text| serde_json::from_str::<ResultMetadata>(&text).ok())
+        .and_then(|metadata| load_receipt(&results, &metadata).ok())
+        .zip(effect_parts(first))
+        .is_some_and(|(loaded, parts)| {
+            loaded.receipt.statements_sha256 == parts.statements_sha256
+                && loaded.receipt.setup_sha256 == parts.setup_sha256
+                && loaded.receipt.state_sha256 == parts.state_sha256
+                && loaded.receipt.parameters_sha256 == parts.parameters_sha256
+                && loaded.probes.len() == 1
+        });
+    (
+        summary.effects,
+        summary.not_recordable.len(),
+        results.join(format!("{}.json", second.hash)).exists(),
+        receipt,
+    )
 }

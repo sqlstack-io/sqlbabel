@@ -78,3 +78,62 @@ pub const ERROR_CLASS_KINDS: &[(&str, ErrorKind)] = &[
     ("DUPLICATED_MAP_KEY", ErrorKind::InvalidArgument),
     ("INVALID_URL", ErrorKind::InvalidArgument),
 ];
+
+/// The statements an effect case may run, by the parser's node: tables, views and functions of the case's schema, their rows, and session variables.
+pub const EFFECT_STATEMENTS: &[&str] = &[
+    "create_table",
+    "create_view",
+    "alter_view",
+    "alter_table",
+    "drop_table",
+    "drop_view",
+    "insert",
+    "update",
+    "delete",
+    "merge",
+    "truncate",
+    "comment",
+    "declare",
+    "create_function",
+    "drop_function",
+];
+/// The parser's node of a statement it keeps by its keywords, whose `kind` names it.
+pub const UTILITY_NODE: &str = "utility_statement";
+/// The statements kept by their keywords that an effect case may run: transactions and dropping a session variable.
+pub const EFFECT_UTILITIES: &[&str] = &[
+    "BEGIN",
+    "BEGIN TRANSACTION",
+    "BEGIN WORK",
+    "COMMIT",
+    "ROLLBACK",
+    "DROP TEMPORARY VARIABLE",
+    "DROP VARIABLE",
+];
+/// The parser's node of `SET`, whose items each name a setting or, with a `kind`, a session variable.
+pub const SET_NODE: &str = "set_statement";
+/// The settings an effect case may set, compared without case: the time zone, spelled either way.
+pub const EFFECT_SETTINGS: &[&str] = &["TIME ZONE", "TIMEZONE"];
+/// The table properties `CREATE TABLE` may carry: Delta's format, partition and clustering columns, and TBLPROPERTIES; a location or another format reaches files outside the case.
+pub const TABLE_PROPERTIES: &[&str] = &[
+    "file_format_property",
+    "partitioned_by_property",
+    "cluster_by_columns_property",
+    "properties",
+];
+/// The one file format a table of an effect case may use.
+pub const TABLE_FORMAT: &str = "DELTA";
+/// The parser's nodes of a function call: a plain call, and one with an aggregate's DISTINCT, ORDER BY or FILTER.
+pub const CALL_NODES: &[&str] = &["function", "aggregate_function"];
+/// The functions an effect case may call, by name: built-ins that read only their arguments; any other may read files, secrets, the caller's identity or the workspace.
+pub const EFFECT_FUNCTIONS: &[&str] = &[
+    "abs", "lower", "upper", "length", "concat", "substr", "round", "mod", "coalesce", "array",
+];
+/// The alias a table-rows probe gives its table, so it orders by the whole row; no case names a column so.
+pub const PROBE_ROW_ALIAS: &str = "sqlbabel_probe_row";
+/// The case schema's tables and views, as DuckDB's probe lists those of its main schema: kind and name.
+pub const TABLES_PROBE_SQL: &str = "SELECT CASE table_type WHEN 'VIEW' THEN 'view' ELSE 'table' END AS kind, \
+     table_name AS name FROM information_schema.tables WHERE table_schema = current_schema() ORDER BY 1, 2";
+/// The time zone, as DuckDB's probe reads it.
+pub const SESSION_PROBE_SQL: &str = "SELECT 'timezone' AS name, current_timezone() AS value";
+/// The one setting a session probe reads.
+pub const TIME_ZONE_SETTING: &str = "timezone";
