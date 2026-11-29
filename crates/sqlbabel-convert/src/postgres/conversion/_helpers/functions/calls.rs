@@ -14,7 +14,7 @@ use crate::postgres::conversion::_helpers::expressions::literals::{
     cast_value, double_constant, quoted_text, typed,
 };
 use crate::postgres::conversion::_helpers::expressions::operators::{
-    coerced, common_type, comparable, divide,
+    coerced, common_type, comparable, divide, json_compared,
 };
 use crate::postgres::conversion::_helpers::expressions::patterns::pattern_function;
 use crate::postgres::conversion::_helpers::expressions::strings::string_function;
@@ -157,6 +157,9 @@ fn same_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted
             Ok(typed(format!("nullif({left_sql}, {right_sql})"), common))
         }
         ("coalesce" | "greatest" | "least", values) if !values.is_empty() => {
+            if name != "coalesce" {
+                json_compared(name, &values.iter().collect::<Vec<_>>())?;
+            }
             let common = common_type(name, values)?;
             let sqls: Vec<String> = values
                 .iter()

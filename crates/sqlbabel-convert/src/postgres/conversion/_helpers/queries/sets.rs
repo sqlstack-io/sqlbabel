@@ -75,7 +75,9 @@ fn source(name: &str, call: &Value, site: Site<'_>) -> Result<(String, Emitted),
                 typed(element, element_type),
             ))
         }
-        ("generate_series", [start, stop]) => {
+        ("generate_series", [start, stop])
+            if start.data_type != T::Null || stop.data_type != T::Null =>
+        {
             let series = match (start.data_type, stop.data_type) {
                 _ if whole(start) && whole(stop) => T::Integer,
                 (

@@ -473,6 +473,7 @@ pub(crate) fn between(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
     if mixed_real(&[&operand, &low, &high]) {
         return Err(real_refusal("between"));
     }
+    json_compared("between", &[&operand, &low, &high])?;
     let common = common_type("between", &[operand.clone(), low.clone(), high.clone()])?;
     let [x, low, high] = [&operand, &low, &high].map(|value| coerced(value, common, "between"));
     let (x, low, high) = (x?, low?, high?);
@@ -508,6 +509,7 @@ pub(crate) fn in_list(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
     {
         return Err(real_refusal("in"));
     }
+    json_compared("in", &values.iter().collect::<Vec<_>>())?;
     let common = common_type("in", &values)?;
     let sqls: Vec<String> = values
         .iter()
@@ -762,8 +764,36 @@ pub(crate) fn comparable(
     if mixed_real(&[left, right]) {
         return Err(real_refusal(kind));
     }
+    json_compared(kind, &[left, right])?;
     let common = common_type(kind, &[left.clone(), right.clone()])?;
     Ok((coerced(left, common, kind)?, coerced(right, common, kind)?))
+}
+
+/// Refuses comparing `json`, which PostgreSQL cannot, and ordering `jsonb`, which PostgreSQL orders by its own rules, not as text; `jsonb` equality is kept, since equal held values are written alike.
+pub(crate) fn json_compared(kind: &str, values: &[&Emitted]) -> Result<(), Refusal> {
+    let ordering = matches!(
+        kind,
+        "lt" | "lte" | "gt" | "gte" | "between" | "greatest" | "least" | "order_by"
+    );
+    let json =
+        |value: &&Emitted| matches!(value.data_type, PostgresType::Json | PostgresType::JsonText);
+    if values.iter().any(json) {
+        return Err(outside(
+            kind,
+            "PostgreSQL has no comparison for json".to_owned(),
+        ));
+    }
+    if ordering
+        && values
+            .iter()
+            .any(|value| value.data_type == PostgresType::Jsonb)
+    {
+        return Err(refused(
+            kind,
+            "no rule orders jsonb as PostgreSQL does".to_owned(),
+        ));
+    }
+    Ok(())
 }
 
 /// Whether the values are numbers, some `real` and some another number type.

@@ -46,7 +46,20 @@ const COMPARISONS: &[&str] = &["=", "<>", "!=", "<", "<=", ">", ">="];
 
 /// Words before `( SELECT` that make it something other than a scalar subquery.
 const QUERY_OPENERS: &[&str] = &[
-    "in", "any", "some", "all", "exists", "array", "from", "join", "lateral",
+    "in",
+    "any",
+    "some",
+    "all",
+    "exists",
+    "array",
+    "from",
+    "join",
+    "lateral",
+    "as",
+    "union",
+    "intersect",
+    "except",
+    "materialized",
 ];
 
 /// Words a row's parenthesis may follow without being a call's: clause and logic keywords.
@@ -307,7 +320,14 @@ fn type_class(type_text: &str) -> Option<&'static str> {
 /// The syntax keys of the operators beside an operand of a class PostgreSQL documents them for apart: a column of its type, a cast to it or a string it types.
 fn typed_operators(tokens: &[Token], sql: &str, inputs: &[CaseInput]) -> BTreeSet<String> {
     let typed = |index: usize| tokens.get(index).and_then(word).and_then(type_class);
+    // A column cast, subscripted or qualified after its name is an operand of another type.
     let column = |index: usize| {
+        let followed = tokens.get(index + 1).is_some_and(|next| {
+            matches!(next.kind, TokenKind::Typecast | TokenKind::Char('[' | '.'))
+        });
+        if followed {
+            return None;
+        }
         let name = tokens.get(index).and_then(word)?;
         inputs
             .iter()
@@ -465,7 +485,8 @@ fn keyword_key(tokens: &[Token], position: usize) -> Option<&'static str> {
         "json" | "json_scalar" | "json_serialize" | "json_array" | "json_object"
             if tokens
                 .get(position + 1)
-                .is_some_and(|next| next.kind == TokenKind::Char('(')) =>
+                .is_some_and(|next| next.kind == TokenKind::Char('('))
+                && (at(0) != Some("json_object") || sql_json_object(tokens, position + 1)) =>
         {
             match at(0)? {
                 "json" => "sql_json",
@@ -592,9 +613,12 @@ fn row_and_subquery_keys(tokens: &[Token], sql: &str) -> Vec<&'static str> {
                 }
             }
             _ if opens_query(tokens, position) => {
-                let quantified = before
-                    .and_then(|index| word(&tokens[index]))
-                    .is_some_and(|word| QUERY_OPENERS.contains(&word));
+                let word_at = |index: Option<usize>| index.and_then(|index| word(&tokens[index]));
+                let set_distinct = word_at(before) == Some("distinct")
+                    && word_at(before.and_then(|index| index.checked_sub(1)))
+                        .is_some_and(|word| ["union", "intersect", "except"].contains(&word));
+                let quantified = set_distinct
+                    || word_at(before).is_some_and(|word| QUERY_OPENERS.contains(&word));
                 let row_compared = before
                     .is_some_and(|index| comparison(index) && row_before(index.checked_sub(1)));
                 if !quantified && !row_compared {
@@ -605,6 +629,34 @@ fn row_and_subquery_keys(tokens: &[Token], sql: &str) -> Vec<&'static str> {
         }
     }
     keys
+}
+
+/// Whether the `json_object(` whose `(` is at `open` is SQL/JSON's `JSON_OBJECT`, not the older function of text arrays: empty, or with `:`, `VALUE`, `KEY`, `ABSENT`, `RETURNING` or `UNIQUE` at its top level.
+fn sql_json_object(tokens: &[Token], open: usize) -> bool {
+    let mut depth = 0usize;
+    for token in &tokens[open..] {
+        match token.kind {
+            TokenKind::Char('(' | '[') => depth += 1,
+            TokenKind::Char(')' | ']') => {
+                depth -= 1;
+                if depth == 0 {
+                    break;
+                }
+            }
+            _ if depth != 1 => {}
+            TokenKind::Char(':') => return true,
+            _ if word(token).is_some_and(|word| {
+                ["value", "key", "absent", "returning", "unique"].contains(&word)
+            }) =>
+            {
+                return true;
+            }
+            _ => {}
+        }
+    }
+    tokens
+        .get(open + 1)
+        .is_some_and(|next| next.kind == TokenKind::Char(')'))
 }
 
 /// Whether the `(` at `open` starts a subquery, `( SELECT`.

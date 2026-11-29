@@ -9,7 +9,7 @@ use crate::postgres::conversion::_helpers::expressions::datetimes::interval_text
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::json::jsonb_text;
 use crate::postgres::conversion::_helpers::expressions::operators::{
-    boolean, coerced, common_type,
+    boolean, coerced, common_type, json_compared,
 };
 use crate::postgres::conversion::_helpers::queries::sets::{lateral, position, set_call};
 use crate::postgres::conversion::_helpers::support::scope::{Columns, Scope, Site};
@@ -18,7 +18,7 @@ use crate::postgres::conversion::_helpers::support::tree::{
 };
 use crate::postgres::conversion::constants::{
     AGGREGATE_NAMES, FIXTURE_RULE, GROUP_RULE, MAX_DECIMAL_PRECISION, ORDER_RULE, SELECT_RULE,
-    SUBQUERY_COLUMN,
+    SET_ROW, SUBQUERY_COLUMN,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -115,6 +115,7 @@ pub(crate) fn block(
         outputs: false,
         aggregates: false,
         windows: false,
+        filter: false,
     };
     let projection = Site {
         aggregates: true,
@@ -123,6 +124,7 @@ pub(crate) fn block(
     };
     let having = Site {
         windows: false,
+        filter: true,
         ..projection
     };
     let set = set_item(select, row, aggregated)?;
@@ -146,22 +148,45 @@ pub(crate) fn block(
         return Err(refused("select", "the query projects nothing".to_owned()));
     }
     distinct_names(outputs.iter().map(|(name, _)| name))?;
+    if flag(select, "distinct") {
+        json_compared(
+            "distinct",
+            &outputs.iter().map(|(_, value)| value).collect::<Vec<_>>(),
+        )?;
+    }
     let items: Vec<String> = outputs
         .iter()
         .map(|(name, emitted)| match top {
             true => format!("{} AS {}", rendered(emitted), quoted(name)),
+            // A subquery's bare NULL is text to PostgreSQL.
+            false if emitted.data_type == PostgresType::Null => {
+                format!("CAST({} AS VARCHAR) AS {}", emitted.sql, quoted(name))
+            }
             false => format!("{} AS {}", emitted.sql, quoted(name)),
         })
         .collect();
     sql.push_str(&items.join(", "));
     if let Some(relation) = &scope.relation {
-        sql.push_str(&format!(" FROM {}", quoted(relation)));
+        let relation = quoted(relation);
+        match set {
+            Some(_) => sql.push_str(&format!(
+                " FROM (SELECT *, row_number() OVER () AS {} FROM {relation}) AS {relation}",
+                quoted(SET_ROW)
+            )),
+            None => sql.push_str(&format!(" FROM {relation}")),
+        }
     }
     if let Some((_, _, source, _)) = &set {
         sql.push_str(&format!(", {}", lateral(source)));
     }
     if let Some(filter) = clause(select, "where_clause")? {
-        let condition = expression(filter, row)?;
+        let condition = expression(
+            filter,
+            Site {
+                filter: true,
+                ..row
+            },
+        )?;
         sql.push_str(&format!(" WHERE {}", boolean(&condition, "where")?));
     }
     if let Some(groups) = &groups {
@@ -185,13 +210,19 @@ pub(crate) fn block(
             outputs: true,
             aggregates: true,
             windows: true,
+            filter: false,
         };
         sql.push_str(&format!(
             " ORDER BY {}",
             order(order_by, ordering, flag(select, "distinct"))?
         ));
-        if set.is_some() {
-            sql.push_str(&format!(", {}", position()));
+        if let (Some(_), Some(relation)) = (&set, &scope.relation) {
+            sql.push_str(&format!(
+                ", {}.{}, {}",
+                quoted(relation),
+                quoted(SET_ROW),
+                position()
+            ));
         }
     }
     if let Some(limit) = select.get("limit").filter(|limit| !limit.is_null()) {
@@ -362,6 +393,7 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
         outputs: false,
         aggregates: false,
         windows: false,
+        filter: false,
     };
     let mut rows: Vec<Vec<Emitted>> = Vec::new();
     for tuple in list(values, "expressions") {
@@ -502,6 +534,7 @@ fn group_keys(node: &Value, scope: &Scope) -> Result<Option<Vec<String>>, Refusa
             ));
         };
         if data_type.is_float()
+            || matches!(data_type, PostgresType::Json | PostgresType::JsonText)
             || matches!(
                 data_type,
                 PostgresType::Numeric {
@@ -637,6 +670,7 @@ fn order(order_by: &Value, site: Site<'_>, distinct: bool) -> Result<String, Ref
             ..site
         };
         let key = expression(field(ordered, "this"), key_site)?;
+        json_compared("order_by", &[&key])?;
         if key.literal.is_some() {
             return Err(refused(
                 "order_by",
@@ -695,7 +729,7 @@ fn column_name(column: &Payload) -> Option<String> {
 }
 
 /// A `LIMIT` of a non-negative integer literal.
-fn row_limit(limit: &Value) -> Result<String, Refusal> {
+pub(crate) fn row_limit(limit: &Value) -> Result<String, Refusal> {
     let limit = understood(limit, "limit", &["this"])?;
     let count = match node_kind(field(limit, "this")) {
         Some(("literal", literal)) => {

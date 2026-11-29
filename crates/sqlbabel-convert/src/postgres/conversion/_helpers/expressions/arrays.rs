@@ -411,11 +411,20 @@ pub(crate) fn constructor(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
         .iter()
         .map(|item| expression(item, site))
         .collect::<Result<_, _>>()?;
-    let typed_items: Vec<PostgresType> = items
-        .iter()
-        .filter(|item| {
-            item.data_type != PostgresType::Null && !matches!(item.literal, Some(Literal::Text(_)))
-        })
+    let typed_items = items.iter().filter(|item| {
+        item.data_type != PostgresType::Null && !matches!(item.literal, Some(Literal::Text(_)))
+    });
+    if typed_items.clone().count() > 0
+        && typed_items
+            .clone()
+            .all(|item| item.data_type == PostgresType::SmallInt)
+    {
+        return Err(refused(
+            "array_func",
+            "no rule holds smallint[], whose elements PostgreSQL keeps as smallint".to_owned(),
+        ));
+    }
+    let typed_items: Vec<PostgresType> = typed_items
         .map(|item| match item.data_type {
             PostgresType::SmallInt => PostgresType::Integer,
             PostgresType::Varchar | PostgresType::Name => PostgresType::Text,

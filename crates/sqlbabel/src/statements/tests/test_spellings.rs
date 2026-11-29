@@ -201,6 +201,25 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
             expected_absent_keys: &[],
         },
         PostgresSpellingsTestCase {
+            description: "a JSON or array column cast or subscripted beside an operator, a CTE's subquery and json_object of arrays key no JSON, array or SQL/JSON form",
+            sql: "WITH u AS (SELECT 1), v AS MATERIALIZED (SELECT 2) SELECT 'a' || j::text, 'x' || a[1], json_object(ARRAY['k', 'v']), x UNION DISTINCT (SELECT 2) FROM t",
+            columns: &[("j", "jsonb"), ("a", "text[]")],
+            expected_keys: &[],
+            expected_absent_keys: &[
+                "syntax:json_bar_bar",
+                "syntax:array_bar_bar",
+                "spelling:sql_json_object",
+                "spelling:scalar_subquery",
+            ],
+        },
+        PostgresSpellingsTestCase {
+            description: "a subquery after SELECT DISTINCT is a scalar subquery",
+            sql: "SELECT DISTINCT (SELECT max(y) FROM u) FROM t",
+            columns: &[],
+            expected_keys: &["spelling:scalar_subquery"],
+            expected_absent_keys: &[],
+        },
+        PostgresSpellingsTestCase {
             description: "numeric arithmetic, and a datetime column away from the operator, key no datetime form",
             sql: "SELECT x2 * 2 + 1 - x2 / 3, extract(day FROM x1) FROM t",
             columns: &[("x1", "interval"), ("x2", "double precision")],

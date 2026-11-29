@@ -7,9 +7,9 @@ use crate::postgres::conversion::_helpers::expressions::bitstrings::rejected;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::literals::typed;
 use crate::postgres::conversion::_helpers::expressions::operators::{
-    coerced, common_type, comparable,
+    coerced, common_type, comparable, json_compared,
 };
-use crate::postgres::conversion::_helpers::queries::query::block;
+use crate::postgres::conversion::_helpers::queries::query::{block, row_limit};
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside, quoted, refused, understood,
@@ -29,7 +29,7 @@ const SYMBOLS: &[(&str, &str)] = &[
     ("gte", ">="),
 ];
 
-/// A subquery's DuckDB block, the types of its columns, and whether it returns at most one row.
+/// A subquery's DuckDB block, the types of its columns, and whether it returns at most one row: without FROM, a lone aggregate, or with a `LIMIT` of 0 or 1.
 struct Inner {
     sql: String,
     types: Vec<PostgresType>,
@@ -76,13 +76,21 @@ fn inner(node: &Value, site: Site<'_>) -> Result<Inner, Refusal> {
             matches!(call, Some(("function" | "aggregate_function", call))
                 if call.get("name").and_then(Value::as_str).is_some_and(|name| AGGREGATE_NAMES.contains(&name)))
         });
+    let limited = match field(select, "limit") {
+        Value::Null => false,
+        limit => matches!(row_limit(limit)?.as_str(), "0" | "1"),
+    };
     Ok(Inner {
         sql,
+        // PostgreSQL resolves a subquery's bare NULL column as text.
         types: columns
             .into_iter()
-            .map(|(_, data_type)| data_type)
+            .map(|(_, data_type)| match data_type {
+                PostgresType::Null => PostgresType::Text,
+                data_type => data_type,
+            })
             .collect(),
-        single: lone_aggregate,
+        single: field(select, "from").is_null() || lone_aggregate || limited,
     })
 }
 
@@ -112,16 +120,26 @@ fn from_inner(inner: &Inner) -> String {
     )
 }
 
-/// `(SELECT value FROM inner)`, raising as PostgreSQL does when the subquery may return more than one row.
-fn single_row(inner: &Inner, value: &str, data_type: PostgresType) -> String {
-    match inner.single {
-        true => format!("(SELECT {value} {})", from_inner(inner)),
-        false => format!(
-            "(SELECT CASE WHEN count(*) > 1 THEN CAST(error({}) AS {}) ELSE any_value({value}) END {})",
+/// `value` of a subquery's one row, NULL without rows. Where it may return more, the count is checked where the value is used, so the error is raised only for rows that reach it, as PostgreSQL raises it only where it evaluates the subquery; in a condition, which PostgreSQL may evaluate once before any row, it is refused.
+fn single_row(
+    inner: &Inner,
+    value: &str,
+    data_type: PostgresType,
+    site: Site<'_>,
+) -> Result<String, Refusal> {
+    let from = from_inner(inner);
+    match (inner.single, site.filter) {
+        (true, _) => Ok(format!("(SELECT {value} {from})")),
+        (false, true) => Err(refused(
+            "subquery",
+            "no rule converts a condition's subquery that may return more than one row".to_owned(),
+        )),
+        (false, false) => Ok(format!(
+            "CASE WHEN (SELECT count(*) {from}) > 1 THEN CAST(error({}) AS {}) \
+             ELSE (SELECT any_value({value}) {from}) END",
             rejected(SUBQUERY_ROWS_ERROR),
-            data_type.duckdb_name(),
-            from_inner(inner)
-        ),
+            data_type.duckdb_name()
+        )),
     }
 }
 
@@ -137,7 +155,7 @@ pub(crate) fn scalar(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal
     };
     let sql = match inner.single {
         true => format!("({})", inner.sql),
-        false => single_row(&inner, &inner_columns(1).remove(0), data_type),
+        false => single_row(&inner, &inner_columns(1).remove(0), data_type, site)?,
     };
     Ok(typed(sql, data_type))
 }
@@ -274,7 +292,7 @@ pub(crate) fn row_comparison(
         }
         let inner = inner(right_node, site)?;
         let condition = compare_rows(kind, &left, &inner_columns(inner.types.len()), &inner.types)?;
-        Ok(single_row(&inner, &condition, PostgresType::Boolean))
+        single_row(&inner, &condition, PostgresType::Boolean, site)
     })();
     Some(converted.map(|sql| typed(sql, PostgresType::Boolean)))
 }
@@ -356,6 +374,7 @@ fn quantified(
         ));
     };
     let column = typed(String::new(), inner_type);
+    json_compared(op, &[&value, &column])?;
     let common = common_type(op, &[value.clone(), column.clone()])?;
     let left = coerced(&value, common, op)?;
     let right = match common == inner_type {

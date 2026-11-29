@@ -57,4 +57,6 @@ pub(crate) struct Site<'a> {
     pub(crate) aggregates: bool,
     /// Whether window calls may appear: the select list and `ORDER BY`, not `HAVING` or a window call's own parts.
     pub(crate) windows: bool,
+    /// Whether the expression is a `WHERE` or `HAVING` condition, whose subqueries PostgreSQL may evaluate once before reading any row.
+    pub(crate) filter: bool,
 }

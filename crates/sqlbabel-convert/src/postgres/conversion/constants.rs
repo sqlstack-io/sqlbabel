@@ -180,6 +180,8 @@ pub const JSON_MAX_DEPTH: usize = 64;
 pub const JSON_MAX_DIGITS: usize = 18;
 /// A JSON string, which the run-time guards blank out before they look between tokens.
 pub const JSON_STRING: &str = r#""(?:[^"\\]|\\.)*""#;
+/// A `\u` escape of a UTF-16 surrogate, which DuckDB's JSON reader rejects unless paired.
+pub const JSON_SURROGATE: &str = r"(?i)\\ud[89a-f]";
 /// Between a JSON text's strings: what DuckDB's reader accepts and PostgreSQL's rejects, a comma before a closing bracket and NaN or Infinity.
 pub const JSON_LENIENT: &str = "(?i),[ \\t\\n\\r]*[]}]|nan|inf";
 /// Between a jsonb text's strings: what DuckDB's JSON does not hold as PostgreSQL's jsonb does: a fraction or exponent, an integer of 19 digits or more, a second key, whose order and repeats jsonb rewrites, and the numbers PostgreSQL rejects.
@@ -225,6 +227,8 @@ pub const SET_FUNCTIONS: &[&str] = &[
 pub const SET_RELATION: &str = "set";
 pub const SET_ELEMENT: &str = "element";
 pub const SET_POSITION: &str = "position";
+/// The number a set-returning call's input rows take, so each one's set rows stay together after ORDER BY, as PostgreSQL keeps them.
+pub const SET_ROW: &str = "row";
 /// The syntax keys of `||`, `@>` and `<@` beside an array operand, the array operator forms a refusal names; the statement reader keys them the same.
 pub const ARRAY_CONCAT: &str = "array_bar_bar";
 pub const ARRAY_CONTAINS: &str = "array_at_gt";

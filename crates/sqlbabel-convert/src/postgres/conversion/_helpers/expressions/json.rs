@@ -14,8 +14,8 @@ use crate::postgres::conversion::_helpers::support::tree::{
 };
 use crate::postgres::conversion::constants::{
     JSON_CONTROLS, JSON_INDEX_STEP, JSON_LENIENT, JSON_MAX_DEPTH, JSON_MAX_DIGITS, JSON_RESPACE,
-    JSON_RULE, JSON_STRING, JSON_TEXT_ERROR, JSONB_UNHELD_ESCAPES, JSONB_UNHELD_TOKENS,
-    UNREAD_JSON_ERROR, UNREAD_JSON_TEXT_ERROR,
+    JSON_RULE, JSON_STRING, JSON_SURROGATE, JSON_TEXT_ERROR, JSONB_UNHELD_ESCAPES,
+    JSONB_UNHELD_TOKENS, UNREAD_JSON_ERROR, UNREAD_JSON_TEXT_ERROR,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -51,7 +51,7 @@ struct Reader<'a> {
     text: &'a [u8],
     at: usize,
     depth: usize,
-    /// Whether the value nests deeper than the rule reads, which PostgreSQL may still accept.
+    /// Whether the value nests deeper than the rule reads or escapes a lone UTF-16 surrogate, which PostgreSQL may still accept.
     deep: bool,
 }
 
@@ -203,16 +203,20 @@ impl Reader<'_> {
                             let unit = self.code_unit()?;
                             let code = match unit {
                                 0xD800..=0xDBFF => {
-                                    if !self.word("\\u") {
-                                        return None;
-                                    }
-                                    let low = self.code_unit()?;
+                                    let low = match self.word("\\u") {
+                                        true => self.code_unit()?,
+                                        false => 0,
+                                    };
                                     if !(0xDC00..=0xDFFF).contains(&low) {
+                                        self.deep = true;
                                         return None;
                                     }
                                     0x10000 + ((unit - 0xD800) << 10) + (low - 0xDC00)
                                 }
-                                0xDC00..=0xDFFF => return None,
+                                0xDC00..=0xDFFF => {
+                                    self.deep = true;
+                                    return None;
+                                }
                                 unit => unit,
                             };
                             char::from_u32(code)?
@@ -232,7 +236,7 @@ impl Reader<'_> {
     }
 }
 
-/// The JSON value `text` is: `Err(true)` where it nests deeper than the rule reads, `Err(false)` where PostgreSQL rejects it.
+/// The JSON value `text` is: `Err(true)` where it nests deeper than the rule reads or escapes a lone surrogate, `Err(false)` where PostgreSQL rejects it.
 fn read(text: &str) -> Result<Parsed, bool> {
     let mut reader = Reader {
         text: text.as_bytes(),
@@ -399,9 +403,11 @@ pub(crate) fn read_json(source: &Emitted, target: PostgresType) -> Emitted {
                 PostgresType::Jsonb,
             )
         }
+        // DuckDB's reader rejects a lone surrogate escape, which PostgreSQL's json accepts.
         _ => typed(
             format!(
-                "(CASE WHEN {valid} THEN {x} WHEN {x} IS NOT NULL THEN error({malformed}) END)"
+                "(CASE WHEN {valid} THEN {x} WHEN regexp_matches({x}, '{JSON_SURROGATE}') \
+                 THEN error('{UNREAD_JSON_ERROR}') WHEN {x} IS NOT NULL THEN error({malformed}) END)"
             ),
             PostgresType::JsonText,
         ),
@@ -1085,18 +1091,25 @@ pub(crate) fn is_json(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
     };
     let sql = match (&value.literal, value.data_type) {
         (Some(Literal::Text(text)), _) => {
-            let verdict = match (parsed(text), kind) {
-                (None, _) => false,
-                (Some(_), None) => true,
-                (Some(Parsed::Array(_)), Some(kind)) => kind == "ARRAY",
-                (Some(Parsed::Object(_)), Some(kind)) => kind == "OBJECT",
-                (Some(_), Some(kind)) => kind == "SCALAR",
+            let verdict = match (read(text), kind) {
+                (Err(true), _) => {
+                    return Err(refused(
+                        "is_json",
+                        "no rule reads JSON this deep or with a lone surrogate escape as PostgreSQL does".to_owned(),
+                    ));
+                }
+                (Err(false), _) => false,
+                (Ok(_), None) => true,
+                (Ok(Parsed::Array(_)), Some(kind)) => kind == "ARRAY",
+                (Ok(Parsed::Object(_)), Some(kind)) => kind == "OBJECT",
+                (Ok(_), Some(kind)) => kind == "SCALAR",
             };
             (verdict != negated).to_string().to_ascii_uppercase()
         }
         (_, data_type) if data_type.is_text() => {
             let test = format!(
-                "(CASE WHEN {} THEN {} WHEN {x} IS NOT NULL THEN FALSE END)",
+                "(CASE WHEN {} THEN {} WHEN regexp_matches({x}, '{JSON_SURROGATE}') \
+                 THEN CAST(error('{UNREAD_JSON_ERROR}') AS BOOLEAN) WHEN {x} IS NOT NULL THEN FALSE END)",
                 json_valid_sql(x),
                 of_kind(&format!("json_type({x})"))
             );
