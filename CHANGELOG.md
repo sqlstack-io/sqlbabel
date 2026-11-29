@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.35.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.34.0...v0.35.0) (2026-11-29)
+
+
+### Features
+
+* **coverage:** link grammar forms through their own obligations ([f023833](https://github.com/sqlstack-io/sqlbabel/commit/f023833b7c5290fc6798506abc6647bf24b8a0df))
+* **sqlite:** convert SQLite aggregates, windows, CTEs, joins, subqueries and compound selects ([110b90b](https://github.com/sqlstack-io/sqlbabel/commit/110b90b9f37f9cb6523abd1997cfc1ef491b8049))
+
 ## [0.34.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.33.0...v0.34.0) (2026-11-29)
 
 
