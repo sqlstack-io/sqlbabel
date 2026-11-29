@@ -47,7 +47,7 @@ fn is_slug(id: &str) -> bool {
         })
 }
 
-/// Every problem with the links: malformed keys, unknown forms, or a construct both linked and not.
+/// Every problem with the links: malformed keys, unknown forms, a construct both linked and not, or a cited form also linked by key.
 fn check_links(links: &LinksFile, catalogued: &BTreeSet<&str>) -> Vec<String> {
     let mut problems: Vec<String> = Vec::new();
     let mut linked: BTreeSet<&str> = BTreeSet::new();
@@ -85,6 +85,28 @@ fn check_links(links: &LinksFile, catalogued: &BTreeSet<&str>) -> Vec<String> {
             }
             if !seen.insert(construct) {
                 problems.push(format!("no_form: {construct} listed twice"));
+            }
+        }
+    }
+    let keyed: BTreeSet<&str> = links
+        .links
+        .iter()
+        .flat_map(|link| link.forms.iter().map(String::as_str))
+        .collect();
+    let mut cited: BTreeSet<&str> = BTreeSet::new();
+    for group in &links.cited_forms {
+        if group.reason.trim().is_empty() || group.forms.is_empty() {
+            problems.push("cited_forms: needs forms and a reason".to_owned());
+        }
+        for form in &group.forms {
+            if !catalogued.contains(form.as_str()) {
+                problems.push(format!("cited_forms: {form} is not a catalogued form"));
+            }
+            if keyed.contains(form.as_str()) {
+                problems.push(format!("cited_forms: {form} also links by construct"));
+            }
+            if !cited.insert(form) {
+                problems.push(format!("cited_forms: {form} listed twice"));
             }
         }
     }

@@ -9,11 +9,11 @@ use crate::results::constants::STATEMENTS_FORMAT;
 use crate::results::main::diff_results::diff_results;
 use crate::results::models::{ObligationState, ResultState, ResultsBaseline, StatementOutcome};
 use crate::results::tests::helpers::{
-    COUNT_IF_CASE, LINKS, citing, copy_folder, count_if_cases, measure_obligations, obligation,
-    statement, tree,
+    CITED_IFF, COUNT_IF_CASE, LINKS, citing, copy_folder, count_if_cases, iff_obligation,
+    measure_linked, measure_obligations, obligation, statement, tree,
 };
 use crate::results::tests::test_types::{
-    ObligationDiffTestCase, ObligationLoadTestCase, ObligationStateTestCase,
+    CitedFormTestCase, ObligationDiffTestCase, ObligationLoadTestCase, ObligationStateTestCase,
     ObligationsCliTestCase, ResultsArgumentsTestCase, ResultsRootsTestCase,
 };
 
@@ -318,6 +318,107 @@ fn given_obligations_when_measuring_then_a_form_matches_only_when_every_required
                     .count()
             ),
             "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_grammar_form_no_key_tells_apart_when_measuring_then_only_its_listed_obligations_cases_link_it()
+ {
+    let test_cases = [
+        CitedFormTestCase {
+            description: "listed, and its one obligation cites a matching case",
+            cited: CITED_IFF,
+            obligations: iff_obligation(1, "t001"),
+            outcomes: [StatementOutcome::Matching, StatementOutcome::Matching],
+            expected_state: Some(ResultState::Matching),
+            expected_problem: "",
+        },
+        CitedFormTestCase {
+            description: "not listed: its own matching cases link nothing, so the form stays unmeasured",
+            cited: "",
+            obligations: iff_obligation(1, "t001"),
+            outcomes: [StatementOutcome::Matching, StatementOutcome::Matching],
+            expected_state: Some(ResultState::Unmeasured),
+            expected_problem: "",
+        },
+        CitedFormTestCase {
+            description: "listed, but one of two obligations cites a case recorded only in shape: partly covered stays unmatched",
+            cited: CITED_IFF,
+            obligations: iff_obligation(1, "t001") + &iff_obligation(2, "t002"),
+            outcomes: [StatementOutcome::Matching, StatementOutcome::ShapeOnly],
+            expected_state: Some(ResultState::UnmetObligations),
+            expected_problem: "",
+        },
+        CitedFormTestCase {
+            description: "listed, and its cited case is refused",
+            cited: CITED_IFF,
+            obligations: iff_obligation(1, "t001"),
+            outcomes: [StatementOutcome::Refused, StatementOutcome::Matching],
+            expected_state: Some(ResultState::Refused),
+            expected_problem: "",
+        },
+        CitedFormTestCase {
+            description: "a differing case of its own file that no obligation cites does not link it",
+            cited: CITED_IFF,
+            obligations: iff_obligation(1, "t001"),
+            outcomes: [StatementOutcome::Matching, StatementOutcome::Differs],
+            expected_state: Some(ResultState::Matching),
+            expected_problem: "",
+        },
+        CitedFormTestCase {
+            description: "listed with no required obligation citing a case",
+            cited: CITED_IFF,
+            obligations: String::new(),
+            outcomes: [StatementOutcome::Matching, StatementOutcome::Matching],
+            expected_state: None,
+            expected_problem: "cited_forms: sf.functions.iff has no required obligation citing a case",
+        },
+        CitedFormTestCase {
+            description: "listed and also linked by a construct key",
+            cited: "[[cited_forms]]\nforms = [\"sf.query.select\"]\nreason = \"r\"\n",
+            obligations: iff_obligation(1, "t001"),
+            outcomes: [StatementOutcome::Matching, StatementOutcome::Matching],
+            expected_state: None,
+            expected_problem: "cited_forms: sf.query.select also links by construct",
+        },
+    ];
+    for test_case in test_cases {
+        let [first, second] = test_case.outcomes;
+        let measured = measure_linked(
+            vec![
+                statement(
+                    "translation/functions/iff.toml#t001",
+                    first,
+                    &["node:column"],
+                ),
+                statement(
+                    "translation/functions/iff.toml#t002",
+                    second,
+                    &["node:column"],
+                ),
+            ],
+            &format!("{LINKS}{}", test_case.cited),
+            (&test_case.obligations, ""),
+        );
+        let state = measured.as_ref().ok().map(|report| {
+            report
+                .form_results
+                .iter()
+                .find(|form| form.id == "sf.functions.iff")
+                .expect("form")
+                .state
+        });
+        let problems = measured.err().unwrap_or_default().join("; ");
+        assert_eq!(
+            state, test_case.expected_state,
+            "{}: {problems}",
+            test_case.description
+        );
+        assert!(
+            problems.contains(test_case.expected_problem),
+            "{}: {problems}",
             test_case.description
         );
     }

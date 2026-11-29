@@ -657,3 +657,15 @@ reason = "A datetime unit keyword such as DAY or HOUR belongs to the grammar of 
 [[no_form]]
 constructs = ["spelling:trim_from"]
 reason = "TRIM ( FROM <str> ) leaves out both the trim option and the characters, which Spark's trim grammar admits but no documented TRIM form writes, so it names no form."
+
+# Grammar forms no construct key tells apart: each counts only for the cases its own required obligations cite.
+[[cited_forms]]
+forms = [
+  "db.expressions.boolean-type.true-false",
+  "db.expressions.comment",
+  "db.expressions.int-type.subscript-dot",
+  "db.expressions.names.identifier-3",
+  "db.expressions.names.subscript",
+  "db.query.query",
+]
+reason = "literals, comments, column names, aliases and the query shell are in every statement's grammar, so only their own hand cases show them"

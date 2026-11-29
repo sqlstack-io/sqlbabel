@@ -182,6 +182,19 @@ pub(crate) fn form_state(
     (form.state, form.statements, report.forms.translatable)
 }
 
+/// IFF's obligation numbered `number`, citing `case` of IFF's case file.
+pub(crate) fn iff_obligation(number: u32, case: &str) -> String {
+    format!(
+        "[[obligation]]\nid = \"sf.functions.iff.t{number:03}\"\nform = \"sf.functions.iff\"\n\
+         kind = \"type_combination\"\ntarget = \"BOOLEAN\"\nnote = \"n\"\ncatches = \"c\"\n\
+         reading = \"r\"\ncases = [\"cases/translation/functions/iff.toml#{case}\"]\nrequired = true\n"
+    )
+}
+
+/// The cited-forms section listing IFF's form.
+pub(crate) const CITED_IFF: &str =
+    "[[cited_forms]]\nforms = [\"sf.functions.iff\"]\nreason = \"no key tells it apart\"\n";
+
 /// The cited case of the COUNT_IF obligations, as a statement reference and as a case path.
 pub(crate) const COUNT_IF_CASE: &str = "translation/functions/count-if.toml#t001";
 
@@ -223,10 +236,19 @@ pub(crate) fn measure_obligations(
     statements: Vec<RecordedStatement>,
     (obligations, retired): (&str, &str),
 ) -> Result<ResultsReport, Vec<String>> {
+    measure_linked(statements, LINKS, (obligations, retired))
+}
+
+/// The measure of `statements` over the fixture tree, with `links` as the form links and `obligations` as the functions file.
+pub(crate) fn measure_linked(
+    statements: Vec<RecordedStatement>,
+    links: &str,
+    (obligations, retired): (&str, &str),
+) -> Result<ResultsReport, Vec<String>> {
     let directory = tempfile::tempdir().expect("directory");
     let root = tree(directory.path());
     let translation = directory.path().join("translation");
-    write(&translation, "form-links.toml", LINKS);
+    write(&translation, "form-links.toml", links);
     write(&translation, "obligations/functions.toml", obligations);
     write(&translation, "retired-obligations.toml", retired);
     count_if_cases(directory.path());
