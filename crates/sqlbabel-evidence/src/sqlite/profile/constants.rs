@@ -24,6 +24,24 @@ pub const MIXED_TYPE: &str = "MIXED";
 pub const SQLITE_ERROR: i64 = 1;
 pub const SQLITE_TOOBIG: i64 = 18;
 /// The kinds of SQLite errors by their whole message, under `SQLITE_ERROR`.
-pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[("integer overflow", ErrorKind::NumericOverflow)];
+pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
+    ("integer overflow", ErrorKind::NumericOverflow),
+    (
+        "input to median() is not numeric",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "input to percentile() is not numeric",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "input to percentile_cont() is not numeric",
+        ErrorKind::InvalidArgument,
+    ),
+    (
+        "input to percentile_disc() is not numeric",
+        ErrorKind::InvalidArgument,
+    ),
+];
 /// The kind of `SQLITE_TOOBIG`: a string or blob beyond the build's length limit.
 pub const TOOBIG_KIND: ErrorKind = ErrorKind::InvalidArgument;

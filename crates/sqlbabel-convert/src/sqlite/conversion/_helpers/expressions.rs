@@ -3,6 +3,7 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::sqlite::conversion::_helpers::aggregates::{aggregate_node, window};
 use crate::sqlite::conversion::_helpers::functions::call;
 use crate::sqlite::conversion::_helpers::numbers::{
     arithmetic_number, leading_number_sql, number_text,
@@ -10,9 +11,10 @@ use crate::sqlite::conversion::_helpers::numbers::{
 use crate::sqlite::conversion::_helpers::operators::{
     arithmetic, between, bitwise, comparison, concatenation, equality, in_list, is, pattern,
 };
+use crate::sqlite::conversion::_helpers::relations::subquery_value;
 use crate::sqlite::conversion::_helpers::scope::Site;
 use crate::sqlite::conversion::_helpers::tree::{
-    field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
+    field, flag, identifier, list, node_kind, outside, refused, understood,
 };
 use crate::sqlite::conversion::_helpers::values::{
     literal_emitted, literal_sql, literal_value, reads_alike, real_text, single, writes_alike,
@@ -83,7 +85,11 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             is(&left, &right, kind == NULL_SAFE_NEQ_KIND, site)
         }
         "between" => between(payload, site),
+        "in" if payload.get("query").is_some_and(|query| !query.is_null()) => {
+            subquery_value(kind, payload, site)
+        }
         "in" => in_list(payload, site),
+        "exists" | "subquery" => subquery_value(kind, payload, site),
         "like" | "glob" => pattern(kind, payload, site),
         "concat" => {
             let (left, right) = operands(payload, kind, site)?;
@@ -94,6 +100,8 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             bitwise(kind, &left, &right, site)
         }
         "function" => call(payload, site),
+        "aggregate_function" => aggregate_node(payload, site),
+        "window_function" => window(payload, site),
         _ => Err(refused(kind, format!("no rule converts {kind}"))),
     }
 }
@@ -114,17 +122,18 @@ fn operands(payload: &Value, kind: &str, site: Site<'_>) -> Result<(Emitted, Emi
 
 /// A column of the relation the block reads, with the cells the fixture gives it.
 fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    let column = understood(payload, "column", &["name"])?;
+    let column = understood(payload, "column", &["name", "table"])?;
     let name = identifier(field(column, "name"))?;
     let _rule = site.log.rule(COLUMN_RULE);
-    match site.scope.column(&name) {
-        Some((defined, emitted)) => Ok(Emitted {
-            sql: quoted(defined),
-            ..emitted.clone()
-        }),
+    let found = match field(column, "table") {
+        Value::Null => site.scope.column(&name),
+        table => site.scope.qualified(&identifier(table)?, &name),
+    };
+    match found {
+        Some((_, emitted)) => Ok(emitted),
         None => Err(refused(
             "column",
-            format!("`{name}` names no one column of the relation read"),
+            format!("`{name}` names no one column of the relations read"),
         )),
     }
 }
@@ -670,24 +679,26 @@ fn numeric(value: &Emitted, site: Site<'_>) -> Result<Emitted, Refusal> {
 /// `x COLLATE name` for SQLite's built-in BINARY, NOCASE and RTRIM.
 fn collation(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let payload = understood(payload, "collation", &["this", "collation"])?;
-    let name = field(payload, "collation").as_str().unwrap_or_default();
-    let collation = match name.to_ascii_uppercase().as_str() {
-        "BINARY" => Collation::Binary,
-        "NOCASE" => Collation::NoCase,
-        "RTRIM" => Collation::Rtrim,
-        _ => {
-            return Err(refused(
-                "collation",
-                format!("`{name}` is no built-in collating sequence"),
-            ));
-        }
-    };
+    let collation = collation_named(field(payload, "collation").as_str().unwrap_or_default())?;
     let _rule = site.log.rule(TEXT_RULE);
     let value = expression(field(payload, "this"), site)?;
     Ok(Emitted {
         collation: Some(collation),
         ..value
     })
+}
+
+/// SQLite's built-in collating sequence called `name`.
+pub(crate) fn collation_named(name: &str) -> Result<Collation, Refusal> {
+    match name.to_ascii_uppercase().as_str() {
+        "BINARY" => Ok(Collation::Binary),
+        "NOCASE" => Ok(Collation::NoCase),
+        "RTRIM" => Ok(Collation::Rtrim),
+        _ => Err(refused(
+            "collation",
+            format!("`{name}` is no built-in collating sequence"),
+        )),
+    }
 }
 
 /// Text as `collation` compares it: unchanged, its ASCII capitals folded, or its trailing spaces removed.

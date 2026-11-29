@@ -188,7 +188,7 @@ pub enum Command {
         /// The recorded translation cases' root; with `--evidence`, the only place cases are read.
         #[arg(long, requires = "evidence")]
         cases: PathBuf,
-        /// Check the translation files and the cases they cite, without the measure.
+        /// Check the translation files and the cases they cite, without the measure: no form is credited and no effect receipt read.
         #[arg(long, conflicts_with_all = ["statements", "write_baseline", "report", "against"])]
         files_only: bool,
         /// Record the measure as the new baseline instead of comparing with it.

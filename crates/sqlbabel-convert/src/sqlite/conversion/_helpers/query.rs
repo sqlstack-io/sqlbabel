@@ -1,21 +1,38 @@
-//! A query to DuckDB: `WITH` relations of literal rows, one query block over one of them, its select list named as SQLite names it, and its `WHERE`, `ORDER BY` and `LIMIT`.
+//! A query to DuckDB: query blocks over the relations they read, each select list named as SQLite names it, with its `WHERE`, `ORDER BY` and `LIMIT`.
+
+use std::rc::Rc;
 
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::sqlite::conversion::_helpers::expressions::{expression, one_class, truth};
+use crate::sqlite::conversion::_helpers::aggregates::aggregates_rows;
+use crate::sqlite::conversion::_helpers::expressions::{
+    collated, collation_named, expression, truth,
+};
+use crate::sqlite::conversion::_helpers::relations::{
+    compound, from_clause, position, values_block, with_clause,
+};
 use crate::sqlite::conversion::_helpers::scope::{Columns, Scope, Site};
 use crate::sqlite::conversion::_helpers::tree::{
-    Payload, field, identifier, list, node_kind, outside, quoted, refused, refused_clause,
-    understood,
+    Payload, field, identifier, list, node_kind, quoted, refused, refused_clause, understood,
 };
-use crate::sqlite::conversion::_helpers::values::{literal_sql, single};
+use crate::sqlite::conversion::_helpers::values::single;
 use crate::sqlite::conversion::constants::{
-    CASE_KIND, COLLATING_FUNCTIONS, COLLATION_KIND, COMPARING_KINDS, FUNCTION_KIND, QUERY_RULE,
-    TRANSPARENT_KINDS, VALUES_RULE, WITH_CLAUSE,
+    CASE_KIND, COLLATING_FUNCTIONS, COLLATION_KIND, COMPARING_KINDS, COMPOUND_KINDS, FUNCTION_KIND,
+    IN_QUERY_FIELD, OWN_WINDOW_KINDS, QUERY_RULE, TRANSPARENT_KINDS, WINDOW_NAME_FIELD,
+    WITH_CLAUSE,
 };
 use crate::sqlite::conversion::models::{Collation, Emitted, Literal, StorageClass};
+
+/// A select's result columns as `ORDER BY` reads them: each with whether it names a collating sequence and whether an `AS` names it, and whether the select is `DISTINCT`.
+#[derive(Clone, Copy)]
+struct ResultColumns<'a> {
+    outputs: &'a [(String, Emitted)],
+    collated: &'a [bool],
+    aliased: &'a [bool],
+    distinct: bool,
+}
 
 /// Where a node sits for the collating sequences it names: its parent's kind, whether the parent compares values, and whether a node above the parent does.
 #[derive(Clone, Copy, Default)]
@@ -25,11 +42,12 @@ struct CollationSite<'a> {
     compared_above: bool,
 }
 
-/// A relation the statement defines: its name, its DuckDB definition and its columns.
-struct Relation {
-    name: String,
-    sql: String,
-    columns: Columns,
+/// A query's DuckDB SQL, its result columns with what conversion knows of them, whether each names a collating sequence, and its rows when known.
+pub(crate) struct Block {
+    pub(crate) sql: String,
+    pub(crate) outputs: Vec<(String, Emitted)>,
+    pub(crate) collated: Vec<bool>,
+    pub(crate) rows: Option<usize>,
 }
 
 /// The DuckDB SQL of a statement and its result columns, or the refusal of its first unhandled part; `source` is the SQLite text, which names unaliased columns.
@@ -38,19 +56,48 @@ pub(crate) fn statement(
     source: &str,
     log: &ProvenanceLog,
 ) -> Result<(String, Vec<(String, StorageClass)>), Refusal> {
-    let Some(("select", payload)) = node_kind(node) else {
-        let kind = node_kind(node).map_or("statement", |(kind, _)| kind);
-        return Err(refused(
-            kind,
-            format!("no rule converts a {kind} statement"),
-        ));
+    let _rule = log.rule(QUERY_RULE);
+    let outer = Scope {
+        source: Rc::from(source),
+        ..Scope::default()
     };
+    let block = query(node, &outer, log)?;
+    let columns: Vec<(String, StorageClass)> = block
+        .outputs
+        .into_iter()
+        .map(|(name, value)| (name, value.class))
+        .collect();
+    Ok((block.sql, columns))
+}
+
+/// A query reading the relations `outer` defines: a select, a compound select or `VALUES`.
+pub(crate) fn query(node: &Value, outer: &Scope, log: &ProvenanceLog) -> Result<Block, Refusal> {
+    match node_kind(node) {
+        Some(("select", payload)) => select_block(payload, outer, log),
+        Some((kind, payload)) if COMPOUND_KINDS.contains(&kind) => {
+            compound(kind, payload, outer, log)
+        }
+        Some(("values", _)) => values_block(node, log),
+        other => {
+            let kind = other.map_or("statement", |(kind, _)| kind);
+            Err(refused(
+                kind,
+                format!("no rule converts a {kind} statement"),
+            ))
+        }
+    }
+}
+
+/// One query block: its `WITH`, select list, `FROM`, `WHERE`, `ORDER BY` and `LIMIT`.
+fn select_block(payload: &Value, outer: &Scope, log: &ProvenanceLog) -> Result<Block, Refusal> {
+    let payload = &windows_named(payload)?;
     let select = understood(
         payload,
         "select",
         &[
             "expressions",
             "from",
+            "joins",
             "where_clause",
             "order_by",
             "limit",
@@ -60,21 +107,41 @@ pub(crate) fn statement(
             "all",
         ],
     )?;
-    let _rule = log.rule(QUERY_RULE);
-    let relations = match field(select, "with") {
-        Value::Null => Vec::new(),
-        with => relations(with, log)?,
-    };
-    let scope = from(field(select, "from"), &relations)?;
+    let (with_sql, defining) = with_clause(field(select, "with"), outer, log)?;
+    let (from_sql, mut scope) = from_clause(select, &defining, log)?;
+    scope.filtered = !field(select, "where_clause").is_null();
+    scope.literal &= ![field(select, "where_clause"), field(select, "expressions")]
+        .into_iter()
+        .any(holds_query);
+    let aggregated = aggregates_rows(select)?;
     let site = Site { log, scope: &scope };
     for (clause, value) in select {
-        if clause != WITH_CLAUSE {
-            collations_within(value, CollationSite::default())?;
+        match clause.as_str() {
+            WITH_CLAUSE => {}
+            "order_by" => {
+                for ordered in value
+                    .get("expressions")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                {
+                    let key = ordered.get("this").unwrap_or(&Value::Null);
+                    let read = match node_kind(key) {
+                        Some((COLLATION_KIND, collation)) => {
+                            collation.get("this").unwrap_or(&Value::Null)
+                        }
+                        _ => key,
+                    };
+                    collations_within(read, CollationSite::default())?;
+                }
+            }
+            _ => collations_within(value, CollationSite::default())?,
         }
     }
-    let mut names = output_names(select, source, &scope)?.into_iter();
+    let mut names = output_names(select, &scope.source, &scope)?.into_iter();
     let mut outputs: Vec<(String, Emitted)> = Vec::new();
     let mut collated: Vec<bool> = Vec::new();
+    let mut aliased: Vec<bool> = Vec::new();
     for item in list(select, "expressions") {
         let value = match node_kind(item) {
             Some(("alias", alias)) => {
@@ -83,6 +150,7 @@ pub(crate) fn statement(
             Some(("star", star)) => {
                 let columns = starred(star, &scope)?;
                 collated.extend(columns.iter().map(|_| false));
+                aliased.extend(columns.iter().map(|_| false));
                 outputs.extend(columns);
                 continue;
             }
@@ -95,6 +163,7 @@ pub(crate) fn statement(
             )
         })?;
         collated.push(holds_collation(value));
+        aliased.push(matches!(node_kind(item), Some(("alias", _))));
         outputs.push((name, expression(value, site)?));
     }
     let distinct = field(select, "distinct").as_bool() == Some(true);
@@ -117,14 +186,6 @@ pub(crate) fn statement(
             ));
         }
     }
-    let mut sql = String::new();
-    if !relations.is_empty() {
-        let definitions: Vec<&str> = relations
-            .iter()
-            .map(|relation| relation.sql.as_str())
-            .collect();
-        sql.push_str(&format!("WITH {} ", definitions.join(", ")));
-    }
     let items: Vec<String> = outputs
         .iter()
         .map(|(name, value)| format!("{} AS {}", stored(value), quoted(name)))
@@ -133,20 +194,29 @@ pub(crate) fn statement(
         true => "SELECT DISTINCT",
         false => "SELECT",
     };
-    sql.push_str(&format!("{keyword} {}", items.join(", ")));
-    if let Some(relation) = &scope.relation {
-        sql.push_str(&format!(" FROM {}", quoted(relation)));
-    }
+    let mut sql = format!("{with_sql}{keyword} {}{from_sql}", items.join(", "));
     if let Some(condition) = clause(select, "where_clause")? {
         let condition = expression(condition, site)?;
         sql.push_str(&format!(" WHERE {}", bare(&truth(&condition, "where")?)));
     }
     let mut distinct_keys = false;
     if let Some(order_by) = select.get("order_by").filter(|order| !order.is_null()) {
-        let (items, keys) = order(order_by, (&outputs, &collated, distinct), site)?;
+        let (items, keys) = order(
+            order_by,
+            ResultColumns {
+                outputs: &outputs,
+                collated: &collated,
+                aliased: &aliased,
+                distinct,
+            },
+            site,
+        )?;
         distinct_keys = keys;
         sql.push_str(&format!(" ORDER BY {items}"));
     }
+    let limited = ["limit", "offset"]
+        .into_iter()
+        .any(|kind| select.get(kind).is_some_and(|clause| !clause.is_null()));
     for kind in ["limit", "offset"] {
         if !distinct_keys && select.get(kind).is_some_and(|clause| !clause.is_null()) {
             return Err(refused_clause(
@@ -164,14 +234,153 @@ pub(crate) fn statement(
     if let Some(offset) = select.get("offset").filter(|offset| !offset.is_null()) {
         sql.push_str(&format!(" OFFSET {}", row_count(offset, "offset", site)?));
     }
-    let columns: Vec<(String, StorageClass)> = outputs
-        .into_iter()
-        .map(|(name, value)| (name, value.class))
-        .collect();
-    Ok((sql, columns))
+    let rows = match (aggregated, scope.filtered || distinct || limited) {
+        (true, _) => Some(1),
+        (false, false) => scope.rows,
+        (false, true) => None,
+    };
+    Ok(Block {
+        sql,
+        outputs,
+        collated,
+        rows,
+    })
 }
 
-/// The columns `*` or `table.*` selects: the relation's, each named as defined.
+/// The select with each `OVER name` replaced by the window its `WINDOW` clause defines by that name, and the clause dropped; refused where a window extends a named one.
+fn windows_named(payload: &Value) -> Result<Value, Refusal> {
+    let mut select = payload.clone();
+    let Some(windows) = select
+        .as_object_mut()
+        .and_then(|select| select.remove("windows"))
+    else {
+        return Ok(select);
+    };
+    let mut named: Vec<(String, Value)> = Vec::new();
+    for window in windows.as_array().map_or(&[][..], Vec::as_slice) {
+        let window = understood(window, "window", &["name", "spec"])?;
+        let spec = field(window, "spec").clone();
+        if holds_window_name(&spec) {
+            return Err(refused(
+                "window",
+                "no rule converts a window defined from another".to_owned(),
+            ));
+        }
+        let name = identifier(field(window, "name"))?;
+        if named
+            .iter()
+            .any(|(defined, _)| defined.eq_ignore_ascii_case(&name))
+        {
+            return Err(refused(
+                "window",
+                format!("no rule converts a WINDOW clause defining `{name}` twice"),
+            ));
+        }
+        named.push((name, spec));
+    }
+    window_names_replaced(&select, &named)
+}
+
+/// Whether a node holds a subquery anywhere in it: a scalar subquery, `EXISTS` or `IN` of a select, which DuckDB may plan as a join that reorders the rows read.
+fn holds_query(value: &Value) -> bool {
+    match value {
+        Value::Object(fields) => {
+            node_kind(value).is_some_and(|(kind, payload)| {
+                matches!(kind, "subquery" | "exists")
+                    || (matches!(kind, "in")
+                        && payload
+                            .get(IN_QUERY_FIELD)
+                            .is_some_and(|query| !query.is_null()))
+            }) || fields.values().any(holds_query)
+        }
+        Value::Array(items) => items.iter().any(holds_query),
+        _ => false,
+    }
+}
+
+/// Whether a node names a window anywhere in it.
+fn holds_window_name(value: &Value) -> bool {
+    match value {
+        Value::Object(fields) => {
+            fields
+                .get(WINDOW_NAME_FIELD)
+                .is_some_and(|name| !name.is_null())
+                || fields.values().any(holds_window_name)
+        }
+        Value::Array(items) => items.iter().any(holds_window_name),
+        _ => false,
+    }
+}
+
+/// `value` with each `over` that only names a window replaced by that window's definition, leaving the selects nested in it, which name their own windows.
+fn window_names_replaced(value: &Value, named: &[(String, Value)]) -> Result<Value, Refusal> {
+    match value {
+        Value::Object(_)
+            if node_kind(value).is_some_and(|(kind, _)| OWN_WINDOW_KINDS.contains(&kind)) =>
+        {
+            Ok(value.clone())
+        }
+        Value::Object(fields) => fields
+            .iter()
+            .map(|(name, child)| {
+                let replaced = match name.as_str() {
+                    "over" => over_replaced(child, named)?,
+                    WITH_CLAUSE => child.clone(),
+                    _ => window_names_replaced(child, named)?,
+                };
+                Ok((name.clone(), replaced))
+            })
+            .collect::<Result<_, Refusal>>()
+            .map(Value::Object),
+        Value::Array(items) => items
+            .iter()
+            .map(|item| window_names_replaced(item, named))
+            .collect::<Result<_, _>>()
+            .map(Value::Array),
+        other => Ok(other.clone()),
+    }
+}
+
+/// An `over` naming a window as the window `named` defines by that name; another `over` with its window names replaced.
+fn over_replaced(over: &Value, named: &[(String, Value)]) -> Result<Value, Refusal> {
+    let Some(window_name) = over.get(WINDOW_NAME_FIELD).filter(|name| !name.is_null()) else {
+        return window_names_replaced(over, named);
+    };
+    let name = identifier(window_name)?;
+    let only_name = over.as_object().is_some_and(|over| {
+        over.iter()
+            .all(|(field, value)| field == WINDOW_NAME_FIELD || is_unset(value))
+    });
+    let spec = named
+        .iter()
+        .find(|(defined, _)| defined.eq_ignore_ascii_case(&name))
+        .map(|(_, spec)| spec.clone());
+    match (only_name, spec) {
+        (true, Some(spec)) => Ok(spec),
+        _ => Err(refused(
+            "window",
+            format!("no rule converts a window extending or missing `{name}`"),
+        )),
+    }
+}
+
+/// Whether a field of a window holds nothing: null, false or an empty list.
+fn is_unset(value: &Value) -> bool {
+    match value {
+        Value::Null | Value::Bool(false) => true,
+        Value::Array(items) => items.is_empty(),
+        _ => false,
+    }
+}
+
+/// Whether a result column of `outputs` is called `name`, compared without regard to ASCII case.
+fn names(outputs: &[(String, Emitted)], name: &str) -> bool {
+    outputs
+        .iter()
+        .any(|(output, _)| output.eq_ignore_ascii_case(name))
+}
+
+/// The columns `*` or `table.*` selects: the relations', each named as defined.
 fn starred(star: &Value, scope: &Scope) -> Result<Columns, Refusal> {
     let star = understood(star, "star", &["table"])?;
     let table = field(star, "table");
@@ -179,18 +388,12 @@ fn starred(star: &Value, scope: &Scope) -> Result<Columns, Refusal> {
         true => None,
         false => Some(identifier(table)?),
     };
-    let read = match (&named, &scope.relation) {
-        (None, Some(_)) => true,
-        (Some(name), Some(relation)) => name.eq_ignore_ascii_case(relation),
-        (_, None) => false,
-    };
-    match read {
-        true => Ok(scope.columns.clone()),
-        false => Err(refused(
+    scope.starred(named.as_deref()).ok_or_else(|| {
+        refused(
             "star",
             "no rule converts `*` of a relation the block does not read".to_owned(),
-        )),
-    }
+        )
+    })
 }
 
 /// Whether SQLite and DuckDB find the same values of `value` equal: an integer, text compared bytewise, a blob or NULL, never a real, whose zeros SQLite finds equal.
@@ -201,11 +404,12 @@ fn compares_exactly(value: &Emitted) -> bool {
     !matches!(value.class, StorageClass::Real) && bytewise
 }
 
-/// SQL without one pair of parentheses around the whole of it.
-fn bare(sql: &str) -> &str {
+/// SQL without one pair of parentheses around the whole of it, kept around a subquery, which needs them.
+pub(crate) fn bare(sql: &str) -> &str {
     let Some(inner) = sql
         .strip_prefix('(')
         .and_then(|rest| rest.strip_suffix(')'))
+        .filter(|inner| !inner.starts_with("SELECT ") && !inner.starts_with("WITH "))
     else {
         return sql;
     };
@@ -231,7 +435,7 @@ fn bare(sql: &str) -> &str {
 }
 
 /// A result column as SQLite stores it: a boolean or a narrower integer as BIGINT, NULL typed as BIGINT.
-fn stored(value: &Emitted) -> String {
+pub(crate) fn stored(value: &Emitted) -> String {
     match value.boolean || value.narrow || value.class == StorageClass::Null {
         true => format!("CAST({} AS BIGINT)", bare(&value.sql)),
         false => bare(&value.sql).to_owned(),
@@ -243,183 +447,6 @@ fn clause<'a>(select: &'a Payload, name: &str) -> Result<Option<&'a Value>, Refu
     match select.get(name).filter(|clause| !clause.is_null()) {
         None => Ok(None),
         Some(clause) => Ok(Some(field(understood(clause, name, &["this"])?, "this"))),
-    }
-}
-
-/// The `WITH` list: relations of literal rows, `name(columns) AS (VALUES (...), ...)`.
-fn relations(with: &Value, log: &ProvenanceLog) -> Result<Vec<Relation>, Refusal> {
-    let with = understood(with, "with", &["ctes"])?;
-    let mut relations: Vec<Relation> = Vec::new();
-    for cte in list(with, "ctes") {
-        let cte = understood(cte, "cte", &["alias", "columns", "this"])?;
-        let name = identifier(field(cte, "alias"))?;
-        if relations
-            .iter()
-            .any(|relation| relation.name.eq_ignore_ascii_case(&name))
-        {
-            return Err(refused("cte", format!("`{name}` is defined twice")));
-        }
-        let names: Vec<String> = list(cte, "columns")
-            .iter()
-            .map(identifier)
-            .collect::<Result<_, _>>()?;
-        relations.push(rows(&name, &names, field(cte, "this"), log)?);
-    }
-    Ok(relations)
-}
-
-/// A relation of literal rows, each column of one storage class, typed in DuckDB by its first row.
-fn rows(
-    name: &str,
-    names: &[String],
-    node: &Value,
-    log: &ProvenanceLog,
-) -> Result<Relation, Refusal> {
-    let Some(("values", values)) = node_kind(node) else {
-        return Err(refused(
-            "cte",
-            format!("no rule converts `{name}` unless it is `{name}(...) AS (VALUES ...)`"),
-        ));
-    };
-    let values = understood(values, "values", &["expressions"])?;
-    let _rule = log.rule(VALUES_RULE);
-    if holds_collation(node) {
-        return Err(refused(
-            "values",
-            format!(
-                "no rule converts a COLLATE in `{name}`'s rows, which SQLite gives the column it names"
-            ),
-        ));
-    }
-    for (index, column) in names.iter().enumerate() {
-        if names[..index]
-            .iter()
-            .any(|other| other.eq_ignore_ascii_case(column))
-        {
-            return Err(refused("cte", format!("`{name}` names `{column}` twice")));
-        }
-    }
-    let empty = Scope::default();
-    let site = Site { log, scope: &empty };
-    let mut cells: Vec<Vec<Option<Literal>>> = Vec::new();
-    for row in list(values, "expressions") {
-        let row = understood(row, "tuple", &["expressions"])?;
-        let row = list(row, "expressions");
-        if row.len() != names.len() {
-            return Err(refused(
-                "values",
-                format!(
-                    "a row of `{name}` has {} values for {} columns",
-                    row.len(),
-                    names.len()
-                ),
-            ));
-        }
-        let mut literals: Vec<Option<Literal>> = Vec::with_capacity(row.len());
-        for cell in row {
-            let value = expression(cell, site)?;
-            match value.values.as_deref() {
-                Some([value]) => literals.push(value.clone()),
-                _ => {
-                    return Err(refused(
-                        "values",
-                        format!("no rule converts a value of `{name}` that is not a literal"),
-                    ));
-                }
-            }
-        }
-        cells.push(literals);
-    }
-    if cells.is_empty() || names.is_empty() {
-        return Err(refused(
-            "values",
-            format!("`{name}` has no rows or no columns"),
-        ));
-    }
-    let mut columns: Columns = Vec::with_capacity(names.len());
-    for (index, column) in names.iter().enumerate() {
-        let values: Vec<Option<Literal>> = cells.iter().map(|row| row[index].clone()).collect();
-        let emitted: Vec<Emitted> = values.iter().map(value_emitted).collect();
-        let class = one_class(&emitted.iter().collect::<Vec<_>>(), "values").map_err(|_| {
-            outside(
-                "values",
-                format!(
-                    "the column `{column}` of `{name}` holds values of several storage classes"
-                ),
-            )
-        })?;
-        columns.push((
-            column.clone(),
-            Emitted::of(quoted(column), class).with_values(values),
-        ));
-    }
-    let mut rows_sql: Vec<String> = Vec::with_capacity(cells.len());
-    for (at, row) in cells.iter().enumerate() {
-        let written: Vec<String> = row
-            .iter()
-            .zip(&columns)
-            .map(|(cell, (_, column))| match (cell, at) {
-                (None, 0) => format!("CAST(NULL AS {})", column.class.duckdb_name()),
-                (None, _) => "NULL".to_owned(),
-                (Some(Literal::Integer(integer)), 0) => format!("CAST({integer} AS BIGINT)"),
-                (Some(value), _) => literal_sql(value),
-            })
-            .collect();
-        rows_sql.push(format!("({})", written.join(", ")));
-    }
-    let quoted_names: Vec<String> = names.iter().map(|name| quoted(name)).collect();
-    Ok(Relation {
-        name: name.to_owned(),
-        sql: format!(
-            "{}({}) AS (VALUES {})",
-            quoted(name),
-            quoted_names.join(", "),
-            rows_sql.join(", ")
-        ),
-        columns,
-    })
-}
-
-/// A known value, or NULL, as an expression of its class.
-fn value_emitted(value: &Option<Literal>) -> Emitted {
-    match value {
-        None => Emitted::of("NULL".to_owned(), StorageClass::Null).with_values(vec![None]),
-        Some(value) => {
-            Emitted::of(literal_sql(value), value.class()).with_values(vec![Some(value.clone())])
-        }
-    }
-}
-
-/// The relation the block reads: none, or one the statement defines, by name.
-fn from(node: &Value, relations: &[Relation]) -> Result<Scope, Refusal> {
-    if node.is_null() {
-        return Ok(Scope::default());
-    }
-    let from = understood(node, "from", &["expressions"])?;
-    let [source] = list(from, "expressions") else {
-        return Err(refused(
-            "from",
-            "no rule converts a FROM of several relations".to_owned(),
-        ));
-    };
-    let Some(("table", table)) = node_kind(source) else {
-        let kind = node_kind(source).map_or("from", |(kind, _)| kind);
-        return Err(refused(kind, format!("no rule reads FROM a {kind}")));
-    };
-    let table = understood(table, "table", &["name"])?;
-    let name = identifier(field(table, "name"))?;
-    match relations
-        .iter()
-        .find(|relation| relation.name.eq_ignore_ascii_case(&name))
-    {
-        Some(relation) => Ok(Scope {
-            relation: Some(relation.name.clone()),
-            columns: relation.columns.clone(),
-        }),
-        None => Err(refused(
-            "table",
-            format!("`{name}` is no relation the statement defines"),
-        )),
     }
 }
 
@@ -527,15 +554,16 @@ fn output_names(select: &Payload, source: &str, scope: &Scope) -> Result<Vec<Str
                 (identifier(field(alias, "alias"))?, end)
             }
             Some(("column", column)) => {
-                let column = understood(column, "column", &["name"])?;
+                let column = understood(column, "column", &["name", "table"])?;
                 let name = identifier(field(column, "name"))?;
                 let end = span(item, source)
                     .map(|(_, end)| end)
                     .ok_or_else(unreadable)?;
-                let defined = scope
-                    .column(&name)
-                    .map_or(name, |(defined, _)| defined.clone());
-                (defined, end)
+                let found = match field(column, "table") {
+                    Value::Null => scope.column(&name),
+                    table => scope.qualified(&identifier(table)?, &name),
+                };
+                (found.map_or(name, |(defined, _)| defined), end)
             }
             _ => match span(item, source) {
                 Some((start, end)) => (
@@ -561,7 +589,7 @@ fn output_names(select: &Payload, source: &str, scope: &Scope) -> Result<Vec<Str
 /// The `ORDER BY` list and whether its keys' known values tell every row apart: result columns by name, none naming a collating sequence, and input columns no other result column's name hides, only result columns after `DISTINCT`, each NULL first ascending and last descending as SQLite sorts.
 fn order(
     order_by: &Value,
-    (outputs, collated, distinct): (&[(String, Emitted)], &[bool], bool),
+    results: ResultColumns<'_>,
     site: Site<'_>,
 ) -> Result<(String, bool), Refusal> {
     let order_by = understood(order_by, "order_by", &["expressions"])?;
@@ -569,89 +597,165 @@ fn order(
     let mut keys: Vec<Option<Vec<Option<Literal>>>> = Vec::new();
     for ordered in list(order_by, "expressions") {
         let ordered = understood(ordered, "ordered", &["this", "desc", "nulls_first"])?;
-        let key = field(ordered, "this");
-        let Some(("column", column)) = node_kind(key) else {
-            return Err(refused_clause(
-                "order_by",
-                "no rule converts an ORDER BY key other than an input column".to_owned(),
-            ));
+        let (key, collation) = match node_kind(field(ordered, "this")) {
+            Some((COLLATION_KIND, payload)) => {
+                let payload = understood(payload, COLLATION_KIND, &["this", "collation"])?;
+                let name = field(payload, "collation").as_str().unwrap_or_default();
+                (field(payload, "this"), Some(collation_named(name)?))
+            }
+            _ => (field(ordered, "this"), None),
         };
-        let name = identifier(field(understood(column, "column", &["name"])?, "name"))?;
-        let index = outputs
-            .iter()
-            .position(|(output, _)| output.eq_ignore_ascii_case(&name));
-        if index.is_some_and(|index| collated[index]) {
-            return Err(refused_clause(
-                "order_by",
-                format!(
-                    "no rule converts ORDER BY `{name}`, whose result column names a collating sequence SQLite sorts it by"
-                ),
-            ));
-        }
-        let output = index.map(|index| &outputs[index]);
-        let value = match (output, site.scope.column(&name)) {
-            (Some((output, value)), None) => Emitted {
-                sql: quoted(output),
-                ..value.clone()
-            },
-            (Some((_, value)), Some((_, column))) if value.sql == column.sql => {
-                expression(key, site)?
+        let value = order_key(key, results, site)?;
+        match collation {
+            Some(collation) if value.class == StorageClass::Text => {
+                let folded = Emitted {
+                    sql: collated(&value, collation),
+                    ..value.clone()
+                };
+                items.push(sorted(&folded, ordered));
+                keys.push(None);
             }
-            (None, _) if !distinct => expression(key, site)?,
-            (None, _) => {
-                return Err(refused_clause(
-                    "order_by",
-                    format!(
-                        "no rule converts SELECT DISTINCT ordered by `{name}`, which is no result column"
-                    ),
-                ));
+            _ => {
+                items.push(sorted(&value, ordered));
+                keys.push(value.values.clone());
             }
-            (Some(_), Some(_)) => {
-                return Err(refused_clause(
-                    "order_by",
-                    format!(
-                        "no rule converts ORDER BY `{name}`, which names both a result column and an input column"
-                    ),
-                ));
-            }
-        };
-        let descending = field(ordered, "desc").as_bool() == Some(true);
-        let nulls_first = field(ordered, "nulls_first")
-            .as_bool()
-            .unwrap_or(!descending);
-        let nullable = value
-            .values
-            .as_ref()
-            .is_none_or(|values| values.iter().any(Option::is_none));
-        let mut item = value.sql.clone();
-        if descending {
-            item.push_str(" DESC");
         }
-        if nullable {
-            item.push_str(match nulls_first {
-                true => " NULLS FIRST",
-                false => " NULLS LAST",
-            });
-        }
-        items.push(item);
-        keys.push(value.values.clone());
     }
-    let rows = match &site.scope.relation {
-        None => Some(1),
-        Some(_) => site
-            .scope
-            .columns
-            .first()
-            .and_then(|(_, column)| column.values.as_ref().map(Vec::len)),
-    };
     Ok((
         items.join(", "),
-        rows.is_some_and(|rows| rows_told_apart(&keys, rows)),
+        site.scope
+            .rows
+            .is_some_and(|rows| rows_told_apart(&keys, rows)),
     ))
 }
 
+/// One `ORDER BY` key: a result column by name or position, an input column no result column's name hides, or an expression of input columns naming no result column; only result columns after `DISTINCT`.
+fn order_key(
+    key: &Value,
+    ResultColumns {
+        outputs,
+        collated,
+        aliased,
+        distinct,
+    }: ResultColumns<'_>,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    if let Some(index) = position(key, outputs.len())? {
+        if collated[index] {
+            return Err(refused_clause(
+                "order_by",
+                "no rule converts ORDER BY a result column naming a collating sequence SQLite sorts it by".to_owned(),
+            ));
+        }
+        return Ok(Emitted {
+            sql: (index + 1).to_string(),
+            ..outputs[index].1.clone()
+        });
+    }
+    let Some(("column", column)) = node_kind(key) else {
+        if distinct || column_names(key).iter().any(|name| names(outputs, name)) {
+            return Err(refused_clause(
+                "order_by",
+                "no rule converts an ORDER BY expression naming a result column, or after DISTINCT"
+                    .to_owned(),
+            ));
+        }
+        return expression(key, site);
+    };
+    let column = understood(column, "column", &["name", "table"])?;
+    let name = identifier(field(column, "name"))?;
+    if !field(column, "table").is_null() {
+        if distinct {
+            return Err(refused_clause(
+                "order_by",
+                format!("no rule converts SELECT DISTINCT ordered by the input column `{name}`"),
+            ));
+        }
+        return expression(key, site);
+    }
+    let index = outputs
+        .iter()
+        .position(|(output, _)| output.eq_ignore_ascii_case(&name));
+    if index.is_some_and(|index| collated[index]) {
+        return Err(refused_clause(
+            "order_by",
+            format!(
+                "no rule converts ORDER BY `{name}`, whose result column names a collating sequence SQLite sorts it by"
+            ),
+        ));
+    }
+    let output = index.map(|index| &outputs[index]);
+    match (output, site.scope.column(&name)) {
+        (Some(_), None) if !index.is_some_and(|index| aliased[index]) => Err(refused_clause(
+            "order_by",
+            format!(
+                "no rule converts ORDER BY `{name}`, which names no AS alias and no one input column, where SQLite raises or reads a string"
+            ),
+        )),
+        (Some((output, value)), None) => Ok(Emitted {
+            sql: quoted(output),
+            ..value.clone()
+        }),
+        (Some((_, value)), Some((_, column))) if value.sql == column.sql => expression(key, site),
+        (None, _) if !distinct => expression(key, site),
+        (None, _) => Err(refused_clause(
+            "order_by",
+            format!(
+                "no rule converts SELECT DISTINCT ordered by `{name}`, which is no result column"
+            ),
+        )),
+        (Some(_), Some(_)) => Err(refused_clause(
+            "order_by",
+            format!(
+                "no rule converts ORDER BY `{name}`, which names both a result column and an input column"
+            ),
+        )),
+    }
+}
+
+/// The names of the columns an expression reads.
+fn column_names(value: &Value) -> Vec<String> {
+    match value {
+        Value::Array(items) => items.iter().flat_map(column_names).collect(),
+        Value::Object(fields) => match node_kind(value) {
+            Some(("column", column)) => column
+                .get("name")
+                .and_then(|name| name.get("name"))
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+                .into_iter()
+                .collect(),
+            _ => fields.values().flat_map(column_names).collect(),
+        },
+        _ => Vec::new(),
+    }
+}
+
+/// An `ORDER BY` key as DuckDB SQL: NULLs first ascending and last descending as SQLite sorts, written only where the key may be NULL.
+fn sorted(value: &Emitted, ordered: &Payload) -> String {
+    let descending = field(ordered, "desc").as_bool() == Some(true);
+    let nulls_first = field(ordered, "nulls_first")
+        .as_bool()
+        .unwrap_or(!descending);
+    let nullable = value
+        .values
+        .as_ref()
+        .is_none_or(|values| values.iter().any(Option::is_none));
+    let mut item = value.sql.clone();
+    if descending {
+        item.push_str(" DESC");
+    }
+    if nullable {
+        item.push_str(match nulls_first {
+            true => " NULLS FIRST",
+            false => " NULLS LAST",
+        });
+    }
+    item
+}
+
 /// Whether the known values of sort keys tell each of `rows` rows apart: no two rows equal in every key, a NULL equal to a NULL and 0.0 to -0.0 as SQLite sorts them, a key of one value the same on every row; never where a key's values are unknown.
-fn rows_told_apart(keys: &[Option<Vec<Option<Literal>>>], rows: usize) -> bool {
+pub(crate) fn rows_told_apart(keys: &[Option<Vec<Option<Literal>>>], rows: usize) -> bool {
     let Some(keys) = keys.iter().map(Option::as_ref).collect::<Option<Vec<_>>>() else {
         return false;
     };
@@ -734,7 +838,7 @@ fn collations_within(value: &Value, at: CollationSite<'_>) -> Result<(), Refusal
 }
 
 /// Whether an expression names a collating sequence anywhere in it.
-fn holds_collation(value: &Value) -> bool {
+pub(crate) fn holds_collation(value: &Value) -> bool {
     match value {
         Value::Array(items) => items.iter().any(holds_collation),
         Value::Object(fields) => {

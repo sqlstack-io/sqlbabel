@@ -17,6 +17,18 @@ fn given_a_recorded_sqlite_error_when_read_then_its_code_and_message_name_the_ki
             expected_kind: Some(ErrorKind::NumericOverflow),
         },
         FailureKindTestCase {
+            description: "text given to a percentile, which percentStep rejects, is an invalid argument",
+            code: 1,
+            message: "input to percentile_disc() is not numeric",
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
+            description: "the same message for a function not in the percentile family has no kind",
+            code: 1,
+            message: "input to sum() is not numeric",
+            expected_kind: None,
+        },
+        FailureKindTestCase {
             description: "another SQLITE_ERROR message has no kind",
             code: 1,
             message: "no such function: nosuchfn",

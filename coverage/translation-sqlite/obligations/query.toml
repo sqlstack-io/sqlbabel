@@ -4,6 +4,259 @@
 # boundary cases are uncited. See README.md.
 
 [[obligation]]
+id = "sl.query.common-table-expression.t001"
+form = "sl.query.common-table-expression"
+kind = "type_combination"
+target = "integer, text"
+note = "a CTE with column names, materialized."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/common-table-expression.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.query.compound-operator.t001"
+form = "sl.query.compound-operator"
+kind = "type_combination"
+target = "integer, text"
+note = "UNION."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/compound-operator.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.query.compound-operator.t002"
+form = "sl.query.compound-operator"
+kind = "type_combination"
+target = "integer, text"
+note = "UNION ALL."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/compound-operator.toml#t002"]
+required = true
+
+[[obligation]]
+id = "sl.query.compound-operator.t003"
+form = "sl.query.compound-operator"
+kind = "type_combination"
+target = "integer, text"
+note = "INTERSECT."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/compound-operator.toml#t003"]
+required = true
+
+[[obligation]]
+id = "sl.query.compound-operator.t004"
+form = "sl.query.compound-operator"
+kind = "type_combination"
+target = "integer, text"
+note = "EXCEPT."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/compound-operator.toml#t004"]
+required = true
+
+[[obligation]]
+id = "sl.query.compound-select-stmt.t001"
+form = "sl.query.compound-select-stmt"
+kind = "type_combination"
+target = "integer, text"
+note = "three selects combined left to right."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/compound-select-stmt.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.query.cte-table-name.t001"
+form = "sl.query.cte-table-name"
+kind = "type_combination"
+target = "integer, text"
+note = "a CTE named with its columns."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/cte-table-name.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.query.factored-select-stmt.t001"
+form = "sl.query.factored-select-stmt"
+kind = "type_combination"
+target = "integer, text"
+note = "WITH before a compound select."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/factored-select-stmt.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.query.join-clause.t001"
+form = "sl.query.join-clause"
+kind = "type_combination"
+target = "integer, text"
+note = "a join of three relations."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/join-clause.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.query.join-constraint.t001"
+form = "sl.query.join-constraint"
+kind = "type_combination"
+target = "integer, text"
+note = "a join ON a condition."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/join-constraint.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.query.join-constraint.t002"
+form = "sl.query.join-constraint"
+kind = "type_combination"
+target = "integer, text"
+note = "a join USING a column."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/join-constraint.toml#t002"]
+required = true
+
+[[obligation]]
+id = "sl.query.join-operator.comma.t001"
+form = "sl.query.join-operator.comma"
+kind = "type_combination"
+target = "integer, text"
+note = "relations joined by a comma."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/join-operator.comma.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.query.join-operator.cross-join.t001"
+form = "sl.query.join-operator.cross-join"
+kind = "type_combination"
+target = "integer, text"
+note = "a CROSS JOIN."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/join-operator.cross-join.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.query.join-operator.join.t001"
+form = "sl.query.join-operator.join"
+kind = "type_combination"
+target = "integer, text"
+note = "a LEFT OUTER JOIN."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/join-operator.join.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.query.join-operator.join.t002"
+form = "sl.query.join-operator.join"
+kind = "type_combination"
+target = "integer, text"
+note = "an INNER JOIN."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/join-operator.join.toml#t002"]
+required = true
+
+[[obligation]]
+id = "sl.query.join-operator.join.t003"
+form = "sl.query.join-operator.join"
+kind = "type_combination"
+target = "integer, text"
+note = "a RIGHT JOIN."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/join-operator.join.toml#t003"]
+required = true
+
+[[obligation]]
+id = "sl.query.join-operator.join.t004"
+form = "sl.query.join-operator.join"
+kind = "type_combination"
+target = "integer, text"
+note = "a FULL OUTER JOIN."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/join-operator.join.toml#t004"]
+required = true
+
+[[obligation]]
+id = "sl.query.join-operator.join.t005"
+form = "sl.query.join-operator.join"
+kind = "type_combination"
+target = "integer, text"
+note = "a NATURAL JOIN."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/join-operator.join.toml#t005"]
+required = true
+
+[[obligation]]
+id = "sl.query.ordering-term.t001"
+form = "sl.query.ordering-term"
+kind = "type_combination"
+target = "text"
+note = "ORDER BY a collated key descending."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/ordering-term.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.query.ordering-term.t002"
+form = "sl.query.ordering-term"
+kind = "type_combination"
+target = "integer, text"
+note = "ORDER BY an expression with NULLS LAST."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/ordering-term.toml#t002"]
+required = true
+
+[[obligation]]
+id = "sl.query.ordering-term.t003"
+form = "sl.query.ordering-term"
+kind = "type_combination"
+target = "integer, text"
+note = "ORDER BY result positions."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/ordering-term.toml#t003"]
+required = true
+
+[[obligation]]
+id = "sl.query.recursive-cte.t001"
+form = "sl.query.recursive-cte"
+kind = "type_combination"
+target = "integer, text"
+note = "a recursive CTE counting."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/recursive-cte.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.query.recursive-cte.t002"
+form = "sl.query.recursive-cte"
+kind = "type_combination"
+target = "integer, text"
+note = "a recursive CTE over the input."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/recursive-cte.toml#t002"]
+required = true
+
+[[obligation]]
 id = "sl.query.result-column.t001"
 form = "sl.query.result-column"
 kind = "type_combination"
@@ -70,6 +323,28 @@ cases = ["cases/translation/query/select-core.select.toml#t003"]
 required = true
 
 [[obligation]]
+id = "sl.query.select-core.values.t001"
+form = "sl.query.select-core.values"
+kind = "type_combination"
+target = "integer, text"
+note = "VALUES as a subquery."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/select-core.values.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.query.select-core.values.t002"
+form = "sl.query.select-core.values"
+kind = "type_combination"
+target = "integer, text"
+note = "VALUES in a compound select."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/select-core.values.toml#t002"]
+required = true
+
+[[obligation]]
 id = "sl.query.select-stmt.t001"
 form = "sl.query.select-stmt"
 kind = "type_combination"
@@ -78,6 +353,28 @@ note = "ORDER BY descending with LIMIT."
 catches = "the arguments' storage classes read another way, or the result stored in another class"
 reading = "the storage classes the generator gave the arguments the page names"
 cases = ["cases/translation/query/select-stmt.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.query.select.join-keywords-any-order.t001"
+form = "sl.query.select.join-keywords-any-order"
+kind = "type_combination"
+target = "integer, text"
+note = "OUTER before LEFT."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/select.join-keywords-any-order.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.query.select.join-keywords-any-order.t002"
+form = "sl.query.select.join-keywords-any-order"
+kind = "type_combination"
+target = "integer, text"
+note = "NATURAL after LEFT."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/select.join-keywords-any-order.toml#t002"]
 required = true
 
 [[obligation]]
@@ -100,4 +397,70 @@ note = "LIMIT with a comma offset."
 catches = "the arguments' storage classes read another way, or the result stored in another class"
 reading = "the storage classes the generator gave the arguments the page names"
 cases = ["cases/translation/query/simple-select-stmt.toml#t002"]
+required = true
+
+[[obligation]]
+id = "sl.query.table-or-subquery.nested.t001"
+form = "sl.query.table-or-subquery.nested"
+kind = "type_combination"
+target = "integer, text"
+note = "joins in parentheses."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/table-or-subquery.nested.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.query.table-or-subquery.subquery.t001"
+form = "sl.query.table-or-subquery.subquery"
+kind = "type_combination"
+target = "integer, text"
+note = "a subquery with an alias."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/table-or-subquery.subquery.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.query.table-or-subquery.subquery.t002"
+form = "sl.query.table-or-subquery.subquery"
+kind = "type_combination"
+target = "integer, text"
+note = "a subquery without an alias."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/table-or-subquery.subquery.toml#t002"]
+required = true
+
+[[obligation]]
+id = "sl.query.table-or-subquery.table.t001"
+form = "sl.query.table-or-subquery.table"
+kind = "type_combination"
+target = "integer, text"
+note = "a table with an alias and without AS."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/table-or-subquery.table.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.query.window-defn.t001"
+form = "sl.query.window-defn"
+kind = "type_combination"
+target = "integer, text"
+note = "a named window."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/window-defn.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.query.with-clause.t001"
+form = "sl.query.with-clause"
+kind = "type_combination"
+target = "integer, text"
+note = "two CTEs, the second reading the first."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/with-clause.toml#t001"]
 required = true

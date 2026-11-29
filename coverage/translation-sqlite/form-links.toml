@@ -322,3 +322,151 @@ forms = ["sl.expressions.expr.function"]
 [[link]]
 constructs = ["fn:UPPER"]
 forms = ["sl.expressions.simple-function-invocation"]
+
+# Joins: each join operator in the join clause and its operator form.
+[[link]]
+constructs = ["join:inner"]
+forms = ["sl.query.join-clause", "sl.query.join-operator.join"]
+
+[[link]]
+constructs = ["join:cross"]
+forms = ["sl.query.join-clause", "sl.query.join-operator.cross-join"]
+
+[[link]]
+constructs = ["join:left"]
+forms = ["sl.query.join-clause", "sl.query.join-operator.join"]
+
+[[link]]
+constructs = ["join:right"]
+forms = ["sl.query.join-clause", "sl.query.join-operator.join"]
+
+[[link]]
+constructs = ["join:full"]
+forms = ["sl.query.join-clause", "sl.query.join-operator.join"]
+
+[[link]]
+constructs = ["join:natural"]
+forms = ["sl.query.join-clause", "sl.query.join-operator.join"]
+
+[[link]]
+constructs = ["join:natural_left"]
+forms = ["sl.query.join-clause", "sl.query.join-operator.join"]
+
+[[link]]
+constructs = ["clause:join_using"]
+forms = ["sl.query.join-constraint"]
+
+# Joins in parentheses, and a subquery in FROM or in an expression.
+[[link]]
+constructs = ["node:joined_table"]
+forms = ["sl.query.table-or-subquery.nested"]
+
+[[link]]
+constructs = ["spelling:from_subquery"]
+forms = ["sl.query.table-or-subquery.subquery"]
+
+[[no_form]]
+constructs = ["node:subquery"]
+reason = "The tree holds a scalar, IN and FROM subquery alike; a FROM subquery links by spelling:from_subquery, and a scalar one is the expression grammar's `( select-stmt )`."
+
+[[link]]
+constructs = ["node:exists"]
+forms = ["sl.expressions.expr.exists"]
+
+# Compound selects: each operator in the operator form and the compound and factored statements.
+[[link]]
+constructs = ["node:union"]
+forms = ["sl.query.compound-operator", "sl.query.compound-select-stmt", "sl.query.factored-select-stmt"]
+
+[[link]]
+constructs = ["clause:union_all"]
+forms = ["sl.query.compound-operator", "sl.query.compound-select-stmt", "sl.query.factored-select-stmt"]
+
+[[link]]
+constructs = ["node:intersect"]
+forms = ["sl.query.compound-operator", "sl.query.compound-select-stmt", "sl.query.factored-select-stmt"]
+
+[[link]]
+constructs = ["node:except"]
+forms = ["sl.query.compound-operator", "sl.query.compound-select-stmt", "sl.query.factored-select-stmt"]
+
+[[link]]
+constructs = ["node:values"]
+forms = ["sl.query.select-core.values"]
+
+# WITH: the clause, each CTE and its name with columns, the factored statement, and a recursive CTE.
+[[link]]
+constructs = ["clause:with"]
+forms = ["sl.query.with-clause", "sl.query.common-table-expression", "sl.query.cte-table-name", "sl.query.factored-select-stmt"]
+
+[[link]]
+constructs = ["clause:with_recursive"]
+forms = ["sl.query.with-clause", "sl.query.recursive-cte", "sl.query.factored-select-stmt"]
+
+# Window calls and a named window.
+[[link]]
+constructs = ["node:window_function"]
+forms = ["sl.expressions.window-function-invocation", "sl.expressions.over-clause"]
+
+[[link]]
+constructs = ["clause:window"]
+forms = ["sl.query.window-defn"]
+
+# A comma between the relations of a FROM: the comma join operator in the join clause.
+[[link]]
+constructs = ["spelling:from_comma"]
+forms = ["sl.query.join-clause", "sl.query.join-operator.comma"]
+
+# An aggregate's FILTER, and a window frame's ROWS, RANGE or GROUPS.
+[[link]]
+constructs = ["spelling:aggregate_filter"]
+forms = ["sl.expressions.filter-clause"]
+
+[[link]]
+constructs = ["spelling:window_frame"]
+forms = ["sl.expressions.frame-spec"]
+
+# The window functions, whose forms' grammar has no OVER and so cannot link by call shape.
+[[link]]
+constructs = ["fn:ROW_NUMBER", "call_over:ROW_NUMBER"]
+forms = ["sl.functions.window.row-number"]
+
+[[link]]
+constructs = ["fn:RANK", "call_over:RANK"]
+forms = ["sl.functions.window.rank"]
+
+[[link]]
+constructs = ["fn:DENSE_RANK", "call_over:DENSE_RANK"]
+forms = ["sl.functions.window.dense-rank"]
+
+[[link]]
+constructs = ["fn:PERCENT_RANK", "call_over:PERCENT_RANK"]
+forms = ["sl.functions.window.percent-rank"]
+
+[[link]]
+constructs = ["fn:CUME_DIST", "call_over:CUME_DIST"]
+forms = ["sl.functions.window.cume-dist"]
+
+[[link]]
+constructs = ["fn:NTILE", "call_over:NTILE"]
+forms = ["sl.functions.window.ntile"]
+
+[[link]]
+constructs = ["fn:LAG", "call_over:LAG"]
+forms = ["sl.functions.window.lag"]
+
+[[link]]
+constructs = ["fn:LEAD", "call_over:LEAD"]
+forms = ["sl.functions.window.lead"]
+
+[[link]]
+constructs = ["fn:FIRST_VALUE", "call_over:FIRST_VALUE"]
+forms = ["sl.functions.window.first-value"]
+
+[[link]]
+constructs = ["fn:LAST_VALUE", "call_over:LAST_VALUE"]
+forms = ["sl.functions.window.last-value"]
+
+[[link]]
+constructs = ["fn:NTH_VALUE", "call_over:NTH_VALUE"]
+forms = ["sl.functions.window.nth-value"]
