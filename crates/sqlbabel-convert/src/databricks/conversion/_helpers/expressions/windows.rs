@@ -15,7 +15,7 @@ use crate::databricks::conversion::_helpers::support::tree::{
 use crate::databricks::conversion::constants::{
     AGGREGATES, CUME_DIST_NAME, CURRENT_ROW, FRACTION_WINDOWS, INTEGER_WINDOWS, MAX_WINDOW_COUNT,
     NTH_VALUE_NAME, NTILE_NAME, OFFSET_WINDOWS, RANGE_FRAME, RANK_WINDOWS, ROWS_FRAME,
-    WINDOW_CLAUSE_FIELD, WINDOW_RULE,
+    SELECT_LIST_FIELD, WINDOW_CLAUSE_FIELD, WINDOW_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -399,13 +399,33 @@ pub(crate) fn inlined_windows(select: &Payload) -> Result<Option<Payload>, Refus
         .filter(|(key, _)| key.as_str() != WINDOW_CLAUSE_FIELD)
         .map(|(key, value)| {
             let value = match key.as_str() {
-                "with" | "from" => value.clone(),
-                _ => substituted(value, &named)?,
+                "with" => value.clone(),
+                SELECT_LIST_FIELD => substituted(value, &named)?,
+                _ if names_window(value) => {
+                    return Err(refused(
+                        "over",
+                        "no rule shows how Databricks reads a window name outside the SELECT list of the block whose \
+                         WINDOW clause defines it"
+                            .to_owned(),
+                    ));
+                }
+                _ => value.clone(),
             };
             Ok((key.clone(), value))
         })
         .collect::<Result<Payload, Refusal>>()
         .map(Some)
+}
+
+/// Whether `node`, nested query blocks included, has an `OVER w` that names a window.
+fn names_window(node: &Value) -> bool {
+    match node {
+        Value::Object(fields) => fields
+            .iter()
+            .any(|(key, value)| (key == "window_name" && value.is_object()) || names_window(value)),
+        Value::Array(items) => items.iter().any(names_window),
+        _ => false,
+    }
 }
 
 /// `node` with each bare `OVER w` of a WINDOW definition replaced by it, leaving nested query blocks, which define their own windows, alone.

@@ -1106,6 +1106,8 @@ pub const MAKE_TIME_SECONDS_PRECISION: u8 = 16;
 pub const NANOS_TIMESTAMP_ERROR: &str = "UNIX_NANOS takes a TIMESTAMP of 7 to 9 fraction digits, so Databricks rejects a microsecond TIMESTAMP";
 /// The field of a query block holding its WINDOW clause's named window definitions.
 pub const WINDOW_CLAUSE_FIELD: &str = "windows";
+/// The field of a query block holding its SELECT list, the only place a WINDOW definition is inlined.
+pub const SELECT_LIST_FIELD: &str = "expressions";
 /// Why `COUNTER_DIFF` without `OVER` is a rejection: Databricks reads it only as a window function.
 pub const UNWINDOWED_COUNTER_ERROR: &str =
     "COUNTER_DIFF is a window function, so Databricks rejects it without OVER";

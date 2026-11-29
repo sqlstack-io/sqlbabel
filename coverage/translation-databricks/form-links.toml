@@ -429,6 +429,19 @@ constructs = ["cast:VARIANT"]
 forms = ["db.expressions.variant-type"]
 
 # Literals.
+# The typed literals DATE '...', TIME '...' and TIMESTAMP '...'; TIMESTAMP_NTZ '...' and TIMESTAMP_LTZ '...' read as casts.
+[[link]]
+constructs = ["spelling:date_literal"]
+forms = ["db.expressions.date-type.date"]
+
+[[link]]
+constructs = ["spelling:time_literal"]
+forms = ["db.expressions.time-type.time.literals"]
+
+[[link]]
+constructs = ["spelling:timestamp_literal"]
+forms = ["db.expressions.timestamp-type.timestamp.literals"]
+
 [[link]]
 constructs = ["node:interval"]
 forms = ["db.expressions.interval-type.interval", "db.expressions.interval-type.interval.literals"]

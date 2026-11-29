@@ -1673,6 +1673,26 @@ fn given_arguments_outside_a_rule_when_converted_then_the_refusal_is_a_type_cond
             expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {
+            description: "OVER a window name inside a FROM subquery of the block whose WINDOW clause defines it, which no rule reads",
+            query: "SELECT * FROM (SELECT lag(x1) OVER w AS r FROM input) AS s WINDOW w AS (ORDER BY ordinal)",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "OVER a window name in ORDER BY, outside the SELECT list its WINDOW clause covers, which no rule reads",
+            query: "SELECT x1 FROM input WINDOW w AS (ORDER BY ordinal) ORDER BY lag(x1) OVER w",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "UNIX_NANOS of NULL, which no recording shows Databricks rejecting, lacks a rule",
+            query: "SELECT unix_nanos(NULL) AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "UNIX_TIMESTAMP of the current time reads the clock, which no rule converts",
+            query: "SELECT unix_timestamp() AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
             description: "COUNTER_DIFF without OVER, which Databricks rejects as a window function",
             query: "SELECT counter_diff(x1) AS r FROM input",
             expected_category: RefusalCategory::TypeCondition,

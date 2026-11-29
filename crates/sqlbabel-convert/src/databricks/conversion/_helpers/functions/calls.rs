@@ -110,10 +110,26 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
             arguments(args, site)?;
             Err(outside_function(&name, UNWINDOWED_COUNTER_ERROR.to_owned()))
         }
-        "UNIX_NANOS" => {
-            arguments(args, site)?;
-            Err(outside_function(&name, NANOS_TIMESTAMP_ERROR.to_owned()))
-        }
+        "UNIX_NANOS" => match arguments(args, site)?.as_slice() {
+            [value] if value.data_type == DatabricksType::Timestamp => {
+                Err(outside_function(&name, NANOS_TIMESTAMP_ERROR.to_owned()))
+            }
+            values => Err(refused_function(
+                &name,
+                format!(
+                    "no rule converts UNIX_NANOS of ({})",
+                    values
+                        .iter()
+                        .map(|value| value.data_type.name())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+            )),
+        },
+        "UNIX_TIMESTAMP" if args.is_empty() => Err(refused_function(
+            &name,
+            "no rule converts UNIX_TIMESTAMP of the current time, which reads the clock".to_owned(),
+        )),
         "REGR_COUNT" => pair_count(args, site),
         "TYPEOF" => type_of(&name, args, site),
         "DECODE" if args.len() != DECODE_CHARSET_ARGUMENTS => Err(refused_function(

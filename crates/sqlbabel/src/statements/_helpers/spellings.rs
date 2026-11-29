@@ -154,9 +154,10 @@ fn node_key(node: &Expression, windowed: bool) -> Option<String> {
         },
         Expression::Literal(literal) => match **literal {
             Literal::Number(_) => "number",
-            Literal::Date(_) | Literal::Time(_) | Literal::Timestamp(_) | Literal::Datetime(_) => {
-                "datetime_literal"
-            }
+            Literal::Date(_) => "date_literal",
+            Literal::Time(_) => "time_literal",
+            Literal::Timestamp(_) => "timestamp_literal",
+            Literal::Datetime(_) => "datetime_literal",
             _ => return None,
         },
         Expression::Parameter(parameter) => match (&parameter.style, &parameter.name) {
