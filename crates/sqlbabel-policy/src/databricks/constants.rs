@@ -122,8 +122,8 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
                   X'BC00', where UNHEX gives X'0ABC'.",
         details: None,
         fine_when: "The text holds an even count of hex digits.",
-        wrong_when: "An odd count of hex digits: DuckDB raises an error where Databricks returns \
-                     bytes, never different bytes.",
+        wrong_when: "An odd count of hex digits: DuckDB raises an error where Databricks returns a \
+                     value, never a different value.",
         failure: DivergenceFailure::Loud,
     },
 ];

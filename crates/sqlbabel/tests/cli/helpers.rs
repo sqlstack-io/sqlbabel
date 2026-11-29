@@ -1462,3 +1462,134 @@ fn computed_arguments(node: &serde_json::Value) -> usize {
         .map_or(0, |items| items.iter().map(computed_arguments).sum());
     own + fields + items
 }
+
+/// How many pairs one converted statement holds.
+const PAIRS_PER_STATEMENT: usize = 2_000;
+/// The most characters a generated text holds.
+const LONGEST_TEXT: u64 = 9;
+/// The characters generated texts draw from: ASCII letters in both cases, a two-byte character and two characters above U+FFFF, whose UTF-16 surrogates match one another.
+const ALPHABET: [char; 9] = ['a', 'b', 'c', 'd', 'e', 'A', 'é', '😀', '😁'];
+/// The most common leading UTF-16 units the Winkler step counts.
+const MOST_PREFIX: usize = 4;
+/// The Winkler step's weight per common leading unit.
+const PREFIX_WEIGHT: f64 = 0.1;
+/// The lowest Jaro score the recordings show the Winkler step raising.
+const LOWEST_BOOSTED: f64 = 2.0 / 3.0;
+
+/// The next number of the xorshift64 sequence in `state`, so generated pairs are the same on every run.
+fn next_random(state: &mut u64) -> u64 {
+    *state ^= *state << 13;
+    *state ^= *state >> 7;
+    *state ^= *state << 17;
+    *state
+}
+
+/// A text of up to [`LONGEST_TEXT`] characters drawn from [`ALPHABET`].
+fn random_text(state: &mut u64) -> String {
+    let length = next_random(state) % (LONGEST_TEXT + 1);
+    let mut text = String::new();
+    for _ in 0..length {
+        text.push(ALPHABET[(next_random(state) % ALPHABET.len() as u64) as usize]);
+    }
+    text
+}
+
+/// The matched units of the shorter text in its order, and whether each unit of the longer text matched, as Jaro matches within the window.
+fn jaro_matching(longer: &[u16], shorter: &[u16]) -> (Vec<u16>, Vec<bool>) {
+    let window = (longer.len() / 2).saturating_sub(1);
+    let mut flags = vec![false; longer.len()];
+    let mut matched = Vec::new();
+    for (place, unit) in shorter.iter().enumerate() {
+        let end = (place + window + 1).min(longer.len());
+        let hit = (place.saturating_sub(window)..end).find(|&at| !flags[at] && longer[at] == *unit);
+        hit.into_iter().for_each(|at| {
+            flags[at] = true;
+            matched.push(*unit);
+        });
+    }
+    (matched, flags)
+}
+
+/// Databricks's JARO_WINKLER_SIMILARITY over UTF-16 units as the recordings show it, `None` where the converted SQL raises: a Jaro score below 2/3 with a common prefix.
+pub(crate) fn jaro_reference(left: &str, right: &str) -> Option<f64> {
+    let units: [Vec<u16>; 2] = [
+        left.encode_utf16().collect(),
+        right.encode_utf16().collect(),
+    ];
+    let swap = usize::from(units[0].len() > units[1].len());
+    let (longer, shorter) = (&units[1 - swap], &units[swap]);
+    let (matched, flags) = jaro_matching(longer, shorter);
+    let m = matched.len() as f64;
+    let in_longer = longer
+        .iter()
+        .zip(&flags)
+        .filter(|(_, flag)| **flag)
+        .map(|(unit, _)| *unit);
+    let transpositions = matched
+        .iter()
+        .zip(in_longer)
+        .filter(|(a, b)| **a != *b)
+        .count() as f64;
+    let jaro =
+        (m / units[0].len() as f64 + m / units[1].len() as f64 + (m - transpositions / 2.0) / m)
+            / 3.0;
+    let prefix = units[0]
+        .iter()
+        .zip(&units[1])
+        .take_while(|(a, b)| a == b)
+        .count()
+        .min(MOST_PREFIX) as f64;
+    let equal = units[0] == units[1];
+    let score =
+        [jaro + PREFIX_WEIGHT * prefix * (1.0 - jaro), 0.0][usize::from(matched.is_empty())];
+    let raises = !equal && !matched.is_empty() && jaro < LOWEST_BOOSTED && prefix > 0.0;
+    (!raises).then_some([score, 1.0][usize::from(equal)])
+}
+
+/// The Databricks query scoring `pairs` in order.
+fn jaro_scored(pairs: &[(String, String, f64)]) -> String {
+    let mut rows: Vec<String> = Vec::new();
+    for (ordinal, (a, b, _)) in pairs.iter().enumerate() {
+        rows.push(format!(
+            "({ordinal}, CAST('{a}' AS STRING), CAST('{b}' AS STRING))"
+        ));
+    }
+    format!(
+        "WITH input AS (SELECT * FROM VALUES {} AS input(ordinal, a, b)) \
+         SELECT jaro_winkler_similarity(a, b) AS r FROM input ORDER BY ordinal",
+        rows.join(", ")
+    )
+}
+
+/// How many of `count` pairs generated from `seed` score differently once converted and run on DuckDB than the reference says, leaving out pairs where it raises.
+pub(crate) fn jaro_mismatches(seed: u64, count: usize) -> usize {
+    let mut state = seed;
+    let mut pairs: Vec<(String, String, f64)> = Vec::new();
+    for _ in 0..count {
+        let (a, b) = (random_text(&mut state), random_text(&mut state));
+        let score = jaro_reference(&a, &b);
+        pairs.extend(score.map(|score| (a, b, score)));
+    }
+    assert!(pairs.len() > count / 2, "most pairs score without raising");
+    let mut mismatches = 0;
+    for chunk in pairs.chunks(PAIRS_PER_STATEMENT) {
+        let scores = databricks_column(&jaro_scored(chunk)).expect("the scores run on DuckDB");
+        let expected: Vec<String> = chunk
+            .iter()
+            .map(|(_, _, score)| format!("Double({score:?})"))
+            .collect();
+        mismatches += scores
+            .split(", ")
+            .zip(&expected)
+            .filter(|(got, wanted)| got != wanted)
+            .count();
+    }
+    mismatches
+}
+
+/// DuckDB's error for `a` and `b` scored once converted, empty when it returns a score.
+pub(crate) fn jaro_error(a: &str, b: &str) -> String {
+    databricks_column(&jaro_scored(&[(a.to_owned(), b.to_owned(), 0.0)]))
+        .err()
+        .unwrap_or_default()
+}

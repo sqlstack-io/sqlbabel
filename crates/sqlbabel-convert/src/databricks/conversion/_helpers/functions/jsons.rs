@@ -10,7 +10,7 @@ use crate::databricks::conversion::models::{DatabricksType, Element, Emitted};
 /// The rewrite of the JSON function `name`, `None` when none handles it.
 pub(crate) fn json_rewrite(name: &str) -> Option<Rewrite> {
     let rewrite: Rewrite = match name {
-        "GET_JSON_OBJECT" => get_json_object,
+        "GET_JSON_OBJECT" => json_object,
         "JSON_OBJECT_KEYS" => |values| {
             unread(
                 values,
@@ -35,7 +35,7 @@ fn textual(value: &Emitted) -> bool {
 }
 
 /// `GET_JSON_OBJECT(json, path)`: NULL for a NULL argument or a path Spark's JSON path parser rejects, as not starting with `$`; any other path raises.
-fn get_json_object(values: &[Emitted]) -> Option<Emitted> {
+fn json_object(values: &[Emitted]) -> Option<Emitted> {
     let [json, path] = values else { return None };
     if !textual(json) || !textual(path) {
         return None;

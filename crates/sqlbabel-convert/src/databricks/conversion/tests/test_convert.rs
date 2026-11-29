@@ -972,9 +972,13 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::String, DatabricksType::String],
         },
         ConvertTestCase {
-            description: "JARO_WINKLER_SIMILARITY counts UTF-16 units and is 1.0 for equal texts, where DuckDB gives 0.0 for two empty ones",
+            description: "JARO_WINKLER_SIMILARITY counts UTF-16 units, halves transpositions without rounding and is 1.0 for equal texts",
             query: "SELECT jaro_winkler_similarity(s, 'abc') AS j FROM input",
-            expected_sql: &["WHEN \"s\" = 'abc' THEN CAST(1 AS DOUBLE)", "chr(57344 + "],
+            expected_sql: &[
+                "WHEN \"s\" = 'abc' THEN CAST(1 AS DOUBLE)",
+                "[55296 + ((unicode(",
+                "CAST(total_counts[2] AS DOUBLE) / 2",
+            ],
             expected_types: &[DatabricksType::Double],
         },
         ConvertTestCase {
@@ -1452,6 +1456,54 @@ fn given_a_last_place_function_when_converted_then_it_relies_on_that_function_s_
     for test_case in test_cases {
         let converted =
             analyze(&format!("{FIXTURE}{}", test_case.query)).expect("the query converts");
+        let relied: Vec<&str> = converted
+            .provenance
+            .divergences
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            relied, test_case.expected_divergences,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_collect_list_when_its_order_could_show_then_it_relies_on_collect_list_order() {
+    let test_cases = [
+        DivergenceTestCase {
+            description: "a bare COLLECT_LIST shows its order",
+            query: "SELECT collect_list(x1) AS r FROM input",
+            expected_divergences: &["collect_list_order"],
+        },
+        DivergenceTestCase {
+            description: "SIZE, ARRAY_SORT and SORT_ARRAY of COLLECT_LIST or ARRAY_AGG cannot show it",
+            query: "SELECT size(collect_list(x1)) AS a, array_sort((array_agg(x1))) AS b, \
+                    sort_array(collect_list(x1), false) AS c FROM input",
+            expected_divergences: &[],
+        },
+        DivergenceTestCase {
+            description: "ARRAY_DISTINCT keeps the order, so SIZE around it does not free it",
+            query: "SELECT size(array_distinct(collect_list(x1))) AS r FROM input",
+            expected_divergences: &["collect_list_order"],
+        },
+        DivergenceTestCase {
+            description: "ARRAY_SORT with a comparator keeps tied elements in their order",
+            query: "SELECT array_sort(collect_list(x1), (l, r) -> 0) AS r FROM input",
+            expected_divergences: &["collect_list_order"],
+        },
+    ];
+    for test_case in test_cases {
+        let Ok(converted) = analyze(&format!("{FIXTURE}{}", test_case.query)) else {
+            assert!(
+                !test_case.expected_divergences.is_empty(),
+                "{} converts",
+                test_case.description
+            );
+            continue;
+        };
         let relied: Vec<&str> = converted
             .provenance
             .divergences

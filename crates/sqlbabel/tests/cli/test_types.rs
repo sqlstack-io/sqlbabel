@@ -487,3 +487,19 @@ pub(crate) struct ConvertedSqlTestCase {
     pub(crate) sql: &'static str,
     pub(crate) expected_sql: &'static str,
 }
+
+/// A differential check of JARO_WINKLER_SIMILARITY: generated pairs from `seed` scored once converted against the reference.
+pub(crate) struct JaroDifferentialTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) seed: u64,
+    pub(crate) pairs: usize,
+    pub(crate) expected_mismatches: usize,
+}
+
+/// A JARO_WINKLER_SIMILARITY pair the converted SQL raises for, and what its error mentions.
+pub(crate) struct JaroRaiseTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) left: &'static str,
+    pub(crate) right: &'static str,
+    pub(crate) expected_mention: &'static str,
+}
