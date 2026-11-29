@@ -6,7 +6,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::sqlite::conversion::_helpers::expressions::expressions::{
+use crate::sqlite::conversion::_helpers::expressions::dispatch::{
     collated, collation_named, expression, truth,
 };
 use crate::sqlite::conversion::_helpers::queries::aggregates::aggregates_rows;

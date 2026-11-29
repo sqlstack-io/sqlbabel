@@ -257,7 +257,7 @@ impl Parser<'_> {
     }
 
     /// `selcollist`'s item: `*`, `nm.*`, or an expression and its alias.
-    fn result_column(&mut self) -> Parsing<Expression> {
+    pub(crate) fn result_column(&mut self) -> Parsing<Expression> {
         if self.eat_op("STAR") {
             return Ok(Expression::Star(Box::new(star(None, None))));
         }
