@@ -38,6 +38,37 @@ follows `sqlbabel-syntax-duckdb`.
 
   As in SQLite, these checks report their error only once the parser takes the next token. So a
   later syntax error wins over them when it falls on that token.
+- `parse`: the statements other than queries that translation needs, following SQLite 3.54.1's
+  `parse.y` and checked against its engine:
+  - `CREATE [TEMP] TABLE [IF NOT EXISTS] [schema.]name` with columns or `AS select`, as
+    `CreateTable`. Columns are `ColumnDef`s with their type, `PRIMARY KEY` with its order and
+    `AUTOINCREMENT`, `NOT NULL`, `NULL`, `UNIQUE`, `DEFAULT`, `CHECK`, `COLLATE`, `REFERENCES` with
+    its actions, `MATCH` and deferral, and `GENERATED ALWAYS AS (...)` or `AS (...)` with
+    `VIRTUAL` or `STORED`. Each constraint keeps its `CONSTRAINT` name and its conflict clause by
+    its place in `constraint_order`. Table constraints are `PRIMARY KEY`, `UNIQUE`, `CHECK` and
+    `FOREIGN KEY`. `WITHOUT ROWID` and `STRICT` are table properties, and `TEMP` is kept as
+    `temporary_spelling`.
+  - `CREATE [UNIQUE] INDEX` with its keys and partial-index `WHERE`, `CREATE [TEMP] VIEW` with
+    its column names, and `DROP TABLE`, `DROP INDEX` and `DROP VIEW` with `IF EXISTS`.
+  - `ALTER TABLE`: `RENAME TO`, `RENAME [COLUMN]`, `ADD [COLUMN]`, `DROP [COLUMN]`,
+    `DROP CONSTRAINT`, `ALTER [COLUMN] ... DROP NOT NULL`, `... SET NOT NULL` and
+    `ADD [CONSTRAINT name] CHECK (...)` with its conflict clause.
+  - `INSERT`, `REPLACE` and `INSERT OR ...` with a leading `WITH`, an alias, columns, `VALUES`, a
+    query or `DEFAULT VALUES`, one upsert and `RETURNING`. `UPDATE` with an alias, `SET`, `FROM`,
+    `WHERE` and `RETURNING`, and `DELETE` with an alias, `WHERE` and `RETURNING`. As in the pinned
+    build, `ORDER BY` and `LIMIT` on `UPDATE` and `DELETE` are syntax errors.
+  - `BEGIN [DEFERRED|IMMEDIATE|EXCLUSIVE] [TRANSACTION]`, `COMMIT` and `END [TRANSACTION]`,
+    `ROLLBACK [TRANSACTION] [TO [SAVEPOINT] name]`, and `PRAGMA [schema.]name [= value | (value)]`.
+- The checks build.c's actions make on these statements, with SQLite's messages, when its referee
+  classes them as syntax: an unknown table option, too many columns, a duplicate column, a
+  default that is not constant, a second primary key, `AUTOINCREMENT` off an `INTEGER PRIMARY KEY`
+  or on a `WITHOUT ROWID` table, a missing primary key or datatype, a temporary table in `main`,
+  expressions in a key, foreign key column counts and names, a generated column in a key, a table
+  of generated columns alone, subqueries, parameters and unknown names in a `CHECK` or generated
+  column, and a row assignment of the wrong width. Where SQLite stops with an error it does not
+  class as syntax (an unknown schema or collation, an error in a generated column and the like),
+  the parser accepts the statement, and later checks stay silent. A syntax error SQLite would never
+  reach after such an error makes the rest of the input a gap (`after_check_error`).
 
 ## Local parser limits
 
@@ -83,9 +114,23 @@ crashes and no case slower than 1.6 s.
 Each gap turns the whole statement into a `Command` node and records a named gap. Nothing is
 accepted silently.
 
-- Every statement that is not a query: DML, upsert, DDL, `PRAGMA`, transactions and the rest. The
-  gap is named after the statement's first keyword in lower case, such as `insert` or `pragma`.
-  The parser does not check these statements past that keyword.
+- `CREATE TRIGGER`, `CREATE VIRTUAL TABLE`, `DROP TRIGGER`, `EXPLAIN`, `VACUUM`, `ATTACH`,
+  `DETACH`, `REINDEX` and `ANALYZE`. The gap is named after the statement's first keyword in lower
+  case, such as `create` or `vacuum`. The parser does not check these statements past that keyword.
+- `SAVEPOINT name` (`savepoint`) and `RELEASE [SAVEPOINT] name` (`release`), which no shared node
+  holds, and a transaction's name after `TRANSACTION` (`transaction_name`).
+- In statements it otherwise parses, each clause its node cannot hold exactly, still parsed with the
+  full grammar: a second upsert (`upsert_chain`), `UPDATE OR ...` (`update_conflict`), `INDEXED BY`
+  and `NOT INDEXED` on `UPDATE` and `DELETE` (`indexed_by`), an index name with a schema
+  (`index_schema`), a conflict clause on `SET NOT NULL` (`conflict_clause`), `AUTOINCREMENT` in a
+  table `PRIMARY KEY` (`autoincrement`), a constraint name left dangling or carried on to a later
+  `CHECK` (`constraint_name`), a second `DEFAULT`, `UNIQUE` or nullability on a column (`default`,
+  `unique`, `nullability`), a deferral not right after a `REFERENCES` (`deferrable`), `ON INSERT`
+  or a repeated action in a foreign key (`foreign_key_action`), a `MATCH` other than one written
+  `FULL`, `PARTIAL` or `SIMPLE` (`foreign_key_match`), a generated column's kind other than
+  `VIRTUAL` or `STORED` (`generated_kind`), a type ending in `GENERATED ALWAYS` that is not stripped
+  in front of `AS` (`column_type`), and an unknown table option SQLite does not report
+  (`table_option`).
 - `IN table` and `IN table-function(...)` (`in_table`).
 - `INDEXED BY` and `NOT INDEXED` (`indexed_by`).
 - Tcl-style `$a::b(c)` and `#name` parameters (`parameter`).
@@ -100,3 +145,5 @@ accepted silently.
 - A type name in `CAST` maps to a `DataType` when SQLite's affinity words name one. Otherwise it is
   `Custom` with its modifiers written out.
 - `0x` numbers are `HexNumber` and blobs are `HexString`.
+- `END` is a `Commit`, as `COMMIT` is, and `RENAME COLUMN` does not keep whether `COLUMN` was
+  written: no node keeps either spelling.

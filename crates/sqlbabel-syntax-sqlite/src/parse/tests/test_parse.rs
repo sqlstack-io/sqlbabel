@@ -3,7 +3,7 @@
 use crate::parse::constants::{INCOMPLETE_INPUT, TOO_DEEP, UNSUPPORTED_FRAME};
 use crate::parse::main::parse::parse;
 use crate::parse::tests::test_types::{
-    NestingTestCase, SerializedNestingTestCase, ShapeTestCase, VerdictTestCase,
+    FieldTestCase, NestingTestCase, SerializedNestingTestCase, ShapeTestCase, VerdictTestCase,
 };
 use serde_json::Value;
 
@@ -171,9 +171,9 @@ fn given_queries_when_parsing_then_the_verdicts_match_sqlite() {
             expected_verdict: Ok(&["in_table"]),
         },
         VerdictTestCase {
-            description: "a statement other than a query as a gap",
-            sql: "PRAGMA user_version",
-            expected_verdict: Ok(&["pragma"]),
+            description: "a statement the parser does not model as a gap",
+            sql: "VACUUM",
+            expected_verdict: Ok(&["vacuum"]),
         },
     ];
     for test_case in test_cases {
@@ -332,6 +332,512 @@ fn given_sqlbuild_type_markers_when_parsing_then_they_are_annotations() {
             node.and_then(Value::as_object)
                 .is_some_and(|object| object.contains_key(test_case.expected_node)),
             "{}: {node:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_statements_other_than_queries_when_parsing_then_the_verdicts_match_sqlite() {
+    let test_cases = [
+        VerdictTestCase {
+            description: "CREATE TABLE with every kind of column and table constraint",
+            sql: "CREATE TEMP TABLE IF NOT EXISTS t9 (a INTEGER PRIMARY KEY DESC ON CONFLICT FAIL, b TEXT CONSTRAINT nn NOT NULL DEFAULT 'x' COLLATE NOCASE, c REFERENCES t1 (c1) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED, d AS (a + 1) STORED, CONSTRAINT k UNIQUE (b, c) ON CONFLICT IGNORE, CHECK (a > 0), FOREIGN KEY (c) REFERENCES t2 (c1)) WITHOUT ROWID",
+            expected_verdict: Ok(&[]),
+        },
+        VerdictTestCase {
+            description: "GENERATED ALWAYS read into the type and stripped from it",
+            sql: "CREATE TABLE t9 (a INT GENERATED ALWAYS AS (1) VIRTUAL, b)",
+            expected_verdict: Ok(&[]),
+        },
+        VerdictTestCase {
+            description: "CREATE TABLE AS a query",
+            sql: "CREATE TABLE t9 AS SELECT 1",
+            expected_verdict: Ok(&[]),
+        },
+        VerdictTestCase {
+            description: "a partial unique index on keys with a collation and an order",
+            sql: "CREATE UNIQUE INDEX IF NOT EXISTS i9 ON t1 (c1 COLLATE NOCASE DESC, c2) WHERE c1 > 0",
+            expected_verdict: Ok(&[]),
+        },
+        VerdictTestCase {
+            description: "a temporary view with column names",
+            sql: "CREATE TEMP VIEW v9 (x) AS SELECT 1",
+            expected_verdict: Ok(&[]),
+        },
+        VerdictTestCase {
+            description: "DROP TABLE of a qualified name",
+            sql: "DROP TABLE IF EXISTS main.t1",
+            expected_verdict: Ok(&[]),
+        },
+        VerdictTestCase {
+            description: "every ALTER TABLE action",
+            sql: "ALTER TABLE t1 RENAME TO t3; ALTER TABLE t1 RENAME COLUMN c1 TO c3; ALTER TABLE t1 ADD COLUMN c3 INTEGER NOT NULL DEFAULT 0; ALTER TABLE t1 DROP c2; ALTER TABLE t1 DROP CONSTRAINT k1; ALTER TABLE t1 ALTER c1 DROP NOT NULL; ALTER TABLE t1 ALTER COLUMN c1 SET NOT NULL; ALTER TABLE t1 ADD CONSTRAINT k CHECK (c1 > 0) ON CONFLICT ABORT",
+            expected_verdict: Ok(&[]),
+        },
+        VerdictTestCase {
+            description: "INSERT OR IGNORE with a CTE, an alias, an upsert and RETURNING",
+            sql: "WITH w AS (SELECT 1) INSERT OR IGNORE INTO t1 AS x (c1, c2) VALUES (1, 2) ON CONFLICT (c1) DO UPDATE SET c2 = excluded.c2 WHERE c2 > 0 RETURNING *",
+            expected_verdict: Ok(&[]),
+        },
+        VerdictTestCase {
+            description: "an upsert after a query with a WHERE",
+            sql: "INSERT INTO t1 SELECT * FROM t2 WHERE 1 ON CONFLICT DO NOTHING",
+            expected_verdict: Ok(&[]),
+        },
+        VerdictTestCase {
+            description: "UPDATE with a row assignment, FROM and RETURNING, and DELETE with an alias",
+            sql: "UPDATE t1 AS x SET c1 = 1, (c2, c1) = (2, 3) FROM t2 WHERE x.c1 = t2.c1 RETURNING c1; DELETE FROM t1 AS x WHERE c1 = 1 RETURNING c2",
+            expected_verdict: Ok(&[]),
+        },
+        VerdictTestCase {
+            description: "transactions and PRAGMA",
+            sql: "BEGIN IMMEDIATE TRANSACTION; COMMIT TRANSACTION; END; ROLLBACK TO SAVEPOINT s1; PRAGMA main.cache_size = -2000; PRAGMA table_info(t1)",
+            expected_verdict: Ok(&[]),
+        },
+        VerdictTestCase {
+            description: "a table PRIMARY KEY's AUTOINCREMENT, which its node cannot hold, as a gap",
+            sql: "CREATE TABLE t9 (a INTEGER, PRIMARY KEY (a AUTOINCREMENT))",
+            expected_verdict: Ok(&["autoincrement"]),
+        },
+        VerdictTestCase {
+            description: "a CHECK that takes the name of an earlier CONSTRAINT as a gap",
+            sql: "CREATE TABLE t9 (a CONSTRAINT k CHECK (a < 5), CHECK (a > 0))",
+            expected_verdict: Ok(&["constraint_name"]),
+        },
+        VerdictTestCase {
+            description: "ON INSERT in a foreign key as a gap",
+            sql: "CREATE TABLE t9 (a REFERENCES t1 ON INSERT CASCADE)",
+            expected_verdict: Ok(&["foreign_key_action"]),
+        },
+        VerdictTestCase {
+            description: "an index name with a schema as a gap",
+            sql: "CREATE INDEX main.i9 ON t1 (c1)",
+            expected_verdict: Ok(&["index_schema"]),
+        },
+        VerdictTestCase {
+            description: "a view whose query holds a gap",
+            sql: "CREATE VIEW v9 AS SELECT 1 FROM t1 INDEXED BY i1",
+            expected_verdict: Ok(&["indexed_by"]),
+        },
+        VerdictTestCase {
+            description: "DROP TRIGGER as a gap",
+            sql: "DROP TRIGGER r1",
+            expected_verdict: Ok(&["drop"]),
+        },
+        VerdictTestCase {
+            description: "SET NOT NULL's conflict clause as a gap",
+            sql: "ALTER TABLE t1 ALTER c1 SET NOT NULL ON CONFLICT FAIL",
+            expected_verdict: Ok(&["conflict_clause"]),
+        },
+        VerdictTestCase {
+            description: "a second upsert as a gap",
+            sql: "INSERT INTO t1 VALUES (1, 2) ON CONFLICT (c1) DO NOTHING ON CONFLICT DO NOTHING",
+            expected_verdict: Ok(&["upsert_chain"]),
+        },
+        VerdictTestCase {
+            description: "UPDATE OR IGNORE as a gap",
+            sql: "UPDATE OR IGNORE t1 SET c1 = 1",
+            expected_verdict: Ok(&["update_conflict"]),
+        },
+        VerdictTestCase {
+            description: "DELETE with NOT INDEXED as a gap",
+            sql: "DELETE FROM t1 NOT INDEXED",
+            expected_verdict: Ok(&["indexed_by"]),
+        },
+        VerdictTestCase {
+            description: "a transaction name, SAVEPOINT and RELEASE as gaps",
+            sql: "BEGIN TRANSACTION tx; SAVEPOINT s1; RELEASE s1",
+            expected_verdict: Ok(&["transaction_name", "savepoint", "release"]),
+        },
+        VerdictTestCase {
+            description: "an unknown table option after a check SQLite does not class as syntax as a gap",
+            sql: "CREATE TABLE t9 (a DEFAULT 1 AS (1)) x",
+            expected_verdict: Ok(&["table_option"]),
+        },
+        VerdictTestCase {
+            description: "a syntax error SQLite never reads after a check it does not class as syntax",
+            sql: "CREATE TABLE t9 (a DEFAULT 1 AS (1)) x y",
+            expected_verdict: Ok(&["table_option", "after_check_error"]),
+        },
+        VerdictTestCase {
+            description: "a column after a table constraint",
+            sql: "CREATE TABLE t9 (a, PRIMARY KEY (a), b)",
+            expected_verdict: Err("near \"b\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "an unknown table option, as written",
+            sql: "CREATE TABLE t9 (a) WITHOUT \"rowid\"",
+            expected_verdict: Err("unknown table option: \"rowid\""),
+        },
+        VerdictTestCase {
+            description: "NULLS in a column's PRIMARY KEY",
+            sql: "CREATE TABLE t9 (a INTEGER PRIMARY KEY NULLS FIRST)",
+            expected_verdict: Err("near \"NULLS\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "AUTOINCREMENT on a column that is not INTEGER",
+            sql: "CREATE TABLE t9 (a TEXT PRIMARY KEY AUTOINCREMENT)",
+            expected_verdict: Err("AUTOINCREMENT is only allowed on an INTEGER PRIMARY KEY"),
+        },
+        VerdictTestCase {
+            description: "a duplicate column, compared without case",
+            sql: "CREATE TABLE t9 (a, A)",
+            expected_verdict: Err("duplicate column name: A"),
+        },
+        VerdictTestCase {
+            description: "a STRICT table's column without a type",
+            sql: "CREATE TABLE t9 (a) STRICT",
+            expected_verdict: Err("missing datatype for t9.a"),
+        },
+        VerdictTestCase {
+            description: "a CHECK naming no column",
+            sql: "CREATE TABLE t9 (a INT, CHECK (x))",
+            expected_verdict: Err("no such column: x"),
+        },
+        VerdictTestCase {
+            description: "a DEFAULT that is not constant",
+            sql: "CREATE TABLE t9 (a DEFAULT (b))",
+            expected_verdict: Err("default value of column [a] is not constant"),
+        },
+        VerdictTestCase {
+            description: "GENERATED read as a generated column's kind",
+            sql: "CREATE TABLE t9 (b AS (1) GENERATED ALWAYS AS (2))",
+            expected_verdict: Err("near \"ALWAYS\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "a temporary table in main",
+            sql: "CREATE TEMP TABLE main.t9 (a)",
+            expected_verdict: Err("temporary table name must be unqualified"),
+        },
+        VerdictTestCase {
+            description: "a WITHOUT ROWID table without a PRIMARY KEY",
+            sql: "CREATE TABLE t9 (a) WITHOUT ROWID",
+            expected_verdict: Err("PRIMARY KEY missing on table t9"),
+        },
+        VerdictTestCase {
+            description: "a second deferral in a table's FOREIGN KEY",
+            sql: "CREATE TABLE t9 (a INT, FOREIGN KEY (a) REFERENCES t1 DEFERRABLE DEFERRABLE)",
+            expected_verdict: Err("near \"DEFERRABLE\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "an expression in a PRIMARY KEY",
+            sql: "CREATE TABLE t9 (a, b, PRIMARY KEY (a + b))",
+            expected_verdict: Err("expressions prohibited in PRIMARY KEY and UNIQUE constraints"),
+        },
+        VerdictTestCase {
+            description: "a table of generated columns alone",
+            sql: "CREATE TABLE t9 (a AS (1))",
+            expected_verdict: Err("must have at least one non-generated column"),
+        },
+        VerdictTestCase {
+            description: "an index without keys",
+            sql: "CREATE INDEX i2 ON t1 ( )",
+            expected_verdict: Err("near \")\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "a view with an empty column list",
+            sql: "CREATE VIEW v2 ( ) AS SELECT 1",
+            expected_verdict: Err("near \")\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "DROP TABLE cut off after IF",
+            sql: "DROP TABLE if",
+            expected_verdict: Err(INCOMPLETE_INPUT),
+        },
+        VerdictTestCase {
+            description: "RENAME COLUMN without the column",
+            sql: "ALTER TABLE t1 RENAME COLUMN TO c2",
+            expected_verdict: Err("near \"TO\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "an upsert read as a join's ON",
+            sql: "INSERT INTO t1 SELECT * FROM t2 ON CONFLICT DO NOTHING",
+            expected_verdict: Err("near \"DO\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "an upsert after DEFAULT VALUES",
+            sql: "INSERT INTO t1 DEFAULT VALUES ON CONFLICT DO NOTHING",
+            expected_verdict: Err("near \"ON\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "an upsert after one without a target",
+            sql: "INSERT INTO t1 VALUES (1, 2) ON CONFLICT DO NOTHING ON CONFLICT DO NOTHING",
+            expected_verdict: Err("near \"ON\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "ORDER BY on UPDATE, which the build leaves out",
+            sql: "UPDATE t1 SET c1 = 1 ORDER BY c1",
+            expected_verdict: Err("near \"ORDER\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "a row assignment of the wrong width",
+            sql: "UPDATE t1 SET (c1, c2) = (1)",
+            expected_verdict: Err("2 columns assigned 1 values"),
+        },
+        VerdictTestCase {
+            description: "an UPDATE alias without AS",
+            sql: "UPDATE t1 x SET c1 = 1",
+            expected_verdict: Err("near \"x\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "LIMIT on DELETE, which the build leaves out",
+            sql: "DELETE FROM t1 LIMIT 1",
+            expected_verdict: Err("near \"LIMIT\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "ORDER BY after DELETE's RETURNING",
+            sql: "DELETE FROM t1 RETURNING c1 ORDER BY c1",
+            expected_verdict: Err("near \"ORDER\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "ROLLBACK TO without the savepoint's name",
+            sql: "ROLLBACK TO savepoint",
+            expected_verdict: Err(INCOMPLETE_INPUT),
+        },
+        VerdictTestCase {
+            description: "two transaction kinds",
+            sql: "BEGIN DEFERRED IMMEDIATE",
+            expected_verdict: Err("near \"IMMEDIATE\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "a PRAGMA value with digit separators",
+            sql: "PRAGMA x = 1_000",
+            expected_verdict: Err("near \"1_000\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "a signed string as a PRAGMA value",
+            sql: "PRAGMA x = -'a'",
+            expected_verdict: Err("near \"'a'\": syntax error"),
+        },
+    ];
+    for test_case in test_cases {
+        let verdict: Result<Vec<&str>, String> = parse(test_case.sql)
+            .map(|parsed| parsed.gaps.iter().map(|gap| gap.construct).collect())
+            .map_err(|error| error.message);
+        assert_eq!(
+            verdict,
+            test_case
+                .expected_verdict
+                .map(<[&str]>::to_vec)
+                .map_err(str::to_owned),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_statements_other_than_queries_when_parsing_then_their_trees_hold_each_clause() {
+    let table: &str = "CREATE TEMP TABLE t9 (a INTEGER PRIMARY KEY DESC ON CONFLICT FAIL, b TEXT CONSTRAINT nn NOT NULL DEFAULT 'x' COLLATE NOCASE, c REFERENCES t1 (c1) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED, d AS (a + 1) STORED, CONSTRAINT k UNIQUE (b, c) ON CONFLICT IGNORE, CHECK (a > 0), FOREIGN KEY (c) REFERENCES t2 (c1)) WITHOUT ROWID";
+    let upsert: &str = "WITH w AS (SELECT 1) INSERT OR IGNORE INTO t1 AS x (c1, c2) VALUES (1, 2) ON CONFLICT (c1) DO UPDATE SET c2 = excluded.c2 WHERE c2 > 0 RETURNING *";
+    let test_cases = [
+        FieldTestCase {
+            description: "TEMP kept as the table's spelling",
+            sql: table,
+            pointer: "/0/create_table/temporary_spelling",
+            expected_json: "\"TEMP\"",
+        },
+        FieldTestCase {
+            description: "a column PRIMARY KEY's order",
+            sql: table,
+            pointer: "/0/create_table/columns/0/primary_key_order",
+            expected_json: "\"Desc\"",
+        },
+        FieldTestCase {
+            description: "a constraint's conflict clause, by the constraint it follows",
+            sql: table,
+            pointer: "/0/create_table/columns/0/constraint_modifiers/0/1/on_conflict",
+            expected_json: "\"FAIL\"",
+        },
+        FieldTestCase {
+            description: "a column constraint's name, by the constraint it names",
+            sql: table,
+            pointer: "/0/create_table/columns/1/constraint_names/0/1/name",
+            expected_json: "\"nn\"",
+        },
+        FieldTestCase {
+            description: "the order of a column's constraints",
+            sql: table,
+            pointer: "/0/create_table/columns/1/constraint_order",
+            expected_json: r#"["NotNull", "Default", "Collate"]"#,
+        },
+        FieldTestCase {
+            description: "a foreign key's action",
+            sql: table,
+            pointer: "/0/create_table/columns/2/constraints/0/References/on_delete",
+            expected_json: "\"Cascade\"",
+        },
+        FieldTestCase {
+            description: "a column foreign key's deferral",
+            sql: table,
+            pointer: "/0/create_table/columns/2/constraint_modifiers/0/1/initially_deferred",
+            expected_json: "true",
+        },
+        FieldTestCase {
+            description: "STORED kept apart from VIRTUAL",
+            sql: table,
+            pointer: "/0/create_table/columns/3/constraints/0/ComputedColumn/persistence_kind",
+            expected_json: "\"STORED\"",
+        },
+        FieldTestCase {
+            description: "a table UNIQUE's conflict clause",
+            sql: table,
+            pointer: "/0/create_table/constraints/0/Unique/modifiers/on_conflict",
+            expected_json: "\"IGNORE\"",
+        },
+        FieldTestCase {
+            description: "WITHOUT ROWID as a table property",
+            sql: table,
+            pointer: "/0/create_table/properties/0/tuple/expressions/0/var/this",
+            expected_json: "\"WITHOUT ROWID\"",
+        },
+        FieldTestCase {
+            description: "STRICT as a table property",
+            sql: "CREATE TABLE t9 (a INT) STRICT",
+            pointer: "/0/create_table/properties/0/tuple/expressions/0/var/this",
+            expected_json: "\"STRICT\"",
+        },
+        FieldTestCase {
+            description: "GENERATED ALWAYS out of the type, onto the generated column",
+            sql: "CREATE TABLE t9 (a INT GENERATED ALWAYS AS (1) VIRTUAL, b)",
+            pointer: "/0/create_table/columns/0/constraints/0/ComputedColumn/generated_always",
+            expected_json: "true",
+        },
+        FieldTestCase {
+            description: "the type left once GENERATED ALWAYS is out of it",
+            sql: "CREATE TABLE t9 (a INT GENERATED ALWAYS AS (1) VIRTUAL, b)",
+            pointer: "/0/create_table/columns/0/data_type/data_type",
+            expected_json: "\"int\"",
+        },
+        FieldTestCase {
+            description: "CREATE TABLE's query",
+            sql: "CREATE TABLE t9 AS SELECT 1",
+            pointer: "/0/create_table/as_select/select/expressions/0/literal/value",
+            expected_json: "\"1\"",
+        },
+        FieldTestCase {
+            description: "an index key's order",
+            sql: "CREATE UNIQUE INDEX i9 ON t1 (c1 COLLATE NOCASE DESC, c2) WHERE c1 > 0",
+            pointer: "/0/create_index/key_parts/0/desc",
+            expected_json: "true",
+        },
+        FieldTestCase {
+            description: "a view's column names",
+            sql: "CREATE TEMP VIEW v9 (x) AS SELECT 1",
+            pointer: "/0/create_view/columns/0/name/name",
+            expected_json: "\"x\"",
+        },
+        FieldTestCase {
+            description: "DROP TABLE's schema",
+            sql: "DROP TABLE IF EXISTS main.t1",
+            pointer: "/0/drop_table/names/0/schema/name",
+            expected_json: "\"main\"",
+        },
+        FieldTestCase {
+            description: "DROP INDEX's IF EXISTS",
+            sql: "DROP INDEX IF EXISTS i1",
+            pointer: "/0/drop_index/if_exists",
+            expected_json: "true",
+        },
+        FieldTestCase {
+            description: "DROP VIEW's name",
+            sql: "DROP VIEW v1",
+            pointer: "/0/drop_view/name/name/name",
+            expected_json: "\"v1\"",
+        },
+        FieldTestCase {
+            description: "RENAME TO's new name",
+            sql: "ALTER TABLE t1 RENAME TO t3",
+            pointer: "/0/alter_table/actions/0/RenameTable/name/name",
+            expected_json: "\"t3\"",
+        },
+        FieldTestCase {
+            description: "ADD's COLUMN keyword",
+            sql: "ALTER TABLE t1 ADD COLUMN c3 INTEGER",
+            pointer: "/0/alter_table/actions/0/AddColumn/column_keyword",
+            expected_json: "true",
+        },
+        FieldTestCase {
+            description: "ALTER COLUMN's action",
+            sql: "ALTER TABLE t1 ALTER c1 DROP NOT NULL",
+            pointer: "/0/alter_table/actions/0/AlterColumn/action",
+            expected_json: "\"DropNotNull\"",
+        },
+        FieldTestCase {
+            description: "ADD CHECK's conflict clause",
+            sql: "ALTER TABLE t1 ADD CHECK (c1 > 0) ON CONFLICT ABORT",
+            pointer: "/0/alter_table/actions/0/AddConstraint/Check/modifiers/on_conflict",
+            expected_json: "\"ABORT\"",
+        },
+        FieldTestCase {
+            description: "INSERT OR's action",
+            sql: upsert,
+            pointer: "/0/insert/conflict_action",
+            expected_json: "\"IGNORE\"",
+        },
+        FieldTestCase {
+            description: "an upsert's DO UPDATE WHERE",
+            sql: upsert,
+            pointer: "/0/insert/on_conflict/on_conflict/where_/gt/left/column/name/name",
+            expected_json: "\"c2\"",
+        },
+        FieldTestCase {
+            description: "INSERT's CTE",
+            sql: upsert,
+            pointer: "/0/insert/with/ctes/0/alias/name",
+            expected_json: "\"w\"",
+        },
+        FieldTestCase {
+            description: "REPLACE kept apart from INSERT OR REPLACE",
+            sql: "REPLACE INTO t1 DEFAULT VALUES",
+            pointer: "/0/insert/is_replace",
+            expected_json: "true",
+        },
+        FieldTestCase {
+            description: "a row assignment split into its columns",
+            sql: "UPDATE t1 SET (c2, c1) = (2, 3) FROM t2",
+            pointer: "/0/update/set/1/0/name",
+            expected_json: "\"c1\"",
+        },
+        FieldTestCase {
+            description: "UPDATE's FROM",
+            sql: "UPDATE t1 SET (c2, c1) = (2, 3) FROM t2",
+            pointer: "/0/update/from_clause/expressions/0/table/name/name",
+            expected_json: "\"t2\"",
+        },
+        FieldTestCase {
+            description: "a DELETE alias on the statement",
+            sql: "DELETE FROM t1 AS x WHERE c1 = 1 RETURNING c2",
+            pointer: "/0/delete/alias/name",
+            expected_json: "\"x\"",
+        },
+        FieldTestCase {
+            description: "BEGIN's kind",
+            sql: "BEGIN IMMEDIATE TRANSACTION",
+            pointer: "/0/transaction/this/identifier/name",
+            expected_json: "\"IMMEDIATE\"",
+        },
+        FieldTestCase {
+            description: "ROLLBACK TO's savepoint",
+            sql: "ROLLBACK TO SAVEPOINT s1",
+            pointer: "/0/rollback/savepoint/identifier/name",
+            expected_json: "\"s1\"",
+        },
+        FieldTestCase {
+            description: "a PRAGMA's signed value",
+            sql: "PRAGMA main.cache_size = -2000",
+            pointer: "/0/pragma/value/neg/this/literal/value",
+            expected_json: "\"2000\"",
+        },
+    ];
+    for test_case in test_cases {
+        let parsed = parse(test_case.sql).expect(test_case.description);
+        let tree: Value = serde_json::to_value(&parsed.statements).expect(test_case.description);
+        assert_eq!(
+            tree.pointer(test_case.pointer),
+            Some(&serde_json::from_str::<Value>(test_case.expected_json).expect("JSON")),
+            "{}",
             test_case.description
         );
     }

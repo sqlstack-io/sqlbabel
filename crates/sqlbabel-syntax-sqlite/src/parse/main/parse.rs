@@ -1,10 +1,10 @@
 //! `parse`: every statement of an SQLite input, or the error SQLite's parser reports.
 
-use sqlbabel_syntax::{Expression, ExpressionWalk, Parsed};
+use sqlbabel_syntax::{Expression, ExpressionWalk, Gap, Parsed};
 
 use crate::parse::_helpers::tree::cursor::Parser;
 use crate::parse::_helpers::tree::nodes::command;
-use crate::parse::constants::{MAX_TREE_DEPTH, TOO_DEEP};
+use crate::parse::constants::{HALTED_GAP, MAX_TREE_DEPTH, TOO_DEEP};
 use crate::parse::errors::ParseError;
 use crate::scan::main::scan::scan;
 
@@ -23,6 +23,8 @@ pub fn parse(sql: &str) -> Result<Parsed, ParseError> {
         let first: usize = parser.at;
         let start: usize = parser.offset();
         parser.opaque = false;
+        parser.halted = None;
+        parser.late = None;
         let statement: Result<Expression, ParseError> =
             parser
                 .statement()
@@ -30,22 +32,37 @@ pub fn parse(sql: &str) -> Result<Parsed, ParseError> {
                     true => Ok(statement),
                     false => Err(parser.error()),
                 });
-        match (statement, parser.pending.take()) {
-            (Ok(_), Some((pending, _))) => return Err(pending),
-            (Err(error), Some((pending, next))) => {
+        let halted: bool = parser.halted.is_some_and(|at| parser.at > at);
+        let late: Option<ParseError> = parser.late.take().filter(|_| parser.halted.is_none());
+        match (statement, parser.pending.take(), late) {
+            (Ok(_), Some((pending, _)), _) => return Err(pending),
+            (Err(error), None, _) if halted && !error.guard => {
+                statements.push(command(&sql[start..]));
+                parser.gaps.push(Gap {
+                    construct: HALTED_GAP,
+                    start,
+                    end: sql.len(),
+                });
+                return Ok(Parsed {
+                    statements,
+                    gaps: parser.gaps,
+                });
+            }
+            (Err(error), Some((pending, next)), _) => {
                 return Err(match parser.at > next {
                     true => pending,
                     false => error,
                 });
             }
-            (Err(error), None) => return Err(error),
-            (Ok(statement), None) if statement.tree_depth() > MAX_TREE_DEPTH => {
+            (Err(error), None, _) => return Err(error),
+            (Ok(_), None, Some(late)) => return Err(late),
+            (Ok(statement), None, None) if statement.tree_depth() > MAX_TREE_DEPTH => {
                 return Err(ParseError {
                     guard: true,
                     ..parser.error_with(TOO_DEEP, start, false)
                 });
             }
-            (Ok(statement), None) => statements.push(match parser.opaque {
+            (Ok(statement), None, None) => statements.push(match parser.opaque {
                 true => command(parser.text_from(first)),
                 false => statement,
             }),

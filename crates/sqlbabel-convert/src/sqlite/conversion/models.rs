@@ -95,6 +95,15 @@ impl Literal {
     }
 }
 
+/// Text SQLite marks with its JSON subtype, as a JSON function returns it, so another JSON function reads it as JSON rather than as a string.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct JsonText {
+    /// Whether its text is plain JSON, which DuckDB reads and writes back as SQLite writes it.
+    pub(crate) plain: bool,
+    /// Its texts when conversion knows them, `None` for NULL; kept apart from `values`, so no rule that does not read the subtype folds them.
+    pub(crate) texts: Option<Vec<Option<String>>>,
+}
+
 /// An expression as DuckDB SQL, with what conversion knows of its values.
 #[derive(Clone, Debug)]
 pub(crate) struct Emitted {
@@ -116,6 +125,8 @@ pub(crate) struct Emitted {
     pub(crate) affinity: bool,
     /// Whether it is a constant, a literal or folded from literals, which conversion may fold further; a fixture column is never one.
     pub(crate) constant: bool,
+    /// The JSON subtype SQLite gives it, when a JSON function returned it.
+    pub(crate) json: Option<JsonText>,
 }
 
 impl Emitted {
@@ -131,6 +142,7 @@ impl Emitted {
             bound: None,
             affinity: false,
             constant: false,
+            json: None,
         }
     }
 
@@ -173,4 +185,31 @@ impl Emitted {
             .as_ref()
             .map(|values| values.iter().flatten().collect())
     }
+}
+
+/// A statement's tree and its SQLite text.
+pub(crate) type SourcedStatement = (sqlbabel_syntax::Expression, String);
+
+/// One state probe of an effect case, as the case file writes it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EffectProbe {
+    /// The catalogue facts read, `tables` or `indexes`; absent to read the rows of `table`.
+    pub catalogue: Option<String>,
+    /// The table read, or whose indexes are read.
+    pub table: Option<String>,
+    /// The indexes read.
+    pub names: Vec<String>,
+}
+
+/// An effect case converted: its setup, its statements and its probes as DuckDB SQL, and the rules used.
+#[derive(Clone, Debug)]
+pub struct ConvertedEffect {
+    /// The setup, one per source statement.
+    pub setup: Vec<String>,
+    /// The statements under test, one per source statement.
+    pub statements: Vec<String>,
+    /// The probes, one per source probe.
+    pub probes: Vec<String>,
+    /// The rules used.
+    pub provenance: Provenance,
 }

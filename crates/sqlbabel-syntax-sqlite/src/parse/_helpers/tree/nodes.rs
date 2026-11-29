@@ -16,7 +16,9 @@ use sqlbabel_syntax::expressions::queries::models::{
     Cte, Except, Intersect, Join, JoinKind, JoinedTable, Ordered, Over, Subquery, Union, Values,
     WindowFrame,
 };
-use sqlbabel_syntax::expressions::statements::models::{Command, Paren};
+use sqlbabel_syntax::expressions::columns::models::{ColumnDef, ConstraintModifiers};
+use sqlbabel_syntax::expressions::statements::models::{Command, Delete, Insert, Paren, Update};
+use sqlbabel_syntax::expressions::statements::models::Var;
 use sqlbabel_syntax::expressions::types::models::Tuple;
 use sqlbabel_syntax::tokens::models::SeparatorSpans;
 use sqlbabel_syntax::tokens::models::SourceSpan;
@@ -436,4 +438,128 @@ pub(crate) fn command(text: &str) -> Expression {
     Expression::Command(Box::new(Command {
         this: text.to_owned(),
     }))
+}
+
+/// A keyword as a `Var`, as the PostgreSQL parser marks a clause.
+pub(crate) fn var(text: &str) -> Expression {
+    Expression::Var(Box::new(Var {
+        this: text.to_owned(),
+    }))
+}
+
+/// A keyword tuple: the keyword, then its values, as the PostgreSQL parser keeps a clause.
+pub(crate) fn clause(keyword: &str, values: Vec<Expression>) -> Expression {
+    let mut parts: Vec<Expression> = vec![var(keyword)];
+    parts.extend(values);
+    tuple(parts)
+}
+
+/// A constraint's modifiers holding only its conflict clause.
+pub(crate) fn conflict_modifiers(on_conflict: Option<String>) -> ConstraintModifiers {
+    ConstraintModifiers {
+        on_conflict,
+        ..ConstraintModifiers::default()
+    }
+}
+
+/// A column named `name` of type `data_type`, which SQLite may leave out.
+pub(crate) fn column_definition(name: Identifier, data_type: Option<DataType>) -> ColumnDef {
+    let mut column: ColumnDef = ColumnDef::new(String::new(), DataType::Unknown);
+    column.name = name;
+    column.no_type = data_type.is_none();
+    column.data_type = data_type.unwrap_or(DataType::Unknown);
+    column
+}
+
+pub(crate) fn insert(table: TableRef) -> Insert {
+    Insert {
+        keyword_span: Default::default(),
+        column_targets: Vec::new(),
+        table,
+        columns: Vec::new(),
+        values: Vec::new(),
+        query: None,
+        overwrite: false,
+        partition: Vec::new(),
+        directory: None,
+        returning: Vec::new(),
+        output: None,
+        on_conflict: None,
+        leading_comments: Vec::new(),
+        if_exists: false,
+        with: None,
+        ignore: false,
+        source_alias: None,
+        alias: None,
+        alias_explicit_as: false,
+        default_values: false,
+        by_name: false,
+        conflict_action: None,
+        is_replace: false,
+        hint: None,
+        replace_where: None,
+        source: None,
+        function_target: None,
+        partition_by: None,
+        settings: Vec::new(),
+        overriding: None,
+        returning_aliases: Vec::new(),
+        schema_evolution: false,
+        replace_on: None,
+        replace_using: Vec::new(),
+        table_keyword: false,
+    }
+}
+
+pub(crate) fn update(table: TableRef) -> Update {
+    Update {
+        keyword_span: Default::default(),
+        table,
+        hint: None,
+        extra_tables: Vec::new(),
+        table_joins: Vec::new(),
+        set: Vec::new(),
+        from_clause: None,
+        from_joins: Vec::new(),
+        where_clause: None,
+        returning: Vec::new(),
+        output: None,
+        with: None,
+        leading_comments: Vec::new(),
+        limit: None,
+        order_by: None,
+        from_before_set: false,
+        assignments: Vec::new(),
+        current_of: None,
+        returning_aliases: Vec::new(),
+    }
+}
+
+pub(crate) fn delete(table: TableRef) -> Delete {
+    Delete {
+        keyword_span: Default::default(),
+        using_items: Vec::new(),
+        using_joins: Vec::new(),
+        table,
+        hint: None,
+        on_cluster: None,
+        alias: None,
+        alias_explicit_as: false,
+        using: Vec::new(),
+        where_clause: None,
+        output: None,
+        leading_comments: Vec::new(),
+        with: None,
+        limit: None,
+        order_by: None,
+        returning: Vec::new(),
+        tables: Vec::new(),
+        tables_from_using: false,
+        joins: Vec::new(),
+        force_index: None,
+        no_from: false,
+        current_of: None,
+        returning_aliases: Vec::new(),
+        settings: Vec::new(),
+    }
 }

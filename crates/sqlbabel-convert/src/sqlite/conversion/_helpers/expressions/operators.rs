@@ -3,7 +3,7 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::sqlite::conversion::_helpers::expressions::expressions::{
+use crate::sqlite::conversion::_helpers::expressions::dispatch::{
     boolean, collated, expression, integer_value, number_value, real_value, text_value,
 };
 use crate::sqlite::conversion::_helpers::support::scope::Site;

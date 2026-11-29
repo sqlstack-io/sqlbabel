@@ -234,6 +234,7 @@ pub const DUCKDB_MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     ("Unknown TimeZone", ErrorKind::InvalidArgument),
     ("Binder Error", ErrorKind::Compilation),
     ("Parser Error", ErrorKind::Compilation),
+    ("Constraint Error", ErrorKind::ConstraintViolation),
 ];
 
 /// How dividing by zero fails.

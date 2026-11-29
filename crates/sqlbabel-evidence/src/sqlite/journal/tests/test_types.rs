@@ -41,3 +41,16 @@ pub(crate) struct SqliteClaimTestCase {
     pub(crate) expected_verdicts: &'static [&'static str],
     pub(crate) expected_reasons: &'static [&'static str],
 }
+
+/// One journal line answering a SQLite effect case: its statement's outcome, whether it names its own pending case, and what importing it writes.
+pub(crate) struct EffectImportTestCase {
+    pub(crate) description: &'static str,
+    /// The journal's outcome of the case's one statement.
+    pub(crate) statement: &'static str,
+    /// Whether the line names its own pending case's hash, else the other case's.
+    pub(crate) own_hash: bool,
+    pub(crate) expected_effects: usize,
+    pub(crate) expected_pending: usize,
+    /// Whether the receipt reads back with the case's part hashes.
+    pub(crate) expected_receipt: bool,
+}

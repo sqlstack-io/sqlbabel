@@ -22,6 +22,7 @@ sqlbabel-diagnostics = { workspace = true, features = ["snowflake"] }
 sqlbabel-policy.workspace = true
 sqlbabel-syntax.workspace = true
 sqlbabel-syntax-postgres = { workspace = true, optional = true }
+sqlbabel-syntax-sqlite = { workspace = true, optional = true }
 tempfile.workspace = true
 toml.workspace = true
 walkdir.workspace = true
@@ -32,8 +33,8 @@ default = []
 databricks = []
 # Cases recorded on PostgreSQL: their source SQL, results kept as text, journal import, and the scope of effect cases.
 postgres = ["dep:sqlbabel-syntax-postgres"]
-# Cases recorded on SQLite: their source SQL, results kept with each cell's storage class, and journal import.
-sqlite = []
+# Cases recorded on SQLite: their source SQL, results kept with each cell's storage class, journal import, and the scope of effect cases.
+sqlite = ["dep:sqlbabel-syntax-sqlite"]
 
 [dev-dependencies]
 # The tests read every warehouse's evidence.

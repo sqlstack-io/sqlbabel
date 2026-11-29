@@ -45,3 +45,36 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
 ];
 /// The kind of `SQLITE_TOOBIG`: a string or blob beyond the build's length limit.
 pub const TOOBIG_KIND: ErrorKind = ErrorKind::InvalidArgument;
+/// The extended result codes of the constraints a constraint violation names, SQLite's `SQLITE_CONSTRAINT_PRIMARYKEY`, `_UNIQUE`, `_NOTNULL` and `_CHECK`; another constraint's code, such as a foreign key's, has no kind.
+pub const CONSTRAINT_CODES: [i64; 4] = [1555, 2067, 1299, 275];
+/// The SQLite query reading the case's tables and views in both schemas, as kind, schema and name; SQLite's own `sqlite_` tables are not the case's.
+pub const TABLES_PROBE_SQL: &str = "SELECT type AS kind, 'main' AS schema_name, name FROM main.sqlite_schema \
+     WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite!_%' ESCAPE '!' \
+     UNION ALL SELECT type, 'temp', name FROM temp.sqlite_schema \
+     WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite!_%' ESCAPE '!' ORDER BY 1, 2, 3";
+/// The keywords an effect case's setup and statements may start with: tables, indexes and views, rows, and transactions.
+pub const EFFECT_STATEMENTS: &[&str] = &[
+    "CREATE", "DROP", "ALTER", "INSERT", "REPLACE", "UPDATE", "DELETE", "WITH", "SELECT", "VALUES",
+    "BEGIN", "COMMIT", "END", "ROLLBACK", "SAVEPOINT", "RELEASE", "PRAGMA",
+];
+/// Words no effect case may hold anywhere, read as keywords or as names: those that reach a file or another database, or define a trigger, whose body the check does not read.
+pub const OUTSIDE_WORDS: &[&str] = &[
+    "attach",
+    "detach",
+    "vacuum",
+    "trigger",
+    "load_extension",
+    "writable_schema",
+];
+/// The keyword of a statement that creates an object.
+pub const CREATE_KEYWORD: &str = "CREATE";
+/// The word that, within the first words of a CREATE, makes it a virtual table, whose module may reach outside the case.
+pub const VIRTUAL_WORD: &str = "VIRTUAL";
+/// How many words after CREATE may come before VIRTUAL: `TEMP` or `TEMPORARY`.
+pub const CREATE_PREFIX_WORDS: usize = 2;
+/// The keyword of a pragma statement.
+pub const PRAGMA_KEYWORD: &str = "PRAGMA";
+/// The one pragma an effect case may read or set: foreign-key enforcement, which conversion refuses to change.
+pub const EFFECT_PRAGMA: &str = "foreign_keys";
+/// How SQLite's own tables and settings start, which no effect case may name.
+pub const SQLITE_NAME_START: &str = "sqlite_";
