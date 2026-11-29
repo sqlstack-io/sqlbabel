@@ -46,6 +46,8 @@ mod test_raises;
 mod test_session_timezone;
 #[path = "tests/test_set_operations.rs"]
 mod test_set_operations;
+#[path = "tests/test_source_types.rs"]
+mod test_source_types;
 #[path = "tests/test_structured_types.rs"]
 mod test_structured_types;
 #[path = "tests/test_swathe_values.rs"]

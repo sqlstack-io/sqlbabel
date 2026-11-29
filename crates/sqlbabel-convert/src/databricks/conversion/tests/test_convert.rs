@@ -6,7 +6,8 @@ use crate::databricks::conversion::models::{DatabricksType, Element, IntervalFie
 use sqlbabel_diagnostics::refusals::models::RefusalCategory;
 
 use crate::databricks::conversion::tests::test_types::{
-    CategoryTestCase, ConvertTestCase, DivergenceTestCase, RefuseTestCase,
+    CategoryTestCase, ColumnDivergenceTestCase, ConvertTestCase, DivergenceTestCase,
+    RefuseTestCase, RefusedConstructTestCase,
 };
 
 const FIXTURE: &str = "WITH input AS (SELECT * FROM VALUES (1, CAST(-7 AS INT), CAST('a' AS STRING)), \
@@ -541,22 +542,30 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             description: "ILIKE lowers both sides, raising on a character whose case no rule folds",
             query: "SELECT s ILIKE 'A\\\\%' AS c, s NOT ILIKE ANY (s, 'b_') AS a FROM input",
             expected_sql: &[
+                "(CASE WHEN regexp_matches(\"s\", '[^\\x{0}-\\x{7f}]') AND regexp_matches(\"s\", '[^\\x{0}-\\x{12f}\\x{131}-",
                 "THEN error('the text holds a character whose case no rule maps as Databricks does') ELSE lower(\"s\") END)",
-                "LIKE (CASE WHEN regexp_matches('A\\%', '[^\\x{0}-\\x{12f}\\x{131}-",
+                "LIKE lower('A\\%') ESCAPE",
                 "ESCAPE '\\')",
                 "THEN error('argument rejected: the LIKE pattern has an escape Databricks rejects')",
             ],
             expected_types: &[DatabricksType::Boolean, DatabricksType::Boolean],
         },
         ConvertTestCase {
-            description: "UPPER and LCASE map case, raising on a character DuckDB was not seen to map as Java does",
-            query: "SELECT upper(s) AS u, lcase(s) AS l FROM input",
+            description: "UPPER and LCASE map case, raising on a character DuckDB was not seen to map as Java does; a literal is checked as it converts",
+            query: "SELECT upper(s) AS u, lcase(s) AS l, upper('straße') AS t, upper('ab') AS a FROM input",
             expected_sql: &[
                 "ELSE upper(\"s\") END) AS \"u\"",
                 "ELSE lower(\"s\") END) AS \"l\"",
                 "[^\\x{0}-\\x{de}\\x{e0}-\\x{148}\\x{14a}-",
+                "CAST(error('the text holds a character whose case no rule maps as Databricks does') AS VARCHAR) AS \"t\"",
+                "upper('ab') AS \"a\"",
             ],
-            expected_types: &[DatabricksType::String, DatabricksType::String],
+            expected_types: &[
+                DatabricksType::String,
+                DatabricksType::String,
+                DatabricksType::String,
+                DatabricksType::String,
+            ],
         },
         ConvertTestCase {
             description: "RLIKE of text finds it; a column pattern raises for a metacharacter",
@@ -854,6 +863,76 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             ],
             expected_types: &[DatabricksType::Int, DatabricksType::Int],
         },
+        ConvertTestCase {
+            description: "a BIGINT count reads as INT inside INT's range and raises outside it",
+            query: "SELECT lpad(s, CAST(x1 AS BIGINT)) AS l, repeat(s, CAST(x1 AS BIGINT)) AS r, \
+                    space(CAST(x1 AS BIGINT)) AS p FROM input",
+            expected_sql: &[
+                "CASE WHEN CAST(\"x1\" AS BIGINT) IS NULL OR CAST(\"x1\" AS BIGINT) BETWEEN -2147483648 AND 2147483647 \
+                 THEN CAST(CAST(\"x1\" AS BIGINT) AS INTEGER) ELSE CAST(error('the BIGINT count is outside INT''s range",
+                "repeat(\"s\", (CASE WHEN CAST(\"x1\" AS BIGINT) IS NULL",
+                "repeat(' ', (CASE WHEN CAST(\"x1\" AS BIGINT) IS NULL",
+            ],
+            expected_types: &[
+                DatabricksType::String,
+                DatabricksType::String,
+                DatabricksType::String,
+            ],
+        },
+        ConvertTestCase {
+            description: "SUBSTR and LPAD of a BINARY count bytes, padding with zero bytes",
+            query: "SELECT substr(X'537061726B', x1) AS t, lpad(X'537061726B', x1) AS l, \
+                    rpad(X'537061726B', x1) AS r FROM input",
+            expected_sql: &[
+                "WHEN \"x1\" < 0 THEN octet_length(from_hex('537061726B')) + \"x1\" ELSE 0 END",
+                "unhex(substring(hex(from_hex('537061726B')), 2 * greatest(",
+                "WHEN \"x1\" <= 0 THEN unhex('') ELSE unhex(lpad(hex(from_hex('537061726B')), CAST(2 * CAST(\"x1\" AS BIGINT) AS INTEGER), '0'))",
+                "ELSE unhex(rpad(hex(from_hex('537061726B')), CAST(2 * CAST(\"x1\" AS BIGINT) AS INTEGER), '0'))",
+            ],
+            expected_types: &[
+                DatabricksType::Binary,
+                DatabricksType::Binary,
+                DatabricksType::Binary,
+            ],
+        },
+        ConvertTestCase {
+            description: "TO_CHAR of a number writes its format without a sign, raising where Spark writes #; a NULL format gives NULL",
+            query: "SELECT to_char(x1, '$9,999.99') AS c, to_varchar(x1, CAST(NULL AS INT)) AS n FROM input",
+            expected_sql: &[
+                "'$' || substring(lpad(",
+                "(CASE WHEN length((CASE WHEN element['b'] = '' THEN '0' ELSE element['b'] END)) > 3 THEN ',' ELSE ' ' END)",
+                "'.' || rpad(element['a'], 2, '0')",
+                "THEN CAST(error('the value has more digits than the number format",
+                "CAST(NULL AS VARCHAR) AS \"n\"",
+            ],
+            expected_types: &[DatabricksType::String, DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "TO_NUMBER reads its format as a DECIMAL of the format's digits, raising on a mismatch where TRY_TO_NUMBER is NULL",
+            query: "SELECT to_number(s, '$9,999.99') AS t, try_to_number(s, '0999') AS y, \
+                    to_number(s, CAST(NULL AS STRING)) AS n FROM input",
+            expected_sql: &[
+                "WHEN NOT regexp_matches(\"s\", '^\\$[0-9,\\t\\n\\x0B\\f\\r\\x1C-\\x1F ]*(\\.[0-9\\t\\n\\x0B\\f\\r\\x1C-\\x1F ]*)?$') \
+                 THEN CAST(error('argument rejected: the text does not match the number format') AS DECIMAL(6, 2))",
+                "(CASE WHEN len(element['g']) > 0 THEN length(element['g'][len(element['g']) - 0]) ELSE 0 END) = 4",
+                "ELSE CAST(NULL AS DECIMAL(4, 0)) END)[1] END) AS \"y\"",
+                "CAST(NULL AS DECIMAL(10, 0)) AS \"n\"",
+            ],
+            expected_types: &[
+                DatabricksType::Decimal {
+                    precision: 6,
+                    scale: 2,
+                },
+                DatabricksType::Decimal {
+                    precision: 4,
+                    scale: 0,
+                },
+                DatabricksType::Decimal {
+                    precision: 10,
+                    scale: 0,
+                },
+            ],
+        },
     ];
     for test_case in test_cases {
         let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
@@ -932,6 +1011,21 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             description: "TO_CHAR of text, which Databricks formats as a number",
             query: "SELECT to_char(s, 'yyyy') AS r FROM input",
             expected_reason: "TO_CHAR",
+        },
+        RefuseTestCase {
+            description: "a number format with a sign token, which no rule writes",
+            query: "SELECT to_char(x1, 'S999') AS r FROM input",
+            expected_reason: "TO_CHAR",
+        },
+        RefuseTestCase {
+            description: "a number format TO_NUMBER reads with a trailing dollar, which no rule reads",
+            query: "SELECT to_number(s, '999$') AS r FROM input",
+            expected_reason: "TO_NUMBER",
+        },
+        RefuseTestCase {
+            description: "a NULL format of a type no recording shows, which Databricks may reject",
+            query: "SELECT to_number(s, CAST(NULL AS ARRAY<INT>)) AS r FROM input",
+            expected_reason: "TO_NUMBER",
         },
         RefuseTestCase {
             description: "a text operand IN text and a number, which Databricks compares as numbers",
@@ -1190,6 +1284,16 @@ fn given_arguments_outside_a_rule_when_converted_then_the_refusal_is_a_type_cond
             expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
+            description: "TRIM ... FROM an array, which Databricks rejects at compile time",
+            query: "SELECT trim(BOTH FROM array(x1)) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "TRIM ... FROM an integer, which Databricks may cast to text, lacks a rule rather than being rejected",
+            query: "SELECT trim(LEADING FROM x1) AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
             description: "an integer LIKE a pattern, which Databricks may cast to text, lacks a rule rather than being rejected",
             query: "SELECT x1 LIKE 'a%' AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
@@ -1275,5 +1379,179 @@ fn given_a_last_place_function_when_converted_then_it_relies_on_that_function_s_
             "{}",
             test_case.description
         );
+    }
+}
+
+#[test]
+fn given_a_last_place_function_in_one_result_column_when_converted_then_only_that_column_relies_on_it()
+ {
+    let test_cases = [
+        ColumnDivergenceTestCase {
+            fixture: FIXTURE,
+            description: "each function's divergence names only its own column",
+            query: "SELECT sin(x1) AS a, x1 * 2 AS b, ln(x1) AS c FROM input",
+            expected_columns: &[("ln_last_place", &[2]), ("sin_last_place", &[0])],
+        },
+        ColumnDivergenceTestCase {
+            fixture: FIXTURE,
+            description: "a function nested in a column's expression still names that column",
+            query: "SELECT x1 AS a, pow(sin(x1), 2) AS b FROM input",
+            expected_columns: &[("pow_last_place", &[1]), ("sin_last_place", &[1])],
+        },
+        ColumnDivergenceTestCase {
+            fixture: FIXTURE,
+            description: "a function only in WHERE names no column",
+            query: "SELECT x1 AS a FROM input WHERE sin(x1) > 0",
+            expected_columns: &[],
+        },
+        ColumnDivergenceTestCase {
+            fixture: "WITH input AS (SELECT * FROM VALUES (1, sin(CAST(0.5 AS DOUBLE))) AS input(ordinal, x1)) ",
+            description: "a function in a fixture cell names every column, as any may read the cell",
+            query: "SELECT 1 AS a, x1 AS b FROM input",
+            expected_columns: &[("sin_last_place", &[0, 1])],
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(&format!("{}{}", test_case.fixture, test_case.query))
+            .expect("the query converts");
+        let actual: Vec<(&str, Vec<usize>)> = converted
+            .provenance
+            .column_divergences
+            .iter()
+            .map(|(id, columns)| (id.as_str(), columns.iter().copied().collect()))
+            .collect();
+        assert_eq!(
+            actual,
+            test_case
+                .expected_columns
+                .iter()
+                .map(|(id, columns)| (*id, columns.to_vec()))
+                .collect::<Vec<_>>(),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_cast_to_a_type_no_rule_maps_when_refused_then_its_key_names_the_cast_as_statements_do() {
+    let test_cases = [
+        RefusedConstructTestCase {
+            description: "a MAP cast is cast:MAP, the key a statement using it carries",
+            query: "SELECT CAST(NULL AS MAP<STRING, INT>) AS r FROM input",
+            expected_key: "cast:MAP",
+        },
+        RefusedConstructTestCase {
+            description: "a STRUCT cast is cast:OBJECT, as the classifier names STRUCT",
+            query: "SELECT CAST(NULL AS STRUCT<a: INT>) AS r FROM input",
+            expected_key: "cast:OBJECT",
+        },
+    ];
+    for test_case in test_cases {
+        let refusal =
+            analyze(&format!("{FIXTURE}{}", test_case.query)).expect_err(test_case.description);
+        assert_eq!(
+            refusal
+                .construct
+                .map(|construct| construct.key())
+                .as_deref(),
+            Some(test_case.expected_key),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_float_array_elements_when_a_function_compares_them_then_it_is_refused_by_name() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "ARRAY_SORT of DOUBLE elements, whose NaN and -0.0 order is unrecorded",
+            query: "SELECT array_sort(array(CAST(x1 AS DOUBLE))) AS r FROM input",
+            expected_reason: "no rule compares, sorts, dedups or writes FLOAT or DOUBLE array elements",
+        },
+        RefuseTestCase {
+            description: "SORT_ARRAY of DOUBLE elements",
+            query: "SELECT size(sort_array(array(CAST(x1 AS DOUBLE)))) AS r FROM input",
+            expected_reason: "no rule compares, sorts, dedups or writes FLOAT or DOUBLE array elements",
+        },
+        RefuseTestCase {
+            description: "ARRAY_DISTINCT of DOUBLE elements, which dedups by comparing them",
+            query: "SELECT size(array_distinct(array(CAST(x1 AS DOUBLE)))) AS r FROM input",
+            expected_reason: "no rule compares, sorts, dedups or writes FLOAT or DOUBLE array elements",
+        },
+        RefuseTestCase {
+            description: "ARRAY_MAX of DOUBLE elements",
+            query: "SELECT array_max(array(CAST(x1 AS DOUBLE))) AS r FROM input",
+            expected_reason: "no rule compares, sorts, dedups or writes FLOAT or DOUBLE array elements",
+        },
+        RefuseTestCase {
+            description: "ARRAY_MIN of FLOAT elements",
+            query: "SELECT array_min(array(CAST(CAST(x1 AS DOUBLE) AS FLOAT))) AS r FROM input",
+            expected_reason: "no rule compares, sorts, dedups or writes FLOAT or DOUBLE array elements",
+        },
+        RefuseTestCase {
+            description: "ARRAYS_OVERLAP of DOUBLE elements, which matches them",
+            query: "SELECT arrays_overlap(array(CAST(x1 AS DOUBLE)), array(1.5D)) AS r FROM input",
+            expected_reason: "no rule compares, sorts, dedups or writes FLOAT or DOUBLE array elements",
+        },
+        RefuseTestCase {
+            description: "GROUP BY an array of DOUBLE elements",
+            query: "SELECT count(*) AS r FROM input GROUP BY array(CAST(x1 AS DOUBLE))",
+            expected_reason: "no rule compares, sorts, dedups or writes FLOAT or DOUBLE array elements",
+        },
+        RefuseTestCase {
+            description: "COUNT(DISTINCT) of an array of DOUBLE elements",
+            query: "SELECT count(DISTINCT array(CAST(x1 AS DOUBLE))) AS r FROM input",
+            expected_reason: "no rule compares, sorts, dedups or writes FLOAT or DOUBLE array elements",
+        },
+        RefuseTestCase {
+            description: "a DOUBLE array as a result column, whose text no recording shows",
+            query: "SELECT array(CAST(x1 AS DOUBLE)) AS r FROM input",
+            expected_reason: "no rule writes the ARRAY<DOUBLE> result column",
+        },
+        RefuseTestCase {
+            description: "a DOUBLE array cast to STRING, whose text no recording shows",
+            query: "SELECT CAST(array(CAST(x1 AS DOUBLE)) AS STRING) AS r FROM input",
+            expected_reason: "to VARCHAR as Databricks does",
+        },
+    ];
+    for test_case in test_cases {
+        let reason = analyze(&format!("{FIXTURE}{}", test_case.query))
+            .expect_err(test_case.description)
+            .reason;
+        assert!(
+            reason.contains(test_case.expected_reason),
+            "{}: {reason}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_float_array_elements_when_no_function_compares_them_then_the_array_converts() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "SIZE of a DOUBLE array",
+            query: "SELECT size(array(CAST(x1 AS DOUBLE))) AS r FROM input",
+            expected_sql: &[],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "an element of a FLOAT array keeps FLOAT",
+            query: "SELECT get(array(CAST(CAST(x1 AS DOUBLE) AS FLOAT)), 0) AS r FROM input",
+            expected_sql: &[],
+            expected_types: &[DatabricksType::Float],
+        },
+    ];
+    for test_case in test_cases {
+        let converted =
+            analyze(&format!("{FIXTURE}{}", test_case.query)).expect(test_case.description);
+        let types: Vec<DatabricksType> = converted
+            .columns
+            .iter()
+            .map(|(_, data_type)| *data_type)
+            .collect();
+        assert_eq!(types, test_case.expected_types, "{}", test_case.description);
     }
 }

@@ -522,7 +522,7 @@ fn next_day(values: &[Emitted]) -> Option<Emitted> {
     if date.data_type != DatabricksType::Date || name.data_type != DatabricksType::String {
         return None;
     }
-    let upper = case_mapped(&name.sql, "upper", UPPERED_CHARACTERS);
+    let upper = case_mapped(name, "upper", UPPERED_CHARACTERS);
     let mut weekday = format!("CASE {upper}");
     for (day, names) in WEEKDAY_NAMES.iter().enumerate() {
         for name in *names {

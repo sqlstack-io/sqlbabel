@@ -355,17 +355,26 @@ fn given_a_refusal_naming_one_construct_when_measuring_then_only_its_forms_are_r
         RefusedConstructTestCase {
             description: "names COUNT_IF: IFF keeps its own evidence, short only of obligations",
             refused: &["fn:COUNT_IF"],
+            expected_count_if: ResultState::Refused,
             expected_iff: ResultState::NoObligations,
         },
         RefusedConstructTestCase {
             description: "the whole statement",
             refused: &["statement"],
+            expected_count_if: ResultState::Refused,
             expected_iff: ResultState::Refused,
         },
         RefusedConstructTestCase {
             description: "a construct naming no form",
             refused: &["node:column"],
+            expected_count_if: ResultState::Refused,
             expected_iff: ResultState::Refused,
+        },
+        RefusedConstructTestCase {
+            description: "a construct outside the measured SQL, such as an input column's type, still names its form",
+            refused: &["node:select"],
+            expected_count_if: ResultState::Unmeasured,
+            expected_iff: ResultState::NoObligations,
         },
     ];
     for test_case in test_cases {
@@ -388,8 +397,7 @@ fn given_a_refusal_naming_one_construct_when_measuring_then_only_its_forms_are_r
         let iff = form_state(statements, IFF);
 
         assert_eq!(
-            count_if.0,
-            ResultState::Refused,
+            count_if.0, test_case.expected_count_if,
             "{}",
             test_case.description
         );

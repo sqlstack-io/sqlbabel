@@ -44,6 +44,7 @@ pub(crate) struct LinkTestCase {
 pub(crate) struct RefusedConstructTestCase {
     pub(crate) description: &'static str,
     pub(crate) refused: &'static [&'static str],
+    pub(crate) expected_count_if: ResultState,
     pub(crate) expected_iff: ResultState,
 }
 
