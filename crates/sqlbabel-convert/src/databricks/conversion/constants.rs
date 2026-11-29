@@ -346,6 +346,25 @@ pub const FUNCTION_KIND: &str = "function";
 pub const AGGREGATE_CALL_KIND: &str = "aggregate_function";
 /// The node kind of a parenthesised list, such as one grouping set.
 pub const TUPLE_KIND: &str = "tuple";
+/// The node kind of one hint in a `/*+ ... */` comment.
+pub const HINT_CALL_KIND: &str = "Function";
+/// The hints Databricks documents as choosing how it joins or partitions, which leave a query's rows alone.
+pub const RESULT_NEUTRAL_HINTS: &[&str] = &[
+    "BROADCAST",
+    "BROADCASTJOIN",
+    "MAPJOIN",
+    "MERGE",
+    "SHUFFLE_MERGE",
+    "MERGEJOIN",
+    "SHUFFLE_HASH",
+    "SHUFFLE_REPLICATE_NL",
+    "COALESCE",
+    "REPARTITION",
+    "REPARTITION_BY_RANGE",
+    "REBALANCE",
+    "RANGE_JOIN",
+    "SKEW",
+];
 /// The grouping-set call listing its sets.
 pub const GROUPING_SETS: &str = "GROUPING SETS";
 /// The calls in GROUP BY that stand for several grouping sets, kept by the parser as functions.

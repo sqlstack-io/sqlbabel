@@ -12,6 +12,7 @@ use crate::databricks::conversion::_helpers::queries::grouping::{
     aggregates, group_by, not_positional,
 };
 use crate::databricks::conversion::_helpers::queries::joins::{Source, joined};
+use crate::databricks::conversion::_helpers::queries::partitioning::partitioning;
 use crate::databricks::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::databricks::conversion::_helpers::support::tree::{
     Payload, digits_value, field, flag, identifier, list, node_kind, outside, quoted, refused,
@@ -84,6 +85,10 @@ fn select(
             "windows",
             "joins",
             "offset",
+            "distribute_by",
+            "sort_by",
+            "cluster_by",
+            "hint",
         ],
     )?;
     let inlined = inlined_windows(select)?;
@@ -153,6 +158,7 @@ fn select(
         windows: false,
         order_free: false,
     };
+    partitioning(select, row)?;
     if let Some(filter) = clause(select, "where_clause")? {
         sql.push_str(&format!(" WHERE {}", condition(filter, row, "where")?));
     }

@@ -175,6 +175,16 @@ fn given_a_query_clause_no_rule_reads_as_databricks_does_when_converted_then_it_
             expected_reason: "`y` in * EXCEPT names no one column",
         },
         RefuseTestCase {
+            description: "SORT BY with LIMIT, whose rows a per-partition sort chooses",
+            query: "SELECT x1 AS r FROM input SORT BY x1 LIMIT 1",
+            expected_reason: "no rule converts SORT BY with LIMIT or OFFSET",
+        },
+        RefuseTestCase {
+            description: "a hint no rule shows leaving the result alone",
+            query: "SELECT /*+ FOO(input) */ x1 AS r FROM input",
+            expected_reason: "the hint `FOO`",
+        },
+        RefuseTestCase {
             description: "a grouping set nested in GROUPING SETS",
             query: "SELECT s, count(*) AS n FROM input GROUP BY GROUPING SETS (ROLLUP (s))",
             expected_reason: "a grouping set nested in GROUPING SETS",
@@ -247,6 +257,12 @@ fn given_grouping_filtering_or_paging_clauses_when_converted_then_duckdb_reads_t
                 "sum((CASE WHEN (\"s\" = 'a') THEN \"x1\" END))",
             ],
             expected_types: &[DatabricksType::BigInt, DatabricksType::BigInt],
+        },
+        ConvertTestCase {
+            description: "DISTRIBUTE BY, SORT BY and hints say how Databricks partitions, not which rows it returns",
+            query: "SELECT /*+ REPARTITION(2) */ x1 AS r FROM input DISTRIBUTE BY s SORT BY x1 DESC",
+            expected_sql: &["SELECT \"x1\" AS \"r\" FROM \"input\""],
+            expected_types: &[DatabricksType::Int],
         },
         ConvertTestCase {
             description: "* EXCEPT drops the columns it names, compared without case",
