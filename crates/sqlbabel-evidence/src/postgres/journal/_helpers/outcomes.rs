@@ -21,7 +21,7 @@ use crate::pending::models::PendingCase;
 use crate::postgres::journal::constants::{
     FAILED, IMPORTER, POSTGRES_CONNECTOR, SQLSTATE_CLASS_LENGTH, SQLSTATE_LENGTH, SUCCEEDED,
 };
-use crate::postgres::journal::models::{JournalColumn, JournalRow};
+use crate::postgres::journal::models::{JournalColumn, JournalFailure, JournalRow};
 use crate::postgres::profile::main::postgres_evidence::postgres_evidence;
 use crate::results::main::content_sha256::content_sha256;
 use crate::results::models::{RecordedFailure, RecordedOutcome, ResultMetadata, WarehouseColumn};
@@ -65,7 +65,7 @@ pub(crate) fn imported(
 ) -> Result<Imported, String> {
     match (row.state.as_str(), &row.error) {
         (SUCCEEDED, None) => {
-            let (arrow, rows) = text_arrow(row)?;
+            let (arrow, rows) = text_arrow((&row.columns, &row.rows), row.row_count)?;
             let digest = Some(content_sha256(&arrow));
             let metadata = metadata((case, row), None, (digest, server_version));
             if let Some(Err(error)) = postgres_evidence().recorded_result(&metadata, &rows) {
@@ -77,21 +77,7 @@ pub(crate) fn imported(
             })
         }
         (FAILED, Some(error)) => {
-            let state = &error.sqlstate;
-            let recordable = state.len() == SQLSTATE_LENGTH
-                && RECORDABLE_SQLSTATE_CLASSES.contains(&&state[..SQLSTATE_CLASS_LENGTH])
-                && !SESSION_DEPENDENT_SQLSTATES.contains(&state.as_str());
-            if !recordable {
-                return Err(format!(
-                    "PostgreSQL error (SQLSTATE {state}) is not a case outcome: {}",
-                    error.message
-                ));
-            }
-            let failure = RecordedFailure {
-                errno: None,
-                sqlstate: Some(state.clone()),
-                message: Some(error.message.clone()),
-            };
+            let failure = recorded_failure(error)?;
             Ok(Imported {
                 metadata: metadata((case, row), Some(failure), (None, server_version)),
                 arrow: None,
@@ -99,6 +85,25 @@ pub(crate) fn imported(
         }
         (state, _) => Err(format!("the statement ended {state}")),
     }
+}
+
+/// `error` as a recorded failure, or why it is no case outcome: an error a session or the server's state could cause.
+pub(crate) fn recorded_failure(error: &JournalFailure) -> Result<RecordedFailure, String> {
+    let state = &error.sqlstate;
+    let recordable = state.len() == SQLSTATE_LENGTH
+        && RECORDABLE_SQLSTATE_CLASSES.contains(&&state[..SQLSTATE_CLASS_LENGTH])
+        && !SESSION_DEPENDENT_SQLSTATES.contains(&state.as_str());
+    if !recordable {
+        return Err(format!(
+            "PostgreSQL error (SQLSTATE {state}) is not a case outcome: {}",
+            error.message
+        ));
+    }
+    Ok(RecordedFailure {
+        errno: None,
+        sqlstate: Some(state.clone()),
+        message: Some(error.message.clone()),
+    })
 }
 
 /// Writes `bytes` to `path`, which must not exist: results are append-only.
@@ -109,7 +114,7 @@ pub(crate) fn create_new(path: &Path, bytes: &[u8]) -> Result<(), EvidenceError>
 }
 
 /// The metadata of `case`'s result from `row`, its Arrow file hashing to `arrow_sha256`.
-fn metadata(
+pub(crate) fn metadata(
     (case, row): (&PendingCase, &JournalRow),
     error: Option<RecordedFailure>,
     (arrow_sha256, server_version): (Option<String>, &str),
@@ -141,7 +146,7 @@ fn metadata(
     }
 }
 
-fn warehouse_column(column: &JournalColumn) -> WarehouseColumn {
+pub(crate) fn warehouse_column(column: &JournalColumn) -> WarehouseColumn {
     WarehouseColumn {
         name: column.name.clone(),
         type_code: None,
@@ -154,28 +159,26 @@ fn warehouse_column(column: &JournalColumn) -> WarehouseColumn {
     }
 }
 
-/// An Arrow IPC file of `row`'s cells, one text column per result column, and the rows it holds.
-fn text_arrow(row: &JournalRow) -> Result<(Vec<u8>, ResultSet), String> {
-    if row.row_count != Some(row.rows.len()) {
+/// An Arrow IPC file of `rows`, one text column per result column, and the rows it holds; `row_count` is how many the server returned.
+pub(crate) fn text_arrow(
+    (described, rows): (&[JournalColumn], &[Vec<Option<String>>]),
+    row_count: Option<usize>,
+) -> Result<(Vec<u8>, ResultSet), String> {
+    if row_count != Some(rows.len()) {
         return Err(format!(
-            "the journal holds {} rows where the server returned {:?}",
-            row.rows.len(),
-            row.row_count
+            "the journal holds {} rows where the server returned {row_count:?}",
+            rows.len(),
         ));
     }
-    let width = row.columns.len();
-    if row.rows.iter().any(|cells| cells.len() != width) {
+    let width = described.len();
+    if rows.iter().any(|cells| cells.len() != width) {
         return Err("a row does not hold one cell per column".to_owned());
     }
     let mut fields: Vec<Field> = Vec::with_capacity(width);
     let mut columns: Vec<ArrayRef> = Vec::with_capacity(width);
-    for (index, column) in row.columns.iter().enumerate() {
+    for (index, column) in described.iter().enumerate() {
         fields.push(Field::new(&column.name, DataType::Utf8, true));
-        let cells: StringArray = row
-            .rows
-            .iter()
-            .map(|cells| cells[index].as_deref())
-            .collect();
+        let cells: StringArray = rows.iter().map(|cells| cells[index].as_deref()).collect();
         columns.push(Arc::new(cells));
     }
     let schema = Arc::new(Schema::new(fields));

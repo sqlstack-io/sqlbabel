@@ -17,6 +17,7 @@ use sqlbabel_policy::policy::models::EvidenceDialect;
 use sqlbabel_syntax::tokens::models::SourceLines;
 use sqlbabel_syntax::{Expression, ExpressionWalk};
 
+use crate::statements::_helpers::postgres_effect_spellings::postgres_effect_spellings;
 use crate::statements::_helpers::postgres_spellings::postgres_token_spellings;
 use crate::statements::_helpers::spellings::{
     databricks_token_spellings, token_spellings, tree_spellings,
@@ -59,6 +60,11 @@ pub(crate) fn constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Result<Ve
         }
     };
     let mut keys: BTreeSet<String> = match case.source_dialect {
+        EvidenceDialect::Postgres if case.effect.is_some() => {
+            let mut keys = postgres_token_spellings(sql, &case.inputs);
+            keys.extend(postgres_effect_spellings(sql));
+            keys
+        }
         EvidenceDialect::Postgres => postgres_token_spellings(sql, &case.inputs),
         EvidenceDialect::Sqlite => sqlite_token_spellings(sql),
         EvidenceDialect::Databricks => {

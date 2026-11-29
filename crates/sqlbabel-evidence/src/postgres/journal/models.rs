@@ -28,6 +28,52 @@ pub struct JournalRow {
     /// The error, for failed statements.
     #[serde(default)]
     pub error: Option<JournalFailure>,
+    /// For an effect case, whose setup and probes succeeded: each statement's outcome and each probe's rows before and after them.
+    #[serde(default)]
+    pub effect: Option<JournalEffect>,
+}
+
+/// What an effect case's statements did and the state its probes read, as the server answered.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JournalEffect {
+    /// The hash of the pending case the recorder ran, which covers its setup, statements, probes and session parameters.
+    pub case_hash: String,
+    /// Each statement's outcome, in order.
+    pub statements: Vec<JournalStatement>,
+    /// Each probe's rows after the setup, in the case's order.
+    pub before: Vec<JournalProbe>,
+    /// Each probe's rows after the statements, in the case's order.
+    pub after: Vec<JournalProbe>,
+}
+
+/// One effect statement as the server answered it.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JournalStatement {
+    /// `SUCCEEDED` or `FAILED`.
+    pub state: String,
+    /// The command tag without its counts, such as `INSERT` or `CREATE TABLE`, for succeeded statements.
+    #[serde(default)]
+    pub command: Option<String>,
+    /// The affected rows `PQcmdTuples` reported, absent when it reported none.
+    #[serde(default)]
+    pub affected_rows: Option<u64>,
+    /// The error, for failed statements.
+    #[serde(default)]
+    pub error: Option<JournalFailure>,
+}
+
+/// One probe's rows as the server returned them.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JournalProbe {
+    /// The result columns.
+    pub columns: Vec<JournalColumn>,
+    /// The rows as text cells, NULL as null.
+    pub rows: Vec<Vec<Option<String>>>,
+    /// How many rows the server returned.
+    pub row_count: usize,
 }
 
 /// One result column of a PostgreSQL recording journal.
@@ -59,6 +105,8 @@ pub struct ImportSummary {
     pub rows: usize,
     /// Results written with a server error.
     pub errors: usize,
+    /// Effect receipts written.
+    pub effects: usize,
     /// Statements whose case already has a result, left untouched.
     pub already_recorded: usize,
     /// Statements answering no pending case.
@@ -74,6 +122,8 @@ pub enum RowImport {
     Rows,
     /// Wrote a result with a server error.
     Error,
+    /// Wrote an effect receipt.
+    Effect,
     /// The case already has a result, left untouched.
     AlreadyRecorded,
     /// The case stays pending: the statement's answer is not a case outcome, for this reason.

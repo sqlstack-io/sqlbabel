@@ -39,3 +39,14 @@ pub(crate) struct CategoryTestCase {
     pub(crate) query: &'static str,
     pub(crate) expected_category: RefusalCategory,
 }
+
+/// An effect case's setup and statements, and the DuckDB statements they convert to or a fragment of the refusal.
+pub(crate) struct EffectTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) setup: &'static [&'static str],
+    pub(crate) statements: &'static [&'static str],
+    /// The converted statements; none when the conversion refuses.
+    pub(crate) expected_statements: &'static [&'static str],
+    /// A fragment of the refusal's reason; empty when the statements convert.
+    pub(crate) expected_refusal: &'static str,
+}

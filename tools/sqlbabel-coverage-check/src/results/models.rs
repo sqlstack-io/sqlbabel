@@ -31,6 +31,46 @@ pub struct RecordedStatement {
     /// The Arrow SHA-256 of the microsecond re-recording verify judged it against, if any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub microsecond_receipt: Option<String>,
+    /// An effect case's parts and counts, which its receipt must repeat; absent for a query statement, which credits no effect form.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effect: Option<EffectCitation>,
+}
+
+/// What an effect statement's receipt must name: the SHA-256 of each part of its case, and how many statements and probes the case has.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct EffectCitation {
+    pub statements_sha256: String,
+    pub setup_sha256: String,
+    pub state_sha256: String,
+    pub parameters_sha256: String,
+    pub statements: usize,
+    pub probes: usize,
+}
+
+/// The parts of an effect receipt the checker binds: its case, part hashes, and each statement's and probe's entry.
+#[derive(Clone, Debug, Deserialize)]
+pub struct EffectReceiptParts {
+    pub case_hash: String,
+    pub statements_sha256: String,
+    pub setup_sha256: String,
+    pub state_sha256: String,
+    pub parameters_sha256: String,
+    pub outcomes: Vec<serde_json::Value>,
+    pub probes: Vec<ProbeReceiptParts>,
+}
+
+/// One probe's two readings in an effect receipt.
+#[derive(Clone, Debug, Deserialize)]
+pub struct ProbeReceiptParts {
+    pub before: ProbeRowsParts,
+    pub after: ProbeRowsParts,
+}
+
+/// The Arrow SHA-256 one probe reading names.
+#[derive(Clone, Debug, Deserialize)]
+pub struct ProbeRowsParts {
+    pub arrow_sha256: String,
 }
 
 /// What one statement shows; `matches` says which are results matching Snowflake.
@@ -211,6 +251,8 @@ pub enum ObligationKind {
     NullArgument,
     Boundary,
     ErrorParity,
+    /// An effect case: its statements' outcomes and the state its probes read before and after them.
+    Effect,
 }
 
 /// Whether an obligation is met: only `met` lets its form count as matching.

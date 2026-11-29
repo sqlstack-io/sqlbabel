@@ -5,9 +5,12 @@ use sqlbabel_policy::policy::models::EvidenceDialect;
 use sqlbabel_syntax::{Dialect, ParseOptions};
 use sqlbabel_syntax_snowflake::parse_statements;
 
+use crate::statements::_helpers::postgres_effect_spellings::postgres_effect_spellings;
 use crate::statements::_helpers::postgres_spellings::postgres_token_spellings;
 use crate::statements::_helpers::spellings::tree_spellings;
-use crate::statements::tests::test_types::{PostgresSpellingsTestCase, SpellingsTestCase};
+use crate::statements::tests::test_types::{
+    EffectSpellingsTestCase, PostgresSpellingsTestCase, SpellingsTestCase,
+};
 
 #[test]
 fn given_calls_when_reading_spellings_then_each_call_keys_its_full_name_and_shape() {
@@ -245,6 +248,85 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
             })
             .collect();
         let keys = postgres_token_spellings(test_case.sql, &inputs);
+        let present: Vec<&str> = test_case
+            .expected_keys
+            .iter()
+            .chain(test_case.expected_absent_keys)
+            .copied()
+            .filter(|key| keys.contains(*key))
+            .collect();
+        assert_eq!(
+            present, test_case.expected_keys,
+            "{}: {keys:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_effect_statements_when_reading_spellings_then_each_keys_the_statement_form_it_is() {
+    let test_cases = [
+        EffectSpellingsTestCase {
+            description: "RENAME COLUMN and RENAME without COLUMN rename a column, RENAME TO the table",
+            sql: "ALTER TABLE t RENAME COLUMN b TO c;\nALTER TABLE t RENAME a TO z",
+            expected_keys: &["spelling:stmt_alter_table_rename_column"],
+            expected_absent_keys: &["spelling:stmt_alter_table_rename_to"],
+        },
+        EffectSpellingsTestCase {
+            description: "ALTER TABLE ... RENAME TO renames the table",
+            sql: "ALTER TABLE IF EXISTS t RENAME TO u",
+            expected_keys: &["spelling:stmt_alter_table_rename_to"],
+            expected_absent_keys: &["spelling:stmt_alter_table_rename_column"],
+        },
+        EffectSpellingsTestCase {
+            description: "ROLLBACK TO a savepoint is not ROLLBACK",
+            sql: "BEGIN;\nSAVEPOINT p;\nROLLBACK TO p",
+            expected_keys: &[
+                "spelling:stmt_begin",
+                "spelling:stmt_rollback_to_savepoint",
+                "spelling:stmt_savepoint",
+            ],
+            expected_absent_keys: &["spelling:stmt_rollback"],
+        },
+        EffectSpellingsTestCase {
+            description: "CREATE TABLE with a column list stays the column form; AS a query is CTAS",
+            sql: "CREATE TABLE u (a integer DEFAULT 1);\nCREATE TABLE w (a) AS SELECT 1",
+            expected_keys: &[
+                "spelling:stmt_create_table",
+                "spelling:stmt_create_table_as",
+            ],
+            expected_absent_keys: &["spelling:stmt_create_table_of"],
+        },
+        EffectSpellingsTestCase {
+            description: "ADD of a constraint is not ADD COLUMN, and ALTER COLUMN TYPE is its own form",
+            sql: "ALTER TABLE t ADD CONSTRAINT c CHECK (a > 0);\nALTER TABLE t ALTER a SET DATA TYPE bigint",
+            expected_keys: &[
+                "spelling:stmt_alter_table_add_constraint",
+                "spelling:stmt_alter_table_type",
+            ],
+            expected_absent_keys: &["spelling:stmt_alter_table_add_column"],
+        },
+        EffectSpellingsTestCase {
+            description: "a dotted name after INTO is schema-qualified; a column reference after ON is not",
+            sql: "INSERT INTO k.u VALUES (1);\nMERGE INTO t USING s ON t.a = s.a WHEN MATCHED THEN DELETE",
+            expected_keys: &["spelling:schema_qualified_name"],
+            expected_absent_keys: &["spelling:database_qualified_name"],
+        },
+        EffectSpellingsTestCase {
+            description: "a serial column of a created table keys its pseudo-type; a materialized view is no view",
+            sql: "CREATE TABLE u (id bigserial, b text);\nCREATE MATERIALIZED VIEW m AS SELECT 1",
+            expected_keys: &["spelling:stmt_create_table", "spelling:type_bigserial"],
+            expected_absent_keys: &["spelling:type_serial", "spelling:stmt_create_view"],
+        },
+        EffectSpellingsTestCase {
+            description: "SET TIME ZONE, SET of a parameter and SET ROLE are three forms, the last none here",
+            sql: "SET TIME ZONE 'UTC';\nSET LOCAL TimeZone = 'UTC';\nSET ROLE r",
+            expected_keys: &["spelling:stmt_set_parameter", "spelling:stmt_set_time_zone"],
+            expected_absent_keys: &[],
+        },
+    ];
+    for test_case in test_cases {
+        let keys = postgres_effect_spellings(test_case.sql);
         let present: Vec<&str> = test_case
             .expected_keys
             .iter()

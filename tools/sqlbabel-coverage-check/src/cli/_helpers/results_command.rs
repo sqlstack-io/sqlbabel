@@ -10,6 +10,7 @@ use crate::formats::main::current_dialect::current_dialect;
 use crate::formats::main::load_coverage::load_coverage;
 use crate::results::constants::{BASELINE_FILE, PROBLEMS_PRINTED, WORK_PRINTED};
 use crate::results::main::diff_results::diff_results;
+use crate::results::main::effect_receipt_problems::effect_receipt_problems;
 use crate::results::main::load_results_files::load_results_files;
 use crate::results::main::measure_results::measure_results;
 use crate::results::main::microsecond_receipt_problems::microsecond_receipt_problems;
@@ -233,7 +234,8 @@ pub(crate) fn results(
     };
     let recorded: StatementsFile = read_json(statements).map_err(|problem| fail(&[problem]))?;
     let suite: &Path = cases.parent().unwrap_or(cases);
-    let unbound = microsecond_receipt_problems(&recorded.statements, suite);
+    let mut unbound = microsecond_receipt_problems(&recorded.statements, suite);
+    unbound.extend(effect_receipt_problems(&recorded.statements, suite));
     if !unbound.is_empty() {
         return Err(fail(&unbound));
     }

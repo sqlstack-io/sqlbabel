@@ -41,6 +41,29 @@ pub enum Conversion {
     },
 }
 
+/// What a converter did with an effect case: its setup, statements and probes as DuckDB SQL, or a refusal.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum EffectConversion {
+    /// DuckDB SQL to replay in a fresh database.
+    Converted {
+        /// The setup statements, run first.
+        setup: Vec<String>,
+        /// The statements under test, one per source statement, in order.
+        statements: Vec<String>,
+        /// Each probe as one DuckDB query, in the case's order, its rows sorted by every column.
+        probes: Vec<String>,
+        /// The rules the conversion used.
+        provenance: Box<Provenance>,
+    },
+    /// The converter refused.
+    Refused {
+        /// Why, one line per refusal.
+        reasons: Vec<String>,
+        /// The refused construct keys, sorted; `statement` when a refusal names no construct.
+        constructs: Vec<String>,
+    },
+}
+
 /// The verdict for one case.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "verdict", rename_all = "snake_case")]

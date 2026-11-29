@@ -1,0 +1,147 @@
+# Translation obligations of family dml: per form, the generated cases' type
+# combinations, NULL arguments and error parity, and the effect cases, each met by its
+# one case. Written by scripts/build_translation_obligations_postgres.py from the
+# published cases' tags; boundary cases are uncited. See README.md.
+
+[[obligation]]
+id = "pg.dml.delete.t001"
+form = "pg.dml.delete"
+kind = "effect"
+target = "no input"
+note = "DELETE with WHERE removes the matching rows."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/delete.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.dml.delete.t002"
+form = "pg.dml.delete"
+kind = "effect"
+target = "no input"
+note = "DELETE without WHERE removes every row."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/delete.toml#e002"]
+required = true
+
+[[obligation]]
+id = "pg.dml.delete.t003"
+form = "pg.dml.delete"
+kind = "effect"
+target = "no input"
+note = "DELETE matching no row changes nothing."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/delete.toml#e003"]
+required = true
+
+[[obligation]]
+id = "pg.dml.insert.t001"
+form = "pg.dml.insert"
+kind = "effect"
+target = "no input"
+note = "INSERT VALUES of several rows."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.dml.insert.t002"
+form = "pg.dml.insert"
+kind = "effect"
+target = "no input"
+note = "INSERT with a column list and DEFAULT."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert.toml#e002"]
+required = true
+
+[[obligation]]
+id = "pg.dml.insert.t003"
+form = "pg.dml.insert"
+kind = "effect"
+target = "no input"
+note = "INSERT DEFAULT VALUES."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert.toml#e003"]
+required = true
+
+[[obligation]]
+id = "pg.dml.insert.t004"
+form = "pg.dml.insert"
+kind = "effect"
+target = "no input"
+note = "INSERT from a query."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert.toml#e004"]
+required = true
+
+[[obligation]]
+id = "pg.dml.merge.t001"
+form = "pg.dml.merge"
+kind = "effect"
+target = "no input"
+note = "MERGE updates matched rows and inserts the rest."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/merge.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.dml.truncate.t001"
+form = "pg.dml.truncate"
+kind = "effect"
+target = "no input"
+note = "TRUNCATE removes every row."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/truncate.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.dml.truncate.t002"
+form = "pg.dml.truncate"
+kind = "effect"
+target = "no input"
+note = "TRUNCATE TABLE of two tables."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/truncate.toml#e002"]
+required = true
+
+[[obligation]]
+id = "pg.dml.update.t001"
+form = "pg.dml.update"
+kind = "effect"
+target = "no input"
+note = "UPDATE with WHERE changes the matching rows."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/update.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.dml.update.t002"
+form = "pg.dml.update"
+kind = "effect"
+target = "no input"
+note = "UPDATE reads the row before it."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/update.toml#e002"]
+required = true
+
+[[obligation]]
+id = "pg.dml.update.t003"
+form = "pg.dml.update"
+kind = "effect"
+target = "no input"
+note = "UPDATE to DEFAULT."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/update.toml#e003"]
+required = true

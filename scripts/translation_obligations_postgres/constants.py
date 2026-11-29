@@ -22,12 +22,19 @@ KINDS: dict[str, tuple[str, str]] = {
         "error_parity",
         "a value returned where PostgreSQL rejects the arguments, or another error kind",
     ),
+    "effect": (
+        "effect",
+        "a statement dropped or run otherwise: another outcome, affected-row count or state",
+    ),
 }
 READING: str = "the argument types the generator read from the function's page"
+READINGS: dict[str, str] = {
+    "effect": "the statements and probes written by hand from the statement's page",
+}
 NO_INPUT: str = "no input"
 HEADER: str = (
     "# Translation obligations of family {family}: per form, the generated cases' type\n"
-    "# combinations, NULL arguments and error parity, each met by its one case. Written by\n"
-    "# scripts/build_translation_obligations_postgres.py from the published cases' tags;\n"
-    "# boundary cases are uncited. See README.md.\n"
+    "# combinations, NULL arguments and error parity, and the effect cases, each met by its\n"
+    "# one case. Written by scripts/build_translation_obligations_postgres.py from the\n"
+    "# published cases' tags; boundary cases are uncited. See README.md.\n"
 )

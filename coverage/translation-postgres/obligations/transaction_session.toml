@@ -1,0 +1,136 @@
+# Translation obligations of family transaction_session: per form, the generated cases' type
+# combinations, NULL arguments and error parity, and the effect cases, each met by its
+# one case. Written by scripts/build_translation_obligations_postgres.py from the
+# published cases' tags; boundary cases are uncited. See README.md.
+
+[[obligation]]
+id = "pg.transaction_session.abort.t001"
+form = "pg.transaction_session.abort"
+kind = "effect"
+target = "no input"
+note = "ABORT drops a transaction's changes."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/abort.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.transaction_session.begin.t001"
+form = "pg.transaction_session.begin"
+kind = "effect"
+target = "no input"
+note = "BEGIN then COMMIT keeps the insert."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/begin.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.transaction_session.begin.t002"
+form = "pg.transaction_session.begin"
+kind = "effect"
+target = "no input"
+note = "BEGIN TRANSACTION then ROLLBACK drops the insert."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/begin.toml#e002"]
+required = true
+
+[[obligation]]
+id = "pg.transaction_session.commit.t001"
+form = "pg.transaction_session.commit"
+kind = "effect"
+target = "no input"
+note = "COMMIT keeps a transaction's delete."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/commit.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.transaction_session.commit.t002"
+form = "pg.transaction_session.commit"
+kind = "effect"
+target = "no input"
+note = "COMMIT WORK keeps a transaction's insert."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/commit.toml#e002"]
+required = true
+
+[[obligation]]
+id = "pg.transaction_session.end.t001"
+form = "pg.transaction_session.end"
+kind = "effect"
+target = "no input"
+note = "END commits a transaction."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/end.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.transaction_session.reset.configuration-parameter.t001"
+form = "pg.transaction_session.reset.configuration-parameter"
+kind = "effect"
+target = "no input"
+note = "RESET TimeZone returns to the session default."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/reset.configuration-parameter.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.transaction_session.rollback.t001"
+form = "pg.transaction_session.rollback"
+kind = "effect"
+target = "no input"
+note = "ROLLBACK drops a transaction's changes."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/rollback.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.transaction_session.set.configuration-parameter.t001"
+form = "pg.transaction_session.set.configuration-parameter"
+kind = "effect"
+target = "no input"
+note = "SET TimeZone with =."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/set.configuration-parameter.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.transaction_session.set.configuration-parameter.t002"
+form = "pg.transaction_session.set.configuration-parameter"
+kind = "effect"
+target = "no input"
+note = "SET TimeZone with TO."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/set.configuration-parameter.toml#e002"]
+required = true
+
+[[obligation]]
+id = "pg.transaction_session.set.time-zone.t001"
+form = "pg.transaction_session.set.time-zone"
+kind = "effect"
+target = "no input"
+note = "SET TIME ZONE to a zone name."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/set.time-zone.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.transaction_session.start-transaction.t001"
+form = "pg.transaction_session.start-transaction"
+kind = "effect"
+target = "no input"
+note = "START TRANSACTION then COMMIT keeps the update."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/start-transaction.toml#e001"]
+required = true

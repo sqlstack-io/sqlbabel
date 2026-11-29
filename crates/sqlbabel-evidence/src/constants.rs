@@ -51,6 +51,12 @@ pub const CASE_HASH_LENGTH: usize = 64;
 
 /// The case tag declaring that Snowflake is expected to raise an error.
 pub const ERROR_TAG: &str = "error";
+/// Why a converter with no effect rules refuses an effect case.
+pub const NO_EFFECT_RULE: &str = "missing rule: no rule converts an effect case for this warehouse";
+/// The case tag of an effect case, whose statements change state and whose probes read it.
+pub const EFFECT_TAG: &str = "effect";
+/// The parts of the table a probe reads at most: its schema and its name.
+pub const MAX_TABLE_PARTS: usize = 2;
 
 /// Quotes a project function's body in the Snowflake statement creating it.
 pub const FUNCTION_BODY_QUOTE: &str = "$$";

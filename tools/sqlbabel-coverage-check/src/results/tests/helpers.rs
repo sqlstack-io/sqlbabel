@@ -7,14 +7,16 @@ use crate::check::tests::helpers::{sha256, verified_tree, write};
 use crate::formats::main::content_sha256::content_sha256;
 use crate::formats::main::load_coverage::load_coverage;
 use crate::results::constants::{
-    CALL, CALL_PREFIXES, FUNCTION_PREFIX, MICROSECOND_RECEIPT_DIRS, STATEMENTS_FORMAT,
+    CALL, CALL_PREFIXES, EFFECT_RESULTS_DIR, FUNCTION_PREFIX, MICROSECOND_RECEIPT_DIRS,
+    PROBE_PHASES, STATEMENTS_FORMAT,
 };
+use crate::results::main::effect_receipt_problems::effect_receipt_problems;
 use crate::results::main::load_results_files::load_results_files;
 use crate::results::main::measure_results::measure_results;
 use crate::results::main::microsecond_receipt_problems::microsecond_receipt_problems;
 use crate::results::models::{
-    RecordedStatement, ResultState, ResultsBaseline, ResultsReport, StatementOutcome,
-    StatementsFile,
+    EffectCitation, RecordedStatement, ResultState, ResultsBaseline, ResultsReport,
+    StatementOutcome, StatementsFile,
 };
 
 /// Links the plain select to its form and a window over IFF to the TOP form; columns name none.
@@ -104,6 +106,7 @@ pub(crate) fn statement(
         refused: Vec::new(),
         constructs: with_call_shapes(constructs),
         microsecond_receipt: None,
+        effect: None,
     }
 }
 
@@ -273,4 +276,155 @@ pub(crate) fn receipt_problems(
     statement.hash = hash.to_owned();
     statement.microsecond_receipt = Some(content_sha256(judged));
     microsecond_receipt_problems(&[statement], directory.path())
+}
+
+/// The case hash of the effect receipt fixture.
+const EFFECT_HASH: &str = "00000000000000000000000000000000000000000000000000000000000000ee";
+
+/// The citation of the effect receipt fixture: one statement and one probe.
+fn effect_citation() -> EffectCitation {
+    EffectCitation {
+        statements_sha256: sha256("statements"),
+        setup_sha256: sha256("setup"),
+        state_sha256: sha256("state"),
+        parameters_sha256: sha256("parameters"),
+        statements: 1,
+        probes: 1,
+    }
+}
+
+/// The problems binding an effect statement to a fresh receipt changed by `change`, which may also remove files.
+pub(crate) fn effect_receipt_problems_after(
+    change: fn(&Path, &mut serde_json::Value),
+) -> Vec<String> {
+    let directory = tempfile::tempdir().expect("temporary directory");
+    let results = directory.path().join(EFFECT_RESULTS_DIR);
+    std::fs::create_dir_all(&results).expect("results folder");
+    let cited = effect_citation();
+    let mut probe = serde_json::Map::new();
+    for phase in PROBE_PHASES {
+        let bytes = format!("{phase} rows");
+        std::fs::write(
+            results.join(format!("{EFFECT_HASH}.p0.{phase}.arrow")),
+            &bytes,
+        )
+        .expect("probe written");
+        probe.insert(
+            phase.to_owned(),
+            serde_json::json!({"columns": [], "row_count": 1, "arrow_sha256": content_sha256(bytes.as_bytes())}),
+        );
+    }
+    let mut receipt = serde_json::json!({
+        "format": 1,
+        "case_hash": EFFECT_HASH,
+        "statements_sha256": cited.statements_sha256,
+        "setup_sha256": cited.setup_sha256,
+        "state_sha256": cited.state_sha256,
+        "parameters_sha256": cited.parameters_sha256,
+        "outcomes": [{"outcome": "done", "affected_rows": 1}],
+        "probes": [probe],
+    });
+    change(&results, &mut receipt);
+    Some(receipt)
+        .filter(|receipt| !receipt.is_null())
+        .map(|receipt| {
+            std::fs::write(
+                results.join(format!("{EFFECT_HASH}.effect.json")),
+                receipt.to_string(),
+            )
+        })
+        .transpose()
+        .expect("receipt written");
+    let mut statement = statement("f.toml#e001", StatementOutcome::Matching, &["node:insert"]);
+    statement.hash = EFFECT_HASH.to_owned();
+    statement.effect = Some(cited);
+    effect_receipt_problems(&[statement], directory.path())
+}
+
+/// Leaves the fresh receipt as it is.
+pub(crate) fn receipt_kept(_: &Path, _: &mut serde_json::Value) {}
+
+/// Writes no receipt: the case was never recorded.
+pub(crate) fn receipt_removed(_: &Path, receipt: &mut serde_json::Value) {
+    *receipt = serde_json::Value::Null;
+}
+
+pub(crate) fn statements_restated(_: &Path, receipt: &mut serde_json::Value) {
+    receipt["statements_sha256"] = serde_json::json!(sha256("other statements"));
+}
+
+pub(crate) fn setup_restated(_: &Path, receipt: &mut serde_json::Value) {
+    receipt["setup_sha256"] = serde_json::json!(sha256("other setup"));
+}
+
+pub(crate) fn parameters_restated(_: &Path, receipt: &mut serde_json::Value) {
+    receipt["parameters_sha256"] = serde_json::json!(sha256("other parameters"));
+}
+
+pub(crate) fn probes_restated(_: &Path, receipt: &mut serde_json::Value) {
+    receipt["state_sha256"] = serde_json::json!(sha256("other state"));
+}
+
+pub(crate) fn probe_dropped(_: &Path, receipt: &mut serde_json::Value) {
+    receipt["probes"] = serde_json::json!([]);
+}
+
+pub(crate) fn probe_file_changed(results: &Path, _: &mut serde_json::Value) {
+    std::fs::write(
+        results.join(format!("{EFFECT_HASH}.p0.after.arrow")),
+        "other rows",
+    )
+    .expect("probe rewritten");
+}
+
+/// A DML form linked from INSERT, beside the fixture's query forms.
+const DML_FORM: &str = "sf.dml.insert";
+/// An obligations file declaring an effect obligation of the DML form, which makes it an effect form.
+pub(crate) const DML_EFFECT_OBLIGATION: &str = "[[obligation]]\nid = \"sf.dml.insert.t001\"\nform = \"sf.dml.insert\"\n\
+     kind = \"effect\"\ntarget = \"no input\"\nnote = \"n\"\ncatches = \"c\"\nreading = \"r\"\n\
+     cases = []\nrequired = false\nreason = \"r\"\n";
+
+/// How many statements count for the DML form when its one INSERT statement carries a citation or not.
+pub(crate) fn dml_form_statements(effect: bool, obligations: &str) -> usize {
+    let directory = tempfile::tempdir().expect("directory");
+    let root = tree(directory.path());
+    write(
+        &root,
+        "catalogue/dml.toml",
+        &format!(
+            "[[form]]\nid = \"{DML_FORM}\"\nfamily = \"dml\"\nsource = \"doc.select\"\n\
+             anchor = \"Syntax\"\nkind = \"statement\"\ngrammar = [\"INSERT INTO <t>\"]\n\
+             grammar_sha256 = \"{}\"\nuses = []\nstatus = \"catalogued\"\n",
+            sha256("INSERT INTO <t>")
+        ),
+    );
+    let translation = directory.path().join("translation");
+    let links =
+        format!("{LINKS}[[link]]\nconstructs = [\"node:insert\"]\nforms = [\"{DML_FORM}\"]\n");
+    write(&translation, "form-links.toml", &links);
+    write(&translation, "not-translatable.toml", "");
+    write(&translation, "reviews/results.toml", "");
+    write(&translation, "obligations/functions.toml", "");
+    write(&translation, "obligations/dml.toml", obligations);
+    std::fs::create_dir_all(directory.path().join("cases")).expect("cases root");
+    let coverage = load_coverage(&root, None).expect("coverage loads");
+    let files = load_results_files((&translation, &directory.path().join("cases")), &coverage)
+        .expect("files load");
+    let mut inserting = statement("f.toml#e001", StatementOutcome::Matching, &["node:insert"]);
+    inserting.effect = effect.then(effect_citation);
+    let report = measure_results(
+        &coverage,
+        &files,
+        &StatementsFile {
+            format: STATEMENTS_FORMAT.to_owned(),
+            statements: vec![inserting],
+        },
+    )
+    .expect("measures");
+    report
+        .form_results
+        .iter()
+        .find(|form| form.id == DML_FORM)
+        .expect("the DML form is measured")
+        .statements
 }

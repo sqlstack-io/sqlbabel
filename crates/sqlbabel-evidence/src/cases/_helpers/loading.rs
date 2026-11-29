@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use sqlbabel_compare::comparison::models::RowOrder;
 use sqlbabel_policy::policy::models::{EvidenceDialect, Policy, SessionProfile};
 
+use crate::cases::_helpers::effects::effect_problems;
 use crate::cases::_helpers::functions::{create_function, function_problems};
 use crate::cases::_helpers::hashing::case_hash;
 use crate::cases::_helpers::setup::{profile_session_problems, setup_problems};
@@ -71,6 +72,13 @@ pub(crate) fn load_file(
     }));
     let warehouse = evidence_profile(policy.source_dialect);
     problems.extend(warehouse.as_ref().err().cloned());
+    if let Ok(profile) = &warehouse {
+        problems.extend(
+            file.cases
+                .iter()
+                .flat_map(|case| profile.effect_problems(&format!("{relative}#{}", case.id), case)),
+        );
+    }
     let (Ok(warehouse), true) = (warehouse, problems.is_empty()) else {
         return Err(problems);
     };
@@ -118,9 +126,12 @@ fn expand(
     (profile, (dialect, warehouse)): (&SessionProfile, (EvidenceDialect, &dyn EvidenceProfile)),
 ) -> LoadedCase {
     let (parameters, pinned) = (&profile.snowflake, &profile.pinned);
-    let sql = warehouse
-        .source_sql(case, spelling)
-        .unwrap_or_else(|| source_sql(case, spelling));
+    let sql = match &case.effect {
+        Some(effect) => effect.statements.join(";\n"),
+        None => warehouse
+            .source_sql(case, spelling)
+            .unwrap_or_else(|| source_sql(case, spelling)),
+    };
     let setup_sql: Vec<String> = case.functions.iter().map(create_function).collect();
     let hashed_setup: Vec<String> = setup_sql.iter().chain(&case.setup).cloned().collect();
     let values = case.values.unwrap_or(true);
@@ -131,6 +142,7 @@ fn expand(
         source_sql: &sql,
         values: (!values).then_some(false),
         setup_sql: &hashed_setup,
+        effect: case.effect.as_ref(),
     });
     LoadedCase {
         reference: String::new(),
@@ -158,6 +170,7 @@ fn expand(
             false => Vec::new(),
         },
         source_dialect: dialect,
+        effect: case.effect.clone(),
     }
 }
 
@@ -262,7 +275,7 @@ fn case_problems(relative: &str, case: &CaseDefinition) -> Vec<String> {
     if case.description.trim().is_empty() {
         problems.push(format!("{label}: has no description"));
     }
-    if case.rows.is_empty() {
+    if case.rows.is_empty() && case.effect.is_none() {
         problems.push(format!("{label}: needs at least one input row"));
     }
     if case.rows.iter().any(|row| row.len() != case.columns.len()) {
@@ -280,6 +293,10 @@ fn case_problems(relative: &str, case: &CaseDefinition) -> Vec<String> {
         problems.push(format!(
             "{label}: column names must be lower-case identifiers other than `{ORDINAL_COLUMN}` and `{VALUE_COLUMN}`"
         ));
+    }
+    if case.effect.is_some() {
+        problems.extend(effect_problems(&label, case));
+        return problems;
     }
     match (&case.expression, &case.query, case.order) {
         (Some(_), None, None) => {}

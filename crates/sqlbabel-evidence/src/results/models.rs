@@ -62,6 +62,79 @@ pub enum RecordedOutcome {
     Error,
     /// Rows whose values were not kept: column types and the row count only, no Arrow file.
     Types,
+    /// An effect case's statements ran; its receipt is beside the metadata, and there is no Arrow file.
+    Effect,
+}
+
+/// An effect case's receipt, beside its metadata as `<hash>.effect.json`: the parts it ran, each statement's outcome, and each probe's rows before and after the statements.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct EffectReceipt {
+    /// The evidence format.
+    pub format: u32,
+    /// The case hash, the metadata's.
+    pub case_hash: String,
+    /// SHA-256 of the canonical JSON of the statements under test.
+    pub statements_sha256: String,
+    /// SHA-256 of the canonical JSON of the setup statements.
+    pub setup_sha256: String,
+    /// SHA-256 of the canonical JSON of the probes.
+    pub state_sha256: String,
+    /// SHA-256 of the canonical JSON of the session parameters.
+    pub parameters_sha256: String,
+    /// Each statement's outcome, in order.
+    pub outcomes: Vec<StatementOutcome>,
+    /// Each probe's rows, in the case's order.
+    pub probes: Vec<ProbeReceipt>,
+}
+
+/// What one effect statement did.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StatementOutcome {
+    /// Done or raised.
+    pub outcome: StatementResult,
+    /// The rows a done statement affected, where the engine reports a count.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub affected_rows: Option<u64>,
+    /// A done statement's command tag without its counts, such as `TRUNCATE TABLE`, where the engine reports one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub command: Option<String>,
+    /// The error a raised statement raised.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<RecordedFailure>,
+}
+
+/// Whether an effect statement completed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StatementResult {
+    /// It completed.
+    Done,
+    /// It raised an error.
+    Error,
+}
+
+/// One probe's rows before and after the statements, each in its own Arrow file `<hash>.p<index>.<before|after>.arrow`.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProbeReceipt {
+    /// Its rows after the setup.
+    pub before: ProbeRows,
+    /// Its rows after the statements.
+    pub after: ProbeRows,
+}
+
+/// One reading of a probe: its columns, how many rows it held and the SHA-256 of their Arrow file.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProbeRows {
+    /// The columns as the engine described them, which a statement under test may change.
+    pub columns: Vec<WarehouseColumn>,
+    /// The rows read.
+    pub row_count: u64,
+    /// SHA-256 of the Arrow IPC file, as lower-case hex.
+    pub arrow_sha256: String,
 }
 
 /// One result column as the warehouse client describes it.
@@ -98,6 +171,15 @@ pub struct RecordedFailure {
     /// The warehouse's message without its query ID; absent from results recorded before it was kept.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
+}
+
+/// A loaded effect receipt and each probe's rows before and after the statements.
+#[derive(Clone, Debug)]
+pub struct LoadedReceipt {
+    /// The receipt.
+    pub receipt: EffectReceipt,
+    /// Each probe's rows, before and after, in the receipt's order.
+    pub probes: Vec<(RecordedResult, RecordedResult)>,
 }
 
 /// A loaded, integrity-checked result.

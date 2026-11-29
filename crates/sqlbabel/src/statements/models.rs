@@ -46,6 +46,20 @@ pub struct Statement {
     /// The Arrow SHA-256 of the microsecond re-recording verify judged it against, if any.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub microsecond_receipt: Option<String>,
+    /// An effect case's parts and counts, which its receipt must repeat; absent for a query case.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub effect: Option<EffectCitation>,
+}
+
+/// What an effect case's receipt must name: the SHA-256 of each part of the case, and how many statements and probes it has.
+#[derive(Debug, Serialize)]
+pub struct EffectCitation {
+    pub statements_sha256: String,
+    pub setup_sha256: String,
+    pub state_sha256: String,
+    pub parameters_sha256: String,
+    pub statements: usize,
+    pub probes: usize,
 }
 
 /// The whole file `sqlbabel verify --translation-statements` writes.

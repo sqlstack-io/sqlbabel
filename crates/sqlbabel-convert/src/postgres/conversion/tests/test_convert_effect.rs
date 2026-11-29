@@ -1,0 +1,315 @@
+//! PostgreSQL effect statements converted to DuckDB, and the ones refused.
+
+use crate::postgres::analysis::main::analyze_effect::analyze_effect;
+use crate::postgres::conversion::tests::test_types::EffectTestCase;
+
+#[test]
+fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_are_refused() {
+    let test_cases = [
+        EffectTestCase {
+            description: "a serial's sequence is created before its table, and the column draws from it",
+            setup: &["CREATE TABLE t (a serial, b text)"],
+            statements: &["INSERT INTO t (b) VALUES ('p'), ('q')"],
+            expected_statements: &["INSERT INTO \"t\" (\"b\") VALUES ('p'), ('q')"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "an update reads the row before it",
+            setup: &["CREATE TABLE t (a integer, b text)"],
+            statements: &["UPDATE t SET b = b || 'z' WHERE a > 1"],
+            expected_statements: &["UPDATE \"t\" SET \"b\" = (\"b\" || 'z') WHERE (\"a\" > 1)"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a prepared insert's parameter takes its column's type, and EXECUTE stores a whole number",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &["PREPARE p AS INSERT INTO t VALUES ($1)", "EXECUTE p(5)"],
+            expected_statements: &[
+                "PREPARE \"p\" AS INSERT INTO \"t\" VALUES ($1)",
+                "EXECUTE \"p\"(5)",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a widening type change and a constant default keep every value",
+            setup: &["CREATE TABLE t (a smallint)"],
+            statements: &[
+                "ALTER TABLE t ALTER COLUMN a TYPE bigint",
+                "ALTER TABLE t ADD COLUMN b integer DEFAULT 7",
+            ],
+            expected_statements: &[
+                "ALTER TABLE \"t\" ALTER COLUMN \"a\" SET DATA TYPE BIGINT",
+                "ALTER TABLE \"t\" ADD COLUMN \"b\" INTEGER DEFAULT 7",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a zone name both read alike is set",
+            setup: &[],
+            statements: &["SET TimeZone = 'Europe/Paris'", "RESET TimeZone"],
+            expected_statements: &["SET TimeZone = 'Europe/Paris'", "RESET TimeZone"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a fraction stored in an integer column rounds in PostgreSQL",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &["INSERT INTO t VALUES (1.5)"],
+            expected_statements: &[],
+            expected_refusal: "assignment cast",
+        },
+        EffectTestCase {
+            description: "a list of tables drops one at a time, each named, so none fails after another dropped",
+            setup: &["CREATE TABLE t (a integer)", "CREATE TABLE u (a integer)"],
+            statements: &["DROP TABLE t, u"],
+            expected_statements: &["DROP TABLE \"t\"; DROP TABLE \"u\""],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a list naming an unknown table without IF EXISTS is refused, as DuckDB would drop the first",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &["DROP TABLE t, u"],
+            expected_statements: &[],
+            expected_refusal: "`u` is no table",
+        },
+        EffectTestCase {
+            description: "dropping a table a view may read is refused, as PostgreSQL refuses and DuckDB drops it",
+            setup: &[
+                "CREATE TABLE t (a integer)",
+                "CREATE VIEW v AS SELECT a FROM t",
+            ],
+            statements: &["DROP TABLE t"],
+            expected_statements: &[],
+            expected_refusal: "a view may depend",
+        },
+        EffectTestCase {
+            description: "TRUNCATE of two tables is one DuckDB TRUNCATE each",
+            setup: &["CREATE TABLE t (a integer)", "CREATE TABLE u (a integer)"],
+            statements: &["TRUNCATE TABLE t, u"],
+            expected_statements: &["TRUNCATE \"t\"; TRUNCATE \"u\""],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a serial table created under test creates its sequence first, in the same statement",
+            setup: &[],
+            statements: &["CREATE TABLE u (id serial)"],
+            expected_statements: &[
+                "CREATE SEQUENCE \"u_id_seq\"; CREATE TABLE \"u\" (\"id\" INTEGER NOT NULL DEFAULT nextval('u_id_seq'))",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "declared parameter types equal to the columns' go, as DuckDB declares none",
+            setup: &["CREATE TABLE t (a integer, b text)"],
+            statements: &["PREPARE p (integer, text) AS INSERT INTO t VALUES ($1, $2)"],
+            expected_statements: &["PREPARE \"p\" AS INSERT INTO \"t\" VALUES ($1, $2)"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a declared parameter type other than the column's is refused",
+            setup: &["CREATE TABLE t (a bigint)"],
+            statements: &["PREPARE p (integer) AS INSERT INTO t VALUES ($1)"],
+            expected_statements: &[],
+            expected_refusal: "a declared parameter type differs",
+        },
+        EffectTestCase {
+            description: "a view replaced with other columns is refused, which PostgreSQL rejects and DuckDB allows",
+            setup: &[
+                "CREATE TABLE t (a integer, b text)",
+                "CREATE VIEW v AS SELECT a FROM t",
+            ],
+            statements: &["CREATE OR REPLACE VIEW v AS SELECT b FROM t"],
+            expected_statements: &[],
+            expected_refusal: "changes the view's columns",
+        },
+        EffectTestCase {
+            description: "nextval of a sequence named by a lower-case literal is DuckDB's nextval",
+            setup: &["CREATE SEQUENCE s", "CREATE TABLE u (v bigint)"],
+            statements: &["INSERT INTO u VALUES (nextval('s'))"],
+            expected_statements: &["INSERT INTO \"u\" VALUES (nextval('s'))"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "nextval of a mixed-case name is refused, as regclass folds it",
+            setup: &["CREATE SEQUENCE s", "CREATE TABLE u (v bigint)"],
+            statements: &["INSERT INTO u VALUES (nextval('S'))"],
+            expected_statements: &[],
+            expected_refusal: "lower-case literal",
+        },
+        EffectTestCase {
+            description: "a length PostgreSQL enforces is refused",
+            setup: &["CREATE TABLE t (a varchar(3))"],
+            statements: &["INSERT INTO t VALUES ('abc')"],
+            expected_statements: &[],
+            expected_refusal: "a column length PostgreSQL enforces",
+        },
+        EffectTestCase {
+            description: "a default other than a constant is refused, as it may be volatile",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &["ALTER TABLE t ADD COLUMN b integer DEFAULT abs(-3)"],
+            expected_statements: &[],
+            expected_refusal: "may be volatile",
+        },
+        EffectTestCase {
+            description: "a narrowing type change is refused",
+            setup: &["CREATE TABLE t (a bigint)"],
+            statements: &["ALTER TABLE t ALTER COLUMN a TYPE integer"],
+            expected_statements: &[],
+            expected_refusal: "converts its values",
+        },
+        EffectTestCase {
+            description: "COMMIT outside a transaction only warns in PostgreSQL",
+            setup: &[],
+            statements: &["COMMIT"],
+            expected_statements: &[],
+            expected_refusal: "PostgreSQL warns",
+        },
+        EffectTestCase {
+            description: "an offset zone reads with the opposite sign in POSIX rules",
+            setup: &[],
+            statements: &["SET TimeZone = '+02'"],
+            expected_statements: &[],
+            expected_refusal: "no zone name",
+        },
+        EffectTestCase {
+            description: "a setting that changes how values are written is refused",
+            setup: &[],
+            statements: &["SET datestyle = 'German'"],
+            expected_statements: &[],
+            expected_refusal: "the setting `datestyle`",
+        },
+        EffectTestCase {
+            description: "dropping a serial table is refused: PostgreSQL drops its sequence, DuckDB keeps it",
+            setup: &["CREATE TABLE t (id serial, a integer)"],
+            statements: &["DROP TABLE t"],
+            expected_statements: &[],
+            expected_refusal: "sequences a table's serial columns own",
+        },
+        EffectTestCase {
+            description: "dropping a serial column is refused, even after it is renamed",
+            setup: &["CREATE TABLE t (id serial, a integer)"],
+            statements: &[
+                "ALTER TABLE t RENAME COLUMN id TO k",
+                "ALTER TABLE t DROP COLUMN k",
+            ],
+            expected_statements: &[],
+            expected_refusal: "sequence a serial column owns",
+        },
+        EffectTestCase {
+            description: "dropping a plain column of a serial table converts",
+            setup: &["CREATE TABLE t (id serial, a integer)"],
+            statements: &["ALTER TABLE t DROP COLUMN a"],
+            expected_statements: &["ALTER TABLE \"t\" DROP COLUMN \"a\""],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a serial table IF NOT EXISTS is refused, as DuckDB would create its sequence regardless",
+            setup: &["CREATE TABLE u (a integer)"],
+            statements: &["CREATE TABLE IF NOT EXISTS u (id serial)"],
+            expected_statements: &[],
+            expected_refusal: "creates a serial column's sequence even where the table exists",
+        },
+        EffectTestCase {
+            description: "a serial table whose name is taken is refused",
+            setup: &["CREATE TABLE u (a integer)"],
+            statements: &["CREATE TABLE u (id serial)"],
+            expected_statements: &[],
+            expected_refusal: "creates a serial column's sequence even where the table exists",
+        },
+        EffectTestCase {
+            description: "renaming a table a view may read is refused",
+            setup: &[
+                "CREATE TABLE t (a integer)",
+                "CREATE VIEW v AS SELECT a FROM t",
+            ],
+            statements: &["ALTER TABLE t RENAME TO u"],
+            expected_statements: &[],
+            expected_refusal: "follows a rename in PostgreSQL",
+        },
+        EffectTestCase {
+            description: "renaming a column a view may read is refused",
+            setup: &[
+                "CREATE TABLE t (a integer)",
+                "CREATE VIEW v AS SELECT a FROM t",
+            ],
+            statements: &["ALTER TABLE t RENAME COLUMN a TO b"],
+            expected_statements: &[],
+            expected_refusal: "follows a rename in PostgreSQL",
+        },
+        EffectTestCase {
+            description: "renaming a table no view reads converts",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &["ALTER TABLE t RENAME TO u"],
+            expected_statements: &["ALTER TABLE \"t\" RENAME TO \"u\""],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a serial whose sequence name a table already has is refused",
+            setup: &["CREATE TABLE t_id_seq (a integer)"],
+            statements: &["CREATE TABLE t (id serial)"],
+            expected_statements: &[],
+            expected_refusal: "already named `t_id_seq`",
+        },
+        EffectTestCase {
+            description: "a serial table repeating a column name is refused, as DuckDB keeps the sequence it created",
+            setup: &[],
+            statements: &["CREATE TABLE t (id serial, id integer)"],
+            expected_statements: &[],
+            expected_refusal: "or the definition fails",
+        },
+        EffectTestCase {
+            description: "a serial table with two primary keys is refused",
+            setup: &[],
+            statements: &["CREATE TABLE t (id serial PRIMARY KEY, b integer PRIMARY KEY)"],
+            expected_statements: &[],
+            expected_refusal: "or the definition fails",
+        },
+        EffectTestCase {
+            description: "dropping a column while a view exists is refused",
+            setup: &[
+                "CREATE TABLE t (a integer, b integer)",
+                "CREATE VIEW v AS SELECT a FROM t",
+            ],
+            statements: &["ALTER TABLE t DROP COLUMN a"],
+            expected_statements: &[],
+            expected_refusal: "refuses to drop and DuckDB drops",
+        },
+    ];
+    for test_case in test_cases {
+        let setup: Vec<String> = test_case
+            .setup
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let statements: Vec<String> = test_case
+            .statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let converted = analyze_effect((&setup, &statements), &[]);
+        let converted_statements: Vec<String> = converted
+            .as_ref()
+            .map_or_else(|_| Vec::new(), |converted| converted.statements.clone());
+        let reason: String = converted
+            .as_ref()
+            .map_or_else(|refusal| refusal.reason.clone(), |_| String::new());
+        let expected_statements: Vec<String> = test_case
+            .expected_statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        assert_eq!(
+            (
+                converted_statements,
+                reason.contains(test_case.expected_refusal),
+                reason.is_empty()
+            ),
+            (
+                expected_statements,
+                true,
+                test_case.expected_refusal.is_empty()
+            ),
+            "{}: {reason}",
+            test_case.description
+        );
+    }
+}

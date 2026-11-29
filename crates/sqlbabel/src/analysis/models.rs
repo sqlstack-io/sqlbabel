@@ -14,9 +14,9 @@ use sqlbabel_diagnostics::provenance::main::merge_provenance::merge_provenance;
 use sqlbabel_diagnostics::provenance::models::Provenance;
 use sqlbabel_diagnostics::snowflake::classification::main::cast_type_name::cast_type_name;
 use sqlbabel_evidence::cases::models::LoadedCase;
-use sqlbabel_evidence::constants::{INPUT_RELATION, ORDINAL_COLUMN};
+use sqlbabel_evidence::constants::{INPUT_RELATION, NO_EFFECT_RULE, ORDINAL_COLUMN};
 use sqlbabel_evidence::replay::models::{PythonFunction, PythonReplay};
-use sqlbabel_evidence::verify::models::Conversion;
+use sqlbabel_evidence::verify::models::{Conversion, EffectConversion};
 use sqlbabel_evidence::verify::types::CaseConverter;
 use sqlbabel_format::FormatDialect;
 use sqlbabel_policy::policy::constants::QUOTED_IDENTIFIERS_IGNORE_CASE;
@@ -29,7 +29,9 @@ use crate::analysis::_helpers::databricks_conversion::{
     databricks_conversion, databricks_source_types,
 };
 use crate::analysis::_helpers::override_definition::load_override;
-use crate::analysis::_helpers::postgres_conversion::{postgres_conversion, postgres_source_types};
+use crate::analysis::_helpers::postgres_conversion::{
+    postgres_conversion, postgres_effect_conversion, postgres_source_types,
+};
 use crate::analysis::_helpers::snowflake_source_types::snowflake_source_types;
 use crate::analysis::_helpers::sqlite_conversion::{sqlite_conversion, sqlite_source_types};
 use crate::analysis::constants::{
@@ -213,6 +215,16 @@ impl CaseConverter for PipelineConverter {
                 Err(_) => None,
             },
             _ => databricks_source_types(case),
+        }
+    }
+
+    fn convert_effect(&self, case: &LoadedCase) -> EffectConversion {
+        match case.source_dialect {
+            EvidenceDialect::Postgres => postgres_effect_conversion(case),
+            _ => EffectConversion::Refused {
+                reasons: vec![NO_EFFECT_RULE.to_owned()],
+                constructs: vec![STATEMENT_REFUSAL.to_owned()],
+            },
         }
     }
 

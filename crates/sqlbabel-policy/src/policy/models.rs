@@ -29,6 +29,9 @@ pub struct Policy {
     /// The warehouse the cases were recorded on; absent, Snowflake.
     #[serde(default)]
     pub source_dialect: EvidenceDialect,
+    /// Effect statements only one engine reports an affected-row count for, by the source engine's command tag, each with why; every other count is compared.
+    #[serde(default)]
+    pub uncounted_statements: BTreeMap<String, String>,
 }
 
 /// The warehouse a policy's cases were recorded on, which fixes how a case's source SQL is written.

@@ -184,6 +184,10 @@ native_errors = ["Invalid Input Error: empty_bit_string: *"]
 description = "Per-form translation obligations: each documented form's cases, measured against PostgreSQL's recorded results."
 required = ["type-combination"]
 
+[edge_cases.effect]
+description = "Per-form effect obligations: each DDL, DML, transaction, session and prepared-statement form's cases, their statements' outcomes and the state their probes read before and after, measured against PostgreSQL's recorded receipts."
+required = ["effect"]
+
 [divergences.float_sum_order]
 constructs = ["fn:SUM", "fn:AVG", "fn:REGR_AVGX", "fn:REGR_AVGY"]
 replay = "warn"
@@ -199,3 +203,7 @@ default = "allow"
 failure = "loud"
 reason = "row_number, ntile, lag, lead, first_value, last_value and nth_value, and an aggregate over a ROWS frame, read a window's rows in order, and rows tied on every ORDER BY key come in an order neither PostgreSQL nor DuckDB fixes. The converted SQL computes them where the partition holds no such ties, and raises otherwise. The failure is loud, never a wrong value."
 native_errors = ["Invalid Input Error: window_row_order: *"]
+
+# Effect statements PostgreSQL reports no affected-row count for, where DuckDB reports one.
+[uncounted_statements]
+"TRUNCATE TABLE" = "PostgreSQL's TRUNCATE command tag carries no row count; DuckDB reports the rows it removed. The table probes compare the rows left."

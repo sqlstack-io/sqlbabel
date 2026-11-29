@@ -3,11 +3,13 @@
 use sqlbabel_compare::comparison::models::RecordedResult;
 use sqlbabel_compare::values::models::ResultSet;
 
-use crate::cases::models::{CaseDefinition, Spelling};
+use crate::cases::models::{CaseDefinition, Spelling, StateProbe};
 use crate::dialects::types::EvidenceProfile;
 use crate::errors::EvidenceError;
 use crate::postgres::profile::_helpers::cells::text_result;
+use crate::postgres::profile::_helpers::effect_scope::effect_scope_problems;
 use crate::postgres::profile::_helpers::failures::postgres_kind;
+use crate::postgres::profile::_helpers::probes::postgres_probe;
 use crate::postgres::profile::_helpers::source_sql::values_source_sql;
 use crate::results::models::{RecordedFailure, ResultMetadata};
 use sqlbabel_diagnostics::failures::models::ErrorKind;
@@ -19,6 +21,14 @@ pub struct PostgresEvidence;
 impl EvidenceProfile for PostgresEvidence {
     fn source_sql(&self, case: &CaseDefinition, spelling: Spelling) -> Option<String> {
         Some(values_source_sql(case, spelling))
+    }
+
+    fn effect_problems(&self, label: &str, case: &CaseDefinition) -> Vec<String> {
+        effect_scope_problems(label, case)
+    }
+
+    fn probe_sql(&self, probe: &StateProbe) -> Result<String, String> {
+        postgres_probe(probe)
     }
 
     fn records_rows_alone(&self) -> bool {

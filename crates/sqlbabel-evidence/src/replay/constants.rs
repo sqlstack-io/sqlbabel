@@ -16,3 +16,7 @@ pub const PYTHON_REPLAY_RESULT: &str = "result";
 pub const EXPRESSION_TEMPLATE: &str = "SELECT (NULL)";
 /// The serialised select node's list of select items.
 pub const SELECT_ITEMS: &str = "select_list";
+/// The one column DuckDB answers a statement that changes rows with, holding how many.
+pub const COUNT_COLUMN: &str = "Count";
+/// The one column DuckDB answers a statement with when it changes no rows and reports no count.
+pub const SUCCESS_COLUMN: &str = "Success";

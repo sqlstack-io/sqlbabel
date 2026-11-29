@@ -1,0 +1,59 @@
+# Translation obligations of family utility: per form, the generated cases' type
+# combinations, NULL arguments and error parity, and the effect cases, each met by its
+# one case. Written by scripts/build_translation_obligations_postgres.py from the
+# published cases' tags; boundary cases are uncited. See README.md.
+
+[[obligation]]
+id = "pg.utility.deallocate.t001"
+form = "pg.utility.deallocate"
+kind = "effect"
+target = "no input"
+note = "DEALLOCATE drops a prepared statement after its use."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/deallocate.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.utility.deallocate.t002"
+form = "pg.utility.deallocate"
+kind = "effect"
+target = "no input"
+note = "DEALLOCATE PREPARE."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/deallocate.toml#e002"]
+required = true
+
+[[obligation]]
+id = "pg.utility.execute.t001"
+form = "pg.utility.execute"
+kind = "effect"
+target = "no input"
+note = "EXECUTE runs a prepared insert twice."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/execute.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.utility.prepare.t001"
+form = "pg.utility.prepare"
+kind = "effect"
+target = "no input"
+note = "PREPARE with parameter types, then EXECUTE."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/prepare.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.utility.prepare.t002"
+form = "pg.utility.prepare"
+kind = "effect"
+target = "no input"
+note = "PREPARE of an update."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/utility/prepare.toml#e002"]
+required = true

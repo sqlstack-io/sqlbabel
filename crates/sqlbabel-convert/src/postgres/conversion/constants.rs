@@ -888,3 +888,92 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
         ],
     ),
 ];
+
+/// Creating, altering and dropping tables, views, schemas, sequences and indexes.
+pub const DDL_RULE: &str = "rule.postgres.ddl";
+/// Inserting, updating, deleting and truncating rows, and `SELECT INTO`.
+pub const DML_RULE: &str = "rule.postgres.dml";
+/// A serial column: an integer drawing its default from its own sequence, `<table>_<column>_seq`.
+pub const SERIAL_RULE: &str = "rule.postgres.serial";
+/// `nextval` and `currval` of a sequence the statement names by a literal.
+pub const SEQUENCE_RULE: &str = "rule.postgres.sequence";
+/// `PREPARE`, `EXECUTE` and `DEALLOCATE`.
+pub const PREPARED_RULE: &str = "rule.postgres.prepared";
+/// Transactions and the time zone setting.
+pub const SESSION_RULE: &str = "rule.postgres.session";
+/// The keyword a stored value is `DEFAULT` with.
+pub const DEFAULT_KEYWORD: &str = "DEFAULT";
+/// PostgreSQL's default schema, DuckDB's `main`.
+pub const PUBLIC_SCHEMA: &str = "public";
+/// The serial types and the integer each stores.
+pub const SERIAL_TYPES: &[(&str, crate::postgres::conversion::models::PostgresType)] = &[
+    (
+        "smallserial",
+        crate::postgres::conversion::models::PostgresType::SmallInt,
+    ),
+    (
+        "serial",
+        crate::postgres::conversion::models::PostgresType::Integer,
+    ),
+    (
+        "bigserial",
+        crate::postgres::conversion::models::PostgresType::BigInt,
+    ),
+];
+/// The column types DuckDB stores, orders and returns as PostgreSQL does, beside declared numerics.
+pub const STORED_TYPES: &[crate::postgres::conversion::models::PostgresType] = &[
+    crate::postgres::conversion::models::PostgresType::Boolean,
+    crate::postgres::conversion::models::PostgresType::SmallInt,
+    crate::postgres::conversion::models::PostgresType::Integer,
+    crate::postgres::conversion::models::PostgresType::BigInt,
+    crate::postgres::conversion::models::PostgresType::Real,
+    crate::postgres::conversion::models::PostgresType::Double,
+    crate::postgres::conversion::models::PostgresType::Text,
+    crate::postgres::conversion::models::PostgresType::Date,
+];
+/// The column type changes every value survives unchanged: an integer to a wider one.
+pub const WIDENED_TYPES: &[(
+    crate::postgres::conversion::models::PostgresType,
+    crate::postgres::conversion::models::PostgresType,
+)] = &[
+    (
+        crate::postgres::conversion::models::PostgresType::SmallInt,
+        crate::postgres::conversion::models::PostgresType::Integer,
+    ),
+    (
+        crate::postgres::conversion::models::PostgresType::SmallInt,
+        crate::postgres::conversion::models::PostgresType::BigInt,
+    ),
+    (
+        crate::postgres::conversion::models::PostgresType::Integer,
+        crate::postgres::conversion::models::PostgresType::BigInt,
+    ),
+];
+/// The objects a `DROP` converts.
+pub const DROPPED_KINDS: &[&str] = &["TABLE", "VIEW", "SEQUENCE", "SCHEMA", "INDEX"];
+/// The kind a `DROP SCHEMA` names.
+pub const SCHEMA_KIND: &str = "SCHEMA";
+/// The one setting an effect case sets on DuckDB, as the parser folds it.
+pub const TIME_ZONE_SETTING: &str = "timezone";
+/// A probe of catalogue facts, named when its kind has no DuckDB reading.
+pub const CATALOGUE_PROBE: &str = "catalogue";
+/// The probe of the case's schemas, tables and views.
+pub const TABLES_PROBE: &str = "tables";
+/// The probe of named sequences.
+pub const SEQUENCES_PROBE: &str = "sequences";
+/// The probe of named indexes.
+pub const INDEXES_PROBE: &str = "indexes";
+/// The probe of named settings.
+pub const SESSION_PROBE: &str = "session";
+/// The index method DuckDB's indexes share with PostgreSQL's default.
+pub const BTREE_METHOD: &str = "btree";
+/// The case's schemas, tables and views on DuckDB, PostgreSQL's `public` for DuckDB's `main`.
+pub const TABLES_QUERY: &str = "SELECT 'schema' AS kind, CASE schema_name WHEN 'main' THEN 'public' ELSE schema_name END AS schema_name, '' AS name \
+     FROM information_schema.schemata WHERE catalog_name = current_database() AND schema_name NOT IN ('information_schema', 'pg_catalog') \
+     UNION ALL SELECT CASE table_type WHEN 'VIEW' THEN 'view' ELSE 'table' END, CASE table_schema WHEN 'main' THEN 'public' ELSE table_schema END, table_name \
+     FROM information_schema.tables WHERE table_catalog = current_database() ORDER BY ALL";
+/// The time zone on DuckDB, its default `Etc/UTC` written `UTC`, as PostgreSQL reports it.
+pub const SESSION_QUERY: &str = "SELECT 'timezone' AS name, CASE current_setting('TimeZone') WHEN 'Etc/UTC' THEN 'UTC' \
+     ELSE current_setting('TimeZone') END AS value";
+/// The column constraint naming a table's primary key, which a table declares at most once.
+pub const PRIMARY_KEY: &str = "PRIMARY KEY";

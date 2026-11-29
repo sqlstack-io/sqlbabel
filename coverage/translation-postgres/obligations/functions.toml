@@ -1,7 +1,7 @@
 # Translation obligations of family functions: per form, the generated cases' type
-# combinations, NULL arguments and error parity, each met by its one case. Written by
-# scripts/build_translation_obligations_postgres.py from the published cases' tags;
-# boundary cases are uncited. See README.md.
+# combinations, NULL arguments and error parity, and the effect cases, each met by its
+# one case. Written by scripts/build_translation_obligations_postgres.py from the
+# published cases' tags; boundary cases are uncited. See README.md.
 
 [[obligation]]
 id = "pg.functions.aggregate.any-value.t001"
@@ -10836,6 +10836,28 @@ note = "width_bucket with a text value where the page documents numeric."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/math.width-bucket.toml#t011_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.sequence.currval.t001"
+form = "pg.functions.sequence.currval"
+kind = "effect"
+target = "no input"
+note = "currval reads the session's last value."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/sequence.currval.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.sequence.nextval.t001"
+form = "pg.functions.sequence.nextval"
+kind = "effect"
+target = "no input"
+note = "nextval advances a sequence."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/sequence.nextval.toml#e001"]
 required = true
 
 [[obligation]]

@@ -10,8 +10,8 @@ use crate::results::_helpers::obligations::uncited_cases;
 use crate::results::_helpers::worklist::worklist;
 use crate::results::constants::{NOT_TRANSLATABLE_SUBJECT, QUERY_FAMILIES};
 use crate::results::models::{
-    FormResult, ObligationState, ObligationTally, RecordedStatement, ResultState, ResultsFiles,
-    ResultsReport, StatementOutcome, TranslationObligation,
+    FormResult, ObligationKind, ObligationState, ObligationTally, RecordedStatement, ResultState,
+    ResultsFiles, ResultsReport, StatementOutcome, TranslationObligation,
 };
 use crate::translation::main::catalogued_forms::catalogued_forms;
 
@@ -86,6 +86,12 @@ pub(crate) fn form_results(
 ) -> Result<Vec<FormResult>, Vec<String>> {
     let mut unmet: BTreeMap<&str, Vec<String>> = BTreeMap::new();
     let mut declared: BTreeSet<&str> = BTreeSet::new();
+    let effect_forms: BTreeSet<&str> = files
+        .obligations
+        .iter()
+        .filter(|obligation| obligation.kind == ObligationKind::Effect)
+        .map(|obligation| obligation.form.as_str())
+        .collect();
     for obligation in files
         .obligations
         .iter()
@@ -110,7 +116,15 @@ pub(crate) fn form_results(
     let mut problems: Vec<String> = Vec::new();
     let mut results: Vec<FormResult> = Vec::new();
     for (id, family) in catalogued_forms(coverage, None) {
-        let statements: &[&RecordedStatement] = linked.get(id).map_or(&[], Vec::as_slice);
+        let effect_form = effect_forms.contains(id);
+        let statements: Vec<&RecordedStatement> = linked
+            .get(id)
+            .into_iter()
+            .flatten()
+            .copied()
+            .filter(|statement| !effect_form || statement.effect.is_some())
+            .collect();
+        let statements: &[&RecordedStatement] = &statements;
         let is_listed = listed.contains(id);
         let matching = statements
             .iter()

@@ -354,3 +354,27 @@ impl std::fmt::Display for Scaling {
         })
     }
 }
+
+/// One read of an effect case's state, as the case names it: a table's rows, or a kind of catalogue facts.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct EffectProbe {
+    /// The catalogue facts read, such as `sequences`; absent to read the rows of `table`.
+    pub catalogue: Option<String>,
+    /// The table read.
+    pub table: Option<String>,
+    /// The sequences, indexes or settings read.
+    pub names: Vec<String>,
+}
+
+/// An effect case converted: its setup, its statements and its probes as DuckDB SQL, and the rules used.
+#[derive(Clone, Debug)]
+pub struct ConvertedEffect {
+    /// The setup, with the sequences serial columns draw from created before their tables.
+    pub setup: Vec<String>,
+    /// The statements under test, one per source statement.
+    pub statements: Vec<String>,
+    /// The probes, one per source probe.
+    pub probes: Vec<String>,
+    /// The rules used.
+    pub provenance: Provenance,
+}

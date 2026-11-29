@@ -1,3 +1,4 @@
+pub(crate) mod effects;
 pub(crate) mod files;
 pub(crate) mod functions;
 pub(crate) mod hashing;

@@ -115,3 +115,57 @@ pub(crate) struct FloatToleranceTestCase {
     /// The wider 64-bit float limit of each result column, by position.
     pub(crate) expected_column_ulps: &'static [(usize, u32)],
 }
+
+/// Test-only converter: an effect case's setup and statements unchanged and each table probe as its rows sorted; `dropping` runs a statement that changes nothing in place of each one.
+#[derive(Debug)]
+pub(crate) struct UnchangedEffectsForTests {
+    pub(crate) dropping: bool,
+}
+
+impl CaseConverter for UnchangedEffectsForTests {
+    fn convert(&self, case: &LoadedCase) -> Conversion {
+        UnchangedSqlForTests.convert(case)
+    }
+
+    fn convert_effect(&self, case: &LoadedCase) -> crate::verify::models::EffectConversion {
+        let effect = case.effect.as_ref().expect("an effect case");
+        let statements = match self.dropping {
+            true => vec!["SET threads = 1".to_owned(); effect.statements.len()],
+            false => effect.statements.clone(),
+        };
+        crate::verify::models::EffectConversion::Converted {
+            setup: case.setup.clone(),
+            statements,
+            probes: effect
+                .state
+                .iter()
+                .map(|probe| {
+                    format!(
+                        "SELECT * FROM {} ORDER BY ALL",
+                        probe.table.as_deref().unwrap_or_default()
+                    )
+                })
+                .collect(),
+            provenance: Box::new(sqlbabel_diagnostics::provenance::models::Provenance {
+                rules: [crate::verify::tests::helpers::EFFECT_TEST_RULE.to_owned()].into(),
+                ..Default::default()
+            }),
+        }
+    }
+}
+
+/// Alters an effect case's receipt or its probe files, named by its hash, in a results directory.
+pub(crate) type ReceiptTampering = fn(&Path, &str);
+
+pub(crate) struct EffectTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) tampered: &'static str,
+    pub(crate) tampering: ReceiptTampering,
+    pub(crate) dropping: bool,
+    /// The tampered case's verdict.
+    pub(crate) expected_verdict: &'static str,
+    /// A fragment of its reason.
+    pub(crate) expected_reason: &'static str,
+    /// How its errors compare, empty when neither engine raised.
+    pub(crate) expected_error_check: &'static str,
+}
