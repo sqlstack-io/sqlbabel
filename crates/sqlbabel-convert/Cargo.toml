@@ -20,6 +20,7 @@ default = []
 # under its `snowflake` feature; that feature adds no dependency.
 databricks = ["sqlbabel-diagnostics/snowflake", "sqlbabel-parse/databricks"]
 postgres = ["sqlbabel-parse/postgres"]
+sqlite = ["sqlbabel-parse/sqlite"]
 engine = ["sqlbabel-blocks/engine"]
 snowflake = [
   "sqlbabel-diagnostics/snowflake",
@@ -39,8 +40,8 @@ sqlbabel-syntax.workspace = true
 sqlbabel-tokenize.workspace = true
 
 [dev-dependencies]
-# The tests run the Snowflake and Databricks rules and pipelines.
-sqlbabel-convert = { workspace = true, features = ["databricks", "postgres", "snowflake"] }
+# The tests run the Snowflake, Databricks, PostgreSQL and SQLite rules and pipelines.
+sqlbabel-convert = { workspace = true, features = ["databricks", "postgres", "snowflake", "sqlite"] }
 
 [lints]
 workspace = true

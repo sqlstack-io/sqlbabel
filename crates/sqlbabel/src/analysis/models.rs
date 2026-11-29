@@ -31,6 +31,7 @@ use crate::analysis::_helpers::databricks_conversion::{
 use crate::analysis::_helpers::override_definition::load_override;
 use crate::analysis::_helpers::postgres_conversion::{postgres_conversion, postgres_source_types};
 use crate::analysis::_helpers::snowflake_source_types::snowflake_source_types;
+use crate::analysis::_helpers::sqlite_conversion::{sqlite_conversion, sqlite_source_types};
 use crate::analysis::constants::{
     CASE_SETUP_UNREPLAYED, PYTHON_RUNTIME_MISSING, STATEMENT_REFUSAL,
 };
@@ -147,6 +148,9 @@ impl CaseConverter for PipelineConverter {
         if case.source_dialect == EvidenceDialect::Postgres {
             return postgres_conversion(case);
         }
+        if case.source_dialect == EvidenceDialect::Sqlite {
+            return sqlite_conversion(case);
+        }
         if !case.source_dialect.is_snowflake() {
             return databricks_conversion(case);
         }
@@ -203,6 +207,7 @@ impl CaseConverter for PipelineConverter {
     fn source_types(&self, case: &LoadedCase) -> Option<Vec<String>> {
         match case.source_dialect {
             EvidenceDialect::Postgres => postgres_source_types(case),
+            EvidenceDialect::Sqlite => sqlite_source_types(case),
             dialect if dialect.is_snowflake() => match self.snowflake_case(case) {
                 Ok(prepared) => snowflake_source_types(&prepared.analysis),
                 Err(_) => None,

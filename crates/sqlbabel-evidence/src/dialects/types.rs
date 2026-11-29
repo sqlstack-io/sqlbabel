@@ -33,4 +33,14 @@ pub trait EvidenceProfile: std::fmt::Debug + Sync {
     fn failure_kind(&self, _failure: &RecordedFailure) -> Option<Option<ErrorKind>> {
         None
     }
+
+    /// Whether every recorded cell of column `index` is a NULL of no type, which no claimed type contradicts; `false` where a NULL keeps its column's type.
+    fn untyped_nulls(&self, _rows: &RecordedResult, _index: usize) -> bool {
+        false
+    }
+
+    /// Whether a declared divergence can change the recorded result's types, as SQLite's integer overflow gives a REAL, so a case DuckDB diverged on as declared is not held to its claimed types; `false` checks every case's claim before replay.
+    fn divergence_changes_types(&self) -> bool {
+        false
+    }
 }

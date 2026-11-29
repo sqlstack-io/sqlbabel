@@ -1,0 +1,26 @@
+# Translation obligations of family utility: per form, the generated cases' storage-class
+# combinations and NULL arguments, each met by its one case. Written by
+# scripts/build_translation_obligations_sqlite.py from the published cases' tags;
+# boundary cases are uncited. See README.md.
+
+[[obligation]]
+id = "sl.utility.sql-stmt.t001"
+form = "sl.utility.sql-stmt"
+kind = "type_combination"
+target = "integer"
+note = "a SELECT statement."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/utility/sql-stmt.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.utility.sql-stmt-list.t001"
+form = "sl.utility.sql-stmt-list"
+kind = "type_combination"
+target = "integer"
+note = "a statement ending in a semicolon."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/utility/sql-stmt-list.toml#t001"]
+required = true

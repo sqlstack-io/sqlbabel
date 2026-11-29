@@ -12,12 +12,14 @@ use sqlbabel_evidence::constants::{INPUT_RELATION, ORDINAL_COLUMN};
 use sqlbabel_parse::databricks::parse::main::parse::parse as parse_databricks;
 use sqlbabel_parse::parsing::main::parse_source::parse_source;
 use sqlbabel_parse::postgres::parse::main::parse::parse as parse_postgres;
+use sqlbabel_parse::sqlite::parse::main::parse::parse as parse_sqlite;
 use sqlbabel_policy::policy::models::EvidenceDialect;
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::tokens::models::SourceLines;
 
 use crate::statements::_helpers::postgres_spellings::postgres_token_spellings;
 use crate::statements::_helpers::spellings::{token_spellings, tree_spellings};
+use crate::statements::_helpers::sqlite_spellings::sqlite_token_spellings;
 
 /// The upper-case names of the functions the case itself defines.
 pub(crate) fn own_functions(case: &LoadedCase) -> BTreeSet<String> {
@@ -55,6 +57,7 @@ pub(crate) fn constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Result<Ve
     };
     let mut keys: BTreeSet<String> = match case.source_dialect {
         EvidenceDialect::Postgres => postgres_token_spellings(sql, &case.inputs),
+        EvidenceDialect::Sqlite => sqlite_token_spellings(sql),
         _ => token_spellings(sql),
     };
     for statement in &statements {
@@ -66,10 +69,13 @@ pub(crate) fn constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Result<Ve
     Ok(keys.into_iter().collect())
 }
 
-/// The SQL whose constructs count: a Databricks case's own query, without the input fixture every case shares.
+/// The SQL whose constructs count: a Databricks, PostgreSQL or SQLite case's own query, without the input fixture every case shares.
 fn measured_sql(case: &LoadedCase) -> &str {
     if case.source_dialect.is_snowflake() {
         return &case.source_sql;
+    }
+    if case.source_dialect == EvidenceDialect::Sqlite {
+        return sqlite_query(case);
     }
     let mut names: Vec<&str> = vec![ORDINAL_COLUMN];
     names.extend(case.inputs.iter().map(|input| input.column.name.as_str()));
@@ -91,5 +97,50 @@ fn parsed(sql: &str, dialect: EvidenceDialect) -> Result<Vec<Expression>, String
         EvidenceDialect::Postgres => parse_postgres(sql)
             .map(|parsed| parsed.statements)
             .map_err(|error| error.message),
+        EvidenceDialect::Sqlite => parse_sqlite(sql)
+            .map(|parsed| parsed.statements)
+            .map_err(|error| error.message),
     }
+}
+
+/// How many rows a SQLite fixture of the ordinal alone holds, `WITH input(ordinal) AS (VALUES (1), …) `, or 0 when the SQL starts with none.
+fn ordinal_rows(source_sql: &str) -> usize {
+    let prefix = format!("WITH {INPUT_RELATION}({ORDINAL_COLUMN}) AS (VALUES (1)");
+    let Some(mut rest) = source_sql.strip_prefix(&prefix) else {
+        return 0;
+    };
+    let mut rows = 1;
+    while let Some(after) = rest.strip_prefix(&format!(", ({})", rows + 1)) {
+        rest = after;
+        rows += 1;
+    }
+    rows
+}
+
+/// Row `row` of a SQLite case's fixture as its `VALUES` list writes it: the ordinal, then each input's cell.
+fn sqlite_row(case: &LoadedCase, row: usize) -> String {
+    let mut cells: Vec<String> = vec![(row + 1).to_string()];
+    for input in &case.inputs {
+        cells.push(input.cells.get(row).cloned().unwrap_or_default());
+    }
+    format!("({})", cells.join(", "))
+}
+
+/// A SQLite case's own query: its source SQL after `WITH input(ordinal, …) AS (VALUES (1, …), …) `.
+fn sqlite_query(case: &LoadedCase) -> &str {
+    let mut names: Vec<&str> = vec![ORDINAL_COLUMN];
+    names.extend(case.inputs.iter().map(|input| input.column.name.as_str()));
+    let rows = case
+        .inputs
+        .first()
+        .map_or_else(|| ordinal_rows(&case.source_sql), |input| input.cells.len());
+    let written: Vec<String> = (0..rows).map(|row| sqlite_row(case, row)).collect();
+    let fixture = format!(
+        "WITH {INPUT_RELATION}({}) AS (VALUES {}) ",
+        names.join(", "),
+        written.join(", ")
+    );
+    case.source_sql
+        .strip_prefix(&fixture)
+        .unwrap_or(case.source_sql.as_str())
 }

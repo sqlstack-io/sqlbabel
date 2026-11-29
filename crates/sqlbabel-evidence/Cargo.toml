@@ -31,10 +31,12 @@ default = []
 databricks = []
 # Cases recorded on PostgreSQL: their source SQL, results kept as text, and journal import.
 postgres = []
+# Cases recorded on SQLite: their source SQL, results kept with each cell's storage class, and journal import.
+sqlite = []
 
 [dev-dependencies]
 # The tests read every warehouse's evidence.
-sqlbabel-evidence = { workspace = true, features = ["databricks", "postgres"] }
+sqlbabel-evidence = { workspace = true, features = ["databricks", "postgres", "sqlite"] }
 
 [lints]
 workspace = true

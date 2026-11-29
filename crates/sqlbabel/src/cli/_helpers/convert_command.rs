@@ -53,11 +53,13 @@ use sqlbabel_convert::snowflake::session::main::configured_options::configured_o
 
 use crate::cli::constants::{
     DATABRICKS_OPTIONS_ERROR, DATABRICKS_PROFILE, POSTGRES_OPTIONS_ERROR, POSTGRES_PROFILE,
+    SQLITE_OPTIONS_ERROR, SQLITE_PROFILE,
 };
 use crate::cli::main::convert_report::convert_report;
 use sqlbabel_convert::databricks::analysis::main::analyze::analyze as analyze_databricks;
 use sqlbabel_convert::postgres::analysis::main::analyze::analyze as analyze_postgres;
 use sqlbabel_convert::snowflake::analysis::main::with_divergence_help::with_divergence_help;
+use sqlbabel_convert::sqlite::analysis::main::analyze::analyze as analyze_sqlite;
 
 /// What allows a known difference that the configuration does not allow, in `convert --json`.
 const ALLOWED_BY_DEFAULT: &str = "default";
@@ -834,6 +836,39 @@ pub(crate) fn postgres_report(
     Ok(ConvertReport {
         converted: refusals.is_empty(),
         profile: POSTGRES_PROFILE.to_owned(),
+        sql: converted_sql,
+        refusals: refusals
+            .iter()
+            .zip(diagnose(&refusals, sql))
+            .map(convert_refusal)
+            .collect(),
+        ..empty_report()
+    })
+}
+
+/// The report of SQLite `sql`: converted by the SQLite rules or refused; the Snowflake options do not apply.
+pub(crate) fn sqlite_report(
+    arguments: &ConvertArguments,
+    sql: &str,
+) -> Result<ConvertReport, String> {
+    let policy = &arguments.conversion;
+    let snowflake_options = arguments.schema.is_some()
+        || policy.project.is_some()
+        || policy.python_runtime
+        || !policy.allow.is_empty()
+        || arguments.overrides.is_some()
+        || !arguments.session.is_empty()
+        || !arguments.verified_overrides.is_empty();
+    if snowflake_options {
+        return Err(SQLITE_OPTIONS_ERROR.to_owned());
+    }
+    let (converted_sql, refusals) = match analyze_sqlite(sql) {
+        Ok(converted) => (converted.sql, Vec::new()),
+        Err(refusal) => (String::new(), vec![refusal]),
+    };
+    Ok(ConvertReport {
+        converted: refusals.is_empty(),
+        profile: SQLITE_PROFILE.to_owned(),
         sql: converted_sql,
         refusals: refusals
             .iter()

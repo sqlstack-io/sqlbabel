@@ -1,0 +1,1467 @@
+# Translation obligations of family expressions: per form, the generated cases' storage-class
+# combinations and NULL arguments, each met by its one case. Written by
+# scripts/build_translation_obligations_sqlite.py from the published cases' tags;
+# boundary cases are uncited. See README.md.
+
+[[obligation]]
+id = "sl.expressions.comment-syntax.block.t001"
+form = "sl.expressions.comment-syntax.block"
+kind = "type_combination"
+target = "integer"
+note = "a block comment inside an expression."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/comment-syntax.block.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.comment-syntax.block.t002"
+form = "sl.expressions.comment-syntax.block"
+kind = "type_combination"
+target = "integer"
+note = "a block comment spanning lines."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/comment-syntax.block.toml#t002"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.comment-syntax.line.t001"
+form = "sl.expressions.comment-syntax.line"
+kind = "type_combination"
+target = "integer"
+note = "a line comment ending a line."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/comment-syntax.line.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.datatype3.blob-affinity.t001"
+form = "sl.expressions.datatype3.blob-affinity"
+kind = "type_combination"
+target = "text"
+note = "BLOB affinity."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/datatype3.blob-affinity.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.datatype3.built-in-collations.t001"
+form = "sl.expressions.datatype3.built-in-collations"
+kind = "type_combination"
+target = "text, text"
+note = "BINARY, NOCASE and RTRIM."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/datatype3.built-in-collations.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.datatype3.integer-affinity.t001"
+form = "sl.expressions.datatype3.integer-affinity"
+kind = "type_combination"
+target = "text"
+note = "INTEGER affinity."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/datatype3.integer-affinity.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.datatype3.numeric-affinity.t001"
+form = "sl.expressions.datatype3.numeric-affinity"
+kind = "type_combination"
+target = "text"
+note = "NUMERIC affinity."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/datatype3.numeric-affinity.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.datatype3.real-affinity.t001"
+form = "sl.expressions.datatype3.real-affinity"
+kind = "type_combination"
+target = "text"
+note = "REAL affinity."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/datatype3.real-affinity.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.datatype3.text-affinity.t001"
+form = "sl.expressions.datatype3.text-affinity"
+kind = "type_combination"
+target = "integer"
+note = "TEXT affinity."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/datatype3.text-affinity.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.between.t001"
+form = "sl.expressions.expr.between"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "BETWEEN on integers."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.between.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.between.t002"
+form = "sl.expressions.expr.between"
+kind = "type_combination"
+target = "text, text, text"
+note = "NOT BETWEEN on text."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.between.toml#t002"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary.t001"
+form = "sl.expressions.expr.binary"
+kind = "type_combination"
+target = "integer, integer"
+note = "integer division."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary.t002"
+form = "sl.expressions.expr.binary"
+kind = "type_combination"
+target = "integer, real"
+note = "mixed addition."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary.toml#t002"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t001"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "integer, integer"
+note = "+ on integer."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t002"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "real, real"
+note = "+ on real."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t002"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t003"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "text, text"
+note = "+ on text."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t003"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t004"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "integer, integer"
+note = "- on integer."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t004"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t005"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "real, real"
+note = "- on real."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t005"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t006"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "text, text"
+note = "- on text."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t006"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t007"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "integer, integer"
+note = "* on integer."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t007"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t008"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "real, real"
+note = "* on real."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t008"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t009"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "text, text"
+note = "* on text."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t009"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t010"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "integer, integer"
+note = "/ on integer."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t010"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t011"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "real, real"
+note = "/ on real."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t011"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t012"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "text, text"
+note = "/ on text."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t012"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t013"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "integer, integer"
+note = "% on integer."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t013"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t014"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "real, real"
+note = "% on real."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t014"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t015"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "text, text"
+note = "% on text."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t015"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t016"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "integer, integer"
+note = "|| on integer."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t016"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t017"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "real, real"
+note = "|| on real."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t017"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t018"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "text, text"
+note = "|| on text."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t018"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t019"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "integer, integer"
+note = "< on integer."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t019"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t020"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "real, real"
+note = "< on real."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t020"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t021"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "text, text"
+note = "< on text."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t021"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t022"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "integer, integer"
+note = "<= on integer."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t022"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t023"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "real, real"
+note = "<= on real."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t023"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t024"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "text, text"
+note = "<= on text."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t024"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t025"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "integer, integer"
+note = "> on integer."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t025"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t026"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "real, real"
+note = "> on real."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t026"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t027"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "text, text"
+note = "> on text."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t027"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t028"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "integer, integer"
+note = ">= on integer."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t028"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t029"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "real, real"
+note = ">= on real."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t029"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t030"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "text, text"
+note = ">= on text."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t030"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t031"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "integer, integer"
+note = "= on integer."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t031"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t032"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "real, real"
+note = "= on real."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t032"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t033"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "text, text"
+note = "= on text."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t033"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t034"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "integer, integer"
+note = "== on integer."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t034"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t035"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "real, real"
+note = "== on real."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t035"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t036"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "text, text"
+note = "== on text."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t036"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t037"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "integer, integer"
+note = "!= on integer."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t037"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t038"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "real, real"
+note = "!= on real."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t038"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t039"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "text, text"
+note = "!= on text."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t039"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t040"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "integer, integer"
+note = "<> on integer."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t040"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t041"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "real, real"
+note = "<> on real."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t041"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t042"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "text, text"
+note = "<> on text."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t042"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t043"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "integer, integer"
+note = "IS on integer."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t043"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t044"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "real, real"
+note = "IS on real."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t044"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t045"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "text, text"
+note = "IS on text."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t045"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t046"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "integer, integer"
+note = "IS NOT on integer."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t046"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t047"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "real, real"
+note = "IS NOT on real."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t047"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t048"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "text, text"
+note = "IS NOT on text."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t048"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t049"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "integer, integer"
+note = "AND on integer."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t049"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t050"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "real, real"
+note = "AND on real."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t050"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t051"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "text, text"
+note = "AND on text."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t051"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t052"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "integer, integer"
+note = "OR on integer."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t052"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t053"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "real, real"
+note = "OR on real."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t053"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t054"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "text, text"
+note = "OR on text."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t054"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t055"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "integer, integer"
+note = "& on integer."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t055"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t056"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "real, real"
+note = "& on real."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t056"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t057"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "text, text"
+note = "& on text."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t057"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t058"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "integer, integer"
+note = "| on integer."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t058"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t059"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "real, real"
+note = "| on real."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t059"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t060"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "text, text"
+note = "| on text."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t060"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t061"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "integer, integer"
+note = "<< on integer."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t061"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t062"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "real, real"
+note = "<< on real."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t062"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t063"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "text, text"
+note = "<< on text."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t063"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t064"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "integer, integer"
+note = ">> on integer."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t064"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t065"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "real, real"
+note = ">> on real."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t065"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.binary-operators.t066"
+form = "sl.expressions.expr.binary-operators"
+kind = "type_combination"
+target = "text, text"
+note = ">> on text."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.binary-operators.toml#t066"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.case.t001"
+form = "sl.expressions.expr.case"
+kind = "type_combination"
+target = "integer"
+note = "searched CASE."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.case.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.case.t002"
+form = "sl.expressions.expr.case"
+kind = "type_combination"
+target = "text"
+note = "simple CASE."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.case.toml#t002"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.cast.t001"
+form = "sl.expressions.expr.cast"
+kind = "type_combination"
+target = "integer"
+note = "CAST to INTEGER."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.cast.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.cast.t002"
+form = "sl.expressions.expr.cast"
+kind = "type_combination"
+target = "real"
+note = "CAST to INTEGER."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.cast.toml#t002"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.cast.t003"
+form = "sl.expressions.expr.cast"
+kind = "type_combination"
+target = "text"
+note = "CAST to INTEGER."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.cast.toml#t003"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.cast.t004"
+form = "sl.expressions.expr.cast"
+kind = "type_combination"
+target = "integer"
+note = "CAST to REAL."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.cast.toml#t004"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.cast.t005"
+form = "sl.expressions.expr.cast"
+kind = "type_combination"
+target = "real"
+note = "CAST to REAL."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.cast.toml#t005"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.cast.t006"
+form = "sl.expressions.expr.cast"
+kind = "type_combination"
+target = "text"
+note = "CAST to REAL."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.cast.toml#t006"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.cast.t007"
+form = "sl.expressions.expr.cast"
+kind = "type_combination"
+target = "integer"
+note = "CAST to TEXT."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.cast.toml#t007"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.cast.t008"
+form = "sl.expressions.expr.cast"
+kind = "type_combination"
+target = "real"
+note = "CAST to TEXT."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.cast.toml#t008"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.cast.t009"
+form = "sl.expressions.expr.cast"
+kind = "type_combination"
+target = "text"
+note = "CAST to TEXT."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.cast.toml#t009"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.cast.t010"
+form = "sl.expressions.expr.cast"
+kind = "type_combination"
+target = "integer"
+note = "CAST to BLOB."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.cast.toml#t010"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.cast.t011"
+form = "sl.expressions.expr.cast"
+kind = "type_combination"
+target = "real"
+note = "CAST to BLOB."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.cast.toml#t011"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.cast.t012"
+form = "sl.expressions.expr.cast"
+kind = "type_combination"
+target = "text"
+note = "CAST to BLOB."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.cast.toml#t012"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.cast.t013"
+form = "sl.expressions.expr.cast"
+kind = "type_combination"
+target = "integer"
+note = "CAST to NUMERIC."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.cast.toml#t013"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.cast.t014"
+form = "sl.expressions.expr.cast"
+kind = "type_combination"
+target = "real"
+note = "CAST to NUMERIC."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.cast.toml#t014"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.cast.t015"
+form = "sl.expressions.expr.cast"
+kind = "type_combination"
+target = "text"
+note = "CAST to NUMERIC."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.cast.toml#t015"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.collate.t001"
+form = "sl.expressions.expr.collate"
+kind = "type_combination"
+target = "text, text"
+note = "COLLATE NOCASE comparison."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.collate.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.collate.t002"
+form = "sl.expressions.expr.collate"
+kind = "type_combination"
+target = "text, text"
+note = "COLLATE RTRIM comparison."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.collate.toml#t002"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.column.t001"
+form = "sl.expressions.expr.column"
+kind = "type_combination"
+target = "integer"
+note = "a column."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.column.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.function.t001"
+form = "sl.expressions.expr.function"
+kind = "type_combination"
+target = "integer"
+note = "a function call."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.function.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.in.t001"
+form = "sl.expressions.expr.in"
+kind = "type_combination"
+target = "integer"
+note = "IN a list."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.in.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.in.t002"
+form = "sl.expressions.expr.in"
+kind = "type_combination"
+target = "text"
+note = "NOT IN a list."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.in.toml#t002"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.is.t001"
+form = "sl.expressions.expr.is"
+kind = "type_combination"
+target = "integer, integer"
+note = "IS."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.is.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.is.t002"
+form = "sl.expressions.expr.is"
+kind = "type_combination"
+target = "integer, integer"
+note = "IS NOT DISTINCT FROM."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.is.toml#t002"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.like.t001"
+form = "sl.expressions.expr.like"
+kind = "type_combination"
+target = "text"
+note = "LIKE."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.like.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.like.t002"
+form = "sl.expressions.expr.like"
+kind = "type_combination"
+target = "text"
+note = "GLOB."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.like.toml#t002"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.like.t003"
+form = "sl.expressions.expr.like"
+kind = "type_combination"
+target = "text"
+note = "LIKE ESCAPE."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.like.toml#t003"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.like.t004"
+form = "sl.expressions.expr.like"
+kind = "type_combination"
+target = "text"
+note = "REGEXP."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.like.toml#t004"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.literal.t001"
+form = "sl.expressions.expr.literal"
+kind = "type_combination"
+target = "no input"
+note = "literals."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.literal.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.null-test.t001"
+form = "sl.expressions.expr.null-test"
+kind = "type_combination"
+target = "integer"
+note = "ISNULL / NOTNULL / NOT NULL."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.null-test.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.parenthesized.t001"
+form = "sl.expressions.expr.parenthesized"
+kind = "type_combination"
+target = "integer, integer"
+note = "parentheses."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.parenthesized.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.string-and-blob-literals.t001"
+form = "sl.expressions.expr.string-and-blob-literals"
+kind = "type_combination"
+target = "no input"
+note = "string and blob literals."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.string-and-blob-literals.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.unary.t001"
+form = "sl.expressions.expr.unary"
+kind = "type_combination"
+target = "integer"
+note = "unary minus and NOT."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.unary.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.unary-operators.t001"
+form = "sl.expressions.expr.unary-operators"
+kind = "type_combination"
+target = "integer"
+note = "unary - on integer."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.unary-operators.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.unary-operators.t002"
+form = "sl.expressions.expr.unary-operators"
+kind = "type_combination"
+target = "real"
+note = "unary - on real."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.unary-operators.toml#t002"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.unary-operators.t003"
+form = "sl.expressions.expr.unary-operators"
+kind = "type_combination"
+target = "text"
+note = "unary - on text."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.unary-operators.toml#t003"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.unary-operators.t004"
+form = "sl.expressions.expr.unary-operators"
+kind = "type_combination"
+target = "integer"
+note = "unary + on integer."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.unary-operators.toml#t004"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.unary-operators.t005"
+form = "sl.expressions.expr.unary-operators"
+kind = "type_combination"
+target = "real"
+note = "unary + on real."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.unary-operators.toml#t005"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.unary-operators.t006"
+form = "sl.expressions.expr.unary-operators"
+kind = "type_combination"
+target = "text"
+note = "unary + on text."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.unary-operators.toml#t006"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.unary-operators.t007"
+form = "sl.expressions.expr.unary-operators"
+kind = "type_combination"
+target = "integer"
+note = "unary ~ on integer."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.unary-operators.toml#t007"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.unary-operators.t008"
+form = "sl.expressions.expr.unary-operators"
+kind = "type_combination"
+target = "real"
+note = "unary ~ on real."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.unary-operators.toml#t008"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.unary-operators.t009"
+form = "sl.expressions.expr.unary-operators"
+kind = "type_combination"
+target = "text"
+note = "unary ~ on text."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.unary-operators.toml#t009"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.unary-operators.t010"
+form = "sl.expressions.expr.unary-operators"
+kind = "type_combination"
+target = "integer"
+note = "unary NOT on integer."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.unary-operators.toml#t010"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.unary-operators.t011"
+form = "sl.expressions.expr.unary-operators"
+kind = "type_combination"
+target = "real"
+note = "unary NOT on real."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.unary-operators.toml#t011"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.unary-operators.t012"
+form = "sl.expressions.expr.unary-operators"
+kind = "type_combination"
+target = "text"
+note = "unary NOT on text."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.unary-operators.toml#t012"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.keywords.quoted-names.t001"
+form = "sl.expressions.keywords.quoted-names"
+kind = "type_combination"
+target = "integer"
+note = "quoted names."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/keywords.quoted-names.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.literal-value.t001"
+form = "sl.expressions.literal-value"
+kind = "type_combination"
+target = "no input"
+note = "literal values."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/literal-value.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.numeric-literal.decimal.t001"
+form = "sl.expressions.numeric-literal.decimal"
+kind = "type_combination"
+target = "no input"
+note = "decimal literals."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/numeric-literal.decimal.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.numeric-literal.fraction.t001"
+form = "sl.expressions.numeric-literal.fraction"
+kind = "type_combination"
+target = "no input"
+note = "fraction literals."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/numeric-literal.fraction.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.numeric-literal.hexadecimal.t001"
+form = "sl.expressions.numeric-literal.hexadecimal"
+kind = "type_combination"
+target = "no input"
+note = "hex literals."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/numeric-literal.hexadecimal.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.signed-number.t001"
+form = "sl.expressions.signed-number"
+kind = "type_combination"
+target = "no input"
+note = "signed numbers."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/signed-number.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.simple-function-invocation.t001"
+form = "sl.expressions.simple-function-invocation"
+kind = "type_combination"
+target = "text"
+note = "simple call."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/simple-function-invocation.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.type-name.t001"
+form = "sl.expressions.type-name"
+kind = "type_combination"
+target = "text"
+note = "type names."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/type-name.toml#t001"]
+required = true

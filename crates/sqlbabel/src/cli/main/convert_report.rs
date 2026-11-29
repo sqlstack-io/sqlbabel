@@ -4,6 +4,7 @@ use sqlbabel_convert::snowflake::catalogue::main::builtin_catalogue::builtin_cat
 
 use crate::cli::_helpers::convert_command::{
     analysis_report, chosen_options, databricks_report, postgres_report, refused_session,
+    sqlite_report,
 };
 use crate::cli::_helpers::project::project_choices;
 use crate::cli::models::{ConvertArguments, ConvertReport, SourceDialect};
@@ -16,6 +17,7 @@ pub fn convert_report(arguments: &ConvertArguments, sql: &str) -> Result<Convert
     match arguments.dialect {
         SourceDialect::Databricks => databricks_report(arguments, sql),
         SourceDialect::Postgres => postgres_report(arguments, sql),
+        SourceDialect::Sqlite => sqlite_report(arguments, sql),
         SourceDialect::Snowflake => snowflake_report(arguments, sql),
     }
 }

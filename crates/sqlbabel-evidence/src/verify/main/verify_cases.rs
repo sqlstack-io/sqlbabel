@@ -12,10 +12,13 @@ use crate::errors::EvidenceError;
 use crate::results::main::recorded_hashes::recorded_hashes;
 use crate::results::models::SessionDefaults;
 use crate::verify::_helpers::claims::claim_verdicts;
+use crate::verify::_helpers::judge::shown_type_claims;
 use crate::verify::_helpers::judge::{judge, relied_float64_ulps};
 use crate::verify::_helpers::messages::recorded_message;
 use crate::verify::_helpers::replay_cache::replay_context;
-use crate::verify::models::{CaseVerdict, ReplayCache, Verdict, VerifyInputs, VerifyReport};
+use crate::verify::models::{
+    CaseVerdict, ClaimSupport, ReplayCache, Verdict, VerifyInputs, VerifyReport,
+};
 use crate::verify::types::{CaseConverter, FailureModes};
 use sqlbabel_policy::policy::models::Policy;
 
@@ -39,7 +42,7 @@ pub fn verify_cases(inputs: VerifyInputs<'_>) -> Result<VerifyReport, EvidenceEr
         .into_iter()
         .filter(|hash| !referenced.contains(hash.as_str()))
         .collect();
-    let judged: Vec<(CaseVerdict, bool)> = cases
+    let judged: Vec<(CaseVerdict, bool, ClaimSupport)> = cases
         .par_iter()
         .filter(|case| !matches!(case.role, CaseRole::EquivalenceCanonical { .. }))
         .map(|case| {
@@ -51,8 +54,18 @@ pub fn verify_cases(inputs: VerifyInputs<'_>) -> Result<VerifyReport, EvidenceEr
             )
         })
         .collect::<Result<_, EvidenceError>>()?;
-    let unproven_sessions: usize = judged.iter().filter(|(_, unproven)| *unproven).count();
-    let verdicts: Vec<CaseVerdict> = judged.into_iter().map(|(verdict, _)| verdict).collect();
+    let unproven_sessions: usize = judged.iter().filter(|(_, unproven, _)| *unproven).count();
+    let forms = cases
+        .iter()
+        .filter(|case| !matches!(case.role, CaseRole::EquivalenceCanonical { .. }))
+        .map(|case| case.construct.clone());
+    let verdicts: Vec<CaseVerdict> = shown_type_claims(
+        judged
+            .into_iter()
+            .zip(forms)
+            .map(|((verdict, _, support), form)| (verdict, form, support))
+            .collect(),
+    );
     let verified = merge_provenance(
         verdicts
             .iter()
@@ -68,15 +81,20 @@ pub fn verify_cases(inputs: VerifyInputs<'_>) -> Result<VerifyReport, EvidenceEr
     })
 }
 
-/// One case's verdict with Snowflake's message, and whether its result's session is unproven.
+/// One case's verdict with Snowflake's message, whether its result's session is unproven, and what it shows of its claimed types.
 fn judged_case(
     case: &LoadedCase,
     (results, audit_results, session_defaults): (&Path, Option<&Path>, Option<&SessionDefaults>),
     (policy, cache): (&Policy, Option<(&ReplayCache, &str)>),
     checks: (&dyn CaseConverter, &FailureModes),
-) -> Result<(CaseVerdict, bool), EvidenceError> {
-    let ((verdict, provenance, error_check), unproven, microsecond_receipt) =
-        judge(case, (results, session_defaults), (policy, cache), checks);
+) -> Result<(CaseVerdict, bool, ClaimSupport), EvidenceError> {
+    let mut support = ClaimSupport::default();
+    let ((verdict, provenance, error_check), unproven, microsecond_receipt) = judge(
+        (case, &mut support),
+        (results, session_defaults),
+        (policy, cache),
+        checks,
+    );
     let snowflake_message = match error_check {
         Some(_) => recorded_message(&case.hash, results, audit_results)?,
         None => None,
@@ -97,5 +115,5 @@ fn judged_case(
         float64_ulps,
         microsecond_receipt,
     };
-    Ok((verdict, unproven))
+    Ok((verdict, unproven, support))
 }

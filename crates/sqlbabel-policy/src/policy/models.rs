@@ -42,6 +42,8 @@ pub enum EvidenceDialect {
     Databricks,
     /// PostgreSQL: input rows as one parenthesised `VALUES` list of `CAST` literals.
     Postgres,
+    /// SQLite: input rows as a `VALUES` list of literals named by the `WITH` clause, each value keeping its own storage class.
+    Sqlite,
 }
 
 impl EvidenceDialect {
@@ -51,6 +53,7 @@ impl EvidenceDialect {
             Self::Snowflake => "snowflake",
             Self::Databricks => "databricks",
             Self::Postgres => "postgres",
+            Self::Sqlite => "sqlite",
         }
     }
 

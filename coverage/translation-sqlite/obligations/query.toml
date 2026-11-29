@@ -1,0 +1,103 @@
+# Translation obligations of family query: per form, the generated cases' storage-class
+# combinations and NULL arguments, each met by its one case. Written by
+# scripts/build_translation_obligations_sqlite.py from the published cases' tags;
+# boundary cases are uncited. See README.md.
+
+[[obligation]]
+id = "sl.query.result-column.t001"
+form = "sl.query.result-column"
+kind = "type_combination"
+target = "integer, text"
+note = "an expression with and without an alias."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/result-column.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.query.result-column.t002"
+form = "sl.query.result-column"
+kind = "type_combination"
+target = "integer, text"
+note = "every column."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/result-column.toml#t002"]
+required = true
+
+[[obligation]]
+id = "sl.query.result-column.t003"
+form = "sl.query.result-column"
+kind = "type_combination"
+target = "integer, text"
+note = "every column of a named table."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/result-column.toml#t003"]
+required = true
+
+[[obligation]]
+id = "sl.query.select-core.select.t001"
+form = "sl.query.select-core.select"
+kind = "type_combination"
+target = "integer"
+note = "SELECT with WHERE."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/select-core.select.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.query.select-core.select.t002"
+form = "sl.query.select-core.select"
+kind = "type_combination"
+target = "integer"
+note = "SELECT DISTINCT."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/select-core.select.toml#t002"]
+required = true
+
+[[obligation]]
+id = "sl.query.select-core.select.t003"
+form = "sl.query.select-core.select"
+kind = "type_combination"
+target = "integer"
+note = "SELECT ALL."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/select-core.select.toml#t003"]
+required = true
+
+[[obligation]]
+id = "sl.query.select-stmt.t001"
+form = "sl.query.select-stmt"
+kind = "type_combination"
+target = "integer"
+note = "ORDER BY descending with LIMIT."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/select-stmt.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.query.simple-select-stmt.t001"
+form = "sl.query.simple-select-stmt"
+kind = "type_combination"
+target = "integer"
+note = "LIMIT with OFFSET."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/simple-select-stmt.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.query.simple-select-stmt.t002"
+form = "sl.query.simple-select-stmt"
+kind = "type_combination"
+target = "integer"
+note = "LIMIT with a comma offset."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/simple-select-stmt.toml#t002"]
+required = true
