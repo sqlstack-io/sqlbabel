@@ -46,6 +46,17 @@ pub(crate) struct RefusedConstructTestCase {
     pub(crate) refused: &'static [&'static str],
     pub(crate) expected_count_if: ResultState,
     pub(crate) expected_iff: ResultState,
+    /// The query shell's form, which both statements use.
+    pub(crate) expected_select: ResultState,
+}
+
+/// Outcomes of statements that each use the query shell and ORDER BY, whether the ORDER BY link excepts within-ULP matches, and what each form shows.
+pub(crate) struct WithinUlpsLinkTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) except_within_ulps: bool,
+    pub(crate) outcomes: &'static [StatementOutcome],
+    /// The ORDER BY form's state and linked statement count.
+    pub(crate) expected_order_by: (ResultState, usize),
 }
 
 /// A statement's outcome in the baseline and now, and whether the change regresses.

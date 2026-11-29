@@ -104,6 +104,11 @@ pub(crate) fn outside(kind: &str, reason: String) -> Refusal {
     outside_conditions(Construct::new(ConstructFamily::Node, kind), reason)
 }
 
+/// A missing-rule refusal of the spelling `name`, such as a TIME literal's text.
+pub(crate) fn refused_syntax(name: &str, reason: String) -> Refusal {
+    missing(Construct::new(ConstructFamily::Syntax, name), reason)
+}
+
 /// A missing-rule refusal of the function `name`.
 pub(crate) fn refused_function(name: &str, reason: String) -> Refusal {
     missing(Construct::new(ConstructFamily::Function, name), reason)

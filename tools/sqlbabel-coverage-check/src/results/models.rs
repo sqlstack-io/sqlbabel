@@ -140,6 +140,9 @@ pub struct LinksFile {
 pub struct FormLink {
     pub constructs: Vec<String>,
     pub forms: Vec<String>,
+    /// Whether a statement matching only within ULPs skips this link, counting neither for nor against its forms.
+    #[serde(default)]
+    pub except_within_ulps: bool,
 }
 
 /// Forms whose grammar no construct key tells apart, each linked only to the cases its own required obligations cite.
@@ -263,6 +266,8 @@ pub enum ObligationKind {
     ErrorParity,
     /// An effect case: its statements' outcomes and the state its probes read before and after them.
     Effect,
+    /// A documented grammar alternative of the form, read from its pinned page and signed before any case.
+    GrammarAlternative,
 }
 
 /// Whether an obligation is met: only `met` lets its form count as matching.

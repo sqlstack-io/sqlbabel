@@ -11,13 +11,16 @@ separately from syntax coverage, and every figure comes from the checker.
   statement's outcome and the constructs it uses.
 - `form-links.toml`: how constructs link to catalogue forms. A function call links by name to every
   function form whose grammar calls that name; this file links operators, clauses, casts and the
-  rest, and lists the constructs that name no form of their own.
+  rest, and lists the constructs that name no form of their own. A `[[link]]` with
+  `except_within_ulps = true` skips statements matching only within ULPs: they count neither for
+  nor against its forms, while every other statement it links still does.
 - `not-translatable.toml`: forms with no meaningful DuckDB translation, in groups, each with its
   reason. A group leaves the denominator only once a reviewer signs it off in
   `reviews/results.toml`, which binds its reason and forms by SHA-256.
 - `obligations/<family>.toml`: what each form must be shown to do. Each
   `[[obligation]]` has `id` (`<form>.t<NNN>`), `form`, `kind` (`type_combination`,
-  `null_argument`, `boundary` with a `subkind`, `error_parity`), `target`, `note`, `catches`,
+  `null_argument`, `boundary` with a `subkind`, `error_parity`, `effect`,
+  `grammar_alternative`), `target`, `note`, `catches`,
   `reading`, `cases` (references `cases/translation/<family>/<file>.toml#<case>`) and `required`.
   Two shapes have no case:
   - held: `required = true`, `cases = []`, `held = "<reason>"`, for a case held back (a parse gap,

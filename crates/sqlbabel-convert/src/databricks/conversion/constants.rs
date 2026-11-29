@@ -773,6 +773,12 @@ pub const CONCAT_NAME: &str = "CONCAT";
 pub const VOID_NAME: &str = "VOID";
 /// The text values both engines read as DOUBLE's special values.
 pub const SPECIAL_DOUBLE_TEXTS: &[&str] = &["NaN", "Infinity", "-Infinity"];
+
+/// The node kind of a window frame, which a frame's refusal names.
+pub const FRAME_KIND: &str = "frame";
+
+/// The spelling a TIME literal's refusal names, which links to the TIME literal form.
+pub const TIME_LITERAL_SPELLING: &str = "time_literal";
 /// The most significant bits a FLOAT holds.
 pub const FLOAT_MANTISSA_BITS: u32 = 24;
 /// The most significant bits a DOUBLE holds.

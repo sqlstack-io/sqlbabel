@@ -27,9 +27,12 @@ forms = ["db.query.select"]
 constructs = ["node:table"]
 forms = ["db.query.select-table-reference"]
 
+# Every case orders its rows, so a statement matching only within ULPs counts neither for nor against
+# ORDER BY; any other ORDER BY statement still does. Its own obligations show what it must do.
 [[link]]
 constructs = ["clause:order_by"]
 forms = ["db.query.select-orderby"]
+except_within_ulps = true
 
 [[link]]
 constructs = ["clause:group_by"]
@@ -388,6 +391,15 @@ forms = ["db.functions.rlike"]
 constructs = ["fn:RLIKE", "spelling:regexp"]
 forms = ["db.functions.regexp"]
 
+# RLIKE and LIST_FILES called with positional arguments, a shape their grammar does not write.
+[[link]]
+constructs = ["fn:RLIKE", "call:RLIKE"]
+forms = ["db.functions.rlike"]
+
+[[link]]
+constructs = ["fn:LIST_FILES", "call:LIST_FILES"]
+forms = ["db.functions.list-files"]
+
 [[link]]
 constructs = ["node:concat"]
 forms = ["db.functions.pipepipesign"]
@@ -482,6 +494,11 @@ forms = ["db.functions.bracketsign"]
 [[link]]
 constructs = ["node:window_function"]
 forms = ["db.expressions.window-functions"]
+
+# A frame no rule converts is refused as the frame, whichever function it is written for.
+[[link]]
+constructs = ["node:frame"]
+forms = ["db.expressions.window-functions-frame"]
 
 # Ranking functions, and FIRST_VALUE and LAST_VALUE over a window, whose forms' grammar has no OVER
 # and so cannot link by call shape.
@@ -624,6 +641,15 @@ forms = ["db.expressions.null-type"]
 constructs = ["cast:VARIANT"]
 forms = ["db.expressions.variant-type"]
 
+# A refusal of a GEOMETRY or GEOGRAPHY value names its cast, so it counts only against its type.
+[[link]]
+constructs = ["cast:GEOMETRY"]
+forms = ["db.expressions.geometry-type"]
+
+[[link]]
+constructs = ["cast:GEOGRAPHY"]
+forms = ["db.expressions.geography-type"]
+
 # Literals.
 # The typed literals DATE '...', TIME '...' and TIMESTAMP '...'; TIMESTAMP_NTZ '...' and TIMESTAMP_LTZ '...' read as casts.
 [[link]]
@@ -632,6 +658,11 @@ forms = ["db.expressions.date-type.date"]
 
 [[link]]
 constructs = ["spelling:time_literal"]
+forms = ["db.expressions.time-type.time.literals"]
+
+# A TIME literal no rule reads is refused as this spelling.
+[[link]]
+constructs = ["syntax:time_literal"]
 forms = ["db.expressions.time-type.time.literals"]
 
 [[link]]
