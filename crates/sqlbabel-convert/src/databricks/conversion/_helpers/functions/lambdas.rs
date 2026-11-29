@@ -25,13 +25,13 @@ struct Lambda<'a> {
     body: &'a Value,
 }
 
-/// TRANSFORM, FILTER, FORALL, AGGREGATE or REDUCE, and ZIP_WITH, NULL for a NULL array as in Databricks.
+/// TRANSFORM, FILTER, FORALL, EXISTS, AGGREGATE or REDUCE, and ZIP_WITH, NULL for a NULL array as in Databricks.
 pub(crate) fn higher_order(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let _rule = site.log.rule(LAMBDA_RULE);
     match (name, args) {
         ("TRANSFORM", [array, lambda]) => transform(name, array, lambda, site),
         ("FILTER", [array, lambda]) => filter(name, array, lambda, site),
-        ("FORALL", [array, lambda]) => forall(name, array, lambda, site),
+        ("FORALL" | "EXISTS", [array, lambda]) => forall(name, array, lambda, site),
         ("AGGREGATE" | "REDUCE", [_, _, _] | [_, _, _, _]) => aggregate(name, args, site),
         ("ZIP_WITH", [_, _, _]) => zip_with(name, args, site),
         ("MAP_FILTER" | "TRANSFORM_KEYS" | "TRANSFORM_VALUES", [map, lambda]) => {
@@ -76,7 +76,7 @@ fn filter(name: &str, array: &Value, lambda: &Value, site: Site<'_>) -> Result<E
     ))
 }
 
-/// `FORALL(a, x -> p)`: FALSE if any `p` is FALSE, else NULL if any is NULL, else TRUE, as Databricks's three-valued AND.
+/// `FORALL(a, x -> p)`: FALSE if any `p` is FALSE, else NULL if any is NULL, else TRUE, as Databricks's three-valued AND; `EXISTS(a, x -> p)` the same three-valued OR.
 fn forall(name: &str, array: &Value, lambda: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let (array, element_type) = array_argument(name, array, site)?;
     let (parameters, body) = element_lambda(name, lambda, element_type, site)?;
@@ -85,12 +85,16 @@ fn forall(name: &str, array: &Value, lambda: &Value, site: Site<'_>) -> Result<E
         "list_transform({}, lambda {parameters}: {})",
         array.sql, body.sql
     );
+    let (decisive, test, otherwise) = match name {
+        "EXISTS" => ("TRUE", LAMBDA_ELEMENT.to_owned(), "FALSE"),
+        _ => ("FALSE", format!("NOT {LAMBDA_ELEMENT}"), "TRUE"),
+    };
     Ok(typed(
         format!(
             "CASE WHEN {a} IS NULL THEN NULL \
-             WHEN len(list_filter({tests}, lambda {LAMBDA_ELEMENT}: NOT {LAMBDA_ELEMENT})) > 0 THEN FALSE \
+             WHEN len(list_filter({tests}, lambda {LAMBDA_ELEMENT}: {test})) > 0 THEN {decisive} \
              WHEN len(list_filter({tests}, lambda {LAMBDA_ELEMENT}: {LAMBDA_ELEMENT} IS NULL)) > 0 THEN NULL \
-             ELSE TRUE END",
+             ELSE {otherwise} END",
             a = array.sql
         ),
         DatabricksType::Boolean,
@@ -470,7 +474,7 @@ fn converted_body(
     expression(lambda.body, inner)
 }
 
-/// A FILTER or FORALL lambda's body is BOOLEAN or NULL.
+/// A FILTER, FORALL or EXISTS lambda's body is BOOLEAN or NULL.
 fn predicate(name: &str, body: &Emitted) -> Result<(), Refusal> {
     match body.data_type {
         DatabricksType::Boolean | DatabricksType::Null => Ok(()),

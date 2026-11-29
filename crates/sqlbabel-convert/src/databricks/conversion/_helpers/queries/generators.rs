@@ -1,14 +1,20 @@
-//! Generators that return rows: EXPLODE and POSEXPLODE of an array or map in a `LATERAL VIEW` or `FROM`, and `RANGE` in `FROM`.
+//! Generators that return rows: EXPLODE and POSEXPLODE of an array or map, JSON_TUPLE and STACK in a SELECT list, `LATERAL VIEW` or `FROM`, and `RANGE` in `FROM`.
 
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
-use crate::databricks::conversion::_helpers::support::scope::{Columns, Site};
+use crate::databricks::conversion::_helpers::expressions::operators::as_type;
+use crate::databricks::conversion::_helpers::functions::jsons::{object_unread, textual};
+use crate::databricks::conversion::_helpers::support::scope::{Columns, Site, column_read};
 use crate::databricks::conversion::_helpers::support::tree::{
-    identifier, list, node_kind, quoted, refused, refused_function, understood,
+    field, identifier, list, node_kind, outside, outside_function, quoted, refused,
+    refused_function, understood,
 };
-use crate::databricks::conversion::constants::{FUNCTION_KIND, GENERATOR_RULE, RANGE_NAME};
+use crate::databricks::conversion::constants::{
+    FUNCTION_KIND, GENERATOR_RULE, RANGE_NAME, SELECT_GENERATOR_NAME, SELECT_GENERATOR_POSITION,
+    SELECT_GENERATORS,
+};
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
 
 /// What a generator returns per row: its columns, named by `aliases` or as Databricks names them, and the DuckDB `SELECT` giving them; `outer` for a `_OUTER` spelling.
@@ -19,10 +25,12 @@ pub(crate) struct Generated {
     pub(crate) sql: String,
     /// Whether a row whose array or map is empty or NULL still returns one row of NULLs.
     pub(crate) outer: bool,
+    /// The DuckDB expression numbering the rows in the order Databricks returns them, beside the columns in `sql`, `None` for a single row or rows already in order.
+    pub(crate) ordinal: Option<String>,
 }
 
-/// A generator's column names as Databricks gives them, and each column's DuckDB SQL and type.
-type Parts = (Vec<&'static str>, Vec<(String, DatabricksType)>);
+/// A generator's column names as Databricks gives them, each column's DuckDB SQL and type, and the expression numbering its rows when they need one.
+type Parts = (Vec<String>, Vec<(String, DatabricksType)>, Option<String>);
 
 /// The rows the generator call `node` returns for one row of `site`, its columns renamed by `aliases` when given.
 pub(crate) fn generated(
@@ -48,11 +56,17 @@ pub(crate) fn generated(
         None => (name.as_str(), false),
     };
     let args = list(call, "args");
-    let (named, parts) = match (base, args) {
+    let (named, parts, ordinal) = match (base, args) {
         (RANGE_NAME, _) => range(args, site)?,
         ("EXPLODE" | "POSEXPLODE", [value]) => {
             let value = expression(value, site)?;
             exploded(matches!(base, "POSEXPLODE"), &value)?
+        }
+        ("JSON_TUPLE", [json, keys @ ..]) if !outer && !keys.is_empty() => {
+            json_tuple(json, keys, site)?
+        }
+        ("STACK", [count, values @ ..]) if !outer && !values.is_empty() => {
+            stacked(count, values, site)?
         }
         _ => {
             return Err(refused_function(
@@ -62,15 +76,15 @@ pub(crate) fn generated(
         }
     };
     let names: Vec<String> = match aliases {
-        [] => named.iter().map(|name| (*name).to_owned()).collect(),
+        [] => named,
         aliases if aliases.len() == named.len() => {
             aliases.iter().map(identifier).collect::<Result<_, _>>()?
         }
         _ => {
-            return Err(refused(
+            return Err(outside(
                 "lateral_view",
                 format!(
-                    "{name} returns {} columns, not the {} named",
+                    "{name} returns {} columns, not the {} named, which Databricks rejects",
                     named.len(),
                     aliases.len()
                 ),
@@ -89,35 +103,47 @@ pub(crate) fn generated(
             .collect(),
         sql: format!("SELECT {}", items.join(", ")),
         outer,
+        ordinal,
     })
 }
 
 /// EXPLODE or, with `positions`, POSEXPLODE of an array or map: Databricks's column names and each column's DuckDB SQL and type.
 fn exploded(positions: bool, value: &Emitted) -> Result<Parts, Refusal> {
     let x = &value.sql;
-    let (mut names, mut parts, length) = match value.data_type {
+    let (mut names, mut parts, length, list) = match value.data_type {
         DatabricksType::Array(element) if element != Element::Null => (
-            vec!["col"],
+            vec!["col".to_owned()],
             vec![(format!("unnest({x})"), element.scalar())],
             format!("len({x})"),
+            x.clone(),
         ),
         DatabricksType::Map(key, value) if key != Element::Null && value != Element::Null => (
-            vec!["key", "value"],
+            vec!["key".to_owned(), "value".to_owned()],
             vec![
                 (format!("unnest(map_keys({x}))"), key.scalar()),
                 (format!("unnest(map_values({x}))"), value.scalar()),
             ],
             format!("cardinality({x})"),
+            format!("map_keys({x})"),
         ),
-        other => {
+        other @ (DatabricksType::Array(_) | DatabricksType::Map(..) | DatabricksType::Null) => {
             return Err(refused(
                 "lateral_view",
                 format!("no rule explodes a {}", other.name()),
             ));
         }
+        other => {
+            return Err(outside(
+                "lateral_view",
+                format!(
+                    "no rule explodes a {}, no array or map, which Databricks rejects",
+                    other.name()
+                ),
+            ));
+        }
     };
     if positions {
-        names.insert(0, "pos");
+        names.insert(0, "pos".to_owned());
         parts.insert(
             0,
             (
@@ -126,7 +152,11 @@ fn exploded(positions: bool, value: &Emitted) -> Result<Parts, Refusal> {
             ),
         );
     }
-    Ok((names, parts))
+    Ok((
+        names,
+        parts,
+        Some(format!("generate_subscripts({list}, 1)")),
+    ))
 }
 
 /// RANGE(end), RANGE(start, end) or RANGE(start, end, step) of integer literals: BIGINT `id` from `start` up to, not including, `end`.
@@ -162,10 +192,187 @@ fn range(args: &[Value], site: Site<'_>) -> Result<Parts, Refusal> {
         }
     };
     Ok((
-        vec!["id"],
+        vec!["id".to_owned()],
         vec![(
             format!("CAST(unnest(range({start}, {end}, {step})) AS BIGINT)"),
             DatabricksType::BigInt,
         )],
+        None,
     ))
+}
+
+/// JSON_TUPLE(json, key, ...) of text: one row of a STRING `c0`, `c1`... per key, each NULL for NULL or for text whose first token cannot open an object, raising for any other text, which no recording shows.
+fn json_tuple(json: &Value, keys: &[Value], site: Site<'_>) -> Result<Parts, Refusal> {
+    let json = expression(json, site)?;
+    let keys: Vec<Emitted> = keys
+        .iter()
+        .map(|key| expression(key, site))
+        .collect::<Result<_, _>>()?;
+    if !textual(&json) || !keys.iter().all(textual) {
+        return Err(outside_function(
+            "JSON_TUPLE",
+            "no rule converts JSON_TUPLE of other than text, which Databricks rejects".to_owned(),
+        ));
+    }
+    let read = object_unread(&json.sql, DatabricksType::String);
+    let (names, parts) = (0..keys.len())
+        .map(|position| {
+            (
+                format!("c{position}"),
+                (read.clone(), DatabricksType::String),
+            )
+        })
+        .unzip();
+    Ok((names, parts, None))
+}
+
+/// STACK(n, v...) of an INT constant `n` above 0: `n` rows of columns `col0`, `col1`... filled by the values in order, NULL past the last; the values of a column must share one type.
+fn stacked(count: &Value, values: &[Value], site: Site<'_>) -> Result<Parts, Refusal> {
+    let count = expression(count, site)?;
+    let digits = match (&count.literal, count.data_type) {
+        (Some(Literal::Number(digits)), DatabricksType::Int) => digits,
+        _ => {
+            return Err(outside_function(
+                "STACK",
+                "no rule converts STACK whose row count is no INT constant, which Databricks rejects"
+                    .to_owned(),
+            ));
+        }
+    };
+    let rows = match digits.parse::<usize>() {
+        Ok(rows) if rows > 0 => rows,
+        _ => {
+            return Err(refused_function(
+                "STACK",
+                "no rule converts STACK of fewer than one row".to_owned(),
+            ));
+        }
+    };
+    let values: Vec<Emitted> = values
+        .iter()
+        .map(|value| expression(value, site))
+        .collect::<Result<_, _>>()?;
+    let columns = values.len().div_ceil(rows);
+    let mut names: Vec<String> = Vec::new();
+    let mut parts: Vec<(String, DatabricksType)> = Vec::new();
+    for column in 0..columns {
+        let cells: Vec<Option<&Emitted>> = (0..rows)
+            .map(|row| values.get(row * columns + column))
+            .collect();
+        let Some(data_type) = one_type(&cells) else {
+            return Err(refused_function(
+                "STACK",
+                format!("no rule converts STACK whose column {column} holds values of no one type"),
+            ));
+        };
+        let items: Vec<String> = cells
+            .iter()
+            .map(|cell| match cell {
+                Some(value) => as_type(value, data_type),
+                None => format!("CAST(NULL AS {})", data_type.duckdb_name()),
+            })
+            .collect();
+        names.push(format!("col{column}"));
+        parts.push((format!("unnest([{}])", items.join(", ")), data_type));
+    }
+    Ok((names, parts, Some(format!("unnest(range({rows}))"))))
+}
+
+/// The one type of a STACK column's values other than bare NULLs, `None` when they have none or several.
+fn one_type(cells: &[Option<&Emitted>]) -> Option<DatabricksType> {
+    let mut types: Vec<DatabricksType> = cells
+        .iter()
+        .flatten()
+        .map(|value| value.data_type)
+        .filter(|data_type| *data_type != DatabricksType::Null)
+        .collect();
+    types.dedup();
+    match types.as_slice() {
+        [data_type] => Some(*data_type),
+        _ => None,
+    }
+}
+
+/// A SELECT list generator's FROM clause, result columns and row-order key, as [`selected`] gives them.
+pub(crate) type Selected = (String, Vec<(String, Emitted)>, Option<String>);
+
+/// A SELECT list's generator item: its position, its call and the names its `AS` gives.
+pub(crate) type SelectGenerator<'a> = (usize, &'a Value, &'a [Value]);
+
+/// The SELECT list's one generator item: its position, its call and the names its `AS` gives; `None` without one.
+pub(crate) fn select_generator(items: &[Value]) -> Result<Option<SelectGenerator<'_>>, Refusal> {
+    let mut found = None;
+    for (position, item) in items.iter().enumerate() {
+        let alias = match node_kind(item) {
+            Some(("alias", alias)) => alias.as_object(),
+            _ => None,
+        };
+        let (call, aliases): (&Value, &[Value]) = match alias {
+            Some(alias) => match list(alias, "column_aliases") {
+                [] => (
+                    field(alias, "this"),
+                    std::slice::from_ref(field(alias, "alias")),
+                ),
+                named => (field(alias, "this"), named),
+            },
+            None => (item, &[]),
+        };
+        let generator = call
+            .pointer(&format!("/{FUNCTION_KIND}/name"))
+            .and_then(Value::as_str)
+            .is_some_and(|name| SELECT_GENERATORS.contains(&name.to_ascii_uppercase().as_str()));
+        if !generator {
+            continue;
+        }
+        if found.is_some() {
+            return Err(refused(
+                "select",
+                "no rule converts a SELECT list of more than one generator".to_owned(),
+            ));
+        }
+        found = Some((position, call, aliases));
+    }
+    Ok(found)
+}
+
+/// A SELECT list's generator joined to each row of `source`, or read alone without FROM: the FROM clause, the generator's result columns, which only the SELECT list reads, and the key ordering its rows within one source row as Databricks returns them.
+pub(crate) fn selected(
+    call: &Value,
+    aliases: &[Value],
+    source: Option<String>,
+    site: Site<'_>,
+) -> Result<Selected, Refusal> {
+    let generated = generated(call, aliases, site)?;
+    let name = quoted(SELECT_GENERATOR_NAME);
+    let position = quoted(SELECT_GENERATOR_POSITION);
+    let rows = match &generated.ordinal {
+        Some(ordinal) => format!("{}, {ordinal} AS {position}", generated.sql),
+        None => generated.sql.clone(),
+    };
+    let from = match (source, generated.outer) {
+        (Some(source), true) => format!("{source} LEFT JOIN LATERAL ({rows}) AS {name} ON TRUE"),
+        (Some(source), false) => format!("{source} CROSS JOIN LATERAL ({rows}) AS {name}"),
+        (None, false) => format!("({rows}) AS {name}"),
+        (None, true) => {
+            return Err(refused(
+                "select",
+                "no rule converts an _OUTER generator in a SELECT without FROM".to_owned(),
+            ));
+        }
+    };
+    let columns: Vec<(String, Emitted)> = generated
+        .columns
+        .iter()
+        .map(|(column, data_type)| {
+            (
+                column.clone(),
+                column_read(Some(SELECT_GENERATOR_NAME), column, *data_type),
+            )
+        })
+        .collect();
+    let tie = generated
+        .ordinal
+        .as_ref()
+        .map(|_| format!("{name}.{position}"));
+    Ok((from, columns, tie))
 }

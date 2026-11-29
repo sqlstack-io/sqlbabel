@@ -369,8 +369,21 @@ pub const RESULT_NEUTRAL_HINTS: &[&str] = &[
 pub const HIVE_GROUPING_SETS_KIND: &str = "grouping_sets";
 /// The most columns a CUBE converts, its 2^n grouping sets written out.
 pub const MAX_CUBE_COLUMNS: usize = 10;
-/// The rule converting a generator, EXPLODE or POSEXPLODE in a LATERAL VIEW or FROM, or RANGE in FROM, to DuckDB's unnest.
+/// The rule converting a generator, EXPLODE, POSEXPLODE, JSON_TUPLE or STACK in a SELECT list, LATERAL VIEW or FROM, or RANGE in FROM, to DuckDB's unnest.
 pub const GENERATOR_RULE: &str = "rule.databricks.generator";
+/// The generators a SELECT list item may call, whose rows join each row the block reads.
+pub const SELECT_GENERATORS: &[&str] = &[
+    "EXPLODE",
+    "EXPLODE_OUTER",
+    "POSEXPLODE",
+    "POSEXPLODE_OUTER",
+    "JSON_TUPLE",
+    "STACK",
+];
+/// The name a SELECT list's generator is read by, which no qualifier can name.
+pub const SELECT_GENERATOR_NAME: &str = "__select_generator";
+/// The column numbering a SELECT list generator's rows within one row it reads.
+pub const SELECT_GENERATOR_POSITION: &str = "__position";
 /// The table function returning a range of BIGINT `id`s.
 pub const RANGE_NAME: &str = "RANGE";
 /// The rule converting PIVOT to the grouped query Databricks rewrites it to, and UNPIVOT to a UNION ALL of its columns.
@@ -758,6 +771,7 @@ pub const LAMBDA_FUNCTIONS: &[&str] = &[
     "TRANSFORM",
     "FILTER",
     "FORALL",
+    "EXISTS",
     "AGGREGATE",
     "REDUCE",
     "ZIP_WITH",
@@ -1096,6 +1110,8 @@ pub const AGGREGATES: &[(&str, &str)] = &[
     ("BIT_AND", "bit_and"),
     ("BIT_OR", "bit_or"),
     ("BIT_XOR", "bit_xor"),
+    ("BITMAP_OR_AGG", "bit_or"),
+    ("BITMAP_AND_AGG", "bit_and"),
 ];
 
 /// The functions named after a type, which cast their one argument to it.

@@ -27,7 +27,7 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::_helpers::support::typing::rejected_cast;
 use crate::databricks::conversion::constants::{
-    AGGREGATE_RULE, AGGREGATES, ARRAY_SORT_NAME, CASE_RULE, CAST_FUNCTIONS, CAST_RULE,
+    AGGREGATE_RULE, AGGREGATES, ARRAY_SORT_NAME, BITMAP_BITS, CASE_RULE, CAST_FUNCTIONS, CAST_RULE,
     COALESCE_NAME, COLLECT_ORDER, COLLECT_ORDER_ERROR, CONCAT_RULE, COUNT_NAME,
     DECODE_CHARSET_ARGUMENTS, DOUBLE_EXACT_DIGITS, DOUBLE_EXACT_INTEGERS, EXACT_FRACTION_STEPS,
     FLOAT_ELEMENTS, IDENTIFIER_NAME, IN_LIST_RULE, INEXACT_SUM_ERROR, LAMBDA_ELEMENT,
@@ -465,6 +465,9 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
         ("BIT_XOR", data_type) if data_type.is_integral() && !distinct => {
             Some(typed(call, data_type))
         }
+        ("BITMAP_OR_AGG" | "BITMAP_AND_AGG", T::Binary) if over.is_none() => {
+            Some(bitmap_aggregate(function, &value.sql))
+        }
         _ => None,
     };
     result.ok_or_else(|| {
@@ -480,6 +483,22 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
             ),
         )
     })
+}
+
+/// `BITMAP_OR_AGG` or `BITMAP_AND_AGG` as DuckDB's `bit_or` or `bit_and` of each BINARY zero-padded or cut to 32768 bits, NULLs skipped; all zero bits, or all one bits for AND, when none remain.
+fn bitmap_aggregate(function: &str, x: &str) -> Emitted {
+    let none = match function {
+        "bit_and" => '1',
+        _ => '0',
+    };
+    typed(
+        format!(
+            "CAST(coalesce({function}(CAST(rpad(CASE WHEN octet_length({x}) = 0 THEN '' \
+             ELSE CAST(CAST({x} AS BIT) AS VARCHAR) END, {BITMAP_BITS}, '0') AS BIT)), \
+             CAST(repeat('{none}', {BITMAP_BITS}) AS BIT)) AS BLOB)"
+        ),
+        DatabricksType::Binary,
+    )
 }
 
 /// MEDIAN of DOUBLE values as Spark's percentile computes it: the middle value, or between two middle values `lo + 0.5 * (hi - lo)` in doubles unless they are the same value; NaN sorts last in both engines. Where a middle value is zero and the values hold zeros of both signs, which Spark orders as equal and DuckDB apart, it raises.

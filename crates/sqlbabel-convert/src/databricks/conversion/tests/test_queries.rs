@@ -73,6 +73,32 @@ fn given_a_query_reading_several_relations_when_converted_then_duckdb_reads_them
             expected_types: &[DatabricksType::String, DatabricksType::Int],
         },
         ConvertTestCase {
+            description: "a SELECT list EXPLODE_OUTER joins each row it reads, its elements ordered by position within one row",
+            query: "SELECT explode_outer(array(x1)) AS r, s FROM input ORDER BY ordinal",
+            expected_sql: &[
+                "FROM \"input\" LEFT JOIN LATERAL (SELECT unnest([\"x1\"]) AS \"r\", generate_subscripts([\"x1\"], 1) AS \"__position\") AS \"__select_generator\" ON TRUE",
+                "ORDER BY \"ordinal\" ASC NULLS FIRST, \"__select_generator\".\"__position\" ASC",
+            ],
+            expected_types: &[DatabricksType::Int, DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "STACK without FROM fills its rows column by column and its last row with NULL",
+            query: "SELECT stack(2, 1, 2, 3) AS (a, b)",
+            expected_sql: &[
+                "FROM (SELECT unnest([1, 3]) AS \"a\", unnest([2, CAST(NULL AS INTEGER)]) AS \"b\", unnest(range(2)) AS \"__position\") AS \"__select_generator\"",
+            ],
+            expected_types: &[DatabricksType::Int, DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "JSON_TUPLE in a SELECT list returns one row per row it reads, NULL for text that opens no object",
+            query: "SELECT json_tuple(s, 'a', 'b') FROM input",
+            expected_sql: &[
+                "CROSS JOIN LATERAL (SELECT (CASE WHEN \"s\" IS NULL OR regexp_full_match(\"s\",",
+                "AS \"c0\", (CASE WHEN",
+            ],
+            expected_types: &[DatabricksType::String, DatabricksType::String],
+        },
+        ConvertTestCase {
             description: "RANGE in FROM returns BIGINT ids up to, not including, its end",
             query: "SELECT r.id AS id FROM range(1, 7, 2) AS r",
             expected_sql: &[

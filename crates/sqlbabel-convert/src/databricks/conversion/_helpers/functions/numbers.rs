@@ -42,6 +42,8 @@ pub(crate) fn number_rewrite(name: &str) -> Option<Rewrite> {
         "PI" => |values| constant(values, "pi()"),
         "E" => |values| constant(values, EULER),
         "BIT_COUNT" => bit_count,
+        "BIT_REVERSE" => bit_reverse,
+        "BITMAP_COUNT" => bitmap_count,
         "PMOD" => positive_modulo,
         "BIN" => binary_text,
         "CONV" => convert_base,
@@ -689,6 +691,39 @@ fn bit_count(values: &[Emitted]) -> Option<Emitted> {
                 as_type(value, DatabricksType::BigInt)
             ),
             DatabricksType::Int,
+        )
+    })
+}
+
+/// `BITMAP_COUNT(b)` of a BINARY as BIGINT: its set bits, 0 for an empty one, which DuckDB cannot cast to BIT.
+fn bitmap_count(values: &[Emitted]) -> Option<Emitted> {
+    let [value] = values else { return None };
+    (value.data_type == DatabricksType::Binary).then(|| {
+        typed(
+            format!(
+                "(CASE WHEN octet_length({b}) = 0 THEN CAST(0 AS BIGINT) ELSE CAST(bit_count(CAST({b} AS BIT)) AS BIGINT) END)",
+                b = value.sql
+            ),
+            DatabricksType::BigInt,
+        )
+    })
+}
+
+/// `BIT_REVERSE(x)` of a SMALLINT, INT or BIGINT: its bits in reverse order within its own width, as a BIT string reversed.
+fn bit_reverse(values: &[Emitted]) -> Option<Emitted> {
+    let [value] = values else { return None };
+    matches!(
+        value.data_type,
+        DatabricksType::SmallInt | DatabricksType::Int | DatabricksType::BigInt
+    )
+    .then(|| {
+        typed(
+            format!(
+                "CAST(CAST(reverse(CAST(CAST({} AS BIT) AS VARCHAR)) AS BIT) AS {})",
+                value.sql,
+                value.data_type.duckdb_name()
+            ),
+            value.data_type,
         )
     })
 }

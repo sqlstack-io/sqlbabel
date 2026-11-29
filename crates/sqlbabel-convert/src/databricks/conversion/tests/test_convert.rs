@@ -971,6 +971,33 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::Boolean, DatabricksType::Array(Element::Int)],
         },
         ConvertTestCase {
+            description: "BIT_REVERSE reverses the bits within the argument's own width, and BITMAP_COUNT counts an empty bitmap's bits as 0",
+            query: "SELECT bit_reverse(x1) AS r, bitmap_count(CAST(s AS BINARY)) AS c FROM input",
+            expected_sql: &[
+                "CAST(CAST(reverse(CAST(CAST(\"x1\" AS BIT) AS VARCHAR)) AS BIT) AS INTEGER)",
+                "WHEN octet_length(encode(\"s\")) = 0 THEN CAST(0 AS BIGINT)",
+            ],
+            expected_types: &[DatabricksType::Int, DatabricksType::BigInt],
+        },
+        ConvertTestCase {
+            description: "BITMAP_AND_AGG pads each bitmap with zero bits to 32768 and is all one bits over only NULLs",
+            query: "SELECT bitmap_and_agg(CAST(s AS BINARY)) AS a FROM input",
+            expected_sql: &[
+                "bit_and(CAST(rpad(CASE WHEN octet_length(encode(\"s\")) = 0 THEN ''",
+                "32768, '0') AS BIT)), CAST(repeat('1', 32768) AS BIT)) AS BLOB)",
+            ],
+            expected_types: &[DatabricksType::Binary],
+        },
+        ConvertTestCase {
+            description: "EXISTS is TRUE on any TRUE before NULL on any NULL, else FALSE",
+            query: "SELECT exists(array(x1), x -> x > 0) AS e FROM input",
+            expected_sql: &[
+                "lambda element: element)) > 0 THEN TRUE WHEN",
+                "lambda element: element IS NULL)) > 0 THEN NULL ELSE FALSE END",
+            ],
+            expected_types: &[DatabricksType::Boolean],
+        },
+        ConvertTestCase {
             description: "AGGREGATE folds from its start and applies the finish lambda, NULL for a NULL array",
             query: "SELECT aggregate(array(x1), 0, (acc, x) -> acc + x, acc -> acc * 10) AS g FROM input",
             expected_sql: &[

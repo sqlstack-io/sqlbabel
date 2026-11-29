@@ -27,6 +27,26 @@ fn given_arguments_outside_a_rule_when_converted_then_the_refusal_is_a_type_cond
             expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
+            description: "POSEXPLODE in a SELECT list named by one alias for its two columns, which Databricks rejects at compile time",
+            query: "SELECT posexplode(array(x1)) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "EXPLODE of text, which Databricks rejects at compile time",
+            query: "SELECT explode(s) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "STACK whose row count is a column, which Databricks rejects at compile time",
+            query: "SELECT stack(x1, x1) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "a SELECT list generator in a block with GROUP BY lacks a rule rather than being rejected",
+            query: "SELECT explode(array(x1)) AS r FROM input GROUP BY x1",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
             description: "TRIM ... FROM an integer, which Databricks may cast to text, lacks a rule rather than being rejected",
             query: "SELECT trim(LEADING FROM x1) AS r FROM input",
             expected_category: RefusalCategory::MissingRule,
