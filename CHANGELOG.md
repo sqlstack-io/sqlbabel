@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.30.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.29.0...v0.30.0) (2026-11-29)
+
+
+### Features
+
+* **convert:** convert Databricks numbers, statistics and operators ([67ac8e3](https://github.com/sqlstack-io/sqlbabel/commit/67ac8e3eb80638771afa261bced094763352a51e))
+* **convert:** Databricks strings, encodings and number formats ([7974dcd](https://github.com/sqlstack-io/sqlbabel/commit/7974dcd4f533ae1f7e984cb96773b4929ff2913c))
+* **postgres:** convert PostgreSQL strings, bytea and pattern matching ([2002eae](https://github.com/sqlstack-io/sqlbabel/commit/2002eaed26f446d1c81a05dcc7281e34d27f2807))
+
+
+### Bug Fixes
+
+* **convert:** keep TYPEOF of an aggregate from returning a row per input row ([67ac8e3](https://github.com/sqlstack-io/sqlbabel/commit/67ac8e3eb80638771afa261bced094763352a51e))
+
 ## [0.29.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.28.0...v0.29.0) (2026-11-28)
 
 
