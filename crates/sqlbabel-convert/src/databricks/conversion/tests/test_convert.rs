@@ -962,6 +962,21 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             ],
             expected_types: &[DatabricksType::Int],
         },
+        ConvertTestCase {
+            description: "FORMAT_STRING of a constant format writes each %s and %d itself, a NULL argument as null",
+            query: "SELECT format_string('%s=%d 100%%', s, x1) AS f, printf(s) AS p FROM input",
+            expected_sql: &[
+                "('' || coalesce(\"s\", 'null') || '=' || coalesce(CAST(\"x1\" AS VARCHAR), 'null') || ' 100%') AS \"f\"",
+                "WHEN contains(\"s\", '%') THEN error(",
+            ],
+            expected_types: &[DatabricksType::String, DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "JARO_WINKLER_SIMILARITY counts UTF-16 units and is 1.0 for equal texts, where DuckDB gives 0.0 for two empty ones",
+            query: "SELECT jaro_winkler_similarity(s, 'abc') AS j FROM input",
+            expected_sql: &["WHEN \"s\" = 'abc' THEN CAST(1 AS DOUBLE)", "chr(57344 + "],
+            expected_types: &[DatabricksType::Double],
+        },
     ];
     for test_case in test_cases {
         let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
@@ -1275,6 +1290,11 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             description: "seconds as a DOUBLE, which Databricks rounds into DECIMAL(18,6)",
             query: "SELECT make_dt_interval(1, 0, 0, CAST(x1 AS DOUBLE)) AS r FROM input",
             expected_reason: "MAKE_DT_INTERVAL",
+        },
+        RefuseTestCase {
+            description: "a FORMAT_STRING conversion other than %s, %d and %%, which no rule writes as Java does",
+            query: "SELECT format_string('%5.2f', x1) AS f FROM input",
+            expected_reason: "outside its rewrite",
         },
         RefuseTestCase {
             description: "an AGGREGATE whose merge widens the start's type, which Databricks rejects",

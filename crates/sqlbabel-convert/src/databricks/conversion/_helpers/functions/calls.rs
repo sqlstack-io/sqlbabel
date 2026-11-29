@@ -395,7 +395,7 @@ fn concat(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let refusal = || {
         refused_function(
             "CONCAT",
-            "only CONCAT of strings, of values cast to strings, or of arrays of one element type converts"
+            "only CONCAT of strings, integers or NULLs, or of arrays of one element type, converts"
                 .to_owned(),
         )
     };
@@ -419,12 +419,12 @@ fn concat(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     Ok(typed(format!("({})", parts.join(" || ")), data_type))
 }
 
-/// A CONCAT argument as text: a string, a bare NULL, or an integer or BOOLEAN cast as Databricks casts it.
+/// A CONCAT argument as text: a string, a bare NULL, or an integer cast as Databricks casts it.
 fn concatenated_text(value: &Emitted) -> Option<String> {
     match value.data_type {
         DatabricksType::String => Some(value.sql.clone()),
         DatabricksType::Null => Some("CAST(NULL AS VARCHAR)".to_owned()),
-        data_type if data_type.is_integral() || data_type == DatabricksType::Boolean => {
+        data_type if data_type.is_integral() => {
             cast_value(value, DatabricksType::String).map(|cast| cast.sql)
         }
         _ => None,

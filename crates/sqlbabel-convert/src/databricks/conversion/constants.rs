@@ -73,6 +73,23 @@ pub const ASCII_ALPHABET: usize = 127;
 /// The error `LEVENSHTEIN` raises for two texts holding more distinct characters than ASCII has.
 pub const ALPHABET_ERROR: &str =
     "the two texts hold more distinct characters than a rule counts edits between";
+/// The collation of every string without a COLLATE clause, as COLLATION names it.
+pub const DEFAULT_COLLATION: &str = "SYSTEM.BUILTIN.UTF8_BINARY";
+/// What FORMAT_STRING raises for a column format holding `%` without arguments, which no rule writes as Java's Formatter does.
+pub const FORMAT_SPECIFIER_ERROR: &str =
+    "the format holds a % no rule writes as the Java Formatter does without arguments";
+/// The first code point outside UTF-16's basic plane, which Java holds as two UTF-16 units.
+pub const UTF16_SUPPLEMENTARY: u32 = 0x10000;
+/// U+E000, from which a private-use character stands for each of the 1024 UTF-16 high surrogates.
+pub const HIGH_UNIT_PLACEHOLDER: u32 = 0xE000;
+/// U+E400, from which a private-use character stands for each of the 1024 UTF-16 low surrogates.
+pub const LOW_UNIT_PLACEHOLDER: u32 = 0xE400;
+/// The private-use characters standing for UTF-16 surrogates, which text must not hold itself.
+pub const UNIT_PLACEHOLDERS: &str = r"[\x{e000}-\x{e7ff}]";
+/// The error a UTF-16 count raises for text holding a character that stands for a surrogate.
+pub const UNIT_PLACEHOLDER_ERROR: &str = "the text holds a private-use character from U+E000 to U+E7FF, which a rule counting UTF-16 units writes surrogates as";
+/// The most common leading units JARO_WINKLER_SIMILARITY raises its score by.
+pub const JARO_WINKLER_PREFIX: usize = 4;
 /// The charsets `ENCODE` and `DECODE` name, in lower case; a name is matched in any case.
 pub const CHARSETS: &[&str] = &[
     "us-ascii",
@@ -396,6 +413,11 @@ pub const BASE64_UNIT_ERROR: &str =
     "the base64 text ends in a lone character or holds data after its padding";
 /// The error base64 text of any other shape raises.
 pub const BASE64_READING_ERROR: &str = "no rule reads this base64 text as Databricks decodes it";
+/// What TO_BINARY raises, after the rejected-argument fragment, for ASCII text that is not hex digits.
+pub const HEX_READING_ERROR: &str = "the text is not hex digits";
+/// What TO_BINARY raises for text that is not hex digits and holds a non-ASCII character after its first, which no recording shows Databricks reading.
+pub const HEX_MIXED_ERROR: &str =
+    "no recording shows whether TO_BINARY of this text raises or is NULL in Databricks";
 /// Text of hex digits only, which UNHEX reads.
 pub const HEX_TEXT: &str = "[0-9A-Fa-f]*";
 /// A `%` not followed by two hex digits, which Java's URLDecoder rejects.

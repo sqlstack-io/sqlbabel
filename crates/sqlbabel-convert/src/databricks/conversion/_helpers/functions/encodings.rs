@@ -7,9 +7,10 @@ use crate::databricks::conversion::_helpers::functions::arrays::captured;
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
 use crate::databricks::conversion::constants::{
     BASE64_ALPHABET, BASE64_LINE, BASE64_READING_ERROR, BASE64_UNIT_ERROR, BASE64_UNITS,
-    BASE64_UNPADDED, CHARSET_ERROR, CHARSETS, HEX_TEXT, LAMBDA_ELEMENT, REPLACEMENT_CHARACTER,
-    UNCODED_CHARSET_ERROR, URL_DIGIT_ERROR, URL_ESCAPE_ERROR, URL_JAVA_DIGITS,
-    URL_MALFORMED_ESCAPE, UTF8_CHARSET, UTF8_MALFORMED, UTF8_SEQUENCE,
+    BASE64_UNPADDED, CHARSET_ERROR, CHARSETS, HEX_MIXED_ERROR, HEX_READING_ERROR, HEX_TEXT,
+    LAMBDA_ELEMENT, REPLACEMENT_CHARACTER, UNCODED_CHARSET_ERROR, URL_DIGIT_ERROR,
+    URL_ESCAPE_ERROR, URL_JAVA_DIGITS, URL_MALFORMED_ESCAPE, UTF8_CHARSET, UTF8_MALFORMED,
+    UTF8_SEQUENCE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted};
 
@@ -18,7 +19,8 @@ pub(crate) fn encoding_rewrite(name: &str) -> Option<Rewrite> {
     let rewrite: Rewrite = match name {
         "BASE64" => base64,
         "UNBASE64" => unbase64,
-        "UNHEX" => unhex,
+        "UNHEX" | "TRY_TO_BINARY" => unhex,
+        "TO_BINARY" => to_binary,
         "URL_ENCODE" => url_encode,
         "URL_DECODE" => |values| url_decode(values, false),
         "TRY_URL_DECODE" => |values| url_decode(values, true),
@@ -82,6 +84,26 @@ fn unhex(values: &[Emitted]) -> Option<Emitted> {
         format!(
             "(CASE WHEN regexp_full_match({s}, '{HEX_TEXT}') \
              THEN unhex(CASE WHEN length({s}) % 2 = 1 THEN '0' || {s} ELSE {s} END) END)"
+        ),
+        DatabricksType::Binary,
+    ))
+}
+
+/// `TO_BINARY(s)` of hex digits as UNHEX reads them; ASCII text holding another character raises, text starting with a non-ASCII character is NULL as recorded, and other text raises loudly.
+fn to_binary(values: &[Emitted]) -> Option<Emitted> {
+    let [text] = values else { return None };
+    if text.data_type != DatabricksType::String {
+        return None;
+    }
+    let s = &text.sql;
+    let decoded = unhex(values)?;
+    Some(typed(
+        format!(
+            "(CASE WHEN {s} IS NULL OR regexp_full_match({s}, '{HEX_TEXT}') THEN {decoded} \
+             WHEN regexp_matches({s}, '^[^\\x00-\\x7f]') THEN CAST(NULL AS BLOB) \
+             WHEN regexp_full_match({s}, '[\\x00-\\x7f]*') THEN CAST(error('{ARGUMENT_REJECTED}: {HEX_READING_ERROR}') AS BLOB) \
+             ELSE CAST(error('{HEX_MIXED_ERROR}') AS BLOB) END)",
+            decoded = decoded.sql
         ),
         DatabricksType::Binary,
     ))
