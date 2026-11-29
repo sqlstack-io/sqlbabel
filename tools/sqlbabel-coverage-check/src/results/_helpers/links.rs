@@ -24,6 +24,8 @@ pub(crate) struct StatementLinks {
     pub(crate) forms: BTreeSet<String>,
     /// The forms of its refused constructs; every linked form when they name none or the whole.
     pub(crate) refused_forms: BTreeSet<String>,
+    /// Whether a refusal of it is the whole statement's: it names the whole, or no key names a form.
+    pub(crate) whole_refusal: bool,
     /// Constructs that neither link nor name no form.
     pub(crate) unaccounted: Vec<String>,
 }
@@ -195,13 +197,15 @@ pub(crate) fn link_statement(
         met_with_refused.insert(key.as_str());
         named.extend(construct_forms(key, &met_with_refused, functions, links).0);
     }
-    let refused_forms: BTreeSet<String> = match whole || named.is_empty() {
+    let whole_refusal = whole || named.is_empty();
+    let refused_forms: BTreeSet<String> = match whole_refusal {
         true => forms.clone(),
         false => named,
     };
     StatementLinks {
         forms,
         refused_forms,
+        whole_refusal,
         unaccounted,
     }
 }
