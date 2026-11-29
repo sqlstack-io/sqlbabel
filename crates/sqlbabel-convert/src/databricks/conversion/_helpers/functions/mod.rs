@@ -5,6 +5,7 @@ pub(crate) mod encodings;
 pub(crate) mod formats;
 pub(crate) mod indexes;
 pub(crate) mod intervals;
+pub(crate) mod lambdas;
 pub(crate) mod maths;
 pub(crate) mod numbers;
 pub(crate) mod regexes;

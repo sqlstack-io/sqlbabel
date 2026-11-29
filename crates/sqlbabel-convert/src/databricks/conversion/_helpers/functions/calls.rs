@@ -14,6 +14,7 @@ use crate::databricks::conversion::_helpers::expressions::texts::{
     as_number, narrowed_arguments, text_arguments,
 };
 use crate::databricks::conversion::_helpers::functions::intervals::interval_aggregate;
+use crate::databricks::conversion::_helpers::functions::lambdas::higher_order;
 use crate::databricks::conversion::_helpers::functions::numbers::decimal_average;
 use crate::databricks::conversion::_helpers::functions::rewrites::small_integer;
 use crate::databricks::conversion::_helpers::functions::rewrites::{applied, rewrite};
@@ -26,10 +27,11 @@ use crate::databricks::conversion::constants::{
     AGGREGATE_RULE, AGGREGATES, CASE_RULE, CAST_FUNCTIONS, CAST_RULE, COALESCE_NAME, CONCAT_RULE,
     COUNT_NAME, DECODE_CHARSET_ARGUMENTS, DOUBLE_EXACT_DIGITS, DOUBLE_EXACT_INTEGERS,
     EXACT_FRACTION_STEPS, FLOAT_ELEMENTS, IN_LIST_RULE, INEXACT_SUM_ERROR, LAMBDA_ELEMENT,
-    MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS, MIN_LIST_ARGUMENTS,
-    ORDERING_FUNCTIONS, SAME_FUNCTION_RULE, SAME_FUNCTIONS, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
+    LAMBDA_FUNCTIONS, MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS,
+    MIN_LIST_ARGUMENTS, ORDERING_FUNCTIONS, SAME_FUNCTION_RULE, SAME_FUNCTIONS, WHOLE_AGGREGATES,
+    WITHIN_GROUP_KIND,
 };
-use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal, Signature};
+use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal, Signature};
 
 /// A call the parser kept as a function or an aggregate function.
 pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
@@ -68,6 +70,7 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
             format!("{name} is no aggregate DISTINCT applies to"),
         )),
         "CONCAT" => concat(args, site),
+        _ if LAMBDA_FUNCTIONS.contains(&name.as_str()) => higher_order(&name, args, site),
         "IN" => {
             let values = arguments(args, site)?;
             let _rule = site.log.rule(IN_LIST_RULE);
@@ -389,26 +392,42 @@ fn cast_function(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, 
 fn concat(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let values = arguments(args, site)?;
     let _rule = site.log.rule(CONCAT_RULE);
-    match !values.is_empty()
-        && values
-            .iter()
-            .all(|value| value.data_type == DatabricksType::String)
-    {
-        true => Ok(typed(
-            format!(
-                "({})",
-                values
-                    .iter()
-                    .map(|value| value.sql.as_str())
-                    .collect::<Vec<_>>()
-                    .join(" || ")
-            ),
-            DatabricksType::String,
-        )),
-        false => Err(refused_function(
+    let refusal = || {
+        refused_function(
             "CONCAT",
-            "only CONCAT of strings converts".to_owned(),
-        )),
+            "only CONCAT of strings, of values cast to strings, or of arrays of one element type converts"
+                .to_owned(),
+        )
+    };
+    let first = values.first().ok_or_else(refusal)?;
+    let parts: Vec<String> = match first.data_type {
+        DatabricksType::Array(element) if element != Element::Null => values
+            .iter()
+            .map(|value| (value.data_type == first.data_type).then(|| value.sql.clone()))
+            .collect::<Option<Vec<String>>>()
+            .ok_or_else(refusal)?,
+        _ => values
+            .iter()
+            .map(concatenated_text)
+            .collect::<Option<Vec<String>>>()
+            .ok_or_else(refusal)?,
+    };
+    let data_type = match first.data_type {
+        DatabricksType::Array(_) => first.data_type,
+        _ => DatabricksType::String,
+    };
+    Ok(typed(format!("({})", parts.join(" || ")), data_type))
+}
+
+/// A CONCAT argument as text: a string, a bare NULL, or an integer or BOOLEAN cast as Databricks casts it.
+fn concatenated_text(value: &Emitted) -> Option<String> {
+    match value.data_type {
+        DatabricksType::String => Some(value.sql.clone()),
+        DatabricksType::Null => Some("CAST(NULL AS VARCHAR)".to_owned()),
+        data_type if data_type.is_integral() || data_type == DatabricksType::Boolean => {
+            cast_value(value, DatabricksType::String).map(|cast| cast.sql)
+        }
+        _ => None,
     }
 }
 

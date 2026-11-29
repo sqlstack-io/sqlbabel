@@ -24,6 +24,7 @@ pub(crate) fn array_rewrite(name: &str) -> Option<Rewrite> {
         "ARRAY_COMPACT" => array_compact,
         "REVERSE" => array_reverse,
         "ARRAY_DISTINCT" => array_distinct,
+        "ARRAY_UNION" => array_union,
         "SORT_ARRAY" => sort_array,
         "ARRAY_SORT" => array_sort,
         "ARRAY_REPEAT" => array_repeat,
@@ -237,6 +238,25 @@ fn array_distinct(values: &[Emitted]) -> Option<Emitted> {
             a = array.sql
         ),
         array.data_type,
+    ))
+}
+
+/// `ARRAY_UNION(a, b)` of one element type: each element of `a` then `b` at its first position, one NULL kept, NULL for a NULL array.
+fn array_union(values: &[Emitted]) -> Option<Emitted> {
+    let [left, right] = values else { return None };
+    known(element(left)?)?;
+    if left.data_type != right.data_type || captured(&left.sql) || captured(&right.sql) {
+        return None;
+    }
+    let both = format!("list_concat({}, {})", left.sql, right.sql);
+    Some(typed(
+        format!(
+            "CASE WHEN {a} IS NULL OR {b} IS NULL THEN NULL \
+             ELSE list_filter({both}, lambda {LAMBDA_ELEMENT}, {LAMBDA_INDEX}: list_position({both}, {LAMBDA_ELEMENT}) = {LAMBDA_INDEX}) END",
+            a = left.sql,
+            b = right.sql
+        ),
+        left.data_type,
     ))
 }
 

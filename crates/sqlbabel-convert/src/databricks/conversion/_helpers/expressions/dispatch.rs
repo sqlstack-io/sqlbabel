@@ -85,6 +85,9 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
         Value::Null => None,
         table => Some(identifier(table)?),
     };
+    if let (None, Some(parameter)) = (&qualifier, site.scope.parameter(&name)) {
+        return Ok(parameter.clone());
+    }
     if let Some(qualifier) = &qualifier {
         let named = site
             .scope

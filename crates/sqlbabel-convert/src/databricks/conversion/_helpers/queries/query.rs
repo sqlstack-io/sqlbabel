@@ -439,6 +439,7 @@ fn from(node: &Value, tables: &[Table]) -> Result<Scope, Refusal> {
         relation: Some(relation),
         columns: defined.columns.clone(),
         outputs: Vec::new(),
+        parameters: Vec::new(),
     })
 }
 

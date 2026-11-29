@@ -16,6 +16,8 @@ pub(crate) struct Scope {
     pub(crate) columns: Columns,
     /// The block's own output names and expressions, which `ORDER BY` may name.
     pub(crate) outputs: Vec<(String, Emitted)>,
+    /// The parameters of the lambdas around the expression, innermost last, with what each reads as.
+    pub(crate) parameters: Vec<(String, Emitted)>,
 }
 
 impl Scope {
@@ -29,6 +31,15 @@ impl Scope {
             (Some(column), None) => Some(column),
             _ => None,
         }
+    }
+
+    /// The innermost lambda parameter called `name`, compared without case as Databricks does.
+    pub(crate) fn parameter(&self, name: &str) -> Option<&Emitted> {
+        self.parameters
+            .iter()
+            .rev()
+            .find(|(parameter, _)| parameter.eq_ignore_ascii_case(name))
+            .map(|(_, emitted)| emitted)
     }
 
     /// The block's one output called `name`, compared without case.

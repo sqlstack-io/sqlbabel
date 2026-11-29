@@ -933,6 +933,35 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
                 },
             ],
         },
+        ConvertTestCase {
+            description: "a lambda parameter hides the column it is named after, as in Databricks",
+            query: "SELECT transform(array(x1), x1 -> x1 + 1) AS t FROM input",
+            expected_sql: &["lambda lambda_0_x1: (lambda_0_x1 + 1)"],
+            expected_types: &[DatabricksType::Array(Element::Int)],
+        },
+        ConvertTestCase {
+            description: "an inner lambda reads the outer one's parameter under its own numbered name",
+            query: "SELECT filter(array(x1), x -> forall(array(1, 2), y -> y < x)) AS f FROM input",
+            expected_sql: &["lambda lambda_1_y: (lambda_1_y < lambda_0_x)"],
+            expected_types: &[DatabricksType::Array(Element::Int)],
+        },
+        ConvertTestCase {
+            description: "FORALL is FALSE on any FALSE before NULL on any NULL, and its index is 0-based",
+            query: "SELECT forall(array(x1), x -> x > 0) AS a, transform(array(x1), (x, i) -> i) AS i FROM input",
+            expected_sql: &[
+                "lambda element: NOT element)) > 0 THEN FALSE WHEN",
+                "lambda lambda_0_x, lambda_0_i: CAST(lambda_0_i - 1 AS INTEGER)",
+            ],
+            expected_types: &[DatabricksType::Boolean, DatabricksType::Array(Element::Int)],
+        },
+        ConvertTestCase {
+            description: "AGGREGATE folds from its start and applies the finish lambda, NULL for a NULL array",
+            query: "SELECT aggregate(array(x1), 0, (acc, x) -> acc + x, acc -> acc * 10) AS g FROM input",
+            expected_sql: &[
+                "CASE WHEN [\"x1\"] IS NULL THEN NULL ELSE ((list_reduce([\"x1\"], lambda lambda_0_acc, lambda_0_x: (lambda_0_acc + lambda_0_x), 0)) * 10) END",
+            ],
+            expected_types: &[DatabricksType::Int],
+        },
     ];
     for test_case in test_cases {
         let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
@@ -1246,6 +1275,16 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             description: "seconds as a DOUBLE, which Databricks rounds into DECIMAL(18,6)",
             query: "SELECT make_dt_interval(1, 0, 0, CAST(x1 AS DOUBLE)) AS r FROM input",
             expected_reason: "MAKE_DT_INTERVAL",
+        },
+        RefuseTestCase {
+            description: "an AGGREGATE whose merge widens the start's type, which Databricks rejects",
+            query: "SELECT aggregate(array(x1), 0, (acc, x) -> acc + CAST(x AS BIGINT)) AS g FROM input",
+            expected_reason: "a merge of type BIGINT from a INT start",
+        },
+        RefuseTestCase {
+            description: "a ZIP_WITH lambda of one parameter",
+            query: "SELECT zip_with(array(x1), array(x1), x -> x) AS z FROM input",
+            expected_reason: "a lambda with other than two parameters",
         },
         RefuseTestCase {
             description: "a window function in WHERE, which Databricks rejects",
