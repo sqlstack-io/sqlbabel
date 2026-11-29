@@ -474,7 +474,7 @@ pub(crate) fn strict_guard(
     guarded(args, &checks, body, duckdb_type)
 }
 
-/// `body` behind `checks`, each raising its quoted message, after NULL for any argument that is no literal and is NULL.
+/// `body` behind `checks`, each raising its quoted message, after NULL for any argument that is no literal and is NULL; `body` itself when nothing guards it.
 pub(crate) fn guarded(
     args: &[Emitted],
     checks: &[(String, String)],
@@ -487,6 +487,9 @@ pub(crate) fn guarded(
         if !nulls.contains(&null) {
             nulls.push(null);
         }
+    }
+    if nulls.is_empty() && checks.is_empty() {
+        return body.to_owned();
     }
     let mut sql = String::from("(CASE ");
     if !nulls.is_empty() {

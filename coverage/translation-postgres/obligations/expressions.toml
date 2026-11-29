@@ -4,6 +4,259 @@
 # boundary cases are uncited. See README.md.
 
 [[obligation]]
+id = "pg.expressions.array.op-amp-amp.t001"
+form = "pg.expressions.array.op-amp-amp"
+kind = "type_combination"
+target = "integer[], integer[]"
+note = "op-amp-amp with arguments of type integer[], integer[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/array.op-amp-amp.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.array.op-amp-amp.t002"
+form = "pg.expressions.array.op-amp-amp"
+kind = "type_combination"
+target = "text[], text[]"
+note = "op-amp-amp with arguments of type text[], text[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/array.op-amp-amp.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.array.op-amp-amp.t003"
+form = "pg.expressions.array.op-amp-amp"
+kind = "null_argument"
+target = "integer[], integer[]"
+note = "op-amp-amp with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/array.op-amp-amp.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.array.op-amp-amp.t004"
+form = "pg.expressions.array.op-amp-amp"
+kind = "null_argument"
+target = "integer[], integer[]"
+note = "op-amp-amp with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/array.op-amp-amp.toml#t004_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.array.op-amp-amp.t005"
+form = "pg.expressions.array.op-amp-amp"
+kind = "error_parity"
+target = "text, integer[]"
+note = "op-amp-amp with a text value where the page documents integer[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/array.op-amp-amp.toml#t009_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.array.op-at-gt.t001"
+form = "pg.expressions.array.op-at-gt"
+kind = "type_combination"
+target = "integer[], integer[]"
+note = "op-at-gt with arguments of type integer[], integer[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/array.op-at-gt.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.array.op-at-gt.t002"
+form = "pg.expressions.array.op-at-gt"
+kind = "type_combination"
+target = "text[], text[]"
+note = "op-at-gt with arguments of type text[], text[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/array.op-at-gt.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.array.op-at-gt.t003"
+form = "pg.expressions.array.op-at-gt"
+kind = "null_argument"
+target = "integer[], integer[]"
+note = "op-at-gt with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/array.op-at-gt.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.array.op-at-gt.t004"
+form = "pg.expressions.array.op-at-gt"
+kind = "null_argument"
+target = "integer[], integer[]"
+note = "op-at-gt with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/array.op-at-gt.toml#t004_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.array.op-at-gt.t005"
+form = "pg.expressions.array.op-at-gt"
+kind = "error_parity"
+target = "text, integer[]"
+note = "op-at-gt with a text value where the page documents integer[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/array.op-at-gt.toml#t009_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.array.op-bar-bar.t001"
+form = "pg.expressions.array.op-bar-bar"
+kind = "type_combination"
+target = "integer[], integer[]"
+note = "op-bar-bar with arguments of type integer[], integer[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/array.op-bar-bar.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.array.op-bar-bar.t002"
+form = "pg.expressions.array.op-bar-bar"
+kind = "type_combination"
+target = "text[], text[]"
+note = "op-bar-bar with arguments of type text[], text[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/array.op-bar-bar.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.array.op-bar-bar.t003"
+form = "pg.expressions.array.op-bar-bar"
+kind = "null_argument"
+target = "integer[], integer[]"
+note = "op-bar-bar with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/array.op-bar-bar.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.array.op-bar-bar.t004"
+form = "pg.expressions.array.op-bar-bar"
+kind = "null_argument"
+target = "integer[], integer[]"
+note = "op-bar-bar with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/array.op-bar-bar.toml#t004_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.array.op-bar-bar.t005"
+form = "pg.expressions.array.op-bar-bar"
+kind = "error_parity"
+target = "text, integer[]"
+note = "op-bar-bar with a text value where the page documents integer[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/array.op-bar-bar.toml#t009_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.array.op-lt-at.t001"
+form = "pg.expressions.array.op-lt-at"
+kind = "type_combination"
+target = "integer[], integer[]"
+note = "op-lt-at with arguments of type integer[], integer[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/array.op-lt-at.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.array.op-lt-at.t002"
+form = "pg.expressions.array.op-lt-at"
+kind = "type_combination"
+target = "text[], text[]"
+note = "op-lt-at with arguments of type text[], text[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/array.op-lt-at.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.array.op-lt-at.t003"
+form = "pg.expressions.array.op-lt-at"
+kind = "null_argument"
+target = "integer[], integer[]"
+note = "op-lt-at with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/array.op-lt-at.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.array.op-lt-at.t004"
+form = "pg.expressions.array.op-lt-at"
+kind = "null_argument"
+target = "integer[], integer[]"
+note = "op-lt-at with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/array.op-lt-at.toml#t004_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.array.op-lt-at.t005"
+form = "pg.expressions.array.op-lt-at"
+kind = "error_parity"
+target = "text, integer[]"
+note = "op-lt-at with a text value where the page documents integer[]."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/array.op-lt-at.toml#t009_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.arrays.array-type.t001"
+form = "pg.expressions.arrays.array-type"
+kind = "type_combination"
+target = "integer[]"
+note = "an integer array cast to text[] Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/arrays.array-type.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.arrays.array-type.t002"
+form = "pg.expressions.arrays.array-type"
+kind = "type_combination"
+target = "integer[]"
+note = "array types written with ARRAY, a size and two dimensions, which PostgreSQL ignores Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/arrays.array-type.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.arrays.array-type.t003"
+form = "pg.expressions.arrays.array-type"
+kind = "error_parity"
+target = "integer"
+note = "an array literal PostgreSQL rejects, which conversion refuses as it refuses other rejected literals Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/arrays.array-type.hand.toml#h004"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.binarystring.op-bar-bar.t001"
 form = "pg.expressions.binarystring.op-bar-bar"
 kind = "type_combination"
@@ -1962,6 +2215,83 @@ cases = ["cases/translation/expressions/comparisons.not-in-list.toml#t009_wrong_
 required = true
 
 [[obligation]]
+id = "pg.expressions.comparisons.row-comparison.t001"
+form = "pg.expressions.comparisons.row-comparison"
+kind = "type_combination"
+target = "integer, integer"
+note = "rows ordered by their first unequal pair Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparisons.row-comparison.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.comparisons.row-comparison.t002"
+form = "pg.expressions.comparisons.row-comparison"
+kind = "null_argument"
+target = "integer, integer"
+note = "row = and <> with NULLs, unknown only where no pair decides Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparisons.row-comparison.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.comparisons.row-comparison.t003"
+form = "pg.expressions.comparisons.row-comparison"
+kind = "error_parity"
+target = "integer, integer"
+note = "rows of different lengths, which PostgreSQL rejects Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparisons.row-comparison.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.comparisons.row-is-distinct-from.t001"
+form = "pg.expressions.comparisons.row-is-distinct-from"
+kind = "type_combination"
+target = "integer, integer"
+note = "rows IS DISTINCT FROM, NULLs comparing equal Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparisons.row-is-distinct-from.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.comparisons.row-is-distinct-from.t002"
+form = "pg.expressions.comparisons.row-is-distinct-from"
+kind = "null_argument"
+target = "integer, integer"
+note = "ROW IS DISTINCT FROM a row of NULLs Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparisons.row-is-distinct-from.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.comparisons.row-is-not-distinct-from.t001"
+form = "pg.expressions.comparisons.row-is-not-distinct-from"
+kind = "type_combination"
+target = "integer, integer"
+note = "rows IS NOT DISTINCT FROM, NULLs comparing equal Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparisons.row-is-not-distinct-from.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.comparisons.row-is-not-distinct-from.t002"
+form = "pg.expressions.comparisons.row-is-not-distinct-from"
+kind = "null_argument"
+target = "integer, integer"
+note = "ROW IS NOT DISTINCT FROM itself Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/comparisons.row-is-not-distinct-from.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.conditional.case-searched.t001"
 form = "pg.expressions.conditional.case-searched"
 kind = "type_combination"
@@ -2542,6 +2872,160 @@ note = "Text interval does not read."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/datatype.interval.toml#t005_invalid_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.json.t001"
+form = "pg.expressions.datatype.json"
+kind = "type_combination"
+target = "integer"
+note = "json literals kept as written: spaces, repeated keys and escapes Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.json.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.json.t002"
+form = "pg.expressions.datatype.json"
+kind = "null_argument"
+target = "text"
+note = "text read as json at run time, kept as written Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.json.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.json.t003"
+form = "pg.expressions.datatype.json"
+kind = "error_parity"
+target = "text"
+note = "NaN, which DuckDB reads and PostgreSQL rejects Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.json.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.json.t004"
+form = "pg.expressions.datatype.json"
+kind = "error_parity"
+target = "text"
+note = "an object with a comma before its closing brace Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.json.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.json.t005"
+form = "pg.expressions.datatype.json"
+kind = "type_combination"
+target = "text"
+note = "Text cast to json."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.json.toml#t001_cast_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.json.t006"
+form = "pg.expressions.datatype.json"
+kind = "null_argument"
+target = "text"
+note = "NULL cast to json."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.json.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.json.t007"
+form = "pg.expressions.datatype.json"
+kind = "error_parity"
+target = "text"
+note = "Text json does not read."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.json.toml#t004_invalid_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.jsonb.t001"
+form = "pg.expressions.datatype.jsonb"
+kind = "type_combination"
+target = "integer"
+note = "jsonb literals: keys reordered by length then bytes, a repeated key's last value kept, spaces dropped, escapes rewritten Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.jsonb.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.jsonb.t002"
+form = "pg.expressions.datatype.jsonb"
+kind = "null_argument"
+target = "text"
+note = "text read as jsonb at run time Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.jsonb.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.jsonb.t003"
+form = "pg.expressions.datatype.jsonb"
+kind = "error_parity"
+target = "text"
+note = "text with a comma before a closing bracket, which DuckDB reads and PostgreSQL rejects Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.jsonb.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.jsonb.t004"
+form = "pg.expressions.datatype.jsonb"
+kind = "error_parity"
+target = "text"
+note = "empty text, which no JSON reads Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.jsonb.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.jsonb.t005"
+form = "pg.expressions.datatype.jsonb"
+kind = "type_combination"
+target = "text"
+note = "Text cast to jsonb."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.jsonb.toml#t001_cast_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.jsonb.t006"
+form = "pg.expressions.datatype.jsonb"
+kind = "null_argument"
+target = "text"
+note = "NULL cast to jsonb."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.jsonb.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.jsonb.t007"
+form = "pg.expressions.datatype.jsonb"
+kind = "error_parity"
+target = "text"
+note = "Text jsonb does not read."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.jsonb.toml#t004_invalid_text"]
 required = true
 
 [[obligation]]
@@ -3235,6 +3719,875 @@ note = "op-star with a text value where the page documents interval."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/datetime.op-star.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.is-not-json-value-scalar-array.t001"
+form = "pg.expressions.json.is-not-json-value-scalar-array"
+kind = "type_combination"
+target = "text"
+note = "IS JSON of text: spaces allowed, a trailing comma, NaN and empty text not Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.is-not-json-value-scalar-array.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.is-not-json-value-scalar-array.t002"
+form = "pg.expressions.json.is-not-json-value-scalar-array"
+kind = "type_combination"
+target = "text, jsonb"
+note = "IS JSON SCALAR, ARRAY and OBJECT of text and of jsonb Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.is-not-json-value-scalar-array.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.is-not-json-value-scalar-array.t003"
+form = "pg.expressions.json.is-not-json-value-scalar-array"
+kind = "type_combination"
+target = "integer"
+note = "is-not-json-value-scalar-array with arguments of type integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.is-not-json-value-scalar-array.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.is-not-json-value-scalar-array.t004"
+form = "pg.expressions.json.is-not-json-value-scalar-array"
+kind = "type_combination"
+target = "text"
+note = "is-not-json-value-scalar-array with arguments of type text."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.is-not-json-value-scalar-array.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.is-not-json-value-scalar-array.t005"
+form = "pg.expressions.json.is-not-json-value-scalar-array"
+kind = "null_argument"
+target = "integer"
+note = "is-not-json-value-scalar-array with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.is-not-json-value-scalar-array.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.is-not-json-value-scalar-array.t006"
+form = "pg.expressions.json.is-not-json-value-scalar-array"
+kind = "error_parity"
+target = "text"
+note = "is-not-json-value-scalar-array with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.is-not-json-value-scalar-array.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-at-at.t001"
+form = "pg.expressions.json.op-at-at"
+kind = "type_combination"
+target = "jsonb, jsonpath"
+note = "op-at-at with arguments of type jsonb, jsonpath."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-at-at.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-at-at.t002"
+form = "pg.expressions.json.op-at-at"
+kind = "null_argument"
+target = "jsonb, jsonpath"
+note = "op-at-at with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-at-at.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-at-at.t003"
+form = "pg.expressions.json.op-at-at"
+kind = "null_argument"
+target = "jsonb, jsonpath"
+note = "op-at-at with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-at-at.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-at-at.t004"
+form = "pg.expressions.json.op-at-at"
+kind = "error_parity"
+target = "integer, jsonpath"
+note = "op-at-at with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-at-at.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-at-gt.t001"
+form = "pg.expressions.json.op-at-gt"
+kind = "type_combination"
+target = "jsonb, jsonb"
+note = "jsonb @> of objects by members, arrays by elements, an array holding a scalar, and scalars Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-at-gt.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-at-gt.t002"
+form = "pg.expressions.json.op-at-gt"
+kind = "type_combination"
+target = "jsonb, jsonb"
+note = "op-at-gt with arguments of type jsonb, jsonb."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-at-gt.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-at-gt.t003"
+form = "pg.expressions.json.op-at-gt"
+kind = "null_argument"
+target = "jsonb, jsonb"
+note = "op-at-gt with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-at-gt.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-at-gt.t004"
+form = "pg.expressions.json.op-at-gt"
+kind = "null_argument"
+target = "jsonb, jsonb"
+note = "op-at-gt with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-at-gt.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-at-gt.t005"
+form = "pg.expressions.json.op-at-gt"
+kind = "error_parity"
+target = "integer, jsonb"
+note = "op-at-gt with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-at-gt.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-at-qmark.t001"
+form = "pg.expressions.json.op-at-qmark"
+kind = "type_combination"
+target = "jsonb, jsonpath"
+note = "op-at-qmark with arguments of type jsonb, jsonpath."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-at-qmark.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-at-qmark.t002"
+form = "pg.expressions.json.op-at-qmark"
+kind = "null_argument"
+target = "jsonb, jsonpath"
+note = "op-at-qmark with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-at-qmark.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-at-qmark.t003"
+form = "pg.expressions.json.op-at-qmark"
+kind = "null_argument"
+target = "jsonb, jsonpath"
+note = "op-at-qmark with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-at-qmark.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-at-qmark.t004"
+form = "pg.expressions.json.op-at-qmark"
+kind = "error_parity"
+target = "integer, jsonpath"
+note = "op-at-qmark with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-at-qmark.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-bar-bar.t001"
+form = "pg.expressions.json.op-bar-bar"
+kind = "type_combination"
+target = "jsonb, jsonb"
+note = "jsonb || merges objects, the right's value kept and keys reordered, and joins arrays and scalars Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-bar-bar.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-bar-bar.t002"
+form = "pg.expressions.json.op-bar-bar"
+kind = "type_combination"
+target = "jsonb"
+note = "jsonb || a literal Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-bar-bar.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-bar-bar.t003"
+form = "pg.expressions.json.op-bar-bar"
+kind = "type_combination"
+target = "jsonb, jsonb"
+note = "op-bar-bar with arguments of type jsonb, jsonb."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-bar-bar.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-bar-bar.t004"
+form = "pg.expressions.json.op-bar-bar"
+kind = "null_argument"
+target = "jsonb, jsonb"
+note = "op-bar-bar with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-bar-bar.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-bar-bar.t005"
+form = "pg.expressions.json.op-bar-bar"
+kind = "null_argument"
+target = "jsonb, jsonb"
+note = "op-bar-bar with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-bar-bar.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-bar-bar.t006"
+form = "pg.expressions.json.op-bar-bar"
+kind = "error_parity"
+target = "integer, jsonb"
+note = "op-bar-bar with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-bar-bar.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-hash-gt.t001"
+form = "pg.expressions.json.op-hash-gt"
+kind = "type_combination"
+target = "json"
+note = "#> literal paths on json Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-hash-gt.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-hash-gt.t002"
+form = "pg.expressions.json.op-hash-gt"
+kind = "type_combination"
+target = "json, text[]"
+note = "op-hash-gt with arguments of type json, text[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-hash-gt.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-hash-gt.t003"
+form = "pg.expressions.json.op-hash-gt"
+kind = "null_argument"
+target = "json, text[]"
+note = "op-hash-gt with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-hash-gt.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-hash-gt.t004"
+form = "pg.expressions.json.op-hash-gt"
+kind = "null_argument"
+target = "json, text[]"
+note = "op-hash-gt with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-hash-gt.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-hash-gt.t005"
+form = "pg.expressions.json.op-hash-gt"
+kind = "error_parity"
+target = "integer, text[]"
+note = "op-hash-gt with a integer value where the page documents json."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-hash-gt.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-hash-gt-gt.t001"
+form = "pg.expressions.json.op-hash-gt-gt"
+kind = "type_combination"
+target = "jsonb, text[]"
+note = "#>> gives text: a decoded string, a container, NULL for JSON null Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-hash-gt-gt.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-hash-gt-gt.t002"
+form = "pg.expressions.json.op-hash-gt-gt"
+kind = "type_combination"
+target = "json, text[]"
+note = "op-hash-gt-gt with arguments of type json, text[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-hash-gt-gt.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-hash-gt-gt.t003"
+form = "pg.expressions.json.op-hash-gt-gt"
+kind = "null_argument"
+target = "json, text[]"
+note = "op-hash-gt-gt with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-hash-gt-gt.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-hash-gt-gt.t004"
+form = "pg.expressions.json.op-hash-gt-gt"
+kind = "null_argument"
+target = "json, text[]"
+note = "op-hash-gt-gt with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-hash-gt-gt.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-hash-gt-gt.t005"
+form = "pg.expressions.json.op-hash-gt-gt"
+kind = "error_parity"
+target = "integer, text[]"
+note = "op-hash-gt-gt with a integer value where the page documents json."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-hash-gt-gt.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-hash-minus.t001"
+form = "pg.expressions.json.op-hash-minus"
+kind = "type_combination"
+target = "jsonb, text[]"
+note = "op-hash-minus with arguments of type jsonb, text[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-hash-minus.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-hash-minus.t002"
+form = "pg.expressions.json.op-hash-minus"
+kind = "null_argument"
+target = "jsonb, text[]"
+note = "op-hash-minus with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-hash-minus.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-hash-minus.t003"
+form = "pg.expressions.json.op-hash-minus"
+kind = "null_argument"
+target = "jsonb, text[]"
+note = "op-hash-minus with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-hash-minus.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-hash-minus.t004"
+form = "pg.expressions.json.op-hash-minus"
+kind = "error_parity"
+target = "integer, text[]"
+note = "op-hash-minus with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-hash-minus.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-lt-at.t001"
+form = "pg.expressions.json.op-lt-at"
+kind = "type_combination"
+target = "jsonb, jsonb"
+note = "jsonb <@ of objects, arrays and scalars Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-lt-at.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-lt-at.t002"
+form = "pg.expressions.json.op-lt-at"
+kind = "type_combination"
+target = "jsonb, jsonb"
+note = "op-lt-at with arguments of type jsonb, jsonb."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-lt-at.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-lt-at.t003"
+form = "pg.expressions.json.op-lt-at"
+kind = "null_argument"
+target = "jsonb, jsonb"
+note = "op-lt-at with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-lt-at.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-lt-at.t004"
+form = "pg.expressions.json.op-lt-at"
+kind = "null_argument"
+target = "jsonb, jsonb"
+note = "op-lt-at with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-lt-at.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-lt-at.t005"
+form = "pg.expressions.json.op-lt-at"
+kind = "error_parity"
+target = "integer, jsonb"
+note = "op-lt-at with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-lt-at.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-minus.t001"
+form = "pg.expressions.json.op-minus"
+kind = "type_combination"
+target = "jsonb, text"
+note = "jsonb - a key keeps the object's order and its other nulls, and - a string drops it from an array Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-minus.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-minus.t002"
+form = "pg.expressions.json.op-minus"
+kind = "type_combination"
+target = "jsonb, text[]"
+note = "jsonb - text[] drops each key or string Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-minus.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-minus.t003"
+form = "pg.expressions.json.op-minus"
+kind = "error_parity"
+target = "jsonb, integer"
+note = "jsonb - an index of an object, which PostgreSQL rejects Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-minus.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-minus.t004"
+form = "pg.expressions.json.op-minus"
+kind = "error_parity"
+target = "jsonb, text"
+note = "jsonb - a key of a scalar, which PostgreSQL rejects Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-minus.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-minus.t005"
+form = "pg.expressions.json.op-minus"
+kind = "type_combination"
+target = "jsonb, text"
+note = "op-minus with arguments of type jsonb, text."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-minus.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-minus.t006"
+form = "pg.expressions.json.op-minus"
+kind = "null_argument"
+target = "jsonb, text"
+note = "op-minus with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-minus.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-minus.t007"
+form = "pg.expressions.json.op-minus"
+kind = "null_argument"
+target = "jsonb, text"
+note = "op-minus with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-minus.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-minus.t008"
+form = "pg.expressions.json.op-minus"
+kind = "error_parity"
+target = "integer, text"
+note = "op-minus with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-minus.toml#t007_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-minus-gt.t001"
+form = "pg.expressions.json.op-minus-gt"
+kind = "type_combination"
+target = "jsonb, text"
+note = "-> a key of a jsonb column, an empty key and one with a space, on objects, arrays and scalars Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-minus-gt.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-minus-gt.t002"
+form = "pg.expressions.json.op-minus-gt"
+kind = "type_combination"
+target = "json"
+note = "-> literal keys and indexes on json, chained Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-minus-gt.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-minus-gt.t003"
+form = "pg.expressions.json.op-minus-gt"
+kind = "type_combination"
+target = "json, integer"
+note = "op-minus-gt with arguments of type json, integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-minus-gt.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-minus-gt.t004"
+form = "pg.expressions.json.op-minus-gt"
+kind = "null_argument"
+target = "json, integer"
+note = "op-minus-gt with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-minus-gt.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-minus-gt.t005"
+form = "pg.expressions.json.op-minus-gt"
+kind = "null_argument"
+target = "json, integer"
+note = "op-minus-gt with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-minus-gt.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-minus-gt.t006"
+form = "pg.expressions.json.op-minus-gt"
+kind = "error_parity"
+target = "integer, integer"
+note = "op-minus-gt with a integer value where the page documents json."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-minus-gt.toml#t007_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-minus-gt-gt.t001"
+form = "pg.expressions.json.op-minus-gt-gt"
+kind = "type_combination"
+target = "jsonb"
+note = "->> decodes strings, gives NULL for JSON null, and writes containers and numbers as text Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-minus-gt-gt.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-minus-gt-gt.t002"
+form = "pg.expressions.json.op-minus-gt-gt"
+kind = "null_argument"
+target = "json"
+note = "->> of json keeps a container as written Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-minus-gt-gt.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-minus-gt-gt.t003"
+form = "pg.expressions.json.op-minus-gt-gt"
+kind = "type_combination"
+target = "json, integer"
+note = "op-minus-gt-gt with arguments of type json, integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-minus-gt-gt.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-minus-gt-gt.t004"
+form = "pg.expressions.json.op-minus-gt-gt"
+kind = "null_argument"
+target = "json, integer"
+note = "op-minus-gt-gt with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-minus-gt-gt.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-minus-gt-gt.t005"
+form = "pg.expressions.json.op-minus-gt-gt"
+kind = "null_argument"
+target = "json, integer"
+note = "op-minus-gt-gt with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-minus-gt-gt.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-minus-gt-gt.t006"
+form = "pg.expressions.json.op-minus-gt-gt"
+kind = "error_parity"
+target = "integer, integer"
+note = "op-minus-gt-gt with a integer value where the page documents json."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-minus-gt-gt.toml#t007_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-qmark.t001"
+form = "pg.expressions.json.op-qmark"
+kind = "type_combination"
+target = "jsonb, text"
+note = "? a key of an object, a string of an array, a string scalar; numbers are no strings Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-qmark.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-qmark.t002"
+form = "pg.expressions.json.op-qmark"
+kind = "type_combination"
+target = "jsonb, text"
+note = "op-qmark with arguments of type jsonb, text."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-qmark.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-qmark.t003"
+form = "pg.expressions.json.op-qmark"
+kind = "null_argument"
+target = "jsonb, text"
+note = "op-qmark with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-qmark.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-qmark.t004"
+form = "pg.expressions.json.op-qmark"
+kind = "null_argument"
+target = "jsonb, text"
+note = "op-qmark with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-qmark.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-qmark.t005"
+form = "pg.expressions.json.op-qmark"
+kind = "error_parity"
+target = "integer, text"
+note = "op-qmark with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-qmark.toml#t007_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-qmark-amp.t001"
+form = "pg.expressions.json.op-qmark-amp"
+kind = "type_combination"
+target = "jsonb, text[]"
+note = "?& all of the keys, NULLs among them ignored, an empty list Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-qmark-amp.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-qmark-amp.t002"
+form = "pg.expressions.json.op-qmark-amp"
+kind = "type_combination"
+target = "jsonb, text[]"
+note = "op-qmark-amp with arguments of type jsonb, text[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-qmark-amp.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-qmark-amp.t003"
+form = "pg.expressions.json.op-qmark-amp"
+kind = "null_argument"
+target = "jsonb, text[]"
+note = "op-qmark-amp with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-qmark-amp.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-qmark-amp.t004"
+form = "pg.expressions.json.op-qmark-amp"
+kind = "null_argument"
+target = "jsonb, text[]"
+note = "op-qmark-amp with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-qmark-amp.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-qmark-amp.t005"
+form = "pg.expressions.json.op-qmark-amp"
+kind = "error_parity"
+target = "integer, text[]"
+note = "op-qmark-amp with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-qmark-amp.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-qmark-bar.t001"
+form = "pg.expressions.json.op-qmark-bar"
+kind = "type_combination"
+target = "jsonb, text[]"
+note = "?| any of the keys, NULLs among them ignored, an empty list Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-qmark-bar.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-qmark-bar.t002"
+form = "pg.expressions.json.op-qmark-bar"
+kind = "type_combination"
+target = "jsonb, text[]"
+note = "op-qmark-bar with arguments of type jsonb, text[]."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-qmark-bar.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-qmark-bar.t003"
+form = "pg.expressions.json.op-qmark-bar"
+kind = "null_argument"
+target = "jsonb, text[]"
+note = "op-qmark-bar with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-qmark-bar.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-qmark-bar.t004"
+form = "pg.expressions.json.op-qmark-bar"
+kind = "null_argument"
+target = "jsonb, text[]"
+note = "op-qmark-bar with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-qmark-bar.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.json.op-qmark-bar.t005"
+form = "pg.expressions.json.op-qmark-bar"
+kind = "error_parity"
+target = "integer, text[]"
+note = "op-qmark-bar with a integer value where the page documents jsonb."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json.op-qmark-bar.toml#t006_wrong_kind"]
 required = true
 
 [[obligation]]
@@ -4888,6 +6241,72 @@ cases = ["cases/translation/expressions/sql-expressions.aggregate-within-group.h
 required = true
 
 [[obligation]]
+id = "pg.expressions.sql-expressions.array-constructor.t001"
+form = "pg.expressions.sql-expressions.array-constructor"
+kind = "type_combination"
+target = "integer, integer"
+note = "ARRAY of two integer columns, one NULL Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.array-constructor.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.array-constructor.t002"
+form = "pg.expressions.sql-expressions.array-constructor"
+kind = "type_combination"
+target = "text"
+note = "ARRAY of text with a string literal and NULL Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.array-constructor.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.array-constructor.t003"
+form = "pg.expressions.sql-expressions.array-constructor"
+kind = "type_combination"
+target = "integer, integer"
+note = "a two-dimensional ARRAY of ARRAYs Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.array-constructor.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.array-constructor.t004"
+form = "pg.expressions.sql-expressions.array-constructor"
+kind = "error_parity"
+target = "integer, boolean"
+note = "ARRAY of an integer and a boolean, which PostgreSQL rejects Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.array-constructor.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.array-subquery.t001"
+form = "pg.expressions.sql-expressions.array-subquery"
+kind = "type_combination"
+target = "integer, integer"
+note = "ARRAY of a subquery's ordered column, with a NULL Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.array-subquery.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.array-subquery.t002"
+form = "pg.expressions.sql-expressions.array-subquery"
+kind = "null_argument"
+target = "integer, text"
+note = "ARRAY of text in descending order Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.array-subquery.hand.toml#h003"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.sql-expressions.cast.t001"
 form = "pg.expressions.sql-expressions.cast"
 kind = "type_combination"
@@ -5083,6 +6502,248 @@ note = "a function-style cast of text that is no integer Hand-written."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/sql-expressions.function-style-cast.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.row-constructor.t001"
+form = "pg.expressions.sql-expressions.row-constructor"
+kind = "type_combination"
+target = "integer, integer"
+note = "ROW and a parenthesized row compared for equality Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.row-constructor.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.row-constructor.t002"
+form = "pg.expressions.sql-expressions.row-constructor"
+kind = "null_argument"
+target = "integer, integer"
+note = "a row of a NULL compared Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.row-constructor.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.scalar-subquery.t001"
+form = "pg.expressions.sql-expressions.scalar-subquery"
+kind = "type_combination"
+target = "integer, integer"
+note = "the maximum of a column as each row's value Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.scalar-subquery.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.scalar-subquery.t002"
+form = "pg.expressions.sql-expressions.scalar-subquery"
+kind = "null_argument"
+target = "integer, integer"
+note = "a subquery of one row added to a column, and a subquery of no rows Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.scalar-subquery.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.scalar-subquery.t003"
+form = "pg.expressions.sql-expressions.scalar-subquery"
+kind = "type_combination"
+target = "integer, text"
+note = "a subquery of text that returns one row Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.scalar-subquery.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.scalar-subquery.t004"
+form = "pg.expressions.sql-expressions.scalar-subquery"
+kind = "error_parity"
+target = "integer, integer"
+note = "a subquery returning more than one row, which PostgreSQL rejects Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.scalar-subquery.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.slice.t001"
+form = "pg.expressions.sql-expressions.slice"
+kind = "type_combination"
+target = "integer[]"
+note = "elements 2 to 3 of integer arrays, past the end and of an empty or NULL array Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.slice.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.slice.t002"
+form = "pg.expressions.sql-expressions.slice"
+kind = "type_combination"
+target = "integer[]"
+note = "a slice with its lower bound left out, and with its upper bound left out Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.slice.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.slice.t003"
+form = "pg.expressions.sql-expressions.slice"
+kind = "type_combination"
+target = "text[]"
+note = "a text array's slice Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.slice.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.slice.t004"
+form = "pg.expressions.sql-expressions.slice"
+kind = "error_parity"
+target = "text"
+note = "a slice of text, which PostgreSQL rejects Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.slice.hand.toml#h006"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.slice.t005"
+form = "pg.expressions.sql-expressions.slice"
+kind = "type_combination"
+target = "integer"
+note = "slice with arguments of type integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.slice.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.slice.t006"
+form = "pg.expressions.sql-expressions.slice"
+kind = "type_combination"
+target = "text"
+note = "slice with arguments of type text."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.slice.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.slice.t007"
+form = "pg.expressions.sql-expressions.slice"
+kind = "null_argument"
+target = "integer"
+note = "slice with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.slice.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.slice.t008"
+form = "pg.expressions.sql-expressions.slice"
+kind = "error_parity"
+target = "text"
+note = "slice with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.slice.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.subscript.t001"
+form = "pg.expressions.sql-expressions.subscript"
+kind = "type_combination"
+target = "integer[]"
+note = "an integer array's second element, past the end and of an empty or NULL array Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.subscript.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.subscript.t002"
+form = "pg.expressions.sql-expressions.subscript"
+kind = "type_combination"
+target = "text[]"
+note = "a text array's first element Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.subscript.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.subscript.t003"
+form = "pg.expressions.sql-expressions.subscript"
+kind = "null_argument"
+target = "integer[]"
+note = "a subscript of NULL Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.subscript.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.subscript.t004"
+form = "pg.expressions.sql-expressions.subscript"
+kind = "error_parity"
+target = "text"
+note = "a subscript of text, which PostgreSQL rejects Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.subscript.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.subscript.t005"
+form = "pg.expressions.sql-expressions.subscript"
+kind = "type_combination"
+target = "integer"
+note = "subscript with arguments of type integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.subscript.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.subscript.t006"
+form = "pg.expressions.sql-expressions.subscript"
+kind = "type_combination"
+target = "text"
+note = "subscript with arguments of type text."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.subscript.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.subscript.t007"
+form = "pg.expressions.sql-expressions.subscript"
+kind = "null_argument"
+target = "integer"
+note = "subscript with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.subscript.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.subscript.t008"
+form = "pg.expressions.sql-expressions.subscript"
+kind = "error_parity"
+target = "text"
+note = "subscript with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.subscript.toml#t006_wrong_kind"]
 required = true
 
 [[obligation]]
@@ -5611,4 +7272,246 @@ note = "op-caret-at with a integer[] value where the page documents text."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/string.op-caret-at.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.subquery.all.t001"
+form = "pg.expressions.subquery.all"
+kind = "type_combination"
+target = "integer, integer"
+note = "< ALL and <> ALL of a subquery with a NULL Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subquery.all.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.subquery.all.t002"
+form = "pg.expressions.subquery.all"
+kind = "null_argument"
+target = "integer, integer"
+note = ">= ALL of a subquery of no NULLs Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subquery.all.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.subquery.all-row.t001"
+form = "pg.expressions.subquery.all-row"
+kind = "type_combination"
+target = "integer, integer"
+note = "a row <> ALL and = ALL of a subquery's rows Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subquery.all-row.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.subquery.any.t001"
+form = "pg.expressions.subquery.any"
+kind = "type_combination"
+target = "integer, integer"
+note = "= ANY and < ANY of a subquery with a NULL Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subquery.any.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.subquery.any.t002"
+form = "pg.expressions.subquery.any"
+kind = "null_argument"
+target = "text, text"
+note = ">= ANY of text Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subquery.any.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.subquery.any-row.t001"
+form = "pg.expressions.subquery.any-row"
+kind = "type_combination"
+target = "integer, integer"
+note = "a row = ANY and <> ANY of a subquery's rows Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subquery.any-row.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.subquery.exists.t001"
+form = "pg.expressions.subquery.exists"
+kind = "type_combination"
+target = "integer, integer"
+note = "EXISTS of rows past a threshold, and NOT EXISTS Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subquery.exists.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.subquery.exists.t002"
+form = "pg.expressions.subquery.exists"
+kind = "null_argument"
+target = "integer, integer"
+note = "EXISTS of a subquery whose rows are all NULL Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subquery.exists.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.subquery.in.t001"
+form = "pg.expressions.subquery.in"
+kind = "type_combination"
+target = "integer, integer"
+note = "a value IN a subquery's column, with a NULL in it Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subquery.in.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.subquery.in.t002"
+form = "pg.expressions.subquery.in"
+kind = "null_argument"
+target = "integer, integer"
+note = "IN a subquery of no NULLs, and NULL IN it Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subquery.in.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.subquery.in.t003"
+form = "pg.expressions.subquery.in"
+kind = "type_combination"
+target = "integer, bigint"
+note = "an integer IN a subquery of bigint Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subquery.in.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.subquery.in-row.t001"
+form = "pg.expressions.subquery.in-row"
+kind = "type_combination"
+target = "integer, integer"
+note = "a row IN a subquery's rows, with NULLs Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subquery.in-row.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.subquery.in-row.t002"
+form = "pg.expressions.subquery.in-row"
+kind = "null_argument"
+target = "integer, integer"
+note = "a row of a NULL IN rows that match it elsewhere Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subquery.in-row.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.subquery.not-in.t001"
+form = "pg.expressions.subquery.not-in"
+kind = "type_combination"
+target = "integer, integer"
+note = "NOT IN a subquery's column with a NULL in it, which is never true Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subquery.not-in.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.subquery.not-in.t002"
+form = "pg.expressions.subquery.not-in"
+kind = "null_argument"
+target = "integer, integer"
+note = "NOT IN a subquery of no NULLs Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subquery.not-in.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.subquery.not-in-row.t001"
+form = "pg.expressions.subquery.not-in-row"
+kind = "type_combination"
+target = "integer, integer"
+note = "a row NOT IN a subquery's rows, with NULLs Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subquery.not-in-row.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.subquery.row-comparison.t001"
+form = "pg.expressions.subquery.row-comparison"
+kind = "type_combination"
+target = "integer, integer"
+note = "a row compared with a subquery's one row Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subquery.row-comparison.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.subquery.row-comparison.t002"
+form = "pg.expressions.subquery.row-comparison"
+kind = "null_argument"
+target = "integer, integer"
+note = "a row compared with a subquery of no rows Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subquery.row-comparison.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.subquery.row-comparison.t003"
+form = "pg.expressions.subquery.row-comparison"
+kind = "error_parity"
+target = "integer, integer"
+note = "a row compared with a subquery of more than one row, which PostgreSQL rejects Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subquery.row-comparison.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.subquery.some.t001"
+form = "pg.expressions.subquery.some"
+kind = "type_combination"
+target = "integer, integer"
+note = "= SOME and > SOME of a subquery with a NULL Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subquery.some.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.subquery.some-row.t001"
+form = "pg.expressions.subquery.some-row"
+kind = "type_combination"
+target = "integer, integer"
+note = "a row = SOME of a subquery's rows Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subquery.some-row.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.subquery.some-row.t002"
+form = "pg.expressions.subquery.some-row"
+kind = "null_argument"
+target = "integer, integer"
+note = "a row <> SOME of rows with NULLs Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/subquery.some-row.hand.toml#h002"]
 required = true

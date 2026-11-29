@@ -78,6 +78,236 @@ forms = ["pg.expressions.math.op-bar-slash"]
 constructs = ["fn:||/", "spelling:op_bar_bar_slash"]
 forms = ["pg.expressions.math.op-bar-bar-slash"]
 
+# Arithmetic beside a date, time or interval operand: a column of that type, a cast to it or a typed
+# string. The reader keys it from the case's column types; a refused interval product names this key,
+# not node:mul, so its refusal counts for the datetime form and leaves numeric `*` alone.
+[[link]]
+constructs = ["syntax:datetime_plus"]
+forms = ["pg.expressions.datetime.op-plus"]
+
+[[link]]
+constructs = ["syntax:datetime_minus"]
+forms = ["pg.expressions.datetime.op-minus"]
+
+[[link]]
+constructs = ["syntax:datetime_star"]
+forms = ["pg.expressions.datetime.op-star"]
+
+[[link]]
+constructs = ["syntax:datetime_slash"]
+forms = ["pg.expressions.datetime.op-slash"]
+
+# Array and JSON operators. `||`, `-`, `@>`, `<@` and `@@` are spelled alike for other types, so the
+# reader keys them by an operand's type (syntax:array_*, syntax:json_*), and a refusal of one names that key.
+[[link]]
+constructs = ["syntax:array_bar_bar"]
+forms = ["pg.expressions.array.op-bar-bar"]
+
+[[link]]
+constructs = ["syntax:array_at_gt"]
+forms = ["pg.expressions.array.op-at-gt"]
+
+[[link]]
+constructs = ["syntax:array_lt_at"]
+forms = ["pg.expressions.array.op-lt-at"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_amp_amp"]
+forms = ["pg.expressions.array.op-amp-amp"]
+
+[[link]]
+constructs = ["syntax:json_bar_bar"]
+forms = ["pg.expressions.json.op-bar-bar"]
+
+[[link]]
+constructs = ["syntax:json_minus"]
+forms = ["pg.expressions.json.op-minus"]
+
+[[link]]
+constructs = ["syntax:json_at_gt"]
+forms = ["pg.expressions.json.op-at-gt"]
+
+[[link]]
+constructs = ["syntax:json_lt_at"]
+forms = ["pg.expressions.json.op-lt-at"]
+
+[[link]]
+constructs = ["syntax:json_at_at"]
+forms = ["pg.expressions.json.op-at-at"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_minus_gt"]
+forms = ["pg.expressions.json.op-minus-gt"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_minus_gt_gt"]
+forms = ["pg.expressions.json.op-minus-gt-gt"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_hash_gt"]
+forms = ["pg.expressions.json.op-hash-gt"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_hash_gt_gt"]
+forms = ["pg.expressions.json.op-hash-gt-gt"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_hash_minus"]
+forms = ["pg.expressions.json.op-hash-minus"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_qmark"]
+forms = ["pg.expressions.json.op-qmark"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_qmark_bar"]
+forms = ["pg.expressions.json.op-qmark-bar"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_qmark_amp"]
+forms = ["pg.expressions.json.op-qmark-amp"]
+
+[[link]]
+constructs = ["node:operator", "spelling:op_at_qmark"]
+forms = ["pg.expressions.json.op-at-qmark"]
+
+[[no_form]]
+constructs = ["spelling:op_at_gt", "spelling:op_lt_at", "spelling:op_at_at"]
+reason = "@>, <@ and @@ are one spelling for arrays, JSON, ranges and text search; their forms link by the operand's type (syntax:array_*, syntax:json_*)."
+
+# Subscripts, slices and the ARRAY constructor.
+[[link]]
+constructs = ["node:subscript"]
+forms = ["pg.expressions.sql-expressions.subscript"]
+
+[[link]]
+constructs = ["node:array_slice"]
+forms = ["pg.expressions.sql-expressions.slice"]
+
+[[link]]
+constructs = ["node:array_func"]
+forms = ["pg.expressions.sql-expressions.array-constructor"]
+
+# Rows and subqueries. The reader keys IN, ANY, SOME and ALL over a subquery by whether a value or a
+# row stands before them, a row compared with a row or a subquery, and a subquery that stands alone.
+[[link]]
+constructs = ["node:tuple"]
+forms = ["pg.expressions.sql-expressions.row-constructor"]
+
+[[link]]
+constructs = ["fn:ROW"]
+forms = ["pg.expressions.sql-expressions.row-constructor"]
+
+[[link]]
+constructs = ["spelling:row_comparison"]
+forms = ["pg.expressions.comparisons.row-comparison"]
+
+[[link]]
+constructs = ["spelling:row_distinct"]
+forms = ["pg.expressions.comparisons.row-is-distinct-from"]
+
+[[link]]
+constructs = ["spelling:row_not_distinct"]
+forms = ["pg.expressions.comparisons.row-is-not-distinct-from"]
+
+[[link]]
+constructs = ["spelling:scalar_subquery"]
+forms = ["pg.expressions.sql-expressions.scalar-subquery"]
+
+[[link]]
+constructs = ["fn:ARRAY"]
+forms = ["pg.expressions.sql-expressions.array-subquery"]
+
+[[link]]
+constructs = ["node:exists"]
+forms = ["pg.expressions.subquery.exists"]
+
+[[link]]
+constructs = ["spelling:in_query"]
+forms = ["pg.expressions.subquery.in"]
+
+[[link]]
+constructs = ["spelling:not_in_query"]
+forms = ["pg.expressions.subquery.not-in"]
+
+[[link]]
+constructs = ["spelling:row_in_query"]
+forms = ["pg.expressions.subquery.in-row"]
+
+[[link]]
+constructs = ["spelling:row_not_in_query"]
+forms = ["pg.expressions.subquery.not-in-row"]
+
+[[link]]
+constructs = ["spelling:any_query"]
+forms = ["pg.expressions.subquery.any"]
+
+[[link]]
+constructs = ["spelling:row_any_query"]
+forms = ["pg.expressions.subquery.any-row"]
+
+[[link]]
+constructs = ["spelling:some_query"]
+forms = ["pg.expressions.subquery.some"]
+
+[[link]]
+constructs = ["spelling:row_some_query"]
+forms = ["pg.expressions.subquery.some-row"]
+
+[[link]]
+constructs = ["spelling:all_query"]
+forms = ["pg.expressions.subquery.all"]
+
+[[link]]
+constructs = ["spelling:row_all_query"]
+forms = ["pg.expressions.subquery.all-row"]
+
+[[link]]
+constructs = ["spelling:row_query_comparison"]
+forms = ["pg.expressions.subquery.row-comparison"]
+
+[[no_form]]
+constructs = ["node:subquery", "node:any", "node:all", "spelling:some"]
+reason = "A subquery and the ANY, SOME and ALL quantifiers are part of the subquery forms, which link by the reader's keys for what stands before them (spelling:*_query, spelling:scalar_subquery)."
+
+[[no_form]]
+constructs = ["spelling:subscript_index"]
+reason = "An index written in brackets is part of the subscript form, which links by node:subscript."
+
+# JSON: casts to json and jsonb, which the tree names alike, told apart by the type written; IS JSON; and
+# the SQL/JSON calls the parser keeps as keyword calls, told apart by their names.
+[[link]]
+constructs = ["cast:VARIANT", "spelling:type_json"]
+forms = ["pg.expressions.datatype.json"]
+
+[[link]]
+constructs = ["cast:VARIANT", "spelling:type_jsonb"]
+forms = ["pg.expressions.datatype.jsonb"]
+
+[[link]]
+constructs = ["node:is_json"]
+forms = ["pg.expressions.json.is-not-json-value-scalar-array"]
+
+[[link]]
+constructs = ["node:keyword_call", "spelling:sql_json"]
+forms = ["pg.functions.json.json"]
+
+[[link]]
+constructs = ["node:keyword_call", "spelling:sql_json_scalar"]
+forms = ["pg.functions.json.json-scalar"]
+
+[[link]]
+constructs = ["node:keyword_call", "spelling:sql_json_serialize"]
+forms = ["pg.functions.json.json-serialize"]
+
+[[link]]
+constructs = ["node:keyword_call", "spelling:sql_json_array"]
+forms = ["pg.functions.json.json-array"]
+
+[[link]]
+constructs = ["node:keyword_call", "spelling:sql_json_object"]
+forms = ["pg.functions.json.json-object-value-format-json-encoding"]
+
 # Calls written with keywords between their arguments; each spelling is one for bit strings, text and bytea.
 [[link]]
 constructs = ["fn:OVERLAY", "spelling:overlay_placing"]
@@ -555,14 +785,58 @@ reason = "Column references, aliases, names, NULL, parentheses, literals, a unar
 constructs = ["cast:BOOLEAN", "cast:VARCHAR"]
 reason = "A cast's target as the shared classifier names it, where that name is two PostgreSQL types: BOOLEAN is boolean or bit, VARCHAR is text or varchar. Those type forms link by the target as PostgreSQL's scanner reads it (spelling:type_*)."
 
-# An array type in a cast, and the VARIADIC of a call, belong to the forms whose grammar writes them.
+# An array type in a cast belongs to the array type form, and VARIADIC to the form of the function it is passed to.
 [[link]]
 constructs = ["cast:ARRAY"]
 forms = ["pg.expressions.arrays.array-type"]
 
 [[link]]
-constructs = ["node:variadic"]
-forms = ["pg.functions.comparison.num-nulls", "pg.functions.comparison.num-nonnulls", "pg.functions.json.json-build-array", "pg.functions.json.json-build-object", "pg.functions.json.json-extract-path", "pg.functions.json.json-extract-path-text", "pg.functions.json.jsonb-build-array", "pg.functions.json.jsonb-build-object", "pg.functions.json.jsonb-extract-path", "pg.functions.json.jsonb-extract-path-text", "pg.functions.admin.pg-restore-attribute-stats", "pg.functions.admin.pg-restore-relation-stats"]
+constructs = ["node:variadic", "fn:NUM_NULLS"]
+forms = ["pg.functions.comparison.num-nulls"]
+
+[[link]]
+constructs = ["node:variadic", "fn:NUM_NONNULLS"]
+forms = ["pg.functions.comparison.num-nonnulls"]
+
+[[link]]
+constructs = ["node:variadic", "fn:JSON_BUILD_ARRAY"]
+forms = ["pg.functions.json.json-build-array"]
+
+[[link]]
+constructs = ["node:variadic", "fn:JSON_BUILD_OBJECT"]
+forms = ["pg.functions.json.json-build-object"]
+
+[[link]]
+constructs = ["node:variadic", "fn:JSON_EXTRACT_PATH"]
+forms = ["pg.functions.json.json-extract-path"]
+
+[[link]]
+constructs = ["node:variadic", "fn:JSON_EXTRACT_PATH_TEXT"]
+forms = ["pg.functions.json.json-extract-path-text"]
+
+[[link]]
+constructs = ["node:variadic", "fn:JSONB_BUILD_ARRAY"]
+forms = ["pg.functions.json.jsonb-build-array"]
+
+[[link]]
+constructs = ["node:variadic", "fn:JSONB_BUILD_OBJECT"]
+forms = ["pg.functions.json.jsonb-build-object"]
+
+[[link]]
+constructs = ["node:variadic", "fn:JSONB_EXTRACT_PATH"]
+forms = ["pg.functions.json.jsonb-extract-path"]
+
+[[link]]
+constructs = ["node:variadic", "fn:JSONB_EXTRACT_PATH_TEXT"]
+forms = ["pg.functions.json.jsonb-extract-path-text"]
+
+[[link]]
+constructs = ["node:variadic", "fn:PG_RESTORE_ATTRIBUTE_STATS"]
+forms = ["pg.functions.admin.pg-restore-attribute-stats"]
+
+[[link]]
+constructs = ["node:variadic", "fn:PG_RESTORE_RELATION_STATS"]
+forms = ["pg.functions.admin.pg-restore-relation-stats"]
 
 [[no_form]]
 constructs = ["node:var"]
