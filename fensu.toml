@@ -95,6 +95,7 @@ allowed_entries = [
     "policy.toml",
     "policy-databricks.toml",
     "policy-postgres.toml",
+    "policy-sqlite.toml",
 ]
 
 # Layer: only the command-line crates may depend on the conversion rules and pipeline.

@@ -1,0 +1,96 @@
+# SQLBabel evidence policy for cases recorded on SQLite: how they replay on DuckDB and compare,
+# and the session they were recorded in. It follows `policy.toml`'s schema and rules; the
+# `snowflake` keys name the recording engine's side, whichever engine that is.
+#
+# Read by the evidence commands with `--evidence crates/sqlbabel-policy/policy-sqlite.toml`.
+#
+# A SQLite value has a storage class of its own, not its column's. Each recorded cell keeps its
+# class, and a result column is recorded as the one class its non-NULL cells have: INTEGER, REAL,
+# TEXT or BLOB. A column whose every cell is NULL is recorded as NULL, which admits any claimed type
+# only while another case of the same form shows that type in that column; a column with cells of
+# several classes is recorded as MIXED, which no DuckDB type equals.
+
+schema_version = 2
+source_dialect = "sqlite"
+
+[comparator]
+# SQLite names a result column by its alias as written, which the conversion writes quoted.
+column_names = "exact"
+# SQLite sorts NULL before every value: first ascending, last descending.
+null_order = "nulls_first_on_asc_last_on_desc"
+timestamp_tz = "instant"
+
+[comparator.float_ulps]
+float32 = 0
+float64 = 0
+
+[[comparator.type_equality]]
+snowflake = "INTEGER"
+duckdb = "BIGINT"
+reason = "SQLite's integer storage class is a 64-bit signed integer."
+
+[[comparator.type_equality]]
+snowflake = "REAL"
+duckdb = "DOUBLE"
+reason = "SQLite's real storage class is a 64-bit IEEE 754 double."
+
+[[comparator.type_equality]]
+snowflake = "TEXT"
+duckdb = "VARCHAR"
+reason = "UTF-8 text, compared bytewise as SQLite's BINARY collation compares it."
+
+[[comparator.type_equality]]
+snowflake = "BLOB"
+duckdb = "BLOB"
+reason = "Both are byte strings, compared bytewise."
+
+[[comparator.type_equality]]
+snowflake = "NULL"
+duckdb = "BIGINT"
+reason = "Every cell is NULL; verify takes the claimed type only when another case of the form records it with a value in that column."
+
+[[comparator.type_equality]]
+snowflake = "NULL"
+duckdb = "DOUBLE"
+reason = "Every cell is NULL; verify takes the claimed type only when another case of the form records it with a value in that column."
+
+[[comparator.type_equality]]
+snowflake = "NULL"
+duckdb = "VARCHAR"
+reason = "Every cell is NULL; verify takes the claimed type only when another case of the form records it with a value in that column."
+
+[[comparator.type_equality]]
+snowflake = "NULL"
+duckdb = "BLOB"
+reason = "Every cell is NULL; verify takes the claimed type only when another case of the form records it with a value in that column."
+
+[session_profiles.sqlite-default-v1]
+description = "SQLite 3.54.1 defaults in a fresh in-memory database: UTF-8, the BINARY collation."
+duckdb_time_zone = "UTC"
+
+# A case sets no parameter, so its hash names only its SQL.
+[session_profiles.sqlite-default-v1.snowflake]
+
+# The settings a result depends on, proven by the defaults recorded in session_defaults.json, read
+# from a fresh connection of the pinned engine.
+[session_profiles.sqlite-default-v1.pinned]
+ENCODING = "UTF-8"
+# CURRENT_DATE, CURRENT_TIME and CURRENT_TIMESTAMP are UTC; the `localtime` modifier follows the
+# recording process's TZ, which the recorder sets to UTC and records.
+TIMEZONE = "UTC"
+
+[edge_cases.translation]
+description = "Per-form translation obligations: each documented form's cases, measured against SQLite's recorded results."
+required = ["type-combination"]
+
+# SQLite computes integer +, -, * and / in 64 bits and, where the result leaves them, computes it
+# again in doubles (sqlite3VdbeExec, OP_Add to OP_Divide, `goto fp_math`). DuckDB's BIGINT
+# arithmetic raises instead. The converted SQL keeps DuckDB's arithmetic and relies on this
+# divergence wherever conversion cannot bound the operands within 64 bits.
+[divergences.integer_overflow_real]
+constructs = ["node:add", "node:sub", "node:mul", "node:div"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "SQLite returns a REAL where integer +, -, * or / leaves 64 bits, and -9223372036854775808 / -1 likewise; DuckDB raises an overflow error for the same BIGINT arithmetic. The converted SQL computes in BIGINT, so a result past 64 bits raises in DuckDB. The failure is loud, never a wrong value."
+native_errors = ["Out of Range Error: Overflow*"]
