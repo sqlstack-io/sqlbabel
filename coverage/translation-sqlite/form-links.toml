@@ -471,8 +471,58 @@ forms = ["sl.functions.window.last-value"]
 constructs = ["fn:NTH_VALUE", "call_over:NTH_VALUE"]
 forms = ["sl.functions.window.nth-value"]
 
+# The JSON operators: `->` returns JSON text, `->>` an SQL value.
+[[link]]
+constructs = ["node:j_s_o_n_extract"]
+forms = ["sl.expressions.json.arrow"]
+
+[[link]]
+constructs = ["node:j_s_o_n_extract_scalar"]
+forms = ["sl.expressions.json.double-arrow"]
+
+# json_each and json_tree are table-valued functions, called only in FROM.
+[[link]]
+constructs = ["fn:JSON_EACH"]
+forms = ["sl.query.table-or-subquery.table-function"]
+
+[[link]]
+constructs = ["fn:JSON_TREE"]
+forms = ["sl.query.table-or-subquery.table-function"]
+
 # Forms every statement's grammar holds, which no construct key tells apart: each counts only for
 # the cases its own required obligations cite.
 [[cited_forms]]
 forms = ["sl.query.table-or-subquery.table", "sl.query.ordering-term", "sl.query.select.join-keywords-any-order", "sl.expressions.aggregate-function-invocation", "sl.expressions.function-arguments"]
 reason = "A table name, an ordering term, the join keywords, an aggregate call and its arguments are part of nearly every query's grammar, so a construct key would credit them for any statement."
+
+# A column's COLLATE constraint other than BINARY, which conversion refuses: SQLite applies it wherever the
+# column is compared, sorted or grouped. The key names only that refusal; no statement tree carries it.
+[[link]]
+constructs = ["node:column_collation"]
+forms = ["sl.ddl.column-constraint.collate"]
+
+# ADD CHECK and DROP CONSTRAINT, which conversion refuses: DuckDB has neither, and no single statement
+# rebuilds the table. The keys name only those refusals.
+[[link]]
+constructs = ["node:add_check"]
+forms = ["sl.ddl.alter-table-stmt.add-check"]
+
+[[link]]
+constructs = ["node:drop_constraint"]
+forms = ["sl.ddl.alter-table-stmt.drop-constraint"]
+
+# The statement forms of the effect cases: each statement kind's tree node (node:insert, node:alter_table
+# and so on) is shared by several documented forms, so each form counts only for the effect cases its own
+# required obligations cite.
+[[cited_forms]]
+forms = ["sl.ddl.alter-table-stmt.add-column", "sl.ddl.alter-table-stmt.drop-column", "sl.ddl.alter-table-stmt.drop-not-null", "sl.ddl.alter-table-stmt.rename-column", "sl.ddl.alter-table-stmt.rename-table", "sl.ddl.alter-table-stmt.set-not-null", "sl.ddl.column-constraint.check", "sl.ddl.column-constraint.default", "sl.ddl.column-constraint.foreign-key", "sl.ddl.column-constraint.generated", "sl.ddl.column-constraint.not-null", "sl.ddl.column-constraint.primary-key", "sl.ddl.column-constraint.unique", "sl.ddl.column-def", "sl.ddl.column-name-list", "sl.ddl.conflict-clause", "sl.ddl.create-index-stmt", "sl.ddl.create-table-stmt.as-select", "sl.ddl.create-table-stmt.columns", "sl.ddl.create-view-stmt", "sl.ddl.drop-index-stmt", "sl.ddl.drop-table-stmt", "sl.ddl.drop-view-stmt", "sl.ddl.foreign-key-clause", "sl.ddl.indexed-column", "sl.ddl.stricttables.strict-column-types", "sl.ddl.table-constraint.check", "sl.ddl.table-constraint.foreign-key", "sl.ddl.table-constraint.primary-key-autoincrement", "sl.ddl.table-constraint.primary-key-or-unique", "sl.ddl.table-options", "sl.dml.delete-stmt", "sl.dml.insert-stmt.default-values", "sl.dml.insert-stmt.select", "sl.dml.insert-stmt.values", "sl.dml.qualified-table-name", "sl.dml.update-stmt", "sl.dml.upsert-clause", "sl.transaction_session.begin-stmt", "sl.transaction_session.commit-stmt", "sl.transaction_session.rollback-stmt"]
+reason = "An effect case's statement node, such as node:alter_table or node:insert, is common to every form of that statement, so a construct key would credit ADD COLUMN for a RENAME or a VALUES insert for an upsert."
+
+# The statement nodes of effect cases, and the parts of them no construct key tells apart.
+[[no_form]]
+constructs = ["node:alter_table", "node:create_index", "node:create_table", "node:create_view", "node:drop_index", "node:drop_table", "node:drop_view", "node:insert", "node:update", "node:delete", "node:on_conflict", "node:transaction", "node:commit", "node:rollback"]
+reason = "Each names a statement whose documented forms are listed under the effect cases' [[cited_forms]], which count only through their own cited cases."
+
+[[no_form]]
+constructs = ["node:identifier", "node:tuple", "node:ordered"]
+reason = "A conflict target's or index's column name, a VALUES row and an index column's ASC or DESC are parts of the upsert, INSERT and CREATE INDEX grammars, whose forms count through their own cited cases."

@@ -1,5 +1,5 @@
 # Translation obligations of family utility: per form, the generated cases' storage-class
-# combinations and NULL arguments, each met by its one case. Written by
+# combinations and NULL arguments, and the effect cases, each met by its one case. Written by
 # scripts/build_translation_obligations_sqlite.py from the published cases' tags;
 # boundary cases are uncited. See README.md.
 

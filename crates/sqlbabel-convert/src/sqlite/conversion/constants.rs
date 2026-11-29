@@ -69,11 +69,19 @@ const INVALID_ARGUMENT: FailureMode = FailureMode {
     kind: ErrorKind::InvalidArgument,
     snowflake: &[],
 };
+/// A row a constraint refuses: SQLite's NOT NULL, UNIQUE, PRIMARY KEY or CHECK failure, DuckDB's `Constraint Error`.
+const CONSTRAINT_VIOLATION: FailureMode = FailureMode {
+    kind: ErrorKind::ConstraintViolation,
+    snowflake: &[],
+};
 /// The failure modes each rule declares.
 pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (FUNCTION_RULE, &[OVERFLOW]),
     (AGGREGATE_RULE, &[OVERFLOW, INVALID_ARGUMENT]),
+    (CONSTRAINT_RULE, &[CONSTRAINT_VIOLATION]),
 ];
+/// The rule writing rows or an index to a table its constraints or unique index hold, both engines refusing a statement that breaks one.
+pub const CONSTRAINT_RULE: &str = "sqlite.constraint";
 /// The rule writing an aggregate call.
 pub const AGGREGATE_RULE: &str = "sqlite.aggregate";
 /// SQLite's aggregate functions, other than `min` and `max`, which are aggregates only with one argument.
@@ -181,7 +189,6 @@ pub const OWN_WINDOW_KINDS: &[&str] = &[
 /// The largest magnitude up to which every integer is exactly a double, 2^53.
 pub const DOUBLE_EXACT_INTEGER: u64 = 1 << 53;
 
-// JSON functions.
 /// The JSON functions `json_call` converts.
 pub const JSON_FUNCTIONS: &[&str] = &[
     "json",
@@ -240,7 +247,6 @@ pub const NEGATIVE_ZERO_INTEGER: &str = "-0";
 /// The `json_each` and `json_tree` columns SQLite numbers by its binary layout, which no rule computes.
 pub const JSON_LAYOUT_COLUMNS: &[&str] = &["id", "parent"];
 
-// Date and time functions.
 /// The date and time functions `date_call` converts.
 pub const DATE_FUNCTIONS: &[&str] = &[
     "date",
@@ -333,8 +339,6 @@ pub const JD_GUARD: u64 = 1 << 62;
 /// How near a double of seconds lies to whole milliseconds for C's `%.3f` and Rust's to write it alike.
 pub const MILLISECOND_TOLERANCE: f64 = 1e-6;
 
-// Effect cases.
-
 /// The probe of a table's rows, named in a refusal; a case writes it as a probe with no catalogue.
 pub const ROWS_PROBE: &str = "table rows";
 /// The probe of the case's tables and views.
@@ -349,8 +353,15 @@ pub const TABLES_PROBE_QUERY: &str = "SELECT CASE table_type WHEN 'VIEW' THEN 'v
 pub const TRANSACTION_RULE: &str = "sqlite.transaction";
 /// The pragma whose setting decides whether SQLite enforces foreign keys, which conversion drops on the premise that it does not.
 pub const FOREIGN_KEYS_PRAGMA: &str = "foreign_keys";
+/// The rule writing a table, view or index definition of an effect case, or a change to one.
+pub const DEFINITION_RULE: &str = "sqlite.definition";
+/// The rule writing an `INSERT`, `UPDATE` or `DELETE` of an effect case, each value stored by its column's affinity.
+pub const WRITE_RULE: &str = "sqlite.write";
+/// The name an upsert's `DO UPDATE` reads the row it would have inserted by.
+pub const EXCLUDED_TABLE: &str = "excluded";
+/// The only collating sequence a table column may name: SQLite's bytewise default, which DuckDB's text compares by.
+pub const BINARY_COLLATION: &str = "binary";
 
-// printf and substr.
 /// The most characters a double's text has in SQLite or DuckDB, so bounds taking nothing from any text this long take nothing from a real's.
 pub const REAL_TEXT_LENGTH: i64 = 32;
 /// The widest field and the longest precision `printf` conversions are written for; beyond them SQLite may fail on the size of its buffer.

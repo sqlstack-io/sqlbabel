@@ -1,0 +1,33 @@
+# Approved reviews. Each listed form was read in full against its
+# SQLite 3.54.1 documentation, its obligations, its cases with their SQLite 3.54.1 receipts, and the
+# local parse trees. An approval holds while the form's definition hash and fingerprint are unchanged;
+# any change makes it stale until re-read.
+
+[[review]]
+id = "sl-dml-001"
+family = "dml"
+parser_tree = "0209eb02853c9e01d847ad4f2ac3d697ce7a034f"
+reviewed_utc = "2026-11-29T21:58:56Z"
+verdict = "approved"
+forms = [
+  "sl.dml.delete-stmt",
+  "sl.dml.insert-stmt.default-values",
+  "sl.dml.insert-stmt.select",
+  "sl.dml.insert-stmt.values",
+  "sl.dml.returning-clause",
+]
+note = "Read against the pinned SQLite 3.54.1 documentation and parse.y, the obligations, the cases with their receipts and repeat, and the parse trees of the strict parser; every case was re-run independently on the pinned engine and every scored case agrees with its receipt. Every negative case the engine rejects as syntax is rejected by the parser too, and the trees carry each clause the text writes: WITH [RECURSIVE], REPLACE against INSERT OR each action, schema, AS alias, columns, VALUES rows, the query, DEFAULT VALUES, the upsert's target, index WHERE, DO NOTHING or DO UPDATE SET with its WHERE, and RETURNING with explicit and bare aliases."
+
+[review.fingerprints]
+"sl.dml.delete-stmt" = "fa788447cc68948acd082ecbecdf8f937d2066236ca3bd04a33ce9f92463a08d"
+"sl.dml.insert-stmt.default-values" = "b1526e5c633d0d92cc1e7855462fa72e348268b156bdb0eb6046cd966ad5e9d3"
+"sl.dml.insert-stmt.select" = "0fcc10fd900e28b7575a08dbfe3f15d0f9661c8814395d5e7d833e11fa7e40c3"
+"sl.dml.insert-stmt.values" = "4519a46f682d868e6397f881362a717960475592428dd2a7f0e77a12df1ecb66"
+"sl.dml.returning-clause" = "7ff1137e0b7df1649828b460d5d1791d60c01b04d38e53994cf0585383105f5d"
+
+[review.definitions]
+"sl.dml.delete-stmt" = "205c1090547926889bb44119d10531a76015391c0a2349693c9f7acf70ce8caf"
+"sl.dml.insert-stmt.default-values" = "cceb99cf1e65b8beb00405945ef9d723aafe39f6828370149f86397031c97f8c"
+"sl.dml.insert-stmt.select" = "709b6dd1df52580803aa4efb67a048b76a6648b7ca8406eb49f9167fcbc6cbf9"
+"sl.dml.insert-stmt.values" = "eee4ca3ac02f9bc83272e4cab569a428d24092d1a7e139956f462db54a77c2a8"
+"sl.dml.returning-clause" = "b49d8b6bfe466d145175946ee5397296bc6a769bcf41d85b71ad7f6e8d815b32"

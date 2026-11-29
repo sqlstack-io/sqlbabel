@@ -18,7 +18,7 @@ use crate::sqlite::conversion::_helpers::queries::query::{Block, bare, holds_col
 use crate::sqlite::conversion::_helpers::support::scope::{Columns, Read, Relation, Scope, Site};
 use crate::sqlite::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, outside, quoted, refused, refused_clause,
-    understood,
+    refused_function, understood,
 };
 use crate::sqlite::conversion::_helpers::support::values::{literal_sql, literal_value};
 use crate::sqlite::conversion::constants::{
@@ -331,7 +331,7 @@ fn recursive_block(
 }
 
 /// The columns a relation defined by `block` has, named `names` or as the block names them: each its storage class, affinity and integer bound, its values unknown in any one order.
-fn derived(block: &Block, names: &[String], name: &str) -> Result<Columns, Refusal> {
+pub(crate) fn derived(block: &Block, names: &[String], name: &str) -> Result<Columns, Refusal> {
     if !names.is_empty() && names.len() != block.outputs.len() {
         return Err(refused(
             "cte",
@@ -687,8 +687,8 @@ fn table_function(
     if !JSON_TABLE_FUNCTIONS.contains(&name.as_str())
         || !matches!(field(call, "set_quantifier").as_str(), None | Some("none"))
     {
-        return Err(refused(
-            "table_function",
+        return Err(refused_function(
+            &name,
             format!("no rule reads FROM the table function `{name}`"),
         ));
     }

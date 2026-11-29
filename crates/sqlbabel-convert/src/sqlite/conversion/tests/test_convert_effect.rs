@@ -9,8 +9,18 @@ fn given_sqlite_effect_statements_when_converted_then_duckdb_runs_them_alike_or_
         EffectTestCase {
             description: "BEGIN in any locking mode, END and ROLLBACK keep one connection's transaction",
             setup: &[],
-            statements: &["BEGIN IMMEDIATE TRANSACTION", "END TRANSACTION", "BEGIN", "ROLLBACK"],
-            expected_statements: &["BEGIN TRANSACTION", "COMMIT", "BEGIN TRANSACTION", "ROLLBACK"],
+            statements: &[
+                "BEGIN IMMEDIATE TRANSACTION",
+                "END TRANSACTION",
+                "BEGIN",
+                "ROLLBACK",
+            ],
+            expected_statements: &[
+                "BEGIN TRANSACTION",
+                "COMMIT",
+                "BEGIN TRANSACTION",
+                "ROLLBACK",
+            ],
             expected_refusal: "",
         },
         EffectTestCase {
@@ -34,9 +44,346 @@ fn given_sqlite_effect_statements_when_converted_then_duckdb_runs_them_alike_or_
             expected_statements: &[],
             expected_refusal: "PRAGMA foreign_keys = ON",
         },
+        EffectTestCase {
+            description: "columns take the DuckDB type of their affinity, and a literal is folded by it",
+            setup: &["CREATE TABLE t (a INT, b VARCHAR(10), c REAL)"],
+            statements: &["INSERT INTO t VALUES ('7', 8, 3), (2.0, 2.5, '4')"],
+            expected_statements: &[
+                "INSERT INTO \"t\" VALUES (7, '8', CAST(3.0 AS DOUBLE)), (2, '2.5', CAST(4.0 AS DOUBLE))",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a literal the column's affinity leaves in another class is refused",
+            setup: &["CREATE TABLE t (a INTEGER, b TEXT)"],
+            statements: &["INSERT INTO t VALUES ('x', 'y')"],
+            expected_statements: &[],
+            expected_refusal: "stores this value in a class conversion does not write",
+        },
+        EffectTestCase {
+            description: "an expression of another class than its column's affinity is refused",
+            setup: &["CREATE TABLE t (a INTEGER, b TEXT)"],
+            statements: &["UPDATE t SET b = a + 1"],
+            expected_statements: &[],
+            expected_refusal: "applies TEXT affinity to a INTEGER value",
+        },
+        EffectTestCase {
+            description: "a column without a type, whose values keep their own classes, is refused",
+            setup: &["CREATE TABLE t (a, b TEXT)"],
+            statements: &[],
+            expected_statements: &[],
+            expected_refusal: "`no_type`",
+        },
+        EffectTestCase {
+            description: "NOT NULL, DEFAULT, keys and CHECKs are written alike, REFERENCES dropped",
+            setup: &["CREATE TABLE u (a INTEGER PRIMARY KEY, c TEXT)"],
+            statements: &[
+                "CREATE TABLE t (a INTEGER NOT NULL CHECK (a > 0) REFERENCES u (a), b TEXT DEFAULT 'd' UNIQUE, c REAL DEFAULT -1, CHECK (b <> 'z'))",
+            ],
+            expected_statements: &[
+                "CREATE TABLE \"t\" (\"a\" BIGINT NOT NULL CHECK (\"a\" > 0), \"b\" VARCHAR DEFAULT 'd' UNIQUE, \"c\" DOUBLE DEFAULT CAST(-1.0 AS DOUBLE), CHECK (\"b\" <> 'z'))",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a STORED generated column is written VIRTUAL, STRICT and WITHOUT ROWID dropped",
+            setup: &[],
+            statements: &[
+                "CREATE TEMP TABLE t (a INTEGER PRIMARY KEY, b INTEGER AS (a + 1) STORED) STRICT, WITHOUT ROWID",
+            ],
+            expected_statements: &[
+                "CREATE TEMP TABLE \"t\" (\"a\" BIGINT PRIMARY KEY, \"b\" BIGINT GENERATED ALWAYS AS (\"a\" + 1) VIRTUAL)",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a column collated other than BINARY is refused",
+            setup: &["CREATE TABLE t (a INTEGER, b TEXT COLLATE NOCASE)"],
+            statements: &[],
+            expected_statements: &[],
+            expected_refusal: "collated by NOCASE",
+        },
+        EffectTestCase {
+            description: "AUTOINCREMENT is refused",
+            setup: &["CREATE TABLE t (a INTEGER PRIMARY KEY AUTOINCREMENT, b TEXT)"],
+            statements: &[],
+            expected_statements: &[],
+            expected_refusal: "auto_increment",
+        },
+        EffectTestCase {
+            description: "a conflict clause other than ABORT, or IGNORE on the only key, is refused",
+            setup: &["CREATE TABLE t (a INTEGER, b TEXT NOT NULL ON CONFLICT IGNORE)"],
+            statements: &[],
+            expected_statements: &[],
+            expected_refusal: "ON CONFLICT IGNORE on this constraint",
+        },
+        EffectTestCase {
+            description: "a key that skips conflicting rows writes INSERT OR IGNORE",
+            setup: &["CREATE TABLE t (a INTEGER UNIQUE ON CONFLICT IGNORE, b TEXT)"],
+            statements: &["INSERT INTO t VALUES (1, 'z')"],
+            expected_statements: &["INSERT OR IGNORE INTO \"t\" VALUES (1, 'z')"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a DEFAULT other than a literal is refused",
+            setup: &["CREATE TABLE t (a INTEGER, b TEXT DEFAULT CURRENT_TIMESTAMP)"],
+            statements: &[],
+            expected_statements: &[],
+            expected_refusal: "is no literal",
+        },
+        EffectTestCase {
+            description: "a CHECK reading the clock is refused",
+            setup: &["CREATE TABLE t (a INTEGER, b TEXT CHECK (b < CURRENT_DATE))"],
+            statements: &[],
+            expected_statements: &[],
+            expected_refusal: "reads the clock",
+        },
+        EffectTestCase {
+            description: "an insert leaving out or NULLing a primary key column is refused",
+            setup: &["CREATE TABLE t (a INTEGER PRIMARY KEY, b TEXT)"],
+            statements: &["INSERT INTO t (b) VALUES ('x')"],
+            expected_statements: &[],
+            expected_refusal: "primary key column `a`",
+        },
+        EffectTestCase {
+            description: "INSERT with a column list, from a query and with DEFAULT VALUES",
+            setup: &["CREATE TABLE t (a INTEGER DEFAULT 4, b TEXT)"],
+            statements: &[
+                "INSERT INTO t (b, a) VALUES ('w', 4)",
+                "INSERT INTO main.t (a) SELECT a + 20 FROM t WHERE a < 3",
+                "INSERT INTO t DEFAULT VALUES",
+                "REPLACE INTO t VALUES (6, 'r')",
+            ],
+            expected_statements: &[
+                "INSERT INTO \"t\" (\"b\", \"a\") VALUES ('w', 4)",
+                "INSERT INTO \"t\" (\"a\") SELECT \"a\" + 20 AS \"a + 20\" FROM \"t\" WHERE \"a\" < 3",
+                "INSERT INTO \"t\" DEFAULT VALUES",
+                "INSERT INTO \"t\" VALUES (6, 'r')",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "REPLACE into a table with a key is refused",
+            setup: &["CREATE TABLE t (a INTEGER PRIMARY KEY, b TEXT)"],
+            statements: &["REPLACE INTO t VALUES (1, 'r')"],
+            expected_statements: &[],
+            expected_refusal: "REPLACE into a table with a key",
+        },
+        EffectTestCase {
+            description: "RETURNING is refused",
+            setup: &["CREATE TABLE t (a INTEGER, b TEXT)"],
+            statements: &["DELETE FROM t RETURNING a"],
+            expected_statements: &[],
+            expected_refusal: "returning",
+        },
+        EffectTestCase {
+            description: "an upsert on a key, reading the row it would insert as excluded",
+            setup: &["CREATE TABLE u (a INTEGER PRIMARY KEY, c TEXT)"],
+            statements: &[
+                "INSERT INTO u VALUES (1, 'z') ON CONFLICT (a) DO UPDATE SET c = excluded.c",
+                "INSERT INTO u VALUES (2, 'z') ON CONFLICT DO NOTHING",
+            ],
+            expected_statements: &[
+                "INSERT INTO \"u\" VALUES (1, 'z') ON CONFLICT (\"a\") DO UPDATE SET \"c\" = \"excluded\".\"c\"",
+                "INSERT INTO \"u\" VALUES (2, 'z') ON CONFLICT DO NOTHING",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "an upsert of several rows is refused, as SQLite resolves each row before the next",
+            setup: &["CREATE TABLE u (a INTEGER PRIMARY KEY, c TEXT)"],
+            statements: &[
+                "INSERT INTO u VALUES (1, 'z'), (3, 'n') ON CONFLICT (a) DO UPDATE SET c = excluded.c",
+            ],
+            expected_statements: &[],
+            expected_refusal: "other than one VALUES row",
+        },
+        EffectTestCase {
+            description: "an upsert target that is no key is refused",
+            setup: &["CREATE TABLE u (a INTEGER PRIMARY KEY, c TEXT)"],
+            statements: &["INSERT INTO u VALUES (1, 'z') ON CONFLICT (c) DO NOTHING"],
+            expected_statements: &[],
+            expected_refusal: "names no key",
+        },
+        EffectTestCase {
+            description: "UPDATE through an alias, and DELETE",
+            setup: &["CREATE TABLE t (a INTEGER, b TEXT)"],
+            statements: &[
+                "UPDATE t AS x SET b = 'q', a = x.a * 2 WHERE x.a = 1",
+                "DELETE FROM t WHERE b IS NULL",
+            ],
+            expected_statements: &[
+                "UPDATE \"t\" AS \"x\" SET \"b\" = 'q', \"a\" = \"a\" * 2 WHERE \"a\" = 1",
+                "DELETE FROM \"t\" WHERE \"b\" IS NULL",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "UPDATE assigning a key column, which SQLite checks row by row, is refused",
+            setup: &["CREATE TABLE t (a INTEGER UNIQUE, b TEXT)"],
+            statements: &["UPDATE t SET a = a + 1"],
+            expected_statements: &[],
+            expected_refusal: "a generated or key column",
+        },
+        EffectTestCase {
+            description: "UPDATE ... FROM is refused",
+            setup: &[
+                "CREATE TABLE t (a INTEGER, b TEXT)",
+                "CREATE TABLE s (a INTEGER)",
+            ],
+            statements: &["UPDATE t SET a = 1 FROM s"],
+            expected_statements: &[],
+            expected_refusal: "from_clause",
+        },
+        EffectTestCase {
+            description: "a write a constraint may refuse inside a transaction, which DuckDB then aborts, is refused",
+            setup: &["CREATE TABLE t (a INTEGER NOT NULL, b TEXT)"],
+            statements: &["BEGIN", "INSERT INTO t (b) VALUES ('n')"],
+            expected_statements: &[],
+            expected_refusal: "inside a transaction",
+        },
+        EffectTestCase {
+            description: "ALTER TABLE adds, drops and renames columns, renames the table and changes NOT NULL",
+            setup: &["CREATE TABLE t (a INTEGER, b TEXT, c TEXT)"],
+            statements: &[
+                "ALTER TABLE t ADD COLUMN d INTEGER DEFAULT 7",
+                "ALTER TABLE t DROP c",
+                "ALTER TABLE t RENAME b TO e",
+                "ALTER TABLE t ALTER COLUMN a SET NOT NULL",
+                "ALTER TABLE t ALTER COLUMN a DROP NOT NULL",
+                "ALTER TABLE t RENAME TO s",
+            ],
+            expected_statements: &[
+                "ALTER TABLE \"t\" ADD COLUMN \"d\" BIGINT DEFAULT 7",
+                "ALTER TABLE \"t\" DROP COLUMN \"c\"",
+                "ALTER TABLE \"t\" RENAME COLUMN \"b\" TO \"e\"",
+                "ALTER TABLE \"t\" ALTER COLUMN \"a\" SET NOT NULL",
+                "ALTER TABLE \"t\" ALTER COLUMN \"a\" DROP NOT NULL",
+                "ALTER TABLE \"t\" RENAME TO \"s\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "SET NOT NULL where a row may hold NULL, which SQLite refuses with a bare constraint error, is refused",
+            setup: &[
+                "CREATE TABLE t (a INTEGER, b TEXT)",
+                "INSERT INTO t VALUES (1, NULL)",
+            ],
+            statements: &["ALTER TABLE t ALTER COLUMN b SET NOT NULL"],
+            expected_statements: &[],
+            expected_refusal: "where a row may hold NULL",
+        },
+        EffectTestCase {
+            description: "ADD CHECK and DROP CONSTRAINT, which no single statement rebuilds, are refused",
+            setup: &["CREATE TABLE t (a INTEGER, b TEXT)"],
+            statements: &["ALTER TABLE t ADD CHECK (a > 0)"],
+            expected_statements: &[],
+            expected_refusal: "ADD CHECK or DROP CONSTRAINT",
+        },
+        EffectTestCase {
+            description: "altering a table with an index, which DuckDB refuses, is refused",
+            setup: &[
+                "CREATE TABLE t (a INTEGER, b TEXT)",
+                "CREATE INDEX i ON t (a)",
+            ],
+            statements: &["ALTER TABLE t DROP COLUMN b"],
+            expected_statements: &[],
+            expected_refusal: "has an index",
+        },
+        EffectTestCase {
+            description: "dropping a column a foreign key names, which SQLite refuses, is refused",
+            setup: &[
+                "CREATE TABLE u (a INTEGER PRIMARY KEY, c TEXT)",
+                "CREATE TABLE t (a INTEGER, b TEXT, FOREIGN KEY (a) REFERENCES u (a))",
+            ],
+            statements: &["ALTER TABLE t DROP COLUMN a"],
+            expected_statements: &[],
+            expected_refusal: "a foreign key",
+        },
+        EffectTestCase {
+            description: "indexes keep their sort order, a unique one last as one that may fail",
+            setup: &["CREATE TABLE t (a INTEGER, b TEXT)"],
+            statements: &[
+                "CREATE INDEX i ON t (a DESC, b)",
+                "DROP INDEX IF EXISTS j",
+                "CREATE UNIQUE INDEX IF NOT EXISTS k ON t (b)",
+            ],
+            expected_statements: &[
+                "CREATE INDEX \"i\" ON \"t\" (\"a\" DESC, \"b\")",
+                "DROP INDEX IF EXISTS \"j\"",
+                "CREATE UNIQUE INDEX IF NOT EXISTS \"k\" ON \"t\" (\"b\")",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a partial index is refused",
+            setup: &["CREATE TABLE t (a INTEGER, b TEXT)"],
+            statements: &["CREATE INDEX i ON t (a) WHERE a > 0"],
+            expected_statements: &[],
+            expected_refusal: "where_clause",
+        },
+        EffectTestCase {
+            description: "a statement after a unique index that may fail on repeated keys is refused",
+            setup: &["CREATE TABLE t (a INTEGER, b TEXT)"],
+            statements: &[
+                "CREATE UNIQUE INDEX i ON t (a)",
+                "INSERT INTO t VALUES (1, 'x')",
+            ],
+            expected_statements: &[],
+            expected_refusal: "after one that may fail",
+        },
+        EffectTestCase {
+            description: "views, CREATE TABLE AS and DROP, with IF [NOT] EXISTS",
+            setup: &["CREATE TABLE t (a INTEGER, b TEXT)"],
+            statements: &[
+                "CREATE VIEW v (x, y) AS SELECT a, b FROM t",
+                "CREATE TABLE IF NOT EXISTS t (z REAL)",
+                "CREATE TABLE s AS SELECT a, b FROM t WHERE a > 1",
+                "DROP VIEW v",
+                "DROP TABLE IF EXISTS w",
+                "DROP TABLE t",
+            ],
+            expected_statements: &[
+                "CREATE VIEW \"v\" (\"x\", \"y\") AS SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM \"t\"",
+                "CREATE TABLE IF NOT EXISTS \"t\" (\"z\" DOUBLE)",
+                "CREATE TABLE \"s\" AS SELECT \"a\" AS \"a\", \"b\" AS \"b\" FROM \"t\" WHERE \"a\" > 1",
+                "DROP VIEW \"v\"",
+                "DROP TABLE IF EXISTS \"w\"",
+                "DROP TABLE \"t\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "CREATE TABLE AS of an expression, which SQLite declares without affinity, is refused",
+            setup: &["CREATE TABLE t (a INTEGER, b TEXT)"],
+            statements: &["CREATE TABLE s AS SELECT a + 1 AS x FROM t"],
+            expected_statements: &[],
+            expected_refusal: "without the affinity conversion knows",
+        },
+        EffectTestCase {
+            description: "dropping a table a view reads is refused",
+            setup: &[
+                "CREATE TABLE t (a INTEGER, b TEXT)",
+                "CREATE VIEW v AS SELECT a FROM t",
+            ],
+            statements: &["DROP TABLE t"],
+            expected_statements: &[],
+            expected_refusal: "the view `v` reads `t`",
+        },
+        EffectTestCase {
+            description: "a name already defined is refused",
+            setup: &["CREATE TABLE t (a INTEGER, b TEXT)"],
+            statements: &["CREATE VIEW t AS SELECT 1 AS x"],
+            expected_statements: &[],
+            expected_refusal: "already defined",
+        },
     ];
     for test_case in test_cases {
-        let setup: Vec<String> = test_case.setup.iter().map(|sql| (*sql).to_owned()).collect();
+        let setup: Vec<String> = test_case
+            .setup
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
         let statements: Vec<String> = test_case
             .statements
             .iter()
