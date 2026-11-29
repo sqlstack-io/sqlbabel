@@ -996,6 +996,21 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_sql: &["lambda element: NOT list_contains(map_keys("],
             expected_types: &[DatabricksType::Map(Element::String, Element::Int)],
         },
+        ConvertTestCase {
+            description: "CONCAT_WS casts an INT and DATE_PART's DECIMAL(8,6) seconds to STRING as CAST writes them",
+            query: "SELECT concat_ws(',', x1, date_part('sec', TIMESTAMP'2016-07-30 12:34:56')) AS c FROM input",
+            expected_sql: &[
+                "concat_ws(',', CAST(\"x1\" AS VARCHAR), CAST(CAST(CAST(microsecond(",
+                "AS DECIMAL(8, 6)) AS VARCHAR))",
+            ],
+            expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "DATE_PART's DOW counts from Sunday = 1, its field matched ignoring case",
+            query: "SELECT date_part('dow', TIMESTAMP'2016-07-30 12:34:56') AS d FROM input",
+            expected_sql: &["dayofweek(", ") + 1 AS INTEGER)"],
+            expected_types: &[DatabricksType::Int],
+        },
     ];
     for test_case in test_cases {
         let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
@@ -1334,6 +1349,21 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             description: "a ZIP_WITH lambda of one parameter",
             query: "SELECT zip_with(array(x1), array(x1), x -> x) AS z FROM input",
             expected_reason: "a lambda with other than two parameters",
+        },
+        RefuseTestCase {
+            description: "CONCAT_WS of an array, whose elements Databricks joins rather than writing the array",
+            query: "SELECT concat_ws(',', array(s)) AS c FROM input",
+            expected_reason: "CONCAT_WS of (STRING, ARRAY<STRING>)",
+        },
+        RefuseTestCase {
+            description: "CONCAT_WS of a DECIMAL whose scale lets Java write an exponent",
+            query: "SELECT concat_ws(',', CAST(x1 AS DECIMAL(17, 7))) AS c FROM input",
+            expected_reason: "CONCAT_WS of (STRING, DECIMAL(17,7))",
+        },
+        RefuseTestCase {
+            description: "DATE_PART of a column field, which Databricks rejects as not foldable",
+            query: "SELECT date_part(s, TIMESTAMP'2016-07-30 12:34:56') AS p FROM input",
+            expected_reason: "DATE_PART of (STRING, TIMESTAMP)",
         },
         RefuseTestCase {
             description: "a window function in WHERE, which Databricks rejects",

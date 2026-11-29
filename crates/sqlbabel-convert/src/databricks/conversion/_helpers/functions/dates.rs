@@ -8,7 +8,7 @@ use crate::databricks::conversion::_helpers::expressions::patterns::case_mapped;
 use crate::databricks::conversion::_helpers::expressions::texts::read_text;
 use crate::databricks::conversion::_helpers::functions::rewrites::{Rewrite, small_integer};
 use crate::databricks::conversion::constants::{
-    DATE_READING_ERROR, DATE_TRUNC_UNITS, DATE_YEARS, DEFAULT_FORMAT_TIMESTAMP_TEXT, EPOCH_DATE,
+    DATE_PART_FIELDS, DATE_PART_SECONDS, DATE_READING_ERROR, DATE_TRUNC_UNITS, DATE_YEARS, DEFAULT_FORMAT_TIMESTAMP_TEXT, EPOCH_DATE,
     EPOCH_DECIMAL_SCALE, EPOCH_RANGE_ERROR, EPOCH_SECONDS_BOUND, FIELD_BOUNDS_ERROR, INT_RANGE,
     INT_SPAN, INVALID_TIMESTAMP_ERROR, JAVA_YEAR_MAX, MICROS_PER_DAY, MICROS_PER_MILLI,
     MICROS_PER_SECOND, MONTHS_BETWEEN_SCALE, NANOS_PER_MICRO, NANOS_PER_SECOND,
@@ -19,7 +19,7 @@ use crate::databricks::conversion::constants::{
     UNIX_SECONDS_YEARS_1_TO_9999, UNPARSED_TIMESTAMP_ERROR, UPPERED_CHARACTERS, WEEKDAY_ERROR,
     WEEKDAY_NAMES,
 };
-use crate::databricks::conversion::models::{DatabricksType, Emitted};
+use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
 /// The rewrite of the date function `name`; DAYOFWEEK counts from Sunday = 1, WEEKDAY from Monday = 0, weeks as ISO 8601.
 pub(crate) fn date_rewrite(name: &str) -> Option<Rewrite> {
@@ -38,6 +38,7 @@ pub(crate) fn date_rewrite(name: &str) -> Option<Rewrite> {
         "DAYNAME" => |values| name_of(values, "%a"),
         "MONTHNAME" => |values| name_of(values, "%b"),
         "LAST_DAY" => last_day,
+        "DATE_PART" => date_part,
         "DATEDIFF" | "DATE_DIFF" => date_diff,
         "DATE_ADD" | "DATEADD" => |values| days_added(values, ""),
         "DATE_SUB" => |values| days_added(values, "- "),
@@ -64,6 +65,7 @@ pub(crate) fn date_rewrite(name: &str) -> Option<Rewrite> {
         }
         "MAKE_TIMESTAMP_NTZ" => |values| made_timestamp(values, DatabricksType::TimestampNtz, true),
         "MAKE_DATE" => made_date,
+        "MAKE_TIME" => made_time,
         "NEXT_DAY" => next_day,
         "FROM_UNIXTIME" => from_unixtime,
         "TO_DATE" => |values| to_date(values, false),
@@ -95,6 +97,37 @@ fn field(values: &[Emitted], template: &str, time: bool) -> Option<Emitted> {
         )),
         _ => None,
     }
+}
+
+/// `DATE_PART(field, t)` for a literal field, matched as Spark matches it, ignoring case; any other field is refused.
+fn date_part(values: &[Emitted]) -> Option<Emitted> {
+    let [unit, value] = values else { return None };
+    let Some(Literal::Text(name)) = &unit.literal else {
+        return None;
+    };
+    let name = name.to_ascii_uppercase();
+    if DATE_PART_SECONDS.contains(&name.as_str()) {
+        return matches!(
+            value.data_type,
+            DatabricksType::Timestamp | DatabricksType::TimestampNtz
+        )
+        .then(|| {
+            typed(
+                format!(
+                    "CAST(CAST(microsecond({}) AS DECIMAL(18, 0)) * CAST(0.000001 AS DECIMAL(7, 6)) AS DECIMAL(8, 6))",
+                    value.sql
+                ),
+                DatabricksType::Decimal {
+                    precision: 8,
+                    scale: 6,
+                },
+            )
+        });
+    }
+    let (_, template, time) = DATE_PART_FIELDS
+        .iter()
+        .find(|(names, ..)| names.contains(&name.as_str()))?;
+    field(std::slice::from_ref(value), template, *time)
 }
 
 /// `DAYNAME` or `MONTHNAME`: the three-letter English name, as `strftime` writes it.
@@ -399,6 +432,28 @@ fn to_timestamp_ntz(values: &[Emitted]) -> Option<Emitted> {
         DatabricksType::String => read_text(value, DatabricksType::TimestampNtz),
         _ => None,
     }
+}
+
+/// `MAKE_TIME(hour, minute, second)` of integers: NULL when any is NULL, else a field out of bounds raises, as Java's `LocalTime` does.
+fn made_time(values: &[Emitted]) -> Option<Emitted> {
+    let [hour, minute, second] = values else { return None };
+    let integral = |value: &Emitted| {
+        small_integer(value.data_type) || value.data_type == DatabricksType::BigInt
+    };
+    if !values.iter().all(integral) {
+        return None;
+    }
+    let (h, m, s) = (&hour.sql, &minute.sql, &second.sql);
+    let nulls = any_null(&[h, m, s]);
+    Some(typed(
+        format!(
+            "(CASE WHEN {nulls} THEN CAST(NULL AS TIME) \
+             WHEN {h} BETWEEN 0 AND 23 AND {m} BETWEEN 0 AND 59 AND {s} BETWEEN 0 AND 59 \
+             THEN make_time(CAST({h} AS BIGINT), CAST({m} AS BIGINT), CAST({s} AS DOUBLE)) \
+             ELSE CAST(error('{ARGUMENT_REJECTED}: {FIELD_BOUNDS_ERROR}') AS TIME) END)"
+        ),
+        DatabricksType::Time,
+    ))
 }
 
 /// `DATE_FROM_UNIX_DATE(n)` of a SMALLINT or TINYINT; DuckDB's dates end a day short of INT's range.

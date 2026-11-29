@@ -9,7 +9,7 @@ use sqlbabel_syntax::DataType;
 
 use crate::databricks::conversion::_helpers::support::tree::{field, understood};
 use crate::databricks::conversion::constants::{
-    DEFAULT_DECIMAL, DOUBLE_EXACT_DIGITS, MAX_DECIMAL_PRECISION, TIMESTAMP_NTZ_NAME,
+    DECIMAL_PLAIN_SCALE, DEFAULT_DECIMAL, DOUBLE_EXACT_DIGITS, MAX_DECIMAL_PRECISION, TIMESTAMP_NTZ_NAME,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, IntervalField};
 
@@ -155,6 +155,7 @@ pub(crate) fn same_cast(from: DatabricksType, to: DatabricksType) -> bool {
             .integer_digits()
             .is_some_and(|digits| precision - scale >= digits),
         (T::Int | T::BigInt | T::SmallInt | T::TinyInt, T::String) => true,
+        (T::Decimal { scale, .. }, T::String) => scale <= DECIMAL_PLAIN_SCALE,
         (from, T::Boolean) if from.is_integral() => true,
         (T::Decimal { .. }, T::Decimal { .. }) | (T::Float, T::Double) => true,
         (T::Date, T::Timestamp | T::TimestampNtz) => true,

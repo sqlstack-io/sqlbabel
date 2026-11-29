@@ -360,6 +360,7 @@ pub const TEXT_READINGS: &[(&str, DatabricksType, &[usize])] = &[
     ("BITMAP_BIT_POSITION", DatabricksType::BigInt, &[0]),
     ("BITMAP_BUCKET_NUMBER", DatabricksType::BigInt, &[0]),
     ("MAKE_DATE", DatabricksType::Int, &[0, 1, 2]),
+    ("MAKE_TIME", DatabricksType::Int, &[0, 1]),
     ("FROM_UTC_TIMESTAMP", DatabricksType::Timestamp, &[0]),
     ("TO_UTC_TIMESTAMP", DatabricksType::Timestamp, &[0]),
     ("MAKE_DT_INTERVAL", DatabricksType::Int, &[0, 1, 2]),
@@ -657,6 +658,8 @@ pub const DIGITLESS_DATE_ERROR: &str = "the text read as a date holds no date";
 pub const DATE_READING_ERROR: &str = "no rule reads this text as Databricks reads a date";
 /// The most digits a literal has for one rounding to DOUBLE to match Databricks's exact conversion.
 pub const DOUBLE_EXACT_DIGITS: usize = 15;
+/// The largest DECIMAL scale whose text Java's `BigDecimal` writes without an exponent for every value, as DuckDB writes it.
+pub const DECIMAL_PLAIN_SCALE: u8 = 6;
 /// The length of `YYYY-MM-DD`.
 pub const DATE_TEXT_LENGTH: usize = 10;
 /// The length of `HH:MM:SS`.
@@ -877,6 +880,21 @@ pub const DATE_TRUNC_UNITS: &[(&str, &[&str])] = &[
     ("month", &["MONTH", "MM", "MON"]),
     ("week", &["WEEK"]),
 ];
+/// The fields DATE_PART names other than SECOND, as Spark spells them, with the DuckDB SQL of each and whether it needs a time of day.
+pub const DATE_PART_FIELDS: &[(&[&str], &str, bool)] = &[
+    (&["YEAR", "Y", "YEARS", "YR", "YRS"], "year({x})", false),
+    (&["QUARTER", "QTR"], "quarter({x})", false),
+    (&["MONTH", "MON", "MONS", "MONTHS"], "month({x})", false),
+    (&["WEEK", "W", "WEEKS"], "weekofyear({x})", false),
+    (&["DAY", "D", "DAYS"], "day({x})", false),
+    (&["DAYOFWEEK", "DOW"], "dayofweek({x}) + 1", false),
+    (&["DAYOFWEEK_ISO", "DOW_ISO"], "isodow({x})", false),
+    (&["DOY"], "dayofyear({x})", false),
+    (&["HOUR", "H", "HOURS", "HR", "HRS"], "hour({x})", true),
+    (&["MINUTE", "M", "MIN", "MINS", "MINUTES"], "minute({x})", true),
+];
+/// DATE_PART's spellings of SECOND, whose value keeps its microseconds as DECIMAL(8,6).
+pub const DATE_PART_SECONDS: &[&str] = &["SECOND", "S", "SEC", "SECONDS", "SECS"];
 /// The units DATE_TRUNC takes, by DuckDB's date part.
 pub const TIMESTAMP_TRUNC_UNITS: &[(&str, &[&str])] = &[
     ("year", &["YEAR", "YYYY", "YY"]),
