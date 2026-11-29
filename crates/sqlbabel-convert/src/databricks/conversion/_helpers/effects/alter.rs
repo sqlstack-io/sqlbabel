@@ -7,12 +7,14 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::databricks::conversion::_helpers::effects::catalog::{
     Catalog, object_name, plain_name, stored, value,
 };
-use crate::databricks::conversion::_helpers::effects::objects::{column_definition, column_sql};
+use crate::databricks::conversion::_helpers::effects::objects::{
+    column_definition, column_sql, key_columns,
+};
 use crate::databricks::conversion::_helpers::effects::properties::{
     Features, own_key, property_text,
 };
 use crate::databricks::conversion::_helpers::support::tree::{
-    field, identifier, list, quoted, refused, understood,
+    field, flag, identifier, list, quoted, refused, understood,
 };
 use crate::databricks::conversion::constants::{DDL_RULE, INERT_STATEMENT};
 
@@ -55,6 +57,8 @@ pub(crate) fn alter_table(
             "AlterColumn" => alter_column(&name, payload, (catalog, log))?,
             "SetTableProperties" => set_properties(&name, payload, catalog)?,
             "UnsetTableProperties" => unset_properties(payload)?,
+            "AddConstraint" => add_constraint(&name, payload, (catalog, log))?,
+            "DropConstraint" => drop_constraint(&name, payload, (catalog, log))?,
             kind => {
                 return Err(refused(
                     "alter_table",
@@ -114,16 +118,19 @@ fn mapped(catalog: &Catalog, table: &str, kind: &str) -> Result<(), Refusal> {
     }
 }
 
-/// `DROP COLUMN c`, on a table with column mapping, leaving at least one column.
+/// `DROP COLUMN [IF EXISTS] c`, on a table with column mapping, leaving at least one column; a missing column with `IF EXISTS` changes nothing.
 fn drop_column(
     table: &str,
     payload: &Value,
     (catalog, _): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
-    let drop = understood(payload, "drop_column", &["name"])?;
+    let drop = understood(payload, "drop_column", &["name", "keyword", "if_exists"])?;
     mapped(catalog, table, "drop_column")?;
     let column = identifier(field(drop, "name"))?;
     let relation = catalog.relation_mut(table)?;
+    if flag(drop, "if_exists") && !relation.has_column(&column) {
+        return Ok(INERT_STATEMENT.to_owned());
+    }
     let column = relation.column(&column)?.name.clone();
     if relation.columns.len() == 1 {
         return Err(refused(
@@ -196,7 +203,7 @@ fn rename_table(
     ))
 }
 
-/// `ALTER COLUMN c COMMENT 'text' | SET NOT NULL | DROP NOT NULL | SET DEFAULT value | DROP DEFAULT`.
+/// `ALTER | CHANGE COLUMN c COMMENT 'text' | SET NOT NULL | DROP NOT NULL | SET DEFAULT value | DROP DEFAULT`.
 fn alter_column(
     table: &str,
     payload: &Value,
@@ -205,7 +212,7 @@ fn alter_column(
     let change = understood(
         payload,
         "alter_column",
-        &["name", "action", "column_keyword"],
+        &["name", "action", "column_keyword", "keyword"],
     )?;
     let relation = catalog.relation(table)?;
     let column = relation
@@ -310,6 +317,55 @@ fn unset_properties(payload: &Value) -> Result<String, Refusal> {
             return Err(refused(
                 "unset_table_properties",
                 format!("no rule shows what unsetting `{key}` changes"),
+            ));
+        }
+    }
+    Ok(INERT_STATEMENT.to_owned())
+}
+
+/// `ADD CONSTRAINT name PRIMARY KEY (columns)`: informational in Databricks, so DuckDB is not told; a table with a primary key is refused, as Databricks rejects a second.
+fn add_constraint(
+    table: &str,
+    payload: &Value,
+    (catalog, _): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let Some(key) = payload.get("PrimaryKey") else {
+        return Err(refused(
+            "add_constraint",
+            "no rule converts a constraint other than an informational PRIMARY KEY".to_owned(),
+        ));
+    };
+    let relation = catalog.relation_mut(table)?;
+    if relation.primary_key.is_some() {
+        return Err(refused(
+            "add_constraint",
+            "the table has a primary key, and Databricks rejects a second".to_owned(),
+        ));
+    }
+    relation.primary_key = Some(key_columns(key, &relation.columns)?);
+    Ok(INERT_STATEMENT.to_owned())
+}
+
+/// `DROP CONSTRAINT [IF EXISTS] name` of the table's informational primary key; a name it lacks is refused without `IF EXISTS`, as Databricks rejects it.
+fn drop_constraint(
+    table: &str,
+    payload: &Value,
+    (catalog, _): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let drop = understood(payload, "drop_constraint", &["name", "if_exists"])?;
+    let name = identifier(field(drop, "name"))?;
+    let relation = catalog.relation_mut(table)?;
+    let held = relation
+        .primary_key
+        .as_deref()
+        .is_some_and(|key| key.eq_ignore_ascii_case(&name));
+    match (held, field(drop, "if_exists") == &Value::Bool(true)) {
+        (true, _) => relation.primary_key = None,
+        (false, true) => {}
+        (false, false) => {
+            return Err(refused(
+                "drop_constraint",
+                format!("`{name}` is no constraint of `{table}`, which Databricks rejects"),
             ));
         }
     }

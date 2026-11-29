@@ -7,11 +7,14 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::databricks::conversion::_helpers::effects::catalog::{
     Catalog, Variable, plain_name, stored, value,
 };
+use crate::databricks::conversion::_helpers::queries::query::defined_query;
 use crate::databricks::conversion::_helpers::support::tree::{
-    digits_value, field, identifier, list, node_kind, refused, string_literal, understood,
+    digits_value, field, identifier, list, node_kind, quoted, refused, string_literal, understood,
 };
-use crate::databricks::conversion::constants::{SESSION_RULE, TIME_ZONE_NAMES, UTC_ZONE};
-use crate::databricks::conversion::models::DatabricksType;
+use crate::databricks::conversion::constants::{
+    QUERY_ROW_NAME, SESSION_RULE, TIME_ZONE_NAMES, UTC_ZONE,
+};
+use crate::databricks::conversion::models::{DatabricksType, Emitted};
 
 /// `BEGIN TRANSACTION | WORK`, `COMMIT`, `ROLLBACK` and `DROP TEMPORARY VARIABLE [IF EXISTS] name`.
 pub(crate) fn utility(
@@ -297,23 +300,79 @@ fn set_variable(
     item: &serde_json::Map<String, Value>,
     (catalog, log): (&Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
-    let Some(("column", column)) = node_kind(field(item, "name")) else {
-        return Err(refused(
-            "set_statement",
-            "no rule converts SET VAR of a list of variables".to_owned(),
-        ));
+    let column = match node_kind(field(item, "name")) {
+        Some(("column", column)) => column,
+        Some(("tuple", tuple)) => {
+            return set_from_query(tuple, field(item, "value"), (catalog, log));
+        }
+        _ => {
+            return Err(refused(
+                "set_statement",
+                "no rule reads the variables this SET names".to_owned(),
+            ));
+        }
     };
-    let name = identifier(field(understood(column, "column", &["name"])?, "name"))?;
-    let Some(variable) = catalog.variable(&name) else {
-        return Err(refused(
-            "set_statement",
-            format!("`{name}` is no variable the case declared"),
-        ));
-    };
+    let variable = declared(column, catalog)?;
     let assigned = field(item, "value");
     let written = match assigned.pointer("/var/this").and_then(Value::as_str) {
         Some("DEFAULT") => variable.default.clone(),
         _ => stored(&value(assigned, (catalog, log))?, variable.data_type)?,
     };
     Ok(format!("SET VARIABLE {} = {written}", variable.name))
+}
+
+/// The variable a `column` node names, which the case must have declared.
+fn declared<'a>(column: &Value, catalog: &'a Catalog) -> Result<&'a Variable, Refusal> {
+    let name = identifier(field(understood(column, "column", &["name"])?, "name"))?;
+    catalog.variable(&name).ok_or_else(|| {
+        refused(
+            "set_statement",
+            format!("`{name}` is no variable the case declared"),
+        )
+    })
+}
+
+/// `SET VAR (x, ...) = (query)`, each variable set to its column of the query's one row: NULL for no row and an error for several, in both engines.
+fn set_from_query(
+    tuple: &Value,
+    query: &Value,
+    (catalog, log): (&Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let names = list(understood(tuple, "tuple", &["expressions"])?, "expressions");
+    let mut variables: Vec<&Variable> = Vec::new();
+    for name in names {
+        let Some(("column", column)) = node_kind(name) else {
+            return Err(refused(
+                "set_statement",
+                "the SET names something other than a variable".to_owned(),
+            ));
+        };
+        variables.push(declared(column, catalog)?);
+    }
+    let (sql, columns) = defined_query(query, log, &catalog.readable())?;
+    if columns.len() != variables.len() {
+        return Err(refused(
+            "set_statement",
+            "the query returns another number of columns than the SET names variables, which Databricks rejects"
+                .to_owned(),
+        ));
+    }
+    let mut written: Vec<String> = Vec::new();
+    for (variable, (column, data_type)) in variables.iter().zip(&columns) {
+        let read = Emitted {
+            sql: format!(
+                "(SELECT {} FROM ({sql}) AS {})",
+                quoted(column),
+                quoted(QUERY_ROW_NAME)
+            ),
+            data_type: *data_type,
+            literal: None,
+        };
+        written.push(format!(
+            "SET VARIABLE {} = {}",
+            variable.name,
+            stored(&read, variable.data_type)?
+        ));
+    }
+    Ok(written.join("; "))
 }
