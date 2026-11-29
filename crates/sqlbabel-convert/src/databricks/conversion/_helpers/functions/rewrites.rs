@@ -9,7 +9,9 @@ use crate::databricks::conversion::_helpers::expressions::operators::{
 use crate::databricks::conversion::_helpers::functions::arrays::array_rewrite;
 use crate::databricks::conversion::_helpers::functions::dates::{date_plus_days, date_rewrite};
 use crate::databricks::conversion::_helpers::functions::encodings::encoding_rewrite;
-use crate::databricks::conversion::_helpers::functions::formats::format_rewrite;
+use crate::databricks::conversion::_helpers::functions::formats::{
+    format_rewrite, number_format_rewrite,
+};
 use crate::databricks::conversion::_helpers::functions::indexes::index_rewrite;
 use crate::databricks::conversion::_helpers::functions::intervals::{
     interval_product, interval_quotient, interval_rewrite,
@@ -39,7 +41,7 @@ type Family = fn(&str) -> Option<Rewrite>;
 
 /// The rule and rewrite of the function `name`, `None` when no rewrite handles it.
 pub(crate) fn rewrite(name: &str) -> Option<(&'static str, Rewrite)> {
-    let families: [(&str, Family); 12] = [
+    let families: [(&str, Family); 13] = [
         (REWRITE_RULE, own_rewrite),
         (REWRITE_RULE, array_rewrite),
         (DATE_FUNCTION_RULE, date_rewrite),
@@ -51,6 +53,7 @@ pub(crate) fn rewrite(name: &str) -> Option<(&'static str, Rewrite)> {
         (STRING_FUNCTION_RULE, encoding_rewrite),
         (NUMBER_FUNCTION_RULE, number_rewrite),
         (NUMBER_FUNCTION_RULE, math_rewrite),
+        (NUMBER_FUNCTION_RULE, number_format_rewrite),
         (INDEX_RULE, index_rewrite),
     ];
     for (rule, family) in families {

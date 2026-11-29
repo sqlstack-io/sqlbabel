@@ -887,6 +887,44 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
                 DatabricksType::Binary,
             ],
         },
+        ConvertTestCase {
+            description: "TO_CHAR of a number writes its format without a sign, raising where Spark writes #; a NULL format gives NULL",
+            query: "SELECT to_char(x1, '$9,999.99') AS c, to_varchar(x1, CAST(NULL AS INT)) AS n FROM input",
+            expected_sql: &[
+                "'$' || substring(lpad(",
+                "(CASE WHEN length((CASE WHEN element['b'] = '' THEN '0' ELSE element['b'] END)) > 3 THEN ',' ELSE ' ' END)",
+                "'.' || rpad(element['a'], 2, '0')",
+                "THEN CAST(error('the value has more digits than the number format",
+                "CAST(NULL AS VARCHAR) AS \"n\"",
+            ],
+            expected_types: &[DatabricksType::String, DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "TO_NUMBER reads its format as a DECIMAL of the format's digits, raising on a mismatch where TRY_TO_NUMBER is NULL",
+            query: "SELECT to_number(s, '$9,999.99') AS t, try_to_number(s, '0999') AS y, \
+                    to_number(s, CAST(NULL AS STRING)) AS n FROM input",
+            expected_sql: &[
+                "WHEN NOT regexp_matches(\"s\", '^\\$[0-9,\\t\\n\\x0B\\f\\r\\x1C-\\x1F ]*(\\.[0-9\\t\\n\\x0B\\f\\r\\x1C-\\x1F ]*)?$') \
+                 THEN CAST(error('argument rejected: the text does not match the number format') AS DECIMAL(6, 2))",
+                "(CASE WHEN len(element['g']) > 0 THEN length(element['g'][len(element['g']) - 0]) ELSE 0 END) = 4",
+                "ELSE CAST(NULL AS DECIMAL(4, 0)) END)[1] END) AS \"y\"",
+                "CAST(NULL AS DECIMAL(10, 0)) AS \"n\"",
+            ],
+            expected_types: &[
+                DatabricksType::Decimal {
+                    precision: 6,
+                    scale: 2,
+                },
+                DatabricksType::Decimal {
+                    precision: 4,
+                    scale: 0,
+                },
+                DatabricksType::Decimal {
+                    precision: 10,
+                    scale: 0,
+                },
+            ],
+        },
     ];
     for test_case in test_cases {
         let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
@@ -965,6 +1003,16 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             description: "TO_CHAR of text, which Databricks formats as a number",
             query: "SELECT to_char(s, 'yyyy') AS r FROM input",
             expected_reason: "TO_CHAR",
+        },
+        RefuseTestCase {
+            description: "a number format with a sign token, which no rule writes",
+            query: "SELECT to_char(x1, 'S999') AS r FROM input",
+            expected_reason: "TO_CHAR",
+        },
+        RefuseTestCase {
+            description: "a number format TO_NUMBER reads with a trailing dollar, which no rule reads",
+            query: "SELECT to_number(s, '999$') AS r FROM input",
+            expected_reason: "TO_NUMBER",
         },
         RefuseTestCase {
             description: "a text operand IN text and a number, which Databricks compares as numbers",

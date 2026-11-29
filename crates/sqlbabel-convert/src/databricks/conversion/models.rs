@@ -333,3 +333,25 @@ pub enum Shift {
     /// `>>>` and SHIFTRIGHTUNSIGNED, filling with zeros.
     RightUnsigned,
 }
+
+/// A run of the format digits `0` and `9` before a number format's point, and whether its leading `0` writes each digit the value lacks as a zero.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct DigitRun {
+    /// How many digits the run holds.
+    pub(crate) digits: usize,
+    /// Whether the run starts with `0`, so a value must fill it exactly when read and is zero-padded when written.
+    pub(crate) exact: bool,
+}
+
+/// A TO_CHAR or TO_NUMBER format without sign tokens: an optional `$`, digit runs split by `,` or `G`, then an optional point and fraction digits.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct NumberFormat {
+    /// Whether `$` starts the format.
+    pub(crate) leading_dollar: bool,
+    /// The digit runs before the point, split by `,` or `G`, left to right.
+    pub(crate) whole: Vec<DigitRun>,
+    /// Whether the format has a point, `.` or `D`.
+    pub(crate) point: bool,
+    /// How many digits follow the point.
+    pub(crate) fraction: usize,
+}

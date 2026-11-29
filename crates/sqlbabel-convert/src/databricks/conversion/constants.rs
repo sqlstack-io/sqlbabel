@@ -788,6 +788,18 @@ pub const DATE_PATTERN_LETTERS: &[(&str, &str)] = &[
     ("SSS", "%g"),
     ("SSSSSS", "%f"),
 ];
+/// What TO_CHAR raises for a value with more digits than its format, which Spark writes as `#` and no recording shows.
+pub const NUMBER_FORMAT_OVERFLOW_ERROR: &str =
+    "the value has more digits than the number format, which no recording shows Databricks writing";
+/// What TO_CHAR raises for zero under a format without fraction digits, which Spark versions write differently.
+pub const ZERO_FORMAT_ERROR: &str = "zero under a number format without fraction digits is written differently across Spark versions";
+/// What TO_NUMBER raises for text its format does not match.
+pub const NUMBER_FORMAT_MISMATCH_ERROR: &str = "the text does not match the number format";
+/// What TO_NUMBER raises for text holding a digit or space outside ASCII, which Java may read and no rule does.
+pub const UNREAD_NUMBER_TEXT_ERROR: &str =
+    "the text holds a digit or space outside ASCII, which no rule reads as Databricks does";
+/// The ASCII characters Java's `Character.isWhitespace` accepts, as the inside of a regular-expression class.
+pub const JAVA_ASCII_WHITESPACE: &str = "\\t\\n\\x0B\\f\\r\\x1C-\\x1F ";
 /// The error FROM_UNIXTIME raises for a time whose year no rule shows Databricks writing.
 pub const UNFORMATTED_YEAR_ERROR: &str =
     "the year of the time is outside those no rule shows Databricks writing";
