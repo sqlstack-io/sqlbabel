@@ -14,8 +14,8 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::constants::{
     AGGREGATES, CUME_DIST_NAME, CURRENT_ROW, FRACTION_WINDOWS, INTEGER_WINDOWS, MAX_WINDOW_COUNT,
-    NTH_VALUE_NAME, NTILE_NAME, OFFSET_WINDOWS, RANGE_FRAME, RANK_WINDOWS, ROWS_FRAME,
-    SELECT_LIST_FIELD, WINDOW_CLAUSE_FIELD, WINDOW_RULE,
+    NTH_VALUE_NAME, NTILE_NAME, OFFSET_WINDOWS, QUERY_BLOCK_FIELD, RANGE_FRAME, RANK_WINDOWS,
+    ROWS_FRAME, SELECT_LIST_FIELD, WINDOW_CLAUSE_FIELD, WINDOW_NAME_FIELD, WINDOW_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -417,12 +417,20 @@ pub(crate) fn inlined_windows(select: &Payload) -> Result<Option<Payload>, Refus
         .map(Some)
 }
 
-/// Whether `node`, nested query blocks included, has an `OVER w` that names a window.
+/// Whether `node` has an `OVER w` that names a window, outside nested query blocks with a WINDOW clause of their own.
 fn names_window(node: &Value) -> bool {
     match node {
-        Value::Object(fields) => fields
-            .iter()
-            .any(|(key, value)| (key == "window_name" && value.is_object()) || names_window(value)),
+        Value::Object(fields) => fields.iter().any(|(key, value)| match key.as_str() {
+            WINDOW_NAME_FIELD => value.is_object(),
+            QUERY_BLOCK_FIELD
+                if value
+                    .as_object()
+                    .is_some_and(|block| !list(block, WINDOW_CLAUSE_FIELD).is_empty()) =>
+            {
+                false
+            }
+            _ => names_window(value),
+        }),
         Value::Array(items) => items.iter().any(names_window),
         _ => false,
     }

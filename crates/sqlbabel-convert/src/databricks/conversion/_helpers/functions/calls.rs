@@ -111,7 +111,14 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
             Err(outside_function(&name, UNWINDOWED_COUNTER_ERROR.to_owned()))
         }
         "UNIX_NANOS" => match arguments(args, site)?.as_slice() {
-            [value] if value.data_type == DatabricksType::Timestamp => {
+            [value]
+                if matches!(
+                    value.data_type,
+                    DatabricksType::Timestamp
+                        | DatabricksType::TimestampNtz
+                        | DatabricksType::String
+                ) =>
+            {
                 Err(outside_function(&name, NANOS_TIMESTAMP_ERROR.to_owned()))
             }
             values => Err(refused_function(
