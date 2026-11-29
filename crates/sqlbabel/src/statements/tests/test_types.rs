@@ -32,3 +32,11 @@ pub(crate) struct DatabricksConstructsTestCase {
     /// The probed keys its constructs hold.
     pub(crate) expected_keys: &'static [&'static str],
 }
+
+/// PostgreSQL SQL, the spelling keys its scanner reads that a test expects, and those it expects absent.
+pub(crate) struct PostgresSpellingsTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_keys: &'static [&'static str],
+    pub(crate) expected_absent_keys: &'static [&'static str],
+}

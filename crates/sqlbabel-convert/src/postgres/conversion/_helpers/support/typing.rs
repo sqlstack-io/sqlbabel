@@ -71,6 +71,8 @@ pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
             "spelling",
             "name",
             "element_type",
+            "timezone",
+            "unit",
         ],
     )
     .map_err(|_| refusal("no rule maps this type to DuckDB"))?;
@@ -121,6 +123,21 @@ pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
         "text" => exact(PostgresType::Text),
         "var_char" => exact(PostgresType::Varchar),
         "date" => exact(PostgresType::Date),
+        "timestamp" | "time" if number("precision").is_some() => Err(refusal(
+            "no rule rounds to a precision, which PostgreSQL rounds the fraction to",
+        )),
+        "timestamp" => match field(payload, "timezone").as_bool() {
+            Some(true) => exact(PostgresType::Timestamptz),
+            _ => exact(PostgresType::Timestamp),
+        },
+        "time" => match field(payload, "timezone").as_bool() {
+            Some(true) => Err(refusal("no rule maps time with time zone to DuckDB")),
+            _ => exact(PostgresType::Time),
+        },
+        "interval" if !field(payload, "unit").is_null() => Err(refusal(
+            "no rule converts an interval's fields, which PostgreSQL truncates to",
+        )),
+        "interval" => exact(PostgresType::Interval),
         "uuid" => exact(PostgresType::Uuid),
         "custom" => match field(payload, "name").as_str() {
             Some("bytea") => exact(PostgresType::Bytea),
@@ -191,6 +208,9 @@ pub(crate) fn target_type_name(target: CastTarget) -> &'static str {
             PostgresType::Bpchar { .. } => "char",
             PostgresType::IntegerArray => "array",
             PostgresType::Date => "date",
+            PostgresType::Timestamp | PostgresType::Timestamptz => "timestamp",
+            PostgresType::Time => "time",
+            PostgresType::Interval => "interval",
             PostgresType::Uuid => "uuid",
             PostgresType::Bit { varying: true, .. } => "var_bit",
             PostgresType::Bit { varying: false, .. } => "bit",

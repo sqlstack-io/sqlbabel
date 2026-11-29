@@ -19,7 +19,13 @@ file lists only what differs.
   forms. Function calls link by name. Spelling keys are read with PostgreSQL's own scanner, because
   the shared tree reads several spellings as one: `E'…'`, `U&'…'` and `'…'` strings, `SOME` and `ANY`,
   `float(p)` and `real`, and every operator PostgreSQL names itself, such as `&` and `#`. An operator
-  written the same way for integers and bit strings links to both forms.
+  written the same way for integers and bit strings links to both forms. The scanner also keys the
+  shapes the aggregate and window expression forms tell apart (a plain aggregate call, `ALL`,
+  `DISTINCT` or `*`, and `OVER` a window definition or a window name), a cast's date and time type
+  with or without a zone, and a typed string: one typed by a date or time type is a typed datetime
+  literal, one typed by `interval` the interval literal form. An operator links by how it is
+  written, not by its operands' types, so a refused `interval * double precision` counts against the
+  `*` of numbers too.
 - `not-translatable.toml`: eleven groups, each unsigned until a reviewer signs it off in
   `reviews/results.toml`.
 - `obligations/<family>.toml`: one obligation per generated type-combination, NULL-argument and

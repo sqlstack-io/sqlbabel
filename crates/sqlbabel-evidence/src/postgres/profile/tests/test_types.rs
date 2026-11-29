@@ -7,3 +7,11 @@ pub(crate) struct FailureKindTestCase {
     pub(crate) message: &'static str,
     pub(crate) expected_kind: Option<ErrorKind>,
 }
+
+/// Cells PostgreSQL wrote as a date or time type, and the values DuckDB holds for them, `None` where reading fails.
+pub(crate) struct RecordedCellsTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) type_name: &'static str,
+    pub(crate) cells: &'static [&'static str],
+    pub(crate) expected_values: Option<&'static [i64]>,
+}

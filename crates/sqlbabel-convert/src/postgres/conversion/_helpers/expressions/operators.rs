@@ -3,6 +3,9 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::postgres::conversion::_helpers::expressions::datetimes::{
+    date_arithmetic, interval_scaling, stamp_arithmetic,
+};
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::literals::{
     cast_value, double_constant, quoted_text, typed,
@@ -25,6 +28,15 @@ use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 /// `+`, `-` or `*`: integers in the wider type, `numeric` exactly with a product's operands keeping their digits, floats raising as PostgreSQL does.
 pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let (left, right) = operands(kind, payload, site)?;
+    if let Some(converted) = date_arithmetic(kind, &left, &right, site) {
+        return converted;
+    }
+    if let Some(converted) = interval_scaling(kind, &left, &right, site) {
+        return converted;
+    }
+    if let Some(converted) = stamp_arithmetic(kind, &left, &right, site) {
+        return converted;
+    }
     let (left, right) = resolved(kind, left, right)?;
     let symbol = match kind {
         "add" => "+",
@@ -92,6 +104,9 @@ pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<
 /// `/` or `%`: integers truncating and raising on a zero divisor, `%` by -1 giving 0, floats raising as PostgreSQL does.
 pub(crate) fn division(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let (left, right) = operands(kind, payload, site)?;
+    if let Some(converted) = interval_scaling(kind, &left, &right, site) {
+        return converted;
+    }
     divide(kind, left, right, site)
 }
 

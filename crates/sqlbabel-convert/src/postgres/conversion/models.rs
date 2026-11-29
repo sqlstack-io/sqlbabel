@@ -32,8 +32,16 @@ pub enum PostgresType {
     Text,
     /// `varchar` without a length, the result of a cast to it; no rule takes it where `text` goes.
     Varchar,
-    /// `date`.
+    /// `date`, which may be infinite.
     Date,
+    /// `timestamp without time zone`, which may be infinite.
+    Timestamp,
+    /// `timestamp with time zone`, an instant DuckDB's TIMESTAMPTZ holds and both show in the session's zone.
+    Timestamptz,
+    /// `time without time zone`, which may be the end of the day.
+    Time,
+    /// `interval`: months, days and microseconds, as DuckDB's INTERVAL holds them; never infinite here.
+    Interval,
     /// `uuid`.
     Uuid,
     /// `bit(n)` or `bit varying`, whose values each keep their own length, never zero bits here.
@@ -75,6 +83,10 @@ impl PostgresType {
             Self::Double => "DOUBLE".to_owned(),
             Self::Text | Self::Varchar | Self::RegType => "VARCHAR".to_owned(),
             Self::Date => "DATE".to_owned(),
+            Self::Timestamp => "TIMESTAMP".to_owned(),
+            Self::Timestamptz => "TIMESTAMPTZ".to_owned(),
+            Self::Time => "TIME".to_owned(),
+            Self::Interval => "INTERVAL".to_owned(),
             Self::Uuid => "UUID".to_owned(),
             Self::Bit { .. } => "BIT".to_owned(),
             Self::Bytea => "BLOB".to_owned(),
@@ -107,6 +119,10 @@ impl PostgresType {
             Self::Bpchar { length } => format!("BPCHAR({length})"),
             Self::IntegerArray => "_INT4".to_owned(),
             Self::Date => "DATE".to_owned(),
+            Self::Timestamp => "TIMESTAMP".to_owned(),
+            Self::Timestamptz => "TIMESTAMPTZ".to_owned(),
+            Self::Time => "TIME".to_owned(),
+            Self::Interval => "INTERVAL".to_owned(),
             Self::Uuid => "UUID".to_owned(),
             Self::Bit { varying, length } => {
                 let name = match varying {
@@ -133,6 +149,10 @@ impl PostgresType {
             Self::Real => "real",
             Self::Double => "double precision",
             Self::Date => "date",
+            Self::Timestamp => "timestamp without time zone",
+            Self::Timestamptz => "timestamp with time zone",
+            Self::Time => "time without time zone",
+            Self::Interval => "interval",
             Self::Uuid => "uuid",
             Self::Bit { varying: false, .. } => "bit",
             Self::Bit { varying: true, .. } => "bit varying",
@@ -177,6 +197,11 @@ impl PostgresType {
         matches!(self, Self::Text | Self::Varchar | Self::Name)
     }
 
+    /// Whether the type is a date or a timestamp, which may be infinite.
+    pub fn is_dated(self) -> bool {
+        matches!(self, Self::Date | Self::Timestamp | Self::Timestamptz)
+    }
+
     /// Whether the type is a float.
     pub fn is_float(self) -> bool {
         matches!(self, Self::Real | Self::Double)
@@ -216,4 +241,76 @@ pub(crate) enum Literal {
     Bits(String),
     /// A float constant folded at convert time, by its bits, so guards can leave out what it cannot do.
     Float(u64),
+}
+
+/// A field PostgreSQL's `extract`, `date_part` and `date_trunc` name, as its unit tables decode it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DateUnit {
+    /// Microseconds, with the seconds.
+    Microseconds,
+    /// Milliseconds, with the seconds.
+    Milliseconds,
+    /// Seconds with their fraction.
+    Second,
+    /// Minutes.
+    Minute,
+    /// Hours.
+    Hour,
+    /// The day of the month, or an interval's days.
+    Day,
+    /// The ISO week.
+    Week,
+    /// The month.
+    Month,
+    /// The quarter.
+    Quarter,
+    /// The year, before Christ negative.
+    Year,
+    /// The decade.
+    Decade,
+    /// The century.
+    Century,
+    /// The millennium.
+    Millennium,
+    /// The ISO 8601 week-numbering year.
+    Isoyear,
+    /// The day of the week, Sunday 0.
+    Dow,
+    /// The ISO day of the week, Sunday 7.
+    Isodow,
+    /// The day of the year.
+    Doy,
+    /// Seconds since 1970, or an interval's length in seconds.
+    Epoch,
+}
+
+/// An interval unit PostgreSQL's input reads.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct IntervalUnit {
+    /// Its spellings.
+    pub names: &'static [&'static str],
+    /// The months one of it is.
+    pub months: i64,
+    /// The days one of it is.
+    pub days: i64,
+    /// The microseconds one of it is.
+    pub micros: i64,
+}
+
+/// How an interval is scaled by a float: times a factor or over a divisor, written as DuckDB's operator.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Scaling {
+    /// `interval * factor` or `factor * interval`.
+    Times,
+    /// `interval / divisor`.
+    Over,
+}
+
+impl std::fmt::Display for Scaling {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(match self {
+            Scaling::Times => "*",
+            Scaling::Over => "/",
+        })
+    }
 }

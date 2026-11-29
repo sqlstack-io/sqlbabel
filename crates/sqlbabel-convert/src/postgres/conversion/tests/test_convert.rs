@@ -13,6 +13,63 @@ const FIXTURE: &str = "WITH input AS (SELECT * FROM (VALUES (1, CAST(-7 AS integ
 fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_postgres_does() {
     let test_cases = [
         ConvertTestCase {
+            description: "a unit is read as PostgreSQL reads it: ASCII letters lowered and cut to ten",
+            query: "SELECT date_part('MILLISECONDSXX', TIMESTAMP '2016-07-30 12:34:56.5') AS r FROM input",
+            expected_sql: &[
+                "* 1000 + CAST(datepart('microseconds', TIMESTAMP '2016-07-30 12:34:56.5') % 1000000 AS DOUBLE) / 1000",
+            ],
+            expected_types: &[PostgresType::Double],
+        },
+        ConvertTestCase {
+            description: "the year of an infinite timestamp is an infinite double",
+            query: "SELECT date_part('year', TIMESTAMP 'infinity') AS r FROM input",
+            expected_sql: &[
+                "THEN CAST('Infinity' AS DOUBLE)",
+                "THEN CAST('-Infinity' AS DOUBLE)",
+            ],
+            expected_types: &[PostgresType::Double],
+        },
+        ConvertTestCase {
+            description: "a unit PostgreSQL does not recognize raises for each row with a value",
+            query: "SELECT date_trunc('fortnight', TIMESTAMP '2016-07-30 12:00') AS r FROM input",
+            expected_sql: &[
+                "IS NOT NULL THEN CAST(error('argument rejected: unit not recognized') AS TIMESTAMP)",
+            ],
+            expected_types: &[PostgresType::Timestamp],
+        },
+        ConvertTestCase {
+            description: "a timestamp moved by an interval raises past PostgreSQL's first timestamp after each step",
+            query: "SELECT TIMESTAMP '2016-07-30 12:00' - INTERVAL '1 mon' AS r FROM input",
+            expected_sql: &[
+                "epoch_us(try(TIMESTAMP '2016-07-30 12:00' - to_months(",
+                "-210866803200000000",
+            ],
+            expected_types: &[PostgresType::Timestamp],
+        },
+        ConvertTestCase {
+            description: "percentile fractions are doubles, as PostgreSQL computes the row in float8, and percentile_disc takes row ceil(f × n)",
+            query: "SELECT percentile_disc(0.28) WITHIN GROUP (ORDER BY x1) AS r, percentile_cont(0.29) WITHIN GROUP (ORDER BY d) AS c FROM input",
+            expected_sql: &[
+                "percentile_values[greatest(CAST(ceil(CAST(0.28 AS DOUBLE) * len(percentile_values)) AS BIGINT), 1)]",
+                "CAST(0.29 AS DOUBLE) * (len(percentile_values) - 1)",
+            ],
+            expected_types: &[PostgresType::Integer, PostgresType::Double],
+        },
+        ConvertTestCase {
+            description: "avg of doubles raises where PostgreSQL's sum of squares may overflow",
+            query: "SELECT avg(d) AS r FROM input",
+            expected_sql: &[
+                "max(CASE WHEN isfinite(\"d\") THEN abs(\"d\") END) * count(\"d\") >= 1e153 THEN CAST(error('no rule reads doubles whose sums of squares may overflow",
+            ],
+            expected_types: &[PostgresType::Double],
+        },
+        ConvertTestCase {
+            description: "an interval divided by a column is NULL for a NULL operand before the zero and NaN guards",
+            query: "SELECT INTERVAL '1 day' / d AS r FROM input",
+            expected_sql: &["IS NULL OR \"d\" IS NULL THEN NULL WHEN \"d\" = 0 THEN"],
+            expected_types: &[PostgresType::Interval],
+        },
+        ConvertTestCase {
             description: "ORDER BY puts NULLs last ascending and first descending",
             query: "SELECT x1 AS r FROM input ORDER BY ordinal, r DESC",
             expected_sql: &["ORDER BY \"ordinal\" ASC NULLS LAST, \"r\" DESC NULLS FIRST"],
@@ -282,6 +339,36 @@ fn given_an_unconverted_function_or_empty_bit_string_when_converted_then_the_ref
 fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_then_it_is_refused()
 {
     let test_cases = [
+        RefuseTestCase {
+            description: "interval text giving a unit twice, which PostgreSQL rejects",
+            query: "SELECT INTERVAL '1 day 1 day' AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "interval text giving the hours twice, once by its clock",
+            query: "SELECT INTERVAL '1 hour 00:30:00' AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "an interval times a double column, which may be infinite and make an infinite interval",
+            query: "SELECT INTERVAL '1 day' * d AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "extract of a timestamp's year, infinite for an infinite timestamp, which no DECIMAL holds",
+            query: "SELECT extract(year FROM TIMESTAMP '2016-07-30 12:00') AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "a time zone abbreviation, which PostgreSQL and DuckDB read as different zones",
+            query: "SELECT TIMESTAMP '2016-07-30 12:00' AT TIME ZONE 'CET' AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "the Julian day, a unit PostgreSQL reads and no rule converts",
+            query: "SELECT date_part('julian', TIMESTAMP '2016-07-30 12:00') AS r FROM input",
+            expected_refused: true,
+        },
         RefuseTestCase {
             description: "a second sign in integer text",
             query: "SELECT '--5'::int AS r FROM input",

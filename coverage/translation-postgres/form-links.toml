@@ -567,3 +567,166 @@ forms = ["pg.functions.comparison.num-nulls", "pg.functions.comparison.num-nonnu
 [[no_form]]
 constructs = ["node:var"]
 reason = "The UNKNOWN of IS [NOT] UNKNOWN belongs to the IS UNKNOWN forms, which link by their keywords."
+
+# Dates, times and intervals. The shared classifier names a cast's target by DuckDB's type, where TIME and
+# TIMESTAMP stand for PostgreSQL's types with and without a zone; the type forms link by the target as
+# PostgreSQL's scanner reads it. A string typed by a date or time type is a typed datetime literal; a string
+# typed by INTERVAL is the interval literal form, whose fields are optional, so a refusal of its cast names that
+# form rather than the interval type.
+[[link]]
+constructs = ["spelling:type_time"]
+forms = ["pg.expressions.datatype.time"]
+
+[[link]]
+constructs = ["spelling:type_time_with_time_zone"]
+forms = ["pg.expressions.datatype.time-with-time-zone"]
+
+[[link]]
+constructs = ["spelling:type_timestamp"]
+forms = ["pg.expressions.datatype.timestamp"]
+
+[[link]]
+constructs = ["spelling:type_timestamp_with_time_zone"]
+forms = ["pg.expressions.datatype.timestamp-with-time-zone"]
+
+[[link]]
+constructs = ["spelling:type_interval"]
+forms = ["pg.expressions.datatype.interval"]
+
+[[link]]
+constructs = ["spelling:type_interval_fields"]
+forms = ["pg.expressions.datatype.interval", "pg.expressions.datatype-datetime.interval-fields"]
+
+[[link]]
+constructs = ["spelling:datetime_string"]
+forms = ["pg.expressions.datatype-datetime.typed-datetime-literal"]
+
+[[link]]
+constructs = ["spelling:interval_string"]
+forms = ["pg.expressions.datatype-datetime.interval-literal-fields"]
+
+[[link]]
+constructs = ["cast:INTERVAL", "spelling:interval_string"]
+forms = ["pg.expressions.datatype-datetime.interval-literal-fields"]
+
+[[no_form]]
+constructs = ["cast:TIME", "cast:TIMESTAMP", "cast:TIMESTAMPTZ"]
+reason = "A cast's target as the shared classifier names it, where TIME is time or timetz and TIMESTAMP and TIMESTAMPTZ stand for several spellings. Those type forms link by the target as PostgreSQL's scanner reads it (spelling:type_*)."
+
+[[link]]
+constructs = ["node:at_time_zone"]
+forms = ["pg.expressions.datetime.at-time-zone"]
+
+# The parser reads AT LOCAL as PostgreSQL's own rewrite of it, a call of pg_catalog.timezone with one argument.
+[[link]]
+constructs = ["fn:PG_CATALOG.TIMEZONE"]
+forms = ["pg.expressions.datetime.at-local"]
+
+# EXTRACT writes FROM between its arguments, so it does not link by call shape.
+[[link]]
+constructs = ["fn:EXTRACT"]
+forms = ["pg.functions.datetime.extract"]
+
+# The query clauses beside SELECT belong to the SELECT form's grammar.
+[[link]]
+constructs = ["clause:where"]
+forms = ["pg.query.select.select"]
+
+[[link]]
+constructs = ["clause:group_by"]
+forms = ["pg.query.select.select"]
+
+[[link]]
+constructs = ["clause:having"]
+forms = ["pg.query.select.select"]
+
+[[link]]
+constructs = ["clause:window"]
+forms = ["pg.query.select.select"]
+
+# Aggregate and window calls, by the shape PostgreSQL's scanner reads: a plain aggregate call, ALL, DISTINCT or *,
+# WITHIN GROUP, and OVER a window definition or a window name. A * elsewhere is the SELECT list's.
+[[link]]
+constructs = ["spelling:aggregate_call"]
+forms = ["pg.expressions.sql-expressions.aggregate"]
+
+[[link]]
+constructs = ["spelling:aggregate_all"]
+forms = ["pg.expressions.sql-expressions.aggregate-all"]
+
+[[link]]
+constructs = ["spelling:aggregate_distinct"]
+forms = ["pg.expressions.sql-expressions.aggregate-distinct"]
+
+[[link]]
+constructs = ["node:star", "spelling:aggregate_star"]
+forms = ["pg.expressions.sql-expressions.aggregate-star"]
+
+[[link]]
+constructs = ["node:within_group"]
+forms = ["pg.expressions.sql-expressions.aggregate-within-group"]
+
+[[link]]
+constructs = ["node:window_function", "spelling:window_call_definition"]
+forms = ["pg.expressions.sql-expressions.window-call-definition"]
+
+[[link]]
+constructs = ["node:window_function", "spelling:window_call_name"]
+forms = ["pg.expressions.sql-expressions.window-call-name"]
+
+[[link]]
+constructs = ["node:star", "node:window_function", "spelling:window_star_definition"]
+forms = ["pg.expressions.sql-expressions.window-star-definition"]
+
+[[link]]
+constructs = ["node:star", "node:window_function", "spelling:window_star_name"]
+forms = ["pg.expressions.sql-expressions.window-star-name"]
+
+[[link]]
+constructs = ["node:star", "node:select"]
+forms = ["pg.query.select.select"]
+
+# The window functions, whose forms' grammar has no OVER and so cannot link by call shape.
+[[link]]
+constructs = ["fn:ROW_NUMBER", "call_over:ROW_NUMBER"]
+forms = ["pg.functions.window.row-number"]
+
+[[link]]
+constructs = ["fn:RANK", "call_over:RANK"]
+forms = ["pg.functions.window.rank"]
+
+[[link]]
+constructs = ["fn:DENSE_RANK", "call_over:DENSE_RANK"]
+forms = ["pg.functions.window.dense-rank"]
+
+[[link]]
+constructs = ["fn:PERCENT_RANK", "call_over:PERCENT_RANK"]
+forms = ["pg.functions.window.percent-rank"]
+
+[[link]]
+constructs = ["fn:CUME_DIST", "call_over:CUME_DIST"]
+forms = ["pg.functions.window.cume-dist"]
+
+[[link]]
+constructs = ["fn:NTILE", "call_over:NTILE"]
+forms = ["pg.functions.window.ntile"]
+
+[[link]]
+constructs = ["fn:LAG", "call_over:LAG"]
+forms = ["pg.functions.window.lag"]
+
+[[link]]
+constructs = ["fn:LEAD", "call_over:LEAD"]
+forms = ["pg.functions.window.lead"]
+
+[[link]]
+constructs = ["fn:FIRST_VALUE", "call_over:FIRST_VALUE"]
+forms = ["pg.functions.window.first-value"]
+
+[[link]]
+constructs = ["fn:LAST_VALUE", "call_over:LAST_VALUE"]
+forms = ["pg.functions.window.last-value"]
+
+[[link]]
+constructs = ["fn:NTH_VALUE", "call_over:NTH_VALUE"]
+forms = ["pg.functions.window.nth-value"]

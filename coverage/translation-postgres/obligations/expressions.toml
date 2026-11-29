@@ -2105,6 +2105,61 @@ cases = ["cases/translation/expressions/datatype-character.name.hand.toml#h003"]
 required = true
 
 [[obligation]]
+id = "pg.expressions.datatype-datetime.interval-literal-fields.t001"
+form = "pg.expressions.datatype-datetime.interval-literal-fields"
+kind = "type_combination"
+target = "integer"
+note = "interval-literal-fields with arguments of type integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype-datetime.interval-literal-fields.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-datetime.interval-literal-fields.t002"
+form = "pg.expressions.datatype-datetime.interval-literal-fields"
+kind = "type_combination"
+target = "text"
+note = "interval-literal-fields with arguments of type text."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype-datetime.interval-literal-fields.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-datetime.interval-literal-fields.t003"
+form = "pg.expressions.datatype-datetime.interval-literal-fields"
+kind = "null_argument"
+target = "integer"
+note = "interval-literal-fields with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype-datetime.interval-literal-fields.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-datetime.interval-literal-fields.t004"
+form = "pg.expressions.datatype-datetime.interval-literal-fields"
+kind = "error_parity"
+target = "text"
+note = "interval-literal-fields with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype-datetime.interval-literal-fields.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype-datetime.typed-datetime-literal.t001"
+form = "pg.expressions.datatype-datetime.typed-datetime-literal"
+kind = "type_combination"
+target = "integer"
+note = "typed date, time, timestamp, zoned timestamp and interval literals Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype-datetime.typed-datetime-literal.hand.toml#h001"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.datatype-numeric.float-precision.t001"
 form = "pg.expressions.datatype-numeric.float-precision"
 kind = "type_combination"
@@ -2314,6 +2369,50 @@ cases = ["cases/translation/expressions/datatype.character-varying.toml#t003_nul
 required = true
 
 [[obligation]]
+id = "pg.expressions.datatype.date.t001"
+form = "pg.expressions.datatype.date"
+kind = "type_combination"
+target = "text"
+note = "text cast to date: the infinities, a leap day Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.date.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.date.t002"
+form = "pg.expressions.datatype.date"
+kind = "type_combination"
+target = "text"
+note = "Text cast to date."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.date.toml#t001_cast_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.date.t003"
+form = "pg.expressions.datatype.date"
+kind = "null_argument"
+target = "text"
+note = "NULL cast to date."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.date.toml#t004_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.date.t004"
+form = "pg.expressions.datatype.date"
+kind = "error_parity"
+target = "text"
+note = "Text date does not read."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.date.toml#t005_invalid_text"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.datatype.double-precision.t001"
 form = "pg.expressions.datatype.double-precision"
 kind = "type_combination"
@@ -2377,6 +2476,72 @@ note = "Text integer does not read."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/datatype.integer.toml#t005_invalid_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.interval.t001"
+form = "pg.expressions.datatype.interval"
+kind = "type_combination"
+target = "text"
+note = "text cast to interval: PostgreSQL's own output text, with signs mixed, plural and zero Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.interval.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.interval.t002"
+form = "pg.expressions.datatype.interval"
+kind = "error_parity"
+target = "text"
+note = "text PostgreSQL rejects as an interval: an unknown last word, and no number or word Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.interval.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.interval.t003"
+form = "pg.expressions.datatype.interval"
+kind = "error_parity"
+target = "text"
+note = "text with no letter or digit, which PostgreSQL rejects Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.interval.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.interval.t004"
+form = "pg.expressions.datatype.interval"
+kind = "type_combination"
+target = "text"
+note = "Text cast to interval."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.interval.toml#t001_cast_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.interval.t005"
+form = "pg.expressions.datatype.interval"
+kind = "null_argument"
+target = "text"
+note = "NULL cast to interval."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.interval.toml#t004_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.interval.t006"
+form = "pg.expressions.datatype.interval"
+kind = "error_parity"
+target = "text"
+note = "Text interval does not read."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.interval.toml#t005_invalid_text"]
 required = true
 
 [[obligation]]
@@ -2501,6 +2666,149 @@ cases = ["cases/translation/expressions/datatype.text.toml#t004_null_1"]
 required = true
 
 [[obligation]]
+id = "pg.expressions.datatype.time.t001"
+form = "pg.expressions.datatype.time"
+kind = "type_combination"
+target = "text"
+note = "text cast to time: minutes only, microseconds, the end of the day Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.time.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.time.t002"
+form = "pg.expressions.datatype.time"
+kind = "type_combination"
+target = "text"
+note = "Text cast to time without time zone."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.time.toml#t001_cast_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.time.t003"
+form = "pg.expressions.datatype.time"
+kind = "null_argument"
+target = "text"
+note = "NULL cast to time without time zone."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.time.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.time-with-time-zone.t001"
+form = "pg.expressions.datatype.time-with-time-zone"
+kind = "type_combination"
+target = "text"
+note = "Text cast to time without time zone."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.time-with-time-zone.toml#t001_cast_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.time-with-time-zone.t002"
+form = "pg.expressions.datatype.time-with-time-zone"
+kind = "null_argument"
+target = "text"
+note = "NULL cast to time without time zone."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.time-with-time-zone.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.timestamp.t001"
+form = "pg.expressions.datatype.timestamp"
+kind = "type_combination"
+target = "text"
+note = "Text cast to timestamp without time zone."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.timestamp.toml#t001_cast_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.timestamp.t002"
+form = "pg.expressions.datatype.timestamp"
+kind = "null_argument"
+target = "text"
+note = "NULL cast to timestamp without time zone."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.timestamp.toml#t004_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.timestamp.t003"
+form = "pg.expressions.datatype.timestamp"
+kind = "error_parity"
+target = "text"
+note = "Text timestamp without time zone does not read."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.timestamp.toml#t005_invalid_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.timestamp-with-time-zone.t001"
+form = "pg.expressions.datatype.timestamp-with-time-zone"
+kind = "type_combination"
+target = "text"
+note = "text cast to timestamp with time zone, with and without UTC offsets Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.timestamp-with-time-zone.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.timestamp-with-time-zone.t002"
+form = "pg.expressions.datatype.timestamp-with-time-zone"
+kind = "error_parity"
+target = "text"
+note = "text cast to timestamp with time zone, a date field out of range Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.timestamp-with-time-zone.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.timestamp-with-time-zone.t003"
+form = "pg.expressions.datatype.timestamp-with-time-zone"
+kind = "type_combination"
+target = "text"
+note = "Text cast to timestamp without time zone."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.timestamp-with-time-zone.toml#t001_cast_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.timestamp-with-time-zone.t004"
+form = "pg.expressions.datatype.timestamp-with-time-zone"
+kind = "null_argument"
+target = "text"
+note = "NULL cast to timestamp without time zone."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.timestamp-with-time-zone.toml#t004_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.timestamp-with-time-zone.t005"
+form = "pg.expressions.datatype.timestamp-with-time-zone"
+kind = "error_parity"
+target = "text"
+note = "Text timestamp without time zone does not read."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datatype.timestamp-with-time-zone.toml#t005_invalid_text"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.datatype.uuid.t001"
 form = "pg.expressions.datatype.uuid"
 kind = "type_combination"
@@ -2531,6 +2839,402 @@ note = "Text uuid does not read."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/datatype.uuid.toml#t003_invalid_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.at-local.t001"
+form = "pg.expressions.datetime.at-local"
+kind = "type_combination"
+target = "timestamp with time zone"
+note = "a zoned timestamp at the session's zone Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.at-local.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.at-local.t002"
+form = "pg.expressions.datetime.at-local"
+kind = "type_combination"
+target = "timestamp without time zone"
+note = "at-local with arguments of type timestamp without time zone."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.at-local.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.at-local.t003"
+form = "pg.expressions.datetime.at-local"
+kind = "null_argument"
+target = "timestamp without time zone"
+note = "at-local with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.at-local.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.at-local.t004"
+form = "pg.expressions.datetime.at-local"
+kind = "error_parity"
+target = "text"
+note = "at-local with a text value where the page documents timestamp without time zone."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.at-local.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.at-time-zone.t001"
+form = "pg.expressions.datetime.at-time-zone"
+kind = "type_combination"
+target = "timestamp without time zone, text"
+note = "a timestamp read in zones with summer time, either side of the change Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.at-time-zone.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.at-time-zone.t002"
+form = "pg.expressions.datetime.at-time-zone"
+kind = "type_combination"
+target = "timestamp with time zone, text"
+note = "a zoned timestamp as a zone's local time Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.at-time-zone.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.at-time-zone.t003"
+form = "pg.expressions.datetime.at-time-zone"
+kind = "type_combination"
+target = "timestamp without time zone"
+note = "a literal zone Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.at-time-zone.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.at-time-zone.t004"
+form = "pg.expressions.datetime.at-time-zone"
+kind = "error_parity"
+target = "timestamp without time zone, text"
+note = "a zone PostgreSQL does not know Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.at-time-zone.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.at-time-zone.t005"
+form = "pg.expressions.datetime.at-time-zone"
+kind = "type_combination"
+target = "timestamp without time zone, text"
+note = "at-time-zone with arguments of type timestamp without time zone, @zone."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.at-time-zone.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.at-time-zone.t006"
+form = "pg.expressions.datetime.at-time-zone"
+kind = "null_argument"
+target = "timestamp without time zone, text"
+note = "at-time-zone with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.at-time-zone.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.at-time-zone.t007"
+form = "pg.expressions.datetime.at-time-zone"
+kind = "null_argument"
+target = "timestamp without time zone, text"
+note = "at-time-zone with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.at-time-zone.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.at-time-zone.t008"
+form = "pg.expressions.datetime.at-time-zone"
+kind = "error_parity"
+target = "text, text"
+note = "at-time-zone with a text value where the page documents timestamp without time zone."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.at-time-zone.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.op-minus.t001"
+form = "pg.expressions.datetime.op-minus"
+kind = "type_combination"
+target = "interval"
+note = "negated intervals written with mixed signs, singular units and fractions Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.op-minus.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.op-minus.t002"
+form = "pg.expressions.datetime.op-minus"
+kind = "type_combination"
+target = "interval"
+note = "op-minus with arguments of type interval."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.op-minus.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.op-minus.t003"
+form = "pg.expressions.datetime.op-minus"
+kind = "null_argument"
+target = "interval"
+note = "op-minus with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.op-minus.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.op-minus.t004"
+form = "pg.expressions.datetime.op-minus"
+kind = "error_parity"
+target = "text"
+note = "op-minus with a text value where the page documents interval."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.op-minus.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.op-plus.t001"
+form = "pg.expressions.datetime.op-plus"
+kind = "type_combination"
+target = "date, integer"
+note = "integer + date Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.op-plus.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.op-plus.t002"
+form = "pg.expressions.datetime.op-plus"
+kind = "type_combination"
+target = "date, integer"
+note = "date - integer, into the years before Christ Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.op-plus.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.op-plus.t003"
+form = "pg.expressions.datetime.op-plus"
+kind = "error_parity"
+target = "date, integer"
+note = "date + integer past PostgreSQL's last date Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.op-plus.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.op-plus.t004"
+form = "pg.expressions.datetime.op-plus"
+kind = "error_parity"
+target = "date, integer"
+note = "date + integer before PostgreSQL's first date Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.op-plus.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.op-plus.t005"
+form = "pg.expressions.datetime.op-plus"
+kind = "type_combination"
+target = "date, integer"
+note = "op-plus with arguments of type date, integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.op-plus.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.op-plus.t006"
+form = "pg.expressions.datetime.op-plus"
+kind = "null_argument"
+target = "date, integer"
+note = "op-plus with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.op-plus.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.op-plus.t007"
+form = "pg.expressions.datetime.op-plus"
+kind = "null_argument"
+target = "date, integer"
+note = "op-plus with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.op-plus.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.op-plus.t008"
+form = "pg.expressions.datetime.op-plus"
+kind = "error_parity"
+target = "text, integer"
+note = "op-plus with a text value where the page documents date."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.op-plus.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.op-slash.t001"
+form = "pg.expressions.datetime.op-slash"
+kind = "type_combination"
+target = "interval, double precision"
+note = "interval / float8 spreading month and day fractions Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.op-slash.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.op-slash.t002"
+form = "pg.expressions.datetime.op-slash"
+kind = "error_parity"
+target = "interval, double precision"
+note = "interval / float8 beyond the interval's months Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.op-slash.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.op-slash.t003"
+form = "pg.expressions.datetime.op-slash"
+kind = "type_combination"
+target = "interval, double precision"
+note = "op-slash with arguments of type interval, double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.op-slash.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.op-slash.t004"
+form = "pg.expressions.datetime.op-slash"
+kind = "null_argument"
+target = "interval, double precision"
+note = "op-slash with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.op-slash.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.op-slash.t005"
+form = "pg.expressions.datetime.op-slash"
+kind = "null_argument"
+target = "interval, double precision"
+note = "op-slash with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.op-slash.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.op-slash.t006"
+form = "pg.expressions.datetime.op-slash"
+kind = "error_parity"
+target = "text, double precision"
+note = "op-slash with a text value where the page documents interval."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.op-slash.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.op-star.t001"
+form = "pg.expressions.datetime.op-star"
+kind = "type_combination"
+target = "interval, integer"
+note = "interval times an integer column Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.op-star.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.op-star.t002"
+form = "pg.expressions.datetime.op-star"
+kind = "type_combination"
+target = "interval"
+note = "interval times a literal factor, spreading the month's fraction Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.op-star.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.op-star.t003"
+form = "pg.expressions.datetime.op-star"
+kind = "type_combination"
+target = "interval, double precision"
+note = "op-star with arguments of type interval, double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.op-star.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.op-star.t004"
+form = "pg.expressions.datetime.op-star"
+kind = "null_argument"
+target = "interval, double precision"
+note = "op-star with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.op-star.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.op-star.t005"
+form = "pg.expressions.datetime.op-star"
+kind = "null_argument"
+target = "interval, double precision"
+note = "op-star with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.op-star.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datetime.op-star.t006"
+form = "pg.expressions.datetime.op-star"
+kind = "error_parity"
+target = "text, double precision"
+note = "op-star with a text value where the page documents interval."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/datetime.op-star.toml#t008_wrong_kind"]
 required = true
 
 [[obligation]]
@@ -4030,6 +4734,160 @@ cases = ["cases/translation/expressions/math.op-tilde.toml#t007_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "pg.expressions.sql-expressions.aggregate.t001"
+form = "pg.expressions.sql-expressions.aggregate"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "sum with FILTER Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.aggregate.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.aggregate.t002"
+form = "pg.expressions.sql-expressions.aggregate"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "count per group Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.aggregate.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.aggregate.t003"
+form = "pg.expressions.sql-expressions.aggregate"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "max per group with HAVING Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.aggregate.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.aggregate.t004"
+form = "pg.expressions.sql-expressions.aggregate"
+kind = "null_argument"
+target = "integer, integer, integer"
+note = "an aggregate over no rows Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.aggregate.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.aggregate.t005"
+form = "pg.expressions.sql-expressions.aggregate"
+kind = "error_parity"
+target = "integer, integer, integer"
+note = "an ungrouped column beside an aggregate, which PostgreSQL rejects Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.aggregate.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.aggregate-all.t001"
+form = "pg.expressions.sql-expressions.aggregate-all"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "sum(ALL) Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.aggregate-all.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.aggregate-all.t002"
+form = "pg.expressions.sql-expressions.aggregate-all"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "count(ALL) with FILTER Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.aggregate-all.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.aggregate-distinct.t001"
+form = "pg.expressions.sql-expressions.aggregate-distinct"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "count(DISTINCT) Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.aggregate-distinct.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.aggregate-distinct.t002"
+form = "pg.expressions.sql-expressions.aggregate-distinct"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "sum(DISTINCT) per group Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.aggregate-distinct.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.aggregate-distinct.t003"
+form = "pg.expressions.sql-expressions.aggregate-distinct"
+kind = "type_combination"
+target = "text"
+note = "string_agg(DISTINCT) ordered by its value Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.aggregate-distinct.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.aggregate-star.t001"
+form = "pg.expressions.sql-expressions.aggregate-star"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "count(*) Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.aggregate-star.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.aggregate-star.t002"
+form = "pg.expressions.sql-expressions.aggregate-star"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "count(*) with FILTER per group Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.aggregate-star.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.aggregate-within-group.t001"
+form = "pg.expressions.sql-expressions.aggregate-within-group"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "percentile_disc with FILTER Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.aggregate-within-group.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.aggregate-within-group.t002"
+form = "pg.expressions.sql-expressions.aggregate-within-group"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "mode per group Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.aggregate-within-group.hand.toml#h002"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.sql-expressions.cast.t001"
 form = "pg.expressions.sql-expressions.cast"
 kind = "type_combination"
@@ -4225,6 +5083,116 @@ note = "a function-style cast of text that is no integer Hand-written."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/sql-expressions.function-style-cast.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-call-definition.t001"
+form = "pg.expressions.sql-expressions.window-call-definition"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "sum over a running RANGE frame with ties Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.window-call-definition.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-call-definition.t002"
+form = "pg.expressions.sql-expressions.window-call-definition"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "sum over GROUPS one preceding Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.window-call-definition.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-call-definition.t003"
+form = "pg.expressions.sql-expressions.window-call-definition"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "max excluding the current row's group Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.window-call-definition.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-call-definition.t004"
+form = "pg.expressions.sql-expressions.window-call-definition"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "sum over a ROWS frame on unique keys Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.window-call-definition.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-call-definition.t005"
+form = "pg.expressions.sql-expressions.window-call-definition"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "count with FILTER per partition Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.window-call-definition.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-call-name.t001"
+form = "pg.expressions.sql-expressions.window-call-name"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "sum over a named window Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.window-call-name.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-call-name.t002"
+form = "pg.expressions.sql-expressions.window-call-name"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "rank over a named window Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.window-call-name.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-star-definition.t001"
+form = "pg.expressions.sql-expressions.window-star-definition"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "count(*) over a partition Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.window-star-definition.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-star-definition.t002"
+form = "pg.expressions.sql-expressions.window-star-definition"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "count(*) with FILTER over a running frame Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.window-star-definition.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.window-star-name.t001"
+form = "pg.expressions.sql-expressions.window-star-name"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "count(*) over a named window Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/sql-expressions.window-star-name.hand.toml#h001"]
 required = true
 
 [[obligation]]

@@ -4,6 +4,2184 @@
 # boundary cases are uncited. See README.md.
 
 [[obligation]]
+id = "pg.functions.aggregate.any-value.t001"
+form = "pg.functions.aggregate.any-value"
+kind = "type_combination"
+target = "integer"
+note = "any_value with arguments of type integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.any-value.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.any-value.t002"
+form = "pg.functions.aggregate.any-value"
+kind = "null_argument"
+target = "integer"
+note = "any_value with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.any-value.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.any-value.t003"
+form = "pg.functions.aggregate.any-value"
+kind = "error_parity"
+target = "text"
+note = "any_value with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.any-value.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.avg.t001"
+form = "pg.functions.aggregate.avg"
+kind = "type_combination"
+target = "integer"
+note = "avg with arguments of type integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.avg.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.avg.t002"
+form = "pg.functions.aggregate.avg"
+kind = "type_combination"
+target = "numeric"
+note = "avg with arguments of type numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.avg.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.avg.t003"
+form = "pg.functions.aggregate.avg"
+kind = "type_combination"
+target = "double precision"
+note = "avg with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.avg.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.avg.t004"
+form = "pg.functions.aggregate.avg"
+kind = "type_combination"
+target = "bigint"
+note = "avg with arguments of type bigint."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.avg.toml#t004_types_4"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.avg.t005"
+form = "pg.functions.aggregate.avg"
+kind = "null_argument"
+target = "integer"
+note = "avg with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.avg.toml#t005_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.avg.t006"
+form = "pg.functions.aggregate.avg"
+kind = "error_parity"
+target = "text"
+note = "avg with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.avg.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.bit-and.t001"
+form = "pg.functions.aggregate.bit-and"
+kind = "type_combination"
+target = "integer"
+note = "bit_and with arguments of type integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-and.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.bit-and.t002"
+form = "pg.functions.aggregate.bit-and"
+kind = "type_combination"
+target = "bigint"
+note = "bit_and with arguments of type bigint."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-and.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.bit-and.t003"
+form = "pg.functions.aggregate.bit-and"
+kind = "type_combination"
+target = "smallint"
+note = "bit_and with arguments of type smallint."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-and.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.bit-and.t004"
+form = "pg.functions.aggregate.bit-and"
+kind = "type_combination"
+target = "bit(3)"
+note = "bit_and with arguments of type bit."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-and.toml#t004_types_4"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.bit-and.t005"
+form = "pg.functions.aggregate.bit-and"
+kind = "null_argument"
+target = "integer"
+note = "bit_and with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-and.toml#t005_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.bit-and.t006"
+form = "pg.functions.aggregate.bit-and"
+kind = "error_parity"
+target = "text"
+note = "bit_and with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-and.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.bit-or.t001"
+form = "pg.functions.aggregate.bit-or"
+kind = "type_combination"
+target = "integer"
+note = "bit_or with arguments of type integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-or.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.bit-or.t002"
+form = "pg.functions.aggregate.bit-or"
+kind = "type_combination"
+target = "bigint"
+note = "bit_or with arguments of type bigint."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-or.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.bit-or.t003"
+form = "pg.functions.aggregate.bit-or"
+kind = "type_combination"
+target = "smallint"
+note = "bit_or with arguments of type smallint."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-or.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.bit-or.t004"
+form = "pg.functions.aggregate.bit-or"
+kind = "type_combination"
+target = "bit(3)"
+note = "bit_or with arguments of type bit."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-or.toml#t004_types_4"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.bit-or.t005"
+form = "pg.functions.aggregate.bit-or"
+kind = "null_argument"
+target = "integer"
+note = "bit_or with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-or.toml#t005_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.bit-or.t006"
+form = "pg.functions.aggregate.bit-or"
+kind = "error_parity"
+target = "text"
+note = "bit_or with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-or.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.bit-xor.t001"
+form = "pg.functions.aggregate.bit-xor"
+kind = "type_combination"
+target = "integer"
+note = "bit_xor with arguments of type integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-xor.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.bit-xor.t002"
+form = "pg.functions.aggregate.bit-xor"
+kind = "type_combination"
+target = "bigint"
+note = "bit_xor with arguments of type bigint."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-xor.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.bit-xor.t003"
+form = "pg.functions.aggregate.bit-xor"
+kind = "type_combination"
+target = "smallint"
+note = "bit_xor with arguments of type smallint."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-xor.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.bit-xor.t004"
+form = "pg.functions.aggregate.bit-xor"
+kind = "type_combination"
+target = "bit(3)"
+note = "bit_xor with arguments of type bit."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-xor.toml#t004_types_4"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.bit-xor.t005"
+form = "pg.functions.aggregate.bit-xor"
+kind = "null_argument"
+target = "integer"
+note = "bit_xor with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-xor.toml#t005_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.bit-xor.t006"
+form = "pg.functions.aggregate.bit-xor"
+kind = "error_parity"
+target = "text"
+note = "bit_xor with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bit-xor.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.bool-and.t001"
+form = "pg.functions.aggregate.bool-and"
+kind = "type_combination"
+target = "boolean"
+note = "bool_and with arguments of type boolean."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bool-and.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.bool-and.t002"
+form = "pg.functions.aggregate.bool-and"
+kind = "null_argument"
+target = "boolean"
+note = "bool_and with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bool-and.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.bool-and.t003"
+form = "pg.functions.aggregate.bool-and"
+kind = "error_parity"
+target = "date"
+note = "bool_and with a date value where the page documents boolean."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bool-and.toml#t003_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.bool-or.t001"
+form = "pg.functions.aggregate.bool-or"
+kind = "type_combination"
+target = "boolean"
+note = "bool_or with arguments of type boolean."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bool-or.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.bool-or.t002"
+form = "pg.functions.aggregate.bool-or"
+kind = "null_argument"
+target = "boolean"
+note = "bool_or with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bool-or.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.bool-or.t003"
+form = "pg.functions.aggregate.bool-or"
+kind = "error_parity"
+target = "date"
+note = "bool_or with a date value where the page documents boolean."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.bool-or.toml#t003_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.corr.t001"
+form = "pg.functions.aggregate.corr"
+kind = "type_combination"
+target = "double precision, double precision"
+note = "corr with arguments of type double precision, double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.corr.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.corr.t002"
+form = "pg.functions.aggregate.corr"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "corr with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.corr.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.corr.t003"
+form = "pg.functions.aggregate.corr"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "corr with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.corr.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.corr.t004"
+form = "pg.functions.aggregate.corr"
+kind = "error_parity"
+target = "text, double precision"
+note = "corr with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.corr.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.count.t001"
+form = "pg.functions.aggregate.count"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "count of a column, skipping NULL Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.count.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.count.t002"
+form = "pg.functions.aggregate.count"
+kind = "type_combination"
+target = "text"
+note = "count of text Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.count.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.count.t003"
+form = "pg.functions.aggregate.count"
+kind = "null_argument"
+target = "integer, integer, integer"
+note = "count over no rows Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.count.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.covar-pop.t001"
+form = "pg.functions.aggregate.covar-pop"
+kind = "type_combination"
+target = "double precision, double precision"
+note = "covar_pop with arguments of type double precision, double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.covar-pop.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.covar-pop.t002"
+form = "pg.functions.aggregate.covar-pop"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "covar_pop with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.covar-pop.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.covar-pop.t003"
+form = "pg.functions.aggregate.covar-pop"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "covar_pop with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.covar-pop.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.covar-pop.t004"
+form = "pg.functions.aggregate.covar-pop"
+kind = "error_parity"
+target = "text, double precision"
+note = "covar_pop with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.covar-pop.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.covar-samp.t001"
+form = "pg.functions.aggregate.covar-samp"
+kind = "type_combination"
+target = "double precision, double precision"
+note = "covar_samp with arguments of type double precision, double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.covar-samp.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.covar-samp.t002"
+form = "pg.functions.aggregate.covar-samp"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "covar_samp with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.covar-samp.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.covar-samp.t003"
+form = "pg.functions.aggregate.covar-samp"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "covar_samp with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.covar-samp.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.covar-samp.t004"
+form = "pg.functions.aggregate.covar-samp"
+kind = "error_parity"
+target = "text, double precision"
+note = "covar_samp with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.covar-samp.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.cume-dist-within-group-order-by.t001"
+form = "pg.functions.aggregate.cume-dist-within-group-order-by"
+kind = "type_combination"
+target = "integer"
+note = "cume_dist of a value among keys with ties and a NULL, ascending Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.cume-dist-within-group-order-by.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.cume-dist-within-group-order-by.t002"
+form = "pg.functions.aggregate.cume-dist-within-group-order-by"
+kind = "type_combination"
+target = "integer"
+note = "cume_dist descending, where NULLs sort first Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.cume-dist-within-group-order-by.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.cume-dist-within-group-order-by.t003"
+form = "pg.functions.aggregate.cume-dist-within-group-order-by"
+kind = "null_argument"
+target = "integer, text"
+note = "cume_dist of NULL with NULLs first, and of text Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.cume-dist-within-group-order-by.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.dense-rank-within-group-order-by.t001"
+form = "pg.functions.aggregate.dense-rank-within-group-order-by"
+kind = "type_combination"
+target = "integer"
+note = "dense_rank of a value among keys with ties and a NULL, ascending Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.dense-rank-within-group-order-by.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.dense-rank-within-group-order-by.t002"
+form = "pg.functions.aggregate.dense-rank-within-group-order-by"
+kind = "type_combination"
+target = "integer"
+note = "dense_rank descending, where NULLs sort first Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.dense-rank-within-group-order-by.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.dense-rank-within-group-order-by.t003"
+form = "pg.functions.aggregate.dense-rank-within-group-order-by"
+kind = "null_argument"
+target = "integer, text"
+note = "dense_rank of NULL with NULLs first, and of text Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.dense-rank-within-group-order-by.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.every.t001"
+form = "pg.functions.aggregate.every"
+kind = "type_combination"
+target = "boolean"
+note = "every with arguments of type boolean."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.every.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.every.t002"
+form = "pg.functions.aggregate.every"
+kind = "null_argument"
+target = "boolean"
+note = "every with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.every.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.every.t003"
+form = "pg.functions.aggregate.every"
+kind = "error_parity"
+target = "date"
+note = "every with a date value where the page documents boolean."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.every.toml#t003_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.json-agg-strict.t001"
+form = "pg.functions.aggregate.json-agg-strict"
+kind = "type_combination"
+target = "integer"
+note = "json_agg_strict with arguments of type integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-agg-strict.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.json-agg-strict.t002"
+form = "pg.functions.aggregate.json-agg-strict"
+kind = "null_argument"
+target = "integer"
+note = "json_agg_strict with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-agg-strict.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.json-agg-strict.t003"
+form = "pg.functions.aggregate.json-agg-strict"
+kind = "error_parity"
+target = "text"
+note = "json_agg_strict with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-agg-strict.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.json-arrayagg.t001"
+form = "pg.functions.aggregate.json-arrayagg"
+kind = "type_combination"
+target = "no input"
+note = "json_arrayagg with no arguments."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-arrayagg.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.json-object-agg-strict.t001"
+form = "pg.functions.aggregate.json-object-agg-strict"
+kind = "type_combination"
+target = "integer, integer"
+note = "json_object_agg_strict with arguments of type integer, integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-object-agg-strict.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.json-object-agg-strict.t002"
+form = "pg.functions.aggregate.json-object-agg-strict"
+kind = "null_argument"
+target = "integer, integer"
+note = "json_object_agg_strict with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-object-agg-strict.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.json-object-agg-strict.t003"
+form = "pg.functions.aggregate.json-object-agg-strict"
+kind = "null_argument"
+target = "integer, integer"
+note = "json_object_agg_strict with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-object-agg-strict.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.json-object-agg-strict.t004"
+form = "pg.functions.aggregate.json-object-agg-strict"
+kind = "error_parity"
+target = "text, integer"
+note = "json_object_agg_strict with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-object-agg-strict.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.json-object-agg-unique.t001"
+form = "pg.functions.aggregate.json-object-agg-unique"
+kind = "type_combination"
+target = "integer, integer"
+note = "json_object_agg_unique with arguments of type integer, integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-object-agg-unique.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.json-object-agg-unique.t002"
+form = "pg.functions.aggregate.json-object-agg-unique"
+kind = "null_argument"
+target = "integer, integer"
+note = "json_object_agg_unique with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-object-agg-unique.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.json-object-agg-unique.t003"
+form = "pg.functions.aggregate.json-object-agg-unique"
+kind = "null_argument"
+target = "integer, integer"
+note = "json_object_agg_unique with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-object-agg-unique.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.json-object-agg-unique.t004"
+form = "pg.functions.aggregate.json-object-agg-unique"
+kind = "error_parity"
+target = "text, integer"
+note = "json_object_agg_unique with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-object-agg-unique.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.json-object-agg-unique-strict.t001"
+form = "pg.functions.aggregate.json-object-agg-unique-strict"
+kind = "type_combination"
+target = "integer, integer"
+note = "json_object_agg_unique_strict with arguments of type integer, integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-object-agg-unique-strict.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.json-object-agg-unique-strict.t002"
+form = "pg.functions.aggregate.json-object-agg-unique-strict"
+kind = "null_argument"
+target = "integer, integer"
+note = "json_object_agg_unique_strict with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-object-agg-unique-strict.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.json-object-agg-unique-strict.t003"
+form = "pg.functions.aggregate.json-object-agg-unique-strict"
+kind = "null_argument"
+target = "integer, integer"
+note = "json_object_agg_unique_strict with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-object-agg-unique-strict.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.json-object-agg-unique-strict.t004"
+form = "pg.functions.aggregate.json-object-agg-unique-strict"
+kind = "error_parity"
+target = "text, integer"
+note = "json_object_agg_unique_strict with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-object-agg-unique-strict.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.json-objectagg.t001"
+form = "pg.functions.aggregate.json-objectagg"
+kind = "type_combination"
+target = "no input"
+note = "json_objectagg with no arguments."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-objectagg.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.jsonb-agg-strict.t001"
+form = "pg.functions.aggregate.jsonb-agg-strict"
+kind = "type_combination"
+target = "integer"
+note = "jsonb_agg_strict with arguments of type integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.jsonb-agg-strict.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.jsonb-agg-strict.t002"
+form = "pg.functions.aggregate.jsonb-agg-strict"
+kind = "null_argument"
+target = "integer"
+note = "jsonb_agg_strict with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.jsonb-agg-strict.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.jsonb-agg-strict.t003"
+form = "pg.functions.aggregate.jsonb-agg-strict"
+kind = "error_parity"
+target = "text"
+note = "jsonb_agg_strict with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.jsonb-agg-strict.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.jsonb-object-agg-strict.t001"
+form = "pg.functions.aggregate.jsonb-object-agg-strict"
+kind = "type_combination"
+target = "integer, integer"
+note = "jsonb_object_agg_strict with arguments of type integer, integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.jsonb-object-agg-strict.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.jsonb-object-agg-strict.t002"
+form = "pg.functions.aggregate.jsonb-object-agg-strict"
+kind = "null_argument"
+target = "integer, integer"
+note = "jsonb_object_agg_strict with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.jsonb-object-agg-strict.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.jsonb-object-agg-strict.t003"
+form = "pg.functions.aggregate.jsonb-object-agg-strict"
+kind = "null_argument"
+target = "integer, integer"
+note = "jsonb_object_agg_strict with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.jsonb-object-agg-strict.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.jsonb-object-agg-strict.t004"
+form = "pg.functions.aggregate.jsonb-object-agg-strict"
+kind = "error_parity"
+target = "text, integer"
+note = "jsonb_object_agg_strict with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.jsonb-object-agg-strict.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.jsonb-object-agg-unique.t001"
+form = "pg.functions.aggregate.jsonb-object-agg-unique"
+kind = "type_combination"
+target = "integer, integer"
+note = "jsonb_object_agg_unique with arguments of type integer, integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.jsonb-object-agg-unique.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.jsonb-object-agg-unique.t002"
+form = "pg.functions.aggregate.jsonb-object-agg-unique"
+kind = "null_argument"
+target = "integer, integer"
+note = "jsonb_object_agg_unique with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.jsonb-object-agg-unique.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.jsonb-object-agg-unique.t003"
+form = "pg.functions.aggregate.jsonb-object-agg-unique"
+kind = "null_argument"
+target = "integer, integer"
+note = "jsonb_object_agg_unique with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.jsonb-object-agg-unique.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.jsonb-object-agg-unique.t004"
+form = "pg.functions.aggregate.jsonb-object-agg-unique"
+kind = "error_parity"
+target = "text, integer"
+note = "jsonb_object_agg_unique with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.jsonb-object-agg-unique.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.jsonb-object-agg-unique-strict.t001"
+form = "pg.functions.aggregate.jsonb-object-agg-unique-strict"
+kind = "type_combination"
+target = "integer, integer"
+note = "jsonb_object_agg_unique_strict with arguments of type integer, integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.jsonb-object-agg-unique-strict.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.jsonb-object-agg-unique-strict.t002"
+form = "pg.functions.aggregate.jsonb-object-agg-unique-strict"
+kind = "null_argument"
+target = "integer, integer"
+note = "jsonb_object_agg_unique_strict with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.jsonb-object-agg-unique-strict.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.jsonb-object-agg-unique-strict.t003"
+form = "pg.functions.aggregate.jsonb-object-agg-unique-strict"
+kind = "null_argument"
+target = "integer, integer"
+note = "jsonb_object_agg_unique_strict with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.jsonb-object-agg-unique-strict.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.jsonb-object-agg-unique-strict.t004"
+form = "pg.functions.aggregate.jsonb-object-agg-unique-strict"
+kind = "error_parity"
+target = "text, integer"
+note = "jsonb_object_agg_unique_strict with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.jsonb-object-agg-unique-strict.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.max.t001"
+form = "pg.functions.aggregate.max"
+kind = "type_combination"
+target = "text"
+note = "max with arguments of type text."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.max.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.max.t002"
+form = "pg.functions.aggregate.max"
+kind = "null_argument"
+target = "text"
+note = "max with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.max.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.max.t003"
+form = "pg.functions.aggregate.max"
+kind = "error_parity"
+target = "integer[]"
+note = "max with a integer[] value where the page documents text."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.max.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.min.t001"
+form = "pg.functions.aggregate.min"
+kind = "type_combination"
+target = "text"
+note = "min with arguments of type text."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.min.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.min.t002"
+form = "pg.functions.aggregate.min"
+kind = "null_argument"
+target = "text"
+note = "min with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.min.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.min.t003"
+form = "pg.functions.aggregate.min"
+kind = "error_parity"
+target = "integer[]"
+note = "min with a integer[] value where the page documents text."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.min.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.mode-within-group-order-by.t001"
+form = "pg.functions.aggregate.mode-within-group-order-by"
+kind = "type_combination"
+target = "integer"
+note = "mode with arguments of type integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.mode-within-group-order-by.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.mode-within-group-order-by.t002"
+form = "pg.functions.aggregate.mode-within-group-order-by"
+kind = "null_argument"
+target = "integer"
+note = "mode with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.mode-within-group-order-by.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.mode-within-group-order-by.t003"
+form = "pg.functions.aggregate.mode-within-group-order-by"
+kind = "error_parity"
+target = "text"
+note = "mode with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.mode-within-group-order-by.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.percent-rank-within-group-order-by.t001"
+form = "pg.functions.aggregate.percent-rank-within-group-order-by"
+kind = "type_combination"
+target = "integer"
+note = "percent_rank of a value among keys with ties and a NULL, ascending Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.percent-rank-within-group-order-by.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.percent-rank-within-group-order-by.t002"
+form = "pg.functions.aggregate.percent-rank-within-group-order-by"
+kind = "type_combination"
+target = "integer"
+note = "percent_rank descending, where NULLs sort first Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.percent-rank-within-group-order-by.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.percent-rank-within-group-order-by.t003"
+form = "pg.functions.aggregate.percent-rank-within-group-order-by"
+kind = "null_argument"
+target = "integer, text"
+note = "percent_rank of NULL with NULLs first, and of text Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.percent-rank-within-group-order-by.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.percentile-cont-within-group-order-by.t001"
+form = "pg.functions.aggregate.percentile-cont-within-group-order-by"
+kind = "type_combination"
+target = "double precision, double precision"
+note = "percentile_cont with arguments of type @fraction, double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.percentile-cont-within-group-order-by.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.percentile-cont-within-group-order-by.t002"
+form = "pg.functions.aggregate.percentile-cont-within-group-order-by"
+kind = "type_combination"
+target = "double precision, interval"
+note = "percentile_cont with arguments of type @fraction, interval."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.percentile-cont-within-group-order-by.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.percentile-cont-within-group-order-by.t003"
+form = "pg.functions.aggregate.percentile-cont-within-group-order-by"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "percentile_cont with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.percentile-cont-within-group-order-by.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.percentile-cont-within-group-order-by.t004"
+form = "pg.functions.aggregate.percentile-cont-within-group-order-by"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "percentile_cont with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.percentile-cont-within-group-order-by.toml#t004_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.percentile-cont-within-group-order-by.t005"
+form = "pg.functions.aggregate.percentile-cont-within-group-order-by"
+kind = "error_parity"
+target = "text, double precision"
+note = "percentile_cont with a text value where the page documents @fraction."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.percentile-cont-within-group-order-by.toml#t007_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.percentile-disc-within-group-order-by.t001"
+form = "pg.functions.aggregate.percentile-disc-within-group-order-by"
+kind = "type_combination"
+target = "double precision, integer"
+note = "percentile_disc with arguments of type @fraction, integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.percentile-disc-within-group-order-by.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.percentile-disc-within-group-order-by.t002"
+form = "pg.functions.aggregate.percentile-disc-within-group-order-by"
+kind = "null_argument"
+target = "double precision, integer"
+note = "percentile_disc with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.percentile-disc-within-group-order-by.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.percentile-disc-within-group-order-by.t003"
+form = "pg.functions.aggregate.percentile-disc-within-group-order-by"
+kind = "null_argument"
+target = "double precision, integer"
+note = "percentile_disc with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.percentile-disc-within-group-order-by.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.percentile-disc-within-group-order-by.t004"
+form = "pg.functions.aggregate.percentile-disc-within-group-order-by"
+kind = "error_parity"
+target = "text, integer"
+note = "percentile_disc with a text value where the page documents @fraction."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.percentile-disc-within-group-order-by.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.rank-within-group-order-by.t001"
+form = "pg.functions.aggregate.rank-within-group-order-by"
+kind = "type_combination"
+target = "integer"
+note = "rank of a value among keys with ties and a NULL, ascending Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.rank-within-group-order-by.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.rank-within-group-order-by.t002"
+form = "pg.functions.aggregate.rank-within-group-order-by"
+kind = "type_combination"
+target = "integer"
+note = "rank descending, where NULLs sort first Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.rank-within-group-order-by.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.rank-within-group-order-by.t003"
+form = "pg.functions.aggregate.rank-within-group-order-by"
+kind = "null_argument"
+target = "integer, text"
+note = "rank of NULL with NULLs first, and of text Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.rank-within-group-order-by.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-avgx.t001"
+form = "pg.functions.aggregate.regr-avgx"
+kind = "type_combination"
+target = "double precision, double precision"
+note = "regr_avgx with arguments of type double precision, double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-avgx.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-avgx.t002"
+form = "pg.functions.aggregate.regr-avgx"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "regr_avgx with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-avgx.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-avgx.t003"
+form = "pg.functions.aggregate.regr-avgx"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "regr_avgx with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-avgx.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-avgx.t004"
+form = "pg.functions.aggregate.regr-avgx"
+kind = "error_parity"
+target = "text, double precision"
+note = "regr_avgx with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-avgx.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-avgy.t001"
+form = "pg.functions.aggregate.regr-avgy"
+kind = "type_combination"
+target = "double precision, double precision"
+note = "regr_avgy with arguments of type double precision, double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-avgy.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-avgy.t002"
+form = "pg.functions.aggregate.regr-avgy"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "regr_avgy with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-avgy.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-avgy.t003"
+form = "pg.functions.aggregate.regr-avgy"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "regr_avgy with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-avgy.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-avgy.t004"
+form = "pg.functions.aggregate.regr-avgy"
+kind = "error_parity"
+target = "text, double precision"
+note = "regr_avgy with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-avgy.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-count.t001"
+form = "pg.functions.aggregate.regr-count"
+kind = "type_combination"
+target = "double precision, double precision"
+note = "regr_count with arguments of type double precision, double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-count.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-count.t002"
+form = "pg.functions.aggregate.regr-count"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "regr_count with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-count.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-count.t003"
+form = "pg.functions.aggregate.regr-count"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "regr_count with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-count.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-count.t004"
+form = "pg.functions.aggregate.regr-count"
+kind = "error_parity"
+target = "text, double precision"
+note = "regr_count with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-count.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-intercept.t001"
+form = "pg.functions.aggregate.regr-intercept"
+kind = "type_combination"
+target = "double precision, double precision"
+note = "regr_intercept with arguments of type double precision, double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-intercept.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-intercept.t002"
+form = "pg.functions.aggregate.regr-intercept"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "regr_intercept with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-intercept.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-intercept.t003"
+form = "pg.functions.aggregate.regr-intercept"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "regr_intercept with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-intercept.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-intercept.t004"
+form = "pg.functions.aggregate.regr-intercept"
+kind = "error_parity"
+target = "text, double precision"
+note = "regr_intercept with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-intercept.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-r2.t001"
+form = "pg.functions.aggregate.regr-r2"
+kind = "type_combination"
+target = "double precision, double precision"
+note = "regr_r2 with arguments of type double precision, double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-r2.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-r2.t002"
+form = "pg.functions.aggregate.regr-r2"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "regr_r2 with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-r2.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-r2.t003"
+form = "pg.functions.aggregate.regr-r2"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "regr_r2 with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-r2.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-r2.t004"
+form = "pg.functions.aggregate.regr-r2"
+kind = "error_parity"
+target = "text, double precision"
+note = "regr_r2 with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-r2.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-slope.t001"
+form = "pg.functions.aggregate.regr-slope"
+kind = "type_combination"
+target = "double precision, double precision"
+note = "regr_slope with arguments of type double precision, double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-slope.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-slope.t002"
+form = "pg.functions.aggregate.regr-slope"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "regr_slope with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-slope.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-slope.t003"
+form = "pg.functions.aggregate.regr-slope"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "regr_slope with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-slope.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-slope.t004"
+form = "pg.functions.aggregate.regr-slope"
+kind = "error_parity"
+target = "text, double precision"
+note = "regr_slope with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-slope.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-sxx.t001"
+form = "pg.functions.aggregate.regr-sxx"
+kind = "type_combination"
+target = "double precision, double precision"
+note = "regr_sxx with arguments of type double precision, double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-sxx.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-sxx.t002"
+form = "pg.functions.aggregate.regr-sxx"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "regr_sxx with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-sxx.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-sxx.t003"
+form = "pg.functions.aggregate.regr-sxx"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "regr_sxx with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-sxx.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-sxx.t004"
+form = "pg.functions.aggregate.regr-sxx"
+kind = "error_parity"
+target = "text, double precision"
+note = "regr_sxx with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-sxx.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-sxy.t001"
+form = "pg.functions.aggregate.regr-sxy"
+kind = "type_combination"
+target = "double precision, double precision"
+note = "regr_sxy with arguments of type double precision, double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-sxy.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-sxy.t002"
+form = "pg.functions.aggregate.regr-sxy"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "regr_sxy with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-sxy.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-sxy.t003"
+form = "pg.functions.aggregate.regr-sxy"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "regr_sxy with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-sxy.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-sxy.t004"
+form = "pg.functions.aggregate.regr-sxy"
+kind = "error_parity"
+target = "text, double precision"
+note = "regr_sxy with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-sxy.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-syy.t001"
+form = "pg.functions.aggregate.regr-syy"
+kind = "type_combination"
+target = "double precision, double precision"
+note = "regr_syy with arguments of type double precision, double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-syy.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-syy.t002"
+form = "pg.functions.aggregate.regr-syy"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "regr_syy with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-syy.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-syy.t003"
+form = "pg.functions.aggregate.regr-syy"
+kind = "null_argument"
+target = "double precision, double precision"
+note = "regr_syy with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-syy.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.regr-syy.t004"
+form = "pg.functions.aggregate.regr-syy"
+kind = "error_parity"
+target = "text, double precision"
+note = "regr_syy with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.regr-syy.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.stddev.t001"
+form = "pg.functions.aggregate.stddev"
+kind = "type_combination"
+target = "integer"
+note = "stddev with arguments of type integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.stddev.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.stddev.t002"
+form = "pg.functions.aggregate.stddev"
+kind = "type_combination"
+target = "numeric"
+note = "stddev with arguments of type numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.stddev.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.stddev.t003"
+form = "pg.functions.aggregate.stddev"
+kind = "type_combination"
+target = "double precision"
+note = "stddev with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.stddev.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.stddev.t004"
+form = "pg.functions.aggregate.stddev"
+kind = "type_combination"
+target = "bigint"
+note = "stddev with arguments of type bigint."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.stddev.toml#t004_types_4"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.stddev.t005"
+form = "pg.functions.aggregate.stddev"
+kind = "null_argument"
+target = "integer"
+note = "stddev with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.stddev.toml#t005_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.stddev.t006"
+form = "pg.functions.aggregate.stddev"
+kind = "error_parity"
+target = "text"
+note = "stddev with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.stddev.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.stddev-pop.t001"
+form = "pg.functions.aggregate.stddev-pop"
+kind = "type_combination"
+target = "integer"
+note = "stddev_pop with arguments of type integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.stddev-pop.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.stddev-pop.t002"
+form = "pg.functions.aggregate.stddev-pop"
+kind = "type_combination"
+target = "numeric"
+note = "stddev_pop with arguments of type numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.stddev-pop.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.stddev-pop.t003"
+form = "pg.functions.aggregate.stddev-pop"
+kind = "type_combination"
+target = "double precision"
+note = "stddev_pop with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.stddev-pop.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.stddev-pop.t004"
+form = "pg.functions.aggregate.stddev-pop"
+kind = "type_combination"
+target = "bigint"
+note = "stddev_pop with arguments of type bigint."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.stddev-pop.toml#t004_types_4"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.stddev-pop.t005"
+form = "pg.functions.aggregate.stddev-pop"
+kind = "null_argument"
+target = "integer"
+note = "stddev_pop with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.stddev-pop.toml#t005_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.stddev-pop.t006"
+form = "pg.functions.aggregate.stddev-pop"
+kind = "error_parity"
+target = "text"
+note = "stddev_pop with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.stddev-pop.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.stddev-samp.t001"
+form = "pg.functions.aggregate.stddev-samp"
+kind = "type_combination"
+target = "integer"
+note = "stddev_samp with arguments of type integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.stddev-samp.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.stddev-samp.t002"
+form = "pg.functions.aggregate.stddev-samp"
+kind = "type_combination"
+target = "numeric"
+note = "stddev_samp with arguments of type numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.stddev-samp.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.stddev-samp.t003"
+form = "pg.functions.aggregate.stddev-samp"
+kind = "type_combination"
+target = "double precision"
+note = "stddev_samp with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.stddev-samp.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.stddev-samp.t004"
+form = "pg.functions.aggregate.stddev-samp"
+kind = "type_combination"
+target = "bigint"
+note = "stddev_samp with arguments of type bigint."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.stddev-samp.toml#t004_types_4"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.stddev-samp.t005"
+form = "pg.functions.aggregate.stddev-samp"
+kind = "null_argument"
+target = "integer"
+note = "stddev_samp with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.stddev-samp.toml#t005_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.stddev-samp.t006"
+form = "pg.functions.aggregate.stddev-samp"
+kind = "error_parity"
+target = "text"
+note = "stddev_samp with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.stddev-samp.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.string-agg.t001"
+form = "pg.functions.aggregate.string-agg"
+kind = "type_combination"
+target = "text, text"
+note = "string_agg with arguments of type text, text."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.string-agg.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.string-agg.t002"
+form = "pg.functions.aggregate.string-agg"
+kind = "null_argument"
+target = "text, text"
+note = "string_agg with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.string-agg.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.string-agg.t003"
+form = "pg.functions.aggregate.string-agg"
+kind = "null_argument"
+target = "text, text"
+note = "string_agg with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.string-agg.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.string-agg.t004"
+form = "pg.functions.aggregate.string-agg"
+kind = "error_parity"
+target = "integer[], text"
+note = "string_agg with a integer[] value where the page documents text."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.string-agg.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.string-agg-order-by.t001"
+form = "pg.functions.aggregate.string-agg-order-by"
+kind = "type_combination"
+target = "text"
+note = "string_agg ordered by its value Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.string-agg-order-by.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.string-agg-order-by.t002"
+form = "pg.functions.aggregate.string-agg-order-by"
+kind = "type_combination"
+target = "text"
+note = "string_agg ordered descending Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.string-agg-order-by.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.string-agg-order-by.t003"
+form = "pg.functions.aggregate.string-agg-order-by"
+kind = "null_argument"
+target = "text"
+note = "string_agg of only NULL Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.string-agg-order-by.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.sum.t001"
+form = "pg.functions.aggregate.sum"
+kind = "type_combination"
+target = "integer"
+note = "sum with arguments of type integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.sum.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.sum.t002"
+form = "pg.functions.aggregate.sum"
+kind = "type_combination"
+target = "numeric"
+note = "sum with arguments of type numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.sum.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.sum.t003"
+form = "pg.functions.aggregate.sum"
+kind = "type_combination"
+target = "double precision"
+note = "sum with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.sum.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.sum.t004"
+form = "pg.functions.aggregate.sum"
+kind = "type_combination"
+target = "bigint"
+note = "sum with arguments of type bigint."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.sum.toml#t004_types_4"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.sum.t005"
+form = "pg.functions.aggregate.sum"
+kind = "null_argument"
+target = "integer"
+note = "sum with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.sum.toml#t005_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.sum.t006"
+form = "pg.functions.aggregate.sum"
+kind = "error_parity"
+target = "text"
+note = "sum with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.sum.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.var-pop.t001"
+form = "pg.functions.aggregate.var-pop"
+kind = "type_combination"
+target = "integer"
+note = "var_pop with arguments of type integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.var-pop.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.var-pop.t002"
+form = "pg.functions.aggregate.var-pop"
+kind = "type_combination"
+target = "numeric"
+note = "var_pop with arguments of type numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.var-pop.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.var-pop.t003"
+form = "pg.functions.aggregate.var-pop"
+kind = "type_combination"
+target = "double precision"
+note = "var_pop with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.var-pop.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.var-pop.t004"
+form = "pg.functions.aggregate.var-pop"
+kind = "type_combination"
+target = "bigint"
+note = "var_pop with arguments of type bigint."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.var-pop.toml#t004_types_4"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.var-pop.t005"
+form = "pg.functions.aggregate.var-pop"
+kind = "null_argument"
+target = "integer"
+note = "var_pop with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.var-pop.toml#t005_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.var-pop.t006"
+form = "pg.functions.aggregate.var-pop"
+kind = "error_parity"
+target = "text"
+note = "var_pop with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.var-pop.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.var-samp.t001"
+form = "pg.functions.aggregate.var-samp"
+kind = "type_combination"
+target = "integer"
+note = "var_samp with arguments of type integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.var-samp.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.var-samp.t002"
+form = "pg.functions.aggregate.var-samp"
+kind = "type_combination"
+target = "numeric"
+note = "var_samp with arguments of type numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.var-samp.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.var-samp.t003"
+form = "pg.functions.aggregate.var-samp"
+kind = "type_combination"
+target = "double precision"
+note = "var_samp with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.var-samp.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.var-samp.t004"
+form = "pg.functions.aggregate.var-samp"
+kind = "type_combination"
+target = "bigint"
+note = "var_samp with arguments of type bigint."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.var-samp.toml#t004_types_4"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.var-samp.t005"
+form = "pg.functions.aggregate.var-samp"
+kind = "null_argument"
+target = "integer"
+note = "var_samp with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.var-samp.toml#t005_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.var-samp.t006"
+form = "pg.functions.aggregate.var-samp"
+kind = "error_parity"
+target = "text"
+note = "var_samp with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.var-samp.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.variance.t001"
+form = "pg.functions.aggregate.variance"
+kind = "type_combination"
+target = "integer"
+note = "variance with arguments of type integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.variance.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.variance.t002"
+form = "pg.functions.aggregate.variance"
+kind = "type_combination"
+target = "numeric"
+note = "variance with arguments of type numeric."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.variance.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.variance.t003"
+form = "pg.functions.aggregate.variance"
+kind = "type_combination"
+target = "double precision"
+note = "variance with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.variance.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.variance.t004"
+form = "pg.functions.aggregate.variance"
+kind = "type_combination"
+target = "bigint"
+note = "variance with arguments of type bigint."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.variance.toml#t004_types_4"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.variance.t005"
+form = "pg.functions.aggregate.variance"
+kind = "null_argument"
+target = "integer"
+note = "variance with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.variance.toml#t005_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.variance.t006"
+form = "pg.functions.aggregate.variance"
+kind = "error_parity"
+target = "text"
+note = "variance with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.variance.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
 id = "pg.functions.binarystring.bit-count.t001"
 form = "pg.functions.binarystring.bit-count"
 kind = "type_combination"
@@ -1871,6 +4049,1194 @@ note = "NULLIF of an integer and text Hand-written."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/conditional.nullif.hand.toml#h006"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-add.t001"
+form = "pg.functions.datetime.date-add"
+kind = "type_combination"
+target = "timestamp with time zone, interval"
+note = "date_add clamping to the month's end and across a leap day Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-add.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-add.t002"
+form = "pg.functions.datetime.date-add"
+kind = "type_combination"
+target = "timestamp with time zone, interval"
+note = "date_add with arguments of type timestamp with time zone, interval."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-add.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-add.t003"
+form = "pg.functions.datetime.date-add"
+kind = "null_argument"
+target = "timestamp with time zone, interval"
+note = "date_add with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-add.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-add.t004"
+form = "pg.functions.datetime.date-add"
+kind = "null_argument"
+target = "timestamp with time zone, interval"
+note = "date_add with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-add.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-add.t005"
+form = "pg.functions.datetime.date-add"
+kind = "error_parity"
+target = "text, interval"
+note = "date_add with a text value where the page documents timestamp with time zone."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-add.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-bin.t001"
+form = "pg.functions.datetime.date-bin"
+kind = "type_combination"
+target = "interval, timestamp without time zone, timestamp without time zone"
+note = "date_bin into strides of minutes, days and microseconds, before and after the origin Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-bin.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-bin.t002"
+form = "pg.functions.datetime.date-bin"
+kind = "error_parity"
+target = "interval, timestamp without time zone, timestamp without time zone"
+note = "date_bin with an infinite origin Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-bin.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-bin.t003"
+form = "pg.functions.datetime.date-bin"
+kind = "type_combination"
+target = "interval, timestamp without time zone, timestamp without time zone"
+note = "date_bin with arguments of type interval, timestamp without time zone, timestamp without time zone."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-bin.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-bin.t004"
+form = "pg.functions.datetime.date-bin"
+kind = "null_argument"
+target = "interval, timestamp without time zone, timestamp without time zone"
+note = "date_bin with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-bin.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-bin.t005"
+form = "pg.functions.datetime.date-bin"
+kind = "null_argument"
+target = "interval, timestamp without time zone, timestamp without time zone"
+note = "date_bin with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-bin.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-bin.t006"
+form = "pg.functions.datetime.date-bin"
+kind = "null_argument"
+target = "interval, timestamp without time zone, timestamp without time zone"
+note = "date_bin with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-bin.toml#t004_null_3"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-bin.t007"
+form = "pg.functions.datetime.date-bin"
+kind = "error_parity"
+target = "text, timestamp without time zone, timestamp without time zone"
+note = "date_bin with a text value where the page documents interval."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-bin.toml#t009_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-part.t001"
+form = "pg.functions.datetime.date-part"
+kind = "type_combination"
+target = "text, timestamp without time zone"
+note = "date_part of a timestamp by each unit, a column unit Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-part.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-part.t002"
+form = "pg.functions.datetime.date-part"
+kind = "type_combination"
+target = "text, interval"
+note = "date_part of an interval by each unit, negative parts Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-part.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-part.t003"
+form = "pg.functions.datetime.date-part"
+kind = "type_combination"
+target = "date, timestamp with time zone"
+note = "date_part with a literal unit, of a date and a zoned timestamp Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-part.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-part.t004"
+form = "pg.functions.datetime.date-part"
+kind = "error_parity"
+target = "text, timestamp without time zone"
+note = "date_part of a unit PostgreSQL does not recognize Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-part.hand.toml#h006"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-part.t005"
+form = "pg.functions.datetime.date-part"
+kind = "type_combination"
+target = "text, interval"
+note = "date_part with arguments of type text, interval."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-part.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-part.t006"
+form = "pg.functions.datetime.date-part"
+kind = "type_combination"
+target = "text, timestamp without time zone"
+note = "date_part with arguments of type text, timestamp without time zone."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-part.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-part.t007"
+form = "pg.functions.datetime.date-part"
+kind = "null_argument"
+target = "text, interval"
+note = "date_part with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-part.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-part.t008"
+form = "pg.functions.datetime.date-part"
+kind = "null_argument"
+target = "text, interval"
+note = "date_part with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-part.toml#t004_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-part.t009"
+form = "pg.functions.datetime.date-part"
+kind = "error_parity"
+target = "integer[], interval"
+note = "date_part with a integer[] value where the page documents text."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-part.toml#t009_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-subtract.t001"
+form = "pg.functions.datetime.date-subtract"
+kind = "type_combination"
+target = "timestamp with time zone, interval"
+note = "date_subtract clamping to the month's end Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-subtract.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-subtract.t002"
+form = "pg.functions.datetime.date-subtract"
+kind = "type_combination"
+target = "timestamp with time zone, interval"
+note = "date_subtract with arguments of type timestamp with time zone, interval."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-subtract.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-subtract.t003"
+form = "pg.functions.datetime.date-subtract"
+kind = "null_argument"
+target = "timestamp with time zone, interval"
+note = "date_subtract with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-subtract.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-subtract.t004"
+form = "pg.functions.datetime.date-subtract"
+kind = "null_argument"
+target = "timestamp with time zone, interval"
+note = "date_subtract with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-subtract.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-subtract.t005"
+form = "pg.functions.datetime.date-subtract"
+kind = "error_parity"
+target = "text, interval"
+note = "date_subtract with a text value where the page documents timestamp with time zone."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-subtract.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-trunc.t001"
+form = "pg.functions.datetime.date-trunc"
+kind = "type_combination"
+target = "text, timestamp without time zone"
+note = "date_trunc of a timestamp by each unit Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-trunc.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-trunc.t002"
+form = "pg.functions.datetime.date-trunc"
+kind = "type_combination"
+target = "text, interval"
+note = "date_trunc of an interval by each unit Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-trunc.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-trunc.t003"
+form = "pg.functions.datetime.date-trunc"
+kind = "error_parity"
+target = "text, timestamp without time zone"
+note = "date_trunc by a unit only extract reads Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-trunc.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-trunc.t004"
+form = "pg.functions.datetime.date-trunc"
+kind = "type_combination"
+target = "text, interval"
+note = "date_trunc with arguments of type text, interval."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-trunc.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-trunc.t005"
+form = "pg.functions.datetime.date-trunc"
+kind = "type_combination"
+target = "text, timestamp without time zone"
+note = "date_trunc with arguments of type text, timestamp without time zone."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-trunc.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-trunc.t006"
+form = "pg.functions.datetime.date-trunc"
+kind = "null_argument"
+target = "text, interval"
+note = "date_trunc with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-trunc.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-trunc.t007"
+form = "pg.functions.datetime.date-trunc"
+kind = "null_argument"
+target = "text, interval"
+note = "date_trunc with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-trunc.toml#t004_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.date-trunc.t008"
+form = "pg.functions.datetime.date-trunc"
+kind = "error_parity"
+target = "integer[], interval"
+note = "date_trunc with a integer[] value where the page documents text."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.date-trunc.toml#t009_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.extract.t001"
+form = "pg.functions.datetime.extract"
+kind = "type_combination"
+target = "text, timestamp without time zone"
+note = "extract with arguments of type @field, timestamp without time zone."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.extract.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.extract.t002"
+form = "pg.functions.datetime.extract"
+kind = "type_combination"
+target = "text, interval"
+note = "extract with arguments of type @field, interval."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.extract.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.extract.t003"
+form = "pg.functions.datetime.extract"
+kind = "null_argument"
+target = "text, timestamp without time zone"
+note = "extract with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.extract.toml#t003_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.extract.t004"
+form = "pg.functions.datetime.extract"
+kind = "null_argument"
+target = "text, timestamp without time zone"
+note = "extract with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.extract.toml#t004_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.extract.t005"
+form = "pg.functions.datetime.extract"
+kind = "error_parity"
+target = "text, timestamp without time zone"
+note = "extract with a text value where the page documents @field."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.extract.toml#t007_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.isfinite.t001"
+form = "pg.functions.datetime.isfinite"
+kind = "type_combination"
+target = "timestamp with time zone"
+note = "isfinite of infinite and finite instants Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.isfinite.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.isfinite.t002"
+form = "pg.functions.datetime.isfinite"
+kind = "type_combination"
+target = "date"
+note = "isfinite with arguments of type date."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.isfinite.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.isfinite.t003"
+form = "pg.functions.datetime.isfinite"
+kind = "type_combination"
+target = "interval"
+note = "isfinite with arguments of type interval."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.isfinite.toml#t002_types_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.isfinite.t004"
+form = "pg.functions.datetime.isfinite"
+kind = "type_combination"
+target = "timestamp without time zone"
+note = "isfinite with arguments of type timestamp without time zone."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.isfinite.toml#t003_types_3"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.isfinite.t005"
+form = "pg.functions.datetime.isfinite"
+kind = "null_argument"
+target = "date"
+note = "isfinite with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.isfinite.toml#t004_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.isfinite.t006"
+form = "pg.functions.datetime.isfinite"
+kind = "error_parity"
+target = "text"
+note = "isfinite with a text value where the page documents date."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.isfinite.toml#t007_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.justify-days.t001"
+form = "pg.functions.datetime.justify-days"
+kind = "type_combination"
+target = "interval"
+note = "justify_days carrying 30 days into a month, with mixed signs Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.justify-days.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.justify-days.t002"
+form = "pg.functions.datetime.justify-days"
+kind = "type_combination"
+target = "interval"
+note = "justify_days with arguments of type interval."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.justify-days.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.justify-days.t003"
+form = "pg.functions.datetime.justify-days"
+kind = "null_argument"
+target = "interval"
+note = "justify_days with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.justify-days.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.justify-days.t004"
+form = "pg.functions.datetime.justify-days"
+kind = "error_parity"
+target = "text"
+note = "justify_days with a text value where the page documents interval."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.justify-days.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.justify-hours.t001"
+form = "pg.functions.datetime.justify-hours"
+kind = "type_combination"
+target = "interval"
+note = "justify_hours carrying 24 hours into a day, with mixed signs Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.justify-hours.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.justify-hours.t002"
+form = "pg.functions.datetime.justify-hours"
+kind = "type_combination"
+target = "interval"
+note = "justify_hours with arguments of type interval."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.justify-hours.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.justify-hours.t003"
+form = "pg.functions.datetime.justify-hours"
+kind = "null_argument"
+target = "interval"
+note = "justify_hours with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.justify-hours.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.justify-hours.t004"
+form = "pg.functions.datetime.justify-hours"
+kind = "error_parity"
+target = "text"
+note = "justify_hours with a text value where the page documents interval."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.justify-hours.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.justify-interval.t001"
+form = "pg.functions.datetime.justify-interval"
+kind = "type_combination"
+target = "interval"
+note = "justify_interval with mixed signs across months, days and hours Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.justify-interval.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.justify-interval.t002"
+form = "pg.functions.datetime.justify-interval"
+kind = "type_combination"
+target = "interval"
+note = "justify_interval with arguments of type interval."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.justify-interval.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.justify-interval.t003"
+form = "pg.functions.datetime.justify-interval"
+kind = "null_argument"
+target = "interval"
+note = "justify_interval with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.justify-interval.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.justify-interval.t004"
+form = "pg.functions.datetime.justify-interval"
+kind = "error_parity"
+target = "text"
+note = "justify_interval with a text value where the page documents interval."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.justify-interval.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-date.t001"
+form = "pg.functions.datetime.make-date"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "make_date of valid dates: a leap day, a negative year before Christ, the leap year 1 BC Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-date.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-date.t002"
+form = "pg.functions.datetime.make-date"
+kind = "error_parity"
+target = "integer, integer, integer"
+note = "make_date of February 29 in a common year Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-date.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-date.t003"
+form = "pg.functions.datetime.make-date"
+kind = "error_parity"
+target = "integer, integer, integer"
+note = "make_date of the year 0 Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-date.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-date.t004"
+form = "pg.functions.datetime.make-date"
+kind = "error_parity"
+target = "integer, integer, integer"
+note = "make_date of the day before PostgreSQL's first Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-date.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-date.t005"
+form = "pg.functions.datetime.make-date"
+kind = "error_parity"
+target = "integer, integer, integer"
+note = "make_date of the day after PostgreSQL's last Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-date.hand.toml#h006"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-date.t006"
+form = "pg.functions.datetime.make-date"
+kind = "type_combination"
+target = "integer"
+note = "make_date with literal arguments Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-date.hand.toml#h007"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-date.t007"
+form = "pg.functions.datetime.make-date"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "make_date with arguments of type integer, integer, integer."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-date.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-date.t008"
+form = "pg.functions.datetime.make-date"
+kind = "null_argument"
+target = "integer, integer, integer"
+note = "make_date with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-date.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-date.t009"
+form = "pg.functions.datetime.make-date"
+kind = "null_argument"
+target = "integer, integer, integer"
+note = "make_date with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-date.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-date.t010"
+form = "pg.functions.datetime.make-date"
+kind = "null_argument"
+target = "integer, integer, integer"
+note = "make_date with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-date.toml#t004_null_3"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-date.t011"
+form = "pg.functions.datetime.make-date"
+kind = "error_parity"
+target = "text, integer, integer"
+note = "make_date with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-date.toml#t009_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-interval.t001"
+form = "pg.functions.datetime.make-interval"
+kind = "type_combination"
+target = "integer, integer, integer, integer, integer, integer, double precision"
+note = "make_interval from columns, seconds rounded half to even Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-interval.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-interval.t002"
+form = "pg.functions.datetime.make-interval"
+kind = "null_argument"
+target = "integer, integer"
+note = "make_interval with fewer arguments Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-interval.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-interval.t003"
+form = "pg.functions.datetime.make-interval"
+kind = "error_parity"
+target = "integer"
+note = "make_interval beyond the interval's months Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-interval.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-interval.t004"
+form = "pg.functions.datetime.make-interval"
+kind = "type_combination"
+target = "no input"
+note = "make_interval with no arguments."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-interval.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-time.t001"
+form = "pg.functions.datetime.make-time"
+kind = "type_combination"
+target = "integer, integer, double precision"
+note = "make_time of valid times: a fraction, the end of the day, a leap second, rounding to the microsecond Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-time.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-time.t002"
+form = "pg.functions.datetime.make-time"
+kind = "error_parity"
+target = "integer, integer, double precision"
+note = "make_time past the end of the day Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-time.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-time.t003"
+form = "pg.functions.datetime.make-time"
+kind = "error_parity"
+target = "integer, integer, double precision"
+note = "make_time of minute 60 Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-time.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-time.t004"
+form = "pg.functions.datetime.make-time"
+kind = "error_parity"
+target = "integer, integer, double precision"
+note = "make_time of negative seconds Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-time.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-time.t005"
+form = "pg.functions.datetime.make-time"
+kind = "error_parity"
+target = "integer, integer, double precision"
+note = "make_time of NaN seconds Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-time.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-time.t006"
+form = "pg.functions.datetime.make-time"
+kind = "type_combination"
+target = "integer, integer, double precision"
+note = "make_time with arguments of type integer, integer, double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-time.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-time.t007"
+form = "pg.functions.datetime.make-time"
+kind = "null_argument"
+target = "integer, integer, double precision"
+note = "make_time with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-time.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-time.t008"
+form = "pg.functions.datetime.make-time"
+kind = "null_argument"
+target = "integer, integer, double precision"
+note = "make_time with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-time.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-time.t009"
+form = "pg.functions.datetime.make-time"
+kind = "null_argument"
+target = "integer, integer, double precision"
+note = "make_time with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-time.toml#t004_null_3"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-time.t010"
+form = "pg.functions.datetime.make-time"
+kind = "error_parity"
+target = "text, integer, double precision"
+note = "make_time with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-time.toml#t009_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-timestamp.t001"
+form = "pg.functions.datetime.make-timestamp"
+kind = "type_combination"
+target = "integer, integer, integer, integer, integer, double precision"
+note = "make_timestamp of valid timestamps: a fraction, hour 24 before Christ, a leap second Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-timestamp.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-timestamp.t002"
+form = "pg.functions.datetime.make-timestamp"
+kind = "error_parity"
+target = "integer, integer, integer, integer, integer, double precision"
+note = "make_timestamp of February 29 in a common year Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-timestamp.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-timestamp.t003"
+form = "pg.functions.datetime.make-timestamp"
+kind = "error_parity"
+target = "integer, integer, integer, integer, integer, double precision"
+note = "make_timestamp of hour 25 Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-timestamp.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-timestamp.t004"
+form = "pg.functions.datetime.make-timestamp"
+kind = "error_parity"
+target = "integer, integer, integer, integer, integer, double precision"
+note = "make_timestamp before PostgreSQL's first timestamp Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-timestamp.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-timestamp.t005"
+form = "pg.functions.datetime.make-timestamp"
+kind = "type_combination"
+target = "integer, integer, integer, integer, integer, double precision"
+note = "make_timestamp with arguments of type integer, integer, integer, integer, integer, double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-timestamp.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-timestamp.t006"
+form = "pg.functions.datetime.make-timestamp"
+kind = "null_argument"
+target = "integer, integer, integer, integer, integer, double precision"
+note = "make_timestamp with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-timestamp.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-timestamp.t007"
+form = "pg.functions.datetime.make-timestamp"
+kind = "null_argument"
+target = "integer, integer, integer, integer, integer, double precision"
+note = "make_timestamp with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-timestamp.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-timestamp.t008"
+form = "pg.functions.datetime.make-timestamp"
+kind = "null_argument"
+target = "integer, integer, integer, integer, integer, double precision"
+note = "make_timestamp with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-timestamp.toml#t004_null_3"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-timestamp.t009"
+form = "pg.functions.datetime.make-timestamp"
+kind = "null_argument"
+target = "integer, integer, integer, integer, integer, double precision"
+note = "make_timestamp with NULL as argument 4."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-timestamp.toml#t005_null_4"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-timestamp.t010"
+form = "pg.functions.datetime.make-timestamp"
+kind = "null_argument"
+target = "integer, integer, integer, integer, integer, double precision"
+note = "make_timestamp with NULL as argument 5."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-timestamp.toml#t006_null_5"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-timestamp.t011"
+form = "pg.functions.datetime.make-timestamp"
+kind = "null_argument"
+target = "integer, integer, integer, integer, integer, double precision"
+note = "make_timestamp with NULL as argument 6."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-timestamp.toml#t007_null_6"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-timestamp.t012"
+form = "pg.functions.datetime.make-timestamp"
+kind = "error_parity"
+target = "text, integer, integer, integer, integer, double precision"
+note = "make_timestamp with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-timestamp.toml#t012_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-timestamptz.t001"
+form = "pg.functions.datetime.make-timestamptz"
+kind = "type_combination"
+target = "integer, integer, integer, integer, integer, double precision"
+note = "make_timestamptz of valid instants in the UTC session Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-timestamptz.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-timestamptz.t002"
+form = "pg.functions.datetime.make-timestamptz"
+kind = "type_combination"
+target = "integer, integer, integer, integer, integer, double precision"
+note = "make_timestamptz with arguments of type integer, integer, integer, integer, integer, double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-timestamptz.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-timestamptz.t003"
+form = "pg.functions.datetime.make-timestamptz"
+kind = "null_argument"
+target = "integer, integer, integer, integer, integer, double precision"
+note = "make_timestamptz with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-timestamptz.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-timestamptz.t004"
+form = "pg.functions.datetime.make-timestamptz"
+kind = "null_argument"
+target = "integer, integer, integer, integer, integer, double precision"
+note = "make_timestamptz with NULL as argument 2."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-timestamptz.toml#t003_null_2"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-timestamptz.t005"
+form = "pg.functions.datetime.make-timestamptz"
+kind = "null_argument"
+target = "integer, integer, integer, integer, integer, double precision"
+note = "make_timestamptz with NULL as argument 3."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-timestamptz.toml#t004_null_3"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-timestamptz.t006"
+form = "pg.functions.datetime.make-timestamptz"
+kind = "null_argument"
+target = "integer, integer, integer, integer, integer, double precision"
+note = "make_timestamptz with NULL as argument 4."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-timestamptz.toml#t005_null_4"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-timestamptz.t007"
+form = "pg.functions.datetime.make-timestamptz"
+kind = "null_argument"
+target = "integer, integer, integer, integer, integer, double precision"
+note = "make_timestamptz with NULL as argument 5."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-timestamptz.toml#t006_null_5"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-timestamptz.t008"
+form = "pg.functions.datetime.make-timestamptz"
+kind = "null_argument"
+target = "integer, integer, integer, integer, integer, double precision"
+note = "make_timestamptz with NULL as argument 6."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-timestamptz.toml#t007_null_6"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.make-timestamptz.t009"
+form = "pg.functions.datetime.make-timestamptz"
+kind = "error_parity"
+target = "text, integer, integer, integer, integer, double precision"
+note = "make_timestamptz with a text value where the page documents integer."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.make-timestamptz.toml#t012_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.to-timestamp.t001"
+form = "pg.functions.datetime.to-timestamp"
+kind = "type_combination"
+target = "double precision"
+note = "to_timestamp of seconds with fractions, before 1970 and far ahead Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.to-timestamp.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.to-timestamp.t002"
+form = "pg.functions.datetime.to-timestamp"
+kind = "error_parity"
+target = "double precision"
+note = "to_timestamp before PostgreSQL's first timestamp Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.to-timestamp.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.to-timestamp.t003"
+form = "pg.functions.datetime.to-timestamp"
+kind = "type_combination"
+target = "double precision"
+note = "to_timestamp with arguments of type double precision."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.to-timestamp.toml#t001_types_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.to-timestamp.t004"
+form = "pg.functions.datetime.to-timestamp"
+kind = "null_argument"
+target = "double precision"
+note = "to_timestamp with NULL as argument 1."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.to-timestamp.toml#t002_null_1"]
+required = true
+
+[[obligation]]
+id = "pg.functions.datetime.to-timestamp.t005"
+form = "pg.functions.datetime.to-timestamp"
+kind = "error_parity"
+target = "text"
+note = "to_timestamp with a text value where the page documents double precision."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datetime.to-timestamp.toml#t005_wrong_kind"]
 required = true
 
 [[obligation]]
@@ -6678,4 +10044,290 @@ note = "uuid_extract_version with a text value where the page documents uuid."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/uuid.uuid-extract-version.toml#t003_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.window.cume-dist.t001"
+form = "pg.functions.window.cume-dist"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "cume_dist with ties Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window.cume-dist.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.window.cume-dist.t002"
+form = "pg.functions.window.cume-dist"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "cume_dist per partition Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window.cume-dist.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.window.cume-dist.t003"
+form = "pg.functions.window.cume-dist"
+kind = "type_combination"
+target = "no input"
+note = "cume_dist with no arguments."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window.cume-dist.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "pg.functions.window.dense-rank.t001"
+form = "pg.functions.window.dense-rank"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "dense_rank with ties Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window.dense-rank.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.window.dense-rank.t002"
+form = "pg.functions.window.dense-rank"
+kind = "type_combination"
+target = "no input"
+note = "dense_rank with no arguments."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window.dense-rank.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "pg.functions.window.first-value.t001"
+form = "pg.functions.window.first-value"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "first_value over the default frame Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window.first-value.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.window.first-value.t002"
+form = "pg.functions.window.first-value"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "first_value over a ROWS frame Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window.first-value.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.window.lag.t001"
+form = "pg.functions.window.lag"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "lag by one Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window.lag.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.window.lag.t002"
+form = "pg.functions.window.lag"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "lag by two with a default Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window.lag.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.window.lag.t003"
+form = "pg.functions.window.lag"
+kind = "null_argument"
+target = "text, integer"
+note = "lag of text per partition Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window.lag.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.functions.window.last-value.t001"
+form = "pg.functions.window.last-value"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "last_value over the default frame, the current row Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window.last-value.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.window.last-value.t002"
+form = "pg.functions.window.last-value"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "last_value over the whole partition Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window.last-value.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.window.lead.t001"
+form = "pg.functions.window.lead"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "lead by one Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window.lead.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.window.lead.t002"
+form = "pg.functions.window.lead"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "lead by two with a default per partition Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window.lead.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.window.nth-value.t001"
+form = "pg.functions.window.nth-value"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "nth_value 2 over the whole window Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window.nth-value.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.window.nth-value.t002"
+form = "pg.functions.window.nth-value"
+kind = "error_parity"
+target = "integer, integer, integer"
+note = "nth_value 0, which PostgreSQL rejects Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window.nth-value.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.functions.window.ntile.t001"
+form = "pg.functions.window.ntile"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "ntile of 2 over five rows Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window.ntile.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.window.ntile.t002"
+form = "pg.functions.window.ntile"
+kind = "error_parity"
+target = "integer, integer, integer"
+note = "ntile of zero buckets, which PostgreSQL rejects Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window.ntile.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.functions.window.percent-rank.t001"
+form = "pg.functions.window.percent-rank"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "percent_rank with ties Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window.percent-rank.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.window.percent-rank.t002"
+form = "pg.functions.window.percent-rank"
+kind = "type_combination"
+target = "no input"
+note = "percent_rank with no arguments."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window.percent-rank.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "pg.functions.window.rank.t001"
+form = "pg.functions.window.rank"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "rank over ORDER BY with ties and a NULL key Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window.rank.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.window.rank.t002"
+form = "pg.functions.window.rank"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "rank per partition, descending with NULLs first Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window.rank.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.window.rank.t003"
+form = "pg.functions.window.rank"
+kind = "type_combination"
+target = "no input"
+note = "rank with no arguments."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window.rank.toml#t001_literal"]
+required = true
+
+[[obligation]]
+id = "pg.functions.window.row-number.t001"
+form = "pg.functions.window.row-number"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "row_number over unique keys Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window.row-number.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.window.row-number.t002"
+form = "pg.functions.window.row-number"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "row_number per partition Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window.row-number.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.window.row-number.t003"
+form = "pg.functions.window.row-number"
+kind = "type_combination"
+target = "no input"
+note = "row_number with no arguments."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/window.row-number.toml#t001_literal"]
 required = true
