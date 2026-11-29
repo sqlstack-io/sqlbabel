@@ -16,7 +16,7 @@ pub fn case_records(cases: &[LoadedCase], converter: &dyn CaseConverter) -> Vec<
             match converter.convert(case) {
                 Conversion::Converted { provenance, .. } => ConversionRecord {
                     source,
-                    provenance: Some(provenance),
+                    provenance: Some(*provenance),
                     refused_constructs: Vec::new(),
                 },
                 Conversion::Refused { constructs, .. } => ConversionRecord {

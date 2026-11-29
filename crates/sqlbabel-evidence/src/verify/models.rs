@@ -26,7 +26,7 @@ pub enum Conversion {
         /// Statements run first, such as the macros of the case's project functions.
         setup: Vec<String>,
         /// The equivalences, rules, building blocks and typing functions used.
-        provenance: Provenance,
+        provenance: Box<Provenance>,
         /// Where each raise ID in the SQL comes from in the case's source SQL.
         raises: BTreeMap<String, Vec<SourceLocation>>,
         /// The Python functions the SQL calls, registered before it runs.

@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use serde::Serialize;
 use sqlbabel_blocks::layout::main::checked_layout::checked_layout;
 use sqlbabel_convert::snowflake::analysis::main::analyze::analyze;
+use sqlbabel_convert::snowflake::analysis::models::Analysis;
 use sqlbabel_convert::snowflake::catalogue::main::builtin_catalogue::builtin_catalogue;
 use sqlbabel_convert::snowflake::conversion::models::{ConversionOptions, Fixture};
 use sqlbabel_diagnostics::classification::constants::PROJECT_FUNCTION_CONSTRUCT;
@@ -24,9 +25,12 @@ use sqlbabel_semantics::snowflake::typing::types::Schema;
 use sqlbabel_syntax::{DataType, Dialect};
 
 use crate::analysis::_helpers::case_functions::case_functions;
-use crate::analysis::_helpers::databricks_conversion::databricks_conversion;
+use crate::analysis::_helpers::databricks_conversion::{
+    databricks_conversion, databricks_source_types,
+};
 use crate::analysis::_helpers::override_definition::load_override;
 use crate::analysis::_helpers::postgres_conversion::{postgres_conversion, postgres_source_types};
+use crate::analysis::_helpers::snowflake_source_types::snowflake_source_types;
 use crate::analysis::constants::{
     CASE_SETUP_UNREPLAYED, PYTHON_RUNTIME_MISSING, STATEMENT_REFUSAL,
 };
@@ -56,19 +60,14 @@ pub struct CaseFunctions {
     pub python: Vec<PythonFunction>,
 }
 
-impl CaseConverter for PipelineConverter {
-    fn convert(&self, case: &LoadedCase) -> Conversion {
-        if case.source_dialect == EvidenceDialect::Postgres {
-            return postgres_conversion(case);
-        }
-        if !case.source_dialect.is_snowflake() {
-            return databricks_conversion(case);
-        }
+impl PipelineConverter {
+    /// A Snowflake case analysed with its functions and overrides, or the conversion refusing it.
+    fn snowflake_case(&self, case: &LoadedCase) -> Result<SnowflakeCase, Conversion> {
         if !case.setup.is_empty() {
-            return Conversion::Refused {
+            return Err(Conversion::Refused {
                 reasons: vec![CASE_SETUP_UNREPLAYED.to_owned()],
                 constructs: vec![STATEMENT_REFUSAL.to_owned()],
-            };
+            });
         }
         let mut options = ConversionOptions {
             fixture: Some(Fixture {
@@ -87,20 +86,20 @@ impl CaseConverter for PipelineConverter {
                     options.overrides.insert(replaces, replacement);
                 }
                 Err(reason) => {
-                    return Conversion::Refused {
+                    return Err(Conversion::Refused {
                         reasons: vec![reason],
                         constructs: vec![STATEMENT_REFUSAL.to_owned()],
-                    };
+                    });
                 }
             }
         }
         let functions = match case_functions(&case.functions, &options) {
             Ok(functions) => functions,
             Err(reasons) => {
-                return Conversion::Refused {
+                return Err(Conversion::Refused {
                     reasons,
                     constructs: vec![STATEMENT_REFUSAL.to_owned()],
-                };
+                });
             }
         };
         let python = match (&self.python, functions.python.is_empty()) {
@@ -110,10 +109,10 @@ impl CaseConverter for PipelineConverter {
                 functions: functions.python.clone(),
             })),
             (None, false) => {
-                return Conversion::Refused {
+                return Err(Conversion::Refused {
                     reasons: vec![PYTHON_RUNTIME_MISSING.to_owned()],
                     constructs: vec![format!("fn:{PROJECT_FUNCTION_CONSTRUCT}")],
-                };
+                });
             }
         };
         let analysis = analyze(
@@ -121,6 +120,45 @@ impl CaseConverter for PipelineConverter {
             &builtin_catalogue(),
             (&functions.schema, &options),
         );
+        Ok(SnowflakeCase {
+            analysis,
+            functions,
+            options,
+            python,
+        })
+    }
+}
+
+/// A Snowflake case analysed: the pipeline's analysis, the case's functions, the options and the Python replay it needs.
+#[derive(Debug)]
+struct SnowflakeCase {
+    /// The analysis of the case's statement.
+    analysis: Analysis,
+    /// The case's own functions, converted.
+    functions: CaseFunctions,
+    /// The options it converted under.
+    options: ConversionOptions,
+    /// The Python runtime replaying its Python functions, if it calls any.
+    python: Option<Box<PythonReplay>>,
+}
+
+impl CaseConverter for PipelineConverter {
+    fn convert(&self, case: &LoadedCase) -> Conversion {
+        if case.source_dialect == EvidenceDialect::Postgres {
+            return postgres_conversion(case);
+        }
+        if !case.source_dialect.is_snowflake() {
+            return databricks_conversion(case);
+        }
+        let SnowflakeCase {
+            analysis,
+            functions,
+            options,
+            python,
+        } = match self.snowflake_case(case) {
+            Ok(prepared) => prepared,
+            Err(refused) => return refused,
+        };
         let reasons: BTreeSet<String> = analysis
             .refusals
             .iter()
@@ -147,9 +185,9 @@ impl CaseConverter for PipelineConverter {
                     &converted.sql,
                 ),
                 python,
-                provenance: merge_provenance(
+                provenance: Box::new(merge_provenance(
                     std::iter::once(&converted.provenance).chain(&functions.provenance),
-                ),
+                )),
             },
             (true, _) => Conversion::Refused {
                 reasons: vec!["a case must be exactly one convertible statement".to_owned()],
@@ -165,7 +203,11 @@ impl CaseConverter for PipelineConverter {
     fn source_types(&self, case: &LoadedCase) -> Option<Vec<String>> {
         match case.source_dialect {
             EvidenceDialect::Postgres => postgres_source_types(case),
-            _ => None,
+            dialect if dialect.is_snowflake() => match self.snowflake_case(case) {
+                Ok(prepared) => snowflake_source_types(&prepared.analysis),
+                Err(_) => None,
+            },
+            _ => databricks_source_types(case),
         }
     }
 

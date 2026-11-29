@@ -25,9 +25,9 @@ use crate::databricks::conversion::_helpers::support::typing::rejected_cast;
 use crate::databricks::conversion::constants::{
     AGGREGATE_RULE, AGGREGATES, CASE_RULE, CAST_FUNCTIONS, CAST_RULE, COALESCE_NAME, CONCAT_RULE,
     COUNT_NAME, DECODE_CHARSET_ARGUMENTS, DOUBLE_EXACT_DIGITS, DOUBLE_EXACT_INTEGERS,
-    EXACT_FRACTION_STEPS, IN_LIST_RULE, INEXACT_SUM_ERROR, LAMBDA_ELEMENT, MAX_DECIMAL_PRECISION,
-    MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS, MIN_LIST_ARGUMENTS, ORDERING_FUNCTIONS,
-    SAME_FUNCTION_RULE, SAME_FUNCTIONS, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
+    EXACT_FRACTION_STEPS, FLOAT_ELEMENTS, IN_LIST_RULE, INEXACT_SUM_ERROR, LAMBDA_ELEMENT,
+    MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS, MIN_LIST_ARGUMENTS,
+    ORDERING_FUNCTIONS, SAME_FUNCTION_RULE, SAME_FUNCTIONS, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal, Signature};
 
@@ -177,6 +177,9 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
     use DatabricksType as T;
     let result = match (name, value.data_type) {
         ("COUNT", T::CalendarInterval) if distinct => None,
+        ("COUNT", T::Array(element)) if distinct && element.is_float() => {
+            return Err(outside_function(name, FLOAT_ELEMENTS.to_owned()));
+        }
         ("COUNT", _) => Some(typed(call, T::BigInt)),
         (_, T::Null) => None,
         ("MIN" | "MAX", T::Array(_) | T::CalendarInterval) => None,

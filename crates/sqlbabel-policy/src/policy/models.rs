@@ -86,6 +86,9 @@ pub struct ComparatorPolicy {
     pub float_ulps: FloatUlps,
     /// Snowflake and DuckDB result types that count as equal.
     pub type_equality: Vec<TypeEquality>,
+    /// Wider 64-bit float limits by result column position, set by verify, never by a policy file.
+    #[serde(skip)]
+    pub float64_column_ulps: BTreeMap<usize, u32>,
 }
 
 /// How result column names are matched.

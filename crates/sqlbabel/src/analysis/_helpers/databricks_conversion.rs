@@ -11,6 +11,20 @@ use crate::analysis::constants::{
 };
 use crate::analysis::main::refused_construct::refused_construct;
 
+/// The Databricks names of the result column types of the case converted, `None` when it refuses.
+pub(crate) fn databricks_source_types(case: &LoadedCase) -> Option<Vec<String>> {
+    match analyze(&case.source_sql) {
+        Ok(converted) => Some(
+            converted
+                .columns
+                .iter()
+                .map(|(_, data_type)| data_type.name())
+                .collect(),
+        ),
+        Err(_) => None,
+    }
+}
+
 /// The case's one statement as DuckDB SQL, or why it refuses.
 pub(crate) fn databricks_conversion(case: &LoadedCase) -> Conversion {
     let unsupported = match (
@@ -31,7 +45,7 @@ pub(crate) fn databricks_conversion(case: &LoadedCase) -> Conversion {
         Ok(converted) => Conversion::Converted {
             sql: converted.sql,
             setup: Vec::new(),
-            provenance: converted.provenance,
+            provenance: Box::new(converted.provenance),
             raises: BTreeMap::new(),
             python: None,
         },

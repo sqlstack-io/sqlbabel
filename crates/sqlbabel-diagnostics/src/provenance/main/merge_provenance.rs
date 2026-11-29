@@ -2,7 +2,7 @@
 
 use crate::provenance::models::Provenance;
 
-/// The union of `records`, sorted.
+/// The union of `records`, sorted, without column positions, which only one statement's carry.
 pub fn merge_provenance<'a>(records: impl IntoIterator<Item = &'a Provenance>) -> Provenance {
     let mut merged = Provenance::default();
     for record in records {

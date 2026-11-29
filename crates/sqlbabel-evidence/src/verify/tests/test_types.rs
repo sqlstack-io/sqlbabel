@@ -1,7 +1,5 @@
 use std::path::Path;
 
-use sqlbabel_diagnostics::provenance::models::Provenance;
-
 use crate::cases::models::LoadedCase;
 use crate::results::models::SessionDefaults;
 use crate::verify::models::Conversion;
@@ -16,7 +14,7 @@ impl CaseConverter for UnchangedSqlForTests {
         Conversion::Converted {
             sql: case.source_sql.clone(),
             setup: Vec::new(),
-            provenance: Provenance::default(),
+            provenance: Box::default(),
             raises: std::collections::BTreeMap::new(),
             python: None,
         }
@@ -112,6 +110,8 @@ pub(crate) struct CompileErrorTestCase {
 /// The divergences a conversion relies on and the 64-bit float tolerance its comparison gets.
 pub(crate) struct FloatToleranceTestCase {
     pub(crate) description: &'static str,
-    pub(crate) relied: &'static [&'static str],
-    pub(crate) expected_float64_ulps: u32,
+    /// Divergences relied on, each with the result columns whose own expression relied on it.
+    pub(crate) relied: &'static [(&'static str, &'static [usize])],
+    /// The wider 64-bit float limit of each result column, by position.
+    pub(crate) expected_column_ulps: &'static [(usize, u32)],
 }
