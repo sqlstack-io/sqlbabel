@@ -52,3 +52,22 @@ pub(crate) struct Refusal {
     /// How many result files the import wrote.
     pub(crate) written: usize,
 }
+
+pub(crate) struct MicrosecondReadTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) type_text: &'static str,
+    pub(crate) stored: &'static [&'static str],
+    pub(crate) finer: Option<&'static [&'static str]>,
+    pub(crate) expected_read: MicrosecondRead,
+}
+
+/// What verify judges a stored result against once it looked for a microsecond re-recording.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct MicrosecondRead {
+    /// Whether it judged the re-recording and named it as a receipt.
+    pub(crate) receipt_named: bool,
+    /// The first cell it judges against, absent when it refused.
+    pub(crate) value: Option<CanonicalValue>,
+    /// Why it refused, or the expected part of it when that is present.
+    pub(crate) refusal: Option<String>,
+}

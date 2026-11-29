@@ -1,7 +1,9 @@
 use crate::results::models::{ResultState, StatementOutcome};
+use crate::results::tests::helpers::receipt_problems;
 use crate::results::tests::helpers::{
     LINKS, SHAPE_FORMS, form_state, list, list_signoff, measure, nothing, statement,
 };
+use crate::results::tests::test_types::MicrosecondReceiptTestCase;
 use crate::results::tests::test_types::{
     CallShapeTestCase, FormStateTestCase, LinkTestCase, ListedMatchTestCase, RefusalTestCase,
     RefusedConstructTestCase,
@@ -471,6 +473,57 @@ fn given_call_shapes_when_measuring_then_each_call_credits_only_its_own_form() {
         assert_eq!(
             credited, test_case.expected_forms,
             "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_statement_judged_on_a_microsecond_re_recording_when_measuring_then_both_bind_as_receipts()
+ {
+    const ARROW: &[u8] = b"arrow bytes";
+    const OTHER: &[u8] = b"other arrow bytes";
+    let test_cases = [
+        MicrosecondReceiptTestCase {
+            description: "both re-recordings hold the judged Arrow file",
+            recorded: [Some(ARROW), Some(ARROW)],
+            repeat_names: None,
+            expected_problems: Vec::new(),
+        },
+        MicrosecondReceiptTestCase {
+            description: "a missing repeat is a missing receipt, never a pass",
+            recorded: [Some(ARROW), None],
+            repeat_names: None,
+            expected_problems: vec!["microseconds/repeats/", "missing microsecond receipt"],
+        },
+        MicrosecondReceiptTestCase {
+            description: "a re-recording of other rows is a stale receipt",
+            recorded: [Some(OTHER), Some(ARROW)],
+            repeat_names: None,
+            expected_problems: vec!["microseconds/results/", "stale microsecond receipt"],
+        },
+        MicrosecondReceiptTestCase {
+            description: "metadata naming another Arrow file than its own is a stale receipt",
+            recorded: [Some(ARROW), Some(ARROW)],
+            repeat_names: Some(OTHER),
+            expected_problems: vec!["microseconds/repeats/", "stale microsecond receipt"],
+        },
+    ];
+    for test_case in test_cases {
+        let problems = receipt_problems(ARROW, test_case.recorded, test_case.repeat_names);
+        let found: Vec<&str> = test_case
+            .expected_problems
+            .iter()
+            .copied()
+            .filter(|fragment| problems.iter().any(|problem| problem.contains(fragment)))
+            .collect();
+        assert_eq!(
+            (problems.len(), found),
+            (
+                test_case.expected_problems.len().min(1),
+                test_case.expected_problems.clone()
+            ),
+            "{}: {problems:?}",
             test_case.description
         );
     }

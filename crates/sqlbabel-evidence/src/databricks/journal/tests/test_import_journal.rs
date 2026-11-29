@@ -2,11 +2,11 @@ use serde_json::json;
 use sqlbabel_compare::values::models::CanonicalValue;
 
 use crate::databricks::journal::tests::helpers::{
-    decoded_cell, decoded_cell_from, outcome_of, refusal_of, written_format,
+    decoded_cell, decoded_cell_from, outcome_of, read_with_microseconds, refusal_of, written_format,
 };
 use crate::databricks::journal::tests::test_types::{
-    CellTestCase, FormatCellTestCase, LinkTestCase, Outcome, OutcomeTestCase, Refusal,
-    WrittenFormatTestCase,
+    CellTestCase, FormatCellTestCase, LinkTestCase, MicrosecondRead, MicrosecondReadTestCase,
+    Outcome, OutcomeTestCase, Refusal, WrittenFormatTestCase,
 };
 
 #[test]
@@ -338,6 +338,81 @@ fn given_a_journal_line_holding_a_chunk_link_when_importing_then_it_is_refused_u
         assert_eq!(
             refusal_of(&test_case.fields, fragment),
             test_case.expected_refusal,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_truncated_recording_when_a_microsecond_re_recording_exists_then_verify_judges_it() {
+    let instant = |nanos, zone: Option<&str>| {
+        Some(CanonicalValue::Timestamp {
+            nanos,
+            zone: zone.map(str::to_owned),
+        })
+    };
+    let judged = |receipt_named, value| MicrosecondRead {
+        receipt_named,
+        value,
+        refusal: None,
+    };
+    let test_cases = [
+        MicrosecondReadTestCase {
+            description: "a truncated recording without a re-recording is judged as stored",
+            type_text: "TIMESTAMP",
+            stored: &["1969-12-31T23:59:59.999Z"],
+            finer: None,
+            expected_read: judged(false, instant(-1_000_000, Some("UTC"))),
+        },
+        MicrosecondReadTestCase {
+            description: "a re-recording flooring to the stored rows is judged in their place",
+            type_text: "TIMESTAMP",
+            stored: &["1969-12-31T23:59:59.999Z"],
+            finer: Some(&["1969-12-31T23:59:59.999993Z"]),
+            expected_read: judged(true, instant(-7_000, Some("UTC"))),
+        },
+        MicrosecondReadTestCase {
+            description: "a TIMESTAMP_NTZ re-recording keeps its microseconds",
+            type_text: "TIMESTAMP_NTZ",
+            stored: &["2016-07-30T12:34:56.789"],
+            finer: Some(&["2016-07-30T12:34:56.789012"]),
+            expected_read: judged(true, instant(1_469_882_096_789_012_000, None)),
+        },
+        MicrosecondReadTestCase {
+            description: "a re-recording differing beyond the millisecond is a finding",
+            type_text: "TIMESTAMP",
+            stored: &["1969-12-31T23:59:59.999Z"],
+            finer: Some(&["1969-12-31T23:59:59.998993Z"]),
+            expected_read: MicrosecondRead {
+                receipt_named: false,
+                value: None,
+                refusal: Some("disagrees with the stored rows".to_owned()),
+            },
+        },
+        MicrosecondReadTestCase {
+            description: "a column stored in its type's own unit ignores a re-recording",
+            type_text: "INT",
+            stored: &["7"],
+            finer: Some(&["8"]),
+            expected_read: judged(
+                false,
+                Some(CanonicalValue::Number {
+                    unscaled: 7,
+                    scale: 0,
+                }),
+            ),
+        },
+    ];
+    for test_case in test_cases {
+        let fragment = test_case.expected_read.refusal.as_deref().unwrap_or("");
+        assert_eq!(
+            read_with_microseconds(
+                (test_case.type_text, test_case.stored),
+                test_case.finer,
+                fragment
+            ),
+            test_case.expected_read,
             "{}",
             test_case.description
         );

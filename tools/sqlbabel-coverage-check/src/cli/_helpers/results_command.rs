@@ -12,6 +12,7 @@ use crate::results::constants::{BASELINE_FILE, PROBLEMS_PRINTED, WORK_PRINTED};
 use crate::results::main::diff_results::diff_results;
 use crate::results::main::load_results_files::load_results_files;
 use crate::results::main::measure_results::measure_results;
+use crate::results::main::microsecond_receipt_problems::microsecond_receipt_problems;
 use crate::results::main::results_baseline::results_baseline;
 use crate::results::models::{
     FormTally, ResultsBaseline, ResultsDiff, ResultsReport, StatementsFile,
@@ -231,6 +232,11 @@ pub(crate) fn results(
         return Ok(ExitCode::SUCCESS);
     };
     let recorded: StatementsFile = read_json(statements).map_err(|problem| fail(&[problem]))?;
+    let suite: &Path = cases.parent().unwrap_or(cases);
+    let unbound = microsecond_receipt_problems(&recorded.statements, suite);
+    if !unbound.is_empty() {
+        return Err(fail(&unbound));
+    }
     let report =
         measure_results(&coverage, &files, &recorded).map_err(|problems| fail(&problems))?;
     if let Some(path) = report_path {

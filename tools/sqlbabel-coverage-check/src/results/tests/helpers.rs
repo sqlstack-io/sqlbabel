@@ -4,10 +4,14 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use crate::check::tests::helpers::{sha256, verified_tree, write};
+use crate::formats::main::content_sha256::content_sha256;
 use crate::formats::main::load_coverage::load_coverage;
-use crate::results::constants::{CALL, CALL_PREFIXES, FUNCTION_PREFIX, STATEMENTS_FORMAT};
+use crate::results::constants::{
+    CALL, CALL_PREFIXES, FUNCTION_PREFIX, MICROSECOND_RECEIPT_DIRS, STATEMENTS_FORMAT,
+};
 use crate::results::main::load_results_files::load_results_files;
 use crate::results::main::measure_results::measure_results;
+use crate::results::main::microsecond_receipt_problems::microsecond_receipt_problems;
 use crate::results::models::{
     RecordedStatement, ResultState, ResultsBaseline, ResultsReport, StatementOutcome,
     StatementsFile,
@@ -99,6 +103,7 @@ pub(crate) fn statement(
         codes: vec!["SBL0003".to_owned()],
         refused: Vec::new(),
         constructs: with_call_shapes(constructs),
+        microsecond_receipt: None,
     }
 }
 
@@ -244,4 +249,28 @@ pub(crate) fn copy_folder(name: &str, from: &Path, to: &Path) {
         let path = entry.expect("entry").path();
         std::fs::copy(&path, to.join(name).join(path.file_name().expect("name"))).expect("copy");
     }
+}
+
+/// The problems binding a receipt for `judged` bytes, with each folder's re-recording written as given.
+pub(crate) fn receipt_problems(
+    judged: &[u8],
+    recorded: [Option<&[u8]>; 2],
+    repeat_names: Option<&[u8]>,
+) -> Vec<String> {
+    let directory = tempfile::tempdir().expect("temporary directory");
+    let hash = "00000000000000000000000000000000000000000000000000000000000000aa";
+    let named = [None, repeat_names];
+    let written = MICROSECOND_RECEIPT_DIRS.iter().zip(recorded).zip(named);
+    for ((folder, bytes), names) in written.filter_map(|((f, b), n)| Some(((f, b?), n))) {
+        let folder = directory.path().join(folder);
+        std::fs::create_dir_all(&folder).expect("receipt folder");
+        std::fs::write(folder.join(format!("{hash}.arrow")), bytes).expect("arrow written");
+        let metadata = serde_json::json!({"arrow_sha256": content_sha256(names.unwrap_or(bytes))});
+        std::fs::write(folder.join(format!("{hash}.json")), metadata.to_string())
+            .expect("metadata written");
+    }
+    let mut statement = statement("f.toml#t001", StatementOutcome::Matching, &["fn:F"]);
+    statement.hash = hash.to_owned();
+    statement.microsecond_receipt = Some(content_sha256(judged));
+    microsecond_receipt_problems(&[statement], directory.path())
 }

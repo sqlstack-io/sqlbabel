@@ -4,11 +4,14 @@ use sha2::{Digest, Sha256};
 use sqlbabel_compare::values::main::canonical_rows::canonical_rows;
 use sqlbabel_compare::values::models::CanonicalValue;
 
+use crate::constants::MICROSECOND_RESULTS_DIR;
 use crate::databricks::journal::main::import_databricks_journal::import_databricks_journal;
 use crate::databricks::journal::models::ImportSummary;
-use crate::databricks::journal::tests::test_types::{Outcome, Refusal};
+use crate::databricks::journal::tests::test_types::{MicrosecondRead, Outcome, Refusal};
 use crate::errors::EvidenceError;
 use crate::results::main::load_result::load_result;
+use crate::verify::_helpers::microsecond_evidence::with_microseconds;
+use sqlbabel_compare::comparison::models::RowOrder;
 
 /// The pending case's source SQL; its SHA-256 names it in journals.
 const SOURCE_SQL: &str = "SELECT 1 AS r";
@@ -133,4 +136,48 @@ pub(crate) fn refusal_of(fields: &serde_json::Value, fragment: &str) -> Refusal 
     let results = directory.path().join("results");
     let written = std::fs::read_dir(results).map_or(0, Iterator::count);
     Refusal { error, written }
+}
+
+/// A journal line of one `type_text` column holding `cells`, decoded from `result_format`.
+fn rows_line(type_text: &str, cells: &[&str], result_format: Option<&str>) -> serde_json::Value {
+    let rows: Vec<[&str; 1]> = cells.iter().map(|cell| [*cell]).collect();
+    serde_json::json!({
+        "state": "SUCCEEDED",
+        "columns": [{"name": "r", "type_name": "X", "type_text": type_text}],
+        "rows": rows,
+        "row_count": cells.len(),
+        "truncated": false,
+        "result_format": result_format,
+    })
+}
+
+/// What verify judges an imported JSON result of `stored` against, beside an Arrow re-recording of `finer`.
+pub(crate) fn read_with_microseconds(
+    (type_text, stored): (&str, &[&str]),
+    finer: Option<&[&str]>,
+    fragment: &str,
+) -> MicrosecondRead {
+    let directory = tempfile::tempdir().expect("temporary directory");
+    import(directory.path(), &rows_line(type_text, stored, None));
+    let finer_root = directory.path().join(MICROSECOND_RESULTS_DIR);
+    finer.into_iter().for_each(|cells| {
+        let line = rows_line(type_text, cells, Some("ARROW_STREAM"));
+        import(finer_root.parent().expect("a parent folder"), &line);
+    });
+    let loaded = load_result(&directory.path().join("results"), CASE_HASH)
+        .expect("the stored result reads")
+        .expect("the stored result exists");
+    let read = with_microseconds((CASE_HASH, RowOrder::Bag), loaded, &finer_root);
+    MicrosecondRead {
+        receipt_named: read.as_ref().is_ok_and(|(_, receipt)| receipt.is_some()),
+        value: read.as_ref().ok().and_then(|(judged, _)| {
+            let rows = canonical_rows(&judged.rows.as_ref()?.rows).ok()?;
+            rows.first()?.first().cloned()
+        }),
+        refusal: read.err().map(|error| {
+            Some(fragment)
+                .filter(|fragment| error.contains(fragment))
+                .map_or(error.clone(), str::to_owned)
+        }),
+    }
 }

@@ -75,7 +75,7 @@ fn judged_case(
     (policy, cache): (&Policy, Option<(&ReplayCache, &str)>),
     checks: (&dyn CaseConverter, &FailureModes),
 ) -> Result<(CaseVerdict, bool), EvidenceError> {
-    let ((verdict, provenance, error_check), unproven) =
+    let ((verdict, provenance, error_check), unproven, microsecond_receipt) =
         judge(case, (results, session_defaults), (policy, cache), checks);
     let snowflake_message = match error_check {
         Some(_) => recorded_message(&case.hash, results, audit_results)?,
@@ -95,6 +95,7 @@ fn judged_case(
         error_check,
         snowflake_message,
         float64_ulps,
+        microsecond_receipt,
     };
     Ok((verdict, unproven))
 }

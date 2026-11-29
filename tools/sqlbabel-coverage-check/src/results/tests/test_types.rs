@@ -121,3 +121,13 @@ pub(crate) struct ResultsArgumentsTestCase {
     pub(crate) arguments: &'static [&'static str],
     pub(crate) expected_parses: bool,
 }
+
+/// The microsecond re-recordings beside a suite, and the problems binding a statement's receipt gives.
+pub(crate) struct MicrosecondReceiptTestCase {
+    pub(crate) description: &'static str,
+    /// The Arrow bytes of the `results` and `repeats` re-recordings; `None` leaves one out.
+    pub(crate) recorded: [Option<&'static [u8]>; 2],
+    /// Bytes the `repeats` metadata names instead of its own Arrow file's.
+    pub(crate) repeat_names: Option<&'static [u8]>,
+    pub(crate) expected_problems: Vec<&'static str>,
+}

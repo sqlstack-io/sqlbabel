@@ -43,6 +43,9 @@ pub struct Statement {
     pub refused: Vec<String>,
     /// Every construct the Snowflake statement uses, which links it to catalogue forms.
     pub constructs: Vec<String>,
+    /// The Arrow SHA-256 of the microsecond re-recording verify judged it against, if any.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub microsecond_receipt: Option<String>,
 }
 
 /// The whole file `sqlbabel verify --translation-statements` writes.
