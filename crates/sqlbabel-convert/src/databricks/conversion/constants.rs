@@ -774,6 +774,9 @@ pub const VOID_NAME: &str = "VOID";
 /// The text values both engines read as DOUBLE's special values.
 pub const SPECIAL_DOUBLE_TEXTS: &[&str] = &["NaN", "Infinity", "-Infinity"];
 
+/// Node kinds whose columns an ungrouped-column check cannot place: windows, lambdas and subqueries.
+pub const UNGROUPED_SKIPS: &[&str] = &[WINDOW_KIND, LAMBDA_KIND, "subquery", "select"];
+
 /// The node kind of a window frame, which a frame's refusal names.
 pub const FRAME_KIND: &str = "frame";
 
