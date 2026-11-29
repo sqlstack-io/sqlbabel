@@ -5,11 +5,12 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
+use crate::databricks::conversion::_helpers::queries::generators::generated;
 use crate::databricks::conversion::_helpers::support::scope::{
     Columns, Relation, Scope, Site, column_read, named,
 };
 use crate::databricks::conversion::_helpers::support::tree::{
-    field, identifier, list, refused, understood,
+    field, flag, identifier, list, quoted, refused, understood,
 };
 use crate::databricks::conversion::constants::JOIN_RULE;
 use crate::databricks::conversion::models::{DatabricksType, Emitted};
@@ -38,26 +39,17 @@ enum Combined {
 pub(crate) fn joined(
     first: Source,
     rest: Vec<(Source, Option<&Value>)>,
+    laterals: &[Value],
     log: &ProvenanceLog,
 ) -> Result<(Scope, String), Refusal> {
-    if rest.is_empty() {
+    if rest.is_empty() && laterals.is_empty() {
         return Ok((Scope::reading(Some(first.name), first.columns), first.sql));
     }
-    let _rule = log.rule(JOIN_RULE);
     let mut scope = added(Scope::default(), &first);
     let mut sql = first.sql.clone();
     for (right, join) in rest {
-        if scope.relations.iter().any(|relation| {
-            relation
-                .name
-                .as_deref()
-                .is_some_and(|name| name.eq_ignore_ascii_case(&right.name))
-        }) {
-            return Err(refused(
-                "join",
-                format!("the query reads two relations called `{}`", right.name),
-            ));
-        }
+        let _rule = log.rule(JOIN_RULE);
+        unnamed(&scope, &right.name)?;
         let left = scope.clone();
         let both = added(scope, &right);
         let site = Site {
@@ -91,7 +83,69 @@ pub(crate) fn joined(
             }
         };
     }
+    for view in laterals {
+        (scope, sql) = lateral(scope, sql, view, log)?;
+    }
     Ok((scope, sql))
+}
+
+/// Refuses `name` when the scope already reads a relation by it.
+fn unnamed(scope: &Scope, name: &str) -> Result<(), Refusal> {
+    let named = scope.relations.iter().any(|relation| {
+        relation
+            .name
+            .as_deref()
+            .is_some_and(|relation| relation.eq_ignore_ascii_case(name))
+    });
+    match named {
+        true => Err(refused(
+            "join",
+            format!("the query reads two relations called `{name}`"),
+        )),
+        false => Ok(()),
+    }
+}
+
+/// `LATERAL VIEW [OUTER] generator(...) name AS columns`: each row joined with the rows its generator returns, or with OUTER one row of NULLs where it returns none.
+fn lateral(
+    scope: Scope,
+    sql: String,
+    view: &Value,
+    log: &ProvenanceLog,
+) -> Result<(Scope, String), Refusal> {
+    let view = understood(
+        view,
+        "lateral_view",
+        &[
+            "this",
+            "table_alias",
+            "column_aliases",
+            "column_aliases_explicit_as",
+            "outer",
+        ],
+    )?;
+    let name = identifier(field(view, "table_alias"))?;
+    unnamed(&scope, &name)?;
+    let site = Site {
+        log,
+        scope: &scope,
+        aggregates: false,
+        outputs: false,
+        windows: false,
+        order_free: false,
+    };
+    let generated = generated(field(view, "this"), list(view, "column_aliases"), site)?;
+    let outer = flag(view, "outer") || generated.outer;
+    let source = Source {
+        sql: format!("({}) AS {}", generated.sql, quoted(&name)),
+        name,
+        columns: generated.columns,
+    };
+    let joined = match outer {
+        true => format!("{sql} LEFT JOIN LATERAL {} ON TRUE", source.sql),
+        false => format!("{sql} CROSS JOIN LATERAL {}", source.sql),
+    };
+    Ok((added(scope, &source), joined))
 }
 
 /// `scope` with `source` added: its relation, and its columns read qualified.

@@ -10,7 +10,8 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::constants::{
     AGGREGATE_CALL_KIND, AGGREGATES, CALENDAR_EQUALITY, FLOAT_ELEMENTS, FUNCTION_KIND,
-    GROUPING_SET_FUNCTIONS, GROUPING_SETS, ORDERED_PICKS, TUPLE_KIND, WITHIN_GROUP_KIND,
+    GROUPING_SET_FUNCTIONS, GROUPING_SETS, HIVE_GROUPING_SETS_KIND, MAX_CUBE_COLUMNS,
+    ORDERED_PICKS, TUPLE_KIND, WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted};
 
@@ -31,12 +32,42 @@ pub(crate) fn group_by(
             .filter(|(_, aggregated)| !aggregated)
             .map(|(output, _)| key((*output).clone()))
             .collect::<Result<_, _>>()?,
-        false => list(group, "expressions")
-            .iter()
-            .map(|item| grouping(item, site))
-            .collect::<Result<_, _>>()?,
+        false => match hive(list(group, "expressions"), site)? {
+            Some(sets) => vec![listed_sets(&sets)],
+            None => list(group, "expressions")
+                .iter()
+                .map(|item| grouping(item, site))
+                .collect::<Result<_, _>>()?,
+        },
     };
     Ok((!keys.is_empty()).then(|| format!(" GROUP BY {}", keys.join(", "))))
+}
+
+/// The sets of Hive's `GROUP BY keys GROUPING SETS (...)`, `None` without one; each key must be in a set, as Databricks returns an always-NULL column otherwise.
+fn hive(items: &[Value], site: Site<'_>) -> Result<Option<Vec<Vec<String>>>, Refusal> {
+    let Some(sets) = items
+        .iter()
+        .find(|item| node_kind(item).is_some_and(|(kind, _)| kind == HIVE_GROUPING_SETS_KIND))
+    else {
+        return Ok(None);
+    };
+    let Some(sets) = grouping_sets(sets, site)? else {
+        return Ok(None);
+    };
+    for item in items {
+        if node_kind(item).is_some_and(|(kind, _)| kind == HIVE_GROUPING_SETS_KIND) {
+            continue;
+        }
+        let listed = key(expression(item, site)?)?;
+        if !sets.iter().any(|set| set.contains(&listed)) {
+            return Err(refused(
+                "group_by",
+                "no rule converts a GROUP BY key outside its GROUPING SETS, which Databricks returns as NULL"
+                    .to_owned(),
+            ));
+        }
+    }
+    Ok(Some(sets))
 }
 
 /// Whether `node` calls an aggregate outside a window, as `GROUP BY ALL` leaves such an output ungrouped.
@@ -64,6 +95,17 @@ fn aggregate_name(call: &Value) -> bool {
         || ORDERED_PICKS.contains(&name.as_str())
 }
 
+/// The grouping set of CUBE's `units` that `mask` keeps, the first unit its highest bit.
+fn cube_set(units: &[Vec<String>], mask: usize) -> Vec<String> {
+    let mut set: Vec<String> = Vec::new();
+    for (index, unit) in units.iter().enumerate() {
+        if mask & (1 << (units.len() - 1 - index)) != 0 {
+            set.extend(unit.iter().cloned());
+        }
+    }
+    set
+}
+
 /// An expression that is no literal: a literal number in `GROUP BY` or `ORDER BY` is a position.
 pub(crate) fn not_positional(emitted: Emitted, kind: &str) -> Result<Emitted, Refusal> {
     match emitted.literal {
@@ -75,58 +117,95 @@ pub(crate) fn not_positional(emitted: Emitted, kind: &str) -> Result<Emitted, Re
     }
 }
 
-/// One `GROUP BY` item: a key, or `ROLLUP`, `CUBE` or `GROUPING SETS` of keys.
+/// One `GROUP BY` item: a key, or `ROLLUP`, `CUBE` or `GROUPING SETS` written out as its grouping sets.
 fn grouping(item: &Value, site: Site<'_>) -> Result<String, Refusal> {
-    let Some((FUNCTION_KIND, call)) = node_kind(item) else {
-        return key(expression(item, site)?);
-    };
-    let name = call
-        .get("name")
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .to_ascii_uppercase();
-    if !GROUPING_SET_FUNCTIONS.contains(&name.as_str()) {
-        return key(expression(item, site)?);
+    match grouping_sets(item, site)? {
+        None => key(expression(item, site)?),
+        Some(sets) => Ok(listed_sets(&sets)),
     }
-    let call = understood(call, "function", &["name", "args", "set_quantifier"])?;
-    let mut sets: Vec<String> = Vec::new();
-    for argument in list(call, "args") {
-        let set = match (name.as_str(), node_kind(argument)) {
-            (_, Some((FUNCTION_KIND, nested)))
-                if nested
-                    .get("name")
-                    .and_then(Value::as_str)
-                    .map(str::to_ascii_uppercase)
-                    .is_some_and(|nested| GROUPING_SET_FUNCTIONS.contains(&nested.as_str())) =>
-            {
-                return Err(refused(
-                    "group_by",
-                    format!("no rule converts a grouping set nested in {name}"),
-                ));
+}
+
+/// `GROUPING SETS ((...), ...)` of `sets`.
+fn listed_sets(sets: &[Vec<String>]) -> String {
+    let sets: Vec<String> = sets
+        .iter()
+        .map(|set| format!("({})", set.join(", ")))
+        .collect();
+    format!("{GROUPING_SETS} ({})", sets.join(", "))
+}
+
+/// The grouping sets `item` stands for, `None` when it is a plain key: `ROLLUP` its prefixes, `CUBE` its subsets, and `GROUPING SETS` each listed set, nested ones stripped as Databricks strips them.
+fn grouping_sets(item: &Value, site: Site<'_>) -> Result<Option<Vec<Vec<String>>>, Refusal> {
+    let (name, args) = match node_kind(item) {
+        Some((FUNCTION_KIND, call)) => {
+            let name = call
+                .get("name")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_ascii_uppercase();
+            if !GROUPING_SET_FUNCTIONS.contains(&name.as_str()) {
+                return Ok(None);
             }
-            (GROUPING_SETS, Some((TUPLE_KIND, tuple))) => {
+            let call = understood(call, "function", &["name", "args", "set_quantifier"])?;
+            (name, list(call, "args"))
+        }
+        Some((HIVE_GROUPING_SETS_KIND, sets)) => {
+            let sets = understood(sets, HIVE_GROUPING_SETS_KIND, &["expressions"])?;
+            (GROUPING_SETS.to_owned(), list(sets, "expressions"))
+        }
+        _ => return Ok(None),
+    };
+    let mut units: Vec<Vec<String>> = Vec::new();
+    let mut sets: Vec<Vec<String>> = Vec::new();
+    for argument in args {
+        if let Some(nested) = grouping_sets(argument, site)? {
+            match name == GROUPING_SETS {
+                true => sets.extend(nested),
+                false => {
+                    return Err(refused(
+                        "group_by",
+                        format!("no rule converts a grouping set nested in {name}"),
+                    ));
+                }
+            }
+            continue;
+        }
+        let unit = match node_kind(argument) {
+            Some((TUPLE_KIND, tuple)) => {
                 let tuple = understood(tuple, "tuple", &["expressions"])?;
-                let keys: Vec<String> = list(tuple, "expressions")
+                list(tuple, "expressions")
                     .iter()
                     .map(|item| key(expression(item, site)?))
-                    .collect::<Result<_, _>>()?;
-                format!("({})", keys.join(", "))
+                    .collect::<Result<Vec<String>, Refusal>>()?
             }
-            (GROUPING_SETS, _) => format!("({})", key(expression(argument, site)?)?),
-            (_, Some((TUPLE_KIND, _))) => {
-                return Err(refused(
-                    "group_by",
-                    format!("no rule converts a composite column in {name}"),
-                ));
-            }
-            _ => key(expression(argument, site)?)?,
+            _ => vec![key(expression(argument, site)?)?],
         };
-        sets.push(set);
+        match name == GROUPING_SETS {
+            true => sets.push(unit),
+            false => units.push(unit),
+        }
+    }
+    match name.as_str() {
+        "ROLLUP" => sets.extend((0..=units.len()).rev().map(|end| units[..end].concat())),
+        "CUBE" if units.len() <= MAX_CUBE_COLUMNS => {
+            sets.extend(
+                (0..1usize << units.len())
+                    .rev()
+                    .map(|mask| cube_set(&units, mask)),
+            );
+        }
+        "CUBE" => {
+            return Err(refused(
+                "group_by",
+                format!("no rule converts CUBE of more than {MAX_CUBE_COLUMNS} columns"),
+            ));
+        }
+        _ => {}
     }
     if sets.is_empty() {
         return Err(refused("group_by", format!("{name} of nothing")));
     }
-    Ok(format!("{name} ({})", sets.join(", ")))
+    Ok(Some(sets))
 }
 
 /// A grouping key's SQL, refused where DuckDB would read it as a position or Databricks groups it otherwise.

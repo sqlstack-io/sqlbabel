@@ -365,6 +365,22 @@ pub const RESULT_NEUTRAL_HINTS: &[&str] = &[
     "RANGE_JOIN",
     "SKEW",
 ];
+/// The node kind of Hive's `GROUPING SETS (...)` after a GROUP BY list.
+pub const HIVE_GROUPING_SETS_KIND: &str = "grouping_sets";
+/// The most columns a CUBE converts, its 2^n grouping sets written out.
+pub const MAX_CUBE_COLUMNS: usize = 10;
+/// The rule converting a generator, EXPLODE or POSEXPLODE in a LATERAL VIEW or FROM, or RANGE in FROM, to DuckDB's unnest.
+pub const GENERATOR_RULE: &str = "rule.databricks.generator";
+/// The table function returning a range of BIGINT `id`s.
+pub const RANGE_NAME: &str = "RANGE";
+/// The rule converting PIVOT to the grouped query Databricks rewrites it to, and UNPIVOT to a UNION ALL of its columns.
+pub const PIVOT_RULE: &str = "rule.databricks.pivot";
+/// The node kind of a column reference.
+pub const COLUMN_KIND: &str = "column";
+/// The clause naming a column or table by a string, `IDENTIFIER('...')`.
+pub const IDENTIFIER_NAME: &str = "IDENTIFIER";
+/// The name Databricks gives a FROM subquery written without an alias.
+pub const AUTO_SUBQUERY_NAME: &str = "__auto_generated_subquery_name";
 /// The grouping-set call listing its sets.
 pub const GROUPING_SETS: &str = "GROUPING SETS";
 /// The calls in GROUP BY that stand for several grouping sets, kept by the parser as functions.

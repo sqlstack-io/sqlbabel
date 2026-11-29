@@ -152,6 +152,53 @@ pub(crate) fn digits_value(text: &str) -> Option<u64> {
     })
 }
 
+/// The text of a string literal node, `None` for any other node.
+pub(crate) fn string_literal(node: &Value) -> Option<&str> {
+    let (kind, literal) = node_kind(node)?;
+    match (kind, literal.get("literal_type").and_then(Value::as_str)) {
+        ("literal", Some("string")) => literal.get("value").and_then(Value::as_str),
+        _ => None,
+    }
+}
+
+/// The names `IDENTIFIER('...')` reads from its text: dot-separated parts, plain or between backticks with a doubled backtick for one; `None` for other text.
+pub(crate) fn identifier_parts(text: &str) -> Option<Vec<String>> {
+    let mut parts: Vec<String> = Vec::new();
+    let mut chars = text.chars().peekable();
+    loop {
+        let mut part = String::new();
+        if chars.peek() == Some(&'`') {
+            chars.next();
+            loop {
+                match chars.next()? {
+                    '`' if chars.peek() == Some(&'`') => {
+                        chars.next();
+                        part.push('`');
+                    }
+                    '`' => break,
+                    character => part.push(character),
+                }
+            }
+        } else {
+            while let Some(character) = chars.next_if(|character| *character != '.') {
+                if !(character.is_ascii_alphanumeric() || character == '_') {
+                    return None;
+                }
+                part.push(character);
+            }
+        }
+        if part.is_empty() {
+            return None;
+        }
+        parts.push(part);
+        match chars.next() {
+            None => return Some(parts),
+            Some('.') => {}
+            Some(_) => return None,
+        }
+    }
+}
+
 /// A DuckDB identifier for `name`, quoted so any spelling reads as written.
 pub(crate) fn quoted(name: &str) -> String {
     format!("\"{}\"", name.replace('"', "\"\""))

@@ -1,7 +1,7 @@
 //! Databricks queries reading common tables, subqueries, set operations and joins, and their grouping, filtering and paging clauses.
 
 use crate::databricks::analysis::main::analyze::analyze;
-use crate::databricks::conversion::models::DatabricksType;
+use crate::databricks::conversion::models::{DatabricksType, Element};
 use crate::databricks::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
 
 const FIXTURE: &str = "WITH input AS (SELECT * FROM VALUES (1, CAST(-7 AS INT), CAST('a' AS STRING)), \
@@ -45,6 +45,40 @@ fn given_a_query_reading_several_relations_when_converted_then_duckdb_reads_them
             query: "SELECT x1 AS r FROM input INTERSECT ALL SELECT x1 FROM input",
             expected_sql: &[") INTERSECT ALL (SELECT"],
             expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "a common table's array column stays a DuckDB list; only the statement's result is written as Databricks's text",
+            query: ", t AS (SELECT array(x1) AS a FROM input) SELECT a AS a, size(a) AS n FROM t",
+            expected_sql: &["\"t\" AS (SELECT [\"x1\"] AS \"a\" FROM \"input\")"],
+            expected_types: &[DatabricksType::Array(Element::Int), DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "LATERAL VIEW OUTER POSEXPLODE joins each row with its elements and positions, or one row of NULLs",
+            query: ", t AS (SELECT ordinal, array(x1) AS a FROM input) SELECT ordinal, p, e FROM t LATERAL VIEW OUTER posexplode(a) tv AS p, e",
+            expected_sql: &[
+                "FROM \"t\" LEFT JOIN LATERAL (SELECT CAST(unnest(range(len(\"t\".\"a\"))) AS INTEGER) AS \"p\", unnest(\"t\".\"a\") AS \"e\") AS \"tv\" ON TRUE",
+            ],
+            expected_types: &[
+                DatabricksType::Int,
+                DatabricksType::Int,
+                DatabricksType::Int,
+            ],
+        },
+        ConvertTestCase {
+            description: "EXPLODE of a map in a LATERAL VIEW names its columns key and value",
+            query: ", t AS (SELECT map(s, x1) AS m FROM input) SELECT key, value FROM t LATERAL VIEW explode(m) kv",
+            expected_sql: &[
+                "CROSS JOIN LATERAL (SELECT unnest(map_keys(\"t\".\"m\")) AS \"key\", unnest(map_values(\"t\".\"m\")) AS \"value\") AS \"kv\"",
+            ],
+            expected_types: &[DatabricksType::String, DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "RANGE in FROM returns BIGINT ids up to, not including, its end",
+            query: "SELECT r.id AS id FROM range(1, 7, 2) AS r",
+            expected_sql: &[
+                "FROM (SELECT CAST(unnest(range(1, 7, 2)) AS BIGINT) AS \"id\") AS \"r\"",
+            ],
+            expected_types: &[DatabricksType::BigInt],
         },
         ConvertTestCase {
             description: "an inner join reads every column qualified by its relation",
@@ -175,6 +209,31 @@ fn given_a_query_clause_no_rule_reads_as_databricks_does_when_converted_then_it_
             expected_reason: "`y` in * EXCEPT names no one column",
         },
         RefuseTestCase {
+            description: "a LATERAL VIEW naming more columns than its generator returns",
+            query: ", t AS (SELECT array(x1) AS a FROM input) SELECT e FROM t LATERAL VIEW explode(a) tv AS e, f",
+            expected_reason: "EXPLODE returns 1 columns, not the 2 named",
+        },
+        RefuseTestCase {
+            description: "an _OUTER generator read as a table, which returns a row of NULLs for no elements",
+            query: "SELECT * FROM explode_outer(array(1))",
+            expected_reason: "an _OUTER generator read as a table",
+        },
+        RefuseTestCase {
+            description: "IDENTIFIER of a column value, which only Databricks resolves when it runs",
+            query: "SELECT IDENTIFIER(s) AS r FROM input",
+            expected_reason: "IDENTIFIER of anything but a column's name",
+        },
+        RefuseTestCase {
+            description: "UNPIVOT of columns of two types, which Databricks would widen",
+            query: "SELECT * FROM input UNPIVOT (v FOR n IN (x1, s))",
+            expected_reason: "columns of several types",
+        },
+        RefuseTestCase {
+            description: "a PIVOT value of another type than its column",
+            query: "SELECT * FROM input PIVOT (sum(x1) FOR s IN (1))",
+            expected_reason: "no string or integer literal of the column's type",
+        },
+        RefuseTestCase {
             description: "SORT BY with LIMIT, whose rows a per-partition sort chooses",
             query: "SELECT x1 AS r FROM input SORT BY x1 LIMIT 1",
             expected_reason: "no rule converts SORT BY with LIMIT or OFFSET",
@@ -185,9 +244,9 @@ fn given_a_query_clause_no_rule_reads_as_databricks_does_when_converted_then_it_
             expected_reason: "the hint `FOO`",
         },
         RefuseTestCase {
-            description: "a grouping set nested in GROUPING SETS",
-            query: "SELECT s, count(*) AS n FROM input GROUP BY GROUPING SETS (ROLLUP (s))",
-            expected_reason: "a grouping set nested in GROUPING SETS",
+            description: "a Hive GROUP BY key outside its GROUPING SETS, which Databricks returns as NULL",
+            query: "SELECT s, count(*) AS n FROM input GROUP BY s, x1 GROUPING SETS (s)",
+            expected_reason: "a GROUP BY key outside its GROUPING SETS",
         },
     ];
     for test_case in test_cases {
@@ -228,9 +287,9 @@ fn given_grouping_filtering_or_paging_clauses_when_converted_then_duckdb_reads_t
             expected_types: &[DatabricksType::BigInt],
         },
         ConvertTestCase {
-            description: "ROLLUP and a key beside CUBE keep their grouping sets",
+            description: "ROLLUP is its prefixes, written out as grouping sets",
             query: "SELECT s, x1, count(*) AS n FROM input GROUP BY ROLLUP (s, x1)",
-            expected_sql: &["GROUP BY ROLLUP (\"s\", \"x1\")"],
+            expected_sql: &["GROUP BY GROUPING SETS ((\"s\", \"x1\"), (\"s\"), ())"],
             expected_types: &[
                 DatabricksType::String,
                 DatabricksType::Int,
@@ -244,9 +303,23 @@ fn given_grouping_filtering_or_paging_clauses_when_converted_then_duckdb_reads_t
             expected_types: &[DatabricksType::String, DatabricksType::BigInt],
         },
         ConvertTestCase {
+            description: "a CUBE beside a key keeps the key in every set, and a CUBE nested in GROUPING SETS is stripped to its sets",
+            query: "SELECT s, count(*) AS n FROM input GROUP BY s, CUBE (x1), GROUPING SETS (CUBE (ordinal), (ordinal, x1))",
+            expected_sql: &[
+                "GROUP BY \"s\", GROUPING SETS ((\"x1\"), ()), GROUPING SETS ((\"ordinal\"), (), (\"ordinal\", \"x1\"))",
+            ],
+            expected_types: &[DatabricksType::String, DatabricksType::BigInt],
+        },
+        ConvertTestCase {
+            description: "Hive's GROUP BY keys GROUPING SETS groups by the sets alone",
+            query: "SELECT s, count(*) AS n FROM input GROUP BY s, x1 GROUPING SETS ((s, x1), s, ())",
+            expected_sql: &["GROUP BY GROUPING SETS ((\"s\", \"x1\"), (\"s\"), ())"],
+            expected_types: &[DatabricksType::String, DatabricksType::BigInt],
+        },
+        ConvertTestCase {
             description: "WITH ROLLUP is ROLLUP of the keys",
             query: "SELECT s, count(*) AS n FROM input GROUP BY s WITH ROLLUP",
-            expected_sql: &["GROUP BY ROLLUP (\"s\")"],
+            expected_sql: &["GROUP BY GROUPING SETS ((\"s\"), ())"],
             expected_types: &[DatabricksType::String, DatabricksType::BigInt],
         },
         ConvertTestCase {
@@ -263,6 +336,53 @@ fn given_grouping_filtering_or_paging_clauses_when_converted_then_duckdb_reads_t
             query: "SELECT /*+ REPARTITION(2) */ x1 AS r FROM input DISTRIBUTE BY s SORT BY x1 DESC",
             expected_sql: &["SELECT \"x1\" AS \"r\" FROM \"input\""],
             expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "PIVOT is each listed value's aggregate, filtered to its rows and grouped by the other columns",
+            query: ", t AS (SELECT ordinal, x1, s FROM input) SELECT * FROM t PIVOT (sum(x1) FOR s IN ('a' AS a, 'b'))",
+            expected_sql: &[
+                "CAST(sum((CASE WHEN (\"s\" = 'a') THEN \"x1\" END)) AS BIGINT) AS \"a\"",
+                "GROUP BY \"ordinal\"",
+            ],
+            expected_types: &[
+                DatabricksType::Int,
+                DatabricksType::BigInt,
+                DatabricksType::BigInt,
+            ],
+        },
+        ConvertTestCase {
+            description: "UNPIVOT is a UNION ALL of its columns, dropping NULL values unless INCLUDE NULLS",
+            query: ", t AS (SELECT ordinal, x1, x1 * 2 AS y FROM input) SELECT * FROM t UNPIVOT (v FOR n IN (x1, y AS dbl))",
+            expected_sql: &[
+                "SELECT \"ordinal\", 'x1' AS \"n\", \"x1\" AS \"v\" FROM \"t\" WHERE \"x1\" IS NOT NULL UNION ALL SELECT \"ordinal\", 'dbl' AS \"n\"",
+            ],
+            expected_types: &[
+                DatabricksType::Int,
+                DatabricksType::String,
+                DatabricksType::Int,
+            ],
+        },
+        ConvertTestCase {
+            description: "FROM VALUES types each column as the rows' common type, unnamed columns as col1, col2",
+            query: "SELECT col1 AS n, col2 AS t FROM VALUES (1, 'a'), (2, NULL)",
+            expected_sql: &[
+                "FROM (VALUES (1, 'a'), (2, CAST(NULL AS VARCHAR))) AS \"values\"(\"col1\", \"col2\")",
+            ],
+            expected_types: &[DatabricksType::Int, DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "pipe operators read the previous step as a subquery, unaliased steps under Databricks's generated name",
+            query: "FROM input |> SELECT x1 |> WHERE x1 > 0",
+            expected_sql: &[
+                "FROM (SELECT \"x1\" AS \"x1\" FROM \"input\") AS \"__auto_generated_subquery_name\" WHERE",
+            ],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "IDENTIFIER of a string literal names the column or table it spells",
+            query: "SELECT IDENTIFIER('x1') AS a, IDENTIFIER('input.`s`') AS b FROM IDENTIFIER('input')",
+            expected_sql: &["SELECT \"x1\" AS \"a\", \"s\" AS \"b\" FROM \"input\""],
+            expected_types: &[DatabricksType::Int, DatabricksType::String],
         },
         ConvertTestCase {
             description: "* EXCEPT drops the columns it names, compared without case",

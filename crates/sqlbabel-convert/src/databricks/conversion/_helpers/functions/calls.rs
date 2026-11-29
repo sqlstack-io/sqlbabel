@@ -1,6 +1,6 @@
 //! Function calls: the aggregates and scalar functions DuckDB computes as Databricks does.
 
-use serde_json::Value;
+use serde_json::{Value, json};
 use sqlbabel_blocks::floats::constants::FLOAT_SUM_ORDER;
 use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
 use sqlbabel_blocks::raises::main::raised::raised;
@@ -22,18 +22,19 @@ use crate::databricks::conversion::_helpers::functions::rewrites::{applied, rewr
 use crate::databricks::conversion::_helpers::functions::units::unit_call;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
-    field, flag, list, node_kind, outside, outside_function, refused, refused_function, understood,
+    field, flag, identifier_parts, list, node_kind, outside, outside_function, refused,
+    refused_function, string_literal, understood,
 };
 use crate::databricks::conversion::_helpers::support::typing::rejected_cast;
 use crate::databricks::conversion::constants::{
     AGGREGATE_RULE, AGGREGATES, ARRAY_SORT_NAME, CASE_RULE, CAST_FUNCTIONS, CAST_RULE,
     COALESCE_NAME, COLLECT_ORDER, COLLECT_ORDER_ERROR, CONCAT_RULE, COUNT_NAME,
     DECODE_CHARSET_ARGUMENTS, DOUBLE_EXACT_DIGITS, DOUBLE_EXACT_INTEGERS, EXACT_FRACTION_STEPS,
-    FLOAT_ELEMENTS, IN_LIST_RULE, INEXACT_SUM_ERROR, LAMBDA_ELEMENT, LAMBDA_FUNCTIONS,
-    MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS, MIN_LIST_ARGUMENTS,
-    NANOS_TIMESTAMP_ERROR, ORDER_FREE_READERS, ORDERED_PICKS, ORDERING_FUNCTIONS, PICK_ORDER,
-    PICK_ORDER_ERROR, SAME_FUNCTION_RULE, SAME_FUNCTIONS, UNIT_ARGUMENTS, UNIT_FUNCTIONS,
-    UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
+    FLOAT_ELEMENTS, IDENTIFIER_NAME, IN_LIST_RULE, INEXACT_SUM_ERROR, LAMBDA_ELEMENT,
+    LAMBDA_FUNCTIONS, MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS,
+    MIN_LIST_ARGUMENTS, NANOS_TIMESTAMP_ERROR, ORDER_FREE_READERS, ORDERED_PICKS,
+    ORDERING_FUNCTIONS, PICK_ORDER, PICK_ORDER_ERROR, SAME_FUNCTION_RULE, SAME_FUNCTIONS,
+    UNIT_ARGUMENTS, UNIT_FUNCTIONS, UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal, Signature};
 
@@ -92,6 +93,27 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
             format!("{name} is no aggregate DISTINCT applies to"),
         )),
         "CONCAT" => concat(args, site),
+        IDENTIFIER_NAME => match args {
+            [text] => match string_literal(text).and_then(identifier_parts).as_deref() {
+                Some([name]) => expression(&json!({ "column": { "name": { "name": name, "quoted": true } } }), site),
+                Some([table, name]) => expression(
+                    &json!({ "column": {
+                        "name": { "name": name, "quoted": true },
+                        "table": { "name": table, "quoted": true },
+                    }}),
+                    site,
+                ),
+                _ => Err(refused_function(
+                    &name,
+                    "no rule converts IDENTIFIER of anything but a column's name as a string literal"
+                        .to_owned(),
+                )),
+            },
+            _ => Err(refused_function(
+                &name,
+                "only IDENTIFIER of one argument converts".to_owned(),
+            )),
+        },
         _ if LAMBDA_FUNCTIONS.contains(&name.as_str()) => higher_order(&name, args, site),
         "IN" => {
             let values = arguments(args, site)?;
