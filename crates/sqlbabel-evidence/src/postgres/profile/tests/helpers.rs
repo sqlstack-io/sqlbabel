@@ -42,6 +42,7 @@ pub(crate) fn read(type_name: &str, cells: &[&str]) -> Result<Arc<dyn Array>, Ev
         arrow_sha256: None,
         error: None,
         source_dialect: Default::default(),
+        result_format: None,
     };
     let schema = Arc::new(Schema::new(vec![Field::new("r", DataType::Utf8, true)]));
     let batch = RecordBatch::try_new(

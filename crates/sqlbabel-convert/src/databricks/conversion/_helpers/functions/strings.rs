@@ -360,22 +360,23 @@ fn btrim(values: &[Emitted]) -> Option<Emitted> {
     ))
 }
 
-/// `CONCAT_WS(sep, s, ...)` of strings: NULLs skipped, '' with no strings, NULL for a NULL `sep`.
+/// `CONCAT_WS(sep, s, ...)` of scalars, each cast to STRING as CAST writes it: NULLs skipped, '' with no strings, NULL for a NULL `sep`.
 fn concat_ws(values: &[Emitted]) -> Option<Emitted> {
-    let text = |value: &Emitted| {
-        matches!(
-            value.data_type,
-            DatabricksType::String | DatabricksType::Null
-        )
-    };
-    if values.is_empty() || !values.iter().all(text) {
+    let texts: Vec<Emitted> = values
+        .iter()
+        .map(|value| match value.data_type {
+            DatabricksType::String | DatabricksType::Null => Some(value.clone()),
+            DatabricksType::Array(_) | DatabricksType::Map(..) => None,
+            _ => cast_value(value, DatabricksType::String),
+        })
+        .collect::<Option<_>>()?;
+    let [separator, ..] = texts.as_slice() else {
         return None;
-    }
-    let separator = &values[0].sql;
-    let sql = match values {
-        [_] => format!("CASE WHEN {separator} IS NULL THEN NULL ELSE '' END"),
+    };
+    let sql = match texts.as_slice() {
+        [_] => format!("CASE WHEN {} IS NULL THEN NULL ELSE '' END", separator.sql),
         _ => {
-            let parts: Vec<&str> = values.iter().map(|value| value.sql.as_str()).collect();
+            let parts: Vec<&str> = texts.iter().map(|value| value.sql.as_str()).collect();
             format!("concat_ws({})", parts.join(", "))
         }
     };

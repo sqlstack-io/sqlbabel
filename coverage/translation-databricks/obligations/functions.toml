@@ -6145,6 +6145,28 @@ required = true
 id = "db.functions.counter-diff.t001"
 form = "db.functions.counter-diff"
 kind = "type_combination"
+target = "INT"
+note = "counter_diff over a counter that resets and holds a NULL. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/counter-diff.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.counter-diff.t002"
+form = "db.functions.counter-diff"
+kind = "type_combination"
+target = "INT"
+note = "counter_diff without OVER, which Databricks rejects as a window function. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/counter-diff.pta.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.counter-diff.t003"
+form = "db.functions.counter-diff"
+kind = "type_combination"
 target = "INT, TIMESTAMP"
 note = "counter-diff with arguments of type INT, TIMESTAMP."
 catches = "the argument types read another way, or the result typed otherwise"
@@ -6153,7 +6175,7 @@ cases = ["cases/translation/functions/counter-diff.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.counter-diff.t002"
+id = "db.functions.counter-diff.t004"
 form = "db.functions.counter-diff"
 kind = "type_combination"
 target = "DECIMAL(10,2), TIMESTAMP"
@@ -6164,7 +6186,7 @@ cases = ["cases/translation/functions/counter-diff.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.counter-diff.t003"
+id = "db.functions.counter-diff.t005"
 form = "db.functions.counter-diff"
 kind = "type_combination"
 target = "DOUBLE, TIMESTAMP"
@@ -6175,7 +6197,7 @@ cases = ["cases/translation/functions/counter-diff.toml#t003_types_3"]
 required = true
 
 [[obligation]]
-id = "db.functions.counter-diff.t004"
+id = "db.functions.counter-diff.t006"
 form = "db.functions.counter-diff"
 kind = "type_combination"
 target = "INT, TIMESTAMP_NTZ"
@@ -6186,7 +6208,7 @@ cases = ["cases/translation/functions/counter-diff.toml#t004_types_4"]
 required = true
 
 [[obligation]]
-id = "db.functions.counter-diff.t005"
+id = "db.functions.counter-diff.t007"
 form = "db.functions.counter-diff"
 kind = "null_argument"
 target = "INT, TIMESTAMP"
@@ -6197,7 +6219,7 @@ cases = ["cases/translation/functions/counter-diff.toml#t005_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.counter-diff.t006"
+id = "db.functions.counter-diff.t008"
 form = "db.functions.counter-diff"
 kind = "null_argument"
 target = "INT, TIMESTAMP"
@@ -6208,7 +6230,7 @@ cases = ["cases/translation/functions/counter-diff.toml#t006_null_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.counter-diff.t007"
+id = "db.functions.counter-diff.t009"
 form = "db.functions.counter-diff"
 kind = "error_parity"
 target = "STRING, TIMESTAMP"
@@ -6637,6 +6659,28 @@ cases = ["cases/translation/functions/date-add.toml#t010_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.date-add3.t001"
+form = "db.functions.date-add3"
+kind = "type_combination"
+target = "DATE, INT"
+note = "date_add with a unit: months to month ends and a leap day. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date-add3.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.date-add3.t002"
+form = "db.functions.date-add3"
+kind = "type_combination"
+target = "TIMESTAMP_NTZ, INT"
+note = "date_add with a unit: days and minutes to TIMESTAMP_NTZ values. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date-add3.ptu.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.functions.date-diff.t001"
 form = "db.functions.date-diff"
 kind = "type_combination"
@@ -6739,6 +6783,17 @@ required = true
 id = "db.functions.date-format.t006"
 form = "db.functions.date-format"
 kind = "type_combination"
+target = "TIME"
+note = "date_format of TIME values with a literal pattern. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date-format.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.date-format.t007"
+form = "db.functions.date-format"
+kind = "type_combination"
 target = "STRING, STRING"
 note = "date-format with arguments of type STRING, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
@@ -6747,7 +6802,7 @@ cases = ["cases/translation/functions/date-format.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.date-format.t007"
+id = "db.functions.date-format.t008"
 form = "db.functions.date-format"
 kind = "type_combination"
 target = "DATE, STRING"
@@ -6758,7 +6813,7 @@ cases = ["cases/translation/functions/date-format.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.date-format.t008"
+id = "db.functions.date-format.t009"
 form = "db.functions.date-format"
 kind = "type_combination"
 target = "TIMESTAMP, STRING"
@@ -6769,7 +6824,7 @@ cases = ["cases/translation/functions/date-format.toml#t003_types_3"]
 required = true
 
 [[obligation]]
-id = "db.functions.date-format.t009"
+id = "db.functions.date-format.t010"
 form = "db.functions.date-format"
 kind = "type_combination"
 target = "TIMESTAMP_NTZ, STRING"
@@ -6780,7 +6835,7 @@ cases = ["cases/translation/functions/date-format.toml#t004_types_4"]
 required = true
 
 [[obligation]]
-id = "db.functions.date-format.t010"
+id = "db.functions.date-format.t011"
 form = "db.functions.date-format"
 kind = "null_argument"
 target = "STRING, STRING"
@@ -6791,7 +6846,7 @@ cases = ["cases/translation/functions/date-format.toml#t005_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.date-format.t011"
+id = "db.functions.date-format.t012"
 form = "db.functions.date-format"
 kind = "null_argument"
 target = "STRING, STRING"
@@ -6802,7 +6857,7 @@ cases = ["cases/translation/functions/date-format.toml#t006_null_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.date-format.t012"
+id = "db.functions.date-format.t013"
 form = "db.functions.date-format"
 kind = "error_parity"
 target = "ARRAY<INT>, STRING"
@@ -6893,6 +6948,17 @@ required = true
 id = "db.functions.date-part.t003"
 form = "db.functions.date-part"
 kind = "type_combination"
+target = "TIME"
+note = "date_part of TIME values. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/date-part.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.date-part.t004"
+form = "db.functions.date-part"
+kind = "type_combination"
 target = "STRING, DATE"
 note = "date-part with arguments of type STRING, DATE."
 catches = "the argument types read another way, or the result typed otherwise"
@@ -6901,7 +6967,7 @@ cases = ["cases/translation/functions/date-part.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.date-part.t004"
+id = "db.functions.date-part.t005"
 form = "db.functions.date-part"
 kind = "type_combination"
 target = "STRING, TIMESTAMP"
@@ -6912,7 +6978,7 @@ cases = ["cases/translation/functions/date-part.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.date-part.t005"
+id = "db.functions.date-part.t006"
 form = "db.functions.date-part"
 kind = "type_combination"
 target = "STRING, INTERVAL DAY"
@@ -6923,7 +6989,7 @@ cases = ["cases/translation/functions/date-part.toml#t003_types_3"]
 required = true
 
 [[obligation]]
-id = "db.functions.date-part.t006"
+id = "db.functions.date-part.t007"
 form = "db.functions.date-part"
 kind = "type_combination"
 target = "STRING, TIMESTAMP_NTZ"
@@ -6934,7 +7000,7 @@ cases = ["cases/translation/functions/date-part.toml#t004_types_4"]
 required = true
 
 [[obligation]]
-id = "db.functions.date-part.t007"
+id = "db.functions.date-part.t008"
 form = "db.functions.date-part"
 kind = "null_argument"
 target = "STRING, DATE"
@@ -6945,7 +7011,7 @@ cases = ["cases/translation/functions/date-part.toml#t005_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.date-part.t008"
+id = "db.functions.date-part.t009"
 form = "db.functions.date-part"
 kind = "null_argument"
 target = "STRING, DATE"
@@ -6956,7 +7022,7 @@ cases = ["cases/translation/functions/date-part.toml#t006_null_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.date-part.t009"
+id = "db.functions.date-part.t010"
 form = "db.functions.date-part"
 kind = "error_parity"
 target = "ARRAY<INT>, DATE"
@@ -7110,6 +7176,28 @@ cases = ["cases/translation/functions/date-trunc.toml#t011_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.dateadd.t001"
+form = "db.functions.dateadd"
+kind = "type_combination"
+target = "DATE, INT"
+note = "dateadd of months to month ends and a leap day. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/dateadd.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.dateadd.t002"
+form = "db.functions.dateadd"
+kind = "type_combination"
+target = "TIMESTAMP, INT"
+note = "dateadd of days and hours to timestamps. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/dateadd.ptu.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.functions.dateadd2.t001"
 form = "db.functions.dateadd2"
 kind = "type_combination"
@@ -7217,6 +7305,28 @@ note = "datediff with a STRING value where the page documents DATE."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/datediff.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.datediff3.t001"
+form = "db.functions.datediff3"
+kind = "type_combination"
+target = "DATE, DATE"
+note = "datediff in months between month ends. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datediff3.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.datediff3.t002"
+form = "db.functions.datediff3"
+kind = "type_combination"
+target = "TIMESTAMP, TIMESTAMP"
+note = "datediff in days, hours and weeks with partial units. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/datediff3.ptu.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -18587,6 +18697,39 @@ id = "db.functions.make-time.t001"
 form = "db.functions.make-time"
 kind = "type_combination"
 target = "INT, INT, INT"
+note = "make_time of valid fields, and an hour past the day. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/make-time.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.make-time.t002"
+form = "db.functions.make-time"
+kind = "type_combination"
+target = "INT, INT, INT"
+note = "make_time of valid fields, and an hour past the day. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/make-time.pt.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.make-time.t003"
+form = "db.functions.make-time"
+kind = "type_combination"
+target = "INT, INT, DECIMAL(8,6)"
+note = "make_time with fractional seconds. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/make-time.ptd.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.make-time.t004"
+form = "db.functions.make-time"
+kind = "type_combination"
+target = "INT, INT, INT"
 note = "make-time with arguments of type INT, INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -18594,7 +18737,7 @@ cases = ["cases/translation/functions/make-time.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.make-time.t002"
+id = "db.functions.make-time.t005"
 form = "db.functions.make-time"
 kind = "type_combination"
 target = "BIGINT, INT, INT"
@@ -18605,7 +18748,7 @@ cases = ["cases/translation/functions/make-time.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.make-time.t003"
+id = "db.functions.make-time.t006"
 form = "db.functions.make-time"
 kind = "type_combination"
 target = "SMALLINT, INT, INT"
@@ -18616,7 +18759,7 @@ cases = ["cases/translation/functions/make-time.toml#t003_types_3"]
 required = true
 
 [[obligation]]
-id = "db.functions.make-time.t004"
+id = "db.functions.make-time.t007"
 form = "db.functions.make-time"
 kind = "type_combination"
 target = "INT, BIGINT, INT"
@@ -18627,7 +18770,7 @@ cases = ["cases/translation/functions/make-time.toml#t004_types_4"]
 required = true
 
 [[obligation]]
-id = "db.functions.make-time.t005"
+id = "db.functions.make-time.t008"
 form = "db.functions.make-time"
 kind = "null_argument"
 target = "INT, INT, INT"
@@ -18638,7 +18781,7 @@ cases = ["cases/translation/functions/make-time.toml#t005_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.make-time.t006"
+id = "db.functions.make-time.t009"
 form = "db.functions.make-time"
 kind = "null_argument"
 target = "INT, INT, INT"
@@ -18649,7 +18792,7 @@ cases = ["cases/translation/functions/make-time.toml#t006_null_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.make-time.t007"
+id = "db.functions.make-time.t010"
 form = "db.functions.make-time"
 kind = "null_argument"
 target = "INT, INT, INT"
@@ -18660,7 +18803,7 @@ cases = ["cases/translation/functions/make-time.toml#t007_null_3"]
 required = true
 
 [[obligation]]
-id = "db.functions.make-time.t008"
+id = "db.functions.make-time.t011"
 form = "db.functions.make-time"
 kind = "error_parity"
 target = "STRING, INT, INT"
@@ -33018,6 +33161,28 @@ required = true
 id = "db.functions.time.t001"
 form = "db.functions.time"
 kind = "type_combination"
+target = "STRING"
+note = "time of strings. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/time.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.time.t002"
+form = "db.functions.time"
+kind = "type_combination"
+target = "TIME"
+note = "time of TIME values. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/time.ptt.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.time.t003"
+form = "db.functions.time"
+kind = "type_combination"
 target = "INT"
 note = "time with arguments of type INT."
 catches = "the argument types read another way, or the result typed otherwise"
@@ -33026,7 +33191,7 @@ cases = ["cases/translation/functions/time.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.time.t002"
+id = "db.functions.time.t004"
 form = "db.functions.time"
 kind = "type_combination"
 target = "STRING"
@@ -33037,7 +33202,7 @@ cases = ["cases/translation/functions/time.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.time.t003"
+id = "db.functions.time.t005"
 form = "db.functions.time"
 kind = "null_argument"
 target = "INT"
@@ -33048,7 +33213,7 @@ cases = ["cases/translation/functions/time.toml#t003_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.time.t004"
+id = "db.functions.time.t006"
 form = "db.functions.time"
 kind = "error_parity"
 target = "STRING"
@@ -33210,6 +33375,17 @@ note = "time-bucket with a STRING value where the page documents INTERVAL DAY."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/time-bucket.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.time-diff.t001"
+form = "db.functions.time-diff"
+kind = "type_combination"
+target = "TIME, TIME"
+note = "time_diff with unit keywords, which Databricks reads as columns it cannot resolve. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/time-diff.pt.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -33518,6 +33694,17 @@ note = "time-trunc with a ARRAY<INT> value where the page documents STRING."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/time-trunc.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.timediff.t001"
+form = "db.functions.timediff"
+kind = "type_combination"
+target = "TIMESTAMP, TIMESTAMP"
+note = "timediff in hours and months. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timediff.pt.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -33848,6 +34035,72 @@ note = "timestamp-seconds with a STRING value where the page documents INT."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/timestamp-seconds.toml#t007_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.timestampadd.t001"
+form = "db.functions.timestampadd"
+kind = "type_combination"
+target = "TIMESTAMP, INT"
+note = "timestampadd of months from month ends and a leap day. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestampadd.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.timestampadd.t002"
+form = "db.functions.timestampadd"
+kind = "type_combination"
+target = "DATE, INT"
+note = "timestampadd of years, quarters and weeks to dates. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestampadd.ptd.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.timestampadd.t003"
+form = "db.functions.timestampadd"
+kind = "type_combination"
+target = "TIMESTAMP, INT"
+note = "timestampadd of days, hours, seconds and microseconds. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestampadd.ptu.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.timestampdiff.t001"
+form = "db.functions.timestampdiff"
+kind = "type_combination"
+target = "DATE, DATE"
+note = "timestampdiff in months between month ends, a leap day and back. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestampdiff.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.timestampdiff.t002"
+form = "db.functions.timestampdiff"
+kind = "type_combination"
+target = "TIMESTAMP, TIMESTAMP"
+note = "timestampdiff in every unit below a month, with partial units. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestampdiff.ptu.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.timestampdiff.t003"
+form = "db.functions.timestampdiff"
+kind = "type_combination"
+target = "TIMESTAMP, TIMESTAMP"
+note = "timestampdiff in years from a leap day, either way. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/timestampdiff.pty.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -39113,6 +39366,17 @@ id = "db.functions.unix-nanos.t001"
 form = "db.functions.unix-nanos"
 kind = "type_combination"
 target = "TIMESTAMP"
+note = "unix_nanos of microsecond timestamps, which Databricks rejects: it takes TIMESTAMP(7) to TIMESTAMP(9). Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/unix-nanos.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.unix-nanos.t002"
+form = "db.functions.unix-nanos"
+kind = "type_combination"
+target = "TIMESTAMP"
 note = "unix-nanos with arguments of type TIMESTAMP."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -39120,7 +39384,7 @@ cases = ["cases/translation/functions/unix-nanos.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.unix-nanos.t002"
+id = "db.functions.unix-nanos.t003"
 form = "db.functions.unix-nanos"
 kind = "type_combination"
 target = "TIMESTAMP_NTZ"
@@ -39131,7 +39395,7 @@ cases = ["cases/translation/functions/unix-nanos.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.unix-nanos.t003"
+id = "db.functions.unix-nanos.t004"
 form = "db.functions.unix-nanos"
 kind = "null_argument"
 target = "TIMESTAMP"
@@ -39142,7 +39406,7 @@ cases = ["cases/translation/functions/unix-nanos.toml#t003_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.unix-nanos.t004"
+id = "db.functions.unix-nanos.t005"
 form = "db.functions.unix-nanos"
 kind = "error_parity"
 target = "STRING"
@@ -39194,6 +39458,39 @@ note = "unix-seconds with a STRING value where the page documents TIMESTAMP."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/unix-seconds.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.unix-timestamp.t001"
+form = "db.functions.unix-timestamp"
+kind = "type_combination"
+target = "TIMESTAMP"
+note = "unix_timestamp of timestamps after and just before 1970. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/unix-timestamp.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.unix-timestamp.t002"
+form = "db.functions.unix-timestamp"
+kind = "type_combination"
+target = "STRING"
+note = "unix_timestamp of text with a pattern, and text it does not fit. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/unix-timestamp.ptf.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.unix-timestamp.t003"
+form = "db.functions.unix-timestamp"
+kind = "type_combination"
+target = "STRING"
+note = "unix_timestamp of text with a pattern, and text it does not fit. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/unix-timestamp.ptf.hand.toml#p002"]
 required = true
 
 [[obligation]]

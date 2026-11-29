@@ -353,6 +353,7 @@ fn record_stand_in(pending: &PendingCase, results: &Path) {
         arrow_sha256,
         error: None,
         source_dialect: EvidenceDialect::default(),
+        result_format: None,
     };
     std::fs::write(
         results.join(format!("{}.json", pending.case_hash)),

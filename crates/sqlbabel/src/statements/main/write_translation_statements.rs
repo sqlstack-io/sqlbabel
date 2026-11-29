@@ -41,6 +41,7 @@ pub fn write_translation_statements(
                 .map(|key| project_key(key, &own))
                 .collect(),
             constructs: constructs(case, &own)?,
+            microsecond_receipt: verdict.microsecond_receipt.clone(),
         });
     }
     let statements = keep_specific_rejections(statements, &declared_compile_errors(&cases));

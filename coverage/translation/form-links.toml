@@ -627,6 +627,18 @@ constructs = ["node:literal", "spelling:number"]
 forms = ["sf.expressions.data-types-numeric.numeric-constant"]
 
 [[link]]
+constructs = ["node:literal", "spelling:date_literal"]
+forms = ["sf.expressions.data-types-datetime.date-time-constant"]
+
+[[link]]
+constructs = ["node:literal", "spelling:time_literal"]
+forms = ["sf.expressions.data-types-datetime.date-time-constant"]
+
+[[link]]
+constructs = ["node:literal", "spelling:timestamp_literal"]
+forms = ["sf.expressions.data-types-datetime.date-time-constant"]
+
+[[link]]
 constructs = ["node:literal", "spelling:datetime_literal"]
 forms = ["sf.expressions.data-types-datetime.date-time-constant"]
 

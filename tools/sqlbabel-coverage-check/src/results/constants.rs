@@ -64,3 +64,5 @@ pub const BOUNDARY_SUBKINDS: [&str; 7] = [
 pub const RETIRED_OBLIGATIONS_FILE: &str = "retired-obligations.toml";
 /// The extension of each `<family>` obligation file.
 pub const OBLIGATION_FILE_EXTENSION: &str = "toml";
+/// Beside a suite's cases, its microsecond re-recordings, recorded twice, bound as receipts.
+pub const MICROSECOND_RECEIPT_DIRS: [&str; 2] = ["microseconds/results", "microseconds/repeats"];
