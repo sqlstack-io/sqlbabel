@@ -10,7 +10,7 @@ use crate::databricks::conversion::_helpers::expressions::windows::spelled;
 use crate::databricks::conversion::_helpers::functions::intervals::interval_text;
 use crate::databricks::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::databricks::conversion::_helpers::support::tree::{
-    digits_value, field, flag, identifier, list, node_kind, quoted, refused, understood,
+    digits_value, field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
 };
 use crate::databricks::conversion::constants::{
     CALENDAR_EQUALITY, CONTROL_CHARACTERS, CONTROL_ERROR, FIXTURE_RULE, FLOAT_ELEMENTS,
@@ -92,6 +92,7 @@ fn select(
             aggregates: true,
             outputs: false,
             windows,
+            order_free: false,
         };
         let mark = log.divergence_mark();
         let first = outputs.len();
@@ -134,6 +135,7 @@ fn select(
         aggregates: false,
         outputs: false,
         windows: false,
+        order_free: false,
     };
     if let Some(filter) = clause(select, "where_clause")? {
         sql.push_str(&format!(" WHERE {}", condition(filter, row, "where")?));
@@ -148,6 +150,12 @@ fn select(
             }
             if matches!(key.data_type, DatabricksType::Array(element) if element.is_float()) {
                 return Err(refused("group_by", FLOAT_ELEMENTS.to_owned()));
+            }
+            if let DatabricksType::Map(..) = key.data_type {
+                return Err(outside(
+                    "group_by",
+                    "Databricks rejects grouping by a map".to_owned(),
+                ));
             }
             keys.push(key.sql);
         }
@@ -183,6 +191,7 @@ fn select(
             aggregates: false,
             outputs: true,
             windows: true,
+            order_free: false,
         };
         sql.push_str(&format!(
             " QUALIFY {}",
@@ -196,6 +205,7 @@ fn select(
             aggregates: true,
             outputs: true,
             windows: false,
+            order_free: false,
         };
         sql.push_str(&format!(" ORDER BY {}", order(order_by, ordering)?));
     }
@@ -221,7 +231,38 @@ fn rendered(emitted: &Emitted) -> String {
             "CAST(to_json(list_transform({}, lambda {LAMBDA_ELEMENT}: CAST({LAMBDA_ELEMENT} AS VARCHAR))) AS VARCHAR)",
             emitted.sql
         ),
+        DatabricksType::Map(key, value) => map_text(&emitted.sql, key, value),
         _ => emitted.sql.clone(),
+    }
+}
+
+/// A map as Databricks returns it: a JSON object of each key's and value's text in insertion order, a NULL value as `null`.
+fn map_text(map: &str, key: Element, value: Element) -> String {
+    let e = LAMBDA_ELEMENT;
+    let text = |part: &str| format!("to_json(CAST(struct_extract({e}, '{part}') AS VARCHAR))");
+    let controlled = |element: Element, part: &str| match element {
+        Element::String => Some(format!(
+            "coalesce(regexp_matches(struct_extract({e}, '{part}'), '{CONTROL_CHARACTERS}'), FALSE)"
+        )),
+        _ => None,
+    };
+    let checks: Vec<String> = [controlled(key, "key"), controlled(value, "value")]
+        .into_iter()
+        .flatten()
+        .collect();
+    let written = format!(
+        "CASE WHEN {map} IS NULL THEN NULL ELSE '{{' || array_to_string(list_transform(map_entries({map}), \
+         lambda {e}: {} || ':' || coalesce({}, 'null')), ',') || '}}' END",
+        text("key"),
+        text("value")
+    );
+    match checks.is_empty() {
+        true => written,
+        false => format!(
+            "CASE WHEN list_bool_or(list_transform(map_entries({map}), lambda {e}: {})) \
+             THEN error('{CONTROL_ERROR}') ELSE {written} END",
+            checks.join(" OR ")
+        ),
     }
 }
 
@@ -337,6 +378,7 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
         aggregates: false,
         outputs: false,
         windows: false,
+        order_free: false,
     };
     let mut rows: Vec<Vec<Emitted>> = Vec::new();
     for tuple in list(values, "expressions") {
@@ -439,6 +481,7 @@ fn from(node: &Value, tables: &[Table]) -> Result<Scope, Refusal> {
         relation: Some(relation),
         columns: defined.columns.clone(),
         outputs: Vec::new(),
+        parameters: Vec::new(),
     })
 }
 
@@ -503,6 +546,10 @@ fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Ref
     let untyped = named.iter().find(|(_, emitted)| match emitted.data_type {
         DatabricksType::Null => true,
         DatabricksType::Array(element) => !RENDERED_ELEMENTS.contains(&element),
+        DatabricksType::Map(Element::Null, Element::Null) => false,
+        DatabricksType::Map(key, value) => {
+            !RENDERED_ELEMENTS.contains(&key) || !RENDERED_ELEMENTS.contains(&value)
+        }
         _ => false,
     });
     match untyped {
@@ -534,6 +581,12 @@ pub(crate) fn ordering(orders: &[Value], site: Site<'_>) -> Result<String, Refus
             return Err(refused(
                 "order_by",
                 "no rule orders by an array as Databricks does".to_owned(),
+            ));
+        }
+        if let DatabricksType::Map(..) = key.data_type {
+            return Err(outside(
+                "order_by",
+                "Databricks rejects ordering by a map".to_owned(),
             ));
         }
         if key.data_type == DatabricksType::CalendarInterval {

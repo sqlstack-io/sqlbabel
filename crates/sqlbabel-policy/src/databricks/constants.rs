@@ -96,4 +96,34 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
                      value, never a different value.",
         failure: DivergenceFailure::Loud,
     },
+    KnownDifference {
+        name: "collect_list_order",
+        title: "COLLECT_LIST and ARRAY_AGG raise an error when the order of their values could show",
+        differs: "Databricks collects values in the order rows arrive, which it does not define, \
+                  and DuckDB may collect them in another order.",
+        details: Some(
+            "Passed straight into SIZE, CARDINALITY, ARRAY_SIZE, ARRAY_MAX, ARRAY_MIN, \
+             SORT_ARRAY or ARRAY_SORT without a comparator, the array converts \
+             unchecked, as no order changes those results. Elsewhere the converted SQL returns \
+             the array where it holds at most one distinct value, repeated or not. NULLs are \
+             skipped as Databricks skips them. COLLECT_LIST and ARRAY_AGG without DISTINCT are \
+             affected.",
+        ),
+        fine_when: "Each group holds at most one distinct value, or the array goes straight \
+                    into an order-free reader such as SIZE or ARRAY_SORT.",
+        wrong_when: "A group holds several distinct values anywhere else: DuckDB raises an error \
+                     where Databricks returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "to_binary_odd_hex",
+        title: "TO_BINARY and TRY_TO_BINARY raise an error for an odd count of hex digits",
+        differs: "Databricks reads an odd count of hex digits in a way no rule knows: 'abc' gives \
+                  X'BC00', where UNHEX gives X'0ABC'.",
+        details: None,
+        fine_when: "The text holds an even count of hex digits.",
+        wrong_when: "An odd count of hex digits: DuckDB raises an error where Databricks returns a \
+                     value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
 ];

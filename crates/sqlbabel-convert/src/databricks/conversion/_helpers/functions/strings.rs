@@ -1,6 +1,8 @@
 //! String functions, with Databricks's handling of empty, NULL and out-of-range arguments written out.
 
-use crate::databricks::conversion::_helpers::expressions::literals::{quoted_text, typed};
+use crate::databricks::conversion::_helpers::expressions::literals::{
+    cast_value, quoted_text, typed,
+};
 use crate::databricks::conversion::_helpers::expressions::patterns::case_mapped;
 use crate::databricks::conversion::_helpers::functions::arrays::captured;
 use crate::databricks::conversion::_helpers::functions::rewrites::{
@@ -8,9 +10,11 @@ use crate::databricks::conversion::_helpers::functions::rewrites::{
 };
 use crate::databricks::conversion::constants::{
     ALPHABET_ERROR, ASCII_ALPHABET, ASCII_LOWER, ASCII_UPPER, CASE_MAPPING_ERROR,
-    CHARACTER_KIND_ERROR, CHR_MODULUS, DEFAULT_MASKS, DEFAULT_PAD, KINDED_CHARACTERS,
-    LAMBDA_ELEMENT, LAMBDA_INDEX, LOWERED_CHARACTERS, MASKED_KINDS, SOUNDEX_CODES,
-    SUBSTRING_LENGTH, UNTITLED_CHARACTERS, UPPERED_CHARACTERS,
+    CHARACTER_KIND_ERROR, CHR_MODULUS, DEFAULT_COLLATION, DEFAULT_MASKS, DEFAULT_PAD,
+    FORMAT_SPECIFIER_ERROR, HIGH_SURROGATE, JARO_BOOST_ERROR, JARO_PARAMETERS, JARO_UNIT,
+    JARO_WINKLER_PREFIX, KINDED_CHARACTERS, LAMBDA_ELEMENT, LAMBDA_INDEX, LOW_SURROGATE,
+    LOWERED_CHARACTERS, MASKED_KINDS, SOUNDEX_CODES, SUBSTRING_INDEX_COUNT_ERROR, SUBSTRING_LENGTH,
+    UNTITLED_CHARACTERS, UPPERED_CHARACTERS, UTF16_SUPPLEMENTARY,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -32,6 +36,7 @@ pub(crate) fn string_rewrite(name: &str) -> Option<Rewrite> {
         "ENDSWITH" => |values| tested(values, "ends_with"),
         "RIGHT" => right,
         "SUBSTR" | "SUBSTRING" => substring,
+        "SUBSTRING_INDEX" => substring_index,
         "OVERLAY" => overlay,
         "LPAD" => |values| padded(values, "lpad"),
         "RPAD" => |values| padded(values, "rpad"),
@@ -48,6 +53,9 @@ pub(crate) fn string_rewrite(name: &str) -> Option<Rewrite> {
         "MASK" => mask,
         "LUHN_CHECK" => luhn_check,
         "LEVENSHTEIN" => levenshtein,
+        "JARO_WINKLER_SIMILARITY" => jaro_winkler,
+        "FORMAT_STRING" | "PRINTF" => format_string,
+        "COLLATION" => collation,
         "SOUNDEX" => soundex,
         "IS_VALID_UTF8" => |values| valid_text(values, true),
         "VALIDATE_UTF8" | "TRY_VALIDATE_UTF8" | "MAKE_VALID_UTF8" => {
@@ -484,13 +492,8 @@ fn luhn_check(values: &[Emitted]) -> Option<Emitted> {
 /// `LEVENSHTEIN(a, b)`: DuckDB's byte distance once each distinct character is one ASCII byte, raising for more than ASCII holds.
 fn levenshtein(values: &[Emitted]) -> Option<Emitted> {
     let [left, right] = strings::<2>(values)?;
-    let (a, b, e) = (&left.sql, &right.sql, LAMBDA_ELEMENT);
-    let characters = format!("list_sort(list_distinct(string_split({a} || {b}, '')))");
-    let encoded = format!(
-        "translate({a} || {b}, array_to_string({characters}, ''), \
-         array_to_string(list_transform(range(1, {}), lambda {e}: chr(CAST({e} AS INTEGER))), ''))",
-        ASCII_ALPHABET + 1
-    );
+    let (a, b) = (&left.sql, &right.sql);
+    let (characters, encoded) = ascii_encoded(a, b);
     Some(typed(
         format!(
             "(CASE WHEN {a} IS NULL OR {b} IS NULL THEN NULL \
@@ -499,6 +502,203 @@ fn levenshtein(values: &[Emitted]) -> Option<Emitted> {
         ),
         DatabricksType::Int,
     ))
+}
+
+/// The distinct characters of `a || b`, sorted, and `a || b` with each written as the ASCII character of its place from U+0001, so DuckDB's byte functions count characters.
+fn ascii_encoded(a: &str, b: &str) -> (String, String) {
+    let e = LAMBDA_ELEMENT;
+    let characters = format!("list_sort(list_distinct(string_split({a} || {b}, '')))");
+    let encoded = format!(
+        "translate({a} || {b}, array_to_string({characters}, ''), \
+         array_to_string(list_transform(range(1, {}), lambda {e}: chr(CAST({e} AS INTEGER))), ''))",
+        ASCII_ALPHABET + 1
+    );
+    (characters, encoded)
+}
+
+/// `s` as the list of its UTF-16 code units, a character above U+FFFF as its high and low surrogates, as Java counts it.
+fn utf16_units(s: &str) -> String {
+    let (c, plane) = (JARO_UNIT, UTF16_SUPPLEMENTARY);
+    format!(
+        "flatten(list_transform(string_split({s}, ''), lambda {c}: CASE WHEN unicode({c}) < {plane} THEN [unicode({c})] \
+         ELSE [{HIGH_SURROGATE} + ((unicode({c}) - {plane}) >> 10), {LOW_SURROGATE} + ((unicode({c}) - {plane}) & 1023)] END))"
+    )
+}
+
+/// `JARO_WINKLER_SIMILARITY(a, b)` as Databricks computes it over UTF-16 units, as recorded: Jaro's matches in a window of half the longer text less one, transpositions halved without rounding, and 0.1 per common leading unit, at most 4, added at any score; below 2/3 with a common prefix no recording shows the boost, so it raises.
+fn jaro_winkler(values: &[Emitted]) -> Option<Emitted> {
+    let [left, right] = strings::<2>(values)?;
+    if captured(&left.sql) || captured(&right.sql) {
+        return None;
+    }
+    let (a, b) = (&left.sql, &right.sql);
+    let (a16, b16) = (utf16_units(a), utf16_units(b));
+    let [pair, acc, i, hit, x, run, counts, j, k, z] = JARO_PARAMETERS;
+    let window = format!("greatest(len({pair}[1]) // 2 - 1, 0)");
+    let matching = format!(
+        "list_reduce(range(len({pair}[2])), lambda {acc}, {i}: \
+         list_transform([list_filter(range(greatest({i} - {window}, 0), least({i} + {window} + 1, len({pair}[1]))), \
+         lambda {x}: NOT struct_extract({acc}, 'f')[{x} + 1] AND {pair}[1][{x} + 1] = {pair}[2][{i} + 1])], lambda {hit}: \
+         CASE WHEN len({hit}) = 0 THEN {acc} \
+         ELSE {{'f': struct_extract({acc}, 'f')[1:{hit}[1]] || [true] || struct_extract({acc}, 'f')[{hit}[1] + 2:], 'c': struct_extract({acc}, 'c') || [{pair}[2][{i} + 1]]}} END)[1], \
+         {{'f': list_transform(range(len({pair}[1])), lambda {x}: false), 'c': CAST([] AS INTEGER[])}})"
+    );
+    let transpositions = format!(
+        "len(list_filter(list_zip(struct_extract({run}, 'c'), list_transform(list_filter(range(len({pair}[1])), lambda {x}: struct_extract({run}, 'f')[{x} + 1]), \
+         lambda {x}: {pair}[1][{x} + 1])), lambda {z}: {z}[1] != {z}[2]))"
+    );
+    let prefix = format!(
+        "least({JARO_WINKLER_PREFIX}, coalesce(list_position(list_transform(range(len({pair}[2])), \
+         lambda {k}: {pair}[1][{k} + 1] = {pair}[2][{k} + 1]), false) - 1, len({pair}[2])))"
+    );
+    let (m, t) = (format!("{counts}[1]"), format!("{counts}[2]"));
+    let jaro = format!(
+        "(CAST({m} AS DOUBLE) / len({pair}[1]) + CAST({m} AS DOUBLE) / len({pair}[2]) \
+         + ({m} - CAST({t} AS DOUBLE) / 2) / {m}) / 3"
+    );
+    let scored = format!(
+        "list_transform([{jaro}], lambda {j}: CASE WHEN {j} < CAST(2 AS DOUBLE) / 3 AND {prefix} > 0 \
+         THEN CAST(error('{JARO_BOOST_ERROR}') AS DOUBLE) \
+         ELSE {j} + CAST(0.1 AS DOUBLE) * {prefix} * (CAST(1 AS DOUBLE) - {j}) END)[1]"
+    );
+    let jaro_winkler = format!(
+        "list_transform([CASE WHEN len({a16}) > len({b16}) THEN [{a16}, {b16}] ELSE [{b16}, {a16}] END], lambda {pair}: \
+         list_transform([{matching}], lambda {run}: list_transform([[len(struct_extract({run}, 'c')), {transpositions}]], lambda {counts}: \
+         CASE WHEN {m} = 0 THEN CAST(0 AS DOUBLE) ELSE {scored} END)[1])[1])[1]"
+    );
+    Some(typed(
+        format!(
+            "(CASE WHEN {a} IS NULL OR {b} IS NULL THEN NULL WHEN {a} = {b} THEN CAST(1 AS DOUBLE) \
+             WHEN {a} = '' OR {b} = '' THEN CAST(0 AS DOUBLE) ELSE {jaro_winkler} END)"
+        ),
+        DatabricksType::Double,
+    ))
+}
+
+/// A string argument, or a BINARY one read as STRING as Databricks casts it: DuckDB raises for bytes that are not UTF-8.
+fn text_or_bytes(value: &Emitted) -> Option<String> {
+    match value.data_type {
+        DatabricksType::String => Some(value.sql.clone()),
+        DatabricksType::Binary => Some(format!("decode({})", value.sql)),
+        _ => None,
+    }
+}
+
+/// `SUBSTRING_INDEX(s, delimiter, count)` as Spark's subStringIndex: the text before the count-th match from the left, or after the count-th from the right for a negative count, matches overlapping; the whole text with fewer matches; empty for a count of 0 or an empty delimiter; INT's least count raises, as Spark's negation overflows.
+fn substring_index(values: &[Emitted]) -> Option<Emitted> {
+    let [text, delimiter, count] = values else {
+        return None;
+    };
+    if captured(&text.sql) || captured(&delimiter.sql) {
+        return None;
+    }
+    let (s, d) = (text_or_bytes(text)?, text_or_bytes(delimiter)?);
+    let n = int_count(count)?.sql;
+    let slot = LAMBDA_INDEX;
+    let matches = format!(
+        "list_filter(range(1, length({s}) - length({d}) + 2), lambda {slot}: substr({s}, {slot}, length({d})) = {d})"
+    );
+    Some(typed(
+        format!(
+            "(CASE WHEN {raw} IS NULL OR {raw_delimiter} IS NULL OR {n} IS NULL THEN NULL \
+             WHEN {n} = 0 OR {empty} THEN '' \
+             WHEN {n} = {least} THEN CAST(error('{SUBSTRING_INDEX_COUNT_ERROR}') AS VARCHAR) \
+             WHEN len({matches}) < abs({n}) THEN {s} \
+             WHEN {n} > 0 THEN left({s}, {matches}[{n}] - 1) \
+             ELSE substr({s}, {matches}[len({matches}) + {n} + 1] + length({d})) END)",
+            raw = text.sql,
+            raw_delimiter = delimiter.sql,
+            empty = match delimiter.data_type {
+                DatabricksType::Binary => format!("octet_length({}) = 0", delimiter.sql),
+                _ => format!("{} = ''", delimiter.sql),
+            },
+            least = i32::MIN,
+        ),
+        DatabricksType::String,
+    ))
+}
+
+/// `COLLATION(s)` of a string: the default collation's name, as no rule converts a COLLATE clause.
+fn collation(values: &[Emitted]) -> Option<Emitted> {
+    let [text] = strings::<1>(values)?;
+    Some(typed(
+        format!(
+            "(CASE WHEN {} IS NULL THEN {name} ELSE {name} END)",
+            text.sql,
+            name = quoted_text(DEFAULT_COLLATION)
+        ),
+        DatabricksType::String,
+    ))
+}
+
+/// `FORMAT_STRING(f, ...)` or `PRINTF` as Java's Formatter writes it: a constant `f` of text, `%%`, `%s` of a string or an integer and `%d` of an integer, a NULL argument written `null`, and extra arguments ignored where they are columns or literals, which cannot raise; a column `f` without arguments is itself, raising where it holds a `%`.
+fn format_string(values: &[Emitted]) -> Option<Emitted> {
+    let (format, arguments) = values.split_first()?;
+    if format.data_type != DatabricksType::String {
+        return None;
+    }
+    let Some(Literal::Text(pattern)) = &format.literal else {
+        return arguments.is_empty().then(|| {
+            typed(
+                format!(
+                    "(CASE WHEN {f} IS NULL THEN NULL WHEN contains({f}, '%') \
+                     THEN error('{FORMAT_SPECIFIER_ERROR}') ELSE {f} END)",
+                    f = format.sql
+                ),
+                DatabricksType::String,
+            )
+        });
+    };
+    let mut pieces: Vec<String> = Vec::new();
+    let mut text = String::new();
+    let mut remaining = arguments.iter();
+    let mut characters = pattern.chars();
+    while let Some(character) = characters.next() {
+        if character != '%' {
+            text.push(character);
+            continue;
+        }
+        let conversion = characters.next()?;
+        if conversion == '%' {
+            text.push('%');
+            continue;
+        }
+        let written = formatted_argument(conversion, remaining.next()?)?;
+        pieces.push(quoted_text(&std::mem::take(&mut text)));
+        pieces.push(written);
+    }
+    if !remaining.all(|extra| extra.literal.is_some() || plain_column(&extra.sql)) {
+        return None;
+    }
+    pieces.push(quoted_text(&text));
+    Some(typed(
+        format!("({})", pieces.join(" || ")),
+        DatabricksType::String,
+    ))
+}
+
+/// Whether `sql` is a quoted column name alone.
+fn plain_column(sql: &str) -> bool {
+    sql.len() > 1
+        && sql.starts_with('"')
+        && sql.ends_with('"')
+        && !sql[1..sql.len() - 1].contains('"')
+}
+
+/// The text `%s` or `%d` writes for `argument`, `null` for NULL, `None` for a conversion or type no rule writes as Java does.
+fn formatted_argument(conversion: char, argument: &Emitted) -> Option<String> {
+    let written = match (conversion, argument.data_type) {
+        (_, DatabricksType::Null) => return Some("'null'".to_owned()),
+        ('s', DatabricksType::String) => argument.sql.clone(),
+        ('s', data_type) if data_type.is_integral() => {
+            cast_value(argument, DatabricksType::String)?.sql
+        }
+        ('d', data_type) if data_type.is_integral() => {
+            cast_value(argument, DatabricksType::String)?.sql
+        }
+        _ => return None,
+    };
+    Some(format!("coalesce({written}, 'null')"))
 }
 
 /// `IS_VALID_UTF8(s)` with `test`, else `VALIDATE_UTF8`, `TRY_VALIDATE_UTF8` or `MAKE_VALID_UTF8`: DuckDB holds only valid UTF-8 in a string, so each converted string is valid and kept.

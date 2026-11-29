@@ -48,6 +48,21 @@ pub(crate) fn databricks_type(node: &Value) -> Result<DatabricksType, Refusal> {
                 )),
             };
         }
+        "map" => {
+            let payload = understood(node, "data_type", &["data_type", "key_type", "value_type"])?;
+            let key = Element::of(databricks_type(field(payload, "key_type"))?);
+            let value = Element::of(databricks_type(field(payload, "value_type"))?);
+            return match (key, value) {
+                (Some(key), Some(value))
+                    if key != Element::Null && !key.is_float() && value != Element::Null =>
+                {
+                    Ok(DatabricksType::Map(key, value))
+                }
+                _ => Err(refusal(
+                    "no rule maps maps of these key and value types to DuckDB",
+                )),
+            };
+        }
         "interval" => {
             let payload = understood(node, "data_type", &["data_type", "unit", "to"])?;
             let keyword = |name: &str| field(payload, name).as_str().map(str::to_ascii_uppercase);
@@ -123,7 +138,7 @@ pub(crate) fn rejected_cast(from: DatabricksType, to: DatabricksType) -> bool {
         && (from.is_ansi_interval()
             || matches!(
                 from,
-                T::Binary | T::Date | T::Timestamp | T::TimestampNtz | T::Array(_)
+                T::Binary | T::Date | T::Timestamp | T::TimestampNtz | T::Array(_) | T::Map(..)
             ))
 }
 
@@ -145,6 +160,10 @@ pub(crate) fn same_cast(from: DatabricksType, to: DatabricksType) -> bool {
         (T::Date, T::Timestamp | T::TimestampNtz) => true,
         (T::Array(Element::Null), T::Array(_)) => true,
         (T::Array(from), T::Array(to)) => same_cast(from.scalar(), to.scalar()),
+        (T::Map(Element::Null, Element::Null), T::Map(..)) => true,
+        (T::Map(from_key, from_value), T::Map(to_key, to_value)) => {
+            from_key == to_key && same_cast(from_value.scalar(), to_value.scalar())
+        }
         _ => false,
     }
 }

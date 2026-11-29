@@ -60,6 +60,8 @@ pub enum DatabricksType {
     Null,
     /// `ARRAY<T>` of a scalar element type.
     Array(Element),
+    /// `MAP<K, V>` of scalar key and value types, its entries in insertion order.
+    Map(Element, Element),
 }
 
 /// A field of an interval qualifier, widest first.
@@ -201,6 +203,11 @@ impl DatabricksType {
             Self::CalendarInterval => "INTERVAL".to_owned(),
             Self::Null => "\"NULL\"".to_owned(),
             Self::Array(element) => format!("{}[]", element.scalar().duckdb_name()),
+            Self::Map(key, value) => format!(
+                "MAP({}, {})",
+                key.scalar().duckdb_name(),
+                value.scalar().duckdb_name()
+            ),
         }
     }
 
@@ -232,6 +239,9 @@ impl DatabricksType {
             Self::CalendarInterval => "INTERVAL".to_owned(),
             Self::Null => "VOID".to_owned(),
             Self::Array(element) => format!("ARRAY<{}>", element.scalar().name()),
+            Self::Map(key, value) => {
+                format!("MAP<{}, {}>", key.scalar().name(), value.scalar().name())
+            }
         }
     }
 
@@ -271,6 +281,11 @@ impl DatabricksType {
             self,
             Self::DayTimeInterval { .. } | Self::YearMonthInterval { .. } | Self::CalendarInterval
         )
+    }
+
+    /// Whether the type is an array or a map, which Databricks neither compares nor orders here.
+    pub fn is_nested(self) -> bool {
+        matches!(self, Self::Array(_) | Self::Map(..))
     }
 
     /// Whether the type is a number: an integer, a float or a decimal.

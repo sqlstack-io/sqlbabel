@@ -933,6 +933,69 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
                 },
             ],
         },
+        ConvertTestCase {
+            description: "a lambda parameter hides the column it is named after, as in Databricks",
+            query: "SELECT transform(array(x1), x1 -> x1 + 1) AS t FROM input",
+            expected_sql: &["lambda lambda_0_x1: (lambda_0_x1 + 1)"],
+            expected_types: &[DatabricksType::Array(Element::Int)],
+        },
+        ConvertTestCase {
+            description: "an inner lambda reads the outer one's parameter under its own numbered name",
+            query: "SELECT filter(array(x1), x -> forall(array(1, 2), y -> y < x)) AS f FROM input",
+            expected_sql: &["lambda lambda_1_y: (lambda_1_y < lambda_0_x)"],
+            expected_types: &[DatabricksType::Array(Element::Int)],
+        },
+        ConvertTestCase {
+            description: "FORALL is FALSE on any FALSE before NULL on any NULL, and its index is 0-based",
+            query: "SELECT forall(array(x1), x -> x > 0) AS a, transform(array(x1), (x, i) -> i) AS i FROM input",
+            expected_sql: &[
+                "lambda element: NOT element)) > 0 THEN FALSE WHEN",
+                "lambda lambda_0_x, lambda_0_i: CAST(lambda_0_i - 1 AS INTEGER)",
+            ],
+            expected_types: &[DatabricksType::Boolean, DatabricksType::Array(Element::Int)],
+        },
+        ConvertTestCase {
+            description: "AGGREGATE folds from its start and applies the finish lambda, NULL for a NULL array",
+            query: "SELECT aggregate(array(x1), 0, (acc, x) -> acc + x, acc -> acc * 10) AS g FROM input",
+            expected_sql: &[
+                "CASE WHEN [\"x1\"] IS NULL THEN NULL ELSE ((list_reduce([\"x1\"], lambda lambda_0_acc, lambda_0_x: (lambda_0_acc + lambda_0_x), 0)) * 10) END",
+            ],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "FORMAT_STRING of a constant format writes each %s and %d itself, a NULL argument as null",
+            query: "SELECT format_string('%s=%d 100%%', s, x1) AS f, printf(s) AS p FROM input",
+            expected_sql: &[
+                "('' || coalesce(\"s\", 'null') || '=' || coalesce(CAST(\"x1\" AS VARCHAR), 'null') || ' 100%') AS \"f\"",
+                "WHEN contains(\"s\", '%') THEN error(",
+            ],
+            expected_types: &[DatabricksType::String, DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "JARO_WINKLER_SIMILARITY counts UTF-16 units, halves transpositions without rounding and is 1.0 for equal texts",
+            query: "SELECT jaro_winkler_similarity(s, 'abc') AS j FROM input",
+            expected_sql: &[
+                "WHEN \"s\" = 'abc' THEN CAST(1 AS DOUBLE)",
+                "[55296 + ((unicode(",
+                "CAST(total_counts[2] AS DOUBLE) / 2",
+            ],
+            expected_types: &[DatabricksType::Double],
+        },
+        ConvertTestCase {
+            description: "a map result is Databricks's JSON object of texts, and map() raises on a NULL or repeated key",
+            query: "SELECT map(s, x1) AS m FROM input",
+            expected_sql: &[
+                "WHEN list_position([\"s\"], NULL) IS NOT NULL THEN CAST(error('argument rejected: a map key is NULL')",
+                "'{' || array_to_string(list_transform(map_entries(",
+            ],
+            expected_types: &[DatabricksType::Map(Element::String, Element::Int)],
+        },
+        ConvertTestCase {
+            description: "MAP_ZIP_WITH takes the first map's keys, then the second's others",
+            query: "SELECT map_zip_with(map(s, x1), map(s, x1), (k, a, b) -> a) AS z FROM input",
+            expected_sql: &["lambda element: NOT list_contains(map_keys("],
+            expected_types: &[DatabricksType::Map(Element::String, Element::Int)],
+        },
     ];
     for test_case in test_cases {
         let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
@@ -1248,6 +1311,31 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             expected_reason: "MAKE_DT_INTERVAL",
         },
         RefuseTestCase {
+            description: "a FORMAT_STRING conversion other than %s, %d and %%, which no rule writes as Java does",
+            query: "SELECT format_string('%5.2f', x1) AS f FROM input",
+            expected_reason: "outside its rewrite",
+        },
+        RefuseTestCase {
+            description: "ordering by a map, which Databricks rejects",
+            query: "SELECT x1 FROM input ORDER BY map(s, x1)",
+            expected_reason: "Databricks rejects ordering by a map",
+        },
+        RefuseTestCase {
+            description: "STR_TO_MAP with a delimiter Databricks reads as a regular expression",
+            query: "SELECT str_to_map(s, '.', ':') AS m FROM input",
+            expected_reason: "outside its rewrite",
+        },
+        RefuseTestCase {
+            description: "an AGGREGATE whose merge widens the start's type, which Databricks rejects",
+            query: "SELECT aggregate(array(x1), 0, (acc, x) -> acc + CAST(x AS BIGINT)) AS g FROM input",
+            expected_reason: "a merge of type BIGINT from a INT start",
+        },
+        RefuseTestCase {
+            description: "a ZIP_WITH lambda of one parameter",
+            query: "SELECT zip_with(array(x1), array(x1), x -> x) AS z FROM input",
+            expected_reason: "a lambda with other than two parameters",
+        },
+        RefuseTestCase {
             description: "a window function in WHERE, which Databricks rejects",
             query: "SELECT x1 FROM input WHERE rank() OVER (ORDER BY x1) = 1",
             expected_reason: "outside the projection",
@@ -1383,6 +1471,54 @@ fn given_a_last_place_function_when_converted_then_it_relies_on_that_function_s_
 }
 
 #[test]
+fn given_collect_list_when_its_order_could_show_then_it_relies_on_collect_list_order() {
+    let test_cases = [
+        DivergenceTestCase {
+            description: "a bare COLLECT_LIST shows its order",
+            query: "SELECT collect_list(x1) AS r FROM input",
+            expected_divergences: &["collect_list_order"],
+        },
+        DivergenceTestCase {
+            description: "SIZE, ARRAY_SORT and SORT_ARRAY of COLLECT_LIST or ARRAY_AGG cannot show it",
+            query: "SELECT size(collect_list(x1)) AS a, array_sort((array_agg(x1))) AS b, \
+                    sort_array(collect_list(x1), false) AS c FROM input",
+            expected_divergences: &[],
+        },
+        DivergenceTestCase {
+            description: "ARRAY_DISTINCT keeps the order, so SIZE around it does not free it",
+            query: "SELECT size(array_distinct(collect_list(x1))) AS r FROM input",
+            expected_divergences: &["collect_list_order"],
+        },
+        DivergenceTestCase {
+            description: "ARRAY_SORT with a comparator keeps tied elements in their order",
+            query: "SELECT array_sort(collect_list(x1), (l, r) -> 0) AS r FROM input",
+            expected_divergences: &["collect_list_order"],
+        },
+    ];
+    for test_case in test_cases {
+        let Ok(converted) = analyze(&format!("{FIXTURE}{}", test_case.query)) else {
+            assert!(
+                !test_case.expected_divergences.is_empty(),
+                "{} converts",
+                test_case.description
+            );
+            continue;
+        };
+        let relied: Vec<&str> = converted
+            .provenance
+            .divergences
+            .keys()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(
+            relied, test_case.expected_divergences,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_last_place_function_in_one_result_column_when_converted_then_only_that_column_relies_on_it()
  {
     let test_cases = [
@@ -1437,8 +1573,8 @@ fn given_a_last_place_function_in_one_result_column_when_converted_then_only_tha
 fn given_a_cast_to_a_type_no_rule_maps_when_refused_then_its_key_names_the_cast_as_statements_do() {
     let test_cases = [
         RefusedConstructTestCase {
-            description: "a MAP cast is cast:MAP, the key a statement using it carries",
-            query: "SELECT CAST(NULL AS MAP<STRING, INT>) AS r FROM input",
+            description: "a cast to a MAP of DOUBLE keys is cast:MAP, the key a statement using it carries",
+            query: "SELECT CAST(NULL AS MAP<DOUBLE, INT>) AS r FROM input",
             expected_key: "cast:MAP",
         },
         RefusedConstructTestCase {

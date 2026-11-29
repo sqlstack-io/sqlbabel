@@ -1,4 +1,4 @@
-//! Parsing type patterns such as `NUMBER(p,s)` and `ARRAY<INT>`.
+//! Parsing type patterns such as `NUMBER(p,s)`, `ARRAY<INT>` and `MAP<STRING, INT>`.
 
 use crate::policy::models::{PatternArgument, TypePattern};
 
@@ -13,7 +13,7 @@ pub(crate) fn parse_type_pattern(text: &str) -> Result<TypePattern, String> {
             && word.chars().all(|character| {
                 character.is_ascii_uppercase()
                     || character.is_ascii_digit()
-                    || matches!(character, '_' | '<' | '>')
+                    || matches!(character, '_' | '<' | '>' | ',')
             })
     };
     if !base.split(' ').all(word) {

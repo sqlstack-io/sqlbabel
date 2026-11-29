@@ -16,6 +16,8 @@ pub(crate) struct Scope {
     pub(crate) columns: Columns,
     /// The block's own output names and expressions, which `ORDER BY` may name.
     pub(crate) outputs: Vec<(String, Emitted)>,
+    /// The parameters of the lambdas around the expression, innermost last, with what each reads as.
+    pub(crate) parameters: Vec<(String, Emitted)>,
 }
 
 impl Scope {
@@ -29,6 +31,15 @@ impl Scope {
             (Some(column), None) => Some(column),
             _ => None,
         }
+    }
+
+    /// The innermost lambda parameter called `name`, compared without case as Databricks does.
+    pub(crate) fn parameter(&self, name: &str) -> Option<&Emitted> {
+        self.parameters
+            .iter()
+            .rev()
+            .find(|(parameter, _)| parameter.eq_ignore_ascii_case(name))
+            .map(|(_, emitted)| emitted)
     }
 
     /// The block's one output called `name`, compared without case.
@@ -57,6 +68,8 @@ pub(crate) struct Site<'a> {
     pub(crate) outputs: bool,
     /// Whether a window function may appear: in the projection of a block without GROUP BY or HAVING.
     pub(crate) windows: bool,
+    /// Whether an array's element order cannot show here: the array argument of an order-free reader such as SIZE.
+    pub(crate) order_free: bool,
 }
 
 impl Site<'_> {
@@ -65,6 +78,15 @@ impl Site<'_> {
         Site {
             aggregates: false,
             windows: false,
+            order_free: false,
+            ..self
+        }
+    }
+
+    /// The same site, where an array's element order may show, or with `free` true cannot.
+    pub(crate) fn order_free(self, free: bool) -> Self {
+        Site {
+            order_free: free,
             ..self
         }
     }
