@@ -47,7 +47,7 @@ pub(crate) fn postgres_conversion(case: &LoadedCase) -> Conversion {
         Ok(converted) => Conversion::Converted {
             sql: converted.sql,
             setup: Vec::new(),
-            provenance: converted.provenance,
+            provenance: Box::new(converted.provenance),
             raises: BTreeMap::new(),
             python: None,
         },

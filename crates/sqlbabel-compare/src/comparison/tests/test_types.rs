@@ -18,6 +18,15 @@ pub(crate) struct ReplayTestCase {
     pub(crate) expected_mismatch: Option<MismatchKind>,
 }
 
+pub(crate) struct ColumnToleranceTestCase {
+    pub(crate) description: &'static str,
+    /// Result column positions with a wider 64-bit float limit, and the limit.
+    pub(crate) tolerated: &'static [(usize, u32)],
+    /// How many units in the last place each of the two replayed columns is above its recording.
+    pub(crate) offsets: [u64; 2],
+    pub(crate) expected_mismatch: Option<MismatchKind>,
+}
+
 pub(crate) struct RecordingsTestCase {
     pub(crate) description: &'static str,
     pub(crate) stored: Vec<TestColumn>,

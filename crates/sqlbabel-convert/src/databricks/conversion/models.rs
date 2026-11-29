@@ -116,7 +116,7 @@ impl IntervalField {
     }
 }
 
-/// The element types an array conversion handles: those whose text both engines write alike.
+/// The element types an array conversion handles; FLOAT and DOUBLE ones are never compared.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Element {
@@ -132,6 +132,10 @@ pub enum Element {
     BigInt,
     /// `STRING`.
     String,
+    /// `FLOAT`.
+    Float,
+    /// `DOUBLE`.
+    Double,
     /// The elements of `array()` or `array(NULL)`, `VOID`.
     Null,
 }
@@ -146,8 +150,15 @@ impl Element {
             Self::Int => DatabricksType::Int,
             Self::BigInt => DatabricksType::BigInt,
             Self::String => DatabricksType::String,
+            Self::Float => DatabricksType::Float,
+            Self::Double => DatabricksType::Double,
             Self::Null => DatabricksType::Null,
         }
+    }
+
+    /// Whether the elements are FLOAT or DOUBLE, which no rule compares, sorts or dedups.
+    pub fn is_float(self) -> bool {
+        matches!(self, Self::Float | Self::Double)
     }
 
     /// The element type holding values of `data_type`, `None` for a type arrays do not hold here.
@@ -159,6 +170,8 @@ impl Element {
             DatabricksType::Int => Some(Self::Int),
             DatabricksType::BigInt => Some(Self::BigInt),
             DatabricksType::String => Some(Self::String),
+            DatabricksType::Float => Some(Self::Float),
+            DatabricksType::Double => Some(Self::Double),
             DatabricksType::Null => Some(Self::Null),
             _ => None,
         }
@@ -319,4 +332,26 @@ pub enum Shift {
     Right,
     /// `>>>` and SHIFTRIGHTUNSIGNED, filling with zeros.
     RightUnsigned,
+}
+
+/// A run of the format digits `0` and `9` before a number format's point, and whether its leading `0` writes each digit the value lacks as a zero.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct DigitRun {
+    /// How many digits the run holds.
+    pub(crate) digits: usize,
+    /// Whether the run starts with `0`, so a value must fill it exactly when read and is zero-padded when written.
+    pub(crate) exact: bool,
+}
+
+/// A TO_CHAR or TO_NUMBER format without sign tokens: an optional `$`, digit runs split by `,` or `G`, then an optional point and fraction digits.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct NumberFormat {
+    /// Whether `$` starts the format.
+    pub(crate) leading_dollar: bool,
+    /// The digit runs before the point, split by `,` or `G`, left to right.
+    pub(crate) whole: Vec<DigitRun>,
+    /// Whether the format has a point, `.` or `D`.
+    pub(crate) point: bool,
+    /// How many digits follow the point.
+    pub(crate) fraction: usize,
 }

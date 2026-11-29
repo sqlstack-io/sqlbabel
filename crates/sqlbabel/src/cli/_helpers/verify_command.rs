@@ -272,7 +272,7 @@ fn projected(evidence: &Evidence, report: &VerifyReport) -> (Vec<CaseVerdict>, V
             (Verdict::Pending, Some(case)) => match converter.convert(case) {
                 Conversion::Converted { provenance, .. } => CaseVerdict {
                     verdict: Verdict::Passed,
-                    provenance: Some(provenance),
+                    provenance: Some(*provenance),
                     ..verdict.clone()
                 },
                 Conversion::Refused { reasons, .. } => {

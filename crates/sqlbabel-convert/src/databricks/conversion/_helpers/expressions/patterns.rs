@@ -11,8 +11,8 @@ use crate::databricks::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside, refused, understood,
 };
 use crate::databricks::conversion::constants::{
-    CASE_MAPPING_ERROR, ILIKE_KIND, ILIKE_RULE, LIKE_ESCAPE_ERROR, LIKE_ESCAPES, LIKE_RULE,
-    LOWERED_CHARACTERS, TRIM_RULE,
+    ASCII_CHARACTERS, CASE_MAPPING_ERROR, ILIKE_KIND, ILIKE_RULE, LIKE_ESCAPE_ERROR, LIKE_ESCAPES,
+    LIKE_RULE, LOWERED_CHARACTERS, TRIM_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -76,7 +76,7 @@ pub(crate) fn like(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
     };
     let subject = match folds {
         true => Emitted {
-            sql: folded(subject.sql.clone()),
+            sql: folded(&subject),
             ..subject
         },
         false => subject,
@@ -89,7 +89,7 @@ pub(crate) fn like(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
                 format!(
                     "({not}{} LIKE {} ESCAPE '\\')",
                     subject.sql,
-                    folded(quoted_text(text))
+                    folded(&pattern)
                 )
             }
             (Some(Literal::Text(text)), _) if !text.contains('\\') => {
@@ -110,7 +110,7 @@ pub(crate) fn like(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
                  ELSE ({not}{s} LIKE {f} ESCAPE '\\') END)",
                 p = pattern.sql,
                 f = match folds {
-                    true => folded(pattern.sql.clone()),
+                    true => folded(&pattern),
                     false => pattern.sql.clone(),
                 },
                 s = subject.sql
@@ -134,16 +134,58 @@ pub(crate) fn like(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
 }
 
 /// `text` lowered by DuckDB, raising for a character outside those whose lowering Java and DuckDB were seen to agree on.
-fn folded(text: String) -> String {
-    case_mapped(&text, "lower", LOWERED_CHARACTERS)
+fn folded(text: &Emitted) -> String {
+    case_mapped(text, "lower", LOWERED_CHARACTERS)
 }
 
-/// `text` mapped by DuckDB's `function`, raising for a character outside `characters`, the class body it maps as Java does.
-pub(crate) fn case_mapped(text: &str, function: &str, characters: &str) -> String {
-    format!(
-        "(CASE WHEN regexp_matches({text}, '[^{characters}]') THEN error('{CASE_MAPPING_ERROR}') \
-         ELSE {function}({text}) END)"
-    )
+/// `text` mapped by DuckDB's `function`, raising for a character outside `characters`, the class body it maps as Java does: a literal is checked here, and a column reaches the long class only past an ASCII check.
+pub(crate) fn case_mapped(text: &Emitted, function: &str, characters: &str) -> String {
+    let t = &text.sql;
+    match &text.literal {
+        Some(Literal::Text(value)) => match value
+            .chars()
+            .all(|character| class_holds(characters, character))
+        {
+            true => format!("{function}({t})"),
+            false => format!("CAST(error('{CASE_MAPPING_ERROR}') AS VARCHAR)"),
+        },
+        _ => format!(
+            "(CASE WHEN regexp_matches({t}, '[^{ASCII_CHARACTERS}]') AND regexp_matches({t}, '[^{characters}]') \
+             THEN error('{CASE_MAPPING_ERROR}') ELSE {function}({t}) END)"
+        ),
+    }
+}
+
+/// Whether the RE2 class body `characters`, of `\x{…}` code points and `\x{…}-\x{…}` ranges, holds `character`; a body it cannot read holds nothing.
+fn class_holds(characters: &str, character: char) -> bool {
+    let code = u32::from(character);
+    let mut rest = characters;
+    while !rest.is_empty() {
+        let Some((start, after)) = code_point(rest) else {
+            return false;
+        };
+        let (end, after) = match after.strip_prefix('-') {
+            Some(ranged) => match code_point(ranged) {
+                Some(read) => read,
+                None => return false,
+            },
+            None => (start, after),
+        };
+        if (start..=end).contains(&code) {
+            return true;
+        }
+        rest = after;
+    }
+    false
+}
+
+/// The `\x{…}` code point `text` starts with and the text after it, `None` when it starts with none.
+fn code_point(text: &str) -> Option<(u32, &str)> {
+    let (digits, after) = text.strip_prefix("\\x{")?.split_once('}')?;
+    match u32::from_str_radix(digits, 16) {
+        Ok(code) => Some((code, after)),
+        Err(_) => None,
+    }
 }
 
 /// `LIKE pattern ESCAPE 'c'`: a constant pattern whose every escape Databricks accepts, with a constant escape other than a wildcard.
@@ -238,14 +280,25 @@ pub(crate) fn trim(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     let characters_sql = match &characters {
         None => "' '".to_owned(),
         Some(characters) if text_or_null(characters.data_type) => characters.sql.clone(),
-        Some(_) => return Err(refused("trim", "only TRIM of strings converts".to_owned())),
+        Some(characters) => return Err(not_trimmed(characters.data_type)),
     };
     match text_or_null(subject.data_type) {
         true => Ok(typed(
             format!("{function}({}, {characters_sql})", subject.sql),
             DatabricksType::String,
         )),
-        false => Err(refused("trim", "only TRIM of strings converts".to_owned())),
+        false => Err(not_trimmed(subject.data_type)),
+    }
+}
+
+/// TRIM of a non-string: an array Databricks rejects at compile time, any other type lacks a rule.
+fn not_trimmed(data_type: DatabricksType) -> Refusal {
+    match data_type {
+        DatabricksType::Array(_) => outside(
+            "trim",
+            "Databricks rejects TRIM of an array at compile time".to_owned(),
+        ),
+        _ => refused("trim", "only TRIM of strings converts".to_owned()),
     }
 }
 

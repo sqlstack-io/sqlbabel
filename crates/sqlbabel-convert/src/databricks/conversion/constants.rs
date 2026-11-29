@@ -55,6 +55,8 @@ pub const ILIKE_KIND: &str = "i_like";
 pub const LOWERED_CHARACTERS: &str = r"\x{0}-\x{12f}\x{131}-\x{377}\x{37a}-\x{37f}\x{384}-\x{38a}\x{38c}\x{38e}-\x{3a1}\x{3a4}-\x{52f}\x{531}-\x{556}\x{559}-\x{58a}\x{58d}-\x{58f}\x{591}-\x{5c7}\x{5d0}-\x{5ea}\x{5ef}-\x{5f4}\x{600}-\x{61c}\x{61e}-\x{70d}\x{70f}-\x{74a}\x{74d}-\x{7b1}\x{7c0}-\x{7fa}\x{7fd}-\x{7ff}\x{1f300}-\x{1f6d7}\x{1f6e0}-\x{1f6ec}\x{1f6f0}-\x{1f6fc}\x{1f700}-\x{1f773}\x{1f780}-\x{1f7d8}\x{1f7e0}-\x{1f7eb}\x{1f800}-\x{1f80b}\x{1f810}-\x{1f847}\x{1f850}-\x{1f859}\x{1f860}-\x{1f887}\x{1f890}-\x{1f8ad}\x{1f8b0}-\x{1f8b1}\x{1f900}-\x{1f978}\x{1f97a}-\x{1f9cb}\x{1f9cd}-\x{1fa53}\x{1fa60}-\x{1fa6d}\x{1fa70}-\x{1fa74}\x{1fa78}-\x{1fa7a}\x{1fa80}-\x{1fa86}\x{1fa90}-\x{1faa8}\x{1fab0}-\x{1fab6}\x{1fac0}-\x{1fac2}\x{1fad0}-\x{1fad6}";
 /// The code points below U+0800 and in the emoji blocks that DuckDB's `upper` maps as Java 17's does, as an RE2 class body.
 pub const UPPERED_CHARACTERS: &str = r"\x{0}-\x{de}\x{e0}-\x{148}\x{14a}-\x{1ef}\x{1f1}-\x{377}\x{37a}-\x{37f}\x{384}-\x{38a}\x{38c}\x{38e}-\x{38f}\x{391}-\x{3a1}\x{3a3}-\x{3af}\x{3b1}-\x{52f}\x{531}-\x{556}\x{559}-\x{586}\x{588}-\x{58a}\x{58d}-\x{58f}\x{591}-\x{5c7}\x{5d0}-\x{5ea}\x{5ef}-\x{5f4}\x{600}-\x{61c}\x{61e}-\x{70d}\x{70f}-\x{74a}\x{74d}-\x{7b1}\x{7c0}-\x{7fa}\x{7fd}-\x{7ff}\x{1f300}-\x{1f6d7}\x{1f6e0}-\x{1f6ec}\x{1f6f0}-\x{1f6fc}\x{1f700}-\x{1f773}\x{1f780}-\x{1f7d8}\x{1f7e0}-\x{1f7eb}\x{1f800}-\x{1f80b}\x{1f810}-\x{1f847}\x{1f850}-\x{1f859}\x{1f860}-\x{1f887}\x{1f890}-\x{1f8ad}\x{1f8b0}-\x{1f8b1}\x{1f900}-\x{1f978}\x{1f97a}-\x{1f9cb}\x{1f9cd}-\x{1fa53}\x{1fa60}-\x{1fa6d}\x{1fa70}-\x{1fa74}\x{1fa78}-\x{1fa7a}\x{1fa80}-\x{1fa86}\x{1fa90}-\x{1faa8}\x{1fab0}-\x{1fab6}\x{1fac0}-\x{1fac2}\x{1fad0}-\x{1fad6}";
+/// The ASCII code points, which every case-mapping class holds, as an RE2 class body: text holding only these never reaches the long class.
+pub const ASCII_CHARACTERS: &str = r"\x{0}-\x{7f}";
 /// The code points below U+0800 whose Java 17 title case is not DuckDB's `upper`: ß and the Latin digraphs, as an RE2 class body.
 pub const UNTITLED_CHARACTERS: &str = r"\x{df}\x{1c4}-\x{1cc}\x{1f1}-\x{1f3}";
 /// The code points below U+0800 and in the emoji blocks whose Java 17 general category RE2 reads alike, as an RE2 class body.
@@ -546,6 +548,26 @@ pub const LAMBDA_ELEMENT: &str = "element";
 pub const LAMBDA_INDEX: &str = "slot";
 /// The parameter name of the text joined so far in the lambdas that join array elements.
 pub const JOINED: &str = "joined";
+/// What a BIGINT count outside INT's range raises: no recording shows whether Databricks's implicit cast to INT raises or wraps.
+pub const INT_COUNT_ERROR: &str =
+    "the BIGINT count is outside INT's range, which no recording shows Databricks reading";
+/// The array functions that compare, sort, dedup or hash elements, refused for FLOAT and DOUBLE elements.
+pub const FLOAT_ELEMENT_FUNCTIONS: &[&str] = &[
+    "ARRAY_CONTAINS",
+    "ARRAY_DISTINCT",
+    "ARRAY_EXCEPT",
+    "ARRAY_INTERSECT",
+    "ARRAY_MAX",
+    "ARRAY_MIN",
+    "ARRAY_POSITION",
+    "ARRAY_REMOVE",
+    "ARRAY_SORT",
+    "ARRAY_UNION",
+    "ARRAYS_OVERLAP",
+    "SORT_ARRAY",
+];
+/// Why FLOAT and DOUBLE array elements are never compared, sorted, deduplicated or written as text.
+pub const FLOAT_ELEMENTS: &str = "no rule compares, sorts, dedups or writes FLOAT or DOUBLE array elements as Databricks does: NaN, -0.0 and their text are unrecorded";
 /// The array elements whose text DuckDB writes as Databricks returns it; strings raise on control characters.
 pub const RENDERED_ELEMENTS: &[Element] = &[
     Element::String,
@@ -768,6 +790,18 @@ pub const DATE_PATTERN_LETTERS: &[(&str, &str)] = &[
     ("SSS", "%g"),
     ("SSSSSS", "%f"),
 ];
+/// What TO_CHAR raises for a value with more digits than its format, which Spark writes as `#` and no recording shows.
+pub const NUMBER_FORMAT_OVERFLOW_ERROR: &str =
+    "the value has more digits than the number format, which no recording shows Databricks writing";
+/// What TO_CHAR raises for zero under a format without fraction digits, which Spark versions write differently.
+pub const ZERO_FORMAT_ERROR: &str = "zero under a number format without fraction digits is written differently across Spark versions";
+/// What TO_NUMBER raises for text its format does not match.
+pub const NUMBER_FORMAT_MISMATCH_ERROR: &str = "the text does not match the number format";
+/// What TO_NUMBER raises for text holding a digit or space outside ASCII, which Java may read and no rule does.
+pub const UNREAD_NUMBER_TEXT_ERROR: &str =
+    "the text holds a digit or space outside ASCII, which no rule reads as Databricks does";
+/// The ASCII characters Java's `Character.isWhitespace` accepts, as the inside of a regular-expression class.
+pub const JAVA_ASCII_WHITESPACE: &str = "\\t\\n\\x0B\\f\\r\\x1C-\\x1F ";
 /// The error FROM_UNIXTIME raises for a time whose year no rule shows Databricks writing.
 pub const UNFORMATTED_YEAR_ERROR: &str =
     "the year of the time is outside those no rule shows Databricks writing";
