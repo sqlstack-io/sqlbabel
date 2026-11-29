@@ -1432,6 +1432,16 @@ fn given_arguments_outside_a_rule_when_converted_then_the_refusal_is_a_type_cond
             expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
+            description: "OVER a window name no WINDOW clause defines, which Databricks rejects at compile time",
+            query: "SELECT lag(x1) OVER w AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "OVER a window a WINDOW clause defines, which no rule converts yet",
+            query: "SELECT lag(x1) OVER w AS r FROM input WINDOW w AS (ORDER BY ordinal)",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
             description: "an integer minus a date, which no rule converts",
             query: "SELECT x1 - DATE'2016-07-30' AS r FROM input",
             expected_category: RefusalCategory::MissingRule,

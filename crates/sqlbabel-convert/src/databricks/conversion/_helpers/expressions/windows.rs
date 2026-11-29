@@ -9,7 +9,8 @@ use crate::databricks::conversion::_helpers::functions::calls::{Aggregate, aggre
 use crate::databricks::conversion::_helpers::queries::query::ordering;
 use crate::databricks::conversion::_helpers::support::scope::{Scope, Site};
 use crate::databricks::conversion::_helpers::support::tree::{
-    digits_value, field, flag, identifier, list, node_kind, refused, refused_function, understood,
+    digits_value, field, flag, identifier, list, node_kind, outside, refused, refused_function,
+    understood,
 };
 use crate::databricks::conversion::constants::{
     AGGREGATES, CUME_DIST_NAME, CURRENT_ROW, FRACTION_WINDOWS, INTEGER_WINDOWS, MAX_WINDOW_COUNT,
@@ -365,6 +366,15 @@ fn spelled_part(node: &Value, scope: &Scope) -> Result<Option<String>, Refusal> 
 /// The function, its arguments, whether it ignores NULLs, and its `OVER` clause.
 fn parts(payload: &Value) -> Result<Window<'_>, Refusal> {
     let window = understood(payload, "window_function", &["this", "over"])?;
+    if field(window, "over")
+        .get("window_name")
+        .is_some_and(|name| !name.is_null())
+    {
+        return Err(outside(
+            "over",
+            "a window name no WINDOW clause defines, which Databricks rejects".to_owned(),
+        ));
+    }
     let over = understood(
         field(window, "over"),
         "over",
