@@ -64,8 +64,33 @@ const OVERFLOW: FailureMode = FailureMode {
     kind: ErrorKind::NumericOverflow,
     snowflake: &[],
 };
+/// An argument SQLite rejects, as a percentile's non-numeric input.
+const INVALID_ARGUMENT: FailureMode = FailureMode {
+    kind: ErrorKind::InvalidArgument,
+    snowflake: &[],
+};
 /// The failure modes each rule declares.
-pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[(FUNCTION_RULE, &[OVERFLOW])];
+pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
+    (FUNCTION_RULE, &[OVERFLOW]),
+    (AGGREGATE_RULE, &[OVERFLOW, INVALID_ARGUMENT]),
+];
+/// The rule writing an aggregate call.
+pub const AGGREGATE_RULE: &str = "sqlite.aggregate";
+/// SQLite's aggregate functions, other than `min` and `max`, which are aggregates only with one argument.
+pub const AGGREGATE_FUNCTIONS: &[&str] = &[
+    "avg",
+    "count",
+    "group_concat",
+    "median",
+    "percentile",
+    "percentile_cont",
+    "percentile_disc",
+    "string_agg",
+    "sum",
+    "total",
+];
+/// What `percentile` divides its fraction by: it takes a percentage.
+pub const PERCENT_SCALE: f64 = 100.0;
 /// The characters SQLite's number reading skips as space, as a regular expression class.
 pub const SPACE_CLASS: &str = "[ \\t\\n\\v\\f\\r]";
 /// A number as SQLite's text-to-number reading accepts it, as a regular expression.
@@ -113,3 +138,45 @@ pub const ROUNDED_DIGITS_CARRY: u64 = 100_000_000_000_000_000;
 pub const SQLITE_REAL_DIGITS: i32 = 17;
 /// The 14th to 16th of the 17 digits when `sqlite3FpDecode` may trim trailing zeros: all three 0.
 pub const TRIMMABLE_ZEROS: &str = "000";
+/// The node kind of a window call, whose aggregates do not aggregate the block's rows.
+pub const WINDOW_KIND: &str = "window_function";
+/// The node kind of a column reference.
+pub const COLUMN_KIND: &str = "column";
+/// The rule writing a window call.
+pub const WINDOW_RULE: &str = "sqlite.window";
+/// The window functions whose result is the same for rows of equal order keys, so ties among them change nothing.
+pub const TIE_SAFE_WINDOWS: &[&str] = &["rank", "dense_rank", "percent_rank", "cume_dist"];
+
+/// The rule converting a join of two relations.
+pub const JOIN_RULE: &str = "sqlite.join";
+/// The rule converting a subquery a `FROM` reads.
+pub const SUBQUERY_RULE: &str = "sqlite.subquery";
+/// The rule converting a `WITH` relation defined by a query.
+pub const CTE_RULE: &str = "sqlite.cte";
+/// The rule converting a compound select.
+pub const COMPOUND_RULE: &str = "sqlite.compound";
+/// The node kinds of a compound select.
+pub const COMPOUND_KINDS: &[&str] = &["union", "intersect", "except"];
+/// The field of an `IN` node holding its subquery.
+pub const IN_QUERY_FIELD: &str = "query";
+/// The arguments `lag` and `lead` take after the value: the offset and the default.
+pub const OFFSET_ARGUMENTS: usize = 2;
+/// The counts SQLite's `percentSort` settles by its first comparisons: two values, then three.
+pub const SORT_PAIR: usize = 2;
+pub const SORT_TRIPLE: usize = 3;
+/// The field naming the window an `OVER` reads.
+pub const WINDOW_NAME_FIELD: &str = "window_name";
+/// The compound operator that alone takes `ALL`.
+pub const UNION_KIND: &str = "union";
+
+/// The nodes that hold selects of their own, each naming the windows of its own `WINDOW` clause.
+pub const OWN_WINDOW_KINDS: &[&str] = &[
+    "select",
+    "subquery",
+    "exists",
+    "union",
+    "intersect",
+    "except",
+];
+/// The largest magnitude up to which every integer is exactly a double, 2^53.
+pub const DOUBLE_EXACT_INTEGER: u64 = 1 << 53;

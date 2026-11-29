@@ -50,3 +50,11 @@ pub(crate) struct EffectSpellingsTestCase {
     pub(crate) expected_keys: &'static [&'static str],
     pub(crate) expected_absent_keys: &'static [&'static str],
 }
+
+/// SQLite SQL, the spelling keys its tokens must give, and keys they must not.
+pub(crate) struct SqliteSpellingsTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_keys: &'static [&'static str],
+    pub(crate) expected_absent_keys: &'static [&'static str],
+}

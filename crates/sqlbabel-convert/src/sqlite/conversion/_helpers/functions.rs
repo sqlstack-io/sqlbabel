@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::sqlite::conversion::_helpers::aggregates::{AggregateCall, aggregate, is_aggregate};
 use crate::sqlite::conversion::_helpers::expressions::{
     expression, integer_value, nullable, number_value, one_class, real_value, text_value, truth,
 };
@@ -15,8 +16,8 @@ use crate::sqlite::conversion::_helpers::tree::{
 };
 use crate::sqlite::conversion::_helpers::values::{literal_emitted, reads_alike, single, text_sql};
 use crate::sqlite::conversion::constants::{
-    ASCII_LOWER, ASCII_UPPER, DOUBLE_ONE, DOUBLE_ZERO, EXTREME_MIN_ARGS, FUNCTION_RULE,
-    MAX_ZEROBLOB, ROUND_EXACT_LIMIT, SUBSTRING_LIMIT,
+    ASCII_LOWER, ASCII_UPPER, DOUBLE_ONE, DOUBLE_ZERO, FUNCTION_RULE, MAX_ZEROBLOB,
+    ROUND_EXACT_LIMIT, SUBSTRING_LIMIT,
 };
 use crate::sqlite::conversion::models::{Emitted, Literal, StorageClass};
 
@@ -36,6 +37,19 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             &name,
             "no rule converts DISTINCT or ALL in a scalar call".to_owned(),
         ));
+    }
+    if is_aggregate(&name, list(call, "args").len()) {
+        return aggregate(
+            AggregateCall {
+                args: list(call, "args"),
+                distinct: false,
+                filter: None,
+                order_by: &[],
+                over: String::new(),
+                name,
+            },
+            site,
+        );
     }
     let args: Vec<Emitted> = list(call, "args")
         .iter()
@@ -934,12 +948,6 @@ fn mixed_zero_row(args: &[Emitted], row: usize) -> bool {
 
 /// Multi-argument `max` and `min`: NULL when any argument is, else the greatest or least value, every argument of one storage class.
 fn extreme(name: &str, args: &[Emitted]) -> Result<Emitted, Refusal> {
-    if args.len() < EXTREME_MIN_ARGS {
-        return Err(refused_function(
-            name,
-            format!("{name} of one argument is an aggregate, which no rule converts"),
-        ));
-    }
     if args
         .iter()
         .any(|arg| arg.collation.is_some() || arg.class == StorageClass::Blob)

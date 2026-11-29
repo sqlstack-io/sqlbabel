@@ -8,8 +8,9 @@ use sqlbabel_syntax_snowflake::parse_statements;
 use crate::statements::_helpers::postgres_effect_spellings::postgres_effect_spellings;
 use crate::statements::_helpers::postgres_spellings::postgres_token_spellings;
 use crate::statements::_helpers::spellings::tree_spellings;
+use crate::statements::_helpers::sqlite_spellings::sqlite_token_spellings;
 use crate::statements::tests::test_types::{
-    EffectSpellingsTestCase, PostgresSpellingsTestCase, SpellingsTestCase,
+    EffectSpellingsTestCase, PostgresSpellingsTestCase, SpellingsTestCase, SqliteSpellingsTestCase,
 };
 
 #[test]
@@ -327,6 +328,100 @@ fn given_effect_statements_when_reading_spellings_then_each_keys_the_statement_f
     ];
     for test_case in test_cases {
         let keys = postgres_effect_spellings(test_case.sql);
+        let present: Vec<&str> = test_case
+            .expected_keys
+            .iter()
+            .chain(test_case.expected_absent_keys)
+            .copied()
+            .filter(|key| keys.contains(*key))
+            .collect();
+        assert_eq!(
+            present, test_case.expected_keys,
+            "{}: {keys:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_sqlite_clauses_the_tree_reads_as_others_when_reading_spellings_then_each_keys_its_own_form()
+ {
+    let test_cases = [
+        SqliteSpellingsTestCase {
+            description: "a comma between the relations of a FROM, after a subquery too",
+            sql: "SELECT * FROM (SELECT a, b FROM t) AS s, u",
+            expected_keys: &["spelling:from_comma"],
+            expected_absent_keys: &[],
+        },
+        SqliteSpellingsTestCase {
+            description: "commas in a select list, a call, an IN list, USING and ORDER BY join no relations",
+            sql: "SELECT a, coalesce(a, 1) FROM t JOIN u USING (a, b) WHERE a IN (1, 2) ORDER BY a, b",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:from_comma"],
+        },
+        SqliteSpellingsTestCase {
+            description: "a comma in a subquery's FROM, inside an outer select list",
+            sql: "SELECT (SELECT count(*) FROM t, u) AS n, a FROM t",
+            expected_keys: &["spelling:from_comma"],
+            expected_absent_keys: &[],
+        },
+        SqliteSpellingsTestCase {
+            description: "an aggregate's FILTER, and a window frame of ROWS",
+            sql: "SELECT count(*) FILTER (WHERE a > 0), sum(a) OVER (ORDER BY b ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) FROM t",
+            expected_keys: &["spelling:aggregate_filter", "spelling:window_frame"],
+            expected_absent_keys: &["spelling:from_comma"],
+        },
+        SqliteSpellingsTestCase {
+            description: "a frame of RANGE starting UNBOUNDED",
+            sql: "SELECT sum(a) OVER (ORDER BY b RANGE UNBOUNDED PRECEDING) FROM t",
+            expected_keys: &["spelling:window_frame"],
+            expected_absent_keys: &[],
+        },
+        SqliteSpellingsTestCase {
+            description: "a column named filter or rows is no FILTER clause or frame",
+            sql: "SELECT filter, rows FROM t",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:aggregate_filter", "spelling:window_frame"],
+        },
+        SqliteSpellingsTestCase {
+            description: "a comma after IS DISTINCT FROM in the select list joins no relations",
+            sql: "SELECT a IS NOT DISTINCT FROM b, c FROM t",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:from_comma"],
+        },
+        SqliteSpellingsTestCase {
+            description: "a column named range compared BETWEEN is no frame outside a window",
+            sql: "SELECT * FROM t WHERE range BETWEEN 1 AND 5",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:window_frame"],
+        },
+        SqliteSpellingsTestCase {
+            description: "a frame in a WINDOW clause's definition, after another window",
+            sql: "SELECT sum(a) OVER w FROM t WINDOW v AS (ORDER BY a), w AS (ORDER BY b ROWS 1 PRECEDING)",
+            expected_keys: &["spelling:window_frame"],
+            expected_absent_keys: &[],
+        },
+        SqliteSpellingsTestCase {
+            description: "subqueries read as relations after FROM, JOIN and a FROM comma",
+            sql: "SELECT * FROM (SELECT 1) AS s JOIN (VALUES (2)) AS v, (WITH c AS (SELECT 3) SELECT * FROM c) AS w",
+            expected_keys: &["spelling:from_comma", "spelling:from_subquery"],
+            expected_absent_keys: &[],
+        },
+        SqliteSpellingsTestCase {
+            description: "a subquery after IS DISTINCT FROM is no relation",
+            sql: "SELECT a IS DISTINCT FROM (SELECT 1) AS x FROM t",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:from_subquery"],
+        },
+        SqliteSpellingsTestCase {
+            description: "a scalar subquery, an IN subquery and a nested join read no subquery as a relation",
+            sql: "SELECT (SELECT 1) AS x FROM (t JOIN u USING (a)) WHERE a IN (SELECT 1)",
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:from_subquery"],
+        },
+    ];
+    for test_case in test_cases {
+        let keys = sqlite_token_spellings(test_case.sql);
         let present: Vec<&str> = test_case
             .expected_keys
             .iter()

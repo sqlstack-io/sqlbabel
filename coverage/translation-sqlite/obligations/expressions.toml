@@ -4,6 +4,17 @@
 # boundary cases are uncited. See README.md.
 
 [[obligation]]
+id = "sl.expressions.aggregate-function-invocation.t001"
+form = "sl.expressions.aggregate-function-invocation"
+kind = "type_combination"
+target = "integer"
+note = "aggregate with DISTINCT and ORDER BY."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/aggregate-function-invocation.toml#t001"]
+required = true
+
+[[obligation]]
 id = "sl.expressions.comment-syntax.block.t001"
 form = "sl.expressions.comment-syntax.block"
 kind = "type_combination"
@@ -1093,6 +1104,17 @@ cases = ["cases/translation/expressions/expr.column.toml#t001"]
 required = true
 
 [[obligation]]
+id = "sl.expressions.expr.exists.t001"
+form = "sl.expressions.expr.exists"
+kind = "type_combination"
+target = "integer"
+note = "EXISTS of a subquery."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.exists.toml#t001"]
+required = true
+
+[[obligation]]
 id = "sl.expressions.expr.function.t001"
 form = "sl.expressions.expr.function"
 kind = "type_combination"
@@ -1379,6 +1401,39 @@ cases = ["cases/translation/expressions/expr.unary-operators.toml#t012"]
 required = true
 
 [[obligation]]
+id = "sl.expressions.filter-clause.t001"
+form = "sl.expressions.filter-clause"
+kind = "type_combination"
+target = "integer"
+note = "FILTER."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/filter-clause.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.frame-spec.t001"
+form = "sl.expressions.frame-spec"
+kind = "type_combination"
+target = "integer"
+note = "ROWS frame."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/frame-spec.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.function-arguments.t001"
+form = "sl.expressions.function-arguments"
+kind = "type_combination"
+target = "integer"
+note = "DISTINCT argument."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/function-arguments.toml#t001"]
+required = true
+
+[[obligation]]
 id = "sl.expressions.keywords.quoted-names.t001"
 form = "sl.expressions.keywords.quoted-names"
 kind = "type_combination"
@@ -1434,6 +1489,17 @@ cases = ["cases/translation/expressions/numeric-literal.hexadecimal.toml#t001"]
 required = true
 
 [[obligation]]
+id = "sl.expressions.over-clause.t001"
+form = "sl.expressions.over-clause"
+kind = "type_combination"
+target = "integer"
+note = "OVER with PARTITION BY."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/over-clause.toml#t001"]
+required = true
+
+[[obligation]]
 id = "sl.expressions.signed-number.t001"
 form = "sl.expressions.signed-number"
 kind = "type_combination"
@@ -1464,4 +1530,15 @@ note = "type names."
 catches = "the arguments' storage classes read another way, or the result stored in another class"
 reading = "the storage classes the generator gave the arguments the page names"
 cases = ["cases/translation/expressions/type-name.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.window-function-invocation.t001"
+form = "sl.expressions.window-function-invocation"
+kind = "type_combination"
+target = "integer"
+note = "window call."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/window-function-invocation.toml#t001"]
 required = true

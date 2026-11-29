@@ -528,6 +528,8 @@ SQLITE_RESULTS_ROOTS = --root $(call suite_dir,syntax,sqlite) \
 
 # The translation files and every case they cite, read from RESULTS_ROOTS as translation-results
 # reads them, without a replay; check-ci runs it so a gate without verify-recorded still reads them.
+# It credits no form: effect receipts are checked by the full measure, which fails on any missing
+# or stale one and credits an effect form only through statements that cite their receipt.
 translation-files: gate-build
 	$(GATE_DIR)/syntax-coverage results --files-only $(RESULTS_ROOTS)
 	$(GATE_DIR)/syntax-coverage results --files-only $(DATABRICKS_RESULTS_ROOTS)

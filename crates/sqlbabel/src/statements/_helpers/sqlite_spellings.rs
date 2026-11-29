@@ -21,6 +21,26 @@ const KEYWORDS: &[(&str, &str)] = &[
     ("CURRENT_TIMESTAMP", "current_timestamp"),
 ];
 
+/// The keywords that end a `FROM` clause written at their own depth of parentheses.
+const FROM_ENDS: &[&str] = &[
+    "WHERE",
+    "GROUP",
+    "HAVING",
+    "ORDER",
+    "LIMIT",
+    "WINDOW",
+    "UNION",
+    "INTERSECT",
+    "EXCEPT",
+    "RETURNING",
+];
+
+/// The keywords a subquery read as a relation starts with.
+const SUBQUERY_STARTS: &[&str] = &["SELECT", "VALUES", "WITH"];
+
+/// The words a window frame's `ROWS`, `RANGE` or `GROUPS` comes before.
+const FRAME_STARTS: &[&str] = &["BETWEEN", "UNBOUNDED", "CURRENT"];
+
 /// The keys of the comments in the text between two tokens.
 fn comments(gap: &str) -> Vec<&'static str> {
     let mut keys: Vec<&'static str> = Vec::new();
@@ -67,6 +87,49 @@ fn token_key(token: &Token, text: &str) -> Option<&'static str> {
     }
 }
 
+/// Whether the token is the word `word`, a keyword or a name.
+fn is_name(token: Option<&Token>, word: &str) -> bool {
+    token.is_some_and(|token| {
+        matches!(token.kind, TokenKind::Keyword(_) | TokenKind::Ident)
+            && token.value.eq_ignore_ascii_case(word)
+    })
+}
+
+/// The keys of the clauses a token starts that the shared tree does not tell apart: an aggregate's `FILTER (WHERE ...)` and, `in_window` directly inside a window's parentheses, a frame's `ROWS`, `RANGE` or `GROUPS`.
+fn clause_key(tokens: &[Token], position: usize, in_window: bool) -> Option<&'static str> {
+    let token = tokens.get(position);
+    let next = tokens.get(position + 1);
+    if is_name(token, "FILTER")
+        && next.is_some_and(|next| next.kind == TokenKind::Op("LP"))
+        && is_word(tokens.get(position + 2), "WHERE")
+    {
+        return Some("aggregate_filter");
+    }
+    let frame = ["ROWS", "RANGE", "GROUPS"]
+        .iter()
+        .any(|word| is_name(token, word));
+    let starts = next.is_some_and(|next| {
+        matches!(next.kind, TokenKind::Number(_))
+            || FRAME_STARTS.iter().any(|word| is_name(Some(next), word))
+    });
+    (in_window && frame && starts).then_some("window_frame")
+}
+
+/// The key of a `(` at `position` that opens a subquery read as a relation: after `FROM`, `JOIN` or a comma of a `FROM` clause, before `SELECT`, `VALUES` or `WITH`.
+fn subquery_key(tokens: &[Token], position: usize, in_from: bool) -> Option<&'static str> {
+    let before = position.checked_sub(1).and_then(|index| tokens.get(index));
+    let distinct = position
+        .checked_sub(2)
+        .is_some_and(|index| is_word(tokens.get(index), "DISTINCT"));
+    let relation = (is_word(before, "FROM") && !distinct)
+        || is_word(before, "JOIN")
+        || (in_from && before.is_some_and(|before| before.kind == TokenKind::Op("COMMA")));
+    let query = SUBQUERY_STARTS
+        .iter()
+        .any(|word| is_word(tokens.get(position + 1), word));
+    (relation && query).then_some("from_subquery")
+}
+
 /// Whether the token is the keyword `word`.
 fn is_word(token: Option<&Token>, word: &str) -> bool {
     token.is_some_and(|token| {
@@ -74,7 +137,7 @@ fn is_word(token: Option<&Token>, word: &str) -> bool {
     })
 }
 
-/// The spelling keys of SQLite `sql`: how its names, literals, numbers and comments are written, the operators it writes two ways, and the postfix `NOT NULL` test.
+/// The spelling keys of SQLite `sql`: how its names, literals, numbers and comments are written, the operators it writes two ways, the postfix `NOT NULL` test, a comma joining relations in a `FROM`, a subquery read as a relation, an aggregate's `FILTER` and a window frame.
 pub(crate) fn sqlite_token_spellings(sql: &str) -> BTreeSet<String> {
     let tokens: Vec<Token> = scan(sql)
         .into_iter()
@@ -82,7 +145,50 @@ pub(crate) fn sqlite_token_spellings(sql: &str) -> BTreeSet<String> {
         .collect();
     let mut keys: BTreeSet<&str> = BTreeSet::new();
     let mut previous_end = 0;
+    let mut depth: usize = 0;
+    let mut from_depths: Vec<usize> = Vec::new();
+    let mut window_clauses: Vec<usize> = Vec::new();
+    let mut window_depths: Vec<usize> = Vec::new();
     for (position, token) in tokens.iter().enumerate() {
+        let before = position.checked_sub(1).and_then(|index| tokens.get(index));
+        match token.kind {
+            TokenKind::Op("LP") => {
+                let in_from = from_depths.last() == Some(&depth);
+                if let Some(key) = subquery_key(&tokens, position, in_from) {
+                    keys.insert(key);
+                }
+                let opens_window = is_name(before, "OVER")
+                    || (is_word(before, "AS") && window_clauses.last() == Some(&depth));
+                depth += 1;
+                if opens_window {
+                    window_depths.push(depth);
+                }
+            }
+            TokenKind::Op("RP") => {
+                depth = depth.saturating_sub(1);
+                from_depths.retain(|from| *from <= depth);
+                window_clauses.retain(|window| *window <= depth);
+                window_depths.retain(|window| *window <= depth);
+            }
+            TokenKind::Op("COMMA") if from_depths.last() == Some(&depth) => {
+                keys.insert("from_comma");
+            }
+            _ if is_word(Some(token), "FROM") && !is_word(before, "DISTINCT") => {
+                from_depths.push(depth);
+            }
+            _ if is_word(Some(token), "WINDOW") => {
+                from_depths.retain(|from| *from != depth);
+                window_clauses.push(depth);
+            }
+            _ if FROM_ENDS.iter().any(|word| is_word(Some(token), word)) => {
+                from_depths.retain(|from| *from != depth);
+                window_clauses.retain(|window| *window != depth);
+            }
+            _ => {}
+        }
+        if let Some(key) = clause_key(&tokens, position, window_depths.last() == Some(&depth)) {
+            keys.insert(key);
+        }
         keys.extend(comments(
             sql.get(previous_end..token.start).unwrap_or_default(),
         ));
@@ -91,7 +197,6 @@ pub(crate) fn sqlite_token_spellings(sql: &str) -> BTreeSet<String> {
         if let Some(key) = token_key(token, text) {
             keys.insert(key);
         }
-        let before = position.checked_sub(1).and_then(|index| tokens.get(index));
         if is_word(Some(token), "NOT")
             && is_word(tokens.get(position + 1), "NULL")
             && !is_word(before, "IS")
