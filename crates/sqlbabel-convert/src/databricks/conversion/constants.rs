@@ -232,6 +232,15 @@ pub const COLLECT_ORDER_ERROR: &str =
     "collect_list_order: COLLECT_LIST or ARRAY_AGG of several distinct values in no defined order";
 /// FIRST and LAST as aggregates, in each spelling, whose value depends on the order rows arrive.
 pub const ORDERED_PICKS: &[&str] = &["FIRST", "FIRST_VALUE", "LAST", "LAST_VALUE"];
+/// The divergence of MAX_BY and MIN_BY, which break a tie on their ordering in an order neither engine defines.
+pub const PICK_TIES: &str = "max_by_ties";
+/// What MAX_BY or MIN_BY raises where rows tie on an ordering that decides the result.
+pub const PICK_TIES_ERROR: &str = "max_by_ties: MAX_BY or MIN_BY over rows of several values tying on the ordering that decides the result";
+/// What MAX_BY or MIN_BY with a count raises over no ordering value, which no recording shows.
+pub const PICK_COUNT_EMPTY_ERROR: &str =
+    "no recording shows what MAX_BY or MIN_BY with a count returns over no ordering value";
+/// The aggregates a rule of their own converts by name rather than through [`AGGREGATES`].
+pub const OWN_AGGREGATES: &[&str] = &["REGR_COUNT", PERCENTILE_NAME, "MAX_BY", "MIN_BY"];
 /// The divergence of FIRST and LAST as aggregates, whose row order neither engine defines.
 pub const PICK_ORDER: &str = "first_last_order";
 /// What FIRST or LAST raises where the rows of a group give several values.
@@ -402,6 +411,8 @@ pub const AUTO_SUBQUERY_NAME: &str = "__auto_generated_subquery_name";
 pub const GROUPING_SETS: &str = "GROUPING SETS";
 /// The calls in GROUP BY that stand for several grouping sets, kept by the parser as functions.
 pub const GROUPING_SET_FUNCTIONS: &[&str] = &["ROLLUP", "CUBE", GROUPING_SETS];
+/// The exact percentile aggregate of a value and a fraction.
+pub const PERCENTILE_NAME: &str = "PERCENTILE";
 /// The steps a percentile fraction moves in for both engines to interpolate integers up to INT exactly.
 pub const EXACT_FRACTION_STEPS: u32 = 1024;
 /// The one list function Databricks also takes with a single argument, which it returns.
@@ -1125,6 +1136,7 @@ pub const CAST_FUNCTIONS: &[(&str, DatabricksType)] = &[
     ("DOUBLE", DatabricksType::Double),
     ("DECIMAL", DEFAULT_DECIMAL),
     ("STRING", DatabricksType::String),
+    ("BINARY", DatabricksType::Binary),
     ("DATE", DatabricksType::Date),
     ("TIMESTAMP", DatabricksType::Timestamp),
     ("TIME", DatabricksType::Time),

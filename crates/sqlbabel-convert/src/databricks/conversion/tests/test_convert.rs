@@ -971,6 +971,36 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::Boolean, DatabricksType::Array(Element::Int)],
         },
         ConvertTestCase {
+            description: "ARRAY_CONTAINS is NULL for a NULL argument, else TRUE when found, else NULL when the array holds a NULL",
+            query: "SELECT array_contains(array(x1), 2) AS c, binary(s) AS b FROM input",
+            expected_sql: &[
+                "CASE WHEN [\"x1\"] IS NULL OR 2 IS NULL THEN NULL WHEN list_contains([\"x1\"], 2) THEN TRUE \
+                 WHEN list_position([\"x1\"], NULL) IS NOT NULL THEN NULL ELSE FALSE END",
+                "encode(\"s\") AS \"b\"",
+            ],
+            expected_types: &[DatabricksType::Boolean, DatabricksType::Binary],
+        },
+        ConvertTestCase {
+            description: "PERCENTILE of an integer by a fraction in steps of 1/1024 is DuckDB's interpolating quantile",
+            query: "SELECT percentile(x1, 0.25) AS p FROM input",
+            expected_sql: &["CAST(quantile_cont(CAST(\"x1\" AS DOUBLE), 0.25) AS DOUBLE) AS \"p\""],
+            expected_types: &[DatabricksType::Double],
+        },
+        ConvertTestCase {
+            description: "MAX_BY skips NULL orderings and raises on a tie at the largest; MIN_BY of a count keeps the first rows smallest first",
+            query: "SELECT max_by(s, x1) AS m, min_by(s, x1, 2) AS n FROM input",
+            expected_sql: &[
+                "list({'y': \"x1\", 'x': \"s\"}) FILTER (WHERE \"x1\" IS NOT NULL)",
+                "r['y'] = list_max(list_transform(element, lambda s: s['y']))",
+                "list_sort(list({'y': \"x1\", 'x': \"s\"}) FILTER (WHERE \"x1\" IS NOT NULL), 'ASC')",
+                "list_transform(element[1:2], lambda r: r['x'])",
+            ],
+            expected_types: &[
+                DatabricksType::String,
+                DatabricksType::Array(Element::String),
+            ],
+        },
+        ConvertTestCase {
             description: "BIT_REVERSE reverses the bits within the argument's own width, and BITMAP_COUNT counts an empty bitmap's bits as 0",
             query: "SELECT bit_reverse(x1) AS r, bitmap_count(CAST(s AS BINARY)) AS c FROM input",
             expected_sql: &[
@@ -1689,6 +1719,11 @@ fn given_a_function_with_a_known_difference_when_converted_then_it_relies_on_tha
             description: "a constant pattern is settled when converted, relying on none",
             query: "SELECT rlike(s, 'a.b') AS a, regexp_extract(s, 'a', 0) AS b FROM input",
             expected_divergences: &[],
+        },
+        DivergenceTestCase {
+            description: "MAX_BY and MIN_BY share one divergence for their ties",
+            query: "SELECT max_by(s, x1) AS a, min_by(s, x1, 2) AS b FROM input",
+            expected_divergences: &["max_by_ties"],
         },
         DivergenceTestCase {
             description: "RINT and DEGREES are exact, relying on none",

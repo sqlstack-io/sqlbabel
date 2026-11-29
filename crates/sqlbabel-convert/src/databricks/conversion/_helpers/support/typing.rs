@@ -149,10 +149,11 @@ pub(crate) fn recorded_rejection(name: &str, arguments: &str) -> bool {
     RECORDED_REJECTIONS.lines().any(|line| line == call)
 }
 
-/// Whether Databricks rejects a cast of `from` to `to` when it compiles the query: BOOLEAN from non-text, non-numeric types, and TIME from INT.
+/// Whether Databricks rejects a cast of `from` to `to` when it compiles the query: BOOLEAN from non-text, non-numeric types, TIME from INT, and BINARY from an integer.
 pub(crate) fn rejected_cast(from: DatabricksType, to: DatabricksType) -> bool {
     use DatabricksType as T;
     (to == T::Time && from == T::Int)
+        || (to == T::Binary && from.is_integral())
         || (to == T::Boolean
             && (from.is_ansi_interval()
                 || matches!(

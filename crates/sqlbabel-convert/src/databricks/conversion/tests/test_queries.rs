@@ -347,6 +347,16 @@ fn given_grouping_filtering_or_paging_clauses_when_converted_then_duckdb_reads_t
             ],
         },
         ConvertTestCase {
+            description: "GROUP BY ALL leaves out PERCENTILE and MAX_BY, which are aggregates a rule of their own converts",
+            query: "SELECT s, percentile(x1, 0.5) AS p, max_by(s, x1) AS m FROM input GROUP BY ALL ORDER BY s",
+            expected_sql: &["GROUP BY \"s\" ORDER BY"],
+            expected_types: &[
+                DatabricksType::String,
+                DatabricksType::Double,
+                DatabricksType::String,
+            ],
+        },
+        ConvertTestCase {
             description: "GROUP BY ALL over aggregates only is a global aggregate",
             query: "SELECT count(*) AS n FROM input GROUP BY ALL HAVING count(*) > 0",
             expected_sql: &["count(*) AS \"n\" FROM \"input\" HAVING"],
