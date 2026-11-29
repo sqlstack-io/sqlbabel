@@ -66,6 +66,12 @@ pub enum PostgresType {
     IntegerArray,
     /// `text[]`, one-dimensional with lower bound 1, as a DuckDB `VARCHAR[]`.
     TextArray,
+    /// `json` DuckDB's JSON holds as written: no space between tokens, no duplicate keys, integers of up to 18 digits, and strings escaped as DuckDB escapes them, without the controls whose escapes it spells in capitals.
+    Json,
+    /// `json` read or built at run time, shown as written; no rule reads into it.
+    JsonText,
+    /// `jsonb` as DuckDB's JSON of its parts: keys in PostgreSQL's order without duplicates, integers of up to 18 digits, strings as for `json`, and no space between tokens, which PostgreSQL's text adds.
+    Jsonb,
     /// The type of a bare `NULL`, which PostgreSQL resolves from its context.
     Null,
 }
@@ -95,6 +101,8 @@ impl PostgresType {
             Self::Name | Self::Bpchar { .. } => "VARCHAR".to_owned(),
             Self::IntegerArray => "INTEGER[]".to_owned(),
             Self::TextArray => "VARCHAR[]".to_owned(),
+            Self::Json | Self::Jsonb => "JSON".to_owned(),
+            Self::JsonText => "VARCHAR".to_owned(),
             Self::Null => "\"NULL\"".to_owned(),
         }
     }
@@ -122,6 +130,8 @@ impl PostgresType {
             Self::Bpchar { length } => format!("BPCHAR({length})"),
             Self::IntegerArray => "_INT4".to_owned(),
             Self::TextArray => "_TEXT".to_owned(),
+            Self::Json | Self::JsonText => "JSON".to_owned(),
+            Self::Jsonb => "JSONB".to_owned(),
             Self::Date => "DATE".to_owned(),
             Self::Timestamp => "TIMESTAMP".to_owned(),
             Self::Timestamptz => "TIMESTAMPTZ".to_owned(),
@@ -167,6 +177,8 @@ impl PostgresType {
             Self::Bpchar { .. } => "character",
             Self::IntegerArray => "integer[]",
             Self::TextArray => "text[]",
+            Self::Json | Self::JsonText => "json",
+            Self::Jsonb => "jsonb",
             Self::Null => "unknown",
             Self::Text => return None,
         })
@@ -210,6 +222,11 @@ impl PostgresType {
     /// Whether the type is a float.
     pub fn is_float(self) -> bool {
         matches!(self, Self::Real | Self::Double)
+    }
+
+    /// Whether the type is `json` or `jsonb` held in DuckDB's JSON, which the JSON operators and functions read.
+    pub fn is_json(self) -> bool {
+        matches!(self, Self::Json | Self::Jsonb)
     }
 
     /// The element type of an array type, `None` for other types.

@@ -186,6 +186,21 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
             expected_absent_keys: &["spelling:row_comparison", "spelling:scalar_subquery"],
         },
         PostgresSpellingsTestCase {
+            description: "the SQL/JSON calls key their names, and a cast to json or jsonb its type",
+            sql: "SELECT JSON(x), json_scalar(x), JSON_SERIALIZE(x), json_array(), json_object(), x::json, CAST(x AS jsonb) FROM t",
+            columns: &[],
+            expected_keys: &[
+                "spelling:sql_json",
+                "spelling:sql_json_scalar",
+                "spelling:sql_json_serialize",
+                "spelling:sql_json_array",
+                "spelling:sql_json_object",
+                "spelling:type_json",
+                "spelling:type_jsonb",
+            ],
+            expected_absent_keys: &[],
+        },
+        PostgresSpellingsTestCase {
             description: "numeric arithmetic, and a datetime column away from the operator, key no datetime form",
             sql: "SELECT x2 * 2 + 1 - x2 / 3, extract(day FROM x1) FROM t",
             columns: &[("x1", "interval"), ("x2", "double precision")],

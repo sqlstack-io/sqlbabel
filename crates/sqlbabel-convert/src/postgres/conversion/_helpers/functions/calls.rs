@@ -9,6 +9,7 @@ use crate::postgres::conversion::_helpers::expressions::bytes::bytea_function;
 use crate::postgres::conversion::_helpers::expressions::datetimes::datetime_function;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::fields::field_function;
+use crate::postgres::conversion::_helpers::expressions::json::json_function;
 use crate::postgres::conversion::_helpers::expressions::literals::{
     cast_value, double_constant, quoted_text, typed,
 };
@@ -62,6 +63,9 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
                 format!("no rule reads the set quantifier `{other}` of a scalar function"),
             ));
         }
+    }
+    if let Some(converted) = json_function(&name, list(call, "args"), site) {
+        return converted;
     }
     let args: Vec<Emitted> = list(call, "args")
         .iter()

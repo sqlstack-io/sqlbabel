@@ -8,6 +8,7 @@ use crate::postgres::conversion::_helpers::expressions::bitstrings::{
     bit_binary, bit_not, bit_shift,
 };
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
+use crate::postgres::conversion::_helpers::expressions::json::{json_contains, json_operator};
 use crate::postgres::conversion::_helpers::expressions::literals::typed;
 use crate::postgres::conversion::_helpers::expressions::operators::coerced;
 use crate::postgres::conversion::_helpers::expressions::patterns::regex_operator;
@@ -46,9 +47,22 @@ pub(crate) fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
             let right = expression(field(operator, "expression"), site)?;
             return regex_operator(pattern, &left, &right, site);
         }
+        "->" | "->>" | "#>" | "#>>" | "?" | "?|" | "?&" => {
+            let left = expression(field(operator, "this"), site)?;
+            let right = expression(field(operator, "expression"), site)?;
+            return json_operator(&name, &left, &right, site).unwrap_or_else(|| {
+                Err(outside(
+                    &kind,
+                    format!("PostgreSQL has no {name} of {}", left.data_type.name()),
+                ))
+            });
+        }
         "&&" | "@>" | "<@" => {
             let left = expression(field(operator, "this"), site)?;
             let right = expression(field(operator, "expression"), site)?;
+            if let Some(contained) = json_contains(&name, &left, &right, site) {
+                return contained;
+            }
             return array_operator(&name, &left, &right, site).unwrap_or_else(|| {
                 Err(refused(
                     &kind,

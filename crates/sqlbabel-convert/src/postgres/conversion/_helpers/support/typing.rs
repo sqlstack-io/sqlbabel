@@ -143,6 +143,8 @@ pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
         )),
         "interval" => exact(PostgresType::Interval),
         "uuid" => exact(PostgresType::Uuid),
+        "json" => exact(PostgresType::Json),
+        "json_b" => exact(PostgresType::Jsonb),
         "custom" => match field(payload, "name").as_str() {
             Some("bytea") => exact(PostgresType::Bytea),
             Some("name") => exact(PostgresType::Name),
@@ -186,6 +188,7 @@ pub(crate) fn cast_construct(name: &str) -> Construct {
         "text" | "var_char" => "VARCHAR",
         "boolean" | "bit" => "BOOLEAN",
         "var_bit" => "VARBIT",
+        "json" | "json_b" => "VARIANT",
         other => return Construct::new(ConstructFamily::Cast, other.to_ascii_uppercase()),
     };
     Construct::new(ConstructFamily::Cast, classified)
@@ -211,6 +214,8 @@ pub(crate) fn target_type_name(target: CastTarget) -> &'static str {
             PostgresType::Bytea | PostgresType::Name => "custom",
             PostgresType::Bpchar { .. } => "char",
             PostgresType::IntegerArray | PostgresType::TextArray => "array",
+            PostgresType::Json | PostgresType::JsonText => "json",
+            PostgresType::Jsonb => "json_b",
             PostgresType::Date => "date",
             PostgresType::Timestamp | PostgresType::Timestamptz => "timestamp",
             PostgresType::Time => "time",

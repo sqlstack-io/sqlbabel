@@ -172,6 +172,33 @@ pub const TYPE_OF_RULE: &str = "rule.postgres.type_of";
 pub const STRING_FUNCTION_RULE: &str = "rule.postgres.string_function";
 /// `integer[]` and `text[]` as DuckDB lists of one dimension from 1: literals, constructors, subscripts, slices, `||`, `&&`, `@>`, `<@` and the array functions.
 pub const ARRAY_RULE: &str = "rule.postgres.array";
+/// `json` and `jsonb` as DuckDB's JSON: literals read by PostgreSQL's input rules, text read at run time guarded, the operators `->`, `->>`, `#>`, `#>>`, `?`, `?|`, `?&`, jsonb `-` and `||`, IS JSON, the JSON builders, extractors and set-returning calls.
+pub const JSON_RULE: &str = "rule.postgres.json";
+/// The deepest nesting a JSON literal is read to at convert time; a deeper one is refused.
+pub const JSON_MAX_DEPTH: usize = 64;
+/// The most digits an integer in JSON has where DuckDB's JSON functions keep it as written.
+pub const JSON_MAX_DIGITS: usize = 18;
+/// A JSON string, which the run-time guards blank out before they look between tokens.
+pub const JSON_STRING: &str = r#""(?:[^"\\]|\\.)*""#;
+/// Between a JSON text's strings: what DuckDB's reader accepts and PostgreSQL's rejects, a comma before a closing bracket and NaN or Infinity.
+pub const JSON_LENIENT: &str = "(?i),[ \\t\\n\\r]*[]}]|nan|inf";
+/// Between a jsonb text's strings: what DuckDB's JSON does not hold as PostgreSQL's jsonb does: a fraction or exponent, an integer of 19 digits or more, a second key, whose order and repeats jsonb rewrites, and the numbers PostgreSQL rejects.
+pub const JSONB_UNHELD_TOKENS: &str = "(?i)[.]|[0-9]e|[0-9]{19}|:.*:|nan|inf";
+/// In a jsonb text: the escapes PostgreSQL's jsonb writes otherwise than as written, `\u0000`, which it rejects, and a control's escape in capitals.
+pub const JSONB_UNHELD_ESCAPES: &str = r"\\u0000|\\u00[01][A-F]";
+/// The controls whose `\u` escapes DuckDB spells in capitals and PostgreSQL in small letters.
+pub const JSON_CONTROLS: &str = r"[\x0B\x0E\x0F\x1A-\x1F]";
+/// A path step PostgreSQL reads as an array index, as `strtol` reads it.
+pub const JSON_INDEX_STEP: &str = r"^[ \t\n\r\x0B\f]*([+-]?[0-9]+)$";
+/// Between JSON tokens outside strings, the `,` and `:` after which PostgreSQL's jsonb text puts a space.
+pub const JSON_RESPACE: &str = r#"((?:"(?:[^"\\]|\\.)*"|[^",:])*)([,:])"#;
+/// The error a JSON literal PostgreSQL rejects raises, read as malformed JSON.
+pub const JSON_TEXT_ERROR: &str = "Malformed JSON: invalid input syntax for type json";
+/// The error of JSON text DuckDB's reading does not match PostgreSQL's in, such as text with spaces between tokens.
+pub const UNREAD_JSON_ERROR: &str = "no rule reads this text as PostgreSQL reads JSON";
+/// The error of text holding a control whose JSON escape DuckDB writes otherwise than PostgreSQL.
+pub const UNREAD_JSON_TEXT_ERROR: &str =
+    "no rule writes this text's controls as PostgreSQL's JSON escapes them";
 /// Subqueries as values, EXISTS, IN, ANY, SOME and ALL tests and ARRAY(...), and rows compared element by element.
 pub const SUBQUERY_RULE: &str = "rule.postgres.subquery";
 /// The relation and column names a subquery's rows take where converted SQL reads them.
@@ -183,7 +210,17 @@ pub const SUBQUERY_ROWS_ERROR: &str =
 /// A set-returning call in the select list, as a lateral source DuckDB numbers WITH ORDINALITY.
 pub const SET_RULE: &str = "rule.postgres.set";
 /// The set-returning calls the set rule converts.
-pub const SET_FUNCTIONS: &[&str] = &["unnest", "generate_series", "generate_subscripts"];
+pub const SET_FUNCTIONS: &[&str] = &[
+    "unnest",
+    "generate_series",
+    "generate_subscripts",
+    "json_object_keys",
+    "jsonb_object_keys",
+    "json_array_elements",
+    "jsonb_array_elements",
+    "json_array_elements_text",
+    "jsonb_array_elements_text",
+];
 /// The lateral source a set-returning call becomes, and its element and position columns.
 pub const SET_RELATION: &str = "set";
 pub const SET_ELEMENT: &str = "element";
@@ -772,6 +809,11 @@ const TIME_TEXT: FailureMode = FailureMode {
     kind: ErrorKind::TimeText,
     snowflake: &[],
 };
+/// Text no JSON reads, SQLSTATE 22P02 for json.
+const JSON_TEXT: FailureMode = FailureMode {
+    kind: ErrorKind::JsonParse,
+    snowflake: &[],
+};
 /// An argument the function rejects, such as text no UUID reads.
 const ARGUMENT: FailureMode = FailureMode {
     kind: ErrorKind::InvalidArgument,
@@ -789,6 +831,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (BYTEA_RULE, &[ARGUMENT, OVERFLOW]),
     (ARRAY_RULE, &[ARGUMENT]),
     (SUBQUERY_RULE, &[ARGUMENT]),
+    (JSON_RULE, &[ARGUMENT, JSON_TEXT]),
     (WINDOW_RULE, &[ARGUMENT]),
     (AGGREGATE_RULE, &[OVERFLOW]),
     (
@@ -797,6 +840,13 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     ),
     (
         CAST_RULE,
-        &[OVERFLOW, NUMBER_TEXT, BOOLEAN_TEXT, DATE_TEXT, ARGUMENT],
+        &[
+            OVERFLOW,
+            NUMBER_TEXT,
+            BOOLEAN_TEXT,
+            DATE_TEXT,
+            ARGUMENT,
+            JSON_TEXT,
+        ],
     ),
 ];

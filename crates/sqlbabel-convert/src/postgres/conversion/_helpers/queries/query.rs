@@ -7,6 +7,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::postgres::conversion::_helpers::expressions::arrays::array_text;
 use crate::postgres::conversion::_helpers::expressions::datetimes::interval_text;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
+use crate::postgres::conversion::_helpers::expressions::json::jsonb_text;
 use crate::postgres::conversion::_helpers::expressions::operators::{
     boolean, coerced, common_type,
 };
@@ -229,6 +230,8 @@ fn rendered(emitted: &Emitted) -> String {
         PostgresType::IntegerArray | PostgresType::TextArray => {
             array_text(&emitted.sql, emitted.data_type)
         }
+        PostgresType::Json => format!("CAST({} AS VARCHAR)", emitted.sql),
+        PostgresType::Jsonb => jsonb_text(&emitted.sql),
         PostgresType::Numeric {
             scale,
             declared: false,

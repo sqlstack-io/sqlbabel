@@ -5,6 +5,7 @@ pub(crate) mod bytes;
 pub(crate) mod datetimes;
 pub(crate) mod dispatch;
 pub(crate) mod fields;
+pub(crate) mod json;
 pub(crate) mod literals;
 pub(crate) mod operators;
 pub(crate) mod patterns;

@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
+use crate::postgres::conversion::_helpers::expressions::json::json_set;
 use crate::postgres::conversion::_helpers::expressions::literals::typed;
 use crate::postgres::conversion::_helpers::expressions::operators::coerced;
 use crate::postgres::conversion::_helpers::support::scope::Site;
@@ -11,7 +12,7 @@ use crate::postgres::conversion::_helpers::support::tree::{
     field, list, node_kind, outside_function, quoted, refused, understood,
 };
 use crate::postgres::conversion::constants::{
-    SET_ELEMENT, SET_FUNCTIONS, SET_POSITION, SET_RELATION, SET_RULE,
+    JSON_RULE, SET_ELEMENT, SET_FUNCTIONS, SET_POSITION, SET_RELATION, SET_RULE,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -61,6 +62,10 @@ fn source(name: &str, call: &Value, site: Site<'_>) -> Result<(String, Emitted),
             ),
         )
     };
+    if let Some(set) = json_set(name, &args, &element) {
+        let _rule = site.log.rule(JSON_RULE);
+        return set;
+    }
     let whole = |value: &Emitted| matches!(value.data_type, T::Integer | T::SmallInt | T::Null);
     match (name, args.as_slice()) {
         ("unnest", [array]) => {

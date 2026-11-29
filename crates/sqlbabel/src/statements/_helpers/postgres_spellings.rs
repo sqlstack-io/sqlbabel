@@ -462,6 +462,19 @@ fn keyword_key(tokens: &[Token], position: usize) -> Option<&'static str> {
             _ => "similar_to",
         },
         "some" => "some",
+        "json" | "json_scalar" | "json_serialize" | "json_array" | "json_object"
+            if tokens
+                .get(position + 1)
+                .is_some_and(|next| next.kind == TokenKind::Char('(')) =>
+        {
+            match at(0)? {
+                "json" => "sql_json",
+                "json_scalar" => "sql_json_scalar",
+                "json_serialize" => "sql_json_serialize",
+                "json_array" => "sql_json_array",
+                _ => "sql_json_object",
+            }
+        }
         "trim"
             if tokens
                 .get(position + 1)
@@ -841,6 +854,8 @@ fn type_key(tokens: &[Token], start: usize) -> Option<&'static str> {
         "interval" => "type_interval",
         "bytea" => "type_bytea",
         "name" => "type_name",
+        "json" => "type_json",
+        "jsonb" => "type_jsonb",
         _ => return None,
     })
 }

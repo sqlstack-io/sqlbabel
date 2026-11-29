@@ -6,6 +6,7 @@ use crate::postgres::conversion::_helpers::expressions::bytes::{bytea_constant, 
 use crate::postgres::conversion::_helpers::expressions::datetimes::{
     datetime_literal, read_datetime, read_interval,
 };
+use crate::postgres::conversion::_helpers::expressions::json::{fold_json, read_json};
 use crate::postgres::conversion::_helpers::expressions::literals::{
     Decimal, double_constant, float, folded_number, integer, quoted_text, real_constant, typed,
 };
@@ -129,6 +130,7 @@ pub(crate) fn text_value(value: &str, target: CastTarget) -> Option<Emitted> {
                 to,
             ))
         }
+        CastTarget::Exact(to @ (PostgresType::Json | PostgresType::Jsonb)) => fold_json(value, to),
         CastTarget::Exact(_) | CastTarget::Bits { .. } => None,
     }
 }
@@ -142,7 +144,7 @@ fn array_integer(item: &str) -> Option<String> {
 }
 
 /// The elements of a one-dimensional array literal as `array_in` reads them, `None` for an unquoted NULL; `None` for any other shape, which PostgreSQL rejects or bounds.
-fn array_items(value: &str) -> Option<Vec<Option<String>>> {
+pub(crate) fn array_items(value: &str) -> Option<Vec<Option<String>>> {
     let body = value
         .trim_matches(is_input_space)
         .strip_prefix('{')?
@@ -408,6 +410,9 @@ pub(crate) fn read_text(source: &Emitted, target: CastTarget) -> Option<Emitted>
             | PostgresType::Time),
         ) => read_datetime(x, to),
         CastTarget::Exact(PostgresType::Interval) => Some(read_interval(x)),
+        CastTarget::Exact(to @ (PostgresType::Json | PostgresType::Jsonb)) => {
+            Some(read_json(source, to))
+        }
         CastTarget::Exact(PostgresType::Bytea) => Some(typed(
             format!(
                 "(CASE WHEN regexp_full_match({x}, '{HEX_BYTEA_TEXT}') THEN unhex(substr({x}, 3)) \

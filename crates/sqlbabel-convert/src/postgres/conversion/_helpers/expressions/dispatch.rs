@@ -10,6 +10,9 @@ use crate::postgres::conversion::_helpers::expressions::bits::{bitwise_not, oper
 use crate::postgres::conversion::_helpers::expressions::bitstrings::bit_concat;
 use crate::postgres::conversion::_helpers::expressions::bytes::bytea_concat;
 use crate::postgres::conversion::_helpers::expressions::datetimes::{at_local, at_time_zone};
+use crate::postgres::conversion::_helpers::expressions::json::{
+    is_json, json_concat, json_constructor,
+};
 use crate::postgres::conversion::_helpers::expressions::literals::{
     boolean, cast, literal, negated, null,
 };
@@ -121,6 +124,9 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             if let Some(joined) = array_concat(&left, &right, site) {
                 return joined;
             }
+            if let Some(joined) = json_concat(&left, &right, site) {
+                return joined;
+            }
             let is = |data_type: fn(PostgresType) -> bool| {
                 data_type(left.data_type) || data_type(right.data_type)
             };
@@ -142,6 +148,8 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "like" | "i_like" => like(kind, payload, site),
         "similar_to" => similar(payload, site),
         "collation" => collate(payload, site),
+        "is_json" => is_json(payload, site),
+        "keyword_call" => json_constructor(payload, site),
         _ => Err(refused(kind, format!("no rule converts {kind}"))),
     }
 }

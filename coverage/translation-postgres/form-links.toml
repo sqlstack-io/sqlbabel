@@ -274,6 +274,40 @@ reason = "A subquery and the ANY, SOME and ALL quantifiers are part of the subqu
 constructs = ["spelling:subscript_index"]
 reason = "An index written in brackets is part of the subscript form, which links by node:subscript."
 
+# JSON: casts to json and jsonb, which the tree names alike, told apart by the type written; IS JSON; and
+# the SQL/JSON calls the parser keeps as keyword calls, told apart by their names.
+[[link]]
+constructs = ["cast:VARIANT", "spelling:type_json"]
+forms = ["pg.expressions.datatype.json"]
+
+[[link]]
+constructs = ["cast:VARIANT", "spelling:type_jsonb"]
+forms = ["pg.expressions.datatype.jsonb"]
+
+[[link]]
+constructs = ["node:is_json"]
+forms = ["pg.expressions.json.is-not-json-value-scalar-array"]
+
+[[link]]
+constructs = ["node:keyword_call", "spelling:sql_json"]
+forms = ["pg.functions.json.json"]
+
+[[link]]
+constructs = ["node:keyword_call", "spelling:sql_json_scalar"]
+forms = ["pg.functions.json.json-scalar"]
+
+[[link]]
+constructs = ["node:keyword_call", "spelling:sql_json_serialize"]
+forms = ["pg.functions.json.json-serialize"]
+
+[[link]]
+constructs = ["node:keyword_call", "spelling:sql_json_array"]
+forms = ["pg.functions.json.json-array"]
+
+[[link]]
+constructs = ["node:keyword_call", "spelling:sql_json_object"]
+forms = ["pg.functions.json.json-object-value-format-json-encoding"]
+
 # Calls written with keywords between their arguments; each spelling is one for bit strings, text and bytea.
 [[link]]
 constructs = ["fn:OVERLAY", "spelling:overlay_placing"]
@@ -751,14 +785,58 @@ reason = "Column references, aliases, names, NULL, parentheses, literals, a unar
 constructs = ["cast:BOOLEAN", "cast:VARCHAR"]
 reason = "A cast's target as the shared classifier names it, where that name is two PostgreSQL types: BOOLEAN is boolean or bit, VARCHAR is text or varchar. Those type forms link by the target as PostgreSQL's scanner reads it (spelling:type_*)."
 
-# An array type in a cast, and the VARIADIC of a call, belong to the forms whose grammar writes them.
+# An array type in a cast belongs to the array type form, and VARIADIC to the form of the function it is passed to.
 [[link]]
 constructs = ["cast:ARRAY"]
 forms = ["pg.expressions.arrays.array-type"]
 
 [[link]]
-constructs = ["node:variadic"]
-forms = ["pg.functions.comparison.num-nulls", "pg.functions.comparison.num-nonnulls", "pg.functions.json.json-build-array", "pg.functions.json.json-build-object", "pg.functions.json.json-extract-path", "pg.functions.json.json-extract-path-text", "pg.functions.json.jsonb-build-array", "pg.functions.json.jsonb-build-object", "pg.functions.json.jsonb-extract-path", "pg.functions.json.jsonb-extract-path-text", "pg.functions.admin.pg-restore-attribute-stats", "pg.functions.admin.pg-restore-relation-stats"]
+constructs = ["node:variadic", "fn:NUM_NULLS"]
+forms = ["pg.functions.comparison.num-nulls"]
+
+[[link]]
+constructs = ["node:variadic", "fn:NUM_NONNULLS"]
+forms = ["pg.functions.comparison.num-nonnulls"]
+
+[[link]]
+constructs = ["node:variadic", "fn:JSON_BUILD_ARRAY"]
+forms = ["pg.functions.json.json-build-array"]
+
+[[link]]
+constructs = ["node:variadic", "fn:JSON_BUILD_OBJECT"]
+forms = ["pg.functions.json.json-build-object"]
+
+[[link]]
+constructs = ["node:variadic", "fn:JSON_EXTRACT_PATH"]
+forms = ["pg.functions.json.json-extract-path"]
+
+[[link]]
+constructs = ["node:variadic", "fn:JSON_EXTRACT_PATH_TEXT"]
+forms = ["pg.functions.json.json-extract-path-text"]
+
+[[link]]
+constructs = ["node:variadic", "fn:JSONB_BUILD_ARRAY"]
+forms = ["pg.functions.json.jsonb-build-array"]
+
+[[link]]
+constructs = ["node:variadic", "fn:JSONB_BUILD_OBJECT"]
+forms = ["pg.functions.json.jsonb-build-object"]
+
+[[link]]
+constructs = ["node:variadic", "fn:JSONB_EXTRACT_PATH"]
+forms = ["pg.functions.json.jsonb-extract-path"]
+
+[[link]]
+constructs = ["node:variadic", "fn:JSONB_EXTRACT_PATH_TEXT"]
+forms = ["pg.functions.json.jsonb-extract-path-text"]
+
+[[link]]
+constructs = ["node:variadic", "fn:PG_RESTORE_ATTRIBUTE_STATS"]
+forms = ["pg.functions.admin.pg-restore-attribute-stats"]
+
+[[link]]
+constructs = ["node:variadic", "fn:PG_RESTORE_RELATION_STATS"]
+forms = ["pg.functions.admin.pg-restore-relation-stats"]
 
 [[no_form]]
 constructs = ["node:var"]
