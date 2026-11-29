@@ -80,9 +80,9 @@ pub const FORMAT_SPECIFIER_ERROR: &str =
     "the format holds a % no rule writes as the Java Formatter does without arguments";
 /// The first code point outside UTF-16's basic plane, which Java holds as two UTF-16 units.
 pub const UTF16_SUPPLEMENTARY: u32 = 0x10000;
-/// The first UTF-16 high surrogate, U+D800.
+/// The first UTF-16 high surrogate.
 pub const HIGH_SURROGATE: u32 = 0xD800;
-/// The first UTF-16 low surrogate, U+DC00.
+/// The first UTF-16 low surrogate.
 pub const LOW_SURROGATE: u32 = 0xDC00;
 /// The lambda parameter of a character split from a text, named so that `captured` refuses arguments that could name it.
 pub const JARO_UNIT: &str = "total_unit";
