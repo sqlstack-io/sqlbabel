@@ -14,13 +14,15 @@ file lists only what differs.
   VALUES …)`). A statement the Databricks parser cannot read links to no form.
 - `form-links.toml`: how operators, clauses, casts and the query shell every case runs in link to
   forms. Function calls link by name.
-- `not-translatable.toml`: no group yet.
+- `not-translatable.toml`: forms with no meaningful DuckDB translation, in groups, each with its
+  reason. A group leaves the denominator only once `reviews/results.toml` signs off its reason and
+  forms by SHA-256.
 - `obligations/functions.toml`: one obligation per generated type-combination, NULL-argument and
   error-parity case of a live catalogue form, written from the cases' tags by
   `scripts/build_translation_obligations_databricks.py`; `make translation-files` fails when the
   committed file differs from its build. Boundary cases are not cited, because the case generator
   records no boundary subkind; the report lists them as uncited.
-- `retired-obligations.toml`, `reviews/results.toml`: empty.
+- `retired-obligations.toml`: empty.
 - `results-baseline.json`: every statement's outcome and every form's state, as the checker last
   measured them.
 

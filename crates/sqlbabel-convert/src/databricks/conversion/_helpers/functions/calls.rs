@@ -1,25 +1,33 @@
 //! Function calls: the aggregates and scalar functions DuckDB computes as Databricks does.
 
 use serde_json::Value;
+use sqlbabel_blocks::floats::constants::FLOAT_SUM_ORDER;
+use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::{cast_value, typed};
-use crate::databricks::conversion::_helpers::expressions::operators::{as_type, common_type};
-use crate::databricks::conversion::_helpers::expressions::texts::{
-    narrowed_arguments, text_arguments,
+use crate::databricks::conversion::_helpers::expressions::operators::{
+    as_type, common_type, conditional, membership,
 };
+use crate::databricks::conversion::_helpers::expressions::texts::{
+    as_number, narrowed_arguments, text_arguments,
+};
+use crate::databricks::conversion::_helpers::functions::intervals::interval_aggregate;
+use crate::databricks::conversion::_helpers::functions::numbers::decimal_average;
 use crate::databricks::conversion::_helpers::functions::rewrites::small_integer;
 use crate::databricks::conversion::_helpers::functions::rewrites::{applied, rewrite};
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside, outside_function, refused, refused_function, understood,
 };
+use crate::databricks::conversion::_helpers::support::typing::rejected_cast;
 use crate::databricks::conversion::constants::{
-    AGGREGATE_RULE, AGGREGATES, CAST_FUNCTIONS, CAST_RULE, COALESCE_NAME, CONCAT_RULE, COUNT_NAME,
-    DECODE_CHARSET_ARGUMENTS, DOUBLE_EXACT_INTEGERS, EXACT_FRACTION_STEPS, INEXACT_SUM_ERROR,
-    MAX_DECIMAL_PRECISION, MIN_LIST_ARGUMENTS, ORDERING_FUNCTIONS, SAME_FUNCTION_RULE,
-    SAME_FUNCTIONS, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
+    AGGREGATE_RULE, AGGREGATES, CASE_RULE, CAST_FUNCTIONS, CAST_RULE, COALESCE_NAME, CONCAT_RULE,
+    COUNT_NAME, DECODE_CHARSET_ARGUMENTS, DOUBLE_EXACT_DIGITS, DOUBLE_EXACT_INTEGERS,
+    EXACT_FRACTION_STEPS, IN_LIST_RULE, INEXACT_SUM_ERROR, LAMBDA_ELEMENT, MAX_DECIMAL_PRECISION,
+    MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS, MIN_LIST_ARGUMENTS, ORDERING_FUNCTIONS,
+    SAME_FUNCTION_RULE, SAME_FUNCTIONS, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal, Signature};
 
@@ -60,7 +68,33 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
             format!("{name} is no aggregate DISTINCT applies to"),
         )),
         "CONCAT" => concat(args, site),
+        "IN" => {
+            let values = arguments(args, site)?;
+            let _rule = site.log.rule(IN_LIST_RULE);
+            match values.len() >= MIN_IN_ARGUMENTS {
+                true => membership(&values, false),
+                false => Err(refused_function(
+                    &name,
+                    "only IN of a value and at least one item converts".to_owned(),
+                )),
+            }
+        }
+        "IF" | "IFF" => {
+            let values = arguments(args, site)?;
+            let _rule = site.log.rule(CASE_RULE);
+            conditional(&values).ok_or_else(|| {
+                let names: Vec<String> = values.iter().map(|value| value.data_type.name()).collect();
+                outside_function(
+                    &name,
+                    format!(
+                        "no rule converts {name} of ({}): only a BOOLEAN test and results of one type convert",
+                        names.join(", ")
+                    ),
+                )
+            })
+        }
         "REGR_COUNT" => pair_count(args, site),
+        "TYPEOF" => type_of(&name, args, site),
         "DECODE" if args.len() != DECODE_CHARSET_ARGUMENTS => Err(refused_function(
             &name,
             "no rule converts DECODE of a value and its search results".to_owned(),
@@ -88,7 +122,7 @@ pub(crate) struct Aggregate<'a> {
     pub(crate) over: Option<&'a str>,
 }
 
-/// An aggregate of one argument or `COUNT(*)`, typed as Databricks types it: an INT SUM as BIGINT, COUNT_IF 0 over NULLs.
+/// An aggregate of one argument or `COUNT(*)`, typed as Databricks types it: an INT SUM as BIGINT, COUNT_IF 0 over NULLs, a DOUBLE SUM only where every order of addition is exact, relying on float_sum_order.
 pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
     let Aggregate {
         name,
@@ -123,6 +157,10 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
         ));
     }
     let value = expression(argument, site.without_aggregates())?;
+    let value = match name {
+        "SUM" | "TRY_SUM" | "MEDIAN" => as_number(value, DatabricksType::Double),
+        _ => value,
+    };
     let function = AGGREGATES
         .iter()
         .find(|(databricks, _)| *databricks == name)
@@ -132,6 +170,10 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
         false => value.sql.clone(),
     };
     let call = format!("{function}({quantified}){}", over.unwrap_or_default());
+    let fitted = match name {
+        "TRY_SUM" => "TRY_CAST",
+        _ => "CAST",
+    };
     use DatabricksType as T;
     let result = match (name, value.data_type) {
         ("COUNT", T::CalendarInterval) if distinct => None,
@@ -139,15 +181,54 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
         (_, T::Null) => None,
         ("MIN" | "MAX", T::Array(_) | T::CalendarInterval) => None,
         ("MIN" | "MAX", data_type) => Some(typed(call, data_type)),
-        ("SUM", T::TinyInt | T::SmallInt | T::Int) => {
-            Some(typed(format!("CAST({call} AS BIGINT)"), T::BigInt))
+        (_, data_type) if data_type.is_ansi_interval() => match (distinct, over) {
+            (false, None) => interval_aggregate(name, &value.sql, data_type),
+            _ => None,
+        },
+        ("SUM" | "TRY_SUM", T::Double | T::Float) => {
+            site.log.divergence(FLOAT_SUM_ORDER, &format!("fn:{name}"));
+            let distinct = match distinct {
+                true => "DISTINCT ",
+                false => "",
+            };
+            Some(typed(
+                exact_float_sum(
+                    &as_type(&value, T::Double),
+                    distinct,
+                    over.unwrap_or_default(),
+                    site.log,
+                ),
+                T::Double,
+            ))
         }
-        ("SUM", T::Decimal { precision, scale }) => {
+        ("SUM" | "TRY_SUM", T::TinyInt | T::SmallInt | T::Int) => {
+            Some(typed(format!("{fitted}({call} AS BIGINT)"), T::BigInt))
+        }
+        ("SUM" | "TRY_SUM", T::Decimal { precision, scale }) => {
             let sum = T::Decimal {
                 precision: (precision + 10).min(MAX_DECIMAL_PRECISION),
                 scale,
             };
-            Some(typed(format!("CAST({call} AS {})", sum.duckdb_name()), sum))
+            Some(typed(
+                format!("{fitted}({call} AS {})", sum.duckdb_name()),
+                sum,
+            ))
+        }
+        ("AVG" | "MEAN", T::Decimal { .. }) if !distinct => decimal_average(&value, false),
+        ("TRY_AVG", T::Decimal { .. }) if !distinct => decimal_average(&value, true),
+        ("MEDIAN", T::Double | T::Float) if !distinct && over.is_none() => {
+            Some(double_median(&as_type(&value, T::Double)))
+        }
+        ("MEDIAN", T::Decimal { precision, .. })
+            if usize::from(precision) <= DOUBLE_EXACT_DIGITS && !distinct =>
+        {
+            Some(typed(
+                format!(
+                    "CAST(quantile_cont(CAST({} AS DOUBLE), 0.5) AS DOUBLE)",
+                    value.sql
+                ),
+                T::Double,
+            ))
         }
         ("AVG" | "MEAN" | "TRY_AVG", data_type) if data_type.is_integral() && !distinct => {
             let x = &value.sql;
@@ -198,7 +279,51 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
     })
 }
 
-/// `REGR_COUNT(y, x)` of numbers: the rows where neither is NULL, as BIGINT.
+/// MEDIAN of DOUBLE values as Spark's percentile computes it: the middle value, or between two middle values `lo + 0.5 * (hi - lo)` in doubles unless they are the same value; NaN sorts last in both engines. Where a middle value is zero and the values hold zeros of both signs, which Spark orders as equal and DuckDB apart, it raises.
+fn double_median(x: &str) -> Emitted {
+    let e = LAMBDA_ELEMENT;
+    let (lo, hi) = (
+        format!("{e}[(len({e}) + 1) // 2]"),
+        format!("{e}[len({e}) // 2 + 1]"),
+    );
+    typed(
+        format!(
+            "list_transform([list_sort(list({x}) FILTER (WHERE {x} IS NOT NULL))], lambda {e}: \
+             CASE WHEN len({e}) = 0 THEN NULL \
+             WHEN ({lo} = 0 OR {hi} = 0) AND list_bool_or(list_transform({e}, lambda z: z = 0 AND signbit(z))) \
+             AND list_bool_or(list_transform({e}, lambda z: z = 0 AND NOT signbit(z))) \
+             THEN CAST(error('{MEDIAN_ZERO_ERROR}') AS DOUBLE) \
+             WHEN {lo} = {hi} AND signbit({lo}) = signbit({hi}) THEN {lo} \
+             ELSE {lo} + 0.5 * ({hi} - {lo}) END)[1]"
+        ),
+        DatabricksType::Double,
+    )
+}
+
+/// `TYPEOF(x)`: its type name, held in an aggregate where `x` holds one of this query's aggregates, so the query still returns a row per group, and one over no rows, as Databricks's does.
+fn type_of(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let Some(rewrite) = rewrite(name) else {
+        return same_function(name, args, site);
+    };
+    let typed = applied(name, rewrite, &arguments(args, site)?, site)?;
+    let aggregated = {
+        let _muted = site.log.muted();
+        let probe = Site {
+            aggregates: false,
+            ..site
+        };
+        arguments(args, probe).is_err()
+    };
+    Ok(match aggregated {
+        true => Emitted {
+            sql: format!("(CASE WHEN count(*) >= 0 THEN {} END)", typed.sql),
+            ..typed
+        },
+        false => typed,
+    })
+}
+
+/// `REGR_COUNT(y, x)` of numbers, a STRING column read as DOUBLE: the rows where neither is NULL, as BIGINT.
 fn pair_count(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let refusal = |reason: &str| refused_function("REGR_COUNT", reason.to_owned());
     if !site.aggregates {
@@ -206,7 +331,10 @@ fn pair_count(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
             "no rule converts REGR_COUNT where an aggregate cannot appear",
         ));
     }
-    let values = arguments(args, site.without_aggregates())?;
+    let values: Vec<Emitted> = arguments(args, site.without_aggregates())?
+        .into_iter()
+        .map(|value| as_number(value, DatabricksType::Double))
+        .collect();
     let _rule = site.log.rule(AGGREGATE_RULE);
     match values.as_slice() {
         [y, x] if y.data_type.is_numeric() && x.data_type.is_numeric() => Ok(typed(
@@ -229,6 +357,14 @@ fn cast_function(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, 
     let values = arguments(args, site)?;
     let _rule = site.log.rule(CAST_RULE);
     match (target, values.as_slice()) {
+        (Some(target), [value]) if rejected_cast(value.data_type, target) => Err(outside_function(
+            name,
+            format!(
+                "Databricks rejects a cast of {} to {}",
+                value.data_type.name(),
+                target.name()
+            ),
+        )),
         (Some(target), [value]) => cast_value(value, target).ok_or_else(|| {
             refused_function(
                 name,
@@ -284,7 +420,7 @@ fn same_function(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, 
             format!("no rule converts the function {name}"),
         ));
     };
-    let values = arguments(args, site)?;
+    let values = text_arguments(name, arguments(args, site)?, site);
     let _rule = site.log.rule(SAME_FUNCTION_RULE);
     let types: Vec<DatabricksType> = values.iter().map(|value| value.data_type).collect();
     let (sqls, data_type) = match (signature, types.as_slice()) {
@@ -292,7 +428,9 @@ fn same_function(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, 
             vec![values[0].sql.clone(), "' '".to_owned()],
             DatabricksType::String,
         ),
-        (Signature::SameNumber, [data_type]) if data_type.is_numeric() => {
+        (Signature::SameNumber, [data_type])
+            if data_type.is_numeric() || data_type.is_ansi_interval() =>
+        {
             (vec![values[0].sql.clone()], *data_type)
         }
         (Signature::SameType, [data_type])

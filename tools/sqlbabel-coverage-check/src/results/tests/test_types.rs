@@ -75,6 +75,8 @@ pub(crate) struct ObligationLoadTestCase {
 pub(crate) struct ObligationStateTestCase {
     pub(crate) description: &'static str,
     pub(crate) cited_outcome: StatementOutcome,
+    /// The outcome of the form's other, uncited statement.
+    pub(crate) other_outcome: StatementOutcome,
     pub(crate) obligations: String,
     pub(crate) expected_form: ResultState,
     /// Each obligation's state, in id order.

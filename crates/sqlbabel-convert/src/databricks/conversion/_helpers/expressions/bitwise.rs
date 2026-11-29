@@ -1,18 +1,23 @@
 //! Bitwise operators, unary plus, `||`, and `IS [NOT] TRUE` or `FALSE`.
 
 use serde_json::Value;
+use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::{cast_value, typed};
 use crate::databricks::conversion::_helpers::expressions::operators::{as_type, boolean, operands};
-use crate::databricks::conversion::_helpers::expressions::texts::read_text;
+use crate::databricks::conversion::_helpers::expressions::texts::{
+    as_number, beside_integer, read_text,
+};
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     field, flag, outside, refused, understood,
 };
 use crate::databricks::conversion::_helpers::support::typing::wider_integer;
-use crate::databricks::conversion::constants::{BITWISE_RULE, BOOLEAN_RULE, CONCAT_RULE};
+use crate::databricks::conversion::constants::{
+    BITWISE_RULE, BOOLEAN_RULE, CONCAT_RULE, SHIFT_COUNT_ERROR,
+};
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Shift};
 
 /// `&`, `|` or `^` on integers, text read as BIGINT as Databricks casts it; `^` is XOR in Databricks, so it becomes DuckDB's `xor`.
@@ -48,7 +53,7 @@ pub(crate) fn bitwise(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emi
 
 /// `<<` or `>>` on an integer by an INT count, wrapping and masking the count as Java does.
 pub(crate) fn shift(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    let (value, count) = operands(kind, payload, site)?;
+    let (value, count) = beside_integer(operands(kind, payload, site)?, DatabricksType::Int);
     let _rule = site.log.rule(BITWISE_RULE);
     let direction = match kind {
         "bitwise_left_shift" => Shift::Left,
@@ -66,20 +71,27 @@ pub(crate) fn shift(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitt
     })
 }
 
-/// `value` shifted by `count` as Java shifts an int or long: the count masked to the width, bits wrapping.
+/// `value` shifted by `count` as Java shifts an int or long: the count masked to the width, bits wrapping; a BIGINT count outside INT raises.
 pub(crate) fn shifted(value: &Emitted, count: &Emitted, direction: Shift) -> Option<Emitted> {
     use DatabricksType as T;
-    let count_fits = matches!(count.data_type, T::TinyInt | T::SmallInt | T::Int);
     let (result, wide, bits) = match value.data_type {
         T::TinyInt | T::SmallInt | T::Int => (T::Int, "BIGINT", 32_u32),
         T::BigInt => (T::BigInt, "HUGEINT", 64),
         _ => return None,
     };
-    if !count_fits {
-        return None;
-    }
+    let count = match count.data_type {
+        T::TinyInt | T::SmallInt | T::Int => count.sql.clone(),
+        T::BigInt => format!(
+            "(CASE WHEN {c} BETWEEN {low} AND {high} THEN {c} \
+             ELSE CAST(error('{ARGUMENT_REJECTED}: {SHIFT_COUNT_ERROR}') AS BIGINT) END)",
+            c = count.sql,
+            low = i32::MIN,
+            high = i32::MAX
+        ),
+        _ => return None,
+    };
     let x = as_type(value, result);
-    let s = format!("(CAST({} AS INTEGER) & {})", count.sql, bits - 1);
+    let s = format!("(CAST({count} AS INTEGER) & {})", bits - 1);
     let mask = format!("CAST('{}' AS {wide})", (1_u128 << bits) - 1);
     let unsigned = match direction {
         Shift::Right => return Some(typed(format!("({x} >> {s})"), result)),
@@ -114,12 +126,15 @@ pub(crate) fn bitwise_not(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
     }
 }
 
-/// Unary `+`, which returns a number unchanged.
+/// Unary `+`, which returns a number unchanged; a STRING column is read as DOUBLE first.
 pub(crate) fn plus(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    let operand = single(payload, "pos", site)?;
-    match operand.data_type.is_numeric() {
+    let operand = as_number(single(payload, "pos", site)?, DatabricksType::Double);
+    match operand.data_type.is_numeric() || operand.data_type.is_ansi_interval() {
         true => Ok(typed(operand.sql, operand.data_type)),
-        false => Err(refused("pos", "only + of a number converts".to_owned())),
+        false => Err(refused(
+            "pos",
+            "only + of a number or an interval converts".to_owned(),
+        )),
     }
 }
 

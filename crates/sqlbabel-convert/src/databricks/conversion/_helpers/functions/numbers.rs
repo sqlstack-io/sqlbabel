@@ -8,12 +8,13 @@ use crate::databricks::conversion::_helpers::expressions::operators::{
     as_type, comparable, whole_text,
 };
 use crate::databricks::conversion::_helpers::functions::arrays::captured;
+use crate::databricks::conversion::_helpers::functions::intervals::half_up_quotient;
 use crate::databricks::conversion::_helpers::functions::rewrites::{Rewrite, small_integer};
 use crate::databricks::conversion::_helpers::support::typing::{same_cast, wider_integer};
 use crate::databricks::conversion::constants::{
-    BASE_DIGITS, BIGINT_MAX, BIGINT_MIN, BIGINT_SPAN_DOUBLE, BIT_POSITION_ERROR, FACTORIAL_MAX,
-    LAMBDA_ELEMENT, LAMBDA_TOTAL, LOWER_BASE_DIGITS, MAX_DECIMAL_PRECISION, SIGN_BIT,
-    UNSIGNED_SPAN,
+    BASE_DIGITS, BIGINT_MAX, BIGINT_MIN, BIGINT_SPAN_DOUBLE, BIT_POSITION_ERROR,
+    DECIMAL_QUOTIENT_SCALE, EULER, FACTORIAL_MAX, LAMBDA_ELEMENT, LAMBDA_TOTAL, LOWER_BASE_DIGITS,
+    MAX_DECIMAL_PRECISION, SIGN_BIT, UNSIGNED_SPAN,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal, Shift};
 
@@ -38,6 +39,8 @@ pub(crate) fn number_rewrite(name: &str) -> Option<Rewrite> {
         "BROUND" => round_half_even,
         "SQRT" => square_root,
         "FACTORIAL" => factorial,
+        "PI" => |values| constant(values, "pi()"),
+        "E" => |values| constant(values, EULER),
         "BIT_COUNT" => bit_count,
         "PMOD" => positive_modulo,
         "BIN" => binary_text,
@@ -95,6 +98,136 @@ pub(crate) fn quotient(left: &Emitted, right: &Emitted) -> Option<Emitted> {
     Some(typed(
         raising_on_zero(&dividend, &divisor, &format!("{dividend} / {divisor}")),
         DatabricksType::Double,
+    ))
+}
+
+/// The DECIMAL(p, s) Databricks reads a decimal or an integer column as in decimal arithmetic; an integer literal, which Spark types by its own digits, gives `None`.
+fn decimal_operand(value: &Emitted) -> Option<(u8, u8)> {
+    use DatabricksType as T;
+    match value.data_type {
+        T::Decimal { precision, scale } => Some((precision, scale)),
+        _ if value.literal.is_some() => None,
+        T::TinyInt => Some((3, 0)),
+        T::SmallInt => Some((5, 0)),
+        T::Int => Some((10, 0)),
+        T::BigInt => Some((20, 0)),
+        _ => None,
+    }
+}
+
+/// The operands of decimal arithmetic as DECIMAL(p, s), `None` unless one is a decimal and the other a decimal or an integer column.
+fn decimal_operands(left: &Emitted, right: &Emitted) -> Option<((u8, u8), (u8, u8))> {
+    let decimal = |value: &Emitted| matches!(value.data_type, DatabricksType::Decimal { .. });
+    match decimal(left) || decimal(right) {
+        true => Some((decimal_operand(left)?, decimal_operand(right)?)),
+        false => None,
+    }
+}
+
+/// `+`, `-` or `*` of a decimal and a decimal or an integer column, exact in the type Databricks gives it: `None` past 38 digits, where Databricks adjusts the scale. No exact result leaves that type, so `TRY_` changes nothing.
+pub(crate) fn decimal_arithmetic(symbol: &str, left: &Emitted, right: &Emitted) -> Option<Emitted> {
+    let ((p1, s1), (p2, s2)) = decimal_operands(left, right)?;
+    let (precision, scale) = match symbol {
+        "*" => (p1 + p2 + 1, s1 + s2),
+        _ => {
+            let scale = s1.max(s2);
+            ((p1 - s1).max(p2 - s2) + scale + 1, scale)
+        }
+    };
+    if precision > MAX_DECIMAL_PRECISION {
+        return None;
+    }
+    let exact = match symbol {
+        "*" => format!(
+            "({} * {})",
+            as_decimal(left, MAX_DECIMAL_PRECISION - p2, s1),
+            as_decimal(right, p2, s2)
+        ),
+        _ => format!(
+            "({} {symbol} {})",
+            as_decimal(left, precision, scale),
+            as_decimal(right, precision, scale)
+        ),
+    };
+    Some(typed(
+        format!("CAST({exact} AS DECIMAL({precision}, {scale}))"),
+        DatabricksType::Decimal { precision, scale },
+    ))
+}
+
+/// The unscaled HUGEINT of `value` read as DECIMAL(p, s), `None` when the scaling would pass 38 digits.
+fn unscaled(value: &Emitted, (precision, scale): (u8, u8)) -> Option<String> {
+    let widened = (precision + scale < MAX_DECIMAL_PRECISION)
+        .then(|| as_decimal(value, MAX_DECIMAL_PRECISION - scale - 1, scale))?;
+    Some(format!(
+        "CAST({widened} * CAST(1{zeros} AS DECIMAL({digits}, 0)) AS HUGEINT)",
+        zeros = "0".repeat(usize::from(scale)),
+        digits = scale + 1
+    ))
+}
+
+/// `/` of a decimal and a decimal or an integer column as Databricks divides it: in DECIMAL(p1 - s1 + s2 + s, s) with s = max(6, s1 + p2 + 1), rounded half up. A zero divisor raises, or with `try_` gives NULL; `None` past 38 digits, where Databricks adjusts the scale.
+pub(crate) fn decimal_quotient(left: &Emitted, right: &Emitted, try_: bool) -> Option<Emitted> {
+    let ((p1, s1), (p2, s2)) = decimal_operands(left, right)?;
+    let scale = DECIMAL_QUOTIENT_SCALE.max(s1 + p2 + 1);
+    let precision = p1 - s1 + s2 + scale;
+    if precision > MAX_DECIMAL_PRECISION {
+        return None;
+    }
+    let (dividend, divisor) = (unscaled(left, (p1, s1))?, unscaled(right, (p2, s2))?);
+    let shifted = format!(
+        "({dividend} * CAST('1{}' AS HUGEINT))",
+        "0".repeat(usize::from(s2 + scale - s1))
+    );
+    let rounded = format!(
+        "CAST(CAST({} AS DECIMAL(38, 0)) * CAST(0.{}1 AS DECIMAL({scale}, {scale})) AS DECIMAL({precision}, {scale}))",
+        half_up_quotient(&shifted, &divisor),
+        "0".repeat(usize::from(scale - 1))
+    );
+    let result = DatabricksType::Decimal { precision, scale };
+    let zero = match try_ {
+        true => "NULL".to_owned(),
+        false => format!(
+            "CAST(0 % CAST({divisor} AS INTEGER) AS {})",
+            result.duckdb_name()
+        ),
+    };
+    Some(typed(
+        format!(
+            "(CASE WHEN {dividend} IS NULL OR {divisor} IS NULL THEN NULL WHEN {divisor} = 0 THEN {zero} ELSE {rounded} END)"
+        ),
+        result,
+    ))
+}
+
+/// AVG, MEAN or TRY_AVG of DECIMAL(p, s) as Databricks averages it: in DECIMAL(p + 4, s + 4), the exact mean rounded half up; NULL over no rows, and past the type a raise or with `try_` NULL. `None` past 28 digits, where Databricks's sum type stops widening.
+pub(crate) fn decimal_average(value: &Emitted, try_: bool) -> Option<Emitted> {
+    let DatabricksType::Decimal { precision, scale } = value.data_type else {
+        return None;
+    };
+    if precision + 10 > MAX_DECIMAL_PRECISION {
+        return None;
+    }
+    let total = format!("sum({})", unscaled(value, (precision, scale))?);
+    let count = format!("CAST(count({}) AS HUGEINT)", value.sql);
+    let mean = half_up_quotient(&format!("({total} * 10000)"), &count);
+    let result = DatabricksType::Decimal {
+        precision: precision + 4,
+        scale: scale + 4,
+    };
+    let cast = match try_ {
+        true => "TRY_CAST",
+        false => "CAST",
+    };
+    Some(typed(
+        format!(
+            "(CASE WHEN {count} = 0 THEN NULL ELSE {cast}(CAST({mean} AS DECIMAL(38, 0)) * \
+             CAST(0.{zeros}1 AS DECIMAL({digits}, {digits})) AS {name}) END)",
+            zeros = "0".repeat(usize::from(scale + 3)),
+            digits = scale + 4,
+            name = result.duckdb_name()
+        ),
+        result,
     ))
 }
 
@@ -169,7 +302,7 @@ fn binary_text(values: &[Emitted]) -> Option<Emitted> {
     })
 }
 
-/// `CONV(n, from, to)` of `n` without end spaces, as Spark's NumberConverter: unsigned 64-bit, NULL for a base outside 2 to 36, raising on overflow.
+/// `CONV(n, from, to)` of `n`, text, an integer or a decimal read as its text, without end spaces, as Spark's NumberConverter: unsigned 64-bit, NULL for a base outside 2 to 36, raising on overflow.
 fn convert_base(values: &[Emitted]) -> Option<Emitted> {
     let [number, from, to] = values else {
         return None;
@@ -180,6 +313,10 @@ fn convert_base(values: &[Emitted]) -> Option<Emitted> {
     let text = match number.data_type {
         DatabricksType::String => number.clone(),
         data_type if data_type.is_integral() => cast_value(number, DatabricksType::String)?,
+        DatabricksType::Decimal { .. } => typed(
+            format!("CAST({} AS VARCHAR)", number.sql),
+            DatabricksType::String,
+        ),
         _ => return None,
     };
     if captured(&from.sql) {
@@ -226,16 +363,39 @@ fn convert_base(values: &[Emitted]) -> Option<Emitted> {
     ))
 }
 
-/// `a DIV b` of integers: the quotient truncated toward zero as BIGINT, raising on zero and overflow.
+/// `a DIV b` of integers, or of a decimal and a decimal or an integer column: the quotient truncated toward zero as BIGINT, raising on zero and overflow.
 fn integral_divide(values: &[Emitted]) -> Option<Emitted> {
     let [left, right] = values else { return None };
-    wider_integer(left.data_type, right.data_type)?;
+    if wider_integer(left.data_type, right.data_type).is_none() {
+        return decimal_integral_quotient(left, right);
+    }
     Some(typed(
         format!(
             "({} // {})",
             as_type(left, DatabricksType::BigInt),
             as_type(right, DatabricksType::BigInt)
         ),
+        DatabricksType::BigInt,
+    ))
+}
+
+/// `a DIV b` of a decimal and a decimal or an integer column: the quotient truncated toward zero as BIGINT, raising on a zero divisor and past BIGINT; `None` when the scaled operands pass 38 digits.
+fn decimal_integral_quotient(left: &Emitted, right: &Emitted) -> Option<Emitted> {
+    let ((p1, s1), (p2, s2)) = decimal_operands(left, right)?;
+    if p1 + s2 > MAX_DECIMAL_PRECISION || p2 + s1 > MAX_DECIMAL_PRECISION {
+        return None;
+    }
+    let scaled = |value: &Emitted, operand: (u8, u8), other_scale: u8| {
+        unscaled(value, operand).map(|unscaled| {
+            format!(
+                "({unscaled} * CAST('1{}' AS HUGEINT))",
+                "0".repeat(usize::from(other_scale))
+            )
+        })
+    };
+    let (dividend, divisor) = (scaled(left, (p1, s1), s2)?, scaled(right, (p2, s2), s1)?);
+    Some(typed(
+        format!("CAST({dividend} // {divisor} AS BIGINT)"),
         DatabricksType::BigInt,
     ))
 }
@@ -339,7 +499,7 @@ fn null_if_zero(values: &[Emitted]) -> Option<Emitted> {
 /// `NEGATIVE(x)`: the unary minus, raising on overflow in both engines.
 fn negative(values: &[Emitted]) -> Option<Emitted> {
     let [value] = values else { return None };
-    match value.data_type.is_numeric() {
+    match value.data_type.is_numeric() || value.data_type.is_ansi_interval() {
         true => Some(typed(format!("(- {})", value.sql), value.data_type)),
         false => None,
     }
@@ -348,13 +508,13 @@ fn negative(values: &[Emitted]) -> Option<Emitted> {
 /// `POSITIVE(x)`: the number itself.
 fn positive(values: &[Emitted]) -> Option<Emitted> {
     let [value] = values else { return None };
-    match value.data_type.is_numeric() {
+    match value.data_type.is_numeric() || value.data_type.is_ansi_interval() {
         true => Some(typed(format!("({})", value.sql), value.data_type)),
         false => None,
     }
 }
 
-/// `SIGN(x)` as DOUBLE; for a DOUBLE, Java's signum keeps zero's sign and NaN, which DuckDB orders above 0.
+/// `SIGN(x)` of a number or an interval as DOUBLE; for a DOUBLE, Java's signum keeps zero's sign and NaN, which DuckDB orders above 0.
 fn sign(values: &[Emitted]) -> Option<Emitted> {
     let [value] = values else { return None };
     let sql = match value.data_type {
@@ -363,7 +523,7 @@ fn sign(values: &[Emitted]) -> Option<Emitted> {
              WHEN {x} < 0 THEN CAST(-1 AS DOUBLE) ELSE {x} END",
             x = value.sql
         ),
-        data_type if exact(data_type).is_some() => {
+        data_type if exact(data_type).is_some() || data_type.is_ansi_interval() => {
             format!("CAST(sign({}) AS DOUBLE)", value.sql)
         }
         _ => return None,
@@ -474,6 +634,13 @@ fn factorial(values: &[Emitted]) -> Option<Emitted> {
         ),
         DatabricksType::BigInt,
     ))
+}
+
+/// `PI()` or `E()`: Java's `Math.PI` or `Math.E`, the DOUBLE nearest the constant, which `sql` gives in DuckDB.
+fn constant(values: &[Emitted], sql: &str) -> Option<Emitted> {
+    values
+        .is_empty()
+        .then(|| typed(sql.to_owned(), DatabricksType::Double))
 }
 
 /// `BIT_COUNT(x)` of an integer: the set bits of its 64-bit two's complement, as Java's Long.bitCount, as INT.

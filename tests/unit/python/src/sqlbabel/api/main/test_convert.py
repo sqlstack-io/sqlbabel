@@ -112,7 +112,7 @@ DATED: str = "SELECT CURRENT_DATE() AS d"
         ),
         CommandLineTestCase(
             description="a Databricks query no Databricks rule proves",
-            sql="SELECT sin(1.0) AS r",
+            sql="SELECT tan(1.0) AS r",
             arguments=("--no-config", "--dialect", "databricks"),
             options=ConvertOptions(no_config=True, dialect="databricks"),
             expected_converted=False,

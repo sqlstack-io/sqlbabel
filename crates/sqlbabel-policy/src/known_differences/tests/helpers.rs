@@ -1,4 +1,5 @@
 use crate::known_differences::constants::KNOWN_DIFFERENCES;
+use crate::known_differences::models::KnownDifference;
 use crate::policy::main::evidence_policy::evidence_policy;
 use crate::policy::models::{BuiltinDefault, DivergenceFailure, Policy};
 
@@ -38,8 +39,12 @@ pub(crate) fn repository_policy() -> Policy {
 }
 
 pub(crate) fn entries_unlike_policy() -> Vec<String> {
-    let policy = repository_policy();
-    let described: Vec<(&str, DivergenceFailure)> = KNOWN_DIFFERENCES
+    entries_unlike(KNOWN_DIFFERENCES, &repository_policy())
+}
+
+/// Each way `entries` and the divergences of `policy` disagree.
+pub(crate) fn entries_unlike(entries: &[KnownDifference], policy: &Policy) -> Vec<String> {
+    let described: Vec<(&str, DivergenceFailure)> = entries
         .iter()
         .map(|entry| (entry.name, entry.failure))
         .collect();
@@ -60,14 +65,23 @@ pub(crate) fn entries_unlike_policy() -> Vec<String> {
 }
 
 pub(crate) fn internal_names_in_text() -> Vec<String> {
-    let names: Vec<String> = repository_policy()
+    internal_names_in_text_of(KNOWN_DIFFERENCES, &repository_policy())
+}
+
+/// Each construct key, session name or internal word the texts of `entries` name.
+pub(crate) fn internal_names_in_text_of(
+    entries: &[KnownDifference],
+    policy: &Policy,
+) -> Vec<String> {
+    let names: Vec<String> = policy
         .session_profiles
-        .into_keys()
-        .chain(KNOWN_DIFFERENCES.iter().map(|entry| entry.name.to_owned()))
+        .keys()
+        .cloned()
+        .chain(entries.iter().map(|entry| entry.name.to_owned()))
         .filter(|name| name.contains(['_', '-']))
         .chain(["`".to_owned()])
         .collect();
-    KNOWN_DIFFERENCES
+    entries
         .iter()
         .flat_map(|entry| {
             [
@@ -97,7 +111,12 @@ pub(crate) fn internal_names_in_text() -> Vec<String> {
 }
 
 pub(crate) fn entries_off_style() -> Vec<String> {
-    KNOWN_DIFFERENCES
+    entries_off_style_of(KNOWN_DIFFERENCES)
+}
+
+/// Each text of `entries` too long, or not ending as its failure says.
+pub(crate) fn entries_off_style_of(entries: &[KnownDifference]) -> Vec<String> {
+    entries
         .iter()
         .flat_map(|entry| {
             let ending = ENDINGS
@@ -111,10 +130,8 @@ pub(crate) fn entries_off_style() -> Vec<String> {
                 (!entry.wrong_when.ends_with(ending))
                     .then_some("wrong_when does not end as its failure says"),
                 (entry.failure == DivergenceFailure::Loud
-                    && !entry
-                        .wrong_when
-                        .contains("DuckDB raises an error where Snowflake"))
-                .then_some("wrong_when does not say DuckDB raises an error where Snowflake"),
+                    && !entry.wrong_when.contains("DuckDB raises an error where "))
+                .then_some("wrong_when does not say where DuckDB raises an error"),
             ]
             .into_iter()
             .flatten()
@@ -124,7 +141,12 @@ pub(crate) fn entries_off_style() -> Vec<String> {
 }
 
 pub(crate) fn notes_off_style() -> Vec<String> {
-    KNOWN_DIFFERENCES
+    notes_off_style_of(KNOWN_DIFFERENCES)
+}
+
+/// Each entry of `entries` whose diagnostic would not show its notes as whole, labelled sentences.
+pub(crate) fn notes_off_style_of(entries: &[KnownDifference]) -> Vec<String> {
+    entries
         .iter()
         .flat_map(|entry| {
             let notes = entry.notes();

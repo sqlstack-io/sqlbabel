@@ -20,12 +20,16 @@ use sqlbabel_format::FormatDialect;
 use sqlbabel_policy::config::constants::CONFIG_FILE_NAME;
 use sqlbabel_policy::config::main::load_config::load_config;
 use sqlbabel_policy::config::models::UserConfig;
+use sqlbabel_policy::databricks::main::databricks_policy::databricks_policy;
+use sqlbabel_policy::databricks::main::known_difference::known_difference as databricks_difference;
 use sqlbabel_policy::known_differences::constants::KNOWN_DIFFERENCES;
-use sqlbabel_policy::known_differences::main::known_difference::known_difference;
+use sqlbabel_policy::known_differences::main::known_difference::known_difference as snowflake_difference;
+use sqlbabel_policy::known_differences::models::KnownDifference;
 use sqlbabel_policy::policy::constants::{PROJECT_UDF, SESSION_TIME_ZONE, TIMEZONE_PARAMETER};
 use sqlbabel_policy::policy::main::evidence_policy::evidence_policy;
-use sqlbabel_policy::policy::models::DivergenceFailure;
+use sqlbabel_policy::policy::models::{DivergenceFailure, Policy};
 use sqlbabel_semantics::snowflake::typing::types::Schema;
+use sqlbabel_syntax::tokens::models::SourceLocation;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::analysis::main::check_source::check_source;
@@ -297,7 +301,14 @@ fn conversion_findings(
 
 /// The warning `--verbose` prints for one use of a known difference.
 fn difference_warning(used: &KnownDifferenceUse, sql: &str) -> Diagnostic {
-    let label = known_difference(&used.name).map_or("", |entry| entry.summary());
+    let label = [
+        snowflake_difference(&used.name),
+        databricks_difference(&used.name),
+    ]
+    .into_iter()
+    .flatten()
+    .find(|entry| entry.title == used.title)
+    .map_or("", |entry| entry.summary());
     let allowed = match (used.allowed_by.as_str(), &used.reason) {
         (ALLOWED_BY_DEFAULT, _) | (_, None) => format!("allowed by {}", used.allowed_by),
         (file, Some(reason)) => format!("allowed by {file}: {reason}"),
@@ -383,21 +394,27 @@ fn explain_key(key: &str) -> Option<String> {
         .or_else(|| explain_helper(key))
 }
 
-/// A known difference's title, what differs, its details, when it is fine or wrong, and how it fails.
+/// A known difference's title, what differs, its details, when it is fine or wrong, and how it fails: each warehouse's entry where both policies name it.
 fn explain_difference(name: &str) -> Option<String> {
-    let entry = known_difference(name)?;
-    let details = entry
-        .details
-        .map_or(String::new(), |details| format!("{details}\n\n"));
-    Some(format!(
-        "{name}: {title}\n\n{differs}\n\n{details}fine when: {fine}\nwrong when: {wrong}\nfails with: {fails}\n",
-        name = entry.name,
-        title = entry.title,
-        differs = entry.differs,
-        fine = entry.fine_when,
-        wrong = entry.wrong_when,
-        fails = entry.fails_with(),
-    ))
+    let texts: Vec<String> = [snowflake_difference(name), databricks_difference(name)]
+        .into_iter()
+        .flatten()
+        .map(|entry| {
+            let details = entry
+                .details
+                .map_or(String::new(), |details| format!("{details}\n\n"));
+            format!(
+                "{name}: {title}\n\n{differs}\n\n{details}fine when: {fine}\nwrong when: {wrong}\nfails with: {fails}\n",
+                name = entry.name,
+                title = entry.title,
+                differs = entry.differs,
+                fine = entry.fine_when,
+                wrong = entry.wrong_when,
+                fails = entry.fails_with(),
+            )
+        })
+        .collect();
+    (!texts.is_empty()).then(|| texts.join("\n"))
 }
 
 /// Every known difference, marked allowed by the configuration at `config_path`, by default, or refused.
@@ -616,7 +633,7 @@ pub(crate) fn analysis_report(
         })
         .cloned()
         .collect();
-    let divergence_failures = divergence_failures(&provenance.divergences);
+    let divergence_failures = divergence_failures(&provenance.divergences, evidence);
     let session_notes: Vec<String> = parameters
         .get(TIMEZONE_PARAMETER)
         .filter(|zone| *zone != SESSION_TIME_ZONE)
@@ -701,23 +718,17 @@ fn known_difference_uses(
         .flat_map(|done| &done.divergence_uses)
     {
         let name = assumption_id(&used.id);
-        let entry = known_difference(name);
         let allowed_by = allowed_by(choices, name);
-        let listed = KnownDifferenceUse {
-            name: name.to_owned(),
-            title: entry.map_or_else(|| name.to_owned(), |entry| entry.title.to_owned()),
-            fails_with: entry.map_or("", |entry| entry.fails_with()).to_owned(),
-            reason: evidence_policy()
-                .divergences
-                .get(name)
-                .filter(|_| allowed_by != ALLOWED_BY_DEFAULT)
-                .map(|divergence| divergence.reason.clone()),
-            allowed_by,
-            construct: used.construct.clone(),
-            line: used.location.map(|location| location.line),
-            column: used.location.map(|location| location.column),
-            location: used.location,
-        };
+        let reason = evidence_policy()
+            .divergences
+            .get(name)
+            .filter(|_| allowed_by != ALLOWED_BY_DEFAULT)
+            .map(|divergence| divergence.reason.clone());
+        let listed = difference_use(
+            snowflake_difference(name),
+            (name, &used.construct, used.location),
+            (allowed_by, reason),
+        );
         if !uses.iter().any(|seen| {
             (&seen.name, &seen.construct, seen.location)
                 == (&listed.name, &listed.construct, listed.location)
@@ -726,6 +737,25 @@ fn known_difference_uses(
         }
     }
     uses
+}
+
+/// One use of the known difference `name`, described by its warehouse's `entry`, at `construct`, allowed by `allowed_by` for `reason`.
+fn difference_use(
+    entry: Option<&'static KnownDifference>,
+    (name, construct, location): (&str, &str, Option<SourceLocation>),
+    (allowed_by, reason): (String, Option<String>),
+) -> KnownDifferenceUse {
+    KnownDifferenceUse {
+        name: name.to_owned(),
+        title: entry.map_or_else(|| name.to_owned(), |entry| entry.title.to_owned()),
+        fails_with: entry.map_or("", |entry| entry.fails_with()).to_owned(),
+        reason,
+        allowed_by,
+        construct: construct.to_owned(),
+        line: location.map(|location| location.line),
+        column: location.map(|location| location.column),
+        location,
+    }
 }
 
 /// The report of Databricks `sql`: converted by the Databricks rules or refused; the Snowflake options do not apply.
@@ -744,14 +774,34 @@ pub(crate) fn databricks_report(
     if snowflake_options {
         return Err(DATABRICKS_OPTIONS_ERROR.to_owned());
     }
-    let (converted_sql, refusals) = match analyze_databricks(sql) {
-        Ok(converted) => (converted.sql, Vec::new()),
-        Err(refusal) => (String::new(), vec![refusal]),
+    let (converted_sql, divergences, refusals) = match analyze_databricks(sql) {
+        Ok(converted) => (converted.sql, converted.provenance.divergences, Vec::new()),
+        Err(refusal) => (String::new(), BTreeMap::new(), vec![refusal]),
     };
+    let policy = databricks_policy();
+    let mut known_differences: Vec<KnownDifferenceUse> = Vec::new();
+    for (name, constructs) in &divergences {
+        for construct in constructs {
+            known_differences.push(difference_use(
+                databricks_difference(name),
+                (name, construct, None),
+                (ALLOWED_BY_DEFAULT.to_owned(), None),
+            ));
+        }
+    }
+    let notes: Vec<String> = divergences
+        .keys()
+        .filter_map(|name| policy.divergences.get(name))
+        .map(|divergence| divergence.reason.clone())
+        .collect();
     Ok(ConvertReport {
         converted: refusals.is_empty(),
         profile: DATABRICKS_PROFILE.to_owned(),
         sql: converted_sql,
+        divergence_failures: divergence_failures(&divergences, policy),
+        divergences: listed(divergences),
+        known_differences,
+        notes,
         refusals: refusals
             .iter()
             .zip(diagnose(&refusals, sql))
@@ -822,8 +872,8 @@ fn allowed_by(choices: &ConversionChoices, name: &str) -> String {
 /// Each relied-on divergence's failure, as the evidence declares it.
 fn divergence_failures(
     divergences: &BTreeMap<String, BTreeSet<String>>,
+    policy: &Policy,
 ) -> BTreeMap<String, DivergenceFailure> {
-    let policy = evidence_policy();
     let mut failures: BTreeMap<String, DivergenceFailure> = BTreeMap::new();
     for id in divergences.keys() {
         if let Some(divergence) = policy.divergences.get(assumption_id(id)) {

@@ -33,11 +33,22 @@ pub(crate) fn rendered_type(data_type: &DataType) -> Option<String> {
             length: Some(length),
             ..
         } => format!("VARCHAR({length})"),
+        DataType::Time {
+            precision: Some(precision),
+            ..
+        } => format!("TIME({precision})"),
         DataType::Time { .. } => "TIME".to_owned(),
         DataType::Timestamp {
-            timezone: false, ..
-        } => "TIMESTAMP".to_owned(),
-        DataType::Timestamp { timezone: true, .. } => "TIMESTAMPTZ".to_owned(),
+            precision,
+            timezone,
+            ..
+        } => {
+            let name = ["TIMESTAMP", "TIMESTAMPTZ"][usize::from(*timezone)];
+            match precision {
+                Some(precision) => format!("{name}({precision})"),
+                None => name.to_owned(),
+            }
+        }
         DataType::Custom { name } => name.replace(", ", ","),
         DataType::Named { .. } => return rendered_type(&data_type.unnamed()?),
         DataType::Array { element_type, .. } => format!("ARRAY({})", rendered_type(element_type)?),

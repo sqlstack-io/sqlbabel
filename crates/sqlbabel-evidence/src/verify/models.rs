@@ -103,6 +103,9 @@ pub struct CaseVerdict {
     /// For an error check, Snowflake's message: the stored one, else a re-recording's.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub snowflake_message: Option<String>,
+    /// For a passed case relying on a divergence that lets floats differ, by how many units in the last place.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub float64_ulps: Option<u32>,
 }
 
 /// How DuckDB's error compares with the recorded Snowflake error, when both raised.

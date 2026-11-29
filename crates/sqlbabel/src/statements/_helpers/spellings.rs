@@ -74,7 +74,7 @@ pub(crate) fn tree_spellings(statement: &Expression, dialect: EvidenceDialect) -
     keys
 }
 
-/// Databricks: the key of a call or TRIM written with an operator or keywords, used in place of its call shape.
+/// Databricks: the key of a call, TRIM or `<=>` written with an operator or keywords, used in place of its node's shape.
 fn keyword_spelling(node: &Expression) -> Option<String> {
     let spelling: String = match node {
         Expression::Function(function) => match function.written_as {
@@ -84,6 +84,11 @@ fn keyword_spelling(node: &Expression) -> Option<String> {
             Some(OperatorSpelling::Placing) => "overlay_placing".to_owned(),
             _ if function.from_separator => format!("{}_from", function.name.to_ascii_lowercase()),
             _ => return None,
+        },
+        Expression::NullSafeEq(comparison) => match comparison.written_as {
+            Some(OperatorSpelling::IsDistinctFrom) => "is_distinct_from".to_owned(),
+            Some(OperatorSpelling::IsNotDistinctFrom) => "is_not_distinct_from".to_owned(),
+            _ => "null_safe_eq_operator".to_owned(),
         },
         Expression::Trim(trim) if trim.sql_standard_syntax => {
             let position: &str = match (trim.position_explicit, &trim.position) {

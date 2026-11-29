@@ -2,7 +2,7 @@
 
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
 
-use crate::databricks::conversion::models::{DatabricksType, Element, Signature};
+use crate::databricks::conversion::models::{DatabricksType, Element, IntervalField, Signature};
 
 /// A query block: its source, filter, grouping, ordering and limit.
 pub const SELECT_RULE: &str = "rule.databricks.select";
@@ -192,6 +192,17 @@ pub const STRING_FUNCTION_RULE: &str = "rule.databricks.string_function";
 pub const REGEX_RULE: &str = "rule.databricks.regex";
 /// A number function such as MOD, CEIL or SIGN, typed and bounded as Databricks types and bounds it.
 pub const NUMBER_FUNCTION_RULE: &str = "rule.databricks.number_function";
+/// Each function whose DOUBLE may differ from Databricks's in its last bit, with its divergence.
+pub const LAST_PLACE_DIVERGENCES: [(&str, &str); 8] = [
+    ("SIN", "sin_last_place"),
+    ("COS", "cos_last_place"),
+    ("ASIN", "asin_last_place"),
+    ("ATAN", "atan_last_place"),
+    ("POW", "pow_last_place"),
+    ("POWER", "pow_last_place"),
+    ("LN", "ln_last_place"),
+    ("LOG", "ln_last_place"),
+];
 /// A function taking a 1-based index, such as ELEMENT_AT or SPLIT_PART, raising where Databricks raises.
 pub const INDEX_RULE: &str = "rule.databricks.index";
 /// What a raise for an index of 0 says after the rejected-argument fragment.
@@ -207,6 +218,8 @@ pub const INDEX_BOUNDS_ERROR: &str = "the index is outside the array";
 pub const COUNT_NAME: &str = "COUNT";
 /// The fewest arguments a variadic function such as COALESCE takes.
 pub const MIN_LIST_ARGUMENTS: usize = 2;
+/// The fewest arguments the function `in(x, item, ...)` takes: the value and one item.
+pub const MIN_IN_ARGUMENTS: usize = 2;
 /// The node kind of an ordered-set aggregate's `WITHIN GROUP (ORDER BY ...)`.
 pub const WITHIN_GROUP_KIND: &str = "within_group";
 /// The steps a percentile fraction moves in for both engines to interpolate integers up to INT exactly.
@@ -215,6 +228,14 @@ pub const EXACT_FRACTION_STEPS: u32 = 1024;
 pub const COALESCE_NAME: &str = "COALESCE";
 /// Same-type functions that order their arguments, refused for arrays, whose NULL elements the engines order apart.
 pub const ORDERING_FUNCTIONS: &[&str] = &["GREATEST", "LEAST"];
+/// The functions whose STRING arguments Databricks reads under TRY evaluation: text no number reads gives NULL instead of raising.
+pub const TRY_TEXT_FUNCTIONS: &[&str] = &[
+    "TRY_ADD",
+    "TRY_SUBTRACT",
+    "TRY_MULTIPLY",
+    "TRY_DIVIDE",
+    "TRY_MOD",
+];
 /// Functions whose STRING arguments Databricks casts: the type the recorded cast errors name, and the argument positions it casts; a BIGINT reading of several arguments needs an integer beside the text.
 pub const TEXT_READINGS: &[(&str, DatabricksType, &[usize])] = &[
     ("MINUTE", DatabricksType::Timestamp, &[0]),
@@ -254,11 +275,32 @@ pub const TEXT_READINGS: &[(&str, DatabricksType, &[usize])] = &[
         DatabricksType::Int,
         &[0, 1, 2, 3, 4],
     ),
+    ("ABS", DatabricksType::Double, &[0]),
+    ("NEGATIVE", DatabricksType::Double, &[0]),
+    ("POSITIVE", DatabricksType::Double, &[0]),
+    ("SIGN", DatabricksType::Double, &[0]),
+    ("SIGNUM", DatabricksType::Double, &[0]),
+    ("WIDTH_BUCKET", DatabricksType::Double, &[0, 1, 2]),
+    ("TRY_ADD", DatabricksType::BigInt, &[0, 1]),
+    ("TRY_SUBTRACT", DatabricksType::BigInt, &[0, 1]),
+    ("TRY_MULTIPLY", DatabricksType::BigInt, &[0, 1]),
+    ("TRY_DIVIDE", DatabricksType::BigInt, &[0, 1]),
+    ("TRY_MOD", DatabricksType::BigInt, &[0, 1]),
+    ("DIV", DatabricksType::BigInt, &[0, 1]),
     ("SHIFTLEFT", DatabricksType::Int, &[0, 1]),
     ("SHIFTRIGHT", DatabricksType::Int, &[0, 1]),
     ("SHIFTRIGHTUNSIGNED", DatabricksType::Int, &[0, 1]),
     ("DEGREES", DatabricksType::Double, &[0]),
     ("RADIANS", DatabricksType::Double, &[0]),
+    ("SIN", DatabricksType::Double, &[0]),
+    ("COS", DatabricksType::Double, &[0]),
+    ("ASIN", DatabricksType::Double, &[0]),
+    ("ATAN", DatabricksType::Double, &[0]),
+    ("RINT", DatabricksType::Double, &[0]),
+    ("LN", DatabricksType::Double, &[0]),
+    ("LOG", DatabricksType::Double, &[0]),
+    ("POW", DatabricksType::Double, &[0, 1]),
+    ("POWER", DatabricksType::Double, &[0, 1]),
     ("SQRT", DatabricksType::Double, &[0]),
     ("CEIL", DatabricksType::Double, &[0]),
     ("CEILING", DatabricksType::Double, &[0]),
@@ -369,6 +411,22 @@ pub const EPOCH_DECIMAL_SCALE: u8 = 6;
 /// Text DuckDB reads as the DOUBLE Databricks casts it to: a signed decimal of at most 30 digits and a two-digit exponent, between spaces.
 pub const PLAIN_DOUBLE_TEXT: &str =
     r" *[+-]?([0-9]{1,30}|[0-9]{0,30}\.[0-9]{1,30})([eE][+-]?[0-9]{1,2})? *";
+/// Text DuckDB reads as the DECIMAL Databricks casts it to, rounding half up: a signed decimal of at most 38 digits each side of the point, between spaces.
+pub const PLAIN_DECIMAL_TEXT: &str = r" *[+-]?([0-9]{1,38}\.?[0-9]{0,38}|\.[0-9]{1,38}) *";
+/// What a raise for text with no digit cast to DECIMAL says after the text-not-a-number fragment.
+pub const DIGITLESS_DECIMAL_ERROR: &str = "the text cast to DECIMAL holds no number";
+/// What text cast to a DECIMAL it does not fit raises, an overflow as Databricks's NUMERIC_VALUE_OUT_OF_RANGE.
+pub const DECIMAL_TEXT_RANGE_ERROR: &str = "the text read as a decimal is out of range of its type";
+/// The error text cast to DECIMAL raises when no rule shows how Databricks reads it.
+pub const DECIMAL_READING_ERROR: &str =
+    "the text cast to DECIMAL is not one no rule reads as Databricks does";
+/// The magnitude below which a DOUBLE's text rounds to a finite FLOAT, under FLOAT's largest value.
+pub const FLOAT_TEXT_LIMIT: &str = "3.4e38";
+/// What a raise for text with no digit cast to FLOAT says after the text-not-a-number fragment.
+pub const DIGITLESS_FLOAT_ERROR: &str = "the text cast to FLOAT holds no number";
+/// The error text cast to FLOAT raises when no rule shows how Databricks reads it, such as a magnitude FLOAT cannot hold.
+pub const FLOAT_READING_ERROR: &str =
+    "the text cast to FLOAT is not one no rule reads as Databricks does";
 /// Text that may hold a number Databricks reads: a digit, or the words of infinity and NaN.
 pub const NUMBER_SHAPED_TEXT: &str = "(?i)[0-9]|inf|nan";
 /// What a raise for text with no digit says after the text-not-a-number fragment.
@@ -399,6 +457,16 @@ pub const TIME_ROUNDING_ERROR: &str =
     "no rule rounds this count of seconds to microseconds as Databricks does";
 /// The microseconds in a day, the end of the range of a time of day.
 pub const MICROS_PER_DAY: i64 = 86_400_000_000;
+/// `INTERVAL DAY TO SECOND`, the type MAKE_DT_INTERVAL gives.
+pub const DAY_TO_SECOND: DatabricksType = DatabricksType::DayTimeInterval {
+    start: IntervalField::Day,
+    end: IntervalField::Second,
+};
+/// `INTERVAL YEAR TO MONTH`, the type MAKE_YM_INTERVAL gives.
+pub const YEAR_TO_MONTH: DatabricksType = DatabricksType::YearMonthInterval {
+    start: IntervalField::Year,
+    end: IntervalField::Month,
+};
 /// The microseconds in an hour.
 pub const MICROS_PER_HOUR: i64 = 3_600_000_000;
 /// The microseconds in a minute.
@@ -413,6 +481,10 @@ pub const DAY_TIME_FIELDS: usize = 4;
 pub const YEAR_MONTH_FIELDS: usize = 2;
 /// The most fields MAKE_INTERVAL takes: years, months, weeks, days, hours, minutes and seconds.
 pub const CALENDAR_FIELDS: usize = 7;
+/// The most digits an interval literal's leading field has, enough for every value BIGINT microseconds hold.
+pub const INTERVAL_LEADING_DIGITS: usize = 13;
+/// The error a sum of intervals raises when its partial sums may leave the type's range in some order of the rows.
+pub const INEXACT_INTERVAL_SUM_ERROR: &str = "the partial sums of the intervals may leave their range, in an order no rule shows Databricks summing in";
 /// The fraction digits of an interval's seconds argument, DECIMAL(18,6).
 pub const INTERVAL_SECONDS_SCALE: u8 = 6;
 /// The whole digits of an interval's seconds argument, DECIMAL(18,6).
@@ -491,6 +563,8 @@ pub const CONTROL_ERROR: &str = "no recording shows how Databricks writes NUL, b
 pub const MAX_TREE_DEPTH: usize = 128;
 /// The most digits a Databricks decimal holds.
 pub const MAX_DECIMAL_PRECISION: u8 = 38;
+/// The smallest scale Databricks gives a decimal quotient, as Spark's `MINIMUM_ADJUSTED_SCALE`.
+pub const DECIMAL_QUOTIENT_SCALE: u8 = 6;
 /// The decimal type `DECIMAL` without a precision means.
 pub const DEFAULT_DECIMAL: DatabricksType = DatabricksType::Decimal {
     precision: 10,
@@ -564,6 +638,8 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (CASE_RULE, &[NUMBER_TEXT]),
     (STRING_FUNCTION_RULE, &[OVERFLOW, ARGUMENT]),
     (REGEX_RULE, &[ARGUMENT]),
+    (LIKE_RULE, &[ARGUMENT]),
+    (ILIKE_RULE, &[ARGUMENT]),
     (NUMBER_FUNCTION_RULE, &[OVERFLOW, DIVISION, ARGUMENT]),
     (INDEX_RULE, &[ARGUMENT]),
     (
@@ -592,6 +668,8 @@ pub const UNSIGNED_SPAN: &str = "18446744073709551616";
 pub const SIGN_BIT: &str = "9223372036854775808";
 /// The lambda parameter of a running total, such as CONV's value as it reads each digit.
 pub const LAMBDA_TOTAL: &str = "total";
+/// Java's `Math.E` as a DuckDB DOUBLE: its shortest decimal text, which reads back as the same DOUBLE.
+pub const EULER: &str = "CAST('2.718281828459045' AS DOUBLE)";
 /// The largest argument FACTORIAL takes; it returns NULL above it, as 21! exceeds BIGINT.
 pub const FACTORIAL_MAX: u8 = 20;
 
@@ -659,6 +737,9 @@ pub const WEEKDAY_NAMES: &[&[&str]] = &[
 pub const WEEKDAY_ERROR: &str = "the text names no day of the week";
 /// What a raise for a bit position outside the value's width says after the rejected-argument fragment.
 pub const BIT_POSITION_ERROR: &str = "the bit position is outside the value";
+/// What a shift by a BIGINT count outside INT raises, where no rule shows whether Databricks casts the count or raises.
+pub const SHIFT_COUNT_ERROR: &str =
+    "the shift count is outside INT, where no rule shows how Databricks reads it";
 /// The seconds since 1970 of 0001-01-01 00:00:00 and 9999-12-31 23:59:59, whose years Java writes as four digits.
 pub const UNIX_SECONDS_YEARS_1_TO_9999: (i64, i64) = (-62_135_596_800, 253_402_300_799);
 /// The Java datetime pattern letters DATE_FORMAT takes, by count, with the `strftime` field that writes them alike.
@@ -695,6 +776,9 @@ pub const DOUBLE_EXACT_INTEGERS: &str = "9007199254740992";
 /// The error AVG of integers raises for a total too large to sum exactly as DOUBLE.
 pub const INEXACT_SUM_ERROR: &str =
     "the total is too large for an exact DOUBLE sum no rule shows Databricks matching";
+/// What MEDIAN of DOUBLE values raises where its middle value is a zero of either sign: Spark orders -0.0 and 0.0 as equal, DuckDB apart.
+pub const MEDIAN_ZERO_ERROR: &str =
+    "the median is a zero whose sign depends on how equal zeros are ordered";
 /// The date day counts start from.
 pub const EPOCH_DATE: &str = "1970-01-01";
 /// 2^31: an INT day count wraps past it, as Databricks's DATE_ADD does.
@@ -717,6 +801,7 @@ pub const AGGREGATES: &[(&str, &str)] = &[
     ("AVG", "avg"),
     ("MEAN", "avg"),
     ("TRY_AVG", "avg"),
+    ("TRY_SUM", "sum"),
     ("MEDIAN", "median"),
     ("BIT_AND", "bit_and"),
     ("BIT_OR", "bit_or"),

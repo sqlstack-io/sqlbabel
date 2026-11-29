@@ -51,6 +51,7 @@ pub const TEXT_TARGET_KINDS: &[(&str, ErrorKind)] = &[
 pub const ERROR_CLASS_KINDS: &[(&str, ErrorKind)] = &[
     ("DIVIDE_BY_ZERO", ErrorKind::DivisionByZero),
     ("REMAINDER_BY_ZERO", ErrorKind::DivisionByZero),
+    ("INTERVAL_DIVIDED_BY_ZERO", ErrorKind::DivisionByZero),
     ("ARITHMETIC_OVERFLOW", ErrorKind::NumericOverflow),
     ("NUMERIC_VALUE_OUT_OF_RANGE", ErrorKind::NumericOverflow),
     ("CAST_OVERFLOW", ErrorKind::NumericOverflow),
@@ -69,4 +70,5 @@ pub const ERROR_CLASS_KINDS: &[(&str, ErrorKind)] = &[
     ("CANNOT_PARSE_TIMESTAMP", ErrorKind::TimestampText),
     ("CANNOT_PARSE_TIME", ErrorKind::TimeText),
     ("INVALID_TIMEZONE", ErrorKind::InvalidArgument),
+    ("INVALID_FORMAT", ErrorKind::InvalidArgument),
 ];

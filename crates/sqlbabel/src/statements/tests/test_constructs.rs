@@ -20,6 +20,9 @@ const KEYWORD_PROBED: &[&str] = &[
     "call:SHIFTRIGHTUNSIGNED",
     "call:SUBSTR",
     "spelling:div_operator",
+    "spelling:is_distinct_from",
+    "spelling:is_not_distinct_from",
+    "spelling:null_safe_eq_operator",
     "spelling:overlay_placing",
     "spelling:position_in",
     "spelling:shift_right_unsigned",
@@ -105,6 +108,18 @@ fn given_a_databricks_case_when_reading_constructs_then_the_databricks_parser_re
             query: "SELECT x1 DIV 2 AS r , OVERLAY ( x1 PLACING 'a' FROM 2 ) AS s FROM input ORDER BY ordinal",
             probed: KEYWORD_PROBED,
             expected_keys: &["spelling:div_operator", "spelling:overlay_placing"],
+        },
+        DatabricksConstructsTestCase {
+            description: "IS DISTINCT FROM and IS NOT DISTINCT FROM key their spellings apart from <=>",
+            query: "SELECT x1 IS DISTINCT FROM x1 AS r , x1 IS NOT DISTINCT FROM x1 AS s FROM input ORDER BY ordinal",
+            probed: KEYWORD_PROBED,
+            expected_keys: &["spelling:is_distinct_from", "spelling:is_not_distinct_from"],
+        },
+        DatabricksConstructsTestCase {
+            description: "<=> keys its operator spelling",
+            query: "SELECT x1 <=> x1 AS r FROM input ORDER BY ordinal",
+            probed: KEYWORD_PROBED,
+            expected_keys: &["spelling:null_safe_eq_operator"],
         },
         DatabricksConstructsTestCase {
             description: "POSITION written with IN keys its spelling, the comma call its shape",

@@ -1,5 +1,6 @@
 //! The verdict for one case.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -8,7 +9,7 @@ use sqlbabel_compare::comparison::main::compare_with_replay::compare_with_replay
 use sqlbabel_diagnostics::failures::constants::RAISE_ID_MARKER;
 use sqlbabel_diagnostics::failures::main::raise_id::raise_id;
 use sqlbabel_diagnostics::provenance::models::Provenance;
-use sqlbabel_policy::policy::models::Policy;
+use sqlbabel_policy::policy::models::{ComparatorPolicy, Policy};
 use sqlbabel_syntax::tokens::models::SourceLocation;
 
 use crate::cases::models::{CaseRole, LoadedCase};
@@ -241,14 +242,15 @@ fn judge_converted(
         (python.as_deref(), &settings),
     );
     let duckdb_error = replayed.as_ref().err().cloned();
+    let comparator = relied_comparator(policy, &provenance);
     let verdict = match &case.expected_divergence {
         Some(divergence) => divergence_verdict(
             case,
             (stored, replayed),
-            policy,
+            (policy, &comparator),
             (divergence, &provenance, &raises),
         ),
-        None => replayed_verdict(case, (stored, replayed), policy, &raises),
+        None => replayed_verdict(case, (stored, replayed), &comparator, &raises),
     };
     let verdict = match (verdict, &stored.rows) {
         (
@@ -288,11 +290,36 @@ fn judge_converted(
     (verdict, Some(provenance), error_check)
 }
 
+/// The most units in the last place any divergence `provenance` relies on lets a 64-bit float differ.
+pub(crate) fn relied_float64_ulps(policy: &Policy, provenance: &Provenance) -> u32 {
+    provenance
+        .divergences
+        .keys()
+        .filter_map(|id| policy.divergences.get(id))
+        .map(|divergence| divergence.float64_ulps)
+        .max()
+        .unwrap_or(0)
+}
+
+/// The policy's comparator, its 64-bit float limit widened by the divergences the conversion relies on.
+pub(crate) fn relied_comparator<'policy>(
+    policy: &'policy Policy,
+    provenance: &Provenance,
+) -> Cow<'policy, ComparatorPolicy> {
+    let ulps = relied_float64_ulps(policy, provenance);
+    if ulps <= policy.comparator.float_ulps.float64 {
+        return Cow::Borrowed(&policy.comparator);
+    }
+    let mut comparator = policy.comparator.clone();
+    comparator.float_ulps.float64 = ulps;
+    Cow::Owned(comparator)
+}
+
 /// Passes only a declared divergence where Snowflake returned rows and DuckDB raised.
 fn divergence_verdict(
     case: &LoadedCase,
     (stored, replayed): (&StoredResult, Replayed),
-    policy: &Policy,
+    (policy, comparator): (&Policy, &ComparatorPolicy),
     (divergence, provenance, raises): (&str, &Provenance, &BTreeMap<String, Vec<SourceLocation>>),
 ) -> Verdict {
     if !provenance.divergences.contains_key(divergence) {
@@ -322,7 +349,8 @@ fn divergence_verdict(
                 "the case expects divergence `{divergence}`, but Snowflake raised an error"
             ),
         },
-        (Some(_), replayed) => match replayed_verdict(case, (stored, replayed), policy, raises) {
+        (Some(_), replayed) => match replayed_verdict(case, (stored, replayed), comparator, raises)
+        {
             Verdict::Passed => Verdict::Failed {
                 reason: format!(
                     "the case expects divergence `{divergence}`, but DuckDB matched Snowflake"
@@ -408,7 +436,7 @@ fn error_key(result: &StoredResult) -> Option<(Option<i64>, Option<String>)> {
 fn replayed_verdict(
     case: &LoadedCase,
     (stored, replayed): (&StoredResult, Replayed),
-    policy: &Policy,
+    comparator: &ComparatorPolicy,
     raises: &BTreeMap<String, Vec<SourceLocation>>,
 ) -> Verdict {
     match (&stored.rows, replayed) {
@@ -433,9 +461,9 @@ fn replayed_verdict(
             ),
         },
         (Some(recorded), Ok(replayed)) => {
-            match compare_with_replay(recorded, &replayed, case.order, &policy.comparator) {
+            match compare_with_replay(recorded, &replayed, case.order, comparator) {
                 Ok(()) => Verdict::Passed,
-                Err(mismatch) => microsecond_verdict(case, recorded, &replayed, policy)
+                Err(mismatch) => microsecond_verdict(case, recorded, &replayed, comparator)
                     .unwrap_or_else(|| Verdict::Failed {
                         reason: mismatch.to_string(),
                     }),
@@ -449,9 +477,9 @@ fn microsecond_verdict(
     case: &LoadedCase,
     recorded: &sqlbabel_compare::comparison::models::RecordedResult,
     replayed: &sqlbabel_compare::values::models::ResultSet,
-    policy: &Policy,
+    comparator: &ComparatorPolicy,
 ) -> Option<Verdict> {
-    match differs_below_microseconds(recorded, replayed, case.order, &policy.comparator) {
+    match differs_below_microseconds(recorded, replayed, case.order, comparator) {
         Ok(true) => Some(Verdict::Unproven {
             reason: "the connector stored a time column in a coarser unit than its type declares, \
                      as Snowflake's does with nanoseconds outside their range and Databricks's JSON \

@@ -15,6 +15,7 @@ use crate::databricks::conversion::_helpers::expressions::operators::{
 use crate::databricks::conversion::_helpers::expressions::patterns::{like, trim};
 use crate::databricks::conversion::_helpers::expressions::windows::window;
 use crate::databricks::conversion::_helpers::functions::calls::{call, within_group};
+use crate::databricks::conversion::_helpers::functions::intervals::interval_literal;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     field, identifier, node_kind, quoted, refused, understood,
@@ -36,6 +37,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "boolean" => boolean(payload, site),
         "null" => Ok(null(site)),
         "cast" => cast(payload, site),
+        "interval" => interval_literal(payload, site),
         "paren" => {
             let paren = understood(payload, "paren", &["this"])?;
             let inner = expression(field(paren, "this"), site)?;

@@ -37,6 +37,18 @@ fn given_a_changed_statement_when_diffing_then_only_drops_from_matching_and_new_
             expected_regression: false,
         },
         DiffTestCase {
+            description: "exact rows to rows only within a float tolerance",
+            base: Some(StatementOutcome::Matching),
+            head: Some(StatementOutcome::MatchingWithinUlps),
+            expected_regression: true,
+        },
+        DiffTestCase {
+            description: "rows within a float tolerance to exact rows improves",
+            base: Some(StatementOutcome::MatchingWithinUlps),
+            head: Some(StatementOutcome::Matching),
+            expected_regression: false,
+        },
+        DiffTestCase {
             description: "refused to matching improves",
             base: Some(StatementOutcome::Refused),
             head: Some(StatementOutcome::Matching),

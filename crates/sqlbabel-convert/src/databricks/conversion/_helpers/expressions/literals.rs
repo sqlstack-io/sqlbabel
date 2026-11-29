@@ -4,16 +4,19 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
-use crate::databricks::conversion::_helpers::expressions::texts::read_text;
+use crate::databricks::conversion::_helpers::expressions::texts::{as_number, read_text};
+use crate::databricks::conversion::_helpers::functions::intervals::interval_cast;
 use crate::databricks::conversion::_helpers::support::scope::Site;
-use crate::databricks::conversion::_helpers::support::tree::{field, refused, understood};
-use crate::databricks::conversion::_helpers::support::typing::{databricks_type, same_cast};
+use crate::databricks::conversion::_helpers::support::tree::{field, outside, refused, understood};
+use crate::databricks::conversion::_helpers::support::typing::{
+    databricks_type, rejected_cast, same_cast,
+};
 use crate::databricks::conversion::constants::{
     CAST_RULE, CLOCK_TEXT_LENGTH, DATE_TEXT_LENGTH, DOUBLE_EXACT_DIGITS, DOUBLE_MANTISSA_BITS,
-    FLOAT_MANTISSA_BITS, FLOAT_MAX, FLOAT_OVERFLOW, FLOAT_RANGE_ERROR, LITERAL_RULE,
-    MAX_DECIMAL_PRECISION, MAX_FRACTION_DIGITS, SPECIAL_DOUBLE_TEXTS,
+    FLOAT_MANTISSA_BITS, FLOAT_MAX, FLOAT_OVERFLOW, FLOAT_RANGE_ERROR, LAMBDA_ELEMENT,
+    LITERAL_RULE, MAX_DECIMAL_PRECISION, MAX_FRACTION_DIGITS, SPECIAL_DOUBLE_TEXTS,
 };
-use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
+use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
 
 /// A literal number, string, date or timestamp.
 pub(crate) fn literal(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
@@ -71,6 +74,16 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     let target = databricks_type(field(cast, "to"))?;
     let source = expression(field(cast, "this"), site)?;
     let _rule = site.log.rule(CAST_RULE);
+    if rejected_cast(source.data_type, target) {
+        return Err(outside(
+            "cast",
+            format!(
+                "Databricks rejects a cast of {} to {}",
+                source.data_type.name(),
+                target.name()
+            ),
+        ));
+    }
     cast_value(&source, target).ok_or_else(|| {
         refused(
             "cast",
@@ -83,8 +96,11 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     })
 }
 
-/// `source` cast to `target`, `None` unless DuckDB converts it as Databricks does.
+/// `source` cast to `target`, `None` unless DuckDB converts it as Databricks does; a number literal reaches DOUBLE through its text, correctly rounded as Java rounds it.
 pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emitted> {
+    if source.data_type.is_ansi_interval() {
+        return interval_cast(source, target);
+    }
     let text_column = source.literal.is_none() && source.data_type == DatabricksType::String;
     if let Some(read) = read_text(source, target).filter(|_| text_column) {
         return Some(read);
@@ -104,6 +120,18 @@ pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emi
             target,
         ));
     }
+    if let (DatabricksType::Array(element), DatabricksType::String) = (source.data_type, target) {
+        return (element != Element::Null).then(|| array_text(source));
+    }
+    if let (Some(Literal::Number(number)), DatabricksType::Double) = (&source.literal, target)
+        && !number_fits(number, target)
+        && !number.contains(['e', 'E'])
+    {
+        return Some(typed(
+            format!("CAST({} AS DOUBLE)", quoted_text(number)),
+            target,
+        ));
+    }
     let exact = match (&source.literal, source.data_type) {
         (Some(Literal::Number(number)), _) => number_fits(number, target),
         (Some(Literal::Text(value)), _) => text_fits(value, target),
@@ -117,18 +145,34 @@ pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emi
     })
 }
 
-/// A unary minus; on a literal number it folds into the literal, typed by its digits alone.
+/// An array of scalars cast to STRING as Spark writes it: `[1, null, 3]`, its elements as their own casts to STRING write them and a NULL element as `null`.
+fn array_text(source: &Emitted) -> Emitted {
+    let e = LAMBDA_ELEMENT;
+    typed(
+        format!(
+            "('[' || array_to_string(list_transform({}, lambda {e}: coalesce(CAST({e} AS VARCHAR), 'null')), ', ') || ']')",
+            source.sql
+        ),
+        DatabricksType::String,
+    )
+}
+
+/// A unary minus; on a literal number it folds into the literal, typed by its digits alone, and a STRING column is read as DOUBLE first.
 pub(crate) fn negated(operand: Emitted) -> Result<Emitted, Refusal> {
+    let operand = as_number(operand, DatabricksType::Double);
     match (&operand.literal, operand.data_type) {
         (Some(Literal::Number(digits)), _) if !digits.starts_with('-') => {
             number(&format!("-{digits}"))
         }
-        (_, data_type) if data_type.is_numeric() => {
+        (_, data_type) if data_type.is_numeric() || data_type.is_ansi_interval() => {
             Ok(typed(format!("(- {})", operand.sql), data_type))
         }
         _ => Err(refused(
             "neg",
-            format!("no rule negates {}, which is not a number", operand.sql),
+            format!(
+                "no rule negates {}, which is neither a number nor an interval",
+                operand.sql
+            ),
         )),
     }
 }

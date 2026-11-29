@@ -159,6 +159,52 @@ fn after_setup<'a>(connection: &duckdb::Connection, converted: &'a str) -> &'a s
     query
 }
 
+/// The first column of every row Databricks `sql` returns once converted and run on DuckDB in UTC, as DuckDB's typed values joined by commas, or DuckDB's error.
+pub(crate) fn databricks_column(sql: &str) -> Result<String, String> {
+    let output = Command::new(env!("CARGO_BIN_EXE_sqlbabel"))
+        .args([
+            "convert",
+            "--dialect",
+            "databricks",
+            "--json",
+            "--no-config",
+        ])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .and_then(|mut child| {
+            child
+                .stdin
+                .take()
+                .expect("stdin piped")
+                .write_all(sql.as_bytes())?;
+            child.wait_with_output()
+        })
+        .expect("sqlbabel runs");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).expect("a JSON report");
+    assert_eq!(report["converted"], true, "{sql} converts: {report}");
+    let connection = duckdb::Connection::open_in_memory().expect("DuckDB opens");
+    connection
+        .execute_batch("SET TimeZone = 'UTC'")
+        .expect("UTC session");
+    connection
+        .prepare(report["sql"].as_str().unwrap_or_default())
+        .and_then(|mut statement| {
+            statement
+                .query_map([], |row| row.get::<_, duckdb::types::Value>(0))
+                .and_then(|rows| rows.collect::<Result<Vec<_>, _>>())
+        })
+        .map(|values| {
+            values
+                .iter()
+                .map(|value| format!("{value:?}"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        })
+        .map_err(|error| error.to_string())
+}
+
 /// The first value the converted `sql` returns over the source file `sources`, its tables made by `setup` on DuckDB.
 pub(crate) fn converted_value_over(sql: &str, tables: (&str, &str)) -> String {
     converted_result_over(sql, tables).expect("the converted statement returns a text value")
