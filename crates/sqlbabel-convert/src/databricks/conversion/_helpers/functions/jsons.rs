@@ -27,7 +27,7 @@ pub(crate) fn json_rewrite(name: &str) -> Option<Rewrite> {
 }
 
 /// Whether the argument is text, or the untyped NULL.
-fn textual(value: &Emitted) -> bool {
+pub(crate) fn textual(value: &Emitted) -> bool {
     matches!(
         value.data_type,
         DatabricksType::String | DatabricksType::Null
@@ -59,13 +59,19 @@ fn unread(values: &[Emitted], unread: &str, data_type: Option<DatabricksType>) -
     if !textual(json) {
         return None;
     }
+    Some(typed(unread_sql(&json.sql, unread, data_type), data_type))
+}
+
+/// `json` as `data_type`: NULL for NULL or for text whose first token cannot open an object, as [`unread`] reads it.
+pub(crate) fn object_unread(json: &str, data_type: DatabricksType) -> String {
+    unread_sql(json, JSON_OBJECT_UNREAD, data_type)
+}
+
+/// `json` as `data_type`: NULL for NULL or for text `unread` matches; any other text raises.
+fn unread_sql(json: &str, unread: &str, data_type: DatabricksType) -> String {
     let name = data_type.duckdb_name();
-    Some(typed(
-        format!(
-            "(CASE WHEN {json} IS NULL OR regexp_full_match({json}, '{unread}') THEN CAST(NULL AS {name}) \
-             ELSE CAST(error('{JSON_RECORDING_ERROR}') AS {name}) END)",
-            json = json.sql,
-        ),
-        data_type,
-    ))
+    format!(
+        "(CASE WHEN {json} IS NULL OR regexp_full_match({json}, '{unread}') THEN CAST(NULL AS {name}) \
+         ELSE CAST(error('{JSON_RECORDING_ERROR}') AS {name}) END)"
+    )
 }

@@ -11,7 +11,7 @@ use crate::databricks::conversion::_helpers::support::tree::{
 use crate::databricks::conversion::constants::{
     AGGREGATE_CALL_KIND, AGGREGATES, CALENDAR_EQUALITY, FLOAT_ELEMENTS, FUNCTION_KIND,
     GROUPING_SET_FUNCTIONS, GROUPING_SETS, HIVE_GROUPING_SETS_KIND, MAX_CUBE_COLUMNS,
-    ORDERED_PICKS, TUPLE_KIND, WITHIN_GROUP_KIND,
+    ORDERED_PICKS, OWN_AGGREGATES, TUPLE_KIND, WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted};
 
@@ -84,7 +84,7 @@ pub(crate) fn aggregates(node: &Value) -> bool {
     }
 }
 
-/// Whether a call's `name` is an aggregate's, or FIRST's or LAST's.
+/// Whether a call's `name` is an aggregate's, FIRST's or LAST's, or one a rule of its own converts.
 fn aggregate_name(call: &Value) -> bool {
     let name = call
         .get("name")
@@ -93,6 +93,7 @@ fn aggregate_name(call: &Value) -> bool {
         .to_ascii_uppercase();
     AGGREGATES.iter().any(|(aggregate, _)| *aggregate == name)
         || ORDERED_PICKS.contains(&name.as_str())
+        || OWN_AGGREGATES.contains(&name.as_str())
 }
 
 /// The grouping set of CUBE's `units` that `mask` keeps, the first unit its highest bit.

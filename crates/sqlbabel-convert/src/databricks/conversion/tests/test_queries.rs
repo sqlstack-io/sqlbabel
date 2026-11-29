@@ -73,6 +73,32 @@ fn given_a_query_reading_several_relations_when_converted_then_duckdb_reads_them
             expected_types: &[DatabricksType::String, DatabricksType::Int],
         },
         ConvertTestCase {
+            description: "a SELECT list EXPLODE_OUTER joins each row it reads, its elements ordered by position within one row",
+            query: "SELECT explode_outer(array(x1)) AS r, s FROM input ORDER BY ordinal",
+            expected_sql: &[
+                "FROM \"input\" LEFT JOIN LATERAL (SELECT unnest([\"x1\"]) AS \"r\", generate_subscripts([\"x1\"], 1) AS \"__position\") AS \"__select_generator\" ON TRUE",
+                "ORDER BY \"ordinal\" ASC NULLS FIRST, \"__select_generator\".\"__position\" ASC",
+            ],
+            expected_types: &[DatabricksType::Int, DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "STACK without FROM fills its rows column by column and its last row with NULL",
+            query: "SELECT stack(2, 1, 2, 3) AS (a, b)",
+            expected_sql: &[
+                "FROM (SELECT unnest([1, 3]) AS \"a\", unnest([2, CAST(NULL AS INTEGER)]) AS \"b\", unnest(range(2)) AS \"__position\") AS \"__select_generator\"",
+            ],
+            expected_types: &[DatabricksType::Int, DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "JSON_TUPLE in a SELECT list returns one row per row it reads, NULL for text that opens no object",
+            query: "SELECT json_tuple(s, 'a', 'b') FROM input",
+            expected_sql: &[
+                "CROSS JOIN LATERAL (SELECT (CASE WHEN \"s\" IS NULL OR regexp_full_match(\"s\",",
+                "AS \"c0\", (CASE WHEN",
+            ],
+            expected_types: &[DatabricksType::String, DatabricksType::String],
+        },
+        ConvertTestCase {
             description: "RANGE in FROM returns BIGINT ids up to, not including, its end",
             query: "SELECT r.id AS id FROM range(1, 7, 2) AS r",
             expected_sql: &[
@@ -321,6 +347,16 @@ fn given_grouping_filtering_or_paging_clauses_when_converted_then_duckdb_reads_t
             ],
         },
         ConvertTestCase {
+            description: "GROUP BY ALL leaves out PERCENTILE and MAX_BY, which are aggregates a rule of their own converts",
+            query: "SELECT s, percentile(x1, 0.5) AS p, max_by(s, x1) AS m FROM input GROUP BY ALL ORDER BY s",
+            expected_sql: &["GROUP BY \"s\" ORDER BY"],
+            expected_types: &[
+                DatabricksType::String,
+                DatabricksType::Double,
+                DatabricksType::String,
+            ],
+        },
+        ConvertTestCase {
             description: "GROUP BY ALL over aggregates only is a global aggregate",
             query: "SELECT count(*) AS n FROM input GROUP BY ALL HAVING count(*) > 0",
             expected_sql: &["count(*) AS \"n\" FROM \"input\" HAVING"],
@@ -432,6 +468,12 @@ fn given_grouping_filtering_or_paging_clauses_when_converted_then_duckdb_reads_t
         ConvertTestCase {
             description: "IDENTIFIER of a string literal names the column or table it spells",
             query: "SELECT IDENTIFIER('x1') AS a, IDENTIFIER('input.`s`') AS b FROM IDENTIFIER('input')",
+            expected_sql: &["SELECT \"x1\" AS \"a\", \"s\" AS \"b\" FROM \"input\""],
+            expected_types: &[DatabricksType::Int, DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "IDENTIFIER of `||` or CONCAT of string literals names what the joined text spells",
+            query: "SELECT IDENTIFIER('x' || '1') AS a, IDENTIFIER(concat('inp', 'ut.', '`s`')) AS b FROM IDENTIFIER(concat('in', 'put'))",
             expected_sql: &["SELECT \"x1\" AS \"a\", \"s\" AS \"b\" FROM \"input\""],
             expected_types: &[DatabricksType::Int, DatabricksType::String],
         },

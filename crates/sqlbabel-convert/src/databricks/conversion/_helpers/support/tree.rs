@@ -6,6 +6,8 @@ use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::databricks::conversion::constants::{CONCAT_NAME, FUNCTION_KIND};
+
 /// Fields that only record how the source was spelled or where it was.
 const COSMETIC_FIELDS: &[&str] = &[
     "span",
@@ -159,6 +161,31 @@ pub(crate) fn string_literal(node: &Value) -> Option<&str> {
         ("literal", Some("string")) => literal.get("value").and_then(Value::as_str),
         _ => None,
     }
+}
+
+/// The text a constant string expression spells: a string literal, or `||` or CONCAT of such texts; `None` for any other node.
+pub(crate) fn constant_text(node: &Value) -> Option<String> {
+    if let Some(text) = string_literal(node) {
+        return Some(text.to_owned());
+    }
+    let (kind, payload) = node_kind(node)?;
+    let parts: Vec<&Value> = match kind {
+        "concat" => vec![payload.get("left")?, payload.get("right")?],
+        FUNCTION_KIND
+            if payload
+                .get("name")
+                .and_then(Value::as_str)
+                .is_some_and(|name| name.eq_ignore_ascii_case(CONCAT_NAME)) =>
+        {
+            payload.get("args")?.as_array()?.iter().collect()
+        }
+        _ => return None,
+    };
+    let texts: Vec<String> = parts
+        .into_iter()
+        .map(constant_text)
+        .collect::<Option<_>>()?;
+    Some(texts.concat())
 }
 
 /// The names `IDENTIFIER('...')` reads from its text: dot-separated parts, plain or between backticks with a doubled backtick for one; `None` for other text.

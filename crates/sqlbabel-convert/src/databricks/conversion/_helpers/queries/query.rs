@@ -8,7 +8,9 @@ use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::operators::{as_type, common_type};
 use crate::databricks::conversion::_helpers::expressions::windows::{inlined_windows, spelled};
 use crate::databricks::conversion::_helpers::functions::intervals::interval_text;
-use crate::databricks::conversion::_helpers::queries::generators::generated;
+use crate::databricks::conversion::_helpers::queries::generators::{
+    SelectGenerator, generated, select_generator, selected,
+};
 use crate::databricks::conversion::_helpers::queries::grouping::{
     aggregates, group_by, not_positional,
 };
@@ -17,8 +19,8 @@ use crate::databricks::conversion::_helpers::queries::partitioning::partitioning
 use crate::databricks::conversion::_helpers::queries::pivots::{pivoted, unpivoted};
 use crate::databricks::conversion::_helpers::support::scope::{Columns, Scope, Site, column_read};
 use crate::databricks::conversion::_helpers::support::tree::{
-    Payload, digits_value, field, flag, identifier, identifier_parts, list, node_kind, outside,
-    quoted, refused, string_literal, understood,
+    Payload, constant_text, digits_value, field, flag, identifier, identifier_parts, list,
+    node_kind, outside, quoted, refused, understood,
 };
 use crate::databricks::conversion::constants::{
     ALL_KEYWORD, AUTO_SUBQUERY_NAME, CALENDAR_EQUALITY, CONTROL_CHARACTERS, CONTROL_ERROR,
@@ -126,6 +128,10 @@ fn select(
     };
     let tables: Vec<Table> = outer.iter().chain(&own).cloned().collect();
     let (mut scope, source) = from(select, &tables, log)?;
+    let items = list(select, "expressions");
+    let generator = select_generator(items)?;
+    let (source, mut generated_columns, tie) =
+        generator_source(select, generator, source, (&scope, log))?;
     let sources = sources_start..log.divergence_mark();
     let mut sql = with_clause(&own);
     sql.push_str(match flag(select, "distinct") {
@@ -137,18 +143,23 @@ fn select(
         .all(|clause| clause.is_null());
     let mut outputs: Vec<(String, Emitted)> = Vec::new();
     let mut aggregated: Vec<bool> = Vec::new();
-    for item in list(select, "expressions") {
+    for (position, item) in items.iter().enumerate() {
         let projection = Site {
             log,
             scope: &scope,
-            aggregates: true,
+            aggregates: generator.is_none(),
             outputs: false,
-            windows,
+            windows: windows && generator.is_none(),
             order_free: false,
         };
         let mark = log.divergence_mark();
         let first = outputs.len();
-        outputs.extend(projected(item, projection)?);
+        match generator {
+            Some((at, ..)) if at == position => {
+                outputs.extend(generated_columns.take().unwrap_or_default());
+            }
+            _ => outputs.extend(projected(item, projection)?),
+        }
         aggregated.resize(outputs.len(), aggregates(item));
         for column in first..outputs.len() {
             log.column_divergences(mark..usize::MAX, column);
@@ -250,6 +261,9 @@ fn select(
             order_free: false,
         };
         sql.push_str(&format!(" ORDER BY {}", order(order_by, ordering)?));
+        if let Some(tie) = tie.filter(|_| !flag(select, "distinct")) {
+            sql.push_str(&format!(", {tie} ASC"));
+        }
     }
     if let Some(limit) = select
         .get("limit")
@@ -261,6 +275,45 @@ fn select(
         sql.push_str(&format!(" OFFSET {}", row_count(offset, "offset")?));
     }
     Ok((sql, columns))
+}
+
+/// A block's FROM clause, its SELECT list generator's columns and its row-order key, as [`generator_source`] gives them.
+type GeneratorSource = (
+    Option<String>,
+    Option<Vec<(String, Emitted)>>,
+    Option<String>,
+);
+
+/// The block's FROM clause with its SELECT list generator joined, the generator's columns and its row-order key; `source` alone without one. No rule converts a generator in a block with GROUP BY, HAVING or QUALIFY.
+fn generator_source(
+    select: &Payload,
+    generator: Option<SelectGenerator<'_>>,
+    source: Option<String>,
+    (scope, log): (&Scope, &ProvenanceLog),
+) -> Result<GeneratorSource, Refusal> {
+    let Some((_, call, aliases)) = generator else {
+        return Ok((source, None, None));
+    };
+    let grouped = ["group_by", "having", "qualify"]
+        .iter()
+        .any(|clause| !field(select, clause).is_null());
+    if grouped {
+        return Err(refused(
+            "select",
+            "no rule converts a SELECT list generator in a block with GROUP BY, HAVING or QUALIFY"
+                .to_owned(),
+        ));
+    }
+    let site = Site {
+        log,
+        scope,
+        aggregates: false,
+        outputs: false,
+        windows: false,
+        order_free: false,
+    };
+    let (from, columns, tie) = selected(call, aliases, source, site)?;
+    Ok((Some(from), Some(columns), tie))
 }
 
 /// `left UNION|INTERSECT|EXCEPT [ALL|DISTINCT] right`, with its own common tables, ORDER BY and LIMIT; the branches must give the same types, as no rule widens them.
@@ -825,10 +878,10 @@ fn source(node: &Value, tables: &[Table], log: &ProvenanceLog) -> Result<Source,
                 .and_then(Value::as_array)
                 .map(Vec::as_slice)
             {
-                Some([text]) => string_literal(text),
+                Some([text]) => constant_text(text),
                 _ => None,
             };
-            match text.and_then(identifier_parts).as_deref() {
+            match text.as_deref().and_then(identifier_parts).as_deref() {
                 Some([name]) => source(
                     &serde_json::json!({ "table": { "name": { "name": name, "quoted": true } } }),
                     tables,
@@ -836,7 +889,7 @@ fn source(node: &Value, tables: &[Table], log: &ProvenanceLog) -> Result<Source,
                 ),
                 _ => Err(refused(
                     "identifier",
-                    "no rule converts IDENTIFIER in FROM of anything but a table's name as a string literal"
+                    "no rule converts IDENTIFIER in FROM of anything but a table's name as a constant string"
                         .to_owned(),
                 )),
             }

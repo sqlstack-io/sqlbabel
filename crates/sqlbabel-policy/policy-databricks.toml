@@ -325,6 +325,16 @@ default = "allow"
 failure = "loud"
 reason = "FIRST, FIRST_VALUE, LAST and LAST_VALUE as aggregates return the value of the first or last row to arrive, which neither engine defines. The converted SQL returns the value where every row of the group gives the same one, NULLs counted unless the second argument is TRUE, and raises otherwise. The failure is loud, never a wrong value."
 
+# MAX_BY and MIN_BY return the value of one of the rows tying on the ordering that decides the
+# result, which neither engine defines.
+
+[divergences.max_by_ties]
+constructs = ["fn:MAX_BY", "fn:MIN_BY"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "MAX_BY and MIN_BY return the value of one of the rows tying on the ordering that decides the result, which neither engine defines. The converted SQL returns the value where no rows of several values tie on that ordering, and raises otherwise. The failure is loud, never a wrong value."
+
 # TO_BINARY of an odd count of hex digits was recorded as 'abc' giving X'BC00', where UNHEX and
 # Spark's Hex.unhex pad a leading zero (X'0ABC'). One recording does not show the rule.
 

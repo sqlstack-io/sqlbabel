@@ -147,6 +147,17 @@ cases = ["cases/translation/expressions/decimal-type.bd.pe.hand.toml#p001"]
 required = true
 
 [[obligation]]
+id = "db.expressions.decimal-type.subscript.t001"
+form = "db.expressions.decimal-type.subscript"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "DECIMAL literals with a fraction, a sign and no point. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/decimal-type.literals.pf.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.expressions.double-type.t001"
 form = "db.expressions.double-type"
 kind = "type_combination"
@@ -180,6 +191,28 @@ cases = ["cases/translation/expressions/double-type.d.literals.pe.hand.toml#p001
 required = true
 
 [[obligation]]
+id = "db.expressions.expression.t001"
+form = "db.expressions.expression"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "arithmetic in parentheses, a unary minus, CASE, CAST and an operator chain. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/expression.forms.pf.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.expression.t002"
+form = "db.expressions.expression"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "arithmetic in parentheses, a unary minus, CASE, CAST and an operator chain. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/expression.forms.pf.hand.toml#p002"]
+required = true
+
+[[obligation]]
 id = "db.expressions.float-type.t001"
 form = "db.expressions.float-type"
 kind = "type_combination"
@@ -210,6 +243,61 @@ note = "whole-number FLOAT literals. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/float-type.f.literals.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.function-invocation.t001"
+form = "db.expressions.function-invocation"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "scalar, variadic and window function calls. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/function-invocation.calls.pf.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.function-invocation.t002"
+form = "db.expressions.function-invocation"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "scalar, variadic and window function calls. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/function-invocation.calls.pf.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.expressions.identifiers.subscript-dot.t001"
+form = "db.expressions.identifiers.subscript-dot"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "unquoted names of letters, digits and underscores, read without regard to case. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/identifiers.plain.pf.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.identifiers.subscript-dot.syntax.t001"
+form = "db.expressions.identifiers.subscript-dot.syntax"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "back-quoted names holding a space, a doubled back quote and a leading digit. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/identifiers.backquoted.pf.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.int-type.t001"
+form = "db.expressions.int-type"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "casts to INT spelled INT and INTEGER. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/int-type.casts.pf.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -279,6 +367,17 @@ cases = ["cases/translation/expressions/names-identifier-clause.identifier.pe.ha
 required = true
 
 [[obligation]]
+id = "db.expressions.names-identifier-clause.identifier.syntax.t001"
+form = "db.expressions.names-identifier-clause.identifier.syntax"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "IDENTIFIER of constant string expressions. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/names-identifier-clause.expression.pf.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.expressions.names.identifier-3.t001"
 form = "db.expressions.names.identifier-3"
 kind = "type_combination"
@@ -312,6 +411,28 @@ cases = ["cases/translation/expressions/names.subscript-dot-2.pe.hand.toml#p001"
 required = true
 
 [[obligation]]
+id = "db.expressions.names.subscript-dot-3.t001"
+form = "db.expressions.names.subscript-dot-3"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a generator's result columns named by a parenthesised list. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/names.column-aliases.pf.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.null-type.t001"
+form = "db.expressions.null-type"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a NULL cast to VOID, tested for NULL and coalesced with a column. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/null-type.void.pf.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.expressions.smallint-type.t001"
 form = "db.expressions.smallint-type"
 kind = "type_combination"
@@ -331,6 +452,17 @@ note = "SMALLINT literals. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/smallint-type.s.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.string-type.t001"
+form = "db.expressions.string-type"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "casts to STRING of integers, one negated. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/string-type.casts.pf.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -617,4 +749,15 @@ note = "a RANGE frame of one either side over ties and a NULL. Hand-written for 
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/window-functions-frame.range.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.window-functions-frame.t003"
+form = "db.expressions.window-functions-frame"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "ROWS frames between an offset and the current row, and from the start. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions-frame.rows.pf.hand.toml#p001"]
 required = true

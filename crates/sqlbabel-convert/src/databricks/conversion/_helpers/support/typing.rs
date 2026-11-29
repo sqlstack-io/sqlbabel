@@ -10,7 +10,7 @@ use sqlbabel_syntax::DataType;
 use crate::databricks::conversion::_helpers::support::tree::{field, understood};
 use crate::databricks::conversion::constants::{
     DECIMAL_PLAIN_SCALE, DEFAULT_DECIMAL, DOUBLE_EXACT_DIGITS, MAX_DECIMAL_PRECISION,
-    RECORDED_REJECTIONS, TIME_PRECISION, TIMESTAMP_LTZ_NAME, TIMESTAMP_NTZ_NAME,
+    RECORDED_REJECTIONS, TIME_PRECISION, TIMESTAMP_LTZ_NAME, TIMESTAMP_NTZ_NAME, VOID_NAME,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, IntervalField};
 
@@ -88,6 +88,15 @@ pub(crate) fn databricks_type(node: &Value) -> Result<DatabricksType, Refusal> {
             return understood(node, "data_type", &["data_type", "name"])
                 .map(|_| DatabricksType::Timestamp);
         }
+        "custom"
+            if node
+                .get("name")
+                .and_then(Value::as_str)
+                .is_some_and(|name| name.eq_ignore_ascii_case(VOID_NAME)) =>
+        {
+            return understood(node, "data_type", &["data_type", "name"])
+                .map(|_| DatabricksType::Null);
+        }
         _ => return Err(refusal("no rule maps this type to DuckDB")),
     };
     let payload = understood(node, "data_type", fields)?;
@@ -149,10 +158,11 @@ pub(crate) fn recorded_rejection(name: &str, arguments: &str) -> bool {
     RECORDED_REJECTIONS.lines().any(|line| line == call)
 }
 
-/// Whether Databricks rejects a cast of `from` to `to` when it compiles the query: BOOLEAN from non-text, non-numeric types, and TIME from INT.
+/// Whether Databricks rejects a cast of `from` to `to` when it compiles the query: BOOLEAN from non-text, non-numeric types, TIME from INT, and BINARY from an integer.
 pub(crate) fn rejected_cast(from: DatabricksType, to: DatabricksType) -> bool {
     use DatabricksType as T;
     (to == T::Time && from == T::Int)
+        || (to == T::Binary && from.is_integral())
         || (to == T::Boolean
             && (from.is_ansi_interval()
                 || matches!(
@@ -161,7 +171,7 @@ pub(crate) fn rejected_cast(from: DatabricksType, to: DatabricksType) -> bool {
                 )))
 }
 
-/// Whether DuckDB casts every value of `from` to `to` as Databricks does; a decimal of 15 digits becomes DOUBLE by one exact division.
+/// Whether DuckDB casts every value of `from` to `to` as Databricks does; a decimal of 15 digits becomes DOUBLE by one exact division, an integer becomes FLOAT rounded to nearest as Java's widening does, and an integer too wide for a DECIMAL raises an overflow in both.
 pub(crate) fn same_cast(from: DatabricksType, to: DatabricksType) -> bool {
     use DatabricksType as T;
     match (from, to) {
@@ -170,9 +180,7 @@ pub(crate) fn same_cast(from: DatabricksType, to: DatabricksType) -> bool {
         (from, to) if from.is_integral() && to.is_integral() => true,
         (from, T::Double) if from.is_integral() => true,
         (T::Decimal { precision, .. }, T::Double) => usize::from(precision) <= DOUBLE_EXACT_DIGITS,
-        (from, T::Decimal { precision, scale }) if from.is_integral() => from
-            .integer_digits()
-            .is_some_and(|digits| precision - scale >= digits),
+        (from, T::Decimal { .. } | T::Float) if from.is_integral() => true,
         (T::Int | T::BigInt | T::SmallInt | T::TinyInt, T::String) => true,
         (T::Decimal { scale, .. }, T::String) => scale <= DECIMAL_PLAIN_SCALE,
         (from, T::Boolean) if from.is_integral() => true,

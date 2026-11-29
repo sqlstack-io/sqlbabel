@@ -1262,6 +1262,17 @@ id = "db.query.select-values.values.t002"
 form = "db.query.select-values.values"
 kind = "type_combination"
 target = "INT, STRING, INT"
+note = "an inline table of rows, named by its alias. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-values.rows.pf.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-values.values.t003"
+form = "db.query.select-values.values"
+kind = "type_combination"
+target = "INT, STRING, INT"
 note = "FROM VALUES read by its default column names. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
