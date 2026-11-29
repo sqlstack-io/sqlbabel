@@ -115,11 +115,13 @@ pub const SET_NODE: &str = "set_statement";
 pub const EFFECT_SETTINGS: &[&str] = &["TIME ZONE", "TIMEZONE"];
 /// The table properties `CREATE TABLE` may carry: Delta's format, partition and clustering columns, and TBLPROPERTIES; a location or another format reaches files outside the case.
 pub const TABLE_PROPERTIES: &[&str] = &[
-    "file_format_property",
+    FORMAT_PROPERTY,
     "partitioned_by_property",
     "cluster_by_columns_property",
     "properties",
 ];
+/// The parser's node of `USING format`, the one property whose value the allow-list also checks.
+pub const FORMAT_PROPERTY: &str = "file_format_property";
 /// The one file format a table of an effect case may use.
 pub const TABLE_FORMAT: &str = "DELTA";
 /// The parser's nodes of a function call: a plain call, and one with an aggregate's DISTINCT, ORDER BY or FILTER.
@@ -130,9 +132,9 @@ pub const EFFECT_FUNCTIONS: &[&str] = &[
 ];
 /// The alias a table-rows probe gives its table, so it orders by the whole row; no case names a column so.
 pub const PROBE_ROW_ALIAS: &str = "sqlbabel_probe_row";
-/// The case schema's tables and views, as DuckDB's probe lists those of its main schema: kind and name.
+/// The case schema's tables and views, as DuckDB's probe lists those of its main schema: kind, name and comment.
 pub const TABLES_PROBE_SQL: &str = "SELECT CASE table_type WHEN 'VIEW' THEN 'view' ELSE 'table' END AS kind, \
-     table_name AS name FROM information_schema.tables WHERE table_schema = current_schema() ORDER BY 1, 2";
+     table_name AS name, comment FROM information_schema.tables WHERE table_schema = current_schema() ORDER BY 1, 2";
 /// The time zone, as DuckDB's probe reads it.
 pub const SESSION_PROBE_SQL: &str = "SELECT 'timezone' AS name, current_timezone() AS value";
 /// The one setting a session probe reads.

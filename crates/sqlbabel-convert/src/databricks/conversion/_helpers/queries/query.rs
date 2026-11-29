@@ -45,6 +45,23 @@ pub(crate) fn statement(
     query(node, log, &[], true)
 }
 
+/// The DuckDB SQL of a query reading the tables and views an effect case defined, by name and columns, and its columns; its values stay DuckDB values, for a statement to store.
+pub(crate) fn defined_query(
+    node: &Value,
+    log: &ProvenanceLog,
+    defined: &[(String, Columns)],
+) -> Result<(String, Columns), Refusal> {
+    let outer: Vec<Table> = defined
+        .iter()
+        .map(|(name, columns)| Table {
+            name: name.clone(),
+            sql: String::new(),
+            columns: columns.clone(),
+        })
+        .collect();
+    query(node, log, &outer, false)
+}
+
 /// A query: one block or a set operation of blocks, reading the common tables `outer` defines; a `top` query's results are written as Databricks returns them, a nested one's kept as DuckDB values.
 fn query(
     node: &Value,
