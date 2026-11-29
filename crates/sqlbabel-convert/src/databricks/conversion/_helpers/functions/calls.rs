@@ -19,6 +19,7 @@ use crate::databricks::conversion::_helpers::functions::lambdas::higher_order;
 use crate::databricks::conversion::_helpers::functions::numbers::decimal_average;
 use crate::databricks::conversion::_helpers::functions::rewrites::small_integer;
 use crate::databricks::conversion::_helpers::functions::rewrites::{applied, rewrite};
+use crate::databricks::conversion::_helpers::functions::units::unit_call;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside, outside_function, refused, refused_function, understood,
@@ -31,7 +32,8 @@ use crate::databricks::conversion::constants::{
     FLOAT_ELEMENTS, IN_LIST_RULE, INEXACT_SUM_ERROR, LAMBDA_ELEMENT, LAMBDA_FUNCTIONS,
     MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS, MIN_LIST_ARGUMENTS,
     ORDER_FREE_READERS, ORDERED_PICKS, ORDERING_FUNCTIONS, PICK_ORDER, PICK_ORDER_ERROR,
-    SAME_FUNCTION_RULE, SAME_FUNCTIONS, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
+    SAME_FUNCTION_RULE, SAME_FUNCTIONS, UNIT_ARGUMENTS, UNIT_FUNCTIONS, WHOLE_AGGREGATES,
+    WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal, Signature};
 
@@ -110,6 +112,9 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
             &name,
             "no rule converts DECODE of a value and its search results".to_owned(),
         )),
+        _ if args.len() == UNIT_ARGUMENTS && UNIT_FUNCTIONS.contains(&name.as_str()) => {
+            unit_call(&name, args, site)
+        }
         _ if CAST_FUNCTIONS.iter().any(|(function, _)| *function == name) => {
             cast_function(&name, args, site)
         }

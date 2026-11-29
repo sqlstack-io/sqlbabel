@@ -1021,6 +1021,44 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::Timestamp],
         },
         ConvertTestCase {
+            description: "TIMESTAMPADD of months adds to a DATE's midnight, clamped to the month's end, and raises past the years 1 to 9999",
+            query: "SELECT timestampadd(MONTH, x1, DATE'2024-01-31') AS r FROM input",
+            expected_sql: &[
+                "(CAST(DATE '2024-01-31' AS TIMESTAMP) + to_months(CAST(CAST(\"x1\" AS BIGINT) * 1 AS INTEGER)))",
+                "WHEN abs(CAST(\"x1\" AS BIGINT)) > 120000 THEN error('no rule reads datetime unit arithmetic outside the years 1 to 9999')",
+            ],
+            expected_types: &[DatabricksType::Timestamp],
+        },
+        ConvertTestCase {
+            description: "DATEADD of hours to a TIMESTAMP_NTZ counts microseconds and keeps the type",
+            query: "SELECT dateadd(HOUR, x1, TIMESTAMP_NTZ'2016-07-30 12:34:56') AS r FROM input",
+            expected_sql: &["to_microseconds(CAST(\"x1\" AS BIGINT) * 3600000000)"],
+            expected_types: &[DatabricksType::TimestampNtz],
+        },
+        ConvertTestCase {
+            description: "TIMESTAMPDIFF in weeks truncates the microseconds between toward zero, as Java's long division does",
+            query: "SELECT timestampdiff(WEEK, DATE'2016-07-30', DATE'2016-08-02') AS r FROM input",
+            expected_sql: &[
+                "(abs((epoch_us(CAST(DATE '2016-08-02' AS TIMESTAMP)) - epoch_us(CAST(DATE '2016-07-30' AS TIMESTAMP)))) // 604800000000)",
+            ],
+            expected_types: &[DatabricksType::BigInt],
+        },
+        ConvertTestCase {
+            description: "DATEDIFF in quarters counts whole months as LocalDateTime.until does, a day earlier when the end's clock is before the start's",
+            query: "SELECT datediff(QUARTER, DATE'2024-01-31', DATE'2024-02-29') AS r FROM input",
+            expected_sql: &[" - 1 WHEN ", " * 32 + day(", ") // 32)", ") // 3)"],
+            expected_types: &[DatabricksType::BigInt],
+        },
+        ConvertTestCase {
+            description: "TIME_DIFF counts the microseconds of each TIME's day",
+            query: "SELECT time_diff(MINUTE, TIME'12:00:00', TIME'13:30:59.5') AS r FROM input",
+            expected_sql: &[
+                "CAST(minute(TIME '13:30:59.5') AS BIGINT) * 60000000 + microsecond(TIME '13:30:59.5')",
+                "// 60000000)",
+            ],
+            expected_types: &[DatabricksType::BigInt],
+        },
+        ConvertTestCase {
             description: "FIRST as an aggregate counts a NULL as a value, so a NULL beside a value raises",
             query: "SELECT first(x1) AS r FROM input",
             expected_sql: &[
@@ -1383,6 +1421,36 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             description: "CONCAT_WS of a DECIMAL whose scale lets Java write an exponent",
             query: "SELECT concat_ws(',', CAST(x1 AS DECIMAL(17, 7))) AS c FROM input",
             expected_reason: "CONCAT_WS of (STRING, DECIMAL(17,7))",
+        },
+        RefuseTestCase {
+            description: "TIMESTAMPDIFF in DAYOFYEAR, which Spark has no difference for",
+            query: "SELECT timestampdiff(DAYOFYEAR, DATE'2024-01-31', DATE'2024-02-29') AS r FROM input",
+            expected_reason: "TIMESTAMPDIFF(DAYOFYEAR, DATE, DATE)",
+        },
+        RefuseTestCase {
+            description: "TIMESTAMPADD of a BIGINT count, which Spark adds without INT's overflow",
+            query: "SELECT timestampadd(DAY, CAST(x1 AS BIGINT), DATE'2024-01-31') AS r FROM input",
+            expected_reason: "TIMESTAMPADD(DAY, BIGINT, DATE)",
+        },
+        RefuseTestCase {
+            description: "TIMESTAMPDIFF of a TIMESTAMP_NTZ and a TIMESTAMP, which Spark casts apart",
+            query: "SELECT timestampdiff(DAY, TIMESTAMP_NTZ'2024-01-31 00:00:00', TIMESTAMP'2024-02-29 00:00:00') AS r FROM input",
+            expected_reason: "TIMESTAMPDIFF(DAY, TIMESTAMP_NTZ, TIMESTAMP)",
+        },
+        RefuseTestCase {
+            description: "TIME_DIFF in days, longer than any TIME's day",
+            query: "SELECT time_diff(DAY, TIME'12:00:00', TIME'13:00:00') AS r FROM input",
+            expected_reason: "TIME_DIFF(DAY, TIME(6), TIME(6))",
+        },
+        RefuseTestCase {
+            description: "a TIME literal of 24:00:00, which only DuckDB reads",
+            query: "SELECT TIME'24:00:00' AS r FROM input",
+            expected_reason: "no rule reads the time literal `24:00:00`",
+        },
+        RefuseTestCase {
+            description: "a cast to TIME(3), which DuckDB's TIME does not round to",
+            query: "SELECT CAST(TIME'01:02:03' AS TIME(3)) AS r FROM input",
+            expected_reason: "a TIME of other than microseconds",
         },
         RefuseTestCase {
             description: "TIME_BUCKET of a zero interval, whose buckets no recording shows",

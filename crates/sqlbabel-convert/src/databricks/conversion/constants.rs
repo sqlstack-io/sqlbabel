@@ -1043,3 +1043,44 @@ pub const CAST_FUNCTIONS: &[(&str, DatabricksType)] = &[
     ("DATE", DatabricksType::Date),
     ("TIMESTAMP", DatabricksType::Timestamp),
 ];
+
+/// The names of `TIMESTAMPADD`, whose first argument is a datetime unit keyword.
+pub const UNIT_ADD_NAMES: [&str; 3] = ["TIMESTAMPADD", "DATEADD", "DATE_ADD"];
+/// Every function taking a datetime unit keyword first, when called with three arguments.
+pub const UNIT_FUNCTIONS: [&str; 8] = [
+    "TIMESTAMPADD",
+    "DATEADD",
+    "DATE_ADD",
+    "TIMESTAMPDIFF",
+    "DATEDIFF",
+    "DATE_DIFF",
+    "TIMEDIFF",
+    "TIME_DIFF",
+];
+/// The datetime units of a fixed length, with the microseconds each holds.
+pub const TIME_UNITS: [(&str, i64); 7] = [
+    ("MICROSECOND", 1),
+    ("MILLISECOND", 1_000),
+    ("SECOND", 1_000_000),
+    ("MINUTE", 60_000_000),
+    ("HOUR", 3_600_000_000),
+    ("DAY", 86_400_000_000),
+    ("WEEK", 604_800_000_000),
+];
+/// The datetime units counted in months, with the months each holds.
+pub const MONTH_UNITS: [(&str, i64); 3] = [("MONTH", 1), ("QUARTER", 3), ("YEAR", 12)];
+/// The unit TIMESTAMPADD reads as DAY and TIMESTAMPDIFF rejects.
+pub const UNIT_DAY_ALIAS: &str = "DAYOFYEAR";
+/// Microseconds in 10,000 years of 366 days: a unit count past it leaves the years the rules read.
+pub const UNIT_SPAN_MICROS: i64 = 10_000 * 366 * 86_400_000_000;
+/// Months in 10,000 years.
+pub const UNIT_SPAN_MONTHS: i64 = 120_000;
+/// The years datetime unit arithmetic reads; outside them it raises.
+pub const UNIT_YEARS: (i32, i32) = (1, 9_999);
+/// What a raise for datetime unit arithmetic outside `UNIT_YEARS` says.
+pub const UNIT_RANGE_ERROR: &str =
+    "no rule reads datetime unit arithmetic outside the years 1 to 9999";
+/// How many arguments a call taking a datetime unit keyword first has.
+pub const UNIT_ARGUMENTS: usize = 3;
+/// The fraction digits of Databricks's TIME, which DuckDB's TIME holds alike: microseconds.
+pub const TIME_PRECISION: u64 = 6;

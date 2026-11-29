@@ -7,13 +7,15 @@ use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::texts::{as_number, read_text};
 use crate::databricks::conversion::_helpers::functions::intervals::interval_cast;
 use crate::databricks::conversion::_helpers::support::scope::Site;
-use crate::databricks::conversion::_helpers::support::tree::{field, outside, refused, understood};
+use crate::databricks::conversion::_helpers::support::tree::{
+    digits_value, field, outside, refused, understood,
+};
 use crate::databricks::conversion::_helpers::support::typing::{
     databricks_type, rejected_cast, same_cast,
 };
 use crate::databricks::conversion::constants::{
     CAST_RULE, CLOCK_TEXT_LENGTH, DATE_TEXT_LENGTH, DOUBLE_EXACT_DIGITS, DOUBLE_MANTISSA_BITS,
-    FLOAT_MANTISSA_BITS, FLOAT_MAX, FLOAT_OVERFLOW, FLOAT_RANGE_ERROR, LAMBDA_ELEMENT,
+    EPOCH_DATE, FLOAT_MANTISSA_BITS, FLOAT_MAX, FLOAT_OVERFLOW, FLOAT_RANGE_ERROR, LAMBDA_ELEMENT,
     LITERAL_RULE, MAX_DECIMAL_PRECISION, MAX_FRACTION_DIGITS, SPECIAL_DOUBLE_TEXTS,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
@@ -42,6 +44,10 @@ pub(crate) fn literal(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         Some("timestamp") if is_timestamp(value) => Ok(typed(
             format!("CAST({} AS TIMESTAMPTZ)", quoted_text(value)),
             DatabricksType::Timestamp,
+        )),
+        Some("time") if is_time(value) => Ok(typed(
+            format!("TIME {}", quoted_text(value)),
+            DatabricksType::Time,
         )),
         Some(kind) => Err(refused(
             "literal",
@@ -385,4 +391,13 @@ fn is_timestamp(value: &str) -> bool {
         && fraction.len() <= MAX_FRACTION_DIGITS
         && (fraction.is_empty() == !time.contains('.'))
         && fraction.bytes().all(|byte| byte.is_ascii_digit())
+}
+
+/// `HH:MM:SS` before 24:00 with up to six fraction digits; DuckDB alone reads `24:00:00`.
+fn is_time(value: &str) -> bool {
+    let field = |at: usize| value.get(at..at + 2).and_then(digits_value);
+    let bounded = [(0_usize, 23_u64), (3, 59), (6, 59)]
+        .iter()
+        .all(|(at, most)| field(*at).is_some_and(|number| number <= *most));
+    bounded && is_timestamp(&format!("{EPOCH_DATE} {value}"))
 }

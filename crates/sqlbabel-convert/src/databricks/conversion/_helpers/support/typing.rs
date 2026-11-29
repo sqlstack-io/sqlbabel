@@ -10,7 +10,7 @@ use sqlbabel_syntax::DataType;
 use crate::databricks::conversion::_helpers::support::tree::{field, understood};
 use crate::databricks::conversion::constants::{
     DECIMAL_PLAIN_SCALE, DEFAULT_DECIMAL, DOUBLE_EXACT_DIGITS, MAX_DECIMAL_PRECISION,
-    TIMESTAMP_NTZ_NAME,
+    TIME_PRECISION, TIMESTAMP_NTZ_NAME,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, IntervalField};
 
@@ -39,6 +39,7 @@ pub(crate) fn databricks_type(node: &Value) -> Result<DatabricksType, Refusal> {
         "float" | "double" => &["data_type", "precision", "scale", "real_spelling"],
         "decimal" => &["data_type", "precision", "scale", "spelling"],
         "timestamp" => &["data_type", "timezone"],
+        "time" => &["data_type", "precision", "timezone", "spelling"],
         "array" => {
             let payload = understood(node, "data_type", &["data_type", "element_type"])?;
             let element = databricks_type(field(payload, "element_type"))?;
@@ -107,6 +108,12 @@ pub(crate) fn databricks_type(node: &Value) -> Result<DatabricksType, Refusal> {
         "decimal" => decimal(number("precision"), number("scale")).ok_or_else(|| {
             refusal("the decimal's precision and scale are outside 1 to 38 and 0 to precision")
         }),
+        "time" => match (number("precision"), field(payload, "timezone").as_bool()) {
+            (None | Some(TIME_PRECISION), Some(false) | None) => Ok(DatabricksType::Time),
+            _ => Err(refusal(
+                "no rule maps a TIME of other than microseconds to DuckDB",
+            )),
+        },
         "timestamp" => match field(payload, "timezone").as_bool() {
             Some(true) => Ok(DatabricksType::Timestamp),
             _ => Ok(DatabricksType::TimestampNtz),
