@@ -360,7 +360,7 @@ pub(crate) fn negated(operand: Emitted) -> Result<Emitted, Refusal> {
         return typed_number(flipped, operand.data_type.is_integral());
     }
     match operand.data_type {
-        data_type if data_type.is_exact() || data_type.is_float() => {
+        data_type if data_type.is_exact() || data_type.is_float() || data_type == PostgresType::Interval => {
             Ok(typed(format!("(- {})", operand.sql), data_type))
         }
         other => Err(refused(

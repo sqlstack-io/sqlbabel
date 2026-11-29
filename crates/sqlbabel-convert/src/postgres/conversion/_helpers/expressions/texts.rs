@@ -3,12 +3,13 @@
 use sqlbabel_diagnostics::failures::constants::{ARGUMENT_REJECTED, TEXT_NOT_A_NUMBER};
 
 use crate::postgres::conversion::_helpers::expressions::bytes::{bytea_constant, bytea_input};
+use crate::postgres::conversion::_helpers::expressions::datetimes::{datetime_literal, read_datetime};
 use crate::postgres::conversion::_helpers::expressions::literals::{
     Decimal, double_constant, float, folded_number, integer, quoted_text, real_constant, typed,
 };
 use crate::postgres::conversion::_helpers::support::typing::CastTarget;
 use crate::postgres::conversion::constants::{
-    BOOLEAN_TEXT_ERROR, DATE_TEXT_LENGTH, FALSE_TEXTS, FLOAT_OVERFLOW_ERROR, FLOAT_SPELLINGS,
+    BOOLEAN_TEXT_ERROR, FALSE_TEXTS, FLOAT_OVERFLOW_ERROR, FLOAT_SPELLINGS,
     FLOAT_TEXT_ERROR, FLOAT_UNDERFLOW_ERROR, HEX_BYTEA_TEXT, INPUT_SPACE, INTEGER_SPELLINGS,
     INTEGER_TEXT_ERROR, MAX_FOLDED_LENGTH, MAX_NAME_BYTES, PLAIN_FLOAT_TEXT, PLAIN_INTEGER_TEXT,
     PLAIN_UUID_TEXT, REAL_ZERO, SPECIAL_FLOAT_TEXT, TRUE_TEXTS, UNREAD_BYTEA_ERROR,
@@ -70,16 +71,13 @@ pub(crate) fn text_value(value: &str, target: CastTarget) -> Option<Emitted> {
             };
             Some(typed(sql.to_owned(), PostgresType::Boolean))
         }
-        CastTarget::Exact(PostgresType::Date) => {
-            let bytes = value.as_bytes();
-            let plain = bytes.len() == DATE_TEXT_LENGTH
-                && bytes.iter().enumerate().all(|(index, byte)| match index {
-                    4 | 7 => *byte == b'-',
-                    _ => byte.is_ascii_digit(),
-                })
-                && !value.starts_with("0000");
-            plain.then(|| typed(format!("DATE {}", quoted_text(value)), PostgresType::Date))
-        }
+        CastTarget::Exact(
+            to @ (PostgresType::Date
+            | PostgresType::Timestamp
+            | PostgresType::Timestamptz
+            | PostgresType::Time
+            | PostgresType::Interval),
+        ) => datetime_literal(trimmed, to),
         CastTarget::Exact(PostgresType::Uuid) => uuid_text(value).map(|uuid| {
             typed(
                 format!("CAST({} AS UUID)", quoted_text(&uuid)),
@@ -338,6 +336,12 @@ pub(crate) fn read_text(source: &Emitted, target: CastTarget) -> Option<Emitted>
                 PostgresType::Boolean,
             ))
         }
+        CastTarget::Exact(
+            to @ (PostgresType::Date
+            | PostgresType::Timestamp
+            | PostgresType::Timestamptz
+            | PostgresType::Time),
+        ) => read_datetime(x, to),
         CastTarget::Exact(PostgresType::Bytea) => Some(typed(
             format!(
                 "(CASE WHEN regexp_full_match({x}, '{HEX_BYTEA_TEXT}') THEN unhex(substr({x}, 3)) \

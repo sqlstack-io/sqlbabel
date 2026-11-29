@@ -32,8 +32,16 @@ pub enum PostgresType {
     Text,
     /// `varchar` without a length, the result of a cast to it; no rule takes it where `text` goes.
     Varchar,
-    /// `date`.
+    /// `date`, which may be infinite.
     Date,
+    /// `timestamp without time zone`, which may be infinite.
+    Timestamp,
+    /// `timestamp with time zone`, an instant DuckDB's TIMESTAMPTZ holds and both show in the session's zone.
+    Timestamptz,
+    /// `time without time zone`, which may be the end of the day.
+    Time,
+    /// `interval`: months, days and microseconds, as DuckDB's INTERVAL holds them; never infinite here.
+    Interval,
     /// `uuid`.
     Uuid,
     /// `bit(n)` or `bit varying`, whose values each keep their own length, never zero bits here.
@@ -75,6 +83,10 @@ impl PostgresType {
             Self::Double => "DOUBLE".to_owned(),
             Self::Text | Self::Varchar | Self::RegType => "VARCHAR".to_owned(),
             Self::Date => "DATE".to_owned(),
+            Self::Timestamp => "TIMESTAMP".to_owned(),
+            Self::Timestamptz => "TIMESTAMPTZ".to_owned(),
+            Self::Time => "TIME".to_owned(),
+            Self::Interval => "INTERVAL".to_owned(),
             Self::Uuid => "UUID".to_owned(),
             Self::Bit { .. } => "BIT".to_owned(),
             Self::Bytea => "BLOB".to_owned(),
@@ -107,6 +119,10 @@ impl PostgresType {
             Self::Bpchar { length } => format!("BPCHAR({length})"),
             Self::IntegerArray => "_INT4".to_owned(),
             Self::Date => "DATE".to_owned(),
+            Self::Timestamp => "TIMESTAMP".to_owned(),
+            Self::Timestamptz => "TIMESTAMPTZ".to_owned(),
+            Self::Time => "TIME".to_owned(),
+            Self::Interval => "INTERVAL".to_owned(),
             Self::Uuid => "UUID".to_owned(),
             Self::Bit { varying, length } => {
                 let name = match varying {
@@ -133,6 +149,10 @@ impl PostgresType {
             Self::Real => "real",
             Self::Double => "double precision",
             Self::Date => "date",
+            Self::Timestamp => "timestamp without time zone",
+            Self::Timestamptz => "timestamp with time zone",
+            Self::Time => "time without time zone",
+            Self::Interval => "interval",
             Self::Uuid => "uuid",
             Self::Bit { varying: false, .. } => "bit",
             Self::Bit { varying: true, .. } => "bit varying",
@@ -175,6 +195,11 @@ impl PostgresType {
     /// Whether the type is text a string function takes as `text`: `text`, `varchar` or `name`.
     pub fn is_text(self) -> bool {
         matches!(self, Self::Text | Self::Varchar | Self::Name)
+    }
+
+    /// Whether the type is a date or a timestamp, which may be infinite.
+    pub fn is_dated(self) -> bool {
+        matches!(self, Self::Date | Self::Timestamp | Self::Timestamptz)
     }
 
     /// Whether the type is a float.

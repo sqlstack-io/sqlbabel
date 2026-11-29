@@ -1,6 +1,7 @@
 pub(crate) mod bits;
 pub(crate) mod bitstrings;
 pub(crate) mod bytes;
+pub(crate) mod datetimes;
 pub(crate) mod dispatch;
 pub(crate) mod literals;
 pub(crate) mod operators;

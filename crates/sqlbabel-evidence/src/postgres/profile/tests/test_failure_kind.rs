@@ -29,6 +29,30 @@ fn given_a_recorded_postgres_error_when_read_then_its_sqlstate_names_the_kind() 
             expected_kind: None,
         },
         FailureKindTestCase {
+            description: "malformed date input names its type under the date and time SQLSTATE",
+            sqlstate: "22007",
+            message: "invalid input syntax for type date: \"abc\"",
+            expected_kind: Some(ErrorKind::DateText),
+        },
+        FailureKindTestCase {
+            description: "a date field out of range is date text, whatever type read it",
+            sqlstate: "22008",
+            message: "date/time field value out of range: \"2024-13-01 00:00\"",
+            expected_kind: Some(ErrorKind::DateText),
+        },
+        FailureKindTestCase {
+            description: "a date result beyond the type is an overflow",
+            sqlstate: "22008",
+            message: "date out of range",
+            expected_kind: Some(ErrorKind::NumericOverflow),
+        },
+        FailureKindTestCase {
+            description: "another date and time range error has no kind",
+            sqlstate: "22008",
+            message: "time field value out of range: 25:00:00",
+            expected_kind: None,
+        },
+        FailureKindTestCase {
             description: "a division by zero",
             sqlstate: "22012",
             message: "division by zero",

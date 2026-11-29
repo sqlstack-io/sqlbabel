@@ -5,6 +5,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::expressions::bitstrings::bit_function;
 use crate::postgres::conversion::_helpers::expressions::bytes::bytea_function;
+use crate::postgres::conversion::_helpers::expressions::datetimes::datetime_function;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::literals::{
     cast_value, double_constant, quoted_text, typed,
@@ -89,6 +90,7 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     for function in [
         bit_function,
         bytea_function,
+        datetime_function,
         pattern_function,
         string_function,
     ] {

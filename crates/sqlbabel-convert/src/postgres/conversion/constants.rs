@@ -119,6 +119,8 @@ pub const COLUMN_RULE: &str = "rule.postgres.column";
 pub const LITERAL_RULE: &str = "rule.postgres.literal";
 /// A cast whose source and target types DuckDB converts the same way, or with PostgreSQL's reading of text written out.
 pub const CAST_RULE: &str = "rule.postgres.cast";
+/// Dates, timestamps, times and intervals: their literals, arithmetic, constructors and PostgreSQL's interval text.
+pub const DATETIME_RULE: &str = "rule.postgres.datetime";
 /// `+`, `-`, `*` and unary minus on exact numbers, which raise on integer overflow in both engines.
 pub const ARITHMETIC_RULE: &str = "rule.postgres.arithmetic";
 /// `+`, `-`, `*` and `/` on DOUBLE, raising on overflow, underflow and a zero divisor as PostgreSQL does.
@@ -360,6 +362,55 @@ pub const UUID_HEX_DIGITS: usize = 32;
 pub const UUID_TEXT_ERROR: &str = "the text is no UUID PostgreSQL reads";
 /// The error UUID text raises when no rule shows how PostgreSQL reads it.
 pub const UNREAD_UUID_ERROR: &str = "no rule reads this text as PostgreSQL reads a UUID";
+/// A date both engines read alike, `YYYY-MM-DD` from the year 0001, or an infinity; DuckDB raises for a field out of range as PostgreSQL does.
+pub const PLAIN_DATE_TEXT: &str = "(000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-9][0-9]{3})-[0-9]{2}-[0-9]{2}|-?infinity";
+/// A timestamp both engines read alike, its clock before 24:00 to the microsecond, or an infinity; a date field out of range reads as no value.
+pub const PLAIN_TIMESTAMP_TEXT: &str =
+    r"(000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-9][0-9]{3})-[0-9]{2}-[0-9]{2} ([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9](\.[0-9]{1,6})?)?|-?infinity";
+/// A timestamp with an optional UTC offset both engines read alike, or an infinity.
+pub const PLAIN_TIMESTAMPTZ_TEXT: &str = r"(000[1-9]|00[1-9][0-9]|0[1-9][0-9]{2}|[1-9][0-9]{3})-[0-9]{2}-[0-9]{2} ([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9](\.[0-9]{1,6})?)?([+-](0[0-9]|1[0-5])(:[0-5][0-9])?)?|-?infinity";
+/// A time both engines read alike, before 24:00 to the microsecond, or the end of the day.
+pub const PLAIN_TIME_TEXT: &str = r"([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9](\.[0-9]{1,6})?)?|24:00(:00(\.0{1,6})?)?";
+/// The error date and time text raises when no rule shows how PostgreSQL reads it.
+pub const UNREAD_DATETIME_ERROR: &str = "no rule reads this text as PostgreSQL reads a date or time";
+/// The error a date's fields raise where PostgreSQL rejects them, read as malformed date text.
+pub const DATE_FIELD_ERROR: &str =
+    "date field value out of range: PostgreSQL rejects these fields of a date";
+/// The error a time's fields raise where PostgreSQL rejects them, read as malformed time text.
+pub const TIME_FIELD_ERROR: &str =
+    "PostgreSQL rejects these fields of a time, so no value converts to TIME";
+/// The error a date beyond PostgreSQL's dates raises, an overflow.
+pub const DATE_RANGE_ERROR: &str = "date out of range: PostgreSQL holds no such date";
+/// The error a timestamp before PostgreSQL's first raises, an overflow.
+pub const TIMESTAMP_RANGE_ERROR: &str = "timestamp out of range: PostgreSQL holds no such timestamp";
+/// PostgreSQL's first date, the start of the Julian days, and its last, as DuckDB literals.
+pub const DATE_RANGE: (&str, &str) = ("DATE '4714-11-24 (BC)'", "DATE '5874897-12-31'");
+/// PostgreSQL's first timestamp, 4714-11-24 00:00 BC, in microseconds since 1970; DuckDB's last comes before PostgreSQL's.
+pub const MIN_TIMESTAMP_MICROS: i64 = -210_866_803_200_000_000;
+/// The PostgreSQL year that DuckDB holds as the year 0, the one before the year 1.
+pub const LAST_YEAR_BC: i64 = -1;
+/// Microseconds in a second, a minute and a day.
+pub const MICROS_PER_SECOND: i64 = 1_000_000;
+/// Microseconds in a minute.
+pub const MICROS_PER_MINUTE: i64 = 60 * MICROS_PER_SECOND;
+/// Microseconds in an hour.
+pub const MICROS_PER_HOUR: i64 = 60 * MICROS_PER_MINUTE;
+/// Microseconds in a day, the latest time PostgreSQL makes.
+pub const MICROS_PER_DAY: i64 = 24 * MICROS_PER_HOUR;
+/// The interval units PostgreSQL's input reads, and the months, days and microseconds one of each is.
+pub const INTERVAL_UNITS: &[(&[&str], (i64, i64, i64))] = &[
+    (&["year", "years"], (12, 0, 0)),
+    (&["mon", "mons", "month", "months"], (1, 0, 0)),
+    (&["week", "weeks"], (0, 7, 0)),
+    (&["day", "days"], (0, 1, 0)),
+    (&["hour", "hours"], (0, 0, MICROS_PER_HOUR)),
+    (&["min", "mins", "minute", "minutes"], (0, 0, MICROS_PER_MINUTE)),
+    (&["sec", "secs", "second", "seconds"], (0, 0, MICROS_PER_SECOND)),
+];
+/// A part of DuckDB's interval text of -1, which PostgreSQL writes in the plural.
+pub const INTERVAL_MINUS_ONE: &str = r"-1 (year|mon|day)\b";
+/// A negative part of DuckDB's interval text and the positive part after it, before which PostgreSQL writes a `+`.
+pub const INTERVAL_AFTER_NEGATIVE: &str = "(-[0-9]+ [a-z]+) ([0-9])";
 /// The length of a date written `YYYY-MM-DD`.
 pub const DATE_TEXT_LENGTH: usize = 10;
 /// The most digits a literal number may have, written or after its exponent, for a rule to read it.
@@ -498,6 +549,11 @@ const DATE_TEXT: FailureMode = FailureMode {
     kind: ErrorKind::DateText,
     snowflake: &[],
 };
+/// Fields no time reads.
+const TIME_TEXT: FailureMode = FailureMode {
+    kind: ErrorKind::TimeText,
+    snowflake: &[],
+};
 /// An argument the function rejects, such as text no UUID reads.
 const ARGUMENT: FailureMode = FailureMode {
     kind: ErrorKind::InvalidArgument,
@@ -515,6 +571,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (BYTEA_RULE, &[ARGUMENT, OVERFLOW]),
     (WINDOW_RULE, &[ARGUMENT]),
     (AGGREGATE_RULE, &[OVERFLOW]),
+    (DATETIME_RULE, &[DATE_TEXT, TIME_TEXT, OVERFLOW]),
     (
         CAST_RULE,
         &[OVERFLOW, NUMBER_TEXT, BOOLEAN_TEXT, DATE_TEXT, ARGUMENT],

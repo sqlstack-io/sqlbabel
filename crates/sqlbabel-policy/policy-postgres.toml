@@ -84,6 +84,26 @@ duckdb = "DATE"
 reason = "Same type."
 
 [[comparator.type_equality]]
+snowflake = "TIMESTAMP"
+duckdb = "TIMESTAMP"
+reason = "Same type: microseconds, with the infinities as DuckDB's largest and negated largest value."
+
+[[comparator.type_equality]]
+snowflake = "TIMESTAMPTZ"
+duckdb = "TIMESTAMPTZ"
+reason = "Both are instants in microseconds, recorded in UTC, with the infinities as DuckDB's largest and negated largest value."
+
+[[comparator.type_equality]]
+snowflake = "TIME"
+duckdb = "TIME"
+reason = "Same type, both holding the end of the day 24:00:00."
+
+[[comparator.type_equality]]
+snowflake = "INTERVAL"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text in the postgres style, such as 1 year 2 mons -3 days +04:05:06, which the conversion writes."
+
+[[comparator.type_equality]]
 snowflake = "UUID"
 duckdb = "VARCHAR"
 reason = "Compared by PostgreSQL's text, the lower-case hyphenated form DuckDB also writes."
