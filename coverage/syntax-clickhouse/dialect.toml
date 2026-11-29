@@ -1,0 +1,9 @@
+format = "sqlbabel-syntax-dialect/1"
+name = "clickhouse"
+form_prefix = "ch"
+families = ["query", "dml", "ddl", "transaction_session", "security_admin", "utility", "functions", "expressions"]
+receipt_format = "sqlquack-syntax-receipt/2"
+parser_path = "crates/sqlbabel-syntax-clickhouse"
+local_parser = "clickhouse"
+syntax_codes = ["00062"]
+engine_pin = "26.1"
