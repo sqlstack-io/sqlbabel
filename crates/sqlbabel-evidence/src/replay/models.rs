@@ -42,3 +42,27 @@ pub struct PythonReplay {
     /// The functions.
     pub functions: Vec<PythonFunction>,
 }
+
+/// What one effect statement did on DuckDB.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ReplayedStatement {
+    /// It completed and reported this many affected rows.
+    Counted(u64),
+    /// It completed and reported no count.
+    Uncounted,
+    /// It completed and returned rows, which an effect case does not compare.
+    Rows,
+    /// It raised this error.
+    Raised(String),
+}
+
+/// An effect case's replay: each statement's outcome and each probe's rows before and after the statements.
+#[derive(Clone, Debug)]
+pub struct EffectReplay {
+    /// Each statement's outcome, in order.
+    pub outcomes: Vec<ReplayedStatement>,
+    /// Each probe's rows after the setup.
+    pub before: Vec<sqlbabel_compare::values::models::ResultSet>,
+    /// Each probe's rows after the statements.
+    pub after: Vec<sqlbabel_compare::values::models::ResultSet>,
+}

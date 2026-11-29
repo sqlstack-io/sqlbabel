@@ -1,0 +1,400 @@
+# Translation obligations of family ddl: per form, the generated cases' type
+# combinations, NULL arguments and error parity, and the effect cases, each met by its
+# one case. Written by scripts/build_translation_obligations_postgres.py from the
+# published cases' tags; boundary cases are uncited. See README.md.
+
+[[obligation]]
+id = "pg.ddl.alter-index.rename-to.t001"
+form = "pg.ddl.alter-index.rename-to"
+kind = "effect"
+target = "no input"
+note = "ALTER INDEX renames an index."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-index.rename-to.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-sequence.rename-to.t001"
+form = "pg.ddl.alter-sequence.rename-to"
+kind = "effect"
+target = "no input"
+note = "ALTER SEQUENCE renames a sequence."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-sequence.rename-to.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-column-not-collate.t001"
+form = "pg.ddl.alter-table.add-column-not-collate"
+kind = "effect"
+target = "no input"
+note = "ADD COLUMN with a constant default fills the existing rows."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.add-column-not-collate.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-table.add-column-not-collate.t002"
+form = "pg.ddl.alter-table.add-column-not-collate"
+kind = "effect"
+target = "no input"
+note = "ADD COLUMN without a default fills the existing rows with NULL."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.add-column-not-collate.toml#e002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-table.alter-drop-default.t001"
+form = "pg.ddl.alter-table.alter-drop-default"
+kind = "effect"
+target = "no input"
+note = "DROP DEFAULT leaves later inserts NULL."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.alter-drop-default.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-table.alter-not-null.t001"
+form = "pg.ddl.alter-table.alter-not-null"
+kind = "effect"
+target = "no input"
+note = "DROP NOT NULL lets a NULL in."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.alter-not-null.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-table.alter-set-default.t001"
+form = "pg.ddl.alter-table.alter-set-default"
+kind = "effect"
+target = "no input"
+note = "SET DEFAULT fills later inserts."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.alter-set-default.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-table.alter-type.t001"
+form = "pg.ddl.alter-table.alter-type"
+kind = "effect"
+target = "no input"
+note = "a widening type change keeps the values and takes a bigint after it."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.alter-type.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-table.alter-type.t002"
+form = "pg.ddl.alter-table.alter-type"
+kind = "effect"
+target = "no input"
+note = "SET DATA TYPE widens a smallint to integer."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.alter-type.toml#e002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-table.drop.t001"
+form = "pg.ddl.alter-table.drop"
+kind = "effect"
+target = "no input"
+note = "DROP COLUMN removes a column and its values."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.drop.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-table.drop.t002"
+form = "pg.ddl.alter-table.drop"
+kind = "effect"
+target = "no input"
+note = "DROP without COLUMN removes a column."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.drop.toml#e002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-table.rename-to.t001"
+form = "pg.ddl.alter-table.rename-to"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE renames a table."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.rename-to.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-table.rename-to-only-column.t001"
+form = "pg.ddl.alter-table.rename-to-only-column"
+kind = "effect"
+target = "no input"
+note = "RENAME COLUMN renames a column, which inserts then name."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.rename-to-only-column.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-table.rename-to-only-column.t002"
+form = "pg.ddl.alter-table.rename-to-only-column"
+kind = "effect"
+target = "no input"
+note = "RENAME without COLUMN renames a column."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.rename-to-only-column.toml#e002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-view.rename-to.t001"
+form = "pg.ddl.alter-view.rename-to"
+kind = "effect"
+target = "no input"
+note = "ALTER VIEW renames a view."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-view.rename-to.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.alter-view.rename-to-column.t001"
+form = "pg.ddl.alter-view.rename-to-column"
+kind = "effect"
+target = "no input"
+note = "ALTER VIEW renames a view's column."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-view.rename-to-column.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-index.t001"
+form = "pg.ddl.create-index"
+kind = "effect"
+target = "no input"
+note = "CREATE INDEX on a column."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-index.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-index.t002"
+form = "pg.ddl.create-index"
+kind = "effect"
+target = "no input"
+note = "CREATE UNIQUE INDEX on two columns."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-index.toml#e002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-schema.if-not-exists.t001"
+form = "pg.ddl.create-schema.if-not-exists"
+kind = "effect"
+target = "no input"
+note = "CREATE SCHEMA IF NOT EXISTS creates a schema."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-schema.if-not-exists.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-schema.if-not-exists.t002"
+form = "pg.ddl.create-schema.if-not-exists"
+kind = "effect"
+target = "no input"
+note = "CREATE SCHEMA IF NOT EXISTS leaves an existing schema."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-schema.if-not-exists.toml#e002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-schema.schema-name.t001"
+form = "pg.ddl.create-schema.schema-name"
+kind = "effect"
+target = "no input"
+note = "CREATE SCHEMA creates a schema."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-schema.schema-name.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-sequence.t001"
+form = "pg.ddl.create-sequence"
+kind = "effect"
+target = "no input"
+note = "CREATE SEQUENCE creates a sequence not yet read."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-sequence.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-sequence.t002"
+form = "pg.ddl.create-sequence"
+kind = "effect"
+target = "no input"
+note = "CREATE SEQUENCE with START and INCREMENT draws from its start."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-sequence.toml#e002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-table-as.t001"
+form = "pg.ddl.create-table-as"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE AS copies the selected rows."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-table-as.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.t001"
+form = "pg.ddl.create-table.table-name"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE with a default and NOT NULL."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-table.table-name.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.t002"
+form = "pg.ddl.create-table.table-name"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE IF NOT EXISTS leaves an existing table."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-table.table-name.toml#e002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-view.t001"
+form = "pg.ddl.create-view"
+kind = "effect"
+target = "no input"
+note = "CREATE VIEW over a filter, read through an insert."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-view.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.create-view.t002"
+form = "pg.ddl.create-view"
+kind = "effect"
+target = "no input"
+note = "CREATE OR REPLACE VIEW replaces a view's query."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-view.toml#e002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.drop-index.t001"
+form = "pg.ddl.drop-index"
+kind = "effect"
+target = "no input"
+note = "DROP INDEX drops an index."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-index.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.drop-index.t002"
+form = "pg.ddl.drop-index"
+kind = "effect"
+target = "no input"
+note = "DROP INDEX IF EXISTS of no index changes nothing."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-index.toml#e002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.drop-schema.t001"
+form = "pg.ddl.drop-schema"
+kind = "effect"
+target = "no input"
+note = "DROP SCHEMA drops an empty schema."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-schema.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.drop-schema.t002"
+form = "pg.ddl.drop-schema"
+kind = "effect"
+target = "no input"
+note = "DROP SCHEMA CASCADE drops its tables."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-schema.toml#e002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.drop-sequence.t001"
+form = "pg.ddl.drop-sequence"
+kind = "effect"
+target = "no input"
+note = "DROP SEQUENCE drops a sequence."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-sequence.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.drop-table.t001"
+form = "pg.ddl.drop-table"
+kind = "effect"
+target = "no input"
+note = "DROP TABLE drops a table."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-table.toml#e001"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.drop-table.t002"
+form = "pg.ddl.drop-table"
+kind = "effect"
+target = "no input"
+note = "DROP TABLE IF EXISTS drops what exists."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-table.toml#e002"]
+required = true
+
+[[obligation]]
+id = "pg.ddl.drop-view.t001"
+form = "pg.ddl.drop-view"
+kind = "effect"
+target = "no input"
+note = "DROP VIEW drops a view."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-view.toml#e001"]
+required = true

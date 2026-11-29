@@ -66,3 +66,7 @@ pub const RETIRED_OBLIGATIONS_FILE: &str = "retired-obligations.toml";
 pub const OBLIGATION_FILE_EXTENSION: &str = "toml";
 /// Beside a suite's cases, its microsecond re-recordings, recorded twice, bound as receipts.
 pub const MICROSECOND_RECEIPT_DIRS: [&str; 2] = ["microseconds/results", "microseconds/repeats"];
+/// Beside a suite's cases, its recorded results, where each effect case's receipt is `<hash>.effect.json`.
+pub const EFFECT_RESULTS_DIR: &str = "results";
+/// The phases a probe is read in, which name its Arrow files `<hash>.p<index>.<phase>.arrow`.
+pub const PROBE_PHASES: [&str; 2] = ["before", "after"];

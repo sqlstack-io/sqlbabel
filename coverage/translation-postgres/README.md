@@ -32,10 +32,21 @@ file lists only what differs.
   operator form, so a refused `interval * double precision` counts against the interval `*`, not
   the `*` of numbers. Other operators link by how they are written.
   A call to a variadic function written with `VARIADIC` links to that function's form.
+- Effect cases (category `effect`, tagged `effect`): DDL, DML, transaction, session and prepared
+  statements, each case's statements run after its setup in a fresh database owned by an
+  unprivileged role. Their result is a receipt, `<hash>.effect.json`, with each statement's outcome
+  (its command tag and affected rows, or its error) and the rows of each probe before and after the
+  statements, in `<hash>.p<i>.<before|after>.arrow`. Verify replays them on DuckDB with external
+  access off and compares every outcome, count and probe; a case whose state does not change proves
+  nothing unless it declares `unchanged`. A form in an effect family counts only an effect statement
+  with a fresh receipt. Their constructs come from the statements alone, and the scanner keys which
+  documented statement form each one is (`spelling:stmt_*`), its serial column types and its
+  schema-qualified names, since one statement node covers several forms.
+  `uncounted_statements` in the policy names `TRUNCATE TABLE`, whose command tag carries no count.
 - `not-translatable.toml`: eleven groups, each unsigned until a reviewer signs it off in
   `reviews/results.toml`.
 - `obligations/<family>.toml`: one obligation per generated type-combination, NULL-argument and
-  error-parity case of a live catalogue form, written from the cases' tags by
+  error-parity case, and per effect case, of a live catalogue form, written from the cases' tags by
   `scripts/build_translation_obligations_postgres.py`; `make translation-files` fails when a
   committed file differs from its build. Boundary cases are not cited; the report lists them as
   uncited.

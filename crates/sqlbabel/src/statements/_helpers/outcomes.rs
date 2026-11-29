@@ -7,21 +7,55 @@ use sqlbabel_diagnostics::diagnostics::constants::{
     TYPE_CONDITION, UNRESOLVED_NAME,
 };
 use sqlbabel_diagnostics::refusals::models::RefusalCategory;
+use sqlbabel_evidence::cases::main::effect_parts::effect_parts;
 use sqlbabel_evidence::cases::models::{CaseRole, LoadedCase};
 use sqlbabel_evidence::verify::models::{CaseVerdict, Conversion, ErrorCheck, Verdict};
 use sqlbabel_evidence::verify::types::CaseConverter;
 use sqlbabel_policy::policy::constants::HASH_DIVERGENCE;
 
+use crate::statements::_helpers::constructs::{constructs, own_functions, project_key};
 use crate::statements::constants::{CATEGORIES, FUNCTION_REASON_PREFIX, UNCODED};
-use crate::statements::models::Outcome;
+use crate::statements::models::{EffectCitation, Outcome, Statement};
 use crate::statements::types::Judged;
 
-/// The outcome, codes and refused constructs of one case.
-pub(crate) fn outcome(
+/// One case's statement: its outcome, codes, refused and used constructs, and an effect case's citation.
+pub(crate) fn case_statement(
     case: &LoadedCase,
     verdict: &CaseVerdict,
     converter: &dyn CaseConverter,
-) -> Judged {
+) -> Result<Statement, String> {
+    let (outcome, codes, refused) = outcome(case, verdict, converter);
+    let own = own_functions(case);
+    Ok(Statement {
+        reference: verdict.reference.clone(),
+        hash: verdict.hash.clone(),
+        outcome,
+        codes,
+        refused: refused
+            .into_iter()
+            .map(|key| project_key(key, &own))
+            .collect(),
+        constructs: constructs(case, &own)?,
+        microsecond_receipt: verdict.microsecond_receipt.clone(),
+        effect: effect_citation(case),
+    })
+}
+
+/// The parts and counts an effect case's receipt must name; `None` for a query case.
+fn effect_citation(case: &LoadedCase) -> Option<EffectCitation> {
+    let (effect, parts) = (case.effect.as_ref()?, effect_parts(case)?);
+    Some(EffectCitation {
+        statements_sha256: parts.statements_sha256,
+        setup_sha256: parts.setup_sha256,
+        state_sha256: parts.state_sha256,
+        parameters_sha256: parts.parameters_sha256,
+        statements: effect.statements.len(),
+        probes: effect.state.len(),
+    })
+}
+
+/// The outcome, codes and refused constructs of one case.
+fn outcome(case: &LoadedCase, verdict: &CaseVerdict, converter: &dyn CaseConverter) -> Judged {
     let none = (Vec::new(), Vec::new());
     let (outcome, (codes, refused)) = match &verdict.verdict {
         Verdict::Failed { .. } => (Outcome::Differs, none),

@@ -12,13 +12,22 @@ use sqlbabel_diagnostics::provenance::models::Provenance;
 use sqlbabel_policy::policy::models::{ComparatorPolicy, Policy};
 use sqlbabel_syntax::tokens::models::SourceLocation;
 
+use sqlbabel_compare::comparison::models::{RecordedResult, RowOrder};
+use sqlbabel_compare::values::models::ResultSet;
+
+use crate::cases::main::effect_parts::effect_parts;
 use crate::cases::models::{CaseRole, LoadedCase};
 use crate::constants::MICROSECOND_RESULTS_DIR;
 use crate::dialects::main::evidence_profile::evidence_profile;
+use crate::replay::main::replay_effect::replay_effect;
 use crate::replay::main::replay_on_engine::replay_on_engine;
-use crate::replay::models::ReplaySettings;
+use crate::replay::models::{ReplaySettings, ReplayedStatement};
+use crate::results::main::load_receipt::load_receipt;
 use crate::results::main::load_result::load_result;
-use crate::results::models::{RecordedOutcome, SessionDefaults, StoredResult};
+use crate::results::models::{
+    EffectReceipt, LoadedReceipt, RecordedFailure, RecordedOutcome, SessionDefaults,
+    StatementOutcome, StatementResult, StoredResult,
+};
 use crate::verify::_helpers::compile_errors::rejected_at_compile_time;
 use crate::verify::_helpers::compile_errors::undeclared_compile_error;
 use crate::verify::_helpers::error_check::error_check;
@@ -30,8 +39,8 @@ use crate::verify::_helpers::replay_cache::judgement_key;
 use crate::verify::_helpers::row_checks::{RowCheck, row_check};
 use crate::verify::_helpers::session::{SessionCheck, session_check};
 use crate::verify::models::{
-    CaseVerdict, ClaimSupport, Conversion, ConvertedCase, ErrorCheck, Judgement, ReplayCache,
-    Verdict,
+    CaseVerdict, ClaimSupport, Conversion, ConvertedCase, EffectConversion, ErrorCheck, Judgement,
+    ReplayCache, Verdict,
 };
 use crate::verify::types::{CaseConverter, FailureModes};
 
@@ -51,6 +60,10 @@ pub(crate) fn judge(
     (policy, cache): (&Policy, Option<(&ReplayCache, &str)>),
     checks: (&dyn CaseConverter, &FailureModes),
 ) -> JudgedCase {
+    if case.effect.is_some() {
+        let (judged, unproven) = judge_effect(case, (results, defaults), policy, checks);
+        return (judged, unproven, None);
+    }
     let stored = match load_result(results, &case.hash) {
         Ok(Some(stored)) => stored,
         Ok(None) => return ((Verdict::Pending, None, None), false, None),
@@ -106,7 +119,25 @@ fn judge_stored(
                 None,
             ),
             RecordedOutcome::Rows | RecordedOutcome::Types => (Verdict::Typed, None, None),
+            RecordedOutcome::Effect => (
+                Verdict::Failed {
+                    reason: "a typing case recorded an effect receipt, which holds no result types"
+                        .to_owned(),
+                },
+                None,
+                None,
+            ),
         };
+    }
+    if stored.metadata.outcome == RecordedOutcome::Effect {
+        return (
+            Verdict::Failed {
+                reason: "the recording is an effect receipt, but the case runs no effect"
+                    .to_owned(),
+            },
+            None,
+            None,
+        );
     }
     if let Some(reason) = undeclared_compile_error(case, stored.metadata.error.as_ref()) {
         return (Verdict::Failed { reason }, None, None);
@@ -643,4 +674,272 @@ pub(crate) fn shown_type_claims(
             None => verdict,
         })
         .collect()
+}
+
+/// The verdict of effect case `case`, what its conversion relied on, how its errors compare, and whether its session is unproven.
+fn judge_effect(
+    case: &LoadedCase,
+    (results, defaults): (&Path, Option<&SessionDefaults>),
+    policy: &Policy,
+    (converter, failure_modes): (&dyn CaseConverter, &FailureModes),
+) -> ((Verdict, Option<Provenance>, Option<ErrorCheck>), bool) {
+    let failed = |reason: String| ((Verdict::Failed { reason }, None, None), false);
+    let stored = match load_result(results, &case.hash) {
+        Ok(Some(stored)) => stored,
+        Ok(None) => return ((Verdict::Pending, None, None), false),
+        Err(error) => return failed(error.to_string()),
+    };
+    if stored.metadata.outcome != RecordedOutcome::Effect {
+        return failed("an effect case's recording holds no effect receipt".to_owned());
+    }
+    let unproven = match session_check(case, &stored.metadata, defaults) {
+        SessionCheck::Mismatch(reason) => return failed(reason),
+        SessionCheck::Matches => false,
+        SessionCheck::Unproven => true,
+    };
+    let loaded = match load_receipt(results, &stored.metadata) {
+        Ok(loaded) => loaded,
+        Err(error) => return failed(error.to_string()),
+    };
+    if let Some(reason) = receipt_problem(case, &loaded) {
+        return failed(reason);
+    }
+    let judged = match converter.convert_effect(case) {
+        EffectConversion::Refused {
+            reasons,
+            constructs,
+        } => (
+            Verdict::Refused {
+                reasons,
+                constructs,
+                snowflake_rejected: false,
+            },
+            None,
+            None,
+        ),
+        EffectConversion::Converted {
+            setup,
+            statements,
+            probes,
+            provenance,
+        } => replayed_judgement(
+            (case, &loaded, policy),
+            (&setup, &statements, &probes),
+            *provenance,
+            failure_modes,
+        ),
+    };
+    (judged, unproven)
+}
+
+/// Why `loaded` is not a fresh receipt of `case` whose recorded states show what the case declares, if it is not.
+fn receipt_problem(case: &LoadedCase, loaded: &LoadedReceipt) -> Option<String> {
+    let (Some(effect), Some(parts)) = (&case.effect, effect_parts(case)) else {
+        return Some("the case holds no effect".to_owned());
+    };
+    if case.expected_divergence.is_some() {
+        return Some("an effect case declares no divergence".to_owned());
+    }
+    let receipt: &EffectReceipt = &loaded.receipt;
+    let stale = [
+        (
+            "statements",
+            &parts.statements_sha256,
+            &receipt.statements_sha256,
+        ),
+        ("setup", &parts.setup_sha256, &receipt.setup_sha256),
+        ("probes", &parts.state_sha256, &receipt.state_sha256),
+        (
+            "session parameters",
+            &parts.parameters_sha256,
+            &receipt.parameters_sha256,
+        ),
+    ];
+    if let Some((part, _, named)) = stale.iter().find(|(_, case, named)| case != named) {
+        return Some(format!(
+            "stale effect receipt: it names {part} hashing to {named}, not the case's"
+        ));
+    }
+    if receipt.outcomes.len() != effect.statements.len() {
+        return Some(format!(
+            "the effect receipt records {} statement outcomes for {} statements",
+            receipt.outcomes.len(),
+            effect.statements.len()
+        ));
+    }
+    if receipt.probes.len() != effect.state.len() {
+        return Some(format!(
+            "the effect receipt records {} probes for {} in the case",
+            receipt.probes.len(),
+            effect.state.len()
+        ));
+    }
+    let changed = loaded
+        .probes
+        .iter()
+        .any(|(before, after)| compare_recordings(before, after, RowOrder::Ordered).is_err());
+    match (effect.unchanged, changed) {
+        (true, true) => Some(
+            "the case declares its statements leave the state unchanged, but the recorded \
+             state changed"
+                .to_owned(),
+        ),
+        (false, false) => Some(
+            "the recorded state is the same before and after the statements, so it proves \
+             no effect; a case expecting none declares `unchanged`"
+                .to_owned(),
+        ),
+        _ => None,
+    }
+}
+
+/// The converted case replayed on DuckDB and judged against the receipt.
+fn replayed_judgement(
+    (case, loaded, policy): (&LoadedCase, &LoadedReceipt, &Policy),
+    (setup, statements, probes): (&[String], &[String], &[String]),
+    provenance: Provenance,
+    failure_modes: &FailureModes,
+) -> (Verdict, Option<Provenance>, Option<ErrorCheck>) {
+    let failed = |reason: String, provenance: Provenance| {
+        (Verdict::Failed { reason }, Some(provenance), None)
+    };
+    if statements.len() != loaded.receipt.outcomes.len() || probes.len() != loaded.probes.len() {
+        return failed(
+            format!(
+                "the conversion has {} statements and {} probes where the case has {} and {}",
+                statements.len(),
+                probes.len(),
+                loaded.receipt.outcomes.len(),
+                loaded.probes.len()
+            ),
+            provenance,
+        );
+    }
+    let settings = ReplaySettings {
+        time_zone: policy
+            .session_profiles
+            .get(&case.session_profile)
+            .map_or_else(String::new, |profile| profile.duckdb_time_zone.clone()),
+        null_order: policy.comparator.null_order.duckdb_setting().to_owned(),
+    };
+    let replay = match replay_effect((setup, statements, probes), &settings) {
+        Ok(replay) => replay,
+        Err(error) => return failed(format!("DuckDB failed: {error}"), provenance),
+    };
+    let mut checked = None;
+    for (index, (recorded, replayed)) in loaded
+        .receipt
+        .outcomes
+        .iter()
+        .zip(&replay.outcomes)
+        .enumerate()
+    {
+        match outcome_check(recorded, replayed, policy) {
+            Ok(None) => {}
+            Ok(Some((failure, error))) => {
+                let check = error_check((failure, error), &provenance, (policy, failure_modes));
+                let rank = |check: &ErrorCheck| match check {
+                    ErrorCheck::Agrees { .. } => 0,
+                    ErrorCheck::DivergenceRaise { .. } => 1,
+                    _ => 2,
+                };
+                if checked
+                    .as_ref()
+                    .is_none_or(|kept| rank(kept) < rank(&check))
+                {
+                    checked = Some(check);
+                }
+            }
+            Err(reason) => return failed(format!("statement {}: {reason}", index + 1), provenance),
+        }
+    }
+    let comparator = relied_comparator(policy, &provenance);
+    let phases = loaded
+        .probes
+        .iter()
+        .zip(replay.before.iter().zip(&replay.after))
+        .enumerate();
+    for (index, ((before, after), (replayed_before, replayed_after))) in phases {
+        for (phase, recorded, replayed) in [
+            ("before", before, replayed_before),
+            ("after", after, replayed_after),
+        ] {
+            if let Err(reason) = probe_check(recorded, replayed, &comparator) {
+                return failed(
+                    format!("probe {} {phase} the statements: {reason}", index + 1),
+                    provenance,
+                );
+            }
+        }
+    }
+    (Verdict::Passed, Some(provenance), checked)
+}
+/// Whether DuckDB's outcome of one statement is the recorded one: the error pair to compare when both raised, or why not.
+fn outcome_check<'a>(
+    recorded: &'a StatementOutcome,
+    replayed: &'a ReplayedStatement,
+    policy: &Policy,
+) -> Result<Option<(&'a RecordedFailure, &'a str)>, String> {
+    match (recorded.outcome, replayed) {
+        (StatementResult::Error, ReplayedStatement::Raised(error)) => match &recorded.error {
+            Some(failure) => Ok(Some((failure, error.as_str()))),
+            None => Err("the receipt records an error without its details".to_owned()),
+        },
+        (StatementResult::Error, _) => {
+            Err("the source engine raised an error, but DuckDB completed it".to_owned())
+        }
+        (StatementResult::Done, ReplayedStatement::Raised(error)) => Err(format!(
+            "the source engine completed it, but DuckDB failed: {error}"
+        )),
+        (StatementResult::Done, ReplayedStatement::Rows) => Err(
+            "DuckDB returned rows, where an effect statement's outcome is its affected-row count"
+                .to_owned(),
+        ),
+        (StatementResult::Done, ReplayedStatement::Counted(count)) => {
+            match recorded.affected_rows {
+                Some(affected) if affected == *count => Ok(None),
+                Some(affected) => Err(format!(
+                    "the source engine affected {affected} rows, DuckDB {count}"
+                )),
+                None => uncounted(
+                    recorded,
+                    policy,
+                    "the source engine reports no count, DuckDB one",
+                ),
+            }
+        }
+        (StatementResult::Done, ReplayedStatement::Uncounted) => match recorded.affected_rows {
+            None => Ok(None),
+            Some(_) => uncounted(
+                recorded,
+                policy,
+                "DuckDB reports no count, the source engine one",
+            ),
+        },
+    }
+}
+
+/// Accepts a count only one engine reports when the policy names the recorded command; otherwise why not.
+fn uncounted<T>(
+    recorded: &StatementOutcome,
+    policy: &Policy,
+    which: &str,
+) -> Result<Option<T>, String> {
+    match &recorded.command {
+        Some(command) if policy.uncounted_statements.contains_key(command) => Ok(None),
+        Some(command) => Err(format!(
+            "{which}, and the policy's uncounted_statements does not name {command}"
+        )),
+        None => Err(format!("{which}, and the receipt records no command")),
+    }
+}
+
+/// Why a probe's replayed rows are not its recorded ones, if they are not; probes sort their rows, so order counts.
+fn probe_check(
+    recorded: &RecordedResult,
+    replayed: &ResultSet,
+    comparator: &ComparatorPolicy,
+) -> Result<(), String> {
+    compare_with_replay(recorded, replayed, RowOrder::Ordered, comparator)
+        .map_err(|mismatch| mismatch.to_string())
 }

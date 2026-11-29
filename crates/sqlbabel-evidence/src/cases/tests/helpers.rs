@@ -93,8 +93,13 @@ fn load_in_dialect(
 }
 
 pub(crate) fn hashes(replace: &str, with: &str) -> Vec<String> {
+    hashes_in("snowflake", (replace, with))
+}
+
+/// The case hashes once `replace` becomes `with`, under a policy naming `dialect`.
+pub(crate) fn hashes_in(dialect: &str, (replace, with): (&str, &str)) -> Vec<String> {
     let directory = tempfile::tempdir().expect("temporary directory");
-    load_variant(directory.path(), replace, with)
+    load_in_dialect(directory.path(), (replace, with), dialect)
         .expect("the variant loads")
         .into_iter()
         .map(|case| case.hash)
@@ -106,8 +111,17 @@ pub(crate) fn observed_problem(
     with: &str,
     fragment: Option<&str>,
 ) -> Option<String> {
+    observed_problem_in("snowflake", (replace, with), fragment)
+}
+
+/// The load problem containing `fragment`, else the whole message, once `replace` becomes `with` under a policy naming `dialect`.
+pub(crate) fn observed_problem_in(
+    dialect: &str,
+    (replace, with): (&str, &str),
+    fragment: Option<&str>,
+) -> Option<String> {
     let directory = tempfile::tempdir().expect("temporary directory");
-    let message = load_variant(directory.path(), replace, with).err()?;
+    let message = load_in_dialect(directory.path(), (replace, with), dialect).err()?;
     Some(
         fragment
             .filter(|fragment| message.contains(fragment))

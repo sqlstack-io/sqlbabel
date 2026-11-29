@@ -1004,3 +1004,325 @@ forms = ["pg.functions.window.last-value"]
 [[link]]
 constructs = ["fn:NTH_VALUE", "call_over:NTH_VALUE"]
 forms = ["pg.functions.window.nth-value"]
+
+# Effect cases: statements that change state, linked by their statement node or, where one node covers
+# several documented forms, by the reader's statement keys (spelling:stmt_*), which effect cases alone carry.
+[[link]]
+constructs = ["node:insert"]
+forms = ["pg.dml.insert"]
+
+[[link]]
+constructs = ["node:update"]
+forms = ["pg.dml.update"]
+
+[[link]]
+constructs = ["node:delete"]
+forms = ["pg.dml.delete"]
+
+[[link]]
+constructs = ["node:merge"]
+forms = ["pg.dml.merge"]
+
+[[link]]
+constructs = ["node:truncate"]
+forms = ["pg.dml.truncate"]
+
+[[link]]
+constructs = ["node:prepare"]
+forms = ["pg.utility.prepare"]
+
+[[link]]
+constructs = ["node:execute"]
+forms = ["pg.utility.execute"]
+
+[[link]]
+constructs = ["node:parameter"]
+forms = ["pg.expressions.sql-expressions.positional-parameter"]
+
+[[link]]
+constructs = ["node:create_view"]
+forms = ["pg.ddl.create-view"]
+
+[[link]]
+constructs = ["clause:into"]
+forms = ["pg.query.select-into"]
+
+[[link]]
+constructs = ["spelling:schema_qualified_name"]
+forms = ["pg.expressions.ddl-schemas.schema-qualified-name"]
+
+[[link]]
+constructs = ["spelling:database_qualified_name"]
+forms = ["pg.expressions.ddl-schemas.database-qualified-name"]
+
+[[link]]
+constructs = ["spelling:type_serial"]
+forms = ["pg.expressions.datatype.serial"]
+
+[[link]]
+constructs = ["spelling:type_bigserial"]
+forms = ["pg.expressions.datatype.bigserial"]
+
+[[link]]
+constructs = ["spelling:type_smallserial"]
+forms = ["pg.expressions.datatype.smallserial"]
+
+[[link]]
+constructs = ["spelling:stmt_begin"]
+forms = ["pg.transaction_session.begin"]
+
+[[link]]
+constructs = ["spelling:stmt_start_transaction"]
+forms = ["pg.transaction_session.start-transaction"]
+
+[[link]]
+constructs = ["spelling:stmt_commit"]
+forms = ["pg.transaction_session.commit"]
+
+[[link]]
+constructs = ["spelling:stmt_end"]
+forms = ["pg.transaction_session.end"]
+
+[[link]]
+constructs = ["spelling:stmt_abort"]
+forms = ["pg.transaction_session.abort"]
+
+[[link]]
+constructs = ["spelling:stmt_rollback"]
+forms = ["pg.transaction_session.rollback"]
+
+[[link]]
+constructs = ["spelling:stmt_rollback_to_savepoint"]
+forms = ["pg.transaction_session.rollback-to-savepoint"]
+
+[[link]]
+constructs = ["spelling:stmt_savepoint"]
+forms = ["pg.transaction_session.savepoint"]
+
+[[link]]
+constructs = ["spelling:stmt_release_savepoint"]
+forms = ["pg.transaction_session.release-savepoint"]
+
+[[link]]
+constructs = ["spelling:stmt_set_time_zone"]
+forms = ["pg.transaction_session.set.time-zone"]
+
+[[link]]
+constructs = ["spelling:stmt_set_names"]
+forms = ["pg.transaction_session.set.names"]
+
+[[link]]
+constructs = ["spelling:stmt_set_schema"]
+forms = ["pg.transaction_session.set.schema"]
+
+[[link]]
+constructs = ["spelling:stmt_set_parameter"]
+forms = ["pg.transaction_session.set.configuration-parameter"]
+
+[[link]]
+constructs = ["spelling:stmt_reset_all"]
+forms = ["pg.transaction_session.reset.all"]
+
+[[link]]
+constructs = ["spelling:stmt_reset_parameter"]
+forms = ["pg.transaction_session.reset.configuration-parameter"]
+
+[[link]]
+constructs = ["spelling:stmt_show_all"]
+forms = ["pg.transaction_session.show.all"]
+
+[[link]]
+constructs = ["spelling:stmt_show_name"]
+forms = ["pg.transaction_session.show.name"]
+
+[[link]]
+constructs = ["spelling:stmt_deallocate"]
+forms = ["pg.utility.deallocate"]
+
+[[link]]
+constructs = ["spelling:stmt_create_table"]
+forms = ["pg.ddl.create-table.table-name"]
+
+[[link]]
+constructs = ["spelling:stmt_create_table_as"]
+forms = ["pg.ddl.create-table-as"]
+
+[[link]]
+constructs = ["spelling:stmt_create_table_of"]
+forms = ["pg.ddl.create-table.of"]
+
+[[link]]
+constructs = ["spelling:stmt_create_index"]
+forms = ["pg.ddl.create-index"]
+
+[[link]]
+constructs = ["spelling:stmt_create_sequence"]
+forms = ["pg.ddl.create-sequence"]
+
+[[link]]
+constructs = ["spelling:stmt_create_schema"]
+forms = ["pg.ddl.create-schema.schema-name"]
+
+[[link]]
+constructs = ["spelling:stmt_create_schema_if_not_exists"]
+forms = ["pg.ddl.create-schema.if-not-exists"]
+
+[[link]]
+constructs = ["spelling:stmt_create_type_enum"]
+forms = ["pg.ddl.create-type.as-enum"]
+
+[[link]]
+constructs = ["spelling:stmt_create_type_composite"]
+forms = ["pg.ddl.create-type.as"]
+
+[[link]]
+constructs = ["spelling:stmt_create_type_shell"]
+forms = ["pg.ddl.create-type.name"]
+
+[[link]]
+constructs = ["spelling:stmt_drop_table"]
+forms = ["pg.ddl.drop-table"]
+
+[[link]]
+constructs = ["spelling:stmt_drop_view"]
+forms = ["pg.ddl.drop-view"]
+
+[[link]]
+constructs = ["spelling:stmt_drop_index"]
+forms = ["pg.ddl.drop-index"]
+
+[[link]]
+constructs = ["spelling:stmt_drop_schema"]
+forms = ["pg.ddl.drop-schema"]
+
+[[link]]
+constructs = ["spelling:stmt_drop_sequence"]
+forms = ["pg.ddl.drop-sequence"]
+
+[[link]]
+constructs = ["spelling:stmt_drop_type"]
+forms = ["pg.ddl.drop-type"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_rename_to"]
+forms = ["pg.ddl.alter-table.rename-to"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_view_rename_to"]
+forms = ["pg.ddl.alter-view.rename-to"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_index_rename_to"]
+forms = ["pg.ddl.alter-index.rename-to"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_sequence_rename_to"]
+forms = ["pg.ddl.alter-sequence.rename-to"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_rename_constraint"]
+forms = ["pg.ddl.alter-table.rename-constraint-to"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_rename_column"]
+forms = ["pg.ddl.alter-table.rename-to-only-column"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_view_rename_column"]
+forms = ["pg.ddl.alter-view.rename-to-column"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_add_constraint"]
+forms = ["pg.ddl.alter-table.add-not-valid"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_add_column"]
+forms = ["pg.ddl.alter-table.add-column-not-collate"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_drop_constraint"]
+forms = ["pg.ddl.alter-table.drop-constraint"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_drop_column"]
+forms = ["pg.ddl.alter-table.drop"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_set_schema"]
+forms = ["pg.ddl.alter-table.set-schema"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_view_set_schema"]
+forms = ["pg.ddl.alter-view.set-schema"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_sequence_set_schema"]
+forms = ["pg.ddl.alter-sequence.set-schema"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_sequence_set_logged"]
+forms = ["pg.ddl.alter-sequence.set"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_sequence_options"]
+forms = ["pg.ddl.alter-sequence.name"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_validate_constraint"]
+forms = ["pg.ddl.alter-table.validate-constraint"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_set_default"]
+forms = ["pg.ddl.alter-table.alter-set-default"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_view_set_default"]
+forms = ["pg.ddl.alter-view.alter-set-default"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_drop_default"]
+forms = ["pg.ddl.alter-table.alter-drop-default"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_view_drop_default"]
+forms = ["pg.ddl.alter-view.alter-drop-default"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_not_null"]
+forms = ["pg.ddl.alter-table.alter-not-null"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_type"]
+forms = ["pg.ddl.alter-table.alter-type"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_drop_expression"]
+forms = ["pg.ddl.alter-table.alter-drop-expression"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_drop_identity"]
+forms = ["pg.ddl.alter-table.alter-drop-identity"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_set_expression"]
+forms = ["pg.ddl.alter-table.alter-set-expression-as"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_add_generated"]
+forms = ["pg.ddl.alter-table.alter-add-generated-as"]
+
+[[no_form]]
+constructs = ["node:create_table", "node:create_object", "node:alter_object", "node:drop_object", "node:utility_statement"]
+reason = "One statement node covers several documented forms: CREATE TABLE with columns, AS or OF, the kinds of object CREATE, ALTER and DROP name, and every transaction, session and utility statement. They link by the reader's statement keys (spelling:stmt_*)."
+
+[[no_form]]
+constructs = ["node:column_def", "node:data_type"]
+reason = "A column definition and its type are part of CREATE TABLE and ALTER TABLE ... ADD or ALTER COLUMN, which link by their statement keys; serial types link by spelling:type_*serial."
+
+[[no_form]]
+constructs = ["node:when", "node:whens"]
+reason = "The WHEN clauses are part of the MERGE form, which links by node:merge."
+
+[[no_form]]
+constructs = ["spelling:positional_column"]
+reason = "A $n parameter is the positional-parameter form, which links by node:parameter."

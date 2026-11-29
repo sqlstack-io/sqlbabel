@@ -21,6 +21,7 @@ sqlbabel-compare.workspace = true
 sqlbabel-diagnostics = { workspace = true, features = ["snowflake"] }
 sqlbabel-policy.workspace = true
 sqlbabel-syntax.workspace = true
+sqlbabel-syntax-postgres = { workspace = true, optional = true }
 tempfile.workspace = true
 toml.workspace = true
 walkdir.workspace = true
@@ -29,8 +30,8 @@ walkdir.workspace = true
 default = []
 # Cases recorded on Databricks SQL: their source SQL, results kept as text, and journal import.
 databricks = []
-# Cases recorded on PostgreSQL: their source SQL, results kept as text, and journal import.
-postgres = []
+# Cases recorded on PostgreSQL: their source SQL, results kept as text, journal import, and the scope of effect cases.
+postgres = ["dep:sqlbabel-syntax-postgres"]
 # Cases recorded on SQLite: their source SQL, results kept with each cell's storage class, and journal import.
 sqlite = []
 

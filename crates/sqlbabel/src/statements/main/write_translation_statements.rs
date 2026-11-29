@@ -7,8 +7,7 @@ use sqlbabel_evidence::cases::models::LoadedCase;
 use sqlbabel_evidence::verify::models::VerifyReport;
 use sqlbabel_evidence::verify::types::CaseConverter;
 
-use crate::statements::_helpers::constructs::{constructs, own_functions, project_key};
-use crate::statements::_helpers::outcomes::outcome;
+use crate::statements::_helpers::outcomes::case_statement;
 use crate::statements::_helpers::rejections::{declared_compile_errors, keep_specific_rejections};
 use crate::statements::constants::STATEMENTS_FORMAT;
 use crate::statements::models::{Statement, StatementsFile};
@@ -29,20 +28,7 @@ pub fn write_translation_statements(
         let Some(case) = cases.get(verdict.reference.as_str()) else {
             return Err(format!("{}: no such case", verdict.reference));
         };
-        let (outcome, codes, refused) = outcome(case, verdict, converter);
-        let own = own_functions(case);
-        statements.push(Statement {
-            reference: verdict.reference.clone(),
-            hash: verdict.hash.clone(),
-            outcome,
-            codes,
-            refused: refused
-                .into_iter()
-                .map(|key| project_key(key, &own))
-                .collect(),
-            constructs: constructs(case, &own)?,
-            microsecond_receipt: verdict.microsecond_receipt.clone(),
-        });
+        statements.push(case_statement(case, verdict, converter)?);
     }
     let statements = keep_specific_rejections(statements, &declared_compile_errors(&cases));
     let count = statements.len();

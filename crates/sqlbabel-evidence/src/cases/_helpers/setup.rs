@@ -19,9 +19,10 @@ pub(crate) fn setup_problems(label: &str, case: &CaseDefinition) -> Vec<String> 
             .collect::<Vec<&str>>()
             .join(" ")
             .to_ascii_uppercase();
-        if !SETUP_STATEMENT_STARTS
-            .iter()
-            .any(|start| format!("{words} ").starts_with(start))
+        if case.effect.is_none()
+            && !SETUP_STATEMENT_STARTS
+                .iter()
+                .any(|start| format!("{words} ").starts_with(start))
         {
             problems.push(format!(
                 "{label}: setup statement `{statement}` is not CREATE TABLE, VIEW, TYPE or SEMANTIC VIEW, INSERT INTO, SET, UNSET or ALTER SESSION"

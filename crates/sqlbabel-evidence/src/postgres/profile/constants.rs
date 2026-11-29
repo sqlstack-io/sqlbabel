@@ -119,3 +119,85 @@ pub const SQLSTATE_KINDS: &[(&str, ErrorKind)] = &[
     ("22004", ErrorKind::InvalidArgument),
     ("22001", ErrorKind::StringTooLong),
 ];
+
+/// The statement kinds an effect case may run, as the PostgreSQL parser names them; any other is refused.
+pub const EFFECT_STATEMENTS: &[&str] = &[
+    "create_table",
+    "create_view",
+    "insert",
+    "update",
+    "delete",
+    "merge",
+    "truncate",
+    "prepare",
+    "execute",
+];
+/// The object kinds an effect case may create, alter or drop: `create_object`, `alter_object` and `drop_object` nodes.
+pub const EFFECT_OBJECTS: &[(&str, &[&str])] = &[
+    ("create_object", &["INDEX", "SEQUENCE", "SCHEMA", "TYPE"]),
+    (
+        "alter_object",
+        &["TABLE", "VIEW", "INDEX", "SEQUENCE", "TYPE"],
+    ),
+    (
+        "drop_object",
+        &["TABLE", "VIEW", "INDEX", "SEQUENCE", "SCHEMA", "TYPE"],
+    ),
+];
+/// The utility statements an effect case may run: transactions, prepared statements, and SET, RESET and SHOW of a named setting.
+pub const EFFECT_UTILITIES: &[&str] = &[
+    "BEGIN",
+    "START TRANSACTION",
+    "COMMIT",
+    "ROLLBACK",
+    "SAVEPOINT",
+    "RELEASE",
+    "ROLLBACK TO",
+    "DEALLOCATE",
+    "SET",
+    "SHOW",
+];
+/// The settings an effect case may SET, RESET or SHOW; never a role, an authorization or a path.
+pub const EFFECT_SETTINGS: &[&str] = &[
+    "timezone",
+    "datestyle",
+    "intervalstyle",
+    "extra_float_digits",
+    "bytea_output",
+];
+/// The words a SET statement opens with that name one setting: `SET` and `RESET`, never `RESET ALL`.
+pub const SETTING_VERBS: &[&str] = &["SET", "RESET"];
+/// The alterations that reach outside the case's objects: owners, tablespaces and other schemas.
+pub const OUTSIDE_ALTERATIONS: &[&str] = &["OWNER TO", "SET TABLESPACE", "SET SCHEMA"];
+/// The functions an effect case may call, by name: the sequence functions and built-ins that read only their arguments; any other may run SQL text or reach objects by a name in a string.
+pub const EFFECT_FUNCTIONS: &[&str] = &[
+    "nextval", "currval", "abs", "lower", "upper", "length", "concat", "substr", "round", "trunc",
+    "mod",
+];
+/// The sequence functions, whose first argument names a sequence in a string.
+pub const SEQUENCE_FUNCTIONS: &[&str] = &["nextval", "currval"];
+/// Schemas every database has, which an effect case never counts as its own: `public` and the information schema; `pg_` schemas start [`CATALOGUE_TABLE_START`].
+pub const BUILT_IN_SCHEMAS: &[&str] = &["public", "information_schema"];
+/// How the catalogue's own tables start, which an unqualified name reaches through `pg_catalog`.
+pub const CATALOGUE_TABLE_START: &str = "pg_";
+/// The parser's node of a utility statement, whose `kind` names it.
+pub const UTILITY_NODE: &str = "utility_statement";
+/// The parser's nodes of a function call: a plain call, and one with an aggregate's DISTINCT, ORDER BY or FILTER.
+pub const CALL_NODES: &[&str] = &["function", "aggregate_function"];
+/// The object kind of a schema, which an effect case may create and then qualify names with.
+pub const SCHEMA_KIND: &str = "SCHEMA";
+
+/// The alias a table-rows probe gives its table, so it orders by the whole row; no case names a column so.
+pub const PROBE_ROW_ALIAS: &str = "sqlbabel_probe_row";
+/// The case's schemas, tables and views, as DuckDB's probe lists them: kind, schema and name, schemas with an empty name.
+pub const TABLES_PROBE_SQL: &str = "SELECT 'schema'::text AS kind, nspname::text AS schema_name, ''::text AS name \
+     FROM pg_namespace WHERE nspname !~ '^pg_' AND nspname <> 'information_schema' \
+     UNION ALL SELECT CASE c.relkind WHEN 'v' THEN 'view' ELSE 'table' END, n.nspname::text, c.relname::text \
+     FROM pg_class AS c JOIN pg_namespace AS n ON n.oid = c.relnamespace \
+     WHERE c.relkind IN ('r', 'v') AND n.nspname !~ '^pg_' AND n.nspname <> 'information_schema' \
+     ORDER BY 1, 2, 3";
+/// The time zone, as DuckDB's probe reads it.
+pub const SESSION_PROBE_SQL: &str =
+    "SELECT 'timezone'::text AS name, current_setting('TimeZone') AS value";
+/// The one setting a session probe reads.
+pub const TIME_ZONE_SETTING: &str = "timezone";

@@ -5,7 +5,8 @@ use std::collections::BTreeMap;
 use sqlbabel_diagnostics::failures::models::FailureMode;
 
 use crate::cases::models::LoadedCase;
-use crate::verify::models::Conversion;
+use crate::constants::NO_EFFECT_RULE;
+use crate::verify::models::{Conversion, EffectConversion};
 
 /// Turns a case's source SQL into DuckDB SQL, or refuses.
 pub trait CaseConverter: std::fmt::Debug + Sync {
@@ -15,6 +16,14 @@ pub trait CaseConverter: std::fmt::Debug + Sync {
     /// The source database's names of the result column types of `case` converted, if claimed; verify fails a recording naming others.
     fn source_types(&self, _case: &LoadedCase) -> Option<Vec<String>> {
         None
+    }
+
+    /// The conversion of an effect case: its setup, statements and probes; a converter without effect rules refuses.
+    fn convert_effect(&self, _case: &LoadedCase) -> EffectConversion {
+        EffectConversion::Refused {
+            reasons: vec![NO_EFFECT_RULE.to_owned()],
+            constructs: vec!["statement".to_owned()],
+        }
     }
 
     /// The converted `sql` as users see it, or why laying it out changed more than whitespace.

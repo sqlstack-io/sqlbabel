@@ -1,8 +1,8 @@
 use crate::cases::tests::helpers::{
-    observed_problem, row_source_count, row_source_ordinal, source_sql_of,
+    observed_problem, observed_problem_in, row_source_count, row_source_ordinal, source_sql_of,
 };
 use crate::cases::tests::test_types::{
-    LoadTestCase, RowOrdinalTestCase, RowSourceTestCase, SourceSqlTestCase,
+    DialectLoadTestCase, LoadTestCase, RowOrdinalTestCase, RowSourceTestCase, SourceSqlTestCase,
 };
 
 #[test]
@@ -175,6 +175,249 @@ fn given_case_file_when_loading_then_format_and_policy_rules_are_enforced() {
             observed_problem(
                 test_case.replace,
                 test_case.with,
+                test_case.expected_problem
+            )
+            .as_deref(),
+            test_case.expected_problem,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_an_effect_case_when_loading_then_its_shape_and_its_postgresql_scope_are_checked() {
+    let test_cases = [
+        LoadTestCase {
+            description: "an effect case with statements and a probe loads",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "an effect case has no query",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some(
+                "an effect case has no `expression`, `query`, `order`, `canonical` or functions",
+            ),
+        },
+        LoadTestCase {
+            description: "an effect case is tagged",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = []\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("an effect case is tagged `effect`"),
+        },
+        LoadTestCase {
+            description: "an effect statement is one statement",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1); DROP TABLE t\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("must be one statement, without `;`"),
+        },
+        LoadTestCase {
+            description: "a constraints probe names the constraints it reads",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ catalogue = \"constraints\", table = \"t\" }]",
+            expected_problem: Some("needs its table and the names it reads"),
+        },
+        LoadTestCase {
+            description: "a session probe reads no table",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SET TimeZone = 'UTC'\"]\nstate = [{ catalogue = \"session\", table = \"t\", names = [\"timezone\"] }]",
+            expected_problem: Some("needs no table and the names it reads"),
+        },
+        LoadTestCase {
+            description: "a schema the case creates may qualify its names",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA sc\", \"CREATE TABLE sc.t (a integer)\"]\n\n[case.effect]\nstatements = [\"INSERT INTO sc.t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a schema the case does not create is outside it",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO other.t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("names schema `other`, which the case does not create"),
+        },
+        LoadTestCase {
+            description: "another database is outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO db.sc.t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("names an object of another database"),
+        },
+        LoadTestCase {
+            description: "CREATE DATABASE is no statement an effect case runs",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE DATABASE d\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("is create_database"),
+        },
+        LoadTestCase {
+            description: "a role is no object an effect case creates",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE ROLE r\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("is create_object ROLE"),
+        },
+        LoadTestCase {
+            description: "COPY is no statement an effect case runs",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"COPY t FROM '/etc/passwd'\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("is copy"),
+        },
+        LoadTestCase {
+            description: "SET ROLE is no setting an effect case sets",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SET ROLE x\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("is utility_statement SET"),
+        },
+        LoadTestCase {
+            description: "SET SESSION AUTHORIZATION is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SET SESSION AUTHORIZATION x\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("is utility_statement SET"),
+        },
+        LoadTestCase {
+            description: "RESET ALL is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"RESET ALL\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("is utility_statement SET"),
+        },
+        LoadTestCase {
+            description: "a named setting may be set",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SET TimeZone = 'UTC'\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a function that runs SQL text is no function an effect case may call",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t SELECT ts_stat('SELECT 1')\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("calls `ts_stat`, which no effect case may call"),
+        },
+        LoadTestCase {
+            description: "an aggregate call, here with DISTINCT, is checked against the allow-list too",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t SELECT query_to_xml(DISTINCT 'SELECT 1', true, true, '')\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("calls `query_to_xml`, which no effect case may call"),
+        },
+        LoadTestCase {
+            description: "a sequence named in a string is checked like any name",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (nextval('public.orders_id_seq'))\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("calls `nextval` on a sequence that names schema `public`"),
+        },
+        LoadTestCase {
+            description: "a sequence of the case's own, unqualified, may be drawn from",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (nextval('s'))\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "CREATE SCHEMA IF NOT EXISTS public creates no schema of the case's",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA IF NOT EXISTS public\"]\n\n[case.effect]\nstatements = [\"DELETE FROM public.accounts\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("names schema `public`, which the case does not create"),
+        },
+        LoadTestCase {
+            description: "dropping a schema the case did not create is outside it",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"DROP SCHEMA public CASCADE\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("drops schema `public`, which the case does not create"),
+        },
+        LoadTestCase {
+            description: "dropping a schema the case created is inside it",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA sc\"]\n\n[case.effect]\nstatements = [\"DROP SCHEMA sc CASCADE\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a probe of a system catalogue table is outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"pg_authid\" }]",
+            expected_problem: Some(
+                "the probe of `pg_authid` names a table of the system catalogue",
+            ),
+        },
+        LoadTestCase {
+            description: "an administration function is no function an effect case may call",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t SELECT pg_terminate_backend(1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("calls `pg_terminate_backend`"),
+        },
+        LoadTestCase {
+            description: "a large-object function is no function an effect case may call",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t SELECT lo_import('/etc/passwd')\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("calls `lo_import`"),
+        },
+        LoadTestCase {
+            description: "a table of the system catalogue is outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"DELETE FROM pg_class\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("names a table of the system catalogue"),
+        },
+        LoadTestCase {
+            description: "ALTER ... OWNER TO is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"ALTER TABLE t OWNER TO r\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("uses OWNER TO"),
+        },
+        LoadTestCase {
+            description: "a materialized view is no object an effect case creates",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE MATERIALIZED VIEW mv AS SELECT 1\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("which an effect case may not run"),
+        },
+        LoadTestCase {
+            description: "the setup is checked too",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE EXTENSION hstore\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("is create_object EXTENSION"),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            observed_problem_in(
+                "postgres",
+                (test_case.replace, test_case.with),
+                test_case.expected_problem
+            )
+            .as_deref(),
+            test_case.expected_problem,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_an_effect_case_when_its_warehouse_checks_no_effect_scope_then_it_is_refused() {
+    let test_cases = [
+        DialectLoadTestCase {
+            description: "Snowflake records no effect cases",
+            dialect: "snowflake",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("this warehouse's evidence records no effect cases"),
+        },
+        DialectLoadTestCase {
+            description: "Databricks records no effect cases",
+            dialect: "databricks",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("this warehouse's evidence records no effect cases"),
+        },
+        DialectLoadTestCase {
+            description: "PostgreSQL checks the scope and loads it",
+            dialect: "postgres",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            observed_problem_in(
+                test_case.dialect,
+                (test_case.replace, test_case.with),
                 test_case.expected_problem
             )
             .as_deref(),

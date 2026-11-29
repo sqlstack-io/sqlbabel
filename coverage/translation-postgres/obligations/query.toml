@@ -1,0 +1,15 @@
+# Translation obligations of family query: per form, the generated cases' type
+# combinations, NULL arguments and error parity, and the effect cases, each met by its
+# one case. Written by scripts/build_translation_obligations_postgres.py from the
+# published cases' tags; boundary cases are uncited. See README.md.
+
+[[obligation]]
+id = "pg.query.select-into.t001"
+form = "pg.query.select-into"
+kind = "effect"
+target = "no input"
+note = "SELECT INTO creates a table from the selected rows."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/query/select-into.toml#e001"]
+required = true

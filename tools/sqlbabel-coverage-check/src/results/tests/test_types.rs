@@ -131,3 +131,19 @@ pub(crate) struct MicrosecondReceiptTestCase {
     pub(crate) repeat_names: Option<&'static [u8]>,
     pub(crate) expected_problems: Vec<&'static str>,
 }
+
+/// A change to a fresh effect receipt, and the problem the checker reports.
+pub(crate) struct EffectReceiptTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) change: fn(&std::path::Path, &mut serde_json::Value),
+    pub(crate) expected_problem: Option<&'static str>,
+}
+
+/// Whether a DML form's one linked statement carries an effect citation, and the form's state.
+pub(crate) struct EffectFormTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) effect: bool,
+    /// The DML obligations file: one declaring an effect obligation of the form, or none.
+    pub(crate) obligations: &'static str,
+    pub(crate) expected_statements: usize,
+}

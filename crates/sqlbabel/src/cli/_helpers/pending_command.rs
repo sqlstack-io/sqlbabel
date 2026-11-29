@@ -117,10 +117,11 @@ pub(crate) fn import_postgres_command(
     }
     let _ = writeln!(
         stderr,
-        "sqlbabel import-postgres: done, {} results with rows and {} with an error written to {}; \
-         {} already recorded, {} left pending, {} statements answer no pending case",
+        "sqlbabel import-postgres: done, {} results with rows, {} with an error and {} effect receipts \
+         written to {}; {} already recorded, {} left pending, {} statements answer no pending case",
         summary.rows,
         summary.errors,
+        summary.effects,
         arguments.results.display(),
         summary.already_recorded,
         summary.not_recordable.len(),

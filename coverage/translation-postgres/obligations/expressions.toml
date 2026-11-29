@@ -1,7 +1,7 @@
 # Translation obligations of family expressions: per form, the generated cases' type
-# combinations, NULL arguments and error parity, each met by its one case. Written by
-# scripts/build_translation_obligations_postgres.py from the published cases' tags;
-# boundary cases are uncited. See README.md.
+# combinations, NULL arguments and error parity, and the effect cases, each met by its
+# one case. Written by scripts/build_translation_obligations_postgres.py from the
+# published cases' tags; boundary cases are uncited. See README.md.
 
 [[obligation]]
 id = "pg.expressions.array.op-amp-amp.t001"
@@ -2556,6 +2556,17 @@ cases = ["cases/translation/expressions/datatype.bigint.toml#t005_invalid_text"]
 required = true
 
 [[obligation]]
+id = "pg.expressions.datatype.bigserial.t001"
+form = "pg.expressions.datatype.bigserial"
+kind = "effect"
+target = "no input"
+note = "a bigserial column numbers inserted rows."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/datatype.bigserial.toml#e001"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.datatype.bit.t001"
 form = "pg.expressions.datatype.bit"
 kind = "type_combination"
@@ -3095,6 +3106,17 @@ cases = ["cases/translation/expressions/datatype.real.toml#t005_invalid_text"]
 required = true
 
 [[obligation]]
+id = "pg.expressions.datatype.serial.t001"
+form = "pg.expressions.datatype.serial"
+kind = "effect"
+target = "no input"
+note = "a serial column numbers inserted rows."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/datatype.serial.toml#e001"]
+required = true
+
+[[obligation]]
 id = "pg.expressions.datatype.smallint.t001"
 form = "pg.expressions.datatype.smallint"
 kind = "type_combination"
@@ -3125,6 +3147,17 @@ note = "Text smallint does not read."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/datatype.smallint.toml#t005_invalid_text"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.datatype.smallserial.t001"
+form = "pg.expressions.datatype.smallserial"
+kind = "effect"
+target = "no input"
+note = "a smallserial column numbers inserted rows."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/datatype.smallserial.toml#e001"]
 required = true
 
 [[obligation]]
@@ -3719,6 +3752,17 @@ note = "op-star with a text value where the page documents interval."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/datetime.op-star.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.ddl-schemas.schema-qualified-name.t001"
+form = "pg.expressions.ddl-schemas.schema-qualified-name"
+kind = "effect"
+target = "no input"
+note = "a table in a created schema, named with its schema."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/ddl-schemas.schema-qualified-name.toml#e001"]
 required = true
 
 [[obligation]]
@@ -6502,6 +6546,17 @@ note = "a function-style cast of text that is no integer Hand-written."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/sql-expressions.function-style-cast.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.expressions.sql-expressions.positional-parameter.t001"
+form = "pg.expressions.sql-expressions.positional-parameter"
+kind = "effect"
+target = "no input"
+note = "a prepared statement's positional parameters."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/expressions/sql-expressions.positional-parameter.toml#e001"]
 required = true
 
 [[obligation]]

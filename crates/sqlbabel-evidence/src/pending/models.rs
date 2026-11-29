@@ -5,6 +5,8 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use sqlbabel_policy::policy::models::SessionValue;
 
+use crate::cases::models::EffectParts;
+
 /// One case for the recorder to run, written as `<hash>.json`.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -41,6 +43,21 @@ pub struct PendingCase {
     /// The case's setup statements, placeholders unsubstituted, run first in a fresh schema and session.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub setup: Vec<String>,
+    /// An effect case's statements, its probes in the source engine's SQL, and the hashes its receipt names.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effect: Option<PendingEffect>,
+}
+
+/// What the recorder runs for an effect case after its setup: each probe, each statement, then each probe again.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct PendingEffect {
+    /// The statements under test, run in order, each alone.
+    pub statements: Vec<String>,
+    /// Each probe as a query in the source engine's SQL, in the case's order.
+    pub probes: Vec<String>,
+    /// The hashes of the case's parts, which the receipt repeats.
+    pub parts: EffectParts,
 }
 
 /// What `write_pending` did.

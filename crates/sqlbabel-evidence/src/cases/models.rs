@@ -80,6 +80,86 @@ pub struct CaseDefinition {
     /// User overrides conversion uses, proven by the case's recorded result; never hashed.
     #[serde(default, rename = "override")]
     pub overrides: Vec<CaseOverride>,
+    /// The statements an effect case runs and the state it reads, in place of `expression` or `query`; hashed.
+    #[serde(default)]
+    pub effect: Option<CaseEffect>,
+}
+
+/// What an effect case runs after its setup and how it reads the state before and after.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CaseEffect {
+    /// The statements under test, run in order.
+    pub statements: Vec<String>,
+    /// `true` when the statements leave the state as the setup left it, such as an error that rolls back.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub unchanged: bool,
+    /// The probes read once after the setup and again after the statements.
+    pub state: Vec<StateProbe>,
+}
+
+/// One structured read of a case's state: a table's rows, or named, normalised catalogue facts; never free SQL.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct StateProbe {
+    /// The catalogue facts read; absent to read the rows of `table`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub catalogue: Option<CatalogueKind>,
+    /// The table read, or whose catalogue facts are read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub table: Option<String>,
+    /// The constraints, indexes, sequences, types or settings read, each named by the case.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub names: Vec<String>,
+}
+
+/// The SHA-256 of each part of an effect case, which its receipt repeats so a receipt edited or filed under another case is stale.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct EffectParts {
+    /// Of the statements under test.
+    pub statements_sha256: String,
+    /// Of the setup statements.
+    pub setup_sha256: String,
+    /// Of the probes.
+    pub state_sha256: String,
+    /// Of the session parameters.
+    pub parameters_sha256: String,
+}
+
+/// The catalogue facts a probe reads, each a fixed set of normalised columns.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CatalogueKind {
+    /// The case's tables and views: name and kind.
+    Tables,
+    /// A table's columns: name, ordinal, type, nullability and default.
+    Columns,
+    /// Named constraints of a table: name, kind and columns.
+    Constraints,
+    /// Named indexes of a table: name, columns and uniqueness.
+    Indexes,
+    /// Named sequences: their state, read without advancing them, and their options.
+    Sequences,
+    /// Named types: enum labels in order, composite attributes.
+    Types,
+    /// Named session settings, as the engine reports them.
+    Session,
+}
+
+impl CatalogueKind {
+    /// The name a case file gives the kind.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Tables => "tables",
+            Self::Columns => "columns",
+            Self::Constraints => "constraints",
+            Self::Indexes => "indexes",
+            Self::Sequences => "sequences",
+            Self::Types => "types",
+            Self::Session => "session",
+        }
+    }
 }
 
 /// A user override a case converts with: its DuckDB SQL stands in for a Snowflake function.
@@ -209,6 +289,8 @@ pub struct LoadedCase {
     pub row_sources: Vec<String>,
     /// The warehouse its result was recorded on.
     pub source_dialect: sqlbabel_policy::policy::models::EvidenceDialect,
+    /// An effect case's statements and probes; `source_sql` then holds its statements, separated by `;` and a line break.
+    pub effect: Option<CaseEffect>,
 }
 
 /// One input column of a loaded case and its cells, source-dialect literals in row order.
@@ -267,4 +349,7 @@ pub struct HashedContent<'a> {
     /// The statements creating the case's functions, then its setup; absent when there are none.
     #[serde(skip_serializing_if = "<[String]>::is_empty")]
     pub setup_sql: &'a [String],
+    /// An effect case's statements and probes; absent for every other case, so older hashes hold.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub effect: Option<&'a CaseEffect>,
 }

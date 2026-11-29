@@ -7,25 +7,31 @@ use arrow::array::{Array, ArrayRef, Decimal128Array, RecordBatch, TimestampNanos
 use arrow::datatypes::{DataType, Field, Schema};
 use arrow::ipc::writer::FileWriter;
 use sqlbabel_compare::values::models::ResultSet;
+use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
 use sqlbabel_policy::policy::main::evidence_policy::evidence_policy;
 use sqlbabel_policy::policy::main::load_policy::load_policy;
 use sqlbabel_policy::policy::models::{EvidenceDialect, Policy};
 
+use crate::cases::main::effect_parts::effect_parts;
 use crate::cases::main::load_cases::load_cases;
 use crate::cases::models::{CaseRole, LoadedCase};
 use crate::pending::main::write_pending::write_pending;
 use crate::pending::models::PendingCase;
+use crate::replay::main::replay_effect::replay_effect;
 use crate::replay::main::replay_on_engine::replay_on_engine;
-use crate::replay::models::ReplaySettings;
+use crate::replay::models::{ReplaySettings, ReplayedStatement};
 use crate::results::_helpers::reading::sha256_hex;
 use crate::results::models::{
-    RecordedFailure, RecordedOutcome, ResultMetadata, SessionDefaults, WarehouseColumn,
+    EffectReceipt, ProbeReceipt, ProbeRows, RecordedFailure, RecordedOutcome, ResultMetadata,
+    SessionDefaults, StatementOutcome, StatementResult, WarehouseColumn,
 };
 use crate::verify::_helpers::compile_errors::rejected_at_compile_time;
 use crate::verify::_helpers::compile_errors::undeclared_compile_error;
 use crate::verify::main::verify_cases::verify_cases;
-use crate::verify::models::VerifyInputs;
-use crate::verify::tests::test_types::{RoundTrip, Tampering, UnchangedSqlForTests};
+use crate::verify::models::{EffectConversion, VerifyInputs};
+use crate::verify::tests::test_types::{
+    ReceiptTampering, RoundTrip, Tampering, UnchangedEffectsForTests, UnchangedSqlForTests,
+};
 use crate::verify::types::{CaseConverter, FailureModes};
 use sqlbabel_compare::comparison::models::RowOrder;
 
@@ -504,6 +510,7 @@ pub(crate) fn compile_error_judgement_for(
         inputs: Vec::new(),
         row_sources: Vec::new(),
         source_dialect: Default::default(),
+        effect: None,
     };
     let recorded = RecordedFailure {
         errno: Some(1003),
@@ -514,4 +521,365 @@ pub(crate) fn compile_error_judgement_for(
         undeclared_compile_error(&case, Some(&recorded)).is_some(),
         rejected_at_compile_time(&case, Some(&recorded)),
     )
+}
+
+const EFFECT_FILE: &str = r#"
+category = "translation"
+construct = "statement:dml"
+session_profile = "pg-default-v1"
+
+[[case]]
+id = "insert"
+description = "INSERT adds a row."
+columns = []
+rows = []
+setup = ["CREATE TABLE t (a integer)", "INSERT INTO t VALUES (1)"]
+tags = ["effect", "type-combination"]
+
+[case.effect]
+statements = ["INSERT INTO t VALUES (2)"]
+state = [{ table = "t" }]
+
+[[case]]
+id = "add_column"
+description = "ADD COLUMN with a default fills the existing rows."
+columns = []
+rows = []
+setup = ["CREATE TABLE t (a integer)", "INSERT INTO t VALUES (1)"]
+tags = ["effect", "type-combination"]
+
+[case.effect]
+statements = ["ALTER TABLE t ADD COLUMN b integer DEFAULT 7"]
+state = [{ table = "t" }]
+
+[[case]]
+id = "declared_unchanged"
+description = "A case declaring no change whose statement changes the table."
+columns = []
+rows = []
+setup = ["CREATE TABLE t (a integer)"]
+tags = ["effect", "type-combination"]
+
+[case.effect]
+statements = ["INSERT INTO t VALUES (3)"]
+unchanged = true
+state = [{ table = "t" }]
+
+[[case]]
+id = "two_errors"
+description = "Two statements both engines reject, the second for another reason than the first."
+columns = []
+rows = []
+setup = ["CREATE TABLE t (a integer)"]
+tags = ["effect", "type-combination"]
+
+[case.effect]
+statements = ["INSERT INTO t VALUES (99999999999)", "INSERT INTO t VALUES ('x')"]
+unchanged = true
+state = [{ table = "t" }]
+"#;
+
+/// The effect case whose receipt the effect tamperings alter.
+pub(crate) const TAMPERED_INSERT: &str = "translation/dml.toml#insert";
+/// The effect case whose statement adds a column, which DuckDB answers with no count.
+pub(crate) const TAMPERED_ADD_COLUMN: &str = "translation/dml.toml#add_column";
+/// The effect case whose two statements raise: a numeric overflow, then text that is no integer.
+pub(crate) const TWO_ERRORS: &str = "translation/dml.toml#two_errors";
+/// The rule the test effect conversion cites, declaring a numeric overflow.
+pub(crate) const EFFECT_TEST_RULE: &str = "test.effect";
+/// The SQLSTATE the stand-in recorder gives every statement that raises: PostgreSQL's numeric overflow.
+const STAND_IN_SQLSTATE: &str = "22003";
+
+/// `rows` with every column cast to text, as PostgreSQL's evidence keeps them, and each column described as PostgreSQL's `INT4`.
+fn as_postgres_text(rows: &ResultSet) -> (ResultSet, Vec<WarehouseColumn>) {
+    let fields: Vec<Field> = rows
+        .schema
+        .fields()
+        .iter()
+        .map(|field| Field::new(field.name(), DataType::Utf8, true))
+        .collect();
+    let schema = Arc::new(Schema::new(fields));
+    let batches = rows
+        .batches
+        .iter()
+        .map(|batch| {
+            let columns: Vec<ArrayRef> = batch
+                .columns()
+                .iter()
+                .map(|column| arrow::compute::cast(column, &DataType::Utf8).expect("cast to text"))
+                .collect();
+            RecordBatch::try_new(schema.clone(), columns).expect("text batch")
+        })
+        .collect();
+    let columns = rows
+        .schema
+        .fields()
+        .iter()
+        .map(|field| WarehouseColumn {
+            name: field.name().clone(),
+            type_code: None,
+            type_name: "INT4".to_owned(),
+            precision: None,
+            scale: None,
+            internal_size: None,
+            nullable: Some(true),
+            sub_microsecond_checked: false,
+        })
+        .collect();
+    (ResultSet { schema, batches }, columns)
+}
+
+/// The stand-in receipt's outcome of a statement DuckDB completed: its count, or none for an `ALTER TABLE`.
+fn done_outcome(outcome: &ReplayedStatement, statement: &str) -> StatementOutcome {
+    let ReplayedStatement::Counted(count) = outcome else {
+        assert_eq!(
+            outcome,
+            &ReplayedStatement::Uncounted,
+            "the stand-in statements report a count, none or an error"
+        );
+        return StatementOutcome {
+            outcome: StatementResult::Done,
+            affected_rows: None,
+            command: Some("ALTER TABLE".to_owned()),
+            error: None,
+        };
+    };
+    StatementOutcome {
+        outcome: StatementResult::Done,
+        affected_rows: Some(*count),
+        command: statement.split_whitespace().next().map(str::to_owned),
+        error: None,
+    }
+}
+
+/// Records a DuckDB stand-in receipt for `case`, its probes kept as PostgreSQL text.
+fn record_effect_stand_in(case: &LoadedCase, results: &Path) {
+    let converted = UnchangedEffectsForTests { dropping: false }.convert_effect(case);
+    let EffectConversion::Converted {
+        setup,
+        statements,
+        probes,
+        ..
+    } = converted
+    else {
+        panic!("the test converter converts every effect case");
+    };
+    let settings = ReplaySettings {
+        time_zone: "UTC".to_owned(),
+        null_order: "nulls_last_on_asc_first_on_desc".to_owned(),
+    };
+    let replay = replay_effect((&setup, &statements, &probes), &settings).expect("DuckDB runs it");
+    let outcomes = replay
+        .outcomes
+        .iter()
+        .zip(&statements)
+        .map(|(outcome, statement)| {
+            let ReplayedStatement::Raised(error) = outcome else {
+                return done_outcome(outcome, statement);
+            };
+            StatementOutcome {
+                outcome: StatementResult::Error,
+                affected_rows: None,
+                command: None,
+                error: Some(RecordedFailure {
+                    errno: None,
+                    sqlstate: Some(STAND_IN_SQLSTATE.to_owned()),
+                    message: Some(error.clone()),
+                }),
+            }
+        })
+        .collect();
+    let mut receipt_probes = Vec::new();
+    for (index, (before, after)) in replay.before.iter().zip(&replay.after).enumerate() {
+        let written = |phase: &str, rows: &ResultSet| {
+            let (text, columns) = as_postgres_text(rows);
+            let path = results.join(format!("{}.p{index}.{phase}.arrow", case.hash));
+            let bytes = write_arrow(&path, &text);
+            let row_count = text
+                .batches
+                .iter()
+                .map(RecordBatch::num_rows)
+                .sum::<usize>() as u64;
+            ProbeRows {
+                columns,
+                row_count,
+                arrow_sha256: sha256_hex(&bytes),
+            }
+        };
+        let before = written("before", before);
+        let after = written("after", after);
+        receipt_probes.push(ProbeReceipt { before, after });
+    }
+    let parts = effect_parts(case).expect("an effect case");
+    let receipt = EffectReceipt {
+        format: 1,
+        case_hash: case.hash.clone(),
+        statements_sha256: parts.statements_sha256,
+        setup_sha256: parts.setup_sha256,
+        state_sha256: parts.state_sha256,
+        parameters_sha256: parts.parameters_sha256,
+        outcomes,
+        probes: receipt_probes,
+    };
+    std::fs::write(
+        results.join(format!("{}.effect.json", case.hash)),
+        serde_json::to_string_pretty(&receipt).expect("receipt serialises"),
+    )
+    .expect("receipt written");
+    let metadata = ResultMetadata {
+        format: 1,
+        case_hash: case.hash.clone(),
+        outcome: RecordedOutcome::Effect,
+        recorder: STAND_IN_RECORDER.to_owned(),
+        connector: STAND_IN_RECORDER.to_owned(),
+        query_id_sha256: None,
+        warehouse_version: STAND_IN_RECORDER.to_owned(),
+        duckdb_version: "v2.0.0".to_owned(),
+        recorded_at: "1970-01-01T00:00:00Z".to_owned(),
+        session_parameters: case.session_parameters.clone(),
+        effective_parameters: Some(
+            case.session_parameters
+                .iter()
+                .chain(&case.pinned_parameters)
+                .map(|(key, value)| (key.clone(), Some(value.text())))
+                .collect(),
+        ),
+        parameters_sha256: Some(STAND_IN_PARAMETERS_SHA256.to_owned()),
+        columns: Vec::new(),
+        row_count: None,
+        arrow_sha256: None,
+        error: None,
+        source_dialect: EvidenceDialect::Postgres,
+        result_format: None,
+    };
+    std::fs::write(
+        results.join(format!("{}.json", case.hash)),
+        serde_json::to_string_pretty(&metadata).expect("metadata serialises"),
+    )
+    .expect("metadata written");
+}
+
+/// Changes `hash`'s receipt with `change`.
+fn edit_receipt(results: &Path, hash: &str, change: impl Fn(&mut EffectReceipt)) {
+    let path = results.join(format!("{hash}.effect.json"));
+    let mut receipt: EffectReceipt =
+        serde_json::from_str(&std::fs::read_to_string(&path).expect("receipt read"))
+            .expect("receipt parses");
+    change(&mut receipt);
+    std::fs::write(
+        &path,
+        serde_json::to_string_pretty(&receipt).expect("receipt serialises"),
+    )
+    .expect("receipt written");
+}
+
+pub(crate) fn receipt_statements_edited(results: &Path, hash: &str) {
+    edit_receipt(results, hash, |receipt| {
+        receipt.statements_sha256 = "0".repeat(64)
+    });
+}
+
+pub(crate) fn receipt_setup_edited(results: &Path, hash: &str) {
+    edit_receipt(results, hash, |receipt| {
+        receipt.setup_sha256 = "0".repeat(64)
+    });
+}
+
+pub(crate) fn receipt_parameters_edited(results: &Path, hash: &str) {
+    edit_receipt(results, hash, |receipt| {
+        receipt.parameters_sha256 = "0".repeat(64)
+    });
+}
+
+pub(crate) fn receipt_probes_edited(results: &Path, hash: &str) {
+    edit_receipt(results, hash, |receipt| {
+        receipt.state_sha256 = "0".repeat(64)
+    });
+}
+
+pub(crate) fn receipt_probe_dropped(results: &Path, hash: &str) {
+    edit_receipt(results, hash, |receipt| {
+        receipt.probes.pop();
+    });
+}
+
+pub(crate) fn receipt_count_changed(results: &Path, hash: &str) {
+    edit_receipt(results, hash, |receipt| {
+        receipt.outcomes[0].affected_rows = Some(2)
+    });
+}
+
+/// Makes the recorded state after the statements the one before them, so the receipt shows no effect.
+pub(crate) fn receipt_shows_no_change(results: &Path, hash: &str) {
+    std::fs::copy(
+        results.join(format!("{hash}.p0.before.arrow")),
+        results.join(format!("{hash}.p0.after.arrow")),
+    )
+    .expect("probe copied");
+    edit_receipt(results, hash, |receipt| {
+        receipt.probes[0].after = receipt.probes[0].before.clone();
+    });
+}
+
+/// Records DuckDB stand-in receipts for the effect cases, tampers with `tampered`'s, and verifies; each case's reference, verdict and reason.
+pub(crate) fn effect_round_trip(
+    (tampering, tampered): (ReceiptTampering, &str),
+    dropping: bool,
+) -> Vec<(String, String, String, String)> {
+    let directory = tempfile::tempdir().expect("temporary directory");
+    let root = directory.path();
+    let cases_dir = root.join("cases").join("translation");
+    std::fs::create_dir_all(&cases_dir).expect("cases directory");
+    std::fs::write(cases_dir.join("dml.toml"), EFFECT_FILE).expect("case file");
+    let policy_path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("sqlbabel-policy")
+        .join("policy-postgres.toml");
+    let policy = load_policy(&policy_path).expect("the PostgreSQL policy is valid");
+    let cases = load_cases(&root.join("cases"), &policy).expect("cases load");
+    let results = root.join("results");
+    std::fs::create_dir_all(&results).expect("results directory");
+    for case in &cases {
+        record_effect_stand_in(case, &results);
+    }
+    let hash = &cases
+        .iter()
+        .find(|case| case.reference == tampered)
+        .expect("the tampered case exists")
+        .hash;
+    tampering(&results, hash);
+    let report = verify_cases(VerifyInputs {
+        cases: &cases,
+        results: &results,
+        policy: &policy,
+        converter: &UnchangedEffectsForTests { dropping },
+        claims: &[],
+        failure_modes: &FailureModes::from([(
+            EFFECT_TEST_RULE.to_owned(),
+            vec![FailureMode {
+                kind: ErrorKind::NumericOverflow,
+                snowflake: &[],
+            }],
+        )]),
+        audit_results: None,
+        session_defaults: None,
+        replay_cache: None,
+    })
+    .expect("verify runs");
+    report
+        .cases
+        .iter()
+        .map(|case| {
+            let verdict = serde_json::to_value(&case.verdict).expect("verdict serialises");
+            (
+                case.reference.clone(),
+                verdict["verdict"].as_str().unwrap_or_default().to_owned(),
+                verdict["reason"].as_str().unwrap_or_default().to_owned(),
+                serde_json::to_value(&case.error_check).expect("error check serialises")["outcome"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .to_owned(),
+            )
+        })
+        .collect()
 }

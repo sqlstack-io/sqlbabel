@@ -28,7 +28,7 @@ use crate::postgres::conversion::_helpers::support::tree::{
 };
 use crate::postgres::conversion::constants::{
     AGGREGATE_NAMES, CAST_FUNCTIONS, CAST_RULE, NUMBER_FUNCTION_RULE, SAME_FUNCTION_RULE,
-    TYPE_OF_RULE, UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT, WINDOW_ONLY_FUNCTIONS,
+    SEQUENCE_RULE, TYPE_OF_RULE, UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT, WINDOW_ONLY_FUNCTIONS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -112,6 +112,7 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         }
         "uuid_extract_version" => uuid_version(&args, site),
         "pg_typeof" => type_of(&args, site),
+        "nextval" | "currval" => sequence_value(&name, &args, site),
         "mod" => match args.as_slice() {
             [left, right] => divide("mod", left.clone(), right.clone(), site),
             _ => Err(refused_function(
@@ -261,6 +262,37 @@ fn uuid_version(args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
             ),
         )),
     }
+}
+
+/// `nextval('s')` and `currval('s')` of a sequence named by a lower-case literal, which PostgreSQL's `regclass` and DuckDB both read as the sequence `s`; a bigint either way.
+fn sequence_value(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let _rule = site.log.rule(SEQUENCE_RULE);
+    match args {
+        [value] if value.literal.as_ref().is_some_and(plain_sequence) => Ok(typed(
+            format!("{name}({})", value.sql),
+            PostgresType::BigInt,
+        )),
+        _ => Err(outside_function(
+            name,
+            format!(
+                "no rule converts {name} of anything but a sequence named by a lower-case literal"
+            ),
+        )),
+    }
+}
+
+/// Whether `literal` is text naming a sequence as written: a lower-case identifier, which `regclass` does not fold.
+fn plain_sequence(literal: &Literal) -> bool {
+    let Literal::Text(text) = literal else {
+        return false;
+    };
+    let mut characters = text.chars();
+    characters
+        .next()
+        .is_some_and(|first| first.is_ascii_lowercase() || first == '_')
+        && characters.all(|character| {
+            character.is_ascii_lowercase() || character.is_ascii_digit() || character == '_'
+        })
 }
 
 /// `pg_typeof(x)`: the argument's type name as `regtype` output writes it, folded; refused for non-literal text, which may be a `varchar`.
