@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.32.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.31.0...v0.32.0) (2026-11-29)
+
+
+### Features
+
+* **sqlite:** convert SQLite numbers, scalar functions, operators and casts ([b3674db](https://github.com/sqlstack-io/sqlbabel/commit/b3674dbe1af9e26928d82aa9a4432e91c267bda3))
+
 ## [0.31.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.30.0...v0.31.0) (2026-11-29)
 
 
