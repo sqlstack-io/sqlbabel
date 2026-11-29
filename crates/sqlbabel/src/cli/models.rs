@@ -116,7 +116,7 @@ pub struct CheckArguments {
 pub struct ConvertArguments {
     /// The SQL file; standard input when absent or `-`.
     pub path: Option<PathBuf>,
-    /// The source dialect. Databricks support is partial: it converts only what recorded Databricks results prove and refuses the rest, and takes none of the Snowflake options.
+    /// The source dialect. Databricks and PostgreSQL support is partial: each converts only what its recorded results prove and refuses the rest, and takes none of the Snowflake options.
     #[arg(long, value_enum, default_value_t = SourceDialect::Snowflake)]
     pub dialect: SourceDialect,
     /// Declarations a caller passes in memory, as the Python API does, beside the project's.

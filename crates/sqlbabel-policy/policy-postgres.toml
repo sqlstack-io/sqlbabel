@@ -84,6 +84,26 @@ duckdb = "DATE"
 reason = "Same type."
 
 [[comparator.type_equality]]
+snowflake = "TIMESTAMP"
+duckdb = "TIMESTAMP"
+reason = "Same type: microseconds, with the infinities as DuckDB's largest and negated largest value."
+
+[[comparator.type_equality]]
+snowflake = "TIMESTAMPTZ"
+duckdb = "TIMESTAMPTZ"
+reason = "Both are instants in microseconds, recorded in UTC, with the infinities as DuckDB's largest and negated largest value."
+
+[[comparator.type_equality]]
+snowflake = "TIME"
+duckdb = "TIME"
+reason = "Same type, both holding the end of the day 24:00:00."
+
+[[comparator.type_equality]]
+snowflake = "INTERVAL"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text in the postgres style, such as 1 year 2 mons -3 days +04:05:06, which the conversion writes."
+
+[[comparator.type_equality]]
 snowflake = "UUID"
 duckdb = "VARCHAR"
 reason = "Compared by PostgreSQL's text, the lower-case hyphenated form DuckDB also writes."
@@ -143,3 +163,19 @@ native_errors = ["Invalid Input Error: empty_bit_string: *"]
 [edge_cases.translation]
 description = "Per-form translation obligations: each documented form's cases, measured against PostgreSQL's recorded results."
 required = ["type-combination"]
+
+[divergences.float_sum_order]
+constructs = ["fn:SUM", "fn:AVG", "fn:REGR_AVGX", "fn:REGR_AVGY"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "PostgreSQL adds a group's double precision values in the order it reads them, which a parallel plan changes and DuckDB need not share. The converted SQL sums only where every order of addition gives one value: at most two values, whole multiples of one power of two with a small enough total, or one value dominating the rest; and raises otherwise. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: float_sum_order: *"]
+
+[divergences.window_row_order]
+constructs = ["node:window"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "row_number, ntile, lag, lead, first_value, last_value and nth_value, and an aggregate over a ROWS frame, read a window's rows in order, and rows tied on every ORDER BY key come in an order neither PostgreSQL nor DuckDB fixes. The converted SQL computes them where the partition holds no such ties, and raises otherwise. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: window_row_order: *"]
