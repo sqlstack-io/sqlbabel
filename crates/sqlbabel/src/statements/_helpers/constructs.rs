@@ -54,7 +54,7 @@ pub(crate) fn constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Result<Ve
         }
     };
     let mut keys: BTreeSet<String> = match case.source_dialect {
-        EvidenceDialect::Postgres => postgres_token_spellings(sql),
+        EvidenceDialect::Postgres => postgres_token_spellings(sql, &case.inputs),
         _ => token_spellings(sql),
     };
     for statement in &statements {

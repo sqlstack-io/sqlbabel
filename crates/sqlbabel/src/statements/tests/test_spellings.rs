@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 
+use sqlbabel_evidence::cases::models::{CaseInput, InputColumn};
 use sqlbabel_policy::policy::models::EvidenceDialect;
 use sqlbabel_syntax::{Dialect, ParseOptions};
 use sqlbabel_syntax_snowflake::parse_statements;
@@ -57,6 +58,7 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
         PostgresSpellingsTestCase {
             description: "a plain aggregate, ALL, DISTINCT and * each key their aggregate shape",
             sql: "SELECT sum(x), sum(ALL x), count(DISTINCT x), count(*) FROM t",
+            columns: &[],
             expected_keys: &[
                 "spelling:aggregate_call",
                 "spelling:aggregate_all",
@@ -68,6 +70,7 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
         PostgresSpellingsTestCase {
             description: "OVER a definition or a name, after a FILTER, keys the window shape",
             sql: "SELECT sum(x) FILTER (WHERE x > 1) OVER (ORDER BY x), count(*) OVER w FROM t WINDOW w AS (ORDER BY x)",
+            columns: &[],
             expected_keys: &[
                 "spelling:window_call_definition",
                 "spelling:window_star_name",
@@ -77,6 +80,7 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
         PostgresSpellingsTestCase {
             description: "a date or time string keys a datetime literal, an interval string the interval literal",
             sql: "SELECT TIMESTAMP '2016-07-30 12:00', time with time zone '12:00+00', INTERVAL '1 day' FROM t",
+            columns: &[],
             expected_keys: &[
                 "spelling:datetime_string",
                 "spelling:interval_string",
@@ -89,6 +93,7 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
         PostgresSpellingsTestCase {
             description: "a cast target keys its type with or without a zone, and an interval's fields",
             sql: "SELECT CAST(x AS timestamp(3) with time zone), x::time, x::interval day to second FROM t",
+            columns: &[],
             expected_keys: &[
                 "spelling:type_timestamp_with_time_zone",
                 "spelling:type_time",
@@ -99,12 +104,52 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
         PostgresSpellingsTestCase {
             description: "the zone of AT TIME ZONE types no literal, and WITHIN GROUP is no plain call",
             sql: "SELECT x AT TIME ZONE 'UTC', mode() WITHIN GROUP (ORDER BY x) FROM t",
+            columns: &[],
             expected_keys: &[],
             expected_absent_keys: &["spelling:type_string", "spelling:aggregate_call"],
         },
+        PostgresSpellingsTestCase {
+            description: "an operator beside a date, time or interval column, cast or typed string keys its datetime form",
+            sql: "SELECT x1 * x2, -x1, d + 7, x2::date - 1, INTERVAL '1 day' / 2, 3 * interval '1 hour' FROM t",
+            columns: &[
+                ("x1", "interval"),
+                ("x2", "double precision"),
+                ("d", "timestamp(3) with time zone"),
+            ],
+            expected_keys: &[
+                "syntax:datetime_star",
+                "syntax:datetime_minus",
+                "syntax:datetime_plus",
+                "syntax:datetime_slash",
+            ],
+            expected_absent_keys: &[],
+        },
+        PostgresSpellingsTestCase {
+            description: "numeric arithmetic, and a datetime column away from the operator, key no datetime form",
+            sql: "SELECT x2 * 2 + 1 - x2 / 3, extract(day FROM x1) FROM t",
+            columns: &[("x1", "interval"), ("x2", "double precision")],
+            expected_keys: &[],
+            expected_absent_keys: &[
+                "syntax:datetime_star",
+                "syntax:datetime_plus",
+                "syntax:datetime_minus",
+                "syntax:datetime_slash",
+            ],
+        },
     ];
     for test_case in test_cases {
-        let keys = postgres_token_spellings(test_case.sql);
+        let inputs: Vec<CaseInput> = test_case
+            .columns
+            .iter()
+            .map(|(name, data_type)| CaseInput {
+                column: InputColumn {
+                    name: (*name).to_owned(),
+                    data_type: (*data_type).to_owned(),
+                },
+                cells: Vec::new(),
+            })
+            .collect();
+        let keys = postgres_token_spellings(test_case.sql, &inputs);
         let present: Vec<&str> = test_case
             .expected_keys
             .iter()

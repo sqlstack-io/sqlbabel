@@ -138,6 +138,8 @@ pub const LITERAL_RULE: &str = "rule.postgres.literal";
 pub const CAST_RULE: &str = "rule.postgres.cast";
 /// Dates, timestamps, times and intervals: their literals, arithmetic, constructors and PostgreSQL's interval text.
 pub const DATETIME_RULE: &str = "rule.postgres.datetime";
+/// The syntax key of `*` beside an interval operand, the datetime operator form a refused product names; the statement reader keys it the same.
+pub const DATETIME_STAR: &str = "datetime_star";
 /// `+`, `-`, `*` and unary minus on exact numbers, which raise on integer overflow in both engines.
 pub const ARITHMETIC_RULE: &str = "rule.postgres.arithmetic";
 /// `+`, `-`, `*` and `/` on DOUBLE, raising on overflow, underflow and a zero divisor as PostgreSQL does.

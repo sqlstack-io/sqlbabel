@@ -78,6 +78,25 @@ forms = ["pg.expressions.math.op-bar-slash"]
 constructs = ["fn:||/", "spelling:op_bar_bar_slash"]
 forms = ["pg.expressions.math.op-bar-bar-slash"]
 
+# Arithmetic beside a date, time or interval operand: a column of that type, a cast to it or a typed
+# string. The reader keys it from the case's column types; a refused interval product names this key,
+# not node:mul, so its refusal counts for the datetime form and leaves numeric `*` alone.
+[[link]]
+constructs = ["syntax:datetime_plus"]
+forms = ["pg.expressions.datetime.op-plus"]
+
+[[link]]
+constructs = ["syntax:datetime_minus"]
+forms = ["pg.expressions.datetime.op-minus"]
+
+[[link]]
+constructs = ["syntax:datetime_star"]
+forms = ["pg.expressions.datetime.op-star"]
+
+[[link]]
+constructs = ["syntax:datetime_slash"]
+forms = ["pg.expressions.datetime.op-slash"]
+
 # Calls written with keywords between their arguments; each spelling is one for bit strings, text and bytea.
 [[link]]
 constructs = ["fn:OVERLAY", "spelling:overlay_placing"]

@@ -37,6 +37,8 @@ pub(crate) struct DatabricksConstructsTestCase {
 pub(crate) struct PostgresSpellingsTestCase {
     pub(crate) description: &'static str,
     pub(crate) sql: &'static str,
+    /// The case's input columns, by name and PostgreSQL type.
+    pub(crate) columns: &'static [(&'static str, &'static str)],
     pub(crate) expected_keys: &'static [&'static str],
     pub(crate) expected_absent_keys: &'static [&'static str],
 }

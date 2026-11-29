@@ -2,6 +2,8 @@
 
 use std::collections::BTreeSet;
 
+use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
+use sqlbabel_evidence::cases::models::CaseInput;
 use sqlbabel_parse::postgres::scan::main::scan::scan;
 use sqlbabel_parse::postgres::scan::models::{Token, TokenKind};
 
@@ -96,6 +98,25 @@ const DATETIME_WORDS: &[&str] = &["date", "time", "timestamp", "timestamptz", "t
 /// The fields an interval type may name after it, as `interval day to second`.
 const INTERVAL_FIELDS: &[&str] = &["year", "month", "day", "hour", "minute", "second"];
 
+/// The arithmetic operators that are datetime operator forms beside a date, time or interval operand, and those forms' syntax keys.
+const DATETIME_OPERATORS: &[(&str, &str)] = &[
+    ("+", "datetime_plus"),
+    ("-", "datetime_minus"),
+    ("*", "datetime_star"),
+    ("/", "datetime_slash"),
+];
+
+/// The words that start or end a date, time or interval type name, as a column type, a cast target or a typed string writes it.
+const DATETIME_TYPE_WORDS: &[&str] = &[
+    "date",
+    "interval",
+    "time",
+    "timestamp",
+    "timestamptz",
+    "timetz",
+    "zone",
+];
+
 /// PostgreSQL's general-purpose and statistical aggregates, whose plain calls the aggregate expression form writes.
 const AGGREGATES: &[&str] = &[
     "any_value",
@@ -147,8 +168,8 @@ const AGGREGATES: &[&str] = &[
     "xmlagg",
 ];
 
-/// The spelling keys of PostgreSQL `sql`: how its literals, numbers, comments, operators, keywords and cast targets are written.
-pub(crate) fn postgres_token_spellings(sql: &str) -> BTreeSet<String> {
+/// The spelling keys of PostgreSQL `sql`: how its literals, numbers, comments, operators, keywords and cast targets are written, and its datetime operators over `inputs`.
+pub(crate) fn postgres_token_spellings(sql: &str, inputs: &[CaseInput]) -> BTreeSet<String> {
     let tokens: Vec<Token> = scan(sql)
         .into_iter()
         .filter(|token| !matches!(token.kind, TokenKind::Fault(_)))
@@ -217,9 +238,54 @@ pub(crate) fn postgres_token_spellings(sql: &str) -> BTreeSet<String> {
             keys.insert(key);
         }
     }
-    keys.into_iter()
+    let mut spellings: BTreeSet<String> = keys
+        .into_iter()
         .map(|key| format!("{SPELLING}{key}"))
-        .collect()
+        .collect();
+    spellings.extend(datetime_operators(&tokens, sql, inputs));
+    spellings
+}
+
+/// The syntax keys of the arithmetic operators beside a date, time or interval operand, which PostgreSQL documents apart from numeric arithmetic.
+fn datetime_operators(tokens: &[Token], sql: &str, inputs: &[CaseInput]) -> BTreeSet<String> {
+    let typed = |index: usize| {
+        tokens
+            .get(index)
+            .and_then(word)
+            .is_some_and(|word| DATETIME_TYPE_WORDS.contains(&word))
+    };
+    let column = |index: usize| {
+        tokens.get(index).and_then(word).is_some_and(|word| {
+            inputs.iter().any(|input| {
+                let type_word = input
+                    .column
+                    .data_type
+                    .split(|character: char| !character.is_ascii_alphanumeric())
+                    .next()
+                    .unwrap_or_default()
+                    .to_ascii_lowercase();
+                input.column.name == word && DATETIME_TYPE_WORDS.contains(&type_word.as_str())
+            })
+        })
+    };
+    let literal = |index: usize| {
+        tokens.get(index).is_some_and(is_string) && index.checked_sub(1).is_some_and(typed)
+    };
+    let operand = |index: usize| typed(index) || column(index) || literal(index);
+    let mut keys: BTreeSet<String> = BTreeSet::new();
+    for (position, token) in tokens.iter().enumerate() {
+        let text = sql.get(token.start..token.end).unwrap_or_default();
+        let Some((_, key)) = DATETIME_OPERATORS
+            .iter()
+            .find(|(spelled, _)| *spelled == text)
+        else {
+            continue;
+        };
+        if position.checked_sub(1).is_some_and(operand) || operand(position + 1) {
+            keys.insert(Construct::new(ConstructFamily::Syntax, *key).key());
+        }
+    }
+    keys
 }
 
 /// The keys of the comments between two tokens: the scanner skips them, so their text is read from the gap.
