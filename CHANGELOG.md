@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.33.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.32.0...v0.33.0) (2026-11-29)
+
+
+### Features
+
+* **convert:** convert Databricks query forms ([850cbf6](https://github.com/sqlstack-io/sqlbabel/commit/850cbf6dbd93d9dad944f7ac964019ae6951e2b6))
+
 ## [0.32.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.31.0...v0.32.0) (2026-11-29)
 
 
