@@ -109,6 +109,31 @@ duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: a JSON list of the strings, with quotes and backslashes escaped."
 
 [[comparator.type_equality]]
+snowflake = "MAP<STRING, INT>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON object of each key's and value's text in insertion order, a NULL value as null."
+
+[[comparator.type_equality]]
+snowflake = "MAP<STRING, BIGINT>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON object of each key's and value's text in insertion order, a NULL value as null."
+
+[[comparator.type_equality]]
+snowflake = "MAP<STRING, STRING>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON object of each key's and value's text in insertion order, a NULL value as null."
+
+[[comparator.type_equality]]
+snowflake = "MAP<INT, INT>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON object of each key's and value's text in insertion order, a NULL value as null."
+
+[[comparator.type_equality]]
+snowflake = "MAP<VOID, VOID>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON object of each key's and value's text in insertion order, a NULL value as null."
+
+[[comparator.type_equality]]
 snowflake = "TIMESTAMP_NTZ"
 duckdb = "TIMESTAMP"
 reason = "Both are wall-clock timestamps with microsecond precision and no zone."

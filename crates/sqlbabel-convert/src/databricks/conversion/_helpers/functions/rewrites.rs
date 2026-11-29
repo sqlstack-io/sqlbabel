@@ -16,6 +16,7 @@ use crate::databricks::conversion::_helpers::functions::indexes::index_rewrite;
 use crate::databricks::conversion::_helpers::functions::intervals::{
     interval_product, interval_quotient, interval_rewrite,
 };
+use crate::databricks::conversion::_helpers::functions::maps::map_rewrite;
 use crate::databricks::conversion::_helpers::functions::maths::math_rewrite;
 use crate::databricks::conversion::_helpers::functions::numbers::{
     decimal_arithmetic, decimal_quotient, number_rewrite, remainder,
@@ -28,8 +29,8 @@ use crate::databricks::conversion::_helpers::support::tree::{outside_function, r
 use crate::databricks::conversion::_helpers::support::typing::wider_integer;
 use crate::databricks::conversion::constants::{
     DATE_FUNCTION_RULE, DIGEST_ERROR, FLOAT_ELEMENT_FUNCTIONS, FLOAT_ELEMENTS, INDEX_RULE,
-    INT_COUNT_ERROR, LAST_PLACE_DIVERGENCES, NUMBER_FUNCTION_RULE, REGEX_RULE, REWRITE_RULE,
-    SHA2_DEFAULT_BITS, SHA2_MISSING_BITS, SHA2_SHA256_BITS, STRING_FUNCTION_RULE,
+    INT_COUNT_ERROR, LAST_PLACE_DIVERGENCES, MAP_RULE, NUMBER_FUNCTION_RULE, REGEX_RULE,
+    REWRITE_RULE, SHA2_DEFAULT_BITS, SHA2_MISSING_BITS, SHA2_SHA256_BITS, STRING_FUNCTION_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -41,7 +42,7 @@ type Family = fn(&str) -> Option<Rewrite>;
 
 /// The rule and rewrite of the function `name`, `None` when no rewrite handles it.
 pub(crate) fn rewrite(name: &str) -> Option<(&'static str, Rewrite)> {
-    let families: [(&str, Family); 13] = [
+    let families: [(&str, Family); 14] = [
         (REWRITE_RULE, own_rewrite),
         (REWRITE_RULE, array_rewrite),
         (DATE_FUNCTION_RULE, date_rewrite),
@@ -55,6 +56,7 @@ pub(crate) fn rewrite(name: &str) -> Option<(&'static str, Rewrite)> {
         (NUMBER_FUNCTION_RULE, math_rewrite),
         (NUMBER_FUNCTION_RULE, number_format_rewrite),
         (INDEX_RULE, index_rewrite),
+        (MAP_RULE, map_rewrite),
     ];
     for (rule, family) in families {
         if let Some(rewrite) = family(name) {

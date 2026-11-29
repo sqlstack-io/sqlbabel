@@ -5,13 +5,14 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::typed;
-use crate::databricks::conversion::_helpers::functions::arrays::element;
+use crate::databricks::conversion::_helpers::functions::arrays::{captured, element, known};
+use crate::databricks::conversion::_helpers::functions::maps::{checked_keys, entry_types};
 use crate::databricks::conversion::_helpers::support::scope::{Scope, Site};
 use crate::databricks::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside_function, understood,
 };
 use crate::databricks::conversion::constants::{
-    LAMBDA_ELEMENT, LAMBDA_KIND, LAMBDA_PARAMETER_PREFIX, LAMBDA_RULE,
+    LAMBDA_ELEMENT, LAMBDA_KIND, LAMBDA_PARAMETER_PREFIX, LAMBDA_RULE, MAP_ENTRY,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted};
 
@@ -33,6 +34,10 @@ pub(crate) fn higher_order(name: &str, args: &[Value], site: Site<'_>) -> Result
         ("FORALL", [array, lambda]) => forall(name, array, lambda, site),
         ("AGGREGATE" | "REDUCE", [_, _, _] | [_, _, _, _]) => aggregate(name, args, site),
         ("ZIP_WITH", [_, _, _]) => zip_with(name, args, site),
+        ("MAP_FILTER" | "TRANSFORM_KEYS" | "TRANSFORM_VALUES", [map, lambda]) => {
+            map_lambda(name, map, lambda, site)
+        }
+        ("MAP_ZIP_WITH", [_, _, _]) => map_zip_with(name, args, site),
         _ => Err(outside(name, "these arguments")),
     }
 }
@@ -203,6 +208,133 @@ fn zip_with(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refus
         ),
         DatabricksType::Array(result),
     ))
+}
+
+/// `MAP_FILTER(m, (k, v) -> p)`, `TRANSFORM_KEYS(m, (k, v) -> f)` or `TRANSFORM_VALUES(m, (k, v) -> f)` over the entries in order, NULL for a NULL map; a new key that is NULL or repeated raises.
+fn map_lambda(name: &str, map: &Value, lambda: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let map = expression(map, site.without_aggregates())?;
+    let (key, value) = entry_types(&map).ok_or_else(|| {
+        outside(
+            name,
+            &format!("a {} argument, not a map", map.data_type.name()),
+        )
+    })?;
+    let lambda = parse(name, lambda)?;
+    let [key_name, value_name] = lambda.parameters.as_slice() else {
+        return Err(outside(name, "a lambda with other than two parameters"));
+    };
+    let entry = entry_parameter(name, site)?;
+    let body = converted_body(
+        &lambda,
+        &[
+            (
+                key_name,
+                typed(format!("struct_extract({entry}, 'key')"), key.scalar()),
+            ),
+            (
+                value_name,
+                typed(format!("struct_extract({entry}, 'value')"), value.scalar()),
+            ),
+        ],
+        site,
+    )?;
+    let entries = format!("map_entries({})", map.sql);
+    let (built, data_type) = match name {
+        "MAP_FILTER" => {
+            predicate(name, &body)?;
+            (
+                format!(
+                    "map_from_entries(list_filter({entries}, lambda {entry}: {}))",
+                    body.sql
+                ),
+                map.data_type,
+            )
+        }
+        "TRANSFORM_VALUES" => {
+            let value = Element::of(body.data_type).ok_or_else(|| {
+                outside(name, &format!("a lambda of type {}", body.data_type.name()))
+            })?;
+            (
+                format!(
+                    "map_from_entries(list_transform({entries}, lambda {entry}: {{'key': struct_extract({entry}, 'key'), 'value': {}}}))",
+                    body.sql
+                ),
+                DatabricksType::Map(key, value),
+            )
+        }
+        _ => {
+            let new_key = Element::of(body.data_type)
+                .and_then(known)
+                .filter(|key| !key.is_float())
+                .ok_or_else(|| {
+                    outside(name, &format!("a key of type {}", body.data_type.name()))
+                })?;
+            let data_type = DatabricksType::Map(new_key, value);
+            let keys = format!("list_transform({entries}, lambda {entry}: {})", body.sql);
+            let built = format!(
+                "map_from_entries(list_transform({entries}, lambda {entry}: {{'key': {}, 'value': struct_extract({entry}, 'value')}}))",
+                body.sql
+            );
+            (checked_keys(&keys, &built, data_type), data_type)
+        }
+    };
+    Ok(typed(
+        format!("(CASE WHEN {} IS NULL THEN NULL ELSE {built} END)", map.sql),
+        data_type,
+    ))
+}
+
+/// `MAP_ZIP_WITH(a, b, (k, x, y) -> f)` of two maps with one key type: each key of `a`, then each other key of `b`, with its values or NULL; NULL if either map is NULL.
+fn map_zip_with(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let [left, right, lambda] = args else {
+        return Err(outside(name, "these arguments"));
+    };
+    let left = expression(left, site.without_aggregates())?;
+    let right = expression(right, site.without_aggregates())?;
+    let ((key, left_value), (right_key, right_value)) = entry_types(&left)
+        .zip(entry_types(&right))
+        .ok_or_else(|| outside(name, "arguments other than two maps"))?;
+    if key != right_key || captured(&left.sql) || captured(&right.sql) {
+        return Err(outside(name, "maps of different key types"));
+    }
+    let lambda = parse(name, lambda)?;
+    let [key_name, first, second] = lambda.parameters.as_slice() else {
+        return Err(outside(name, "a lambda with other than three parameters"));
+    };
+    let entry = entry_parameter(name, site)?;
+    let at =
+        |map: &Emitted, value: Element| typed(format!("({})[{entry}]", map.sql), value.scalar());
+    let body = converted_body(
+        &lambda,
+        &[
+            (key_name, typed(entry.clone(), key.scalar())),
+            (first, at(&left, left_value)),
+            (second, at(&right, right_value)),
+        ],
+        site,
+    )?;
+    let value = Element::of(body.data_type)
+        .ok_or_else(|| outside(name, &format!("a lambda of type {}", body.data_type.name())))?;
+    let (a, b, e) = (&left.sql, &right.sql, LAMBDA_ELEMENT);
+    let keys = format!(
+        "list_concat(map_keys({a}), list_filter(map_keys({b}), lambda {e}: NOT list_contains(map_keys({a}), {e})))"
+    );
+    Ok(typed(
+        format!(
+            "(CASE WHEN {a} IS NULL OR {b} IS NULL THEN NULL              ELSE map({keys}, list_transform({keys}, lambda {entry}: {})) END)",
+            body.sql
+        ),
+        DatabricksType::Map(key, value),
+    ))
+}
+
+/// The DuckDB name of the parameter a map lambda's entries bind, refused when a column has it.
+fn entry_parameter(name: &str, site: Site<'_>) -> Result<String, Refusal> {
+    let entry = duckdb_parameter(site.scope.parameters.len(), MAP_ENTRY);
+    match site.scope.column(&entry) {
+        Some(_) => Err(outside(name, "a column named like the entry it binds")),
+        None => Ok(entry),
+    }
 }
 
 /// The array argument and its element type.

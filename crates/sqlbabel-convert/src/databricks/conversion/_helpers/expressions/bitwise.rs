@@ -144,7 +144,7 @@ pub(crate) fn concat_operator(payload: &Value, site: Site<'_>) -> Result<Emitted
     let _rule = site.log.rule(CONCAT_RULE);
     let text = |value: &Emitted| match value.data_type {
         DatabricksType::String | DatabricksType::Null => Some(value.sql.clone()),
-        DatabricksType::Array(_) | DatabricksType::Binary => None,
+        DatabricksType::Array(_) | DatabricksType::Map(..) | DatabricksType::Binary => None,
         _ => cast_value(value, DatabricksType::String).map(|cast| cast.sql),
     };
     match (text(&left), text(&right)) {

@@ -71,4 +71,6 @@ pub const ERROR_CLASS_KINDS: &[(&str, ErrorKind)] = &[
     ("CANNOT_PARSE_TIME", ErrorKind::TimeText),
     ("INVALID_TIMEZONE", ErrorKind::InvalidArgument),
     ("INVALID_FORMAT", ErrorKind::InvalidArgument),
+    ("NULL_MAP_KEY", ErrorKind::InvalidArgument),
+    ("DUPLICATED_MAP_KEY", ErrorKind::InvalidArgument),
 ];

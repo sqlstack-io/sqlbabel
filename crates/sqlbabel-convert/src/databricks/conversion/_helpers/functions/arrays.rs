@@ -46,9 +46,15 @@ fn construct(values: &[Emitted]) -> Option<Emitted> {
     ))
 }
 
-/// `SIZE`, `CARDINALITY` and `ARRAY_SIZE`: the element count as INT, NULL for a NULL array.
+/// `SIZE`, `CARDINALITY` and `ARRAY_SIZE`: the element or entry count as INT, NULL for a NULL array or map.
 fn size(values: &[Emitted]) -> Option<Emitted> {
     let [array] = values else { return None };
+    if let DatabricksType::Map(..) = array.data_type {
+        return Some(typed(
+            format!("CAST(cardinality({}) AS INTEGER)", array.sql),
+            DatabricksType::Int,
+        ));
+    }
     element(array)?;
     Some(typed(
         format!("CAST(len({}) AS INTEGER)", array.sql),

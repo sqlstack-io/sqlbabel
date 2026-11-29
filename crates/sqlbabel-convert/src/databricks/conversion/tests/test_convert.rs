@@ -977,6 +977,21 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_sql: &["WHEN \"s\" = 'abc' THEN CAST(1 AS DOUBLE)", "chr(57344 + "],
             expected_types: &[DatabricksType::Double],
         },
+        ConvertTestCase {
+            description: "a map result is Databricks's JSON object of texts, and map() raises on a NULL or repeated key",
+            query: "SELECT map(s, x1) AS m FROM input",
+            expected_sql: &[
+                "WHEN list_position([\"s\"], NULL) IS NOT NULL THEN CAST(error('argument rejected: a map key is NULL')",
+                "'{' || array_to_string(list_transform(map_entries(",
+            ],
+            expected_types: &[DatabricksType::Map(Element::String, Element::Int)],
+        },
+        ConvertTestCase {
+            description: "MAP_ZIP_WITH takes the first map's keys, then the second's others",
+            query: "SELECT map_zip_with(map(s, x1), map(s, x1), (k, a, b) -> a) AS z FROM input",
+            expected_sql: &["lambda element: NOT list_contains(map_keys("],
+            expected_types: &[DatabricksType::Map(Element::String, Element::Int)],
+        },
     ];
     for test_case in test_cases {
         let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
@@ -1297,6 +1312,16 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             expected_reason: "outside its rewrite",
         },
         RefuseTestCase {
+            description: "ordering by a map, which Databricks rejects",
+            query: "SELECT x1 FROM input ORDER BY map(s, x1)",
+            expected_reason: "Databricks rejects ordering by a map",
+        },
+        RefuseTestCase {
+            description: "STR_TO_MAP with a delimiter Databricks reads as a regular expression",
+            query: "SELECT str_to_map(s, '.', ':') AS m FROM input",
+            expected_reason: "outside its rewrite",
+        },
+        RefuseTestCase {
             description: "an AGGREGATE whose merge widens the start's type, which Databricks rejects",
             query: "SELECT aggregate(array(x1), 0, (acc, x) -> acc + CAST(x AS BIGINT)) AS g FROM input",
             expected_reason: "a merge of type BIGINT from a INT start",
@@ -1496,8 +1521,8 @@ fn given_a_last_place_function_in_one_result_column_when_converted_then_only_tha
 fn given_a_cast_to_a_type_no_rule_maps_when_refused_then_its_key_names_the_cast_as_statements_do() {
     let test_cases = [
         RefusedConstructTestCase {
-            description: "a MAP cast is cast:MAP, the key a statement using it carries",
-            query: "SELECT CAST(NULL AS MAP<STRING, INT>) AS r FROM input",
+            description: "a cast to a MAP of DOUBLE keys is cast:MAP, the key a statement using it carries",
+            query: "SELECT CAST(NULL AS MAP<DOUBLE, INT>) AS r FROM input",
             expected_key: "cast:MAP",
         },
         RefusedConstructTestCase {

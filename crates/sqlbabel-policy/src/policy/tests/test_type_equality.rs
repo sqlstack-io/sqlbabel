@@ -74,6 +74,18 @@ fn given_databricks_text_types_when_matching_then_only_the_rendered_types_admit_
             expected_reason: None,
         },
         TypeEqualityTestCase {
+            description: "a map compares by its text, its type name splitting key and value by a comma and a space",
+            snowflake: "MAP<STRING, INT>",
+            duckdb: "VARCHAR",
+            expected_reason: Some("Databricks's text"),
+        },
+        TypeEqualityTestCase {
+            description: "a map never compares with a DuckDB MAP",
+            snowflake: "MAP<STRING, INT>",
+            duckdb: "MAP(VARCHAR, INTEGER)",
+            expected_reason: None,
+        },
+        TypeEqualityTestCase {
             description: "an array never compares with a DuckDB list",
             snowflake: "ARRAY<INT>",
             duckdb: "INTEGER[]",

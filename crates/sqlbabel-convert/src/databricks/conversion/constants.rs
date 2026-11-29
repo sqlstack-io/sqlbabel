@@ -222,6 +222,22 @@ pub const LAST_PLACE_DIVERGENCES: [(&str, &str); 8] = [
     ("LN", "ln_last_place"),
     ("LOG", "ln_last_place"),
 ];
+/// A map function, raising where Databricks rejects a NULL or repeated key.
+pub const MAP_RULE: &str = "rule.databricks.map";
+/// What a raise for a NULL map key says after the rejected-argument fragment.
+pub const MAP_NULL_KEY_ERROR: &str = "a map key is NULL";
+/// What a raise for a map key given twice says after the rejected-argument fragment.
+pub const MAP_DUPLICATE_KEY_ERROR: &str = "a map key appears twice";
+/// What a raise for MAP_FROM_ARRAYS of arrays of different lengths says after the rejected-argument fragment.
+pub const MAP_LENGTH_ERROR: &str = "the key and value arrays have different lengths";
+/// The text between STR_TO_MAP's entries when no delimiter is given.
+pub const STR_TO_MAP_ENTRY: &str = ",";
+/// The text between a STR_TO_MAP entry's key and value when no delimiter is given.
+pub const STR_TO_MAP_KEY: &str = ":";
+/// The characters Java's regular expressions read specially, which a STR_TO_MAP delimiter may not hold, as Databricks splits by a pattern.
+pub const STR_TO_MAP_METACHARACTERS: &[char] = &[
+    '\\', '.', '[', ']', '{', '}', '(', ')', '*', '+', '?', '^', '$', '|',
+];
 /// A function taking a 1-based index, such as ELEMENT_AT or SPLIT_PART, raising where Databricks raises.
 pub const INDEX_RULE: &str = "rule.databricks.index";
 /// What a raise for an index of 0 says after the rejected-argument fragment.
@@ -578,6 +594,8 @@ pub const DOUBLE_MANTISSA_BITS: u32 = 53;
 pub const LAMBDA_KIND: &str = "lambda";
 /// A higher-order function such as TRANSFORM or AGGREGATE, its lambdas' bodies converted as Databricks evaluates them per element.
 pub const LAMBDA_RULE: &str = "rule.databricks.lambda";
+/// What a map lambda's DuckDB parameter is named after its prefix and depth: the entry, or MAP_ZIP_WITH's key.
+pub const MAP_ENTRY: &str = "entry";
 /// What starts the DuckDB name of a lambda parameter, then the count of parameters around it.
 pub const LAMBDA_PARAMETER_PREFIX: &str = "lambda_";
 /// The higher-order functions over arrays a lambda rule converts.
@@ -588,6 +606,10 @@ pub const LAMBDA_FUNCTIONS: &[&str] = &[
     "AGGREGATE",
     "REDUCE",
     "ZIP_WITH",
+    "MAP_FILTER",
+    "TRANSFORM_KEYS",
+    "TRANSFORM_VALUES",
+    "MAP_ZIP_WITH",
 ];
 /// The parameter name of the lambdas array rewrites emit.
 pub const LAMBDA_ELEMENT: &str = "element";
@@ -711,6 +733,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (ILIKE_RULE, &[ARGUMENT]),
     (NUMBER_FUNCTION_RULE, &[OVERFLOW, DIVISION, ARGUMENT]),
     (INDEX_RULE, &[ARGUMENT]),
+    (MAP_RULE, &[ARGUMENT]),
     (
         CAST_RULE,
         &[
