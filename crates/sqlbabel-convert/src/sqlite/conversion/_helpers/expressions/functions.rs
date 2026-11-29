@@ -4,9 +4,11 @@ use serde_json::Value;
 use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
+use crate::sqlite::conversion::_helpers::expressions::dates::date_call;
 use crate::sqlite::conversion::_helpers::expressions::expressions::{
     expression, integer_value, nullable, number_value, one_class, real_value, text_value, truth,
 };
+use crate::sqlite::conversion::_helpers::expressions::json::json_call;
 use crate::sqlite::conversion::_helpers::expressions::operators::{equality, matched};
 use crate::sqlite::conversion::_helpers::queries::aggregates::{
     AggregateCall, aggregate, is_aggregate,
@@ -20,8 +22,8 @@ use crate::sqlite::conversion::_helpers::support::values::{
     literal_emitted, reads_alike, single, text_sql,
 };
 use crate::sqlite::conversion::constants::{
-    ASCII_LOWER, ASCII_UPPER, DOUBLE_ONE, DOUBLE_ZERO, FUNCTION_RULE, MAX_ZEROBLOB,
-    ROUND_EXACT_LIMIT, SUBSTRING_LIMIT,
+    ASCII_LOWER, ASCII_UPPER, DATE_FUNCTIONS, DOUBLE_ONE, DOUBLE_ZERO, FUNCTION_RULE,
+    JSON_FUNCTIONS, MAX_ZEROBLOB, ROUND_EXACT_LIMIT, SUBSTRING_LIMIT,
 };
 use crate::sqlite::conversion::models::{Emitted, Literal, StorageClass};
 
@@ -540,6 +542,8 @@ fn bounded_integers(name: &str, args: &[Emitted], limit: i64) -> Result<Vec<Emit
 /// The built-in scalar and math functions, by family: the math functions here, the rest by the families after.
 fn function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     match name {
+        _ if JSON_FUNCTIONS.contains(&name) => json_call(name, args, site),
+        _ if DATE_FUNCTIONS.contains(&name) => date_call(name, args, site),
         "acos" | "acosh" | "asin" | "asinh" | "atan" | "atanh" | "cos" | "cosh" | "sin"
         | "sinh" | "tan" | "tanh" | "exp" | "sqrt" | "degrees" | "radians" => {
             math1(name, &arity(name, args, &[1])?[0], site)
