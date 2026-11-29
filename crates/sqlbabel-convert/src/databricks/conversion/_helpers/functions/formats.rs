@@ -92,7 +92,7 @@ fn null_constant(value: &Emitted) -> bool {
 fn number_format(pattern: &str) -> Option<NumberFormat> {
     let mut characters = pattern.chars().peekable();
     let leading_dollar = characters.next_if_eq(&'$').is_some();
-    let mut whole = Vec::new();
+    let mut whole: Vec<DigitRun> = Vec::new();
     loop {
         let first = *characters.peek()?;
         if !matches!(first, '0' | '9') {
@@ -144,7 +144,7 @@ fn number_text(value: &Emitted, format: &NumberFormat) -> Emitted {
         false => format!("{e}['b']"),
     };
     let written = format!("lpad({before}, {whole_digits}, ' ')");
-    let mut pieces = Vec::new();
+    let mut pieces: Vec<String> = Vec::new();
     if format.leading_dollar {
         pieces.push("'$'".to_owned());
     }
@@ -197,12 +197,14 @@ fn number_text(value: &Emitted, format: &NumberFormat) -> Emitted {
 /// Text read by `format` as Spark's ToNumberParser reads it, as DECIMAL: ASCII spaces ignored among the digits, each digit group no longer than its run and a run starting with `0` filled exactly; text it does not match raises, or with `try_` is NULL.
 fn number_read(text: &Emitted, format: &NumberFormat, try_: bool) -> Option<Emitted> {
     let whole_digits: usize = format.whole.iter().map(|run| run.digits).sum();
-    let precision = u8::try_from(whole_digits + format.fraction)
-        .ok()
-        .filter(|precision| *precision <= MAX_DECIMAL_PRECISION)?;
-    let result = DatabricksType::Decimal {
-        precision,
-        scale: u8::try_from(format.fraction).ok()?,
+    let result = match (
+        u8::try_from(whole_digits + format.fraction),
+        u8::try_from(format.fraction),
+    ) {
+        (Ok(precision), Ok(scale)) if precision <= MAX_DECIMAL_PRECISION => {
+            DatabricksType::Decimal { precision, scale }
+        }
+        _ => return None,
     };
     let name = result.duckdb_name();
     let failed = match try_ {

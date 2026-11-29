@@ -275,3 +275,10 @@ pub(crate) struct WithOverridesTestCase {
     /// The error with the folder written `<dir>`.
     pub(crate) expected_error: &'static str,
 }
+
+pub(crate) struct SourceTypesTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) policy: &'static str,
+    pub(crate) case_file: &'static str,
+    pub(crate) expected_types: Option<Vec<&'static str>>,
+}

@@ -20,14 +20,13 @@ pub(crate) fn databricks_type(node: &Value) -> Result<DatabricksType, Refusal> {
         .and_then(Value::as_str)
         .unwrap_or("unknown")
         .to_owned();
-    // Named as statement constructs name casts, so a refusal links to the forms the cast does.
-    let cast = serde_json::from_value::<DataType>(node.clone()).map_or_else(
+    let statement_cast_name = serde_json::from_value::<DataType>(node.clone()).map_or_else(
         |_| name.to_ascii_uppercase(),
         |parsed| cast_type_name(&parsed),
     );
     let refusal = |reason: &str| {
         missing(
-            Construct::new(ConstructFamily::Cast, &cast),
+            Construct::new(ConstructFamily::Cast, &statement_cast_name),
             reason.to_owned(),
         )
     };
