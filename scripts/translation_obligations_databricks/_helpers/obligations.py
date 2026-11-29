@@ -19,6 +19,7 @@ from scripts.translation_obligations_databricks.constants import (
     LIVE_STATUS,
     NO_INPUT,
     READING,
+    READINGS,
     TRANSLATION_DIR,
     UNTAGGED_HELD,
 )
@@ -43,7 +44,7 @@ def _kind(*, case: Case) -> tuple[str, str] | None:
 
 
 def family_entries(*, cases: Path, live: set[str]) -> dict[str, list[Entry]]:
-    """Each family's type-combination, NULL and error-parity cases of live forms."""
+    """Each family's type-combination, NULL, error-parity and effect cases of live forms."""
     families: dict[str, list[Entry]] = defaultdict(list)
     for path in sorted((cases / TRANSLATION_DIR).glob("*/*.toml")):
         document: dict[str, Any] = tomllib.loads(path.read_text())
@@ -114,7 +115,7 @@ def family_text(*, family: str, entries: list[Entry], grammar: list[Case] | None
             ("target", target),
             ("note", str(case["description"])),
             ("catches", catches),
-            ("reading", READING),
+            ("reading", READINGS.get(kind, READING)),
         ]
         lines += ["", "[[obligation]]"]
         lines += [f"{key} = {json.dumps(value, ensure_ascii=False)}" for key, value in fields]
