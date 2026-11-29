@@ -180,3 +180,38 @@ pub const OWN_WINDOW_KINDS: &[&str] = &[
 ];
 /// The largest magnitude up to which every integer is exactly a double, 2^53.
 pub const DOUBLE_EXACT_INTEGER: u64 = 1 << 53;
+
+// JSON functions.
+/// The JSON functions `json_call` converts.
+pub const JSON_FUNCTIONS: &[&str] = &[
+    "json",
+    "json_array",
+    "json_array_insert",
+    "json_array_length",
+    "json_error_position",
+    "json_extract",
+    "json_group_array",
+    "json_group_object",
+    "json_insert",
+    "json_object",
+    "json_patch",
+    "json_pretty",
+    "json_quote",
+    "json_remove",
+    "json_replace",
+    "json_set",
+    "json_type",
+    "json_valid",
+];
+
+// Date and time functions.
+/// The date and time functions `date_call` converts.
+pub const DATE_FUNCTIONS: &[&str] = &[
+    "date",
+    "time",
+    "datetime",
+    "julianday",
+    "unixepoch",
+    "strftime",
+    "timediff",
+];
