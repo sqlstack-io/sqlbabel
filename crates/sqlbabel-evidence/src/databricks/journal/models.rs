@@ -37,6 +37,9 @@ pub struct JournalRow {
     /// The error, for failed statements.
     #[serde(default)]
     pub error: Option<JournalFailure>,
+    /// `ARROW_STREAM` for rows decoded from Arrow chunks, whose links no field holds; absent for JSON.
+    #[serde(default)]
+    pub result_format: Option<String>,
 }
 
 /// One result column of a Databricks recording journal.

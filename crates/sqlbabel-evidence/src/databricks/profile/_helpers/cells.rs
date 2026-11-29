@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use arrow::array::{
     Array, ArrayRef, AsArray, BinaryArray, BooleanArray, NullArray, StringArray,
-    TimestampMillisecondArray,
+    TimestampMicrosecondArray, TimestampMillisecondArray,
 };
 use arrow::compute::kernels::cast::{CastOptions, cast_with_options};
 use arrow::datatypes::{DataType, Field, Schema, TimeUnit};
@@ -15,8 +15,8 @@ use sqlbabel_compare::comparison::models::{RecordedColumn, RecordedResult};
 use sqlbabel_compare::values::models::ResultSet;
 
 use crate::databricks::profile::constants::{
-    DECIMAL_POINT, DECIMAL_START, FALSE_TEXT, MICROSECOND_DIGITS, TEXT_TYPE_STARTS, TIME_START,
-    TRUE_TEXT, UTC_SUFFIX, UTC_ZONE,
+    ARROW_STREAM, DECIMAL_POINT, DECIMAL_START, FALSE_TEXT, MICROSECOND_DIGITS, TEXT_TYPE_STARTS,
+    TIME_START, TRUE_TEXT, UTC_SUFFIX, UTC_ZONE,
 };
 use crate::errors::EvidenceError;
 use crate::results::models::ResultMetadata;
@@ -32,10 +32,12 @@ enum Cells {
     Boolean,
     /// Base64.
     Binary,
-    /// Milliseconds; a zoned value is UTC and its text ends in `Z`, a naive one's never does.
+    /// A zoned value is UTC and its text ends in `Z`, a naive one's never does.
     Timestamp {
         /// Whether the type is `TIMESTAMP` rather than `TIMESTAMP_NTZ`.
         zoned: bool,
+        /// Milliseconds for `JSON_ARRAY` text, microseconds for cells decoded from Arrow.
+        unit: TimeUnit,
     },
     /// Only NULLs.
     Void,
@@ -65,10 +67,15 @@ pub(crate) fn text_result(
             metadata.row_count
         )));
     }
+    let unit = match metadata.result_format.as_deref() {
+        None => TimeUnit::Millisecond,
+        Some(ARROW_STREAM) => TimeUnit::Microsecond,
+        Some(other) => return Err(invalid(format!("unknown result format {other}"))),
+    };
     let mut kinds: Vec<Cells> = Vec::with_capacity(columns.len());
     let mut fields: Vec<Field> = Vec::with_capacity(columns.len());
     for column in columns {
-        let kind = cells(&column.type_name).map_err(invalid)?;
+        let kind = cells(&column.type_name, unit).map_err(invalid)?;
         fields.push(Field::new(&column.name, data_type(&kind), true));
         kinds.push(kind);
     }
@@ -103,8 +110,8 @@ pub(crate) fn text_result(
     })
 }
 
-/// How cells of the Databricks type `type_text` decode, or why they cannot.
-fn cells(type_text: &str) -> Result<Cells, String> {
+/// How cells of the Databricks type `type_text` decode, timestamps in `unit`, or why they cannot.
+fn cells(type_text: &str, unit: TimeUnit) -> Result<Cells, String> {
     let cast = match type_text {
         "TINYINT" => Some(DataType::Int8),
         "SMALLINT" => Some(DataType::Int16),
@@ -122,8 +129,8 @@ fn cells(type_text: &str) -> Result<Cells, String> {
     match type_text {
         "BOOLEAN" => return Ok(Cells::Boolean),
         "BINARY" => return Ok(Cells::Binary),
-        "TIMESTAMP" => return Ok(Cells::Timestamp { zoned: true }),
-        "TIMESTAMP_NTZ" => return Ok(Cells::Timestamp { zoned: false }),
+        "TIMESTAMP" => return Ok(Cells::Timestamp { zoned: true, unit }),
+        "TIMESTAMP_NTZ" => return Ok(Cells::Timestamp { zoned: false, unit }),
         "VOID" => return Ok(Cells::Void),
         _ => {}
     }
@@ -164,8 +171,8 @@ fn data_type(kind: &Cells) -> DataType {
         Cells::Decimal(precision, scale) => DataType::Decimal128(*precision, *scale),
         Cells::Boolean => DataType::Boolean,
         Cells::Binary => DataType::Binary,
-        Cells::Timestamp { zoned } => {
-            DataType::Timestamp(TimeUnit::Millisecond, zoned.then(|| UTC_ZONE.into()))
+        Cells::Timestamp { zoned, unit } => {
+            DataType::Timestamp(*unit, zoned.then(|| UTC_ZONE.into()))
         }
         Cells::Void => DataType::Null,
         Cells::Text => DataType::Utf8,
@@ -193,16 +200,23 @@ fn decoded(array: &dyn Array, kind: &Cells) -> Result<ArrayRef, String> {
             })?;
             Arc::new(BinaryArray::from_iter(bytes))
         }
-        Cells::Timestamp { zoned } => {
+        Cells::Timestamp { zoned, unit } => {
             for text in texts.iter().flatten() {
                 if text.ends_with(UTC_SUFFIX) != *zoned {
                     return Err(format!("`{text}` is not written as the type's values are"));
                 }
             }
-            let naive = DataType::Timestamp(TimeUnit::Millisecond, None);
-            let instants = strict_cast(texts, &naive)?;
-            let millis: &TimestampMillisecondArray = instants.as_primitive();
-            Arc::new(millis.clone().with_timezone_opt(zoned.then_some(UTC_ZONE)))
+            let instants = strict_cast(texts, &DataType::Timestamp(*unit, None))?;
+            match unit {
+                TimeUnit::Millisecond => {
+                    let ticks: &TimestampMillisecondArray = instants.as_primitive();
+                    Arc::new(ticks.clone().with_timezone_opt(zoned.then_some(UTC_ZONE)))
+                }
+                _ => {
+                    let ticks: &TimestampMicrosecondArray = instants.as_primitive();
+                    Arc::new(ticks.clone().with_timezone_opt(zoned.then_some(UTC_ZONE)))
+                }
+            }
         }
         Cells::Void => {
             if texts.null_count() != texts.len() {

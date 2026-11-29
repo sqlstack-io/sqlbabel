@@ -20,6 +20,7 @@ use crate::databricks::journal::constants::{
     SQLSTATE_MARKER, SUCCEEDED,
 };
 use crate::databricks::journal::models::{JournalColumn, JournalRow};
+use crate::databricks::profile::constants::ARROW_STREAM;
 use crate::databricks::profile::main::databricks_evidence::databricks_evidence;
 use crate::dialects::types::EvidenceProfile;
 use crate::errors::EvidenceError;
@@ -68,6 +69,11 @@ pub(crate) fn imported(
                     "the journal holds {} of {:?} rows",
                     row.rows.len(),
                     row.row_count
+                ));
+            }
+            if let Some(format) = row.result_format.as_deref().filter(|f| *f != ARROW_STREAM) {
+                return Err(format!(
+                    "the rows were decoded from an unknown format {format}"
                 ));
             }
             let (arrow, rows) = text_arrow(row)?;
@@ -144,6 +150,7 @@ fn metadata(
         arrow_sha256,
         error,
         source_dialect: EvidenceDialect::Databricks,
+        result_format: row.result_format.clone().filter(|_| rows),
     }
 }
 
