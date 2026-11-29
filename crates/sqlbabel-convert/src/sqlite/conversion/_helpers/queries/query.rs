@@ -6,18 +6,18 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::sqlite::conversion::_helpers::aggregates::aggregates_rows;
-use crate::sqlite::conversion::_helpers::expressions::{
+use crate::sqlite::conversion::_helpers::expressions::expressions::{
     collated, collation_named, expression, truth,
 };
-use crate::sqlite::conversion::_helpers::relations::{
+use crate::sqlite::conversion::_helpers::queries::aggregates::aggregates_rows;
+use crate::sqlite::conversion::_helpers::queries::relations::{
     compound, from_clause, position, values_block, with_clause,
 };
-use crate::sqlite::conversion::_helpers::scope::{Columns, Scope, Site};
-use crate::sqlite::conversion::_helpers::tree::{
+use crate::sqlite::conversion::_helpers::support::scope::{Columns, Scope, Site};
+use crate::sqlite::conversion::_helpers::support::tree::{
     Payload, field, identifier, list, node_kind, quoted, refused, refused_clause, understood,
 };
-use crate::sqlite::conversion::_helpers::values::single;
+use crate::sqlite::conversion::_helpers::support::values::single;
 use crate::sqlite::conversion::constants::{
     CASE_KIND, COLLATING_FUNCTIONS, COLLATION_KIND, COMPARING_KINDS, COMPOUND_KINDS, FUNCTION_KIND,
     IN_QUERY_FIELD, OWN_WINDOW_KINDS, QUERY_RULE, TRANSPARENT_KINDS, WINDOW_NAME_FIELD,

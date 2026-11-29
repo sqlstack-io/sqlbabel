@@ -4,19 +4,19 @@ use serde_json::Value;
 use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::sqlite::conversion::_helpers::expressions::{
+use crate::sqlite::conversion::_helpers::expressions::expressions::{
     expression, nullable, one_class, text_value, truth,
 };
-use crate::sqlite::conversion::_helpers::numbers::{
+use crate::sqlite::conversion::_helpers::queries::query::rows_told_apart;
+use crate::sqlite::conversion::_helpers::support::numbers::{
     affinity_number, leading_number_sql, number_text, real_sql,
 };
-use crate::sqlite::conversion::_helpers::query::rows_told_apart;
-use crate::sqlite::conversion::_helpers::scope::{Scope, Site};
-use crate::sqlite::conversion::_helpers::tree::{
+use crate::sqlite::conversion::_helpers::support::scope::{Scope, Site};
+use crate::sqlite::conversion::_helpers::support::tree::{
     Payload, field, list, node_kind, outside_function, refused, refused_clause, refused_function,
     understood,
 };
-use crate::sqlite::conversion::_helpers::values::{literal_value, single, text_sql};
+use crate::sqlite::conversion::_helpers::support::values::{literal_value, single, text_sql};
 use crate::sqlite::conversion::constants::{
     AGGREGATE_FUNCTIONS, AGGREGATE_RULE, COLUMN_KIND, DOUBLE_EXACT_INTEGER, DOUBLE_ONE,
     DOUBLE_ZERO, EXTREME_MIN_ARGS, IN_QUERY_FIELD, OFFSET_ARGUMENTS, PERCENT_SCALE, SORT_PAIR,
