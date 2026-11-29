@@ -4,6 +4,7 @@ use serde_json::{Map, Value};
 use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
+use sqlbabel_diagnostics::refusals::main::unresolved::unresolved;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::constants::{CONCAT_NAME, FUNCTION_KIND};
@@ -102,6 +103,14 @@ pub(crate) fn refused(kind: &str, reason: String) -> Refusal {
 /// A refusal of the node `kind` whose rule covers it, for operands outside the rule's types.
 pub(crate) fn outside(kind: &str, reason: String) -> Refusal {
     outside_conditions(Construct::new(ConstructFamily::Node, kind), reason)
+}
+
+/// The refusal of the node `kind` for a name that resolves to nothing.
+pub(crate) fn unresolved_node(kind: &str, reason: String) -> Refusal {
+    Refusal {
+        construct: Some(Construct::new(ConstructFamily::Node, kind)),
+        ..unresolved(reason)
+    }
 }
 
 /// A missing-rule refusal of the spelling `name`, such as a TIME literal's text.

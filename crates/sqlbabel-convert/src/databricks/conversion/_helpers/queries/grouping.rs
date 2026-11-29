@@ -9,9 +9,9 @@ use crate::databricks::conversion::_helpers::support::tree::{
     flag, list, node_kind, outside, refused, understood,
 };
 use crate::databricks::conversion::constants::{
-    AGGREGATE_CALL_KIND, AGGREGATES, CALENDAR_EQUALITY, FLOAT_ELEMENTS, FUNCTION_KIND,
+    AGGREGATE_CALL_KIND, AGGREGATES, CALENDAR_EQUALITY, COLUMN_KIND, FLOAT_ELEMENTS, FUNCTION_KIND,
     GROUPING_SET_FUNCTIONS, GROUPING_SETS, HIVE_GROUPING_SETS_KIND, MAX_CUBE_COLUMNS,
-    ORDERED_PICKS, OWN_AGGREGATES, TUPLE_KIND, WITHIN_GROUP_KIND,
+    ORDERED_PICKS, OWN_AGGREGATES, TUPLE_KIND, UNGROUPED_SKIPS, WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted};
 
@@ -80,6 +80,33 @@ pub(crate) fn aggregates(node: &Value) -> bool {
                 || aggregates(payload)
         }),
         Value::Array(items) => items.iter().any(aggregates),
+        _ => false,
+    }
+}
+
+/// Whether a SELECT list aggregates beside an item that is a bare column; a window, lambda or subquery anywhere in it answers no.
+pub(crate) fn ungrouped_column(items: &[Value]) -> bool {
+    !items.iter().any(|item| holds(item, UNGROUPED_SKIPS))
+        && items.iter().any(aggregates)
+        && items.iter().any(bare_column)
+}
+
+/// Whether `node` holds a node of one of `kinds`.
+fn holds(node: &Value, kinds: &[&str]) -> bool {
+    match node {
+        Value::Object(fields) => fields
+            .iter()
+            .any(|(kind, payload)| kinds.contains(&kind.as_str()) || holds(payload, kinds)),
+        Value::Array(items) => items.iter().any(|item| holds(item, kinds)),
+        _ => false,
+    }
+}
+
+/// Whether `item`, without its alias and parentheses, is a column: one Databricks reads outside any aggregate, where a column inside a call may be inside one no rule names.
+fn bare_column(item: &Value) -> bool {
+    match node_kind(item) {
+        Some((COLUMN_KIND, _)) => true,
+        Some(("alias" | "paren", payload)) => payload.get("this").is_some_and(bare_column),
         _ => false,
     }
 }
