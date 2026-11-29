@@ -45,6 +45,8 @@ pub enum Command {
     ImportDatabricks(ImportDatabricksArguments),
     /// Write the results of pending PostgreSQL cases from a PostgreSQL recording journal.
     ImportPostgres(ImportPostgresArguments),
+    /// Write the results of pending SQLite cases from a SQLite recording journal.
+    ImportSqlite(ImportSqliteArguments),
     /// Replay every recorded case on DuckDB and compare with the recorded result.
     Verify(VerifyArguments),
     /// Sample recorded cases for re-recording, or compare re-recorded results with stored ones.
@@ -55,7 +57,7 @@ pub enum Command {
     Review(ReviewArguments),
     /// Convert a SQL project function's body into a DuckDB macro body, printed as JSON.
     Function(FunctionArguments),
-    /// Convert Snowflake SQL, or with `--dialect databricks` or `--dialect postgres` Databricks or PostgreSQL SQL, into DuckDB SQL, or refuse it.
+    /// Convert Snowflake SQL, or with `--dialect databricks`, `--dialect postgres` or `--dialect sqlite` Databricks, PostgreSQL or SQLite SQL, into DuckDB SQL, or refuse it.
     Convert(ConvertArguments),
     /// Convert a query and run it on DuckDB over small fixtures, optionally checking its rows.
     Run(RunArguments),
@@ -275,6 +277,23 @@ pub struct ImportPostgresArguments {
     pub server_version: String,
 }
 
+/// Arguments of `sqlbabel import-sqlite`.
+#[derive(Debug, Args)]
+pub struct ImportSqliteArguments {
+    /// A journal of statements and their answers, as the SQLite recording tool writes it.
+    #[arg(long, required = true)]
+    pub journal: Vec<PathBuf>,
+    /// The pending case files the journal's statements answer.
+    #[arg(long, default_value = PENDING_DIR)]
+    pub pending: PathBuf,
+    /// Where results are written; an existing result is never replaced.
+    #[arg(long, default_value = RESULTS_DIR)]
+    pub results: PathBuf,
+    /// The SQLite release the journal was recorded on, such as `3.54.1`.
+    #[arg(long)]
+    pub engine_version: String,
+}
+
 /// Arguments of `sqlbabel verify`.
 #[derive(Debug, Args)]
 pub struct VerifyArguments {
@@ -472,6 +491,8 @@ pub enum SourceDialect {
     Databricks,
     /// PostgreSQL: partial support, refusing anything no recorded result proves.
     Postgres,
+    /// SQLite: partial support, refusing anything no recorded result proves.
+    Sqlite,
 }
 
 /// How a report is printed.

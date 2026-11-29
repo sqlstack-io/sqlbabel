@@ -1,0 +1,140 @@
+# Catalogue forms that are not meaningfully translatable to DuckDB, each group with its reason.
+# A group leaves the result-matching measure's denominator only once a reviewer signs it off
+# (reviews/results.toml binds its reason and forms). Every other catalogued SQLite form counts.
+
+[[group]]
+id = "engine-configuration-and-storage"
+reason = "PRAGMA with its 66 pragmas the pinned source still documents, and ANALYZE, ATTACH, DETACH, REINDEX and VACUUM. They read or change one SQLite connection's settings, schema records, database files and storage, which DuckDB does not have in that form, so a matching result is not meaningful."
+forms = [
+  "sl.utility.analyze-stmt",
+  "sl.utility.attach-stmt",
+  "sl.utility.detach-stmt",
+  "sl.utility.pragma-stmt",
+  "sl.utility.pragma-value",
+  "sl.utility.pragma.analysis-limit",
+  "sl.utility.pragma.application-id",
+  "sl.utility.pragma.auto-vacuum",
+  "sl.utility.pragma.automatic-index",
+  "sl.utility.pragma.busy-timeout",
+  "sl.utility.pragma.cache-size",
+  "sl.utility.pragma.cache-spill",
+  "sl.utility.pragma.case-sensitive-like",
+  "sl.utility.pragma.cell-size-check",
+  "sl.utility.pragma.checkpoint-fullfsync",
+  "sl.utility.pragma.collation-list",
+  "sl.utility.pragma.compile-options",
+  "sl.utility.pragma.count-changes",
+  "sl.utility.pragma.data-version",
+  "sl.utility.pragma.database-list",
+  "sl.utility.pragma.default-cache-size",
+  "sl.utility.pragma.defer-foreign-keys",
+  "sl.utility.pragma.empty-result-callbacks",
+  "sl.utility.pragma.encoding",
+  "sl.utility.pragma.foreign-key-check",
+  "sl.utility.pragma.foreign-key-list",
+  "sl.utility.pragma.foreign-keys",
+  "sl.utility.pragma.freelist-count",
+  "sl.utility.pragma.full-column-names",
+  "sl.utility.pragma.fullfsync",
+  "sl.utility.pragma.function-list",
+  "sl.utility.pragma.hard-heap-limit",
+  "sl.utility.pragma.ignore-check-constraints",
+  "sl.utility.pragma.incremental-vacuum",
+  "sl.utility.pragma.index-info",
+  "sl.utility.pragma.index-list",
+  "sl.utility.pragma.index-xinfo",
+  "sl.utility.pragma.integrity-check",
+  "sl.utility.pragma.journal-mode",
+  "sl.utility.pragma.journal-size-limit",
+  "sl.utility.pragma.legacy-alter-table",
+  "sl.utility.pragma.locking-mode",
+  "sl.utility.pragma.max-page-count",
+  "sl.utility.pragma.mmap-size",
+  "sl.utility.pragma.module-list",
+  "sl.utility.pragma.optimize",
+  "sl.utility.pragma.page-count",
+  "sl.utility.pragma.page-size",
+  "sl.utility.pragma.pragma-list",
+  "sl.utility.pragma.query-only",
+  "sl.utility.pragma.quick-check",
+  "sl.utility.pragma.read-uncommitted",
+  "sl.utility.pragma.recursive-triggers",
+  "sl.utility.pragma.reverse-unordered-selects",
+  "sl.utility.pragma.schema-version",
+  "sl.utility.pragma.secure-delete",
+  "sl.utility.pragma.short-column-names",
+  "sl.utility.pragma.shrink-memory",
+  "sl.utility.pragma.soft-heap-limit",
+  "sl.utility.pragma.synchronous",
+  "sl.utility.pragma.table-info",
+  "sl.utility.pragma.table-list",
+  "sl.utility.pragma.table-xinfo",
+  "sl.utility.pragma.temp-store",
+  "sl.utility.pragma.temp-store-directory",
+  "sl.utility.pragma.threads",
+  "sl.utility.pragma.trusted-schema",
+  "sl.utility.pragma.user-version",
+  "sl.utility.pragma.wal-autocheckpoint",
+  "sl.utility.pragma.wal-checkpoint",
+  "sl.utility.pragma.writable-schema",
+  "sl.utility.reindex-stmt",
+  "sl.utility.vacuum-stmt",
+]
+
+[[group]]
+id = "binary-json"
+reason = "The jsonb functions. They return SQLite's own JSONB blob encoding, which DuckDB has no encoder for, so their values cannot match."
+forms = [
+  "sl.functions.json.jsonb",
+  "sl.functions.json.jsonb-array",
+  "sl.functions.json.jsonb-array-insert",
+  "sl.functions.json.jsonb-each",
+  "sl.functions.json.jsonb-extract",
+  "sl.functions.json.jsonb-group-array",
+  "sl.functions.json.jsonb-group-object",
+  "sl.functions.json.jsonb-insert",
+  "sl.functions.json.jsonb-object",
+  "sl.functions.json.jsonb-patch",
+  "sl.functions.json.jsonb-remove",
+  "sl.functions.json.jsonb-replace",
+  "sl.functions.json.jsonb-set",
+  "sl.functions.json.jsonb-tree",
+]
+
+[[group]]
+id = "connection-state-and-randomness"
+reason = "changes, total_changes, last_insert_rowid, random, randomblob, load_extension, sqlite_version, sqlite_source_id, sqlite_compileoption_get, sqlite_compileoption_used and sqlite_offset. Their values depend on the connection's earlier statements, the build or the file layout, or come from a random generator."
+forms = [
+  "sl.functions.scalar.changes",
+  "sl.functions.scalar.last-insert-rowid",
+  "sl.functions.scalar.load-extension",
+  "sl.functions.scalar.random",
+  "sl.functions.scalar.randomblob",
+  "sl.functions.scalar.sqlite-compileoption-get",
+  "sl.functions.scalar.sqlite-compileoption-used",
+  "sl.functions.scalar.sqlite-offset",
+  "sl.functions.scalar.sqlite-source-id",
+  "sl.functions.scalar.sqlite-version",
+  "sl.functions.scalar.total-changes",
+]
+
+[[group]]
+id = "object-kinds-duckdb-lacks"
+reason = "Triggers (CREATE and DROP TRIGGER, TEMP triggers and RAISE), virtual tables (fts5, rtree and other modules), and SAVEPOINT and RELEASE. DuckDB has no such objects or statements, so there is nothing for a translation to produce."
+forms = [
+  "sl.ddl.create-trigger-stmt",
+  "sl.ddl.create-virtual-table-stmt",
+  "sl.ddl.createtrigger.temp-on-qualified-table",
+  "sl.ddl.drop-trigger-stmt",
+  "sl.expressions.expr.raise",
+  "sl.expressions.raise-function",
+  "sl.transaction_session.release-stmt",
+  "sl.transaction_session.savepoint-stmt",
+]
+
+[[group]]
+id = "not-in-the-pinned-build"
+reason = "soundex, which SQLite compiles only with SQLITE_SOUNDEX. The pinned build leaves that flag out, so there is no recording to match."
+forms = [
+  "sl.functions.scalar.soundex",
+]

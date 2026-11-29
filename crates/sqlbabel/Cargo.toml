@@ -31,12 +31,12 @@ serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 sqlbabel-compare.workspace = true
-sqlbabel-convert = { workspace = true, features = ["databricks", "engine", "postgres", "snowflake"] }
+sqlbabel-convert = { workspace = true, features = ["databricks", "engine", "postgres", "snowflake", "sqlite"] }
 sqlbabel-diagnostics = { workspace = true, features = ["snowflake"] }
-sqlbabel-parse = { workspace = true, features = ["databricks", "postgres"] }
+sqlbabel-parse = { workspace = true, features = ["databricks", "postgres", "sqlite"] }
 sqlbabel-blocks = { workspace = true, features = ["engine"] }
 sqlbabel-format = { workspace = true, features = ["duckdb"] }
-sqlbabel-evidence = { workspace = true, features = ["databricks", "postgres"] }
+sqlbabel-evidence = { workspace = true, features = ["databricks", "postgres", "sqlite"] }
 sqlbabel-policy = { workspace = true, features = ["databricks"] }
 sqlbabel-semantics = { workspace = true, features = ["snowflake"] }
 sqlbabel-syntax.workspace = true

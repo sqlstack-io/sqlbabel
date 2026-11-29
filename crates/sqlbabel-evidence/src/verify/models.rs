@@ -263,3 +263,12 @@ pub enum RecordingMatch {
     /// The first difference.
     Differs(Mismatch),
 }
+
+/// What a case's recorded columns show of the result types its conversion claims, by column name and claimed type.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct ClaimSupport {
+    /// Claimed columns whose every recorded cell is a NULL of no type: they admit the claim without showing it.
+    pub(crate) untyped: Vec<(String, String)>,
+    /// Claimed columns recorded with the claimed type and at least one non-NULL cell.
+    pub(crate) shown: Vec<(String, String)>,
+}

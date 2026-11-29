@@ -1,7 +1,7 @@
 //! The verdict for one case.
 
 use std::borrow::Cow;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use sqlbabel_compare::comparison::main::compare_recordings::compare_recordings;
@@ -14,6 +14,7 @@ use sqlbabel_syntax::tokens::models::SourceLocation;
 
 use crate::cases::models::{CaseRole, LoadedCase};
 use crate::constants::MICROSECOND_RESULTS_DIR;
+use crate::dialects::main::evidence_profile::evidence_profile;
 use crate::replay::main::replay_on_engine::replay_on_engine;
 use crate::replay::models::ReplaySettings;
 use crate::results::main::load_result::load_result;
@@ -29,7 +30,8 @@ use crate::verify::_helpers::replay_cache::judgement_key;
 use crate::verify::_helpers::row_checks::{RowCheck, row_check};
 use crate::verify::_helpers::session::{SessionCheck, session_check};
 use crate::verify::models::{
-    Conversion, ConvertedCase, ErrorCheck, Judgement, ReplayCache, Verdict,
+    CaseVerdict, ClaimSupport, Conversion, ConvertedCase, ErrorCheck, Judgement, ReplayCache,
+    Verdict,
 };
 use crate::verify::types::{CaseConverter, FailureModes};
 
@@ -42,8 +44,9 @@ pub(crate) type JudgedCase = (Judged, bool, Option<String>);
 /// A DuckDB replay: its rows, or DuckDB's error.
 type Replayed = Result<sqlbabel_compare::values::models::ResultSet, String>;
 
+/// The verdict of `case`, recording what its recording shows of its claimed types in `support`.
 pub(crate) fn judge(
-    case: &LoadedCase,
+    (case, support): (&LoadedCase, &mut ClaimSupport),
     (results, defaults): (&Path, Option<&SessionDefaults>),
     (policy, cache): (&Policy, Option<(&ReplayCache, &str)>),
     checks: (&dyn CaseConverter, &FailureModes),
@@ -74,12 +77,12 @@ pub(crate) fn judge(
             ((Verdict::Failed { reason }, None, None), false, receipt)
         }
         SessionCheck::Matches => (
-            judge_stored(case, (stored, results), (policy, cache), checks),
+            judge_stored((case, support), (stored, results), (policy, cache), checks),
             false,
             receipt,
         ),
         SessionCheck::Unproven => (
-            judge_stored(case, (stored, results), (policy, cache), checks),
+            judge_stored((case, support), (stored, results), (policy, cache), checks),
             true,
             receipt,
         ),
@@ -87,7 +90,7 @@ pub(crate) fn judge(
 }
 
 fn judge_stored(
-    case: &LoadedCase,
+    (case, support): (&LoadedCase, &mut ClaimSupport),
     (stored, results): (StoredResult, &Path),
     (policy, cache): (&Policy, Option<(&ReplayCache, &str)>),
     (converter, failure_modes): (&dyn CaseConverter, &FailureModes),
@@ -150,11 +153,25 @@ fn judge_stored(
             );
         }
     };
-    if let Some(reason) = converter
+    let claim = converter
         .source_types(case)
-        .and_then(|claimed| type_mismatch(&claimed, &stored))
-    {
-        return (Verdict::Failed { reason }, None, None);
+        .map(|claimed| claim_support(&claimed, &stored));
+    let deferred = case.expected_divergence.is_some()
+        && evidence_profile(case.source_dialect)
+            .is_ok_and(|profile| profile.divergence_changes_types());
+    if !deferred && let Some(claim) = &claim {
+        match claim {
+            Ok(shown) => *support = shown.clone(),
+            Err(reason) => {
+                return (
+                    Verdict::Failed {
+                        reason: reason.clone(),
+                    },
+                    None,
+                    None,
+                );
+            }
+        }
     }
     let converted = ConvertedCase {
         laid_out: converter.laid_out(&duckdb_sql),
@@ -186,6 +203,13 @@ fn judge_stored(
         (converter, failure_modes),
         converted,
     );
+    if deferred {
+        match (&judged.0, claim) {
+            (Verdict::Diverged { .. }, _) | (_, None) => {}
+            (_, Some(Ok(shown))) => *support = shown,
+            (_, Some(Err(reason))) => return (Verdict::Failed { reason }, None, None),
+        }
+    }
     if let Some((cache, key)) = keyed.filter(|_| !matches!(judged.0, Verdict::Failed { .. })) {
         let (verdict, provenance, error_check) = judged.clone();
         remember(
@@ -201,23 +225,53 @@ fn judge_stored(
     judged
 }
 
-/// Why the result column types a converter claims are not the ones `stored` recorded, if they are not.
-fn type_mismatch(claimed: &[String], stored: &StoredResult) -> Option<String> {
+/// What `stored` shows of the result column types a converter claims, or why it contradicts them: a column recorded with another type fails unless its every cell is a NULL of no type.
+fn claim_support(claimed: &[String], stored: &StoredResult) -> Result<ClaimSupport, String> {
+    let mut support = ClaimSupport::default();
     if stored.metadata.outcome != RecordedOutcome::Rows {
-        return None;
+        return Ok(support);
     }
-    let recorded: Vec<&str> = stored
-        .metadata
-        .columns
+    let columns = &stored.metadata.columns;
+    let recorded: Vec<&str> = columns
         .iter()
         .map(|column| column.type_name.as_str())
         .collect();
-    (recorded != claimed).then(|| {
+    let mismatch = || {
         format!(
             "the conversion claims result types {} where the recording has {}",
             claimed.join(", "),
             recorded.join(", ")
         )
+    };
+    if recorded.len() != claimed.len() {
+        return Err(mismatch());
+    }
+    for (index, (column, claimed_type)) in columns.iter().zip(claimed).enumerate() {
+        let untyped = match (
+            evidence_profile(stored.metadata.source_dialect),
+            &stored.rows,
+        ) {
+            (Ok(profile), Some(rows)) => profile.untyped_nulls(rows, index),
+            _ => false,
+        };
+        let entry = (column.name.clone(), claimed_type.clone());
+        match (column.type_name == *claimed_type, untyped) {
+            (true, false) if holds_a_value(stored, index) => support.shown.push(entry),
+            (true, _) => {}
+            (false, true) => support.untyped.push(entry),
+            (false, false) => return Err(mismatch()),
+        }
+    }
+    Ok(support)
+}
+
+/// Whether column `index` of `stored`'s rows holds a non-NULL cell.
+fn holds_a_value(stored: &StoredResult, index: usize) -> bool {
+    stored.rows.as_ref().is_some_and(|rows| {
+        rows.rows.batches.iter().any(|batch| {
+            let column = batch.column(index);
+            column.logical_null_count() < column.len()
+        })
     })
 }
 
@@ -536,4 +590,57 @@ fn raised_at(error: &str, raises: &BTreeMap<String, Vec<SourceLocation>>) -> Str
         .map(|location| format!("{}:{}", location.line, location.column))
         .collect();
     format!(" at {} of the source", places.join(", "))
+}
+
+/// The claimed columns of `support` that no case of its form records with a value of the claimed type, each as `` `column` as TYPE ``.
+fn unshown_claims(
+    support: &ClaimSupport,
+    form_shows: Option<&BTreeSet<&(String, String)>>,
+) -> Vec<String> {
+    support
+        .untyped
+        .iter()
+        .filter(|entry| form_shows.is_none_or(|shows| !shows.contains(entry)))
+        .map(|(column, claimed)| format!("`{column}` as {claimed}"))
+        .collect()
+}
+
+/// `judged`'s verdicts, each case of a form whose untyped column no case of the form shows the claimed type of failed, naming the column.
+pub(crate) fn shown_type_claims(
+    judged: Vec<(CaseVerdict, String, ClaimSupport)>,
+) -> Vec<CaseVerdict> {
+    let mut shown: BTreeMap<&str, BTreeSet<&(String, String)>> = BTreeMap::new();
+    for (_, form, support) in &judged {
+        shown
+            .entry(form.as_str())
+            .or_default()
+            .extend(&support.shown);
+    }
+    let unshown: Vec<Option<String>> = judged
+        .iter()
+        .map(|(_, form, support)| {
+            let missing = unshown_claims(support, shown.get(form.as_str()));
+            (!missing.is_empty()).then(|| {
+                format!(
+                    "form {form}: every recorded cell of claimed column {} is NULL, and no case of the form records a non-NULL cell of that type there",
+                    missing.join(", ")
+                )
+            })
+        })
+        .collect();
+    judged
+        .into_iter()
+        .zip(unshown)
+        .map(|((verdict, _, _), reason)| match reason {
+            Some(reason) => CaseVerdict {
+                verdict: Verdict::Failed { reason },
+                provenance: None,
+                error_check: None,
+                snowflake_message: None,
+                float64_ulps: None,
+                ..verdict
+            },
+            None => verdict,
+        })
+        .collect()
 }

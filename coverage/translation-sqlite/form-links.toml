@@ -1,0 +1,324 @@
+# How a recorded SQLite statement's constructs link to catalogue forms in coverage/syntax-sqlite, for
+# the result-matching measure. Function calls link by name to the function forms whose grammar calls
+# that name. This file links everything else. A [[link]] applies when the statement uses every one of
+# its constructs. A [[no_form]] construct is part of other forms' grammar and names no form itself.
+# Every construct a recorded statement uses must be accounted for here or by a function name, or the
+# checker fails. The spelling keys come from SQLite's own tokenizer rules: `==` and `!=`, ISNULL,
+# NOTNULL and postfix NOT NULL, the three ways to quote a name, and each kind of numeric literal. A
+# reviewer reads this file in full before a figure is published.
+
+# The query shell every case runs in: one SELECT statement from the input fixture, a statement list of one.
+[[link]]
+constructs = ["node:select"]
+forms = ["sl.query.select-stmt", "sl.query.simple-select-stmt", "sl.query.select-core.select", "sl.utility.sql-stmt", "sl.utility.sql-stmt-list"]
+
+# A result column with an alias, and every column of the relation.
+[[link]]
+constructs = ["node:alias"]
+forms = ["sl.query.result-column"]
+
+[[link]]
+constructs = ["node:star"]
+forms = ["sl.query.result-column"]
+
+# A column reference.
+[[link]]
+constructs = ["node:column"]
+forms = ["sl.expressions.expr.column"]
+
+# The clauses of one SELECT core and of the statement around it.
+[[link]]
+constructs = ["clause:where"]
+forms = ["sl.query.select-core.select"]
+
+[[link]]
+constructs = ["clause:distinct"]
+forms = ["sl.query.select-core.select"]
+
+[[link]]
+constructs = ["clause:order_by"]
+forms = ["sl.query.select-stmt", "sl.query.simple-select-stmt"]
+
+[[link]]
+constructs = ["clause:limit"]
+forms = ["sl.query.select-stmt", "sl.query.simple-select-stmt"]
+
+[[link]]
+constructs = ["clause:offset"]
+forms = ["sl.query.select-stmt", "sl.query.simple-select-stmt"]
+
+[[no_form]]
+constructs = ["node:table"]
+reason = "The input relation a FROM clause names is part of the SELECT core's grammar, which links by node:select."
+
+# The binary operators, each in the generic binary form and the operator list. IS and IS NOT are also the IS form.
+[[link]]
+constructs = ["node:add"]
+forms = ["sl.expressions.expr.binary", "sl.expressions.expr.binary-operators"]
+
+[[link]]
+constructs = ["node:sub"]
+forms = ["sl.expressions.expr.binary", "sl.expressions.expr.binary-operators"]
+
+[[link]]
+constructs = ["node:mul"]
+forms = ["sl.expressions.expr.binary", "sl.expressions.expr.binary-operators"]
+
+[[link]]
+constructs = ["node:div"]
+forms = ["sl.expressions.expr.binary", "sl.expressions.expr.binary-operators"]
+
+[[link]]
+constructs = ["node:mod"]
+forms = ["sl.expressions.expr.binary", "sl.expressions.expr.binary-operators"]
+
+[[link]]
+constructs = ["node:concat"]
+forms = ["sl.expressions.expr.binary", "sl.expressions.expr.binary-operators"]
+
+[[link]]
+constructs = ["node:lt"]
+forms = ["sl.expressions.expr.binary", "sl.expressions.expr.binary-operators"]
+
+[[link]]
+constructs = ["node:lte"]
+forms = ["sl.expressions.expr.binary", "sl.expressions.expr.binary-operators"]
+
+[[link]]
+constructs = ["node:gt"]
+forms = ["sl.expressions.expr.binary", "sl.expressions.expr.binary-operators"]
+
+[[link]]
+constructs = ["node:gte"]
+forms = ["sl.expressions.expr.binary", "sl.expressions.expr.binary-operators"]
+
+[[link]]
+constructs = ["node:eq"]
+forms = ["sl.expressions.expr.binary", "sl.expressions.expr.binary-operators"]
+
+[[link]]
+constructs = ["node:neq"]
+forms = ["sl.expressions.expr.binary", "sl.expressions.expr.binary-operators"]
+
+[[link]]
+constructs = ["node:is"]
+forms = ["sl.expressions.expr.binary", "sl.expressions.expr.binary-operators", "sl.expressions.expr.is"]
+
+[[link]]
+constructs = ["node:and"]
+forms = ["sl.expressions.expr.binary", "sl.expressions.expr.binary-operators"]
+
+[[link]]
+constructs = ["node:or"]
+forms = ["sl.expressions.expr.binary", "sl.expressions.expr.binary-operators"]
+
+[[link]]
+constructs = ["node:bitwise_and"]
+forms = ["sl.expressions.expr.binary", "sl.expressions.expr.binary-operators"]
+
+[[link]]
+constructs = ["node:bitwise_or"]
+forms = ["sl.expressions.expr.binary", "sl.expressions.expr.binary-operators"]
+
+[[link]]
+constructs = ["node:bitwise_left_shift"]
+forms = ["sl.expressions.expr.binary", "sl.expressions.expr.binary-operators"]
+
+[[link]]
+constructs = ["node:bitwise_right_shift"]
+forms = ["sl.expressions.expr.binary", "sl.expressions.expr.binary-operators"]
+
+# IS NOT DISTINCT FROM and IS DISTINCT FROM.
+[[no_form]]
+constructs = ["spelling:op_eq_eq", "spelling:op_bang_eq"]
+reason = "`==` and `!=` are SQLite's other spellings of `=` and `<>`, in the same binary-operator forms, which link by node:eq and node:neq."
+
+# IS NOT DISTINCT FROM and IS DISTINCT FROM.
+[[link]]
+constructs = ["node:null_safe_eq"]
+forms = ["sl.expressions.expr.is"]
+
+# The unary operators. The parser reads `a IS NOT b` as NOT over IS, so such a statement also links here.
+[[link]]
+constructs = ["node:neg"]
+forms = ["sl.expressions.expr.unary", "sl.expressions.expr.unary-operators"]
+
+[[link]]
+constructs = ["node:pos"]
+forms = ["sl.expressions.expr.unary", "sl.expressions.expr.unary-operators"]
+
+[[link]]
+constructs = ["node:bitwise_not"]
+forms = ["sl.expressions.expr.unary", "sl.expressions.expr.unary-operators"]
+
+[[link]]
+constructs = ["node:not"]
+forms = ["sl.expressions.expr.unary", "sl.expressions.expr.unary-operators"]
+
+# A sign before a numeric literal: every numeric literal has spelling:number beside the key of its
+# lexical form. A statement negating a column beside a number links here too.
+[[link]]
+constructs = ["node:neg", "spelling:number"]
+forms = ["sl.expressions.signed-number"]
+
+[[link]]
+constructs = ["node:pos", "spelling:number"]
+forms = ["sl.expressions.signed-number"]
+
+[[link]]
+constructs = ["node:between"]
+forms = ["sl.expressions.expr.between"]
+
+[[link]]
+constructs = ["node:in"]
+forms = ["sl.expressions.expr.in"]
+
+[[link]]
+constructs = ["node:like"]
+forms = ["sl.expressions.expr.like"]
+
+[[link]]
+constructs = ["node:glob"]
+forms = ["sl.expressions.expr.like"]
+
+# ISNULL, NOTNULL and postfix NOT NULL, told apart by their spellings, are the null-test form.
+[[link]]
+constructs = ["node:is_null"]
+forms = ["sl.expressions.expr.null-test"]
+
+[[no_form]]
+constructs = ["spelling:isnull", "spelling:notnull", "spelling:not_null"]
+reason = "The three spellings of a null test are its one form's grammar, which links by node:is_null."
+
+[[link]]
+constructs = ["node:case"]
+forms = ["sl.expressions.expr.case"]
+
+[[no_form]]
+constructs = ["spelling:case_searched", "spelling:case_simple"]
+reason = "CASE with and without a base expression are both the CASE form's grammar, which links by node:case."
+
+# CAST, whose target is a type name, and the affinity SQLite gives that name. The shared classifier names INTEGER as INT, REAL as FLOAT, TEXT as VARCHAR and NUMERIC as DECIMAL.
+[[link]]
+constructs = ["node:cast"]
+forms = ["sl.expressions.expr.cast", "sl.expressions.type-name"]
+
+[[link]]
+constructs = ["cast:INT"]
+forms = ["sl.expressions.datatype3.integer-affinity"]
+
+[[link]]
+constructs = ["cast:FLOAT"]
+forms = ["sl.expressions.datatype3.real-affinity"]
+
+[[link]]
+constructs = ["cast:DOUBLE"]
+forms = ["sl.expressions.datatype3.real-affinity"]
+
+[[link]]
+constructs = ["cast:VARCHAR"]
+forms = ["sl.expressions.datatype3.text-affinity"]
+
+[[link]]
+constructs = ["cast:CLOB"]
+forms = ["sl.expressions.datatype3.text-affinity"]
+
+[[link]]
+constructs = ["cast:BLOB"]
+forms = ["sl.expressions.datatype3.blob-affinity"]
+
+[[link]]
+constructs = ["cast:DECIMAL"]
+forms = ["sl.expressions.datatype3.numeric-affinity"]
+
+# COLLATE with one of the built-in collations.
+[[link]]
+constructs = ["node:collation"]
+forms = ["sl.expressions.expr.collate", "sl.expressions.datatype3.built-in-collations"]
+
+[[link]]
+constructs = ["node:paren"]
+forms = ["sl.expressions.expr.parenthesized"]
+
+# Literal values: numbers, strings, blobs, NULL, TRUE and FALSE, and CURRENT_DATE, CURRENT_TIME and CURRENT_TIMESTAMP.
+[[link]]
+constructs = ["node:literal"]
+forms = ["sl.expressions.expr.literal", "sl.expressions.literal-value"]
+
+[[link]]
+constructs = ["node:null"]
+forms = ["sl.expressions.literal-value"]
+
+[[link]]
+constructs = ["node:boolean"]
+forms = ["sl.expressions.literal-value"]
+
+[[link]]
+constructs = ["fn:CURRENT_DATE", "call_bare:CURRENT_DATE"]
+forms = ["sl.expressions.literal-value"]
+
+[[no_form]]
+constructs = ["spelling:current_date"]
+reason = "CURRENT_DATE written bare is the literal-value form's grammar, which links by the bare call."
+
+# Lexical forms: how strings, blobs, numbers, names and comments are written.
+[[link]]
+constructs = ["spelling:string"]
+forms = ["sl.expressions.expr.string-and-blob-literals"]
+
+[[link]]
+constructs = ["spelling:blob"]
+forms = ["sl.expressions.expr.string-and-blob-literals"]
+
+[[link]]
+constructs = ["spelling:integer"]
+forms = ["sl.expressions.numeric-literal.decimal"]
+
+[[link]]
+constructs = ["spelling:decimal"]
+forms = ["sl.expressions.numeric-literal.decimal"]
+
+[[link]]
+constructs = ["spelling:exponent"]
+forms = ["sl.expressions.numeric-literal.decimal"]
+
+[[link]]
+constructs = ["spelling:digit_separator"]
+forms = ["sl.expressions.numeric-literal.decimal"]
+
+[[link]]
+constructs = ["spelling:fraction"]
+forms = ["sl.expressions.numeric-literal.fraction"]
+
+[[link]]
+constructs = ["spelling:hex_integer"]
+forms = ["sl.expressions.numeric-literal.hexadecimal"]
+
+[[link]]
+constructs = ["spelling:quoted_double"]
+forms = ["sl.expressions.keywords.quoted-names"]
+
+[[link]]
+constructs = ["spelling:quoted_bracket"]
+forms = ["sl.expressions.keywords.quoted-names"]
+
+[[link]]
+constructs = ["spelling:quoted_backtick"]
+forms = ["sl.expressions.keywords.quoted-names"]
+
+[[link]]
+constructs = ["spelling:block_comment"]
+forms = ["sl.expressions.comment-syntax.block"]
+
+[[link]]
+constructs = ["spelling:line_comment"]
+forms = ["sl.expressions.comment-syntax.line"]
+
+# A call by its name and parentheses is the function forms' grammar, beside the function's own form.
+[[link]]
+constructs = ["fn:ABS"]
+forms = ["sl.expressions.expr.function"]
+
+[[link]]
+constructs = ["fn:UPPER"]
+forms = ["sl.expressions.simple-function-invocation"]

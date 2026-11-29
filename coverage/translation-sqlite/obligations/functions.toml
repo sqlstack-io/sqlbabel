@@ -1,0 +1,2875 @@
+# Translation obligations of family functions: per form, the generated cases' storage-class
+# combinations and NULL arguments, each met by its one case. Written by
+# scripts/build_translation_obligations_sqlite.py from the published cases' tags;
+# boundary cases are uncited. See README.md.
+
+[[obligation]]
+id = "sl.functions.math.acos.t001"
+form = "sl.functions.math.acos"
+kind = "type_combination"
+target = "integer"
+note = "acos with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.acos.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.acos.t002"
+form = "sl.functions.math.acos"
+kind = "type_combination"
+target = "real"
+note = "acos with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.acos.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.acos.t003"
+form = "sl.functions.math.acos"
+kind = "type_combination"
+target = "text"
+note = "acos with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.acos.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.acos.t004"
+form = "sl.functions.math.acos"
+kind = "null_argument"
+target = "integer"
+note = "acos with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.acos.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.acosh.t001"
+form = "sl.functions.math.acosh"
+kind = "type_combination"
+target = "integer"
+note = "acosh with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.acosh.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.acosh.t002"
+form = "sl.functions.math.acosh"
+kind = "type_combination"
+target = "real"
+note = "acosh with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.acosh.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.acosh.t003"
+form = "sl.functions.math.acosh"
+kind = "type_combination"
+target = "text"
+note = "acosh with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.acosh.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.acosh.t004"
+form = "sl.functions.math.acosh"
+kind = "null_argument"
+target = "integer"
+note = "acosh with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.acosh.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.asin.t001"
+form = "sl.functions.math.asin"
+kind = "type_combination"
+target = "integer"
+note = "asin with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.asin.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.asin.t002"
+form = "sl.functions.math.asin"
+kind = "type_combination"
+target = "real"
+note = "asin with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.asin.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.asin.t003"
+form = "sl.functions.math.asin"
+kind = "type_combination"
+target = "text"
+note = "asin with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.asin.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.asin.t004"
+form = "sl.functions.math.asin"
+kind = "null_argument"
+target = "integer"
+note = "asin with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.asin.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.asinh.t001"
+form = "sl.functions.math.asinh"
+kind = "type_combination"
+target = "integer"
+note = "asinh with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.asinh.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.asinh.t002"
+form = "sl.functions.math.asinh"
+kind = "type_combination"
+target = "real"
+note = "asinh with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.asinh.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.asinh.t003"
+form = "sl.functions.math.asinh"
+kind = "type_combination"
+target = "text"
+note = "asinh with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.asinh.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.asinh.t004"
+form = "sl.functions.math.asinh"
+kind = "null_argument"
+target = "integer"
+note = "asinh with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.asinh.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.atan.t001"
+form = "sl.functions.math.atan"
+kind = "type_combination"
+target = "integer"
+note = "atan with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.atan.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.atan.t002"
+form = "sl.functions.math.atan"
+kind = "type_combination"
+target = "real"
+note = "atan with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.atan.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.atan.t003"
+form = "sl.functions.math.atan"
+kind = "type_combination"
+target = "text"
+note = "atan with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.atan.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.atan.t004"
+form = "sl.functions.math.atan"
+kind = "null_argument"
+target = "integer"
+note = "atan with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.atan.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.atan2.t001"
+form = "sl.functions.math.atan2"
+kind = "type_combination"
+target = "integer, integer"
+note = "atan2 with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.atan2.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.atan2.t002"
+form = "sl.functions.math.atan2"
+kind = "type_combination"
+target = "real, real"
+note = "atan2 with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.atan2.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.atan2.t003"
+form = "sl.functions.math.atan2"
+kind = "type_combination"
+target = "text, text"
+note = "atan2 with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.atan2.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.atan2.t004"
+form = "sl.functions.math.atan2"
+kind = "null_argument"
+target = "integer, integer"
+note = "atan2 with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.atan2.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.atanh.t001"
+form = "sl.functions.math.atanh"
+kind = "type_combination"
+target = "integer"
+note = "atanh with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.atanh.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.atanh.t002"
+form = "sl.functions.math.atanh"
+kind = "type_combination"
+target = "real"
+note = "atanh with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.atanh.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.atanh.t003"
+form = "sl.functions.math.atanh"
+kind = "type_combination"
+target = "text"
+note = "atanh with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.atanh.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.atanh.t004"
+form = "sl.functions.math.atanh"
+kind = "null_argument"
+target = "integer"
+note = "atanh with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.atanh.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.ceil.t001"
+form = "sl.functions.math.ceil"
+kind = "type_combination"
+target = "integer"
+note = "ceil with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.ceil.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.ceil.t002"
+form = "sl.functions.math.ceil"
+kind = "type_combination"
+target = "real"
+note = "ceil with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.ceil.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.ceil.t003"
+form = "sl.functions.math.ceil"
+kind = "type_combination"
+target = "text"
+note = "ceil with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.ceil.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.ceil.t004"
+form = "sl.functions.math.ceil"
+kind = "null_argument"
+target = "integer"
+note = "ceil with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.ceil.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.ceiling.t001"
+form = "sl.functions.math.ceiling"
+kind = "type_combination"
+target = "integer"
+note = "ceiling with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.ceiling.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.ceiling.t002"
+form = "sl.functions.math.ceiling"
+kind = "type_combination"
+target = "real"
+note = "ceiling with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.ceiling.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.ceiling.t003"
+form = "sl.functions.math.ceiling"
+kind = "type_combination"
+target = "text"
+note = "ceiling with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.ceiling.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.ceiling.t004"
+form = "sl.functions.math.ceiling"
+kind = "null_argument"
+target = "integer"
+note = "ceiling with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.ceiling.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.cos.t001"
+form = "sl.functions.math.cos"
+kind = "type_combination"
+target = "integer"
+note = "cos with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.cos.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.cos.t002"
+form = "sl.functions.math.cos"
+kind = "type_combination"
+target = "real"
+note = "cos with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.cos.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.cos.t003"
+form = "sl.functions.math.cos"
+kind = "type_combination"
+target = "text"
+note = "cos with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.cos.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.cos.t004"
+form = "sl.functions.math.cos"
+kind = "null_argument"
+target = "integer"
+note = "cos with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.cos.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.cosh.t001"
+form = "sl.functions.math.cosh"
+kind = "type_combination"
+target = "integer"
+note = "cosh with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.cosh.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.cosh.t002"
+form = "sl.functions.math.cosh"
+kind = "type_combination"
+target = "real"
+note = "cosh with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.cosh.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.cosh.t003"
+form = "sl.functions.math.cosh"
+kind = "type_combination"
+target = "text"
+note = "cosh with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.cosh.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.cosh.t004"
+form = "sl.functions.math.cosh"
+kind = "null_argument"
+target = "integer"
+note = "cosh with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.cosh.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.degrees.t001"
+form = "sl.functions.math.degrees"
+kind = "type_combination"
+target = "integer"
+note = "degrees with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.degrees.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.degrees.t002"
+form = "sl.functions.math.degrees"
+kind = "type_combination"
+target = "real"
+note = "degrees with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.degrees.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.degrees.t003"
+form = "sl.functions.math.degrees"
+kind = "type_combination"
+target = "text"
+note = "degrees with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.degrees.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.degrees.t004"
+form = "sl.functions.math.degrees"
+kind = "null_argument"
+target = "integer"
+note = "degrees with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.degrees.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.exp.t001"
+form = "sl.functions.math.exp"
+kind = "type_combination"
+target = "integer"
+note = "exp with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.exp.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.exp.t002"
+form = "sl.functions.math.exp"
+kind = "type_combination"
+target = "real"
+note = "exp with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.exp.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.exp.t003"
+form = "sl.functions.math.exp"
+kind = "type_combination"
+target = "text"
+note = "exp with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.exp.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.exp.t004"
+form = "sl.functions.math.exp"
+kind = "null_argument"
+target = "integer"
+note = "exp with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.exp.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.floor.t001"
+form = "sl.functions.math.floor"
+kind = "type_combination"
+target = "integer"
+note = "floor with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.floor.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.floor.t002"
+form = "sl.functions.math.floor"
+kind = "type_combination"
+target = "real"
+note = "floor with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.floor.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.floor.t003"
+form = "sl.functions.math.floor"
+kind = "type_combination"
+target = "text"
+note = "floor with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.floor.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.floor.t004"
+form = "sl.functions.math.floor"
+kind = "null_argument"
+target = "integer"
+note = "floor with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.floor.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.ln.t001"
+form = "sl.functions.math.ln"
+kind = "type_combination"
+target = "integer"
+note = "ln with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.ln.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.ln.t002"
+form = "sl.functions.math.ln"
+kind = "type_combination"
+target = "real"
+note = "ln with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.ln.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.ln.t003"
+form = "sl.functions.math.ln"
+kind = "type_combination"
+target = "text"
+note = "ln with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.ln.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.ln.t004"
+form = "sl.functions.math.ln"
+kind = "null_argument"
+target = "integer"
+note = "ln with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.ln.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.log.t001"
+form = "sl.functions.math.log"
+kind = "type_combination"
+target = "integer"
+note = "log with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.log.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.log.t002"
+form = "sl.functions.math.log"
+kind = "type_combination"
+target = "real"
+note = "log with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.log.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.log.t003"
+form = "sl.functions.math.log"
+kind = "type_combination"
+target = "text"
+note = "log with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.log.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.log.t004"
+form = "sl.functions.math.log"
+kind = "null_argument"
+target = "integer"
+note = "log with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.log.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.log10.t001"
+form = "sl.functions.math.log10"
+kind = "type_combination"
+target = "integer"
+note = "log10 with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.log10.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.log10.t002"
+form = "sl.functions.math.log10"
+kind = "type_combination"
+target = "real"
+note = "log10 with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.log10.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.log10.t003"
+form = "sl.functions.math.log10"
+kind = "type_combination"
+target = "text"
+note = "log10 with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.log10.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.log10.t004"
+form = "sl.functions.math.log10"
+kind = "null_argument"
+target = "integer"
+note = "log10 with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.log10.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.log2.t001"
+form = "sl.functions.math.log2"
+kind = "type_combination"
+target = "integer"
+note = "log2 with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.log2.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.log2.t002"
+form = "sl.functions.math.log2"
+kind = "type_combination"
+target = "real"
+note = "log2 with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.log2.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.log2.t003"
+form = "sl.functions.math.log2"
+kind = "type_combination"
+target = "text"
+note = "log2 with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.log2.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.log2.t004"
+form = "sl.functions.math.log2"
+kind = "null_argument"
+target = "integer"
+note = "log2 with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.log2.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.mod.t001"
+form = "sl.functions.math.mod"
+kind = "type_combination"
+target = "integer, integer"
+note = "mod with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.mod.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.mod.t002"
+form = "sl.functions.math.mod"
+kind = "type_combination"
+target = "real, real"
+note = "mod with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.mod.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.mod.t003"
+form = "sl.functions.math.mod"
+kind = "type_combination"
+target = "text, text"
+note = "mod with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.mod.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.mod.t004"
+form = "sl.functions.math.mod"
+kind = "null_argument"
+target = "integer, integer"
+note = "mod with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.mod.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.pi.t001"
+form = "sl.functions.math.pi"
+kind = "type_combination"
+target = "no input"
+note = "pi with fixed arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.pi.toml#t001_types_fixed"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.pow.t001"
+form = "sl.functions.math.pow"
+kind = "type_combination"
+target = "integer, integer"
+note = "pow with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.pow.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.pow.t002"
+form = "sl.functions.math.pow"
+kind = "type_combination"
+target = "real, real"
+note = "pow with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.pow.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.pow.t003"
+form = "sl.functions.math.pow"
+kind = "type_combination"
+target = "text, text"
+note = "pow with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.pow.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.pow.t004"
+form = "sl.functions.math.pow"
+kind = "null_argument"
+target = "integer, integer"
+note = "pow with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.pow.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.power.t001"
+form = "sl.functions.math.power"
+kind = "type_combination"
+target = "integer, integer"
+note = "power with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.power.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.power.t002"
+form = "sl.functions.math.power"
+kind = "type_combination"
+target = "real, real"
+note = "power with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.power.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.power.t003"
+form = "sl.functions.math.power"
+kind = "type_combination"
+target = "text, text"
+note = "power with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.power.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.power.t004"
+form = "sl.functions.math.power"
+kind = "null_argument"
+target = "integer, integer"
+note = "power with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.power.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.radians.t001"
+form = "sl.functions.math.radians"
+kind = "type_combination"
+target = "integer"
+note = "radians with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.radians.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.radians.t002"
+form = "sl.functions.math.radians"
+kind = "type_combination"
+target = "real"
+note = "radians with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.radians.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.radians.t003"
+form = "sl.functions.math.radians"
+kind = "type_combination"
+target = "text"
+note = "radians with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.radians.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.radians.t004"
+form = "sl.functions.math.radians"
+kind = "null_argument"
+target = "integer"
+note = "radians with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.radians.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.sin.t001"
+form = "sl.functions.math.sin"
+kind = "type_combination"
+target = "integer"
+note = "sin with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.sin.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.sin.t002"
+form = "sl.functions.math.sin"
+kind = "type_combination"
+target = "real"
+note = "sin with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.sin.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.sin.t003"
+form = "sl.functions.math.sin"
+kind = "type_combination"
+target = "text"
+note = "sin with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.sin.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.sin.t004"
+form = "sl.functions.math.sin"
+kind = "null_argument"
+target = "integer"
+note = "sin with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.sin.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.sinh.t001"
+form = "sl.functions.math.sinh"
+kind = "type_combination"
+target = "integer"
+note = "sinh with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.sinh.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.sinh.t002"
+form = "sl.functions.math.sinh"
+kind = "type_combination"
+target = "real"
+note = "sinh with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.sinh.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.sinh.t003"
+form = "sl.functions.math.sinh"
+kind = "type_combination"
+target = "text"
+note = "sinh with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.sinh.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.sinh.t004"
+form = "sl.functions.math.sinh"
+kind = "null_argument"
+target = "integer"
+note = "sinh with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.sinh.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.sqrt.t001"
+form = "sl.functions.math.sqrt"
+kind = "type_combination"
+target = "integer"
+note = "sqrt with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.sqrt.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.sqrt.t002"
+form = "sl.functions.math.sqrt"
+kind = "type_combination"
+target = "real"
+note = "sqrt with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.sqrt.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.sqrt.t003"
+form = "sl.functions.math.sqrt"
+kind = "type_combination"
+target = "text"
+note = "sqrt with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.sqrt.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.sqrt.t004"
+form = "sl.functions.math.sqrt"
+kind = "null_argument"
+target = "integer"
+note = "sqrt with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.sqrt.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.tan.t001"
+form = "sl.functions.math.tan"
+kind = "type_combination"
+target = "integer"
+note = "tan with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.tan.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.tan.t002"
+form = "sl.functions.math.tan"
+kind = "type_combination"
+target = "real"
+note = "tan with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.tan.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.tan.t003"
+form = "sl.functions.math.tan"
+kind = "type_combination"
+target = "text"
+note = "tan with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.tan.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.tan.t004"
+form = "sl.functions.math.tan"
+kind = "null_argument"
+target = "integer"
+note = "tan with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.tan.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.tanh.t001"
+form = "sl.functions.math.tanh"
+kind = "type_combination"
+target = "integer"
+note = "tanh with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.tanh.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.tanh.t002"
+form = "sl.functions.math.tanh"
+kind = "type_combination"
+target = "real"
+note = "tanh with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.tanh.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.tanh.t003"
+form = "sl.functions.math.tanh"
+kind = "type_combination"
+target = "text"
+note = "tanh with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.tanh.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.tanh.t004"
+form = "sl.functions.math.tanh"
+kind = "null_argument"
+target = "integer"
+note = "tanh with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.tanh.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.trunc.t001"
+form = "sl.functions.math.trunc"
+kind = "type_combination"
+target = "integer"
+note = "trunc with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.trunc.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.trunc.t002"
+form = "sl.functions.math.trunc"
+kind = "type_combination"
+target = "real"
+note = "trunc with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.trunc.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.trunc.t003"
+form = "sl.functions.math.trunc"
+kind = "type_combination"
+target = "text"
+note = "trunc with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.trunc.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.math.trunc.t004"
+form = "sl.functions.math.trunc"
+kind = "null_argument"
+target = "integer"
+note = "trunc with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/math.trunc.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.abs.t001"
+form = "sl.functions.scalar.abs"
+kind = "type_combination"
+target = "integer"
+note = "abs with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.abs.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.abs.t002"
+form = "sl.functions.scalar.abs"
+kind = "type_combination"
+target = "real"
+note = "abs with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.abs.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.abs.t003"
+form = "sl.functions.scalar.abs"
+kind = "type_combination"
+target = "text"
+note = "abs with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.abs.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.abs.t004"
+form = "sl.functions.scalar.abs"
+kind = "null_argument"
+target = "integer"
+note = "abs with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.abs.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.char.t001"
+form = "sl.functions.scalar.char"
+kind = "type_combination"
+target = "integer, integer"
+note = "char with fixed arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.char.toml#t001_types_fixed"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.char.t002"
+form = "sl.functions.scalar.char"
+kind = "null_argument"
+target = "integer, integer"
+note = "char with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.char.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.coalesce.t001"
+form = "sl.functions.scalar.coalesce"
+kind = "type_combination"
+target = "integer, integer"
+note = "coalesce with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.coalesce.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.coalesce.t002"
+form = "sl.functions.scalar.coalesce"
+kind = "type_combination"
+target = "real, real"
+note = "coalesce with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.coalesce.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.coalesce.t003"
+form = "sl.functions.scalar.coalesce"
+kind = "type_combination"
+target = "text, text"
+note = "coalesce with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.coalesce.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.coalesce.t004"
+form = "sl.functions.scalar.coalesce"
+kind = "null_argument"
+target = "integer, integer"
+note = "coalesce with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.coalesce.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.concat.t001"
+form = "sl.functions.scalar.concat"
+kind = "type_combination"
+target = "integer"
+note = "concat with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.concat.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.concat.t002"
+form = "sl.functions.scalar.concat"
+kind = "type_combination"
+target = "real"
+note = "concat with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.concat.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.concat.t003"
+form = "sl.functions.scalar.concat"
+kind = "type_combination"
+target = "text"
+note = "concat with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.concat.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.concat.t004"
+form = "sl.functions.scalar.concat"
+kind = "null_argument"
+target = "integer"
+note = "concat with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.concat.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.concat-ws.t001"
+form = "sl.functions.scalar.concat-ws"
+kind = "type_combination"
+target = "text, integer"
+note = "concat_ws with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.concat-ws.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.concat-ws.t002"
+form = "sl.functions.scalar.concat-ws"
+kind = "type_combination"
+target = "text, real"
+note = "concat_ws with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.concat-ws.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.concat-ws.t003"
+form = "sl.functions.scalar.concat-ws"
+kind = "type_combination"
+target = "text, text"
+note = "concat_ws with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.concat-ws.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.concat-ws.t004"
+form = "sl.functions.scalar.concat-ws"
+kind = "null_argument"
+target = "text, integer"
+note = "concat_ws with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.concat-ws.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.format.t001"
+form = "sl.functions.scalar.format"
+kind = "type_combination"
+target = "text"
+note = "format with fixed arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.format.toml#t001_types_fixed"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.format.t002"
+form = "sl.functions.scalar.format"
+kind = "null_argument"
+target = "text"
+note = "format with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.format.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.glob.t001"
+form = "sl.functions.scalar.glob"
+kind = "type_combination"
+target = "integer, integer"
+note = "glob with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.glob.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.glob.t002"
+form = "sl.functions.scalar.glob"
+kind = "type_combination"
+target = "real, real"
+note = "glob with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.glob.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.glob.t003"
+form = "sl.functions.scalar.glob"
+kind = "type_combination"
+target = "text, text"
+note = "glob with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.glob.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.glob.t004"
+form = "sl.functions.scalar.glob"
+kind = "null_argument"
+target = "integer, integer"
+note = "glob with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.glob.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.hex.t001"
+form = "sl.functions.scalar.hex"
+kind = "type_combination"
+target = "integer"
+note = "hex with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.hex.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.hex.t002"
+form = "sl.functions.scalar.hex"
+kind = "type_combination"
+target = "real"
+note = "hex with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.hex.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.hex.t003"
+form = "sl.functions.scalar.hex"
+kind = "type_combination"
+target = "text"
+note = "hex with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.hex.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.hex.t004"
+form = "sl.functions.scalar.hex"
+kind = "null_argument"
+target = "integer"
+note = "hex with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.hex.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.if.t001"
+form = "sl.functions.scalar.if"
+kind = "type_combination"
+target = "integer, integer"
+note = "if with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.if.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.if.t002"
+form = "sl.functions.scalar.if"
+kind = "type_combination"
+target = "integer, real"
+note = "if with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.if.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.if.t003"
+form = "sl.functions.scalar.if"
+kind = "type_combination"
+target = "integer, text"
+note = "if with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.if.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.if.t004"
+form = "sl.functions.scalar.if"
+kind = "null_argument"
+target = "integer, integer"
+note = "if with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.if.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.ifnull.t001"
+form = "sl.functions.scalar.ifnull"
+kind = "type_combination"
+target = "integer, integer"
+note = "ifnull with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.ifnull.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.ifnull.t002"
+form = "sl.functions.scalar.ifnull"
+kind = "type_combination"
+target = "real, real"
+note = "ifnull with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.ifnull.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.ifnull.t003"
+form = "sl.functions.scalar.ifnull"
+kind = "type_combination"
+target = "text, text"
+note = "ifnull with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.ifnull.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.ifnull.t004"
+form = "sl.functions.scalar.ifnull"
+kind = "null_argument"
+target = "integer, integer"
+note = "ifnull with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.ifnull.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.iif.t001"
+form = "sl.functions.scalar.iif"
+kind = "type_combination"
+target = "integer, integer"
+note = "iif with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.iif.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.iif.t002"
+form = "sl.functions.scalar.iif"
+kind = "type_combination"
+target = "integer, real"
+note = "iif with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.iif.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.iif.t003"
+form = "sl.functions.scalar.iif"
+kind = "type_combination"
+target = "integer, text"
+note = "iif with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.iif.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.iif.t004"
+form = "sl.functions.scalar.iif"
+kind = "null_argument"
+target = "integer, integer"
+note = "iif with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.iif.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.instr.t001"
+form = "sl.functions.scalar.instr"
+kind = "type_combination"
+target = "integer, integer"
+note = "instr with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.instr.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.instr.t002"
+form = "sl.functions.scalar.instr"
+kind = "type_combination"
+target = "real, real"
+note = "instr with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.instr.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.instr.t003"
+form = "sl.functions.scalar.instr"
+kind = "type_combination"
+target = "text, text"
+note = "instr with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.instr.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.instr.t004"
+form = "sl.functions.scalar.instr"
+kind = "null_argument"
+target = "integer, integer"
+note = "instr with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.instr.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.length.t001"
+form = "sl.functions.scalar.length"
+kind = "type_combination"
+target = "integer"
+note = "length with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.length.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.length.t002"
+form = "sl.functions.scalar.length"
+kind = "type_combination"
+target = "real"
+note = "length with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.length.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.length.t003"
+form = "sl.functions.scalar.length"
+kind = "type_combination"
+target = "text"
+note = "length with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.length.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.length.t004"
+form = "sl.functions.scalar.length"
+kind = "null_argument"
+target = "integer"
+note = "length with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.length.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.like.t001"
+form = "sl.functions.scalar.like"
+kind = "type_combination"
+target = "integer, integer"
+note = "like with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.like.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.like.t002"
+form = "sl.functions.scalar.like"
+kind = "type_combination"
+target = "real, real"
+note = "like with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.like.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.like.t003"
+form = "sl.functions.scalar.like"
+kind = "type_combination"
+target = "text, text"
+note = "like with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.like.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.like.t004"
+form = "sl.functions.scalar.like"
+kind = "null_argument"
+target = "integer, integer"
+note = "like with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.like.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.likelihood.t001"
+form = "sl.functions.scalar.likelihood"
+kind = "type_combination"
+target = "integer"
+note = "likelihood with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.likelihood.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.likelihood.t002"
+form = "sl.functions.scalar.likelihood"
+kind = "type_combination"
+target = "real"
+note = "likelihood with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.likelihood.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.likelihood.t003"
+form = "sl.functions.scalar.likelihood"
+kind = "type_combination"
+target = "text"
+note = "likelihood with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.likelihood.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.likelihood.t004"
+form = "sl.functions.scalar.likelihood"
+kind = "null_argument"
+target = "integer"
+note = "likelihood with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.likelihood.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.likely.t001"
+form = "sl.functions.scalar.likely"
+kind = "type_combination"
+target = "integer"
+note = "likely with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.likely.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.likely.t002"
+form = "sl.functions.scalar.likely"
+kind = "type_combination"
+target = "real"
+note = "likely with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.likely.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.likely.t003"
+form = "sl.functions.scalar.likely"
+kind = "type_combination"
+target = "text"
+note = "likely with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.likely.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.likely.t004"
+form = "sl.functions.scalar.likely"
+kind = "null_argument"
+target = "integer"
+note = "likely with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.likely.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.lower.t001"
+form = "sl.functions.scalar.lower"
+kind = "type_combination"
+target = "integer"
+note = "lower with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.lower.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.lower.t002"
+form = "sl.functions.scalar.lower"
+kind = "type_combination"
+target = "real"
+note = "lower with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.lower.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.lower.t003"
+form = "sl.functions.scalar.lower"
+kind = "type_combination"
+target = "text"
+note = "lower with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.lower.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.lower.t004"
+form = "sl.functions.scalar.lower"
+kind = "null_argument"
+target = "integer"
+note = "lower with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.lower.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.ltrim.t001"
+form = "sl.functions.scalar.ltrim"
+kind = "type_combination"
+target = "integer"
+note = "ltrim with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.ltrim.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.ltrim.t002"
+form = "sl.functions.scalar.ltrim"
+kind = "type_combination"
+target = "real"
+note = "ltrim with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.ltrim.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.ltrim.t003"
+form = "sl.functions.scalar.ltrim"
+kind = "type_combination"
+target = "text"
+note = "ltrim with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.ltrim.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.ltrim.t004"
+form = "sl.functions.scalar.ltrim"
+kind = "null_argument"
+target = "integer"
+note = "ltrim with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.ltrim.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.max.t001"
+form = "sl.functions.scalar.max"
+kind = "type_combination"
+target = "integer, integer"
+note = "max with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.max.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.max.t002"
+form = "sl.functions.scalar.max"
+kind = "type_combination"
+target = "real, real"
+note = "max with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.max.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.max.t003"
+form = "sl.functions.scalar.max"
+kind = "type_combination"
+target = "text, text"
+note = "max with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.max.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.max.t004"
+form = "sl.functions.scalar.max"
+kind = "null_argument"
+target = "integer, integer"
+note = "max with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.max.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.min.t001"
+form = "sl.functions.scalar.min"
+kind = "type_combination"
+target = "integer, integer"
+note = "min with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.min.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.min.t002"
+form = "sl.functions.scalar.min"
+kind = "type_combination"
+target = "real, real"
+note = "min with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.min.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.min.t003"
+form = "sl.functions.scalar.min"
+kind = "type_combination"
+target = "text, text"
+note = "min with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.min.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.min.t004"
+form = "sl.functions.scalar.min"
+kind = "null_argument"
+target = "integer, integer"
+note = "min with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.min.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.nullif.t001"
+form = "sl.functions.scalar.nullif"
+kind = "type_combination"
+target = "integer, integer"
+note = "nullif with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.nullif.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.nullif.t002"
+form = "sl.functions.scalar.nullif"
+kind = "type_combination"
+target = "real, real"
+note = "nullif with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.nullif.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.nullif.t003"
+form = "sl.functions.scalar.nullif"
+kind = "type_combination"
+target = "text, text"
+note = "nullif with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.nullif.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.nullif.t004"
+form = "sl.functions.scalar.nullif"
+kind = "null_argument"
+target = "integer, integer"
+note = "nullif with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.nullif.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.octet-length.t001"
+form = "sl.functions.scalar.octet-length"
+kind = "type_combination"
+target = "integer"
+note = "octet_length with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.octet-length.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.octet-length.t002"
+form = "sl.functions.scalar.octet-length"
+kind = "type_combination"
+target = "real"
+note = "octet_length with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.octet-length.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.octet-length.t003"
+form = "sl.functions.scalar.octet-length"
+kind = "type_combination"
+target = "text"
+note = "octet_length with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.octet-length.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.octet-length.t004"
+form = "sl.functions.scalar.octet-length"
+kind = "null_argument"
+target = "integer"
+note = "octet_length with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.octet-length.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.printf.t001"
+form = "sl.functions.scalar.printf"
+kind = "type_combination"
+target = "text"
+note = "printf with fixed arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.printf.toml#t001_types_fixed"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.printf.t002"
+form = "sl.functions.scalar.printf"
+kind = "null_argument"
+target = "text"
+note = "printf with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.printf.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.quote.t001"
+form = "sl.functions.scalar.quote"
+kind = "type_combination"
+target = "integer"
+note = "quote with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.quote.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.quote.t002"
+form = "sl.functions.scalar.quote"
+kind = "type_combination"
+target = "real"
+note = "quote with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.quote.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.quote.t003"
+form = "sl.functions.scalar.quote"
+kind = "type_combination"
+target = "text"
+note = "quote with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.quote.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.quote.t004"
+form = "sl.functions.scalar.quote"
+kind = "null_argument"
+target = "integer"
+note = "quote with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.quote.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.replace.t001"
+form = "sl.functions.scalar.replace"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "replace with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.replace.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.replace.t002"
+form = "sl.functions.scalar.replace"
+kind = "type_combination"
+target = "real, real, real"
+note = "replace with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.replace.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.replace.t003"
+form = "sl.functions.scalar.replace"
+kind = "type_combination"
+target = "text, text, text"
+note = "replace with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.replace.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.replace.t004"
+form = "sl.functions.scalar.replace"
+kind = "null_argument"
+target = "integer, integer, integer"
+note = "replace with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.replace.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.round.t001"
+form = "sl.functions.scalar.round"
+kind = "type_combination"
+target = "integer"
+note = "round with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.round.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.round.t002"
+form = "sl.functions.scalar.round"
+kind = "type_combination"
+target = "real"
+note = "round with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.round.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.round.t003"
+form = "sl.functions.scalar.round"
+kind = "type_combination"
+target = "text"
+note = "round with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.round.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.round.t004"
+form = "sl.functions.scalar.round"
+kind = "null_argument"
+target = "integer"
+note = "round with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.round.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.rtrim.t001"
+form = "sl.functions.scalar.rtrim"
+kind = "type_combination"
+target = "integer"
+note = "rtrim with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.rtrim.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.rtrim.t002"
+form = "sl.functions.scalar.rtrim"
+kind = "type_combination"
+target = "real"
+note = "rtrim with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.rtrim.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.rtrim.t003"
+form = "sl.functions.scalar.rtrim"
+kind = "type_combination"
+target = "text"
+note = "rtrim with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.rtrim.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.rtrim.t004"
+form = "sl.functions.scalar.rtrim"
+kind = "null_argument"
+target = "integer"
+note = "rtrim with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.rtrim.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.sign.t001"
+form = "sl.functions.scalar.sign"
+kind = "type_combination"
+target = "integer"
+note = "sign with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.sign.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.sign.t002"
+form = "sl.functions.scalar.sign"
+kind = "type_combination"
+target = "real"
+note = "sign with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.sign.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.sign.t003"
+form = "sl.functions.scalar.sign"
+kind = "type_combination"
+target = "text"
+note = "sign with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.sign.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.sign.t004"
+form = "sl.functions.scalar.sign"
+kind = "null_argument"
+target = "integer"
+note = "sign with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.sign.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.substr.t001"
+form = "sl.functions.scalar.substr"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "substr with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.substr.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.substr.t002"
+form = "sl.functions.scalar.substr"
+kind = "type_combination"
+target = "real, real, real"
+note = "substr with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.substr.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.substr.t003"
+form = "sl.functions.scalar.substr"
+kind = "type_combination"
+target = "text, text, text"
+note = "substr with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.substr.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.substr.t004"
+form = "sl.functions.scalar.substr"
+kind = "null_argument"
+target = "integer, integer, integer"
+note = "substr with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.substr.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.substring.t001"
+form = "sl.functions.scalar.substring"
+kind = "type_combination"
+target = "integer, integer, integer"
+note = "substring with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.substring.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.substring.t002"
+form = "sl.functions.scalar.substring"
+kind = "type_combination"
+target = "real, real, real"
+note = "substring with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.substring.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.substring.t003"
+form = "sl.functions.scalar.substring"
+kind = "type_combination"
+target = "text, text, text"
+note = "substring with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.substring.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.substring.t004"
+form = "sl.functions.scalar.substring"
+kind = "null_argument"
+target = "integer, integer, integer"
+note = "substring with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.substring.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.trim.t001"
+form = "sl.functions.scalar.trim"
+kind = "type_combination"
+target = "integer"
+note = "trim with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.trim.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.trim.t002"
+form = "sl.functions.scalar.trim"
+kind = "type_combination"
+target = "real"
+note = "trim with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.trim.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.trim.t003"
+form = "sl.functions.scalar.trim"
+kind = "type_combination"
+target = "text"
+note = "trim with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.trim.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.trim.t004"
+form = "sl.functions.scalar.trim"
+kind = "null_argument"
+target = "integer"
+note = "trim with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.trim.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.typeof.t001"
+form = "sl.functions.scalar.typeof"
+kind = "type_combination"
+target = "integer"
+note = "typeof with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.typeof.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.typeof.t002"
+form = "sl.functions.scalar.typeof"
+kind = "type_combination"
+target = "real"
+note = "typeof with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.typeof.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.typeof.t003"
+form = "sl.functions.scalar.typeof"
+kind = "type_combination"
+target = "text"
+note = "typeof with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.typeof.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.typeof.t004"
+form = "sl.functions.scalar.typeof"
+kind = "null_argument"
+target = "integer"
+note = "typeof with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.typeof.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.unhex.t001"
+form = "sl.functions.scalar.unhex"
+kind = "type_combination"
+target = "integer"
+note = "unhex with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.unhex.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.unhex.t002"
+form = "sl.functions.scalar.unhex"
+kind = "type_combination"
+target = "real"
+note = "unhex with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.unhex.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.unhex.t003"
+form = "sl.functions.scalar.unhex"
+kind = "type_combination"
+target = "text"
+note = "unhex with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.unhex.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.unhex.t004"
+form = "sl.functions.scalar.unhex"
+kind = "null_argument"
+target = "integer"
+note = "unhex with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.unhex.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.unicode.t001"
+form = "sl.functions.scalar.unicode"
+kind = "type_combination"
+target = "integer"
+note = "unicode with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.unicode.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.unicode.t002"
+form = "sl.functions.scalar.unicode"
+kind = "type_combination"
+target = "real"
+note = "unicode with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.unicode.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.unicode.t003"
+form = "sl.functions.scalar.unicode"
+kind = "type_combination"
+target = "text"
+note = "unicode with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.unicode.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.unicode.t004"
+form = "sl.functions.scalar.unicode"
+kind = "null_argument"
+target = "integer"
+note = "unicode with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.unicode.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.unistr.t001"
+form = "sl.functions.scalar.unistr"
+kind = "type_combination"
+target = "integer"
+note = "unistr with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.unistr.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.unistr.t002"
+form = "sl.functions.scalar.unistr"
+kind = "type_combination"
+target = "real"
+note = "unistr with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.unistr.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.unistr.t003"
+form = "sl.functions.scalar.unistr"
+kind = "type_combination"
+target = "text"
+note = "unistr with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.unistr.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.unistr.t004"
+form = "sl.functions.scalar.unistr"
+kind = "null_argument"
+target = "integer"
+note = "unistr with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.unistr.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.unistr-quote.t001"
+form = "sl.functions.scalar.unistr-quote"
+kind = "type_combination"
+target = "integer"
+note = "unistr_quote with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.unistr-quote.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.unistr-quote.t002"
+form = "sl.functions.scalar.unistr-quote"
+kind = "type_combination"
+target = "real"
+note = "unistr_quote with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.unistr-quote.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.unistr-quote.t003"
+form = "sl.functions.scalar.unistr-quote"
+kind = "type_combination"
+target = "text"
+note = "unistr_quote with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.unistr-quote.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.unistr-quote.t004"
+form = "sl.functions.scalar.unistr-quote"
+kind = "null_argument"
+target = "integer"
+note = "unistr_quote with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.unistr-quote.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.unlikely.t001"
+form = "sl.functions.scalar.unlikely"
+kind = "type_combination"
+target = "integer"
+note = "unlikely with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.unlikely.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.unlikely.t002"
+form = "sl.functions.scalar.unlikely"
+kind = "type_combination"
+target = "real"
+note = "unlikely with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.unlikely.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.unlikely.t003"
+form = "sl.functions.scalar.unlikely"
+kind = "type_combination"
+target = "text"
+note = "unlikely with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.unlikely.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.unlikely.t004"
+form = "sl.functions.scalar.unlikely"
+kind = "null_argument"
+target = "integer"
+note = "unlikely with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.unlikely.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.upper.t001"
+form = "sl.functions.scalar.upper"
+kind = "type_combination"
+target = "integer"
+note = "upper with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.upper.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.upper.t002"
+form = "sl.functions.scalar.upper"
+kind = "type_combination"
+target = "real"
+note = "upper with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.upper.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.upper.t003"
+form = "sl.functions.scalar.upper"
+kind = "type_combination"
+target = "text"
+note = "upper with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.upper.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.upper.t004"
+form = "sl.functions.scalar.upper"
+kind = "null_argument"
+target = "integer"
+note = "upper with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.upper.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.zeroblob.t001"
+form = "sl.functions.scalar.zeroblob"
+kind = "type_combination"
+target = "integer"
+note = "zeroblob with fixed arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.zeroblob.toml#t001_types_fixed"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.zeroblob.t002"
+form = "sl.functions.scalar.zeroblob"
+kind = "null_argument"
+target = "integer"
+note = "zeroblob with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.zeroblob.toml#t002_null"]
+required = true

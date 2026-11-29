@@ -19,5 +19,9 @@ pub const DATABRICKS_PROFILE: &str = "dbx-default-v1";
 pub const DATABRICKS_OPTIONS_ERROR: &str = "--dialect databricks takes no project, schema, session, override, verified-override, python-runtime or allow option";
 /// The session profile a PostgreSQL conversion runs under: UTC and C collation, as the recorded results.
 pub const POSTGRES_PROFILE: &str = "pg-default-v1";
+/// The session profile `--dialect sqlite` reports.
+pub const SQLITE_PROFILE: &str = "sqlite-default-v1";
+/// Why `--dialect sqlite` exits 2 with a Snowflake-only option.
+pub const SQLITE_OPTIONS_ERROR: &str = "--dialect sqlite takes no project, schema, session, override, verified-override, python-runtime or allow option";
 /// Why `--dialect postgres` exits 2 with a Snowflake-only option.
 pub const POSTGRES_OPTIONS_ERROR: &str = "--dialect postgres takes no project, schema, session, override, verified-override, python-runtime or allow option";

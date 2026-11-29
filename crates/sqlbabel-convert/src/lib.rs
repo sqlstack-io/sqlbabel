@@ -9,3 +9,5 @@ pub mod databricks;
 pub mod postgres;
 #[cfg(feature = "snowflake")]
 pub mod snowflake;
+#[cfg(feature = "sqlite")]
+pub mod sqlite;

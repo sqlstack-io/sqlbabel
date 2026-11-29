@@ -1,0 +1,32 @@
+# Sign-offs of the result-matching measure's link map and not-translatable groups. The link map
+# in form-links.toml and the function links are unreviewed.
+
+[[signoff]]
+subject = "not-translatable:engine-configuration-and-storage"
+sha256 = "c6088ebf17dc83e762562028b738d825cc9e12e2caec26bfacbb6d51ec2f05ee"
+scope = "full"
+reviewed_utc = "2026-11-29T09:52:04Z"
+
+[[signoff]]
+subject = "not-translatable:binary-json"
+sha256 = "ccfcf1aaa02e0793cf0ecbb220880f393ceb7c3d16d201d46f44ce5d25387aff"
+scope = "full"
+reviewed_utc = "2026-11-29T09:52:04Z"
+
+[[signoff]]
+subject = "not-translatable:connection-state-and-randomness"
+sha256 = "d869614f99b975d05c911ca1e76c687355712893407ca1fe8ff3c91f9c838020"
+scope = "full"
+reviewed_utc = "2026-11-29T09:52:04Z"
+
+[[signoff]]
+subject = "not-translatable:object-kinds-duckdb-lacks"
+sha256 = "3046c66fefdc6baa9b64e3a536b43fc3fc83ba9151667268d83f9763f8f693f6"
+scope = "full"
+reviewed_utc = "2026-11-29T09:52:04Z"
+
+[[signoff]]
+subject = "not-translatable:not-in-the-pinned-build"
+sha256 = "41c969b7081c480a9263dd53cc09d8b105eaadb75c5c1d07cca1b70782692755"
+scope = "full"
+reviewed_utc = "2026-11-29T09:52:04Z"
