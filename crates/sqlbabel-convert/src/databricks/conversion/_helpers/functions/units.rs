@@ -8,7 +8,10 @@ use crate::databricks::conversion::_helpers::expressions::literals::typed;
 use crate::databricks::conversion::_helpers::expressions::operators::as_type;
 use crate::databricks::conversion::_helpers::functions::rewrites::small_integer;
 use crate::databricks::conversion::_helpers::support::scope::Site;
-use crate::databricks::conversion::_helpers::support::tree::{node_kind, outside_function};
+use crate::databricks::conversion::_helpers::support::tree::{
+    node_kind, outside_function, refused_function,
+};
+use crate::databricks::conversion::_helpers::support::typing::recorded_rejection;
 use crate::databricks::conversion::constants::{
     DATE_FUNCTION_RULE, MONTH_UNITS, TIME_UNITS, UNIT_ADD_NAMES, UNIT_DAY_ALIAS, UNIT_RANGE_ERROR,
     UNIT_SPAN_MICROS, UNIT_SPAN_MONTHS, UNIT_YEARS,
@@ -34,10 +37,12 @@ pub(crate) fn unit_call(name: &str, args: &[Value], site: Site<'_>) -> Result<Em
     };
     converted.ok_or_else(|| {
         let names: Vec<String> = values.iter().map(|value| value.data_type.name()).collect();
-        outside_function(
-            name,
-            format!("no rule converts {name}({unit}, {})", names.join(", ")),
-        )
+        let arguments = format!("{unit}, {}", names.join(", "));
+        let reason = format!("no rule converts {name}({arguments})");
+        match recorded_rejection(name, &arguments) {
+            true => outside_function(name, reason),
+            false => refused_function(name, reason),
+        }
     })
 }
 

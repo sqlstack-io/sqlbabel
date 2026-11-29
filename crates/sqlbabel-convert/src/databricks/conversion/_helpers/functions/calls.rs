@@ -1,6 +1,6 @@
 //! Function calls: the aggregates and scalar functions DuckDB computes as Databricks does.
 
-use serde_json::Value;
+use serde_json::{Value, json};
 use sqlbabel_blocks::floats::constants::FLOAT_SUM_ORDER;
 use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
 use sqlbabel_blocks::raises::main::raised::raised;
@@ -22,18 +22,19 @@ use crate::databricks::conversion::_helpers::functions::rewrites::{applied, rewr
 use crate::databricks::conversion::_helpers::functions::units::unit_call;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
-    field, flag, list, node_kind, outside, outside_function, refused, refused_function, understood,
+    field, flag, identifier_parts, list, node_kind, outside, outside_function, refused,
+    refused_function, string_literal, understood,
 };
 use crate::databricks::conversion::_helpers::support::typing::rejected_cast;
 use crate::databricks::conversion::constants::{
     AGGREGATE_RULE, AGGREGATES, ARRAY_SORT_NAME, CASE_RULE, CAST_FUNCTIONS, CAST_RULE,
     COALESCE_NAME, COLLECT_ORDER, COLLECT_ORDER_ERROR, CONCAT_RULE, COUNT_NAME,
     DECODE_CHARSET_ARGUMENTS, DOUBLE_EXACT_DIGITS, DOUBLE_EXACT_INTEGERS, EXACT_FRACTION_STEPS,
-    FLOAT_ELEMENTS, IN_LIST_RULE, INEXACT_SUM_ERROR, LAMBDA_ELEMENT, LAMBDA_FUNCTIONS,
-    MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS, MIN_LIST_ARGUMENTS,
-    NANOS_TIMESTAMP_ERROR, ORDER_FREE_READERS, ORDERED_PICKS, ORDERING_FUNCTIONS, PICK_ORDER,
-    PICK_ORDER_ERROR, SAME_FUNCTION_RULE, SAME_FUNCTIONS, UNIT_ARGUMENTS, UNIT_FUNCTIONS,
-    UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
+    FLOAT_ELEMENTS, IDENTIFIER_NAME, IN_LIST_RULE, INEXACT_SUM_ERROR, LAMBDA_ELEMENT,
+    LAMBDA_FUNCTIONS, MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS,
+    MIN_LIST_ARGUMENTS, NANOS_TIMESTAMP_ERROR, ORDER_FREE_READERS, ORDERED_PICKS,
+    ORDERING_FUNCTIONS, PICK_ORDER, PICK_ORDER_ERROR, SAME_FUNCTION_RULE, SAME_FUNCTIONS,
+    UNIT_ARGUMENTS, UNIT_FUNCTIONS, UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal, Signature};
 
@@ -42,7 +43,7 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
     let call = understood(
         payload,
         kind,
-        &["name", "args", "set_quantifier", "from_separator"],
+        &["name", "args", "set_quantifier", "from_separator", "filter"],
     )?;
     let name = field(call, "name")
         .as_str()
@@ -59,15 +60,27 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         }
     };
     let args = list(call, "args");
+    let aggregated = AGGREGATES.iter().any(|(aggregate, _)| *aggregate == name);
+    let filter = match (field(call, "filter"), aggregated) {
+        (Value::Null, _) => None,
+        (filter, true) => Some(aggregate_filter(&name, filter, site)?),
+        (_, false) => {
+            return Err(refused_function(
+                &name,
+                format!("no rule converts FILTER on {name}"),
+            ));
+        }
+    };
     if ORDERED_PICKS.contains(&name.as_str()) && !distinct {
         return ordered_pick(&name, args, site);
     }
-    if AGGREGATES.iter().any(|(aggregate, _)| *aggregate == name) {
+    if aggregated {
         let call = Aggregate {
             name: &name,
             args,
             distinct,
             over: None,
+            filter: filter.as_deref(),
         };
         return aggregate(&call, site);
     }
@@ -80,6 +93,27 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
             format!("{name} is no aggregate DISTINCT applies to"),
         )),
         "CONCAT" => concat(args, site),
+        IDENTIFIER_NAME => match args {
+            [text] => match string_literal(text).and_then(identifier_parts).as_deref() {
+                Some([name]) => expression(&json!({ "column": { "name": { "name": name, "quoted": true } } }), site),
+                Some([table, name]) => expression(
+                    &json!({ "column": {
+                        "name": { "name": name, "quoted": true },
+                        "table": { "name": table, "quoted": true },
+                    }}),
+                    site,
+                ),
+                _ => Err(refused_function(
+                    &name,
+                    "no rule converts IDENTIFIER of anything but a column's name as a string literal"
+                        .to_owned(),
+                )),
+            },
+            _ => Err(refused_function(
+                &name,
+                "only IDENTIFIER of one argument converts".to_owned(),
+            )),
+        },
         _ if LAMBDA_FUNCTIONS.contains(&name.as_str()) => higher_order(&name, args, site),
         "IN" => {
             let values = arguments(args, site)?;
@@ -167,6 +201,26 @@ pub(crate) struct Aggregate<'a> {
     pub(crate) args: &'a [Value],
     pub(crate) distinct: bool,
     pub(crate) over: Option<&'a str>,
+    /// The `FILTER (WHERE ...)` condition's SQL, which rows the aggregate reads.
+    pub(crate) filter: Option<&'a str>,
+}
+
+/// The SQL of an aggregate's `FILTER (WHERE ...)` condition, which reads the row and holds no aggregate.
+fn aggregate_filter(name: &str, filter: &Value, site: Site<'_>) -> Result<String, Refusal> {
+    if !site.aggregates {
+        return Err(refused_function(
+            name,
+            format!("no rule converts {name} where an aggregate cannot appear"),
+        ));
+    }
+    let condition = expression(filter, site.without_aggregates())?;
+    match condition.data_type {
+        DatabricksType::Boolean | DatabricksType::Null => Ok(condition.sql),
+        other => Err(refused_function(
+            name,
+            format!("no rule reads a {} as an aggregate's FILTER", other.name()),
+        )),
+    }
 }
 
 /// `FIRST`, `LAST` or a `_VALUE` spelling as an aggregate: the value where every row of the group gives the same one, NULLs counted unless the second argument is TRUE; elsewhere it raises, relying on first_last_order.
@@ -243,6 +297,7 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
         args,
         distinct,
         over,
+        filter,
     } = *call;
     if !site.aggregates {
         return Err(refused_function(
@@ -265,13 +320,22 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
     let _rule = site.log.rule(AGGREGATE_RULE);
     if let (true, Some(("star", star))) = (name == COUNT_NAME && !distinct, node_kind(argument)) {
         understood(star, "star", &[])?;
+        let filtered = filter.map_or(String::new(), |filter| format!(" FILTER (WHERE {filter})"));
         return Ok(typed(
-            format!("count(*){}", over.unwrap_or_default()),
+            format!("count(*){filtered}{}", over.unwrap_or_default()),
             DatabricksType::BigInt,
         ));
     }
     let free = site.order_free;
     let value = expression(argument, site.without_aggregates())?;
+    let value = match filter {
+        Some(filter) => Emitted {
+            sql: format!("(CASE WHEN {filter} THEN {} END)", value.sql),
+            literal: None,
+            ..value
+        },
+        None => value,
+    };
     let value = match name {
         "SUM" | "TRY_SUM" | "MEDIAN" => as_number(value, DatabricksType::Double),
         _ => value,
@@ -349,6 +413,7 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
             ))
         }
         ("AVG" | "MEAN" | "TRY_AVG", data_type) if data_type.is_integral() && !distinct => {
+            site.log.divergence(FLOAT_SUM_ORDER, &format!("fn:{name}"));
             let x = &value.sql;
             Some(typed(
                 format!(

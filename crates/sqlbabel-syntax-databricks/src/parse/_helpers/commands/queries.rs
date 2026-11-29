@@ -102,12 +102,13 @@ fn written_wrapper(select: &Select) -> bool {
         )
 }
 
-/// The select a pipe operator extends: `left` itself, or else `SELECT * FROM (left)`.
+/// The select a pipe operator extends: `left` itself, or else `SELECT * FROM (left)`; a `bare` step, such as a join, also wraps a `left` with a WHERE or LATERAL VIEW, which apply after its joins.
 fn pipe_input(left: Expression, bare: bool) -> Select {
     match left {
         Expression::Select(select)
             if is_plain_star(&select)
-                && !(bare && select.where_clause.is_some())
+                && !(bare
+                    && (select.where_clause.is_some() || !select.lateral_views.is_empty()))
                 && !written_wrapper(&select) =>
         {
             *select

@@ -15,12 +15,13 @@ use crate::databricks::conversion::_helpers::expressions::operators::{
 use crate::databricks::conversion::_helpers::expressions::patterns::{like, trim};
 use crate::databricks::conversion::_helpers::expressions::windows::window;
 use crate::databricks::conversion::_helpers::functions::calls::{call, within_group};
+use crate::databricks::conversion::_helpers::functions::indexes::subscripted;
 use crate::databricks::conversion::_helpers::functions::intervals::interval_literal;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     field, identifier, node_kind, quoted, refused, understood,
 };
-use crate::databricks::conversion::constants::COLUMN_RULE;
+use crate::databricks::conversion::constants::{COLUMN_RULE, INDEX_RULE};
 use crate::databricks::conversion::models::Emitted;
 
 /// `node` as DuckDB SQL with its Databricks type, or the refusal of the first unhandled part.
@@ -74,8 +75,27 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "function" | "aggregate_function" => call(kind, payload, site.order_free(free)),
         "within_group" => within_group(payload, site),
         "window_function" => window(payload, site),
+        "subscript" => subscript(payload, site),
         _ => Err(refused(kind, format!("no rule converts {kind}"))),
     }
+}
+
+/// `value[index]` of an array or a map.
+fn subscript(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let subscript = understood(payload, "subscript", &["this", "index"])?;
+    let value = expression(field(subscript, "this"), site)?;
+    let index = expression(field(subscript, "index"), site)?;
+    let _rule = site.log.rule(INDEX_RULE);
+    subscripted(&value, &index).ok_or_else(|| {
+        refused(
+            "subscript",
+            format!(
+                "no rule converts a subscript of a {} by a {}",
+                value.data_type.name(),
+                index.data_type.name()
+            ),
+        )
+    })
 }
 
 /// A column of the relation the block reads, or in `ORDER BY` one of the block's outputs.
@@ -90,27 +110,11 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     if let (None, Some(parameter)) = (&qualifier, site.scope.parameter(&name)) {
         return Ok(parameter.clone());
     }
-    if let Some(qualifier) = &qualifier {
-        let named = site
-            .scope
-            .relation
-            .as_deref()
-            .is_some_and(|relation| relation.eq_ignore_ascii_case(qualifier));
-        if !named {
-            return Err(refused(
-                "column",
-                format!("`{qualifier}.{name}` names no relation the query reads"),
-            ));
-        }
-    }
-    let input = site
-        .scope
-        .column(&name)
-        .map(|(written, data_type)| Emitted {
-            sql: quoted(written),
-            data_type: *data_type,
-            literal: None,
-        });
+    let (input, unread) = match (site.scope.read(qualifier.as_deref(), &name), &qualifier) {
+        (Ok((_, emitted)), _) => (Some(emitted), String::new()),
+        (Err(reason), Some(_)) => return Err(refused("column", reason)),
+        (Err(reason), None) => (None, reason),
+    };
     let output = match (site.outputs, &qualifier) {
         (true, None) => site.scope.output(&name).map(|(_, emitted)| emitted),
         _ => None,
@@ -133,9 +137,6 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
             "column",
             format!("`{name}` names both an input column and a different output"),
         )),
-        (None, None) => Err(refused(
-            "column",
-            format!("`{name}` names no column the query reads"),
-        )),
+        (None, None) => Err(refused("column", unread)),
     }
 }

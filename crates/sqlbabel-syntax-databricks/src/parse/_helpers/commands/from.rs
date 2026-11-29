@@ -150,6 +150,7 @@ impl Parser<'_> {
 
     /// `joinRelation`.
     pub(crate) fn join_relation(&mut self) -> Parsing<Join> {
+        let start: usize = self.offset();
         let natural: bool = self.eat_kw("NATURAL");
         let (mut inner, mut outer) = (false, false);
         let word: String = self.word_at(0).unwrap_or_default();
@@ -200,6 +201,15 @@ impl Parser<'_> {
                 JoinKind::Left => JoinKind::NaturalLeft,
                 JoinKind::Right => JoinKind::NaturalRight,
                 JoinKind::Full => JoinKind::NaturalFull,
+                JoinKind::LeftSemi => JoinKind::NaturalSemi,
+                JoinKind::LeftAnti => JoinKind::NaturalAnti,
+                JoinKind::Cross => {
+                    return Err(self.error_with(
+                        "[INCOMPATIBLE_JOIN_TYPES] The join types NATURAL and CROSS are incompatible.",
+                        start,
+                        false,
+                    ));
+                }
                 _ => JoinKind::Natural,
             };
             return Ok(join(right, kind, JoinConstraint::None, (inner, outer)));

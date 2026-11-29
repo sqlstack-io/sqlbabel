@@ -4188,6 +4188,39 @@ id = "db.functions.bracketsign.t005"
 form = "db.functions.bracketsign"
 kind = "type_combination"
 target = "ARRAY<INT>"
+note = "a negative array subscript. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bracketsign.negative.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.bracketsign.t006"
+form = "db.functions.bracketsign"
+kind = "type_combination"
+target = "ARRAY<INT>"
+note = "an array subscript past the end. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bracketsign.past.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.bracketsign.t007"
+form = "db.functions.bracketsign"
+kind = "type_combination"
+target = "ARRAY<INT>, MAP<STRING, INT>"
+note = "array subscripts from 0 and map subscripts, one of a missing key. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/bracketsign.read.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.bracketsign.t008"
+form = "db.functions.bracketsign"
+kind = "type_combination"
+target = "ARRAY<INT>"
 note = "bracketsign with arguments of type ARRAY<INT>."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -4195,7 +4228,7 @@ cases = ["cases/translation/functions/bracketsign.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.bracketsign.t006"
+id = "db.functions.bracketsign.t009"
 form = "db.functions.bracketsign"
 kind = "type_combination"
 target = "MAP<STRING,INT>"
@@ -4206,7 +4239,7 @@ cases = ["cases/translation/functions/bracketsign.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.bracketsign.t007"
+id = "db.functions.bracketsign.t010"
 form = "db.functions.bracketsign"
 kind = "type_combination"
 target = "ARRAY<STRING>"
@@ -4217,7 +4250,7 @@ cases = ["cases/translation/functions/bracketsign.toml#t003_types_3"]
 required = true
 
 [[obligation]]
-id = "db.functions.bracketsign.t008"
+id = "db.functions.bracketsign.t011"
 form = "db.functions.bracketsign"
 kind = "null_argument"
 target = "ARRAY<INT>"
@@ -4228,7 +4261,7 @@ cases = ["cases/translation/functions/bracketsign.toml#t004_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.bracketsign.t009"
+id = "db.functions.bracketsign.t012"
 form = "db.functions.bracketsign"
 kind = "error_parity"
 target = "STRING"

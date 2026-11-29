@@ -14,12 +14,15 @@ use sqlbabel_parse::parsing::main::parse_source::parse_source;
 use sqlbabel_parse::postgres::parse::main::parse::parse as parse_postgres;
 use sqlbabel_parse::sqlite::parse::main::parse::parse as parse_sqlite;
 use sqlbabel_policy::policy::models::EvidenceDialect;
-use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::tokens::models::SourceLines;
+use sqlbabel_syntax::{Expression, ExpressionWalk};
 
 use crate::statements::_helpers::postgres_spellings::postgres_token_spellings;
-use crate::statements::_helpers::spellings::{token_spellings, tree_spellings};
+use crate::statements::_helpers::spellings::{
+    databricks_token_spellings, token_spellings, tree_spellings,
+};
 use crate::statements::_helpers::sqlite_spellings::sqlite_token_spellings;
+use crate::statements::constants::SPELLING;
 
 /// The upper-case names of the functions the case itself defines.
 pub(crate) fn own_functions(case: &LoadedCase) -> BTreeSet<String> {
@@ -41,7 +44,7 @@ pub(crate) fn project_key(key: String, own: &BTreeSet<String>) -> String {
     }
 }
 
-/// Every construct and spelling key of the case's statement, own functions as one key; a declared compile error may not parse.
+/// Every construct and spelling key of the case's statement, own functions as one key and, for Databricks, spaces in a name as `_` and the EXCEPT spelling only for an EXCEPT set operation, not MINUS, as `* EXCEPT (...)` tokenizes the same; a declared compile error may not parse.
 pub(crate) fn constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Result<Vec<String>, String> {
     let sql = measured_sql(case);
     let lines = SourceLines::new(sql);
@@ -58,13 +61,31 @@ pub(crate) fn constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Result<Ve
     let mut keys: BTreeSet<String> = match case.source_dialect {
         EvidenceDialect::Postgres => postgres_token_spellings(sql, &case.inputs),
         EvidenceDialect::Sqlite => sqlite_token_spellings(sql),
-        _ => token_spellings(sql),
+        EvidenceDialect::Databricks => {
+            let mut keys = token_spellings(sql);
+            keys.extend(databricks_token_spellings(sql));
+            keys
+        }
+        EvidenceDialect::Snowflake => token_spellings(sql),
     };
     for statement in &statements {
         keys.extend(tree_spellings(statement, case.source_dialect));
         for occurrence in classify(statement, &lines, cast_type_name) {
-            keys.insert(project_key(occurrence.construct.key(), own));
+            let key = project_key(occurrence.construct.key(), own);
+            keys.insert(match case.source_dialect {
+                EvidenceDialect::Databricks => key.replace(' ', "_"),
+                _ => key,
+            });
         }
+    }
+    if case.source_dialect == EvidenceDialect::Databricks
+        && !statements.is_empty()
+        && !statements.iter().any(|statement| {
+            statement
+                .contains(|node| matches!(node, Expression::Except(set) if set.keyword.is_none()))
+        })
+    {
+        keys.remove(&format!("{SPELLING}except"));
     }
     Ok(keys.into_iter().collect())
 }

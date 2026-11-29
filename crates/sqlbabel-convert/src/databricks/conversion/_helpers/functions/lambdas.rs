@@ -181,7 +181,7 @@ fn zip_with(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refus
         return Err(outside(name, "a lambda with other than two parameters"));
     };
     let position = format!("{LAMBDA_PARAMETER_PREFIX}{}", site.scope.parameters.len());
-    if site.scope.column(&position).is_some() {
+    if site.scope.names_column(&position) {
         return Err(outside(name, "a column named like the position it binds"));
     }
     bind(name, &[first, second], site)?;
@@ -331,9 +331,9 @@ fn map_zip_with(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, R
 /// The DuckDB name of the parameter a map lambda's entries bind, refused when a column has it.
 fn entry_parameter(name: &str, site: Site<'_>) -> Result<String, Refusal> {
     let entry = duckdb_parameter(site.scope.parameters.len(), MAP_ENTRY);
-    match site.scope.column(&entry) {
-        Some(_) => Err(outside(name, "a column named like the entry it binds")),
-        None => Ok(entry),
+    match site.scope.names_column(&entry) {
+        true => Err(outside(name, "a column named like the entry it binds")),
+        false => Ok(entry),
     }
 }
 
@@ -427,7 +427,7 @@ fn bind(name: &str, parameters: &[&String], site: Site<'_>) -> Result<Vec<String
         .iter()
         .enumerate()
         .any(|(index, one)| bound[..index].contains(one));
-    let shadowing = bound.iter().any(|one| site.scope.column(one).is_some());
+    let shadowing = bound.iter().any(|one| site.scope.names_column(one));
     match repeated || shadowing {
         true => Err(outside(
             name,

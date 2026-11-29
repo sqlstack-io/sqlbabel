@@ -4,6 +4,809 @@
 # boundary cases are uncited. See README.md.
 
 [[obligation]]
+id = "db.query.query.t001"
+form = "db.query.query"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a query with a WINDOW clause. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/query.window.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-clusterby.t001"
+form = "db.query.select-clusterby"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "CLUSTER BY. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-clusterby.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-clusterby.t002"
+form = "db.query.select-clusterby"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "CLUSTER BY. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-clusterby.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-column-list.t001"
+form = "db.query.select-column-list"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "SELECT DISTINCT of two columns holding NULLs. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-column-list.distinct.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-column-list.t002"
+form = "db.query.select-column-list"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "SELECT DISTINCT of two columns holding NULLs. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-column-list.distinct.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-cte.t001"
+form = "db.query.select-cte"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a common table reading another. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-cte.chain.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-cte.t002"
+form = "db.query.select-cte"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a common table reading another. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-cte.chain.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-cte.t003"
+form = "db.query.select-cte"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "WITH inside a FROM subquery. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-cte.nested.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-distributeby.t001"
+form = "db.query.select-distributeby"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "DISTRIBUTE BY. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-distributeby.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-distributeby.t002"
+form = "db.query.select-distributeby"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "DISTRIBUTE BY. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-distributeby.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-distributeby.t003"
+form = "db.query.select-distributeby"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "DISTRIBUTE BY with SORT BY. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-distributeby.sort.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-groupby.group-by.t001"
+form = "db.query.select-groupby.group-by"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "GROUP BY two keys holding NULLs. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/group-by.keys.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-groupby.group-by.t002"
+form = "db.query.select-groupby.group-by"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "GROUP BY two keys holding NULLs. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/group-by.keys.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-groupby.group-by.t003"
+form = "db.query.select-groupby.group-by"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "GROUP BY WITH CUBE. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/group-by.with-cube.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-groupby.group-by.t004"
+form = "db.query.select-groupby.group-by"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "GROUP BY WITH ROLLUP. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/group-by.with-rollup.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-groupby.group-by.t005"
+form = "db.query.select-groupby.group-by"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "GROUP BY WITH ROLLUP. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/group-by.with-rollup.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-groupby.group-by-all.t001"
+form = "db.query.select-groupby.group-by-all"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "GROUP BY ALL inferring a column and an expression. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/group-by-all.expression.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-groupby.group-by-all.t002"
+form = "db.query.select-groupby.group-by-all"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "GROUP BY ALL inferring one key. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/group-by-all.keys.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-groupby.group-by-all.t003"
+form = "db.query.select-groupby.group-by-all"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "GROUP BY ALL inferring one key. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/group-by-all.keys.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-groupby.group-by-rollup-cube.t001"
+form = "db.query.select-groupby.group-by-rollup-cube"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "CUBE of two keys. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/group-by-rollup-cube.cube.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-groupby.group-by-rollup-cube.t002"
+form = "db.query.select-groupby.group-by-rollup-cube"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a key beside a ROLLUP. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/group-by-rollup-cube.mixed.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-groupby.group-by-rollup-cube.t003"
+form = "db.query.select-groupby.group-by-rollup-cube"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "ROLLUP of two keys holding NULLs. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/group-by-rollup-cube.rollup.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-groupby.group-by-rollup-cube.t004"
+form = "db.query.select-groupby.group-by-rollup-cube"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "ROLLUP of two keys holding NULLs. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/group-by-rollup-cube.rollup.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-groupby.group-by-rollup-cube.t005"
+form = "db.query.select-groupby.group-by-rollup-cube"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "GROUPING SETS with the empty set. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/group-by-rollup-cube.sets.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-groupby.hive-grouping-sets.t001"
+form = "db.query.select-groupby.hive-grouping-sets"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "Hive-style grouping sets of one key and the total. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/hive-grouping-sets.one.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-groupby.hive-grouping-sets.t002"
+form = "db.query.select-groupby.hive-grouping-sets"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "Hive-style grouping sets of two keys. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/hive-grouping-sets.three.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-groupby.hive-grouping-sets.t003"
+form = "db.query.select-groupby.hive-grouping-sets"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "Hive-style grouping sets of two keys. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/hive-grouping-sets.three.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-groupby.nested-grouping-sets.t001"
+form = "db.query.select-groupby.nested-grouping-sets"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a ROLLUP nested in GROUPING SETS. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/nested-grouping-sets.rollup.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-groupby.nested-grouping-sets.t002"
+form = "db.query.select-groupby.nested-grouping-sets"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a CUBE and GROUPING SETS nested in GROUPING SETS. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/nested-grouping-sets.sets.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-groupby.nested-grouping-sets.t003"
+form = "db.query.select-groupby.nested-grouping-sets"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a CUBE and GROUPING SETS nested in GROUPING SETS. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/nested-grouping-sets.sets.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-groupby.subscript-dot.t001"
+form = "db.query.select-groupby.subscript-dot"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "aggregates filtered per group. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/group-by-filter.grouped.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-groupby.subscript-dot.t002"
+form = "db.query.select-groupby.subscript-dot"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "aggregates filtered per group. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/group-by-filter.grouped.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-groupby.subscript-dot.t003"
+form = "db.query.select-groupby.subscript-dot"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "filtered aggregates without GROUP BY. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/group-by-filter.total.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-groupby.subscript-dot.t004"
+form = "db.query.select-groupby.subscript-dot"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "filtered aggregates without GROUP BY. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/group-by-filter.total.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-having.t001"
+form = "db.query.select-having"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "HAVING on an aggregate and a key. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-having.both.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-having.t002"
+form = "db.query.select-having"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "HAVING on an aggregate. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-having.sum.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-having.t003"
+form = "db.query.select-having"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "HAVING on an aggregate. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-having.sum.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-having.t004"
+form = "db.query.select-having"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "HAVING without GROUP BY. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-having.total.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-having.t005"
+form = "db.query.select-having"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "HAVING without GROUP BY. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-having.total.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-hints.t001"
+form = "db.query.select-hints"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a COALESCE hint. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-hints.coalesce.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-hints.t002"
+form = "db.query.select-hints"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a partitioning hint. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-hints.partition.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-hints.join-hint-alias.t001"
+form = "db.query.select-hints.join-hint-alias"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a BROADCAST join hint. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-hints.join.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-hints.join-hint-alias.t002"
+form = "db.query.select-hints.join-hint-alias"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a MERGEJOIN join hint. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-hints.merge.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-join.t001"
+form = "db.query.select-join"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a left anti join, NULL keys kept. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-join.anti.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-join.t002"
+form = "db.query.select-join"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a left anti join, NULL keys kept. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-join.anti.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-join.t003"
+form = "db.query.select-join"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a comma join. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-join.comma.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-join.t004"
+form = "db.query.select-join"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a cross join filtered by WHERE. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-join.cross.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-join.t005"
+form = "db.query.select-join"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a full join USING, its merged key grouped. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-join.full-using.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-join.t006"
+form = "db.query.select-join"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a full join USING, its merged key grouped. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-join.full-using.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-join.t007"
+form = "db.query.select-join"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a full outer join keeping both sides' unmatched rows. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-join.full.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-join.t008"
+form = "db.query.select-join"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "an inner join on a key with duplicates and NULLs. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-join.inner.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-join.t009"
+form = "db.query.select-join"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "an inner join on a key with duplicates and NULLs. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-join.inner.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-join.t010"
+form = "db.query.select-join"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a left join keeping unmatched rows. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-join.left.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-join.t011"
+form = "db.query.select-join"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a left join keeping unmatched rows. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-join.left.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-join.t012"
+form = "db.query.select-join"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a natural join on two shared columns, one holding NULLs. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-join.natural.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-join.t013"
+form = "db.query.select-join"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a right outer join. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-join.right.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-join.t014"
+form = "db.query.select-join"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a right outer join. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-join.right.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-join.t015"
+form = "db.query.select-join"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a left semi join. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-join.semi.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-join.t016"
+form = "db.query.select-join"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a left semi join. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-join.semi.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-join.t017"
+form = "db.query.select-join"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a join USING a key with NULLs. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-join.using.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-join.t018"
+form = "db.query.select-join"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a join USING a key with NULLs. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-join.using.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-lateral-view.t001"
+form = "db.query.select-lateral-view"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "LATERAL VIEW explode of an array holding NULLs. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-lateral-view.explode.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-lateral-view.t002"
+form = "db.query.select-lateral-view"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "LATERAL VIEW explode of an array holding NULLs. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-lateral-view.explode.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-lateral-view.t003"
+form = "db.query.select-lateral-view"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "LATERAL VIEW explode of a map. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-lateral-view.map.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-lateral-view.t004"
+form = "db.query.select-lateral-view"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "LATERAL VIEW OUTER of one-element arrays. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-lateral-view.outer.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-lateral-view.t005"
+form = "db.query.select-lateral-view"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "LATERAL VIEW posexplode without a table alias. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-lateral-view.posexplode.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-lateral-view.t006"
+form = "db.query.select-lateral-view"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "two LATERAL VIEWs, the second reading the first. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-lateral-view.two.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-limit.t001"
+form = "db.query.select-limit"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "LIMIT ALL. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-limit.all.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-limit.t002"
+form = "db.query.select-limit"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "LIMIT in a subquery. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-limit.subquery.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-limit.t003"
+form = "db.query.select-limit"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "LIMIT in a subquery. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-limit.subquery.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-limit.t004"
+form = "db.query.select-limit"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "LIMIT after ORDER BY. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-limit.two.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-limit.t005"
+form = "db.query.select-limit"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "LIMIT after ORDER BY. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-limit.two.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-limit.t006"
+form = "db.query.select-limit"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "LIMIT 0. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-limit.zero.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.query.select-named-window.t001"
 form = "db.query.select-named-window"
 kind = "type_combination"
@@ -12,6 +815,193 @@ note = "two window functions over one named window. Hand-written for the phase-2
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/query/select-named-window.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-offset.t001"
+form = "db.query.select-offset"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "OFFSET without LIMIT. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-offset.alone.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-offset.t002"
+form = "db.query.select-offset"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "LIMIT with OFFSET. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-offset.limit.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-offset.t003"
+form = "db.query.select-offset"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "LIMIT with OFFSET. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-offset.limit.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-offset.t004"
+form = "db.query.select-offset"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "OFFSET past the last row. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-offset.past.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-orderby.t001"
+form = "db.query.select-orderby"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "ORDER BY DESC NULLS LAST then a tie-break. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-orderby.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-pipeop.t001"
+form = "db.query.select-pipeop"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "pipe AGGREGATE with GROUP BY. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-pipeop.aggregate.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-pipeop.t002"
+form = "db.query.select-pipeop"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "pipe AGGREGATE with GROUP BY. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-pipeop.aggregate.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-pipeop.t003"
+form = "db.query.select-pipeop"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "pipe AS naming the rows so far. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-pipeop.as.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-pipeop.t004"
+form = "db.query.select-pipeop"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "pipe DROP. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-pipeop.drop.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-pipeop.t005"
+form = "db.query.select-pipeop"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "pipe EXTEND. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-pipeop.extend.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-pipeop.t006"
+form = "db.query.select-pipeop"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "pipe LIMIT and OFFSET. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-pipeop.limit.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-pipeop.t007"
+form = "db.query.select-pipeop"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "pipe WHERE, SELECT and ORDER BY. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-pipeop.where.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-pipeop.t008"
+form = "db.query.select-pipeop"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "pipe WHERE, SELECT and ORDER BY. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-pipeop.where.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-pivot.t001"
+form = "db.query.select-pivot"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "PIVOT with aliased values, one unmatched. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-pivot.aliased.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-pivot.t002"
+form = "db.query.select-pivot"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "PIVOT with aliased values, one unmatched. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-pivot.aliased.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-pivot.t003"
+form = "db.query.select-pivot"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "PIVOT of the input, grouped by every other column. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-pivot.input.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-pivot.t004"
+form = "db.query.select-pivot"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "PIVOT of two aggregates, grouped by the rest. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-pivot.two.pe.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -34,4 +1024,323 @@ note = "QUALIFY over a window function it holds itself, with ties. Hand-written 
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/query/select-qualify.pd2.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-setops.t001"
+form = "db.query.select-setops"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "EXCEPT ALL keeping duplicates. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-setops.except-all.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-setops.t002"
+form = "db.query.select-setops"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "EXCEPT ALL keeping duplicates. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-setops.except-all.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-setops.t003"
+form = "db.query.select-setops"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "INTERSECT ALL. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-setops.intersect-all.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-setops.t004"
+form = "db.query.select-setops"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "INTERSECT ALL. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-setops.intersect-all.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-setops.t005"
+form = "db.query.select-setops"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "INTERSECT with NULLs. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-setops.intersect.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-setops.t006"
+form = "db.query.select-setops"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "MINUS. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-setops.minus.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-setops.t007"
+form = "db.query.select-setops"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "UNION removing duplicates. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-setops.union.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-setops.t008"
+form = "db.query.select-setops"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "UNION removing duplicates. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-setops.union.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-sortby.t001"
+form = "db.query.select-sortby"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "SORT BY. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-sortby.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-sortby.t002"
+form = "db.query.select-sortby"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "SORT BY. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-sortby.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-tvf.t001"
+form = "db.query.select-tvf"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "explode in FROM with a column alias. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-tvf.aliased.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-tvf.t002"
+form = "db.query.select-tvf"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "explode in FROM. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-tvf.explode.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-tvf.t003"
+form = "db.query.select-tvf"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "posexplode in FROM. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-tvf.posexplode.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-tvf.t004"
+form = "db.query.select-tvf"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "an empty range. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-tvf.range-empty.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-tvf.t005"
+form = "db.query.select-tvf"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "range counting down. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-tvf.range-step.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-tvf.t006"
+form = "db.query.select-tvf"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "range of one argument. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-tvf.range.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-unpivot.t001"
+form = "db.query.select-unpivot"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "UNPIVOT EXCLUDE NULLS with a table alias. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-unpivot.exclude.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-unpivot.t002"
+form = "db.query.select-unpivot"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "UNPIVOT INCLUDE NULLS with aliases. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-unpivot.include.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-unpivot.t003"
+form = "db.query.select-unpivot"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "UNPIVOT dropping NULLs. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-unpivot.plain.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-unpivot.t004"
+form = "db.query.select-unpivot"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "UNPIVOT dropping NULLs. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-unpivot.plain.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-values.values.t001"
+form = "db.query.select-values.values"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "FROM VALUES with a table alias naming its columns. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-values.named.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-values.values.t002"
+form = "db.query.select-values.values"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "FROM VALUES read by its default column names. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-values.unnamed.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-where.t001"
+form = "db.query.select-where"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "WHERE with OR and IS NULL. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-where.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-where.t002"
+form = "db.query.select-where"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "WHERE with OR and IS NULL. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-where.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.star.t001"
+form = "db.query.star"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "* of the input. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/star.all.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.star.t002"
+form = "db.query.star"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "* of the input. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/star.all.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.star.t003"
+form = "db.query.star"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "* EXCEPT one column. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/star.except.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.star.t004"
+form = "db.query.star"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a qualified * EXCEPT two columns. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/star.qualified-except.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.star.t005"
+form = "db.query.star"
+kind = "type_combination"
+target = "INT, STRING, INT"
+note = "a qualified * of one joined relation. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/star.qualified.pe.hand.toml#p001"]
 required = true

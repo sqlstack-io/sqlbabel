@@ -28,9 +28,9 @@ use crate::databricks::conversion::_helpers::functions::urls::url_rewrite;
 use crate::databricks::conversion::_helpers::functions::zones::zone_rewrite;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{outside_function, refused_function};
-use crate::databricks::conversion::_helpers::support::typing::wider_integer;
+use crate::databricks::conversion::_helpers::support::typing::{recorded_rejection, wider_integer};
 use crate::databricks::conversion::constants::{
-    DATE_FUNCTION_RULE, DIGEST_ERROR, FLOAT_ELEMENT_FUNCTIONS, FLOAT_ELEMENTS,
+    COLUMN_PATTERN, DATE_FUNCTION_RULE, DIGEST_ERROR, FLOAT_ELEMENT_FUNCTIONS, FLOAT_ELEMENTS,
     FUNCTION_DIVERGENCES, INDEX_RULE, INT_COUNT_ERROR, MAP_RULE, NUMBER_FUNCTION_RULE, REGEX_RULE,
     REWRITE_RULE, SHA2_DEFAULT_BITS, SHA2_MISSING_BITS, SHA2_SHA256_BITS, STRING_FUNCTION_RULE,
 };
@@ -118,19 +118,26 @@ pub(crate) fn applied(
     }
     let converted = rewrite(values).ok_or_else(|| {
         let names: Vec<String> = values.iter().map(|value| value.data_type.name()).collect();
-        outside_function(
-            name,
-            format!(
-                "no rule converts {name} of ({}): the arguments are outside its rewrite",
-                names.join(", ")
-            ),
-        )
+        let names = names.join(", ");
+        let reason =
+            format!("no rule converts {name} of ({names}): the arguments are outside its rewrite");
+        match recorded_rejection(name, &names) {
+            true => outside_function(name, reason),
+            false => refused_function(name, reason),
+        }
     })?;
     if let Some((_, divergence)) = FUNCTION_DIVERGENCES
         .iter()
         .find(|(function, _)| *function == name)
     {
         site.log.divergence(divergence, &format!("fn:{name}"));
+    }
+    if rule == REGEX_RULE
+        && values
+            .get(1)
+            .is_some_and(|pattern| pattern.literal.is_none())
+    {
+        site.log.divergence(COLUMN_PATTERN, &format!("fn:{name}"));
     }
     Ok(converted)
 }

@@ -6,6 +6,10 @@ use crate::databricks::conversion::models::{DatabricksType, Element, IntervalFie
 
 /// A query block: its source, filter, grouping, ordering and limit.
 pub const SELECT_RULE: &str = "rule.databricks.select";
+/// The rule converting `UNION`, `INTERSECT` and `EXCEPT` of blocks giving the same types.
+pub const SET_OPERATION_RULE: &str = "rule.databricks.set_operation";
+/// The rule converting the joins of a block's relations: inner, outer, cross, semi and anti joins on a condition, by USING keys or natural.
+pub const JOIN_RULE: &str = "rule.databricks.join";
 /// The input rows, `VALUES ... AS input(...)`, read as a parenthesised DuckDB `VALUES` list.
 pub const FIXTURE_RULE: &str = "rule.databricks.fixture";
 /// A column reference.
@@ -194,6 +198,8 @@ pub const MAX_GROUP: usize = 9;
 pub const WINDOW_RULE: &str = "rule.databricks.window";
 /// The node kind of a window function call.
 pub const WINDOW_KIND: &str = "window_function";
+/// The node kind of a `VALUES` row list read as a table.
+pub const VALUES_KIND: &str = "values";
 /// The window functions without arguments that return INT, which DuckDB returns as BIGINT.
 pub const INTEGER_WINDOWS: &[&str] = &["ROW_NUMBER", "RANK", "DENSE_RANK"];
 /// The window functions without arguments that return a DOUBLE fraction of the partition.
@@ -278,8 +284,8 @@ pub const STRING_FUNCTION_RULE: &str = "rule.databricks.string_function";
 pub const REGEX_RULE: &str = "rule.databricks.regex";
 /// A number function such as MOD, CEIL or SIGN, typed and bounded as Databricks types and bounds it.
 pub const NUMBER_FUNCTION_RULE: &str = "rule.databricks.number_function";
-/// Each function relying on a divergence whenever it converts: a DOUBLE that may differ in its last bit, or TO_BINARY's odd hex.
-pub const FUNCTION_DIVERGENCES: [(&str, &str); 10] = [
+/// Each function relying on a divergence whenever it converts: a DOUBLE that may differ in its last bit, TO_BINARY's odd hex, or URL_DECODE's invalid UTF-8.
+pub const FUNCTION_DIVERGENCES: [(&str, &str); 12] = [
     ("SIN", "sin_last_place"),
     ("COS", "cos_last_place"),
     ("ASIN", "asin_last_place"),
@@ -290,7 +296,11 @@ pub const FUNCTION_DIVERGENCES: [(&str, &str); 10] = [
     ("LOG", "ln_last_place"),
     ("TO_BINARY", "to_binary_odd_hex"),
     ("TRY_TO_BINARY", "to_binary_odd_hex"),
+    ("URL_DECODE", "url_decode_invalid_utf8"),
+    ("TRY_URL_DECODE", "url_decode_invalid_utf8"),
 ];
+/// The divergence a regular-expression function relies on when its pattern is no constant, raising for a metacharacter.
+pub const COLUMN_PATTERN: &str = "regex_column_pattern";
 /// A map function, raising where Databricks rejects a NULL or repeated key.
 pub const MAP_RULE: &str = "rule.databricks.map";
 /// What a raise for a NULL map key says after the rejected-argument fragment.
@@ -330,6 +340,55 @@ pub const MIN_LIST_ARGUMENTS: usize = 2;
 pub const MIN_IN_ARGUMENTS: usize = 2;
 /// The node kind of an ordered-set aggregate's `WITHIN GROUP (ORDER BY ...)`.
 pub const WITHIN_GROUP_KIND: &str = "within_group";
+/// The node kind of a call the parser keeps by name.
+pub const FUNCTION_KIND: &str = "function";
+/// The node kind of an aggregate call with a FILTER clause.
+pub const AGGREGATE_CALL_KIND: &str = "aggregate_function";
+/// The node kind of a parenthesised list, such as one grouping set.
+pub const TUPLE_KIND: &str = "tuple";
+/// The node kind of one hint in a `/*+ ... */` comment.
+pub const HINT_CALL_KIND: &str = "Function";
+/// The hints Databricks documents as choosing how it joins or partitions, which leave a query's rows alone.
+pub const RESULT_NEUTRAL_HINTS: &[&str] = &[
+    "BROADCAST",
+    "BROADCASTJOIN",
+    "MAPJOIN",
+    "MERGE",
+    "SHUFFLE_MERGE",
+    "MERGEJOIN",
+    "SHUFFLE_HASH",
+    "SHUFFLE_REPLICATE_NL",
+    "COALESCE",
+    "REPARTITION",
+    "REPARTITION_BY_RANGE",
+    "REBALANCE",
+    "RANGE_JOIN",
+    "SKEW",
+];
+/// The node kind of Hive's `GROUPING SETS (...)` after a GROUP BY list.
+pub const HIVE_GROUPING_SETS_KIND: &str = "grouping_sets";
+/// The most columns a CUBE converts, its 2^n grouping sets written out.
+pub const MAX_CUBE_COLUMNS: usize = 10;
+/// The rule converting a generator, EXPLODE or POSEXPLODE in a LATERAL VIEW or FROM, or RANGE in FROM, to DuckDB's unnest.
+pub const GENERATOR_RULE: &str = "rule.databricks.generator";
+/// The table function returning a range of BIGINT `id`s.
+pub const RANGE_NAME: &str = "RANGE";
+/// The rule converting PIVOT to the grouped query Databricks rewrites it to, and UNPIVOT to a UNION ALL of its columns.
+pub const PIVOT_RULE: &str = "rule.databricks.pivot";
+/// The node kind of a column reference.
+pub const COLUMN_KIND: &str = "column";
+/// The clause naming a column or table by a string, `IDENTIFIER('...')`.
+pub const IDENTIFIER_NAME: &str = "IDENTIFIER";
+/// The word `LIMIT ALL` reads as a variable, keeping every row.
+pub const ALL_KEYWORD: &str = "ALL";
+/// The start of the name a LATERAL VIEW without a table alias is read by, which no qualifier can name.
+pub const LATERAL_VIEW_NAME: &str = "__lateral_view_";
+/// The name Databricks gives a FROM subquery written without an alias.
+pub const AUTO_SUBQUERY_NAME: &str = "__auto_generated_subquery_name";
+/// The grouping-set call listing its sets.
+pub const GROUPING_SETS: &str = "GROUPING SETS";
+/// The calls in GROUP BY that stand for several grouping sets, kept by the parser as functions.
+pub const GROUPING_SET_FUNCTIONS: &[&str] = &["ROLLUP", "CUBE", GROUPING_SETS];
 /// The steps a percentile fraction moves in for both engines to interpolate integers up to INT exactly.
 pub const EXACT_FRACTION_STEPS: u32 = 1024;
 /// The one list function Databricks also takes with a single argument, which it returns.
@@ -1106,6 +1165,8 @@ pub const MAKE_TIME_SECONDS_PRECISION: u8 = 16;
 pub const NANOS_TIMESTAMP_ERROR: &str = "UNIX_NANOS takes a TIMESTAMP of 7 to 9 fraction digits, so Databricks rejects a microsecond TIMESTAMP or TIMESTAMP_NTZ and text";
 /// The field of a query block holding its WINDOW clause's named window definitions.
 pub const WINDOW_CLAUSE_FIELD: &str = "windows";
+/// The calls Databricks rejects when it compiles the query, one `NAME(TYPES)` per line, each a recorded compile-class error.
+pub const RECORDED_REJECTIONS: &str = include_str!("recorded_rejections.txt");
 /// The field of a query block holding its SELECT list, the only place a WINDOW definition is inlined.
 pub const SELECT_LIST_FIELD: &str = "expressions";
 /// The field of an `OVER` clause naming a WINDOW definition rather than giving its own specification.
