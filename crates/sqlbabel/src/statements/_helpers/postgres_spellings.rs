@@ -41,6 +41,19 @@ const OPERATORS: &[(&str, &str)] = &[
     ("@@", "op_at_at"),
 ];
 
+/// The comparison operators a row compares with, as written.
+const COMPARISONS: &[&str] = &["=", "<>", "!=", "<", "<=", ">", ">="];
+
+/// Words before `( SELECT` that make it something other than a scalar subquery.
+const QUERY_OPENERS: &[&str] = &[
+    "in", "any", "some", "all", "exists", "array", "from", "join", "lateral",
+];
+
+/// Words a row's parenthesis may follow without being a call's: clause and logic keywords.
+const ROW_LEADERS: &[&str] = &[
+    "select", "where", "and", "or", "not", "on", "when", "then", "else", "having", "case", "by",
+];
+
 /// Words a type name starts with, as the scanner folds them; a string after one is a typed literal.
 const TYPE_WORDS: &[&str] = &[
     "bigint",
@@ -260,6 +273,7 @@ pub(crate) fn postgres_token_spellings(sql: &str, inputs: &[CaseInput]) -> BTree
     keys.extend(comments(sql.get(previous_end..).unwrap_or_default()));
     keys.extend(call_keywords(&tokens));
     keys.extend(call_shapes(&tokens));
+    keys.extend(row_and_subquery_keys(&tokens, sql));
     for start in type_starts(&tokens) {
         if let Some(key) = type_key(&tokens, start) {
             keys.insert(key);
@@ -429,7 +443,8 @@ fn keyword_key(tokens: &[Token], position: usize) -> Option<&'static str> {
         },
         "in" if tokens
             .get(position + 1)
-            .is_some_and(|next| next.kind == TokenKind::Char('(')) =>
+            .is_some_and(|next| next.kind == TokenKind::Char('('))
+            && !opens_query(tokens, position + 1) =>
         {
             match before {
                 Some("not") => "not_in",
@@ -518,6 +533,136 @@ fn zone_of_at(tokens: &[Token], position: usize) -> bool {
             .and_then(word)
     };
     at(0) == Some("zone") && at(1) == Some("time") && at(2) == Some("at")
+}
+
+/// The keys of the subquery and row forms PostgreSQL documents apart: `IN`, `ANY`, `SOME` and `ALL` over a subquery after a value or a row, a scalar subquery, and a row compared with a row or a subquery.
+fn row_and_subquery_keys(tokens: &[Token], sql: &str) -> Vec<&'static str> {
+    let comparison = |index: usize| {
+        tokens
+            .get(index)
+            .and_then(|token| sql.get(token.start..token.end))
+            .is_some_and(|text| COMPARISONS.contains(&text))
+    };
+    let row_before = |index: Option<usize>| index.is_some_and(|index| row_ends(tokens, index));
+    let mut keys: Vec<&'static str> = Vec::new();
+    for (position, token) in tokens.iter().enumerate() {
+        let at = |offset: usize| tokens.get(position + offset).and_then(word);
+        let before = position.checked_sub(1);
+        match word(token) {
+            Some(name @ ("in" | "any" | "some" | "all")) if opens_query(tokens, position + 1) => {
+                let negated =
+                    name == "in" && before.and_then(|index| word(&tokens[index])) == Some("not");
+                let left = position.checked_sub(1 + usize::from(name != "in" || negated));
+                keys.push(match (name, negated, row_before(left)) {
+                    ("in", false, false) => "in_query",
+                    ("in", false, true) => "row_in_query",
+                    ("in", true, false) => "not_in_query",
+                    ("in", true, true) => "row_not_in_query",
+                    ("any", _, false) => "any_query",
+                    ("any", _, true) => "row_any_query",
+                    ("some", _, false) => "some_query",
+                    ("some", _, true) => "row_some_query",
+                    (_, _, false) => "all_query",
+                    (_, _, true) => "row_all_query",
+                });
+            }
+            Some("is") if row_before(before) => match (at(1), at(2)) {
+                (Some("distinct"), _) => keys.push("row_distinct"),
+                (Some("not"), Some("distinct")) => keys.push("row_not_distinct"),
+                _ => {}
+            },
+            _ if comparison(position) && row_before(before) => {
+                if opens_query(tokens, position + 1) {
+                    keys.push("row_query_comparison");
+                } else if row_starts(tokens, position + 1) {
+                    keys.push("row_comparison");
+                }
+            }
+            _ if opens_query(tokens, position) => {
+                let quantified = before
+                    .and_then(|index| word(&tokens[index]))
+                    .is_some_and(|word| QUERY_OPENERS.contains(&word));
+                let row_compared = before
+                    .is_some_and(|index| comparison(index) && row_before(index.checked_sub(1)));
+                if !quantified && !row_compared {
+                    keys.push("scalar_subquery");
+                }
+            }
+            _ => {}
+        }
+    }
+    keys
+}
+
+/// Whether the `(` at `open` starts a subquery, `( SELECT`.
+fn opens_query(tokens: &[Token], open: usize) -> bool {
+    tokens
+        .get(open)
+        .is_some_and(|token| token.kind == TokenKind::Char('('))
+        && tokens.get(open + 1).and_then(word) == Some("select")
+}
+
+/// Whether the parenthesised group whose `(` is at `open` is a row: `ROW` before it, or a comma at its top level, and no call name before it.
+fn row_group(tokens: &[Token], open: usize, close: usize) -> bool {
+    let named = open
+        .checked_sub(1)
+        .and_then(|index| tokens.get(index))
+        .and_then(word);
+    if named == Some("row") {
+        return true;
+    }
+    if named.is_some_and(|word| !ROW_LEADERS.contains(&word)) {
+        return false;
+    }
+    let mut depth: usize = 0;
+    tokens[open + 1..close].iter().any(|token| {
+        match token.kind {
+            TokenKind::Char('(') => depth += 1,
+            TokenKind::Char(')') => depth = depth.saturating_sub(1),
+            TokenKind::Char(',') => return depth == 0,
+            _ => {}
+        }
+        false
+    })
+}
+
+/// Whether the token at `close` is the `)` ending a row.
+fn row_ends(tokens: &[Token], close: usize) -> bool {
+    if tokens
+        .get(close)
+        .is_none_or(|token| token.kind != TokenKind::Char(')'))
+    {
+        return false;
+    }
+    let mut depth: usize = 0;
+    for open in (0..=close).rev() {
+        match tokens[open].kind {
+            TokenKind::Char(')') => depth += 1,
+            TokenKind::Char('(') => {
+                depth -= 1;
+                if depth == 0 {
+                    return row_group(tokens, open, close);
+                }
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
+/// Whether a row starts at `start`: `ROW (` or a parenthesised group with a comma at its top level.
+fn row_starts(tokens: &[Token], start: usize) -> bool {
+    let open = match tokens.get(start).and_then(word) {
+        Some("row") => start + 1,
+        _ => start,
+    };
+    if tokens
+        .get(open)
+        .is_none_or(|token| token.kind != TokenKind::Char('('))
+    {
+        return false;
+    }
+    closing(tokens, open).is_some_and(|close| row_group(tokens, open, close))
 }
 
 /// The position of the `)` closing the `(` at `open`.

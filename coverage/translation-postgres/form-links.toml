@@ -188,6 +188,92 @@ forms = ["pg.expressions.sql-expressions.slice"]
 constructs = ["node:array_func"]
 forms = ["pg.expressions.sql-expressions.array-constructor"]
 
+# Rows and subqueries. The reader keys IN, ANY, SOME and ALL over a subquery by whether a value or a
+# row stands before them, a row compared with a row or a subquery, and a subquery that stands alone.
+[[link]]
+constructs = ["node:tuple"]
+forms = ["pg.expressions.sql-expressions.row-constructor"]
+
+[[link]]
+constructs = ["fn:ROW"]
+forms = ["pg.expressions.sql-expressions.row-constructor"]
+
+[[link]]
+constructs = ["spelling:row_comparison"]
+forms = ["pg.expressions.comparisons.row-comparison"]
+
+[[link]]
+constructs = ["spelling:row_distinct"]
+forms = ["pg.expressions.comparisons.row-is-distinct-from"]
+
+[[link]]
+constructs = ["spelling:row_not_distinct"]
+forms = ["pg.expressions.comparisons.row-is-not-distinct-from"]
+
+[[link]]
+constructs = ["spelling:scalar_subquery"]
+forms = ["pg.expressions.sql-expressions.scalar-subquery"]
+
+[[link]]
+constructs = ["fn:ARRAY"]
+forms = ["pg.expressions.sql-expressions.array-subquery"]
+
+[[link]]
+constructs = ["node:exists"]
+forms = ["pg.expressions.subquery.exists"]
+
+[[link]]
+constructs = ["spelling:in_query"]
+forms = ["pg.expressions.subquery.in"]
+
+[[link]]
+constructs = ["spelling:not_in_query"]
+forms = ["pg.expressions.subquery.not-in"]
+
+[[link]]
+constructs = ["spelling:row_in_query"]
+forms = ["pg.expressions.subquery.in-row"]
+
+[[link]]
+constructs = ["spelling:row_not_in_query"]
+forms = ["pg.expressions.subquery.not-in-row"]
+
+[[link]]
+constructs = ["spelling:any_query"]
+forms = ["pg.expressions.subquery.any"]
+
+[[link]]
+constructs = ["spelling:row_any_query"]
+forms = ["pg.expressions.subquery.any-row"]
+
+[[link]]
+constructs = ["spelling:some_query"]
+forms = ["pg.expressions.subquery.some"]
+
+[[link]]
+constructs = ["spelling:row_some_query"]
+forms = ["pg.expressions.subquery.some-row"]
+
+[[link]]
+constructs = ["spelling:all_query"]
+forms = ["pg.expressions.subquery.all"]
+
+[[link]]
+constructs = ["spelling:row_all_query"]
+forms = ["pg.expressions.subquery.all-row"]
+
+[[link]]
+constructs = ["spelling:row_query_comparison"]
+forms = ["pg.expressions.subquery.row-comparison"]
+
+[[no_form]]
+constructs = ["node:subquery", "node:any", "node:all", "spelling:some"]
+reason = "A subquery and the ANY, SOME and ALL quantifiers are part of the subquery forms, which link by the reader's keys for what stands before them (spelling:*_query, spelling:scalar_subquery)."
+
+[[no_form]]
+constructs = ["spelling:subscript_index"]
+reason = "An index written in brackets is part of the subscript form, which links by node:subscript."
+
 # Calls written with keywords between their arguments; each spelling is one for bit strings, text and bytea.
 [[link]]
 constructs = ["fn:OVERLAY", "spelling:overlay_placing"]
