@@ -1012,6 +1012,15 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::Int],
         },
         ConvertTestCase {
+            description: "TIME_BUCKET counts buckets from 1970, not DuckDB's default origin, and raises before it",
+            query: "SELECT time_bucket(INTERVAL '1' HOUR, TIMESTAMP'2016-07-30 12:34:56') AS b FROM input",
+            expected_sql: &[
+                "time_bucket(to_microseconds(3600000000), CAST('2016-07-30 12:34:56' AS TIMESTAMPTZ), TIMESTAMPTZ '1970-01-01 00:00:00+00')",
+                "TIME_BUCKET of a time before 1970-01-01",
+            ],
+            expected_types: &[DatabricksType::Timestamp],
+        },
+        ConvertTestCase {
             description: "FIRST as an aggregate counts a NULL as a value, so a NULL beside a value raises",
             query: "SELECT first(x1) AS r FROM input",
             expected_sql: &[
@@ -1374,6 +1383,11 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             description: "CONCAT_WS of a DECIMAL whose scale lets Java write an exponent",
             query: "SELECT concat_ws(',', CAST(x1 AS DECIMAL(17, 7))) AS c FROM input",
             expected_reason: "CONCAT_WS of (STRING, DECIMAL(17,7))",
+        },
+        RefuseTestCase {
+            description: "TIME_BUCKET of a zero interval, whose buckets no recording shows",
+            query: "SELECT time_bucket(INTERVAL '0' HOUR, TIMESTAMP'2016-07-30 12:34:56') AS b FROM input",
+            expected_reason: "TIME_BUCKET of (INTERVAL HOUR, TIMESTAMP)",
         },
         RefuseTestCase {
             description: "FIRST of a DOUBLE, whose -0.0 and 0.0 count as one value but print apart",

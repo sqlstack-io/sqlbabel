@@ -14,7 +14,7 @@ use crate::databricks::conversion::constants::{
     MICROS_PER_SECOND, MONTHS_BETWEEN_SCALE, NANOS_PER_MICRO, NANOS_PER_SECOND,
     NEGATIVE_EPOCH_ERROR, PLAIN_DATE_TEXT, PLAIN_TIME_TEXT, PLAIN_TIMESTAMP_TEXT, SECONDS_PER_DAY,
     SECONDS_PER_MONTH, SPECIAL_DATETIME_WORDS, TIME_READING_ERROR, TIME_ROUNDING_ERROR,
-    TIMELESS_TEXT_ERROR, TIMESTAMP_READING_ERROR, TIMESTAMP_TEXT_FRAGMENT, TIMESTAMP_TRUNC_UNITS,
+    TIME_BUCKET_ORIGIN_ERROR, TIMELESS_TEXT_ERROR, TIMESTAMP_READING_ERROR, TIMESTAMP_TEXT_FRAGMENT, TIMESTAMP_TRUNC_UNITS,
     TIMESTAMP_YEARS, UNFORMATTED_TIMESTAMP_ERROR, UNFORMATTED_YEAR_ERROR,
     UNIX_SECONDS_YEARS_1_TO_9999, UNPARSED_TIMESTAMP_ERROR, UPPERED_CHARACTERS, WEEKDAY_ERROR,
     WEEKDAY_NAMES,
@@ -39,6 +39,7 @@ pub(crate) fn date_rewrite(name: &str) -> Option<Rewrite> {
         "MONTHNAME" => |values| name_of(values, "%b"),
         "LAST_DAY" => last_day,
         "DATE_PART" => date_part,
+        "TIME_BUCKET" => time_bucket,
         "DATEDIFF" | "DATE_DIFF" => date_diff,
         "DATE_ADD" | "DATEADD" => |values| days_added(values, ""),
         "DATE_SUB" => |values| days_added(values, "- "),
@@ -128,6 +129,36 @@ fn date_part(values: &[Emitted]) -> Option<Emitted> {
         .iter()
         .find(|(names, ..)| names.contains(&name.as_str()))?;
     field(std::slice::from_ref(value), template, *time)
+}
+
+/// `TIME_BUCKET(size, t)` for a positive day-time interval literal: the start of `t`'s bucket counted from 1970-01-01 00:00:00, raising before that origin, which no recording shows.
+fn time_bucket(values: &[Emitted]) -> Option<Emitted> {
+    let [size, value] = values else { return None };
+    let DatabricksType::DayTimeInterval { .. } = size.data_type else {
+        return None;
+    };
+    let micros: i64 = size
+        .sql
+        .strip_prefix("CAST(")?
+        .strip_suffix(" AS BIGINT)")?
+        .parse()
+        .ok()
+        .filter(|micros| *micros > 0)?;
+    let origin = match value.data_type {
+        DatabricksType::Timestamp => format!("TIMESTAMPTZ '{EPOCH_DATE} 00:00:00+00'"),
+        DatabricksType::TimestampNtz => format!("TIMESTAMP '{EPOCH_DATE} 00:00:00'"),
+        _ => return None,
+    };
+    Some(typed(
+        format!(
+            "(CASE WHEN {x} IS NULL THEN NULL WHEN {x} >= {origin} \
+             THEN time_bucket(to_microseconds({micros}), {x}, {origin}) \
+             ELSE CAST(error('{TIME_BUCKET_ORIGIN_ERROR}') AS {name}) END)",
+            x = value.sql,
+            name = value.data_type.duckdb_name()
+        ),
+        value.data_type,
+    ))
 }
 
 /// `DAYNAME` or `MONTHNAME`: the three-letter English name, as `strftime` writes it.

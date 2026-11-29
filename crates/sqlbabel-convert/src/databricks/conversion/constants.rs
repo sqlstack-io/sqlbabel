@@ -887,6 +887,9 @@ pub const DATE_TRUNC_UNITS: &[(&str, &[&str])] = &[
     ("month", &["MONTH", "MM", "MON"]),
     ("week", &["WEEK"]),
 ];
+/// Raised for TIME_BUCKET of a time before 1970, whose bucket no recording shows Databricks counting.
+pub const TIME_BUCKET_ORIGIN_ERROR: &str =
+    "no rule writes TIME_BUCKET of a time before 1970-01-01, which no recording shows";
 /// The fields DATE_PART names other than SECOND, as Spark spells them, with the DuckDB SQL of each and whether it needs a time of day.
 pub const DATE_PART_FIELDS: &[(&[&str], &str, bool)] = &[
     (&["YEAR", "Y", "YEARS", "YR", "YRS"], "year({x})", false),
