@@ -72,6 +72,22 @@ pub(crate) struct ObligationLoadTestCase {
     pub(crate) expected_problem: &'static str,
 }
 
+/// IFF's form listed as cited or not, its obligations and statements, and the state it must take or the load problem.
+pub(crate) struct CitedFormTestCase {
+    pub(crate) description: &'static str,
+    /// The `[[cited_forms]]` sections appended to the fixture links.
+    pub(crate) cited: &'static str,
+    pub(crate) obligations: String,
+    /// The outcomes of IFF's cases t001 and t002, which call no function a construct key links.
+    pub(crate) outcomes: [StatementOutcome; 2],
+    /// The refused construct keys of t001, which it also uses.
+    pub(crate) refused: &'static [&'static str],
+    /// The form's state, or none when loading fails.
+    pub(crate) expected_state: Option<ResultState>,
+    /// Text the load problems hold, empty when there are none.
+    pub(crate) expected_problem: &'static str,
+}
+
 /// COUNT_IF's obligations, its cited case's outcome beside a matching statement, and the states.
 pub(crate) struct ObligationStateTestCase {
     pub(crate) description: &'static str,
