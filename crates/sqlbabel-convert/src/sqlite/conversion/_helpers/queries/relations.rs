@@ -6,18 +6,20 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::sqlite::conversion::_helpers::aggregates::{
+use crate::sqlite::conversion::_helpers::expressions::expressions::{
+    boolean, expression, one_class, truth,
+};
+use crate::sqlite::conversion::_helpers::expressions::operators::comparison;
+use crate::sqlite::conversion::_helpers::queries::aggregates::{
     compares_exactly, holds_aggregate, holds_window,
 };
-use crate::sqlite::conversion::_helpers::expressions::{boolean, expression, one_class, truth};
-use crate::sqlite::conversion::_helpers::operators::comparison;
-use crate::sqlite::conversion::_helpers::query::{Block, bare, holds_collation, query};
-use crate::sqlite::conversion::_helpers::scope::{Columns, Read, Relation, Scope, Site};
-use crate::sqlite::conversion::_helpers::tree::{
+use crate::sqlite::conversion::_helpers::queries::query::{Block, bare, holds_collation, query};
+use crate::sqlite::conversion::_helpers::support::scope::{Columns, Read, Relation, Scope, Site};
+use crate::sqlite::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, outside, quoted, refused, refused_clause,
     understood,
 };
-use crate::sqlite::conversion::_helpers::values::{literal_sql, literal_value};
+use crate::sqlite::conversion::_helpers::support::values::{literal_sql, literal_value};
 use crate::sqlite::conversion::constants::{
     COMPOUND_KINDS, COMPOUND_RULE, CTE_RULE, JOIN_RULE, SUBQUERY_RULE, UNION_KIND, VALUES_RULE,
 };
