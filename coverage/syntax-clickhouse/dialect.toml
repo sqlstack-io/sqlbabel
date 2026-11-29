@@ -5,5 +5,5 @@ families = ["query", "dml", "ddl", "transaction_session", "security_admin", "uti
 receipt_format = "sqlquack-syntax-receipt/2"
 parser_path = "crates/sqlbabel-syntax-clickhouse"
 local_parser = "clickhouse"
-syntax_codes = ["00062"]
+syntax_codes = ["00062", "00376", "00628", "01000"]
 engine_pin = "26.1"
