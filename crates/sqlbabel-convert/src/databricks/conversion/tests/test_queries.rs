@@ -234,6 +234,11 @@ fn given_a_query_clause_no_rule_reads_as_databricks_does_when_converted_then_it_
             expected_reason: "no string or integer literal of the column's type",
         },
         RefuseTestCase {
+            description: "a map subscript by a key of another type, which Databricks would cast",
+            query: ", t AS (SELECT map(s, x1) AS m FROM input) SELECT m[1] AS r FROM t",
+            expected_reason: "no rule converts a subscript of a MAP<STRING, INT> by a INT",
+        },
+        RefuseTestCase {
             description: "SORT BY with LIMIT, whose rows a per-partition sort chooses",
             query: "SELECT x1 AS r FROM input SORT BY x1 LIMIT 1",
             expected_reason: "no rule converts SORT BY with LIMIT or OFFSET",
@@ -383,6 +388,15 @@ fn given_grouping_filtering_or_paging_clauses_when_converted_then_duckdb_reads_t
             query: "SELECT IDENTIFIER('x1') AS a, IDENTIFIER('input.`s`') AS b FROM IDENTIFIER('input')",
             expected_sql: &["SELECT \"x1\" AS \"a\", \"s\" AS \"b\" FROM \"input\""],
             expected_types: &[DatabricksType::Int, DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "a subscript counts an array from 0, raising past either end, and reads a map's key or NULL",
+            query: ", t AS (SELECT array(x1) AS a, map(s, x1) AS m FROM input) SELECT a[0] AS e, m['a'] AS v FROM t",
+            expected_sql: &[
+                "WHEN 0 < 0 OR 0 >= len(\"a\") THEN error('argument rejected: the index is outside the array') ELSE list_extract(\"a\", 0 + 1) END",
+                "map_extract_value(\"m\", 'a')",
+            ],
+            expected_types: &[DatabricksType::Int, DatabricksType::Int],
         },
         ConvertTestCase {
             description: "* EXCEPT drops the columns it names, compared without case",

@@ -15,12 +15,13 @@ use crate::databricks::conversion::_helpers::expressions::operators::{
 use crate::databricks::conversion::_helpers::expressions::patterns::{like, trim};
 use crate::databricks::conversion::_helpers::expressions::windows::window;
 use crate::databricks::conversion::_helpers::functions::calls::{call, within_group};
+use crate::databricks::conversion::_helpers::functions::indexes::subscripted;
 use crate::databricks::conversion::_helpers::functions::intervals::interval_literal;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     field, identifier, node_kind, quoted, refused, understood,
 };
-use crate::databricks::conversion::constants::COLUMN_RULE;
+use crate::databricks::conversion::constants::{COLUMN_RULE, INDEX_RULE};
 use crate::databricks::conversion::models::Emitted;
 
 /// `node` as DuckDB SQL with its Databricks type, or the refusal of the first unhandled part.
@@ -74,8 +75,27 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "function" | "aggregate_function" => call(kind, payload, site.order_free(free)),
         "within_group" => within_group(payload, site),
         "window_function" => window(payload, site),
+        "subscript" => subscript(payload, site),
         _ => Err(refused(kind, format!("no rule converts {kind}"))),
     }
+}
+
+/// `value[index]` of an array or a map.
+fn subscript(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let subscript = understood(payload, "subscript", &["this", "index"])?;
+    let value = expression(field(subscript, "this"), site)?;
+    let index = expression(field(subscript, "index"), site)?;
+    let _rule = site.log.rule(INDEX_RULE);
+    subscripted(&value, &index).ok_or_else(|| {
+        refused(
+            "subscript",
+            format!(
+                "no rule converts a subscript of a {} by a {}",
+                value.data_type.name(),
+                index.data_type.name()
+            ),
+        )
+    })
 }
 
 /// A column of the relation the block reads, or in `ORDER BY` one of the block's outputs.

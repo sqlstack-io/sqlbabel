@@ -172,3 +172,34 @@ fn elt(values: &[Emitted]) -> Option<Emitted> {
     sql.push_str(" END");
     Some(typed(sql, DatabricksType::String))
 }
+
+/// `a[i]` of an array, counting from 0 and raising past either end as Databricks does, or `m[k]` of a map, NULL for a key it lacks; `None` outside those.
+pub(crate) fn subscripted(value: &Emitted, index: &Emitted) -> Option<Emitted> {
+    match value.data_type {
+        DatabricksType::Array(element) => {
+            let element = known(element)?;
+            small_index(index)?;
+            Some(typed(
+                format!(
+                    "CASE WHEN {a} IS NULL OR {i} IS NULL THEN NULL \
+                     WHEN {i} < 0 OR {i} >= len({a}) THEN error('{ARGUMENT_REJECTED}: {INDEX_BOUNDS_ERROR}') \
+                     ELSE list_extract({a}, {i} + 1) END",
+                    a = value.sql,
+                    i = index.sql
+                ),
+                element.scalar(),
+            ))
+        }
+        DatabricksType::Map(key, entry) => {
+            let (key, entry) = (known(key)?, known(entry)?);
+            if index.data_type != key.scalar() {
+                return None;
+            }
+            Some(typed(
+                format!("map_extract_value({}, {})", value.sql, index.sql),
+                entry.scalar(),
+            ))
+        }
+        _ => None,
+    }
+}
