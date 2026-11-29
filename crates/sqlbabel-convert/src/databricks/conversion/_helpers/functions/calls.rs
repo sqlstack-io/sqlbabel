@@ -31,9 +31,9 @@ use crate::databricks::conversion::constants::{
     DECODE_CHARSET_ARGUMENTS, DOUBLE_EXACT_DIGITS, DOUBLE_EXACT_INTEGERS, EXACT_FRACTION_STEPS,
     FLOAT_ELEMENTS, IN_LIST_RULE, INEXACT_SUM_ERROR, LAMBDA_ELEMENT, LAMBDA_FUNCTIONS,
     MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS, MIN_LIST_ARGUMENTS,
-    ORDER_FREE_READERS, ORDERED_PICKS, ORDERING_FUNCTIONS, PICK_ORDER, PICK_ORDER_ERROR,
-    SAME_FUNCTION_RULE, SAME_FUNCTIONS, UNIT_ARGUMENTS, UNIT_FUNCTIONS, WHOLE_AGGREGATES,
-    WITHIN_GROUP_KIND,
+    NANOS_TIMESTAMP_ERROR, ORDER_FREE_READERS, ORDERED_PICKS, ORDERING_FUNCTIONS, PICK_ORDER,
+    PICK_ORDER_ERROR, SAME_FUNCTION_RULE, SAME_FUNCTIONS, UNIT_ARGUMENTS, UNIT_FUNCTIONS,
+    WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal, Signature};
 
@@ -105,6 +105,10 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
                     ),
                 )
             })
+        }
+        "UNIX_NANOS" => {
+            arguments(args, site)?;
+            Err(outside_function(&name, NANOS_TIMESTAMP_ERROR.to_owned()))
         }
         "REGR_COUNT" => pair_count(args, site),
         "TYPEOF" => type_of(&name, args, site),

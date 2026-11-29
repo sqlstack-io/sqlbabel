@@ -9,12 +9,13 @@ use crate::databricks::conversion::_helpers::functions::calls::{Aggregate, aggre
 use crate::databricks::conversion::_helpers::queries::query::ordering;
 use crate::databricks::conversion::_helpers::support::scope::{Scope, Site};
 use crate::databricks::conversion::_helpers::support::tree::{
-    digits_value, field, flag, identifier, list, node_kind, outside, refused, refused_function,
-    understood,
+    Payload, digits_value, field, flag, identifier, list, node_kind, outside, refused,
+    refused_function, understood,
 };
 use crate::databricks::conversion::constants::{
     AGGREGATES, CUME_DIST_NAME, CURRENT_ROW, FRACTION_WINDOWS, INTEGER_WINDOWS, MAX_WINDOW_COUNT,
-    NTH_VALUE_NAME, NTILE_NAME, OFFSET_WINDOWS, RANGE_FRAME, RANK_WINDOWS, ROWS_FRAME, WINDOW_RULE,
+    NTH_VALUE_NAME, NTILE_NAME, OFFSET_WINDOWS, RANGE_FRAME, RANK_WINDOWS, ROWS_FRAME,
+    WINDOW_CLAUSE_FIELD, WINDOW_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -360,6 +361,112 @@ fn spelled_part(node: &Value, scope: &Scope) -> Result<Option<String>, Refusal> 
             Ok(integer.then(|| digits.to_owned()))
         }
         _ => Ok(None),
+    }
+}
+
+/// The query block `select` with each bare `OVER w` replaced by the specification its WINDOW clause gives `w`, as Spark substitutes it before analysis; `None` without a WINDOW clause.
+pub(crate) fn inlined_windows(select: &Payload) -> Result<Option<Payload>, Refusal> {
+    let definitions = list(select, "windows");
+    if definitions.is_empty() {
+        return Ok(None);
+    }
+    let mut named: Vec<(String, &Value)> = Vec::new();
+    for definition in definitions {
+        let definition = understood(definition, "window", &["name", "spec"])?;
+        let name = identifier(field(definition, "name"))?;
+        let spec = field(definition, "spec");
+        if spec.get("window_name").is_some_and(Value::is_object) {
+            return Err(refused(
+                "window",
+                "no rule converts a WINDOW definition built on another window name".to_owned(),
+            ));
+        }
+        if named
+            .iter()
+            .any(|(known, _)| known.eq_ignore_ascii_case(&name))
+        {
+            return Err(refused(
+                "window",
+                format!(
+                    "no rule shows how Databricks reads the window name `{name}` defined twice"
+                ),
+            ));
+        }
+        named.push((name, spec));
+    }
+    select
+        .iter()
+        .filter(|(key, _)| key.as_str() != WINDOW_CLAUSE_FIELD)
+        .map(|(key, value)| {
+            let value = match key.as_str() {
+                "with" | "from" => value.clone(),
+                _ => substituted(value, &named)?,
+            };
+            Ok((key.clone(), value))
+        })
+        .collect::<Result<Payload, Refusal>>()
+        .map(Some)
+}
+
+/// `node` with each bare `OVER w` of a WINDOW definition replaced by it, leaving nested query blocks, which define their own windows, alone.
+fn substituted(node: &Value, named: &[(String, &Value)]) -> Result<Value, Refusal> {
+    match node {
+        Value::Object(fields) => fields
+            .iter()
+            .map(|(key, value)| {
+                let value = match key.as_str() {
+                    "select" => value.clone(),
+                    "window_function" => substituted(&inlined_over(value, named)?, named)?,
+                    _ => substituted(value, named)?,
+                };
+                Ok((key.clone(), value))
+            })
+            .collect::<Result<Payload, Refusal>>()
+            .map(Value::Object),
+        Value::Array(items) => items
+            .iter()
+            .map(|item| substituted(item, named))
+            .collect::<Result<Vec<Value>, Refusal>>()
+            .map(Value::Array),
+        _ => Ok(node.clone()),
+    }
+}
+
+/// `window` with its `OVER` replaced by the definition it names, unchanged when no definition has that name.
+fn inlined_over(window: &Value, named: &[(String, &Value)]) -> Result<Value, Refusal> {
+    let Some(over) = window.get("over").and_then(Value::as_object) else {
+        return Ok(window.clone());
+    };
+    let reference = field(over, "window_name");
+    if !reference.is_object() {
+        return Ok(window.clone());
+    }
+    let name = identifier(reference)?;
+    if !list(over, "partition_by").is_empty()
+        || !list(over, "order_by").is_empty()
+        || !field(over, "frame").is_null()
+    {
+        return Err(refused(
+            "over",
+            format!("no rule converts a window that refines the named window `{name}`"),
+        ));
+    }
+    match named
+        .iter()
+        .find(|(known, _)| known.eq_ignore_ascii_case(&name))
+    {
+        Some((known, spec)) if *known == name => {
+            let mut inlined = window.clone();
+            inlined["over"] = (*spec).clone();
+            Ok(inlined)
+        }
+        Some(_) => Err(refused(
+            "over",
+            format!(
+                "no rule shows how Databricks matches the window name `{name}` in another case"
+            ),
+        )),
+        None => Ok(window.clone()),
     }
 }
 

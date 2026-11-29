@@ -1059,6 +1059,84 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::BigInt],
         },
         ConvertTestCase {
+            description: "a STRING cast to TIME, and TIME(x) alike, reads HH:MM:SS[.ffffff] and raises on text without a colon",
+            query: "SELECT CAST(s AS TIME) AS a, time(s) AS b FROM input",
+            expected_sql: &[
+                "WHEN regexp_full_match(\"s\", '([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{6})?') THEN CAST(\"s\" AS TIME)",
+                "WHEN strpos(\"s\", ':') = 0 THEN CAST(error('the text holds no time to cast to TIME') AS TIME)",
+            ],
+            expected_types: &[DatabricksType::Time, DatabricksType::Time],
+        },
+        ConvertTestCase {
+            description: "TIMESTAMP_LTZ, in a cast or a literal, is TIMESTAMP, and TIMESTAMP WITHOUT TIME ZONE is TIMESTAMP_NTZ",
+            query: "SELECT CAST(s AS TIMESTAMP_LTZ) AS a, TIMESTAMP_LTZ'2016-07-30 12:34:56' AS b, CAST(s AS TIMESTAMP WITHOUT TIME ZONE) AS c FROM input",
+            expected_sql: &[
+                "TRY_CAST(\"s\" AS TIMESTAMPTZ)",
+                "CAST('2016-07-30 12:34:56' AS TIMESTAMPTZ) AS \"b\"",
+                "TRY_CAST(\"s\" AS TIMESTAMP)",
+            ],
+            expected_types: &[
+                DatabricksType::Timestamp,
+                DatabricksType::Timestamp,
+                DatabricksType::TimestampNtz,
+            ],
+        },
+        ConvertTestCase {
+            description: "a DATE literal with a one-digit month and day is written with two digits each",
+            query: "SELECT DATE'2016-7-3' AS r FROM input",
+            expected_sql: &["DATE '2016-07-03' AS \"r\""],
+            expected_types: &[DatabricksType::Date],
+        },
+        ConvertTestCase {
+            description: "UNIX_TIMESTAMP of a TIMESTAMP rounds down to whole seconds, so half a second before 1970 is -1",
+            query: "SELECT unix_timestamp(TIMESTAMP'1969-12-31 23:59:59.5') AS r FROM input",
+            expected_sql: &["% 1000000) + 1000000) % 1000000) // 1000000)"],
+            expected_types: &[DatabricksType::BigInt],
+        },
+        ConvertTestCase {
+            description: "UNIX_TIMESTAMP of text in the format yyyy-MM-dd counts the seconds to its date's midnight",
+            query: "SELECT unix_timestamp(s, 'yyyy-MM-dd') AS r FROM input",
+            expected_sql: &[
+                "TRY_CAST(\"s\" AS DATE)",
+                "- DATE '1970-01-01' AS BIGINT) * 86400",
+                "ELSE CAST(error('no rule reads this text as Databricks reads a timestamp') AS BIGINT)",
+            ],
+            expected_types: &[DatabricksType::BigInt],
+        },
+        ConvertTestCase {
+            description: "MAKE_TIME of DECIMAL seconds adds their exact microseconds, not a DOUBLE, below 60",
+            query: "SELECT make_time(x1, x1, CAST(59.999999 AS DECIMAL(8, 6))) AS r FROM input",
+            expected_sql: &[
+                "BETWEEN 0 AND 59.999999",
+                "+ to_microseconds(CAST(CAST(CAST(59.999999 AS DECIMAL(8, 6)) AS DECIMAL(8, 6)) * 1000000 AS BIGINT)) AS TIME)",
+            ],
+            expected_types: &[DatabricksType::Time],
+        },
+        ConvertTestCase {
+            description: "DATE_PART of a TIME's hour is INT and of its second DECIMAL(8,6)",
+            query: "SELECT date_part('HOUR', TIME'12:34:56.5') AS h, date_part('SECOND', TIME'12:34:56.5') AS s FROM input",
+            expected_sql: &[
+                "CAST(hour(TIME '12:34:56.5') AS INTEGER) AS \"h\"",
+                "CAST(microsecond(TIME '12:34:56.5') AS DECIMAL(18, 0))",
+            ],
+            expected_types: &[
+                DatabricksType::Int,
+                DatabricksType::Decimal {
+                    precision: 8,
+                    scale: 6,
+                },
+            ],
+        },
+        ConvertTestCase {
+            description: "OVER a name the WINDOW clause defines takes its definition in every window function",
+            query: "SELECT sum(x1) OVER w AS r, count(x1) OVER w AS c FROM input WINDOW w AS (ORDER BY ordinal)",
+            expected_sql: &[
+                "CAST(sum(\"x1\") OVER (ORDER BY \"ordinal\" ASC NULLS FIRST RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS BIGINT) AS \"r\"",
+                "count(\"x1\") OVER (ORDER BY \"ordinal\" ASC NULLS FIRST RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS \"c\"",
+            ],
+            expected_types: &[DatabricksType::BigInt, DatabricksType::BigInt],
+        },
+        ConvertTestCase {
             description: "FIRST as an aggregate counts a NULL as a value, so a NULL beside a value raises",
             query: "SELECT first(x1) AS r FROM input",
             expected_sql: &[
@@ -1453,6 +1531,36 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             expected_reason: "a TIME of other than microseconds",
         },
         RefuseTestCase {
+            description: "TIME of an INT, which no recording shows Databricks casting",
+            query: "SELECT time(x1) AS r FROM input",
+            expected_reason: "no rule shows DuckDB casts INT to TIME(6) as Databricks does",
+        },
+        RefuseTestCase {
+            description: "a DATE literal of a year and month alone, whose reading no recording shows",
+            query: "SELECT DATE'2016-7' AS r FROM input",
+            expected_reason: "no rule reads the date literal `2016-7`",
+        },
+        RefuseTestCase {
+            description: "UNIX_TIMESTAMP with a format other than the default and yyyy-MM-dd",
+            query: "SELECT unix_timestamp(s, 'dd/MM/yyyy') AS r FROM input",
+            expected_reason: "UNIX_TIMESTAMP of (STRING, STRING)",
+        },
+        RefuseTestCase {
+            description: "MAKE_TIME of DOUBLE seconds, which may not hold their microseconds",
+            query: "SELECT make_time(x1, x1, CAST(1.5 AS DOUBLE)) AS r FROM input",
+            expected_reason: "MAKE_TIME of (INT, INT, DOUBLE)",
+        },
+        RefuseTestCase {
+            description: "DATE_PART of a date field of a TIME",
+            query: "SELECT date_part('DAY', TIME'12:34:56') AS r FROM input",
+            expected_reason: "DATE_PART of (STRING, TIME(6))",
+        },
+        RefuseTestCase {
+            description: "OVER a window name in another case than its WINDOW definition, which no recording shows Databricks matching",
+            query: "SELECT sum(x1) OVER W AS r FROM input WINDOW w AS (ORDER BY ordinal)",
+            expected_reason: "matches the window name `W` in another case",
+        },
+        RefuseTestCase {
             description: "TIME_BUCKET of a zero interval, whose buckets no recording shows",
             query: "SELECT time_bucket(INTERVAL '0' HOUR, TIMESTAMP'2016-07-30 12:34:56') AS b FROM input",
             expected_reason: "TIME_BUCKET of (INTERVAL HOUR, TIMESTAMP)",
@@ -1539,9 +1647,14 @@ fn given_arguments_outside_a_rule_when_converted_then_the_refusal_is_a_type_cond
             expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
-            description: "OVER a window a WINDOW clause defines, which no rule converts yet",
-            query: "SELECT lag(x1) OVER w AS r FROM input WINDOW w AS (ORDER BY ordinal)",
+            description: "OVER a window name in another case than its WINDOW definition, which no rule matches yet",
+            query: "SELECT lag(x1) OVER W AS r FROM input WINDOW w AS (ORDER BY ordinal)",
             expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "UNIX_NANOS of a microsecond TIMESTAMP, which Databricks rejects at compile time",
+            query: "SELECT unix_nanos(TIMESTAMP'2016-07-30 12:34:56') AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
             description: "an integer minus a date, which no rule converts",

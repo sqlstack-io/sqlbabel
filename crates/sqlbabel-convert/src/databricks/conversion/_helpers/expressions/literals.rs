@@ -25,6 +25,12 @@ pub(crate) fn literal(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
     let literal = understood(payload, "literal", &["literal_type", "value"])?;
     let value = field(literal, "value").as_str().unwrap_or_default();
     let _rule = site.log.rule(LITERAL_RULE);
+    let unread = |kind: &str| {
+        refused(
+            "literal",
+            format!("no rule reads the {kind} literal `{value}`"),
+        )
+    };
     match field(literal, "literal_type").as_str() {
         Some("number") => number(value),
         Some("string") => Ok(text(value)),
@@ -37,10 +43,9 @@ pub(crate) fn literal(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
                 DatabricksType::Binary,
             ))
         }
-        Some("date") if is_date(value) => Ok(typed(
-            format!("DATE {}", quoted_text(value)),
-            DatabricksType::Date,
-        )),
+        Some("date") => padded_date(value)
+            .map(|date| typed(format!("DATE {}", quoted_text(&date)), DatabricksType::Date))
+            .ok_or_else(|| unread("date")),
         Some("timestamp") if is_timestamp(value) => Ok(typed(
             format!("CAST({} AS TIMESTAMPTZ)", quoted_text(value)),
             DatabricksType::Timestamp,
@@ -49,10 +54,7 @@ pub(crate) fn literal(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             format!("TIME {}", quoted_text(value)),
             DatabricksType::Time,
         )),
-        Some(kind) => Err(refused(
-            "literal",
-            format!("no rule reads the {kind} literal `{value}`"),
-        )),
+        Some(kind) => Err(unread(kind)),
         None => Err(refused("literal", "the literal has no type".to_owned())),
     }
 }
@@ -363,6 +365,15 @@ fn plain_decimal(value: &str) -> bool {
         && plain(whole)
         && plain(fraction)
         && (fraction.is_empty() || digits.ends_with(|c: char| c.is_ascii_digit()))
+}
+
+/// `YYYY-[M]M-[D]D`, the forms Databricks documents for a DATE literal, written `YYYY-MM-DD`.
+fn padded_date(value: &str) -> Option<String> {
+    let mut parts = value.split('-');
+    let (year, month, day) = (parts.next()?, parts.next()?, parts.next()?);
+    let short = |part: &str| (1..=2).contains(&part.len());
+    let date = format!("{year}-{month:0>2}-{day:0>2}");
+    (parts.next().is_none() && short(month) && short(day) && is_date(&date)).then_some(date)
 }
 
 /// `YYYY-MM-DD`; both engines raise alike on an impossible date.

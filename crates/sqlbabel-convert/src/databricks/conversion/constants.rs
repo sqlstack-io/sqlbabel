@@ -1042,6 +1042,7 @@ pub const CAST_FUNCTIONS: &[(&str, DatabricksType)] = &[
     ("STRING", DatabricksType::String),
     ("DATE", DatabricksType::Date),
     ("TIMESTAMP", DatabricksType::Timestamp),
+    ("TIME", DatabricksType::Time),
 ];
 
 /// The names of `TIMESTAMPADD`, whose first argument is a datetime unit keyword.
@@ -1084,3 +1085,15 @@ pub const UNIT_RANGE_ERROR: &str =
 pub const UNIT_ARGUMENTS: usize = 3;
 /// The fraction digits of Databricks's TIME, which DuckDB's TIME holds alike: microseconds.
 pub const TIME_PRECISION: u64 = 6;
+/// The name a `TIMESTAMP_LTZ '...'` literal casts its text to: Databricks's TIMESTAMP.
+pub const TIMESTAMP_LTZ_NAME: &str = "TIMESTAMP_LTZ";
+/// The format `yyyy-MM-dd HH:mm:ss` that `TO_UNIX_TIMESTAMP` reads text in by default.
+pub const DEFAULT_TIMESTAMP_FORMAT: &str = "yyyy-MM-dd HH:mm:ss";
+/// The format `yyyy-MM-dd` of a date alone, read by `TO_UNIX_TIMESTAMP` as midnight UTC.
+pub const DATE_ONLY_FORMAT: &str = "yyyy-MM-dd";
+/// The precision of the DECIMAL seconds `MAKE_TIME` takes, DECIMAL(16, 6), wider seconds being refused.
+pub const MAKE_TIME_SECONDS_PRECISION: u8 = 16;
+/// Why `UNIX_NANOS` is a rejection: Databricks takes only a TIMESTAMP of 7 to 9 fraction digits, and every timestamp here holds microseconds.
+pub const NANOS_TIMESTAMP_ERROR: &str = "UNIX_NANOS takes a TIMESTAMP of 7 to 9 fraction digits, so Databricks rejects a microsecond TIMESTAMP";
+/// The field of a query block holding its WINDOW clause's named window definitions.
+pub const WINDOW_CLAUSE_FIELD: &str = "windows";
