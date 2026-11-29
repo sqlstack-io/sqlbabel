@@ -132,6 +132,10 @@ constructs = ["clause:lateral_view"]
 forms = ["db.query.select-lateral-view"]
 
 [[link]]
+constructs = ["node:lateral"]
+forms = ["db.query.select-table-reference"]
+
+[[link]]
 constructs = ["spelling:table_function"]
 forms = ["db.query.select-tvf"]
 
