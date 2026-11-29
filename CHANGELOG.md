@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.36.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.35.0...v0.36.0) (2026-11-29)
+
+
+### Features
+
+* **convert:** convert more Databricks functions, generators and grammar forms ([270c669](https://github.com/sqlstack-io/sqlbabel/commit/270c6697fc9ea687c7ae34dd9fe78edce866d401))
+
 ## [0.35.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.34.0...v0.35.0) (2026-11-29)
 
 
