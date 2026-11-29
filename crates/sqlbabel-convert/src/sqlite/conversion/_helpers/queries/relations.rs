@@ -6,9 +6,10 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::sqlite::conversion::_helpers::expressions::expressions::{
+use crate::sqlite::conversion::_helpers::expressions::dispatch::{
     boolean, expression, one_class, truth,
 };
+use crate::sqlite::conversion::_helpers::expressions::json::json_table;
 use crate::sqlite::conversion::_helpers::expressions::operators::comparison;
 use crate::sqlite::conversion::_helpers::queries::aggregates::{
     compares_exactly, holds_aggregate, holds_window,
@@ -21,7 +22,8 @@ use crate::sqlite::conversion::_helpers::support::tree::{
 };
 use crate::sqlite::conversion::_helpers::support::values::{literal_sql, literal_value};
 use crate::sqlite::conversion::constants::{
-    COMPOUND_KINDS, COMPOUND_RULE, CTE_RULE, JOIN_RULE, SUBQUERY_RULE, UNION_KIND, VALUES_RULE,
+    COMPOUND_KINDS, COMPOUND_RULE, CTE_RULE, JOIN_RULE, JSON_RULE, JSON_TABLE_FUNCTIONS,
+    SUBQUERY_RULE, UNION_KIND, VALUES_RULE,
 };
 use crate::sqlite::conversion::models::{Emitted, Literal, StorageClass};
 
@@ -529,7 +531,10 @@ pub(crate) fn from_clause(
     let from = understood(from, "from", &["expressions"])?;
     let mut joined: Option<Joined> = None;
     for source in list(from, "expressions") {
-        let right = source_of(source, defining, log)?;
+        let before = joined
+            .as_ref()
+            .map_or(&[][..], |joined| joined.reads.as_slice());
+        let right = source_of(source, before, defining, log)?;
         joined = Some(match joined {
             None => right,
             Some(left) => join((left, right), ("Cross", &Value::Null, &[]), defining, log)?,
@@ -553,9 +558,35 @@ pub(crate) fn from_clause(
     ))
 }
 
-/// One relation of a `FROM`: a relation the statement defines, a subquery, or joins in parentheses.
-fn source_of(node: &Value, defining: &Scope, log: &ProvenanceLog) -> Result<Joined, Refusal> {
+/// One relation of a `FROM`: a relation the statement defines, a subquery, joins in parentheses, or a JSON table function reading the relations `before` it.
+fn source_of(
+    node: &Value,
+    before: &[Read],
+    defining: &Scope,
+    log: &ProvenanceLog,
+) -> Result<Joined, Refusal> {
     match node_kind(node) {
+        Some(("alias", aliased)) => {
+            let aliased = understood(
+                aliased,
+                "alias",
+                &["alias", "this", "alias_explicit_as", "alias_keyword"],
+            )?;
+            let alias = identifier(field(aliased, "alias"))?;
+            match node_kind(field(aliased, "this")) {
+                Some(("function", call)) => {
+                    table_function((call, Some(alias)), before, defining, log)
+                }
+                other => {
+                    let kind = other.map_or("from", |(kind, _)| kind);
+                    Err(refused(
+                        kind,
+                        format!("no rule reads FROM an aliased {kind}"),
+                    ))
+                }
+            }
+        }
+        Some(("function", call)) => table_function((call, None), before, defining, log),
         Some(("table", table)) => {
             let table = understood(table, "table", &["name", "alias", "alias_explicit_as"])?;
             let name = identifier(field(table, "name"))?;
@@ -621,7 +652,7 @@ fn source_of(node: &Value, defining: &Scope, log: &ProvenanceLog) -> Result<Join
         }
         Some(("joined_table", nested)) => {
             let nested = understood(nested, "joined_table", &["left", "joins"])?;
-            let mut joined = source_of(field(nested, "left"), defining, log)?;
+            let mut joined = source_of(field(nested, "left"), &[], defining, log)?;
             for node in list(nested, "joins") {
                 joined = join_node(joined, node, defining, log)?;
             }
@@ -635,6 +666,60 @@ fn source_of(node: &Value, defining: &Scope, log: &ProvenanceLog) -> Result<Join
             Err(refused(kind, format!("no rule reads FROM a {kind}")))
         }
     }
+}
+
+/// `json_each` or `json_tree` in a `FROM`, called `alias` or by its name, its arguments reading the relations `before` it, as SQLite lets a table function's arguments read them.
+fn table_function(
+    (call, alias): (&Value, Option<String>),
+    before: &[Read],
+    defining: &Scope,
+    log: &ProvenanceLog,
+) -> Result<Joined, Refusal> {
+    let call = understood(
+        call,
+        "function",
+        &["name", "args", "set_quantifier", "no_parens", "quoted"],
+    )?;
+    let name = field(call, "name")
+        .as_str()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    if !JSON_TABLE_FUNCTIONS.contains(&name.as_str())
+        || !matches!(field(call, "set_quantifier").as_str(), None | Some("none"))
+    {
+        return Err(refused(
+            "table_function",
+            format!("no rule reads FROM the table function `{name}`"),
+        ));
+    }
+    let _rule = log.rule(JSON_RULE);
+    let lateral = Scope {
+        reads: before.to_vec(),
+        merged: Vec::new(),
+        rows: None,
+        ..defining.clone()
+    };
+    let site = Site {
+        log,
+        scope: &lateral,
+    };
+    let args: Vec<Emitted> = list(call, "args")
+        .iter()
+        .map(|arg| expression(arg, site))
+        .collect::<Result<_, _>>()?;
+    let alias = alias.unwrap_or_else(|| name.clone());
+    let (sql, columns) = json_table(&name, &args, &alias)?;
+    Ok(Joined {
+        sql,
+        reads: vec![Read {
+            name: Some(alias),
+            columns,
+            hidden: Vec::new(),
+        }],
+        merged: Vec::new(),
+        rows: None,
+        literal: false,
+    })
 }
 
 /// `left` joined by a join node to the relation it names.
@@ -657,7 +742,7 @@ fn join_node(
         ],
     )?;
     let kind = field(join, "kind").as_str().unwrap_or_default();
-    let right = source_of(field(join, "this"), defining, log)?;
+    let right = source_of(field(join, "this"), &left.reads, defining, log)?;
     self::join(
         (left, right),
         (kind, field(join, "on"), list(join, "using")),

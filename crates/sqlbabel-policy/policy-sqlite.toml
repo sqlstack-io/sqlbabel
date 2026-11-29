@@ -83,6 +83,13 @@ TIMEZONE = "UTC"
 description = "Per-form translation obligations: each documented form's cases, measured against SQLite's recorded results."
 required = ["type-combination"]
 
+[edge_cases.effect]
+description = "Per-form effect obligations: each DDL, DML and transaction form's cases, their statements' outcomes and the state their probes read before and after, measured against SQLite's recorded receipts."
+required = ["effect"]
+
+[uncounted_statements]
+"CREATE TABLE" = "SQLite's sqlite3_changes counts only INSERT, UPDATE and DELETE, so CREATE TABLE ... AS reports no count; DuckDB reports the rows it wrote. The table probes compare the rows written."
+
 # SQLite computes integer +, -, * and / in 64 bits and, where the result leaves them, computes it
 # again in doubles (sqlite3VdbeExec, OP_Add to OP_Divide, `goto fp_math`). DuckDB's BIGINT
 # arithmetic raises instead. The converted SQL keeps DuckDB's arithmetic and relies on this

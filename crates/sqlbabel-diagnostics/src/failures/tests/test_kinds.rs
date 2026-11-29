@@ -38,6 +38,16 @@ fn given_duckdb_message_when_classifying_then_tag_or_fragment_gives_kind() {
             expected_failure: None,
         },
         DuckdbMessageTestCase {
+            description: "a repeated key is a constraint violation",
+            message: "Constraint Error: Duplicate key \"a: 1\" violates primary key constraint.".to_owned(),
+            expected_failure: untagged(ErrorKind::ConstraintViolation),
+        },
+        DuckdbMessageTestCase {
+            description: "a row a CHECK refuses is a constraint violation",
+            message: "Constraint Error: CHECK constraint failed on table \"t\" with expression CHECK((k > 0))".to_owned(),
+            expected_failure: untagged(ErrorKind::ConstraintViolation),
+        },
+        DuckdbMessageTestCase {
             description: "text that is not a number",
             message: "Conversion Error: Could not convert string 'x' to INT32".to_owned(),
             expected_failure: untagged(ErrorKind::NumberText),

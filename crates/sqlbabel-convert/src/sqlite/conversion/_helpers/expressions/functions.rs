@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::sqlite::conversion::_helpers::expressions::dates::date_call;
-use crate::sqlite::conversion::_helpers::expressions::expressions::{
+use crate::sqlite::conversion::_helpers::expressions::dispatch::{
     expression, integer_value, nullable, number_value, one_class, real_value, text_value, truth,
 };
 use crate::sqlite::conversion::_helpers::expressions::json::json_call;
@@ -19,11 +19,12 @@ use crate::sqlite::conversion::_helpers::support::tree::{
     field, flag, list, outside_function, refused_function, understood,
 };
 use crate::sqlite::conversion::_helpers::support::values::{
-    literal_emitted, reads_alike, single, text_sql,
+    literal_emitted, reads_alike, real_text, single, text_sql,
 };
 use crate::sqlite::conversion::constants::{
     ASCII_LOWER, ASCII_UPPER, DATE_FUNCTIONS, DOUBLE_ONE, DOUBLE_ZERO, FUNCTION_RULE,
-    JSON_FUNCTIONS, MAX_ZEROBLOB, ROUND_EXACT_LIMIT, SUBSTRING_LIMIT,
+    JSON_FUNCTIONS, MAX_ZEROBLOB, PRINTF_LIMIT, REAL_TEXT_LENGTH, ROUND_EXACT_LIMIT,
+    SUBSTRING_LIMIT,
 };
 use crate::sqlite::conversion::models::{Emitted, Literal, StorageClass};
 
@@ -518,7 +519,7 @@ fn within_limit(integer: &Emitted, limit: i64) -> bool {
         || integer.known().is_some_and(|values| {
             values
                 .into_iter()
-                .all(|value| matches!(value, Literal::Integer(integer) if integer.abs() <= limit))
+                .all(|value| matches!(value, Literal::Integer(integer) if integer.unsigned_abs() <= limit.unsigned_abs()))
         })
 }
 
@@ -537,6 +538,195 @@ fn bounded_integers(name: &str, args: &[Emitted], limit: i64) -> Result<Vec<Emit
             }
         })
         .collect()
+}
+
+/// The value of known values at `row`, a constant's one value beside every row; `None` when the rows do not line up.
+fn row_value(values: &[Option<Literal>], row: usize) -> Option<Option<&Literal>> {
+    match values {
+        [value] => Some(value.as_ref()),
+        values => values.get(row).map(Option::as_ref),
+    }
+}
+
+/// Known reals as `sqlite3RealToI64` reads each, truncated toward zero and saturating at 64 bits as Rust's `as` does; any other value unknown.
+fn truncated(values: &[Option<Literal>]) -> Vec<Option<Literal>> {
+    values
+        .iter()
+        .map(|value| match value {
+            Some(Literal::Real(real)) => Some(Literal::Integer(*real as i64)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// A `substr` bound as `sqlite3_value_int64` reads it, with its known values, and its DuckDB SQL clamped to `SUBSTRING_LIMIT`: a real truncated toward zero, saturating at 64 bits as `sqlite3RealToI64` does; text by its leading digits.
+fn substring_bound(name: &str, bound: &Emitted) -> Result<(Emitted, String), Refusal> {
+    let limit = SUBSTRING_LIMIT;
+    let (integer, clamped) = match (bound.class, bound.boolean) {
+        (StorageClass::Real, false) => {
+            let integer = Emitted::of(
+                format!("CAST(trunc({}) AS BIGINT)", bound.sql),
+                StorageClass::Integer,
+            );
+            let values: Option<Vec<Option<Literal>>> = bound.values.as_deref().map(truncated);
+            let clamped = format!(
+                "CAST(trunc(least(greatest({}, -{limit}), {limit})) AS BIGINT)",
+                bound.sql
+            );
+            match values {
+                Some(values) => (integer.derived(bound).with_values(values), clamped),
+                None => (integer, clamped),
+            }
+        }
+        _ => {
+            let integer = integer_value(bound, name)?;
+            let clamped = format!("least(greatest({}, -{limit}), {limit})", integer.sql);
+            (integer, clamped)
+        }
+    };
+    let clamped = match (single(&integer), nullable(&integer)) {
+        (Some(Literal::Integer(value)), _) => (*value).clamp(-limit, limit).to_string(),
+        (_, true) => format!("(CASE WHEN {} IS NOT NULL THEN {clamped} END)", bound.sql),
+        (_, false) => clamped,
+    };
+    Ok((integer, clamped))
+}
+
+/// The characters `substrFunc` takes from text of `length` characters, as the range it starts and ends at, `(0, 0)` for none.
+fn substring_span(length: i64, start: i64, count: Option<i64>) -> (i64, i64) {
+    let (mut p1, mut p2) = (start, count.unwrap_or(i64::MAX));
+    if p1 < 0 {
+        p1 += length;
+        if p1 < 0 {
+            p2 = if p2 < 0 { 0 } else { p2 + p1 };
+            p1 = 0;
+        }
+    } else if p1 > 0 {
+        p1 -= 1;
+    } else if p2 > 0 {
+        p2 -= 1;
+    }
+    if p2 < 0 {
+        p2 = if p2 < -p1 { p1 } else { -p2 };
+        p1 -= p2;
+    }
+    let from = p1.min(length);
+    let to = p1.saturating_add(p2).min(length);
+    match from < to {
+        true => (from, to),
+        false => (0, 0),
+    }
+}
+
+/// Whether every row takes the same characters with its bounds clamped to `SUBSTRING_LIMIT`; where the text is a real whose text the engines may write apart, `any_text`, the bounds must take nothing from any text a real writes.
+fn spans_alike(text: &Emitted, any_text: bool, bounds: &[Emitted]) -> bool {
+    let known: Option<Vec<&[Option<Literal>]>> =
+        bounds.iter().map(|bound| bound.values.as_deref()).collect();
+    let (Some(known), Some(texts)) = (
+        known,
+        text.values.as_deref().or(any_text.then_some(&[None][..])),
+    ) else {
+        return false;
+    };
+    let rows = known
+        .iter()
+        .map(|values| values.len())
+        .chain([texts.len()])
+        .max()
+        .unwrap_or(0);
+    (0..rows).all(|row| row_spans_alike(&known, texts, any_text, row))
+}
+
+/// A bound's integer at `row`: `Some(None)` for NULL, `None` for a value that is no integer.
+fn row_integer(values: &[Option<Literal>], row: usize) -> Option<Option<i64>> {
+    match row_value(values, row) {
+        Some(Some(Literal::Integer(integer))) => Some(Some(*integer)),
+        Some(None) => Some(None),
+        _ => None,
+    }
+}
+
+/// Whether text of `length` characters gives the same characters with the bounds clamped to `SUBSTRING_LIMIT`, and none at all where `any_text`.
+fn span_alike(length: i64, (start, count): (i64, Option<i64>), any_text: bool) -> bool {
+    let limit = SUBSTRING_LIMIT;
+    let clamp = |value: i64| value.clamp(-limit, limit);
+    let taken = substring_span(length, start, count);
+    taken == substring_span(length, clamp(start), count.map(clamp))
+        && (!any_text || taken == (0, 0))
+}
+
+/// Whether `row` takes the same characters with its bounds clamped, as `spans_alike` asks of every row.
+fn row_spans_alike(
+    known: &[&[Option<Literal>]],
+    texts: &[Option<Literal>],
+    any_text: bool,
+    row: usize,
+) -> bool {
+    let start = match row_integer(known[0], row) {
+        Some(Some(start)) => start,
+        Some(None) => return true,
+        None => return false,
+    };
+    let count = match known.get(1).map(|values| row_integer(values, row)) {
+        None => None,
+        Some(Some(Some(count))) => Some(count),
+        Some(Some(None)) => return true,
+        Some(None) => return false,
+    };
+    match (any_text, row_value(texts, row)) {
+        (true, _) => (0..=REAL_TEXT_LENGTH).all(|length| span_alike(length, (start, count), true)),
+        (false, Some(Some(Literal::Text(text)))) => {
+            span_alike(text.chars().count() as i64, (start, count), false)
+        }
+        (false, Some(None)) => true,
+        _ => false,
+    }
+}
+
+/// `substr` and `substring`, SQLite's `substrFunc` over text, counting characters as DuckDB's `substring` does for bounds within `SUBSTRING_LIMIT`: a bound past it is clamped where every row shows that takes the same characters.
+fn substring(name: &str, args: &[Emitted]) -> Result<Emitted, Refusal> {
+    let bounds: Vec<(Emitted, String)> = args[1..]
+        .iter()
+        .map(|bound| substring_bound(name, bound))
+        .collect::<Result<_, _>>()?;
+    let subject = &args[0];
+    let (text, any_text) = match texts(name, std::slice::from_ref(subject)) {
+        Ok(mut text) => (text.remove(0), false),
+        Err(_) if subject.class == StorageClass::Real && !subject.boolean => (
+            Emitted::of(
+                format!("CAST({} AS VARCHAR)", subject.sql),
+                StorageClass::Text,
+            ),
+            true,
+        ),
+        Err(refusal) => return Err(refusal),
+    };
+    let integers: Vec<Emitted> = bounds.iter().map(|(integer, _)| integer.clone()).collect();
+    if let Some(null) = null_of(std::slice::from_ref(&text)).or_else(|| null_of(&integers)) {
+        return Ok(null);
+    }
+    let within: Vec<bool> = integers
+        .iter()
+        .map(|integer| within_limit(integer, SUBSTRING_LIMIT))
+        .collect();
+    if (any_text || within.contains(&false)) && !spans_alike(&text, any_text, &integers) {
+        return Err(outside(
+            name,
+            "no rule shows each row takes the same characters with its bounds within DuckDB's range for them",
+        ));
+    }
+    let rest: Vec<&str> = bounds
+        .iter()
+        .zip(&within)
+        .map(|((integer, clamped), within)| match within {
+            true => integer.sql.as_str(),
+            false => clamped.as_str(),
+        })
+        .collect();
+    Ok(Emitted::of(
+        format!("substring({}, {})", text.sql, rest.join(", ")),
+        StorageClass::Text,
+    ))
 }
 
 /// The built-in scalar and math functions, by family: the math functions here, the rest by the families after.
@@ -635,19 +825,7 @@ fn text_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted
                 StorageClass::Integer,
             ))
         }
-        "substr" | "substring" => {
-            let args = arity(name, args, &[2, 3])?;
-            let text = texts(name, &args[..1])?.remove(0);
-            let bounds = bounded_integers(name, &args[1..], SUBSTRING_LIMIT)?;
-            if let Some(null) = null_of(std::slice::from_ref(&text)).or_else(|| null_of(&bounds)) {
-                return Ok(null);
-            }
-            let rest: Vec<&str> = bounds.iter().map(|bound| bound.sql.as_str()).collect();
-            Ok(Emitted::of(
-                format!("substring({}, {})", text.sql, rest.join(", ")),
-                StorageClass::Text,
-            ))
-        }
+        "substr" | "substring" => substring(name, arity(name, args, &[2, 3])?),
         "hex" => hex(&arity(name, args, &[1])?[0]),
         "unhex" => {
             let text = texts(name, arity(name, args, &[1])?)?.remove(0);
@@ -775,19 +953,7 @@ fn other_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
                 StorageClass::Text,
             ))
         }
-        "printf" | "format" => {
-            let format = texts(name, arity(name, args, &[1])?)?.remove(0);
-            let plain = format.class == StorageClass::Null
-                || format.known().is_some_and(|values| {
-                    values
-                        .into_iter()
-                        .all(|value| matches!(value, Literal::Text(text) if !text.contains('%')))
-                });
-            match plain {
-                true => Ok(format),
-                false => Err(outside(name, "no rule converts a format holding `%`")),
-            }
-        }
+        "printf" | "format" => printf(name, args),
         "like" | "glob" => {
             let args = arity(name, args, &[2, 3])?;
             matched(name, (&args[1], &args[0], args.get(2)), false, site)
@@ -1035,5 +1201,690 @@ fn quote(name: &str, value: &Emitted) -> Result<Emitted, Refusal> {
         true => format!("coalesce({sql}, {})", text_sql("NULL")),
         false => sql,
     };
+    Ok(Emitted::of(sql, StorageClass::Text))
+}
+
+/// A field width or precision as a `printf` format gives it: digits, or `*` taking the next argument.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Count {
+    Fixed(i64),
+    Star,
+}
+
+/// One `%` conversion of a `printf` format, with the flags `sqlite3_str_vappendf` reads before its letter.
+#[derive(Clone, Debug, Default)]
+struct Conversion {
+    /// The conversion as written, from `%` to its letter.
+    written: String,
+    /// `-`: padded on the right.
+    left: bool,
+    /// `+` or space: the sign written before a positive number.
+    prefix: Option<u8>,
+    /// `#`: the alternate form.
+    alternate: bool,
+    /// `!`: widths and precisions of text in characters.
+    characters: bool,
+    /// `0`: padded with zeros.
+    zero: bool,
+    /// `,`: thousands separated.
+    thousands: bool,
+    width: Option<Count>,
+    precision: Option<Count>,
+    letter: u8,
+}
+
+impl Conversion {
+    /// The arguments the conversion takes: a `*` width, a `*` precision and its value.
+    fn arguments(&self) -> usize {
+        let stars = [self.width, self.precision]
+            .iter()
+            .filter(|count| **count == Some(Count::Star))
+            .count();
+        let value = !matches!(self.letter, b'%' | b'n');
+        stars + usize::from(value)
+    }
+
+    /// Whether it has no flag, width or precision.
+    fn plain(&self) -> bool {
+        !(self.left || self.alternate || self.characters || self.zero || self.thousands)
+            && self.prefix.is_none()
+            && self.width.is_none()
+            && self.precision.is_none()
+    }
+}
+
+/// A piece of a `printf` format: text written as it is, a conversion, or where SQLite stops writing.
+#[derive(Clone, Debug)]
+enum Piece {
+    Text(String),
+    Conversion(Conversion),
+}
+
+/// The digits from `i`, read as `sqlite3_str_vappendf` reads a width or precision: wrapping, kept to 31 bits; and the index after them.
+fn count_at(z: &[u8], mut i: usize) -> (i64, usize) {
+    let mut value: u32 = 0;
+    while let Some(digit) = z.get(i).filter(|byte| byte.is_ascii_digit()) {
+        value = value.wrapping_mul(10).wrapping_add(u32::from(digit - b'0'));
+        i += 1;
+    }
+    (i64::from(value & 0x7fff_ffff), i)
+}
+
+/// The conversion whose `%` is at `start`, its flags, width, precision and letter as `sqlite3_str_vappendf` reads them, and the index of its letter.
+fn conversion_at(format: &str, start: usize) -> (Conversion, usize) {
+    let z = format.as_bytes();
+    let at = |index: usize| z.get(index).copied().unwrap_or(0);
+    let mut conversion = Conversion::default();
+    let mut i = start + 1;
+    let mut c = at(i);
+    loop {
+        match c {
+            b'-' => conversion.left = true,
+            b'+' | b' ' => conversion.prefix = Some(c),
+            b'#' => conversion.alternate = true,
+            b'!' => conversion.characters = true,
+            b'0' => conversion.zero = true,
+            b',' => conversion.thousands = true,
+            b'l' => {
+                i += 1 + usize::from(at(i + 1) == b'l');
+                c = at(i);
+                break;
+            }
+            b'1'..=b'9' => {
+                let (width, next) = count_at(z, i);
+                conversion.width = Some(Count::Fixed(width));
+                i = next;
+                c = at(i);
+                if c != b'.' && c != b'l' {
+                    break;
+                }
+                i -= 1;
+            }
+            b'*' => {
+                conversion.width = Some(Count::Star);
+                if at(i + 1) != b'.' && at(i + 1) != b'l' {
+                    i += 1;
+                    c = at(i);
+                    break;
+                }
+            }
+            b'.' => {
+                i += 1;
+                if at(i) == b'*' {
+                    conversion.precision = Some(Count::Star);
+                    i += 1;
+                } else {
+                    let (precision, next) = count_at(z, i);
+                    conversion.precision = Some(Count::Fixed(precision));
+                    i = next;
+                }
+                c = at(i);
+                if c != b'l' {
+                    break;
+                }
+                i -= 1;
+            }
+            _ => break,
+        }
+        i += 1;
+        c = at(i);
+        if c == 0 {
+            break;
+        }
+    }
+    conversion.letter = c;
+    conversion.written = format
+        .get(start..=i.min(z.len() - 1))
+        .unwrap_or("")
+        .to_owned();
+    (conversion, i)
+}
+
+/// A `printf` format split into its pieces as `sqlite3_str_vappendf` reads it: a `%` ending the format is written as it is, and SQLite stops at a conversion it does not know.
+fn printf_pieces(format: &str) -> Vec<Piece> {
+    let mut pieces: Vec<Piece> = Vec::new();
+    let mut text = String::new();
+    let mut i = 0;
+    while i < format.len() {
+        let next = format[i..]
+            .find('%')
+            .map_or(format.len(), |offset| i + offset);
+        text.push_str(&format[i..next]);
+        if next + 1 >= format.len() {
+            if next < format.len() {
+                text.push('%');
+            }
+            break;
+        }
+        if !text.is_empty() {
+            pieces.push(Piece::Text(std::mem::take(&mut text)));
+        }
+        let (conversion, letter) = conversion_at(format, next);
+        let known = conversion.letter.is_ascii_alphabetic() || conversion.letter == b'%';
+        pieces.push(Piece::Conversion(conversion));
+        if !known {
+            return pieces;
+        }
+        i = letter + 1;
+    }
+    if !text.is_empty() {
+        pieces.push(Piece::Text(text));
+    }
+    pieces
+}
+
+/// The arguments a `printf` call passes, as `PrintfArguments` hands them out: one past the last is missing.
+struct Arguments<'a> {
+    values: &'a [Option<Literal>],
+    used: usize,
+}
+
+impl Arguments<'_> {
+    /// The next argument, `None` when it is missing and `Some(None)` when it is NULL.
+    fn next(&mut self) -> Option<Option<&Literal>> {
+        let value = self.values.get(self.used).map(Option::as_ref);
+        self.used += 1;
+        value
+    }
+
+    /// `getIntArg`: 0 for a missing or NULL argument, a real truncated toward zero and saturated.
+    fn integer(&mut self, name: &str) -> Result<i64, Refusal> {
+        match self.next() {
+            None | Some(None) => Ok(0),
+            Some(Some(Literal::Integer(integer))) => Ok(*integer),
+            Some(Some(Literal::Real(real))) => Ok(*real as i64),
+            Some(Some(Literal::Text(text))) => match affinity_number(text) {
+                Some(Literal::Integer(integer)) => Ok(integer),
+                _ => Err(outside(name, "no rule reads this text as a printf integer")),
+            },
+            Some(Some(Literal::Blob(_))) => {
+                Err(outside(name, "no rule reads a blob as a printf integer"))
+            }
+        }
+    }
+
+    /// `getDoubleArg`: 0.0 for a missing or NULL argument; only a zero, whose digits SQLite writes exactly, is admitted.
+    fn zero(&mut self, name: &str) -> Result<(), Refusal> {
+        match self.next() {
+            None | Some(None) => Ok(()),
+            Some(Some(Literal::Integer(0))) => Ok(()),
+            Some(Some(Literal::Real(real))) if *real == DOUBLE_ZERO => Ok(()),
+            _ => Err(outside(
+                name,
+                "no rule writes a nonzero number with %f, %e or %g as SQLite's printf rounds it",
+            )),
+        }
+    }
+
+    /// `getTextArg`: `None` for a missing or NULL argument, a number's text.
+    fn text(&mut self, name: &str) -> Result<Option<String>, Refusal> {
+        match self.next() {
+            None | Some(None) => Ok(None),
+            Some(Some(Literal::Integer(integer))) => Ok(Some(integer.to_string())),
+            Some(Some(Literal::Real(real))) => match real_text(*real) {
+                Some(text) => Ok(Some(text)),
+                None => Err(outside(
+                    name,
+                    "no rule shows the real is written as SQLite writes it",
+                )),
+            },
+            Some(Some(Literal::Text(text))) if !text.contains('\0') => Ok(Some(text.clone())),
+            Some(Some(_)) => Err(outside(
+                name,
+                "no rule writes a blob or text holding NUL with printf",
+            )),
+        }
+    }
+}
+
+/// `text` padded with spaces to `width` bytes, on the right when `left`.
+fn padded(text: String, width: i64, left: bool) -> String {
+    let pad = " ".repeat(usize::try_from(width - text.len() as i64).unwrap_or(0));
+    match left {
+        true => text + &pad,
+        false => pad + &text,
+    }
+}
+
+/// The bytes of `text` before `limit` bytes, or before `limit` characters when `characters`; `None` where the bytes would split a character.
+fn text_prefix(text: &str, limit: i64, characters: bool) -> Option<&str> {
+    let Ok(limit) = usize::try_from(limit) else {
+        return Some(text);
+    };
+    match characters {
+        true => Some(
+            text.char_indices()
+                .nth(limit)
+                .map_or(text, |(at, _)| &text[..at]),
+        ),
+        false => text.get(..limit.min(text.len())),
+    }
+}
+
+/// An unsigned number's digits in `base`, upper case when `upper`.
+fn radix_digits(mut value: u64, base: u64, upper: bool) -> String {
+    let set: &[u8] = if upper {
+        b"0123456789ABCDEF"
+    } else {
+        b"0123456789abcdef"
+    };
+    let mut digits: Vec<u8> = Vec::new();
+    loop {
+        digits.push(set[(value % base) as usize]);
+        value /= base;
+        if value == 0 {
+            break;
+        }
+    }
+    digits.reverse();
+    String::from_utf8(digits).unwrap_or_default()
+}
+
+/// An integer conversion, `%d`, `%i`, `%u`, `%o`, `%x`, `%X`, `%p` and `%r`, as `sqlite3_str_vappendf` writes it.
+fn integer_text(conversion: &Conversion, value: i64, width: i64, precision: i64) -> String {
+    let letter = conversion.letter;
+    let (prefix, magnitude) = match letter {
+        b'd' | b'i' | b'r' if value < 0 => (Some(b'-'), value.unsigned_abs()),
+        b'd' | b'i' | b'r' => (conversion.prefix, value.unsigned_abs()),
+        _ => (None, value as u64),
+    };
+    let (base, upper, marker) = match letter {
+        b'o' => (8, false, "0"),
+        b'x' => (16, false, "0x"),
+        b'X' => (16, true, "0X"),
+        b'p' => (16, true, "0x"),
+        _ => (10, false, ""),
+    };
+    let alternate = conversion.alternate && magnitude != 0;
+    let mut precision = precision;
+    let signed = i64::from(prefix.is_some());
+    if conversion.zero && precision < width - signed {
+        precision = width - signed;
+    }
+    let mut digits = radix_digits(magnitude, base, upper);
+    if letter == b'r' {
+        let last = magnitude % 10;
+        let suffix = match (last, (magnitude / 10) % 10) {
+            (_, 1) | (4.., _) | (0, _) => "th",
+            (1, _) => "st",
+            (2, _) => "nd",
+            _ => "rd",
+        };
+        digits.push_str(suffix);
+    }
+    let length = digits.len() as i64;
+    if precision > length {
+        digits = "0".repeat((precision - length) as usize) + &digits;
+    }
+    if conversion.thousands && matches!(letter, b'd' | b'i' | b'u') {
+        let bytes = digits.as_bytes();
+        let mut grouped = String::with_capacity(bytes.len() * 4 / 3 + 1);
+        for (index, digit) in bytes.iter().enumerate() {
+            if index > 0 && (bytes.len() - index).is_multiple_of(3) {
+                grouped.push(',');
+            }
+            grouped.push(char::from(*digit));
+        }
+        digits = grouped;
+    }
+    let mut out = String::new();
+    if alternate {
+        out.push_str(marker);
+    }
+    if let Some(prefix) = prefix {
+        out.insert(0, char::from(prefix));
+    }
+    out.push_str(&digits);
+    padded(out, width, conversion.left)
+}
+
+/// A floating-point conversion, `%f`, `%e`, `%E`, `%g` and `%G`, of zero, the one double whose digits `sqlite3FpDecode` gives exactly at every precision.
+fn zero_text(conversion: &Conversion, width: i64, precision: i64) -> String {
+    let letter = conversion.letter;
+    let mut precision = if precision < 0 { 6 } else { precision };
+    let generic = matches!(letter, b'g' | b'G');
+    let exponent = matches!(letter, b'e' | b'E');
+    let trim = match generic {
+        true => {
+            precision = precision.max(1) - 1;
+            !conversion.alternate
+        }
+        false => conversion.characters,
+    };
+    let point = precision > 0 || conversion.alternate || conversion.characters;
+    let mut out = String::from("0");
+    if point {
+        out.push('.');
+    }
+    if precision > 0 && !trim {
+        out.push_str(&"0".repeat(precision as usize));
+    }
+    if trim && point {
+        while out.ends_with('0') && out.len() > 1 {
+            out.pop();
+        }
+        if out.ends_with('.') {
+            match conversion.characters {
+                true => out.push('0'),
+                false => {
+                    out.pop();
+                }
+            }
+        }
+    }
+    if exponent {
+        out.push_str(if letter == b'E' { "E+00" } else { "e+00" });
+    }
+    let sign = conversion.prefix.map(char::from);
+    let length = out.len() as i64 + i64::from(sign.is_some());
+    let pad = usize::try_from(width - length).unwrap_or(0);
+    let sign = sign.map(String::from).unwrap_or_default();
+    match (conversion.left, conversion.zero) {
+        (true, _) => sign + &out + &" ".repeat(pad),
+        (false, false) => " ".repeat(pad) + &sign + &out,
+        (false, true) => sign + &"0".repeat(pad) + &out,
+    }
+}
+
+/// `%q`, `%Q` and `%w`: the text with each quote doubled, `%Q` in quotes, NULL as `(NULL)` or `NULL`.
+fn escaped_text(
+    conversion: &Conversion,
+    text: Option<String>,
+    precision: i64,
+    name: &str,
+) -> Result<String, Refusal> {
+    let letter = conversion.letter;
+    if conversion.alternate && letter != b'w' {
+        return Err(outside(
+            name,
+            "no rule writes the backslash escapes of %#q and %#Q",
+        ));
+    }
+    let quote = if letter == b'w' { '"' } else { '\'' };
+    let (text, quoted) = match text {
+        None if letter == b'Q' => ("NULL".to_owned(), false),
+        None => ("(NULL)".to_owned(), false),
+        Some(text) => (text, letter == b'Q'),
+    };
+    let Some(kept) = text_prefix(&text, precision, conversion.characters) else {
+        return Err(outside(name, "the precision splits a character"));
+    };
+    let doubled = kept.replace(quote, &format!("{quote}{quote}"));
+    Ok(match quoted {
+        true => format!("'{doubled}'"),
+        false => doubled,
+    })
+}
+
+/// A conversion as `sqlite3_str_vappendf` writes it with `args`, `None` where SQLite stops writing; a refusal where no rule shows the text.
+fn conversion_text(
+    conversion: &Conversion,
+    args: &mut Arguments<'_>,
+    name: &str,
+) -> Result<Option<String>, Refusal> {
+    let mut width = match conversion.width {
+        None => 0,
+        Some(Count::Fixed(width)) => width,
+        Some(Count::Star) => i64::from(args.integer(name)? as i32),
+    };
+    let mut left = conversion.left;
+    if width < 0 {
+        left = true;
+        width = if width >= -i64::from(i32::MAX) {
+            -width
+        } else {
+            0
+        };
+    }
+    let precision = match conversion.precision {
+        None => -1,
+        Some(Count::Fixed(precision)) => precision,
+        Some(Count::Star) => match i64::from(args.integer(name)? as i32) {
+            precision if precision < -i64::from(i32::MAX) => -1,
+            precision => precision.abs(),
+        },
+    };
+    if width > PRINTF_LIMIT || precision > PRINTF_LIMIT {
+        return Err(outside(
+            name,
+            "no rule writes so wide or long a printf field",
+        ));
+    }
+    let conversion = &Conversion {
+        left,
+        ..conversion.clone()
+    };
+    let utf8_width = |text: &str| match conversion.characters && width > 0 {
+        true => width + (text.len() - text.chars().count()) as i64,
+        false => width,
+    };
+    Ok(Some(match conversion.letter {
+        b'd' | b'i' | b'u' | b'o' | b'x' | b'X' | b'p' | b'r' => {
+            let value = args.integer(name)?;
+            integer_text(conversion, value, width, precision)
+        }
+        b'f' | b'e' | b'E' | b'g' | b'G' => {
+            args.zero(name)?;
+            zero_text(conversion, width, precision)
+        }
+        b's' | b'z' => {
+            let text = args.text(name)?.unwrap_or_default();
+            let Some(kept) = text_prefix(&text, precision, conversion.characters) else {
+                return Err(outside(name, "the precision splits a character"));
+            };
+            let width = utf8_width(kept);
+            padded(kept.to_owned(), width, left)
+        }
+        b'q' | b'Q' | b'w' => {
+            let text = escaped_text(conversion, args.text(name)?, precision, name)?;
+            let width = utf8_width(&text);
+            padded(text, width, left)
+        }
+        b'j' | b'J' => match args.text(name)? {
+            None => {
+                let text = if conversion.letter == b'J' {
+                    "null"
+                } else {
+                    ""
+                };
+                padded(text.to_owned(), width, left || text.is_empty())
+            }
+            Some(_) => {
+                return Err(outside(
+                    name,
+                    "no rule writes the JSON escapes of %j and %J",
+                ));
+            }
+        },
+        b'%' => padded("%".to_owned(), width, left),
+        b'n' => String::new(),
+        b'c' => return Err(outside(name, "no rule writes %c, which can write NUL")),
+        _ => return Ok(None),
+    }))
+}
+
+/// SQLite's `printf` of a format with known arguments.
+fn printf_text(format: &str, values: &[Option<Literal>], name: &str) -> Result<String, Refusal> {
+    let mut args = Arguments { values, used: 0 };
+    let mut out = String::new();
+    for piece in printf_pieces(format) {
+        match piece {
+            Piece::Text(text) => out.push_str(&text),
+            Piece::Conversion(conversion) => match conversion_text(&conversion, &mut args, name)? {
+                Some(text) => out.push_str(&text),
+                None => break,
+            },
+        }
+    }
+    Ok(out)
+}
+
+/// A conversion whose value is a fixture column, as DuckDB SQL: only `%d`, `%i`, `%s`, `%z`, `%q`, `%Q` and `%w` with no flag, width or precision, a NULL written as SQLite writes it.
+fn conversion_sql(conversion: &Conversion, value: &Emitted, name: &str) -> Result<String, Refusal> {
+    if !conversion.plain() {
+        return Err(outside(
+            name,
+            "no rule writes a printf flag, width or precision over a value that is not a constant",
+        ));
+    }
+    if matches!(conversion.letter, b'd' | b'i') {
+        let integer = integer_value(value, name)?;
+        return Ok(match (integer.class, nullable(&integer)) {
+            (StorageClass::Null, _) => text_sql("0"),
+            (_, true) => format!("coalesce(CAST({} AS VARCHAR), '0')", stored(&integer)),
+            (_, false) => format!("CAST({} AS VARCHAR)", stored(&integer)),
+        });
+    }
+    let text = texts(name, std::slice::from_ref(value))?.remove(0);
+    let x = &text.sql;
+    let null = match conversion.letter {
+        b's' | b'z' => "",
+        b'Q' => "NULL",
+        b'q' | b'w' => "(NULL)",
+        _ => {
+            return Err(outside(
+                name,
+                &format!(
+                    "no rule writes {} over a value that is not a constant",
+                    conversion.written
+                ),
+            ));
+        }
+    };
+    let sql = match conversion.letter {
+        b's' | b'z' => x.clone(),
+        b'Q' => format!("('''' || replace({x}, '''', '''''') || '''')"),
+        b'q' => format!("replace({x}, '''', '''''')"),
+        _ => format!("replace({x}, '\"', '\"\"')"),
+    };
+    Ok(match nullable(&text) {
+        true => format!("coalesce({sql}, {})", text_sql(null)),
+        false => sql,
+    })
+}
+
+/// `printf` and `format`, SQLite's own `sqlite3_str_vappendf`: a constant format's conversions written one by one, each folded when its arguments are constants; a fixture column of formats with no arguments has each conversion replaced by its text, which every row shows gives SQLite's.
+fn printf(name: &str, args: &[Emitted]) -> Result<Emitted, Refusal> {
+    let Some((format, rest)) = args.split_first() else {
+        return Ok(literal_emitted(None));
+    };
+    let format = texts(name, std::slice::from_ref(format))?.remove(0);
+    if format.class == StorageClass::Null {
+        return Ok(literal_emitted(None));
+    }
+    let Some(Literal::Text(text)) = single(&format) else {
+        return match rest.is_empty() {
+            true => printf_column(name, &format),
+            false => Err(outside(
+                name,
+                "no rule converts a format that is not a constant with arguments",
+            )),
+        };
+    };
+    let constant = |arg: &Emitted| match (arg.constant, arg.values.as_deref()) {
+        (true, Some([value])) => Some(value.clone()),
+        _ => None,
+    };
+    let mut parts: Vec<String> = Vec::new();
+    let mut written = String::new();
+    let mut args = rest.iter();
+    for piece in printf_pieces(text) {
+        let conversion = match piece {
+            Piece::Text(text) => {
+                written.push_str(&text);
+                continue;
+            }
+            Piece::Conversion(conversion) => conversion,
+        };
+        let taken: Vec<&Emitted> = args.by_ref().take(conversion.arguments()).collect();
+        let values: Option<Vec<Option<Literal>>> = taken.iter().map(|arg| constant(arg)).collect();
+        let sql = match (values, taken.as_slice()) {
+            (Some(values), _) => {
+                let mut known = Arguments {
+                    values: &values,
+                    used: 0,
+                };
+                match conversion_text(&conversion, &mut known, name)? {
+                    Some(text) => {
+                        written.push_str(&text);
+                        continue;
+                    }
+                    None => break,
+                }
+            }
+            (None, [value]) => conversion_sql(&conversion, value, name)?,
+            (None, _) => {
+                return Err(outside(
+                    name,
+                    "no rule writes a * width or precision that is not a constant",
+                ));
+            }
+        };
+        if !written.is_empty() {
+            parts.push(text_sql(&std::mem::take(&mut written)));
+        }
+        parts.push(sql);
+    }
+    if parts.is_empty() {
+        return Ok(literal_emitted(Some(Literal::Text(written))));
+    }
+    if !written.is_empty() {
+        parts.push(text_sql(&written));
+    }
+    Ok(Emitted::of(parts.join(" || "), StorageClass::Text))
+}
+
+/// `printf` of a fixture column of formats and no arguments: each conversion the formats hold replaced in turn by the text it writes with no argument, which every row shows gives SQLite's text.
+fn printf_column(name: &str, format: &Emitted) -> Result<Emitted, Refusal> {
+    let unknown = || {
+        outside(
+            name,
+            "no rule shows each format row by row writes as SQLite's printf",
+        )
+    };
+    let values = format.values.as_deref().ok_or_else(unknown)?;
+    let mut replacements: Vec<(String, String)> = Vec::new();
+    for value in values.iter().flatten() {
+        let Literal::Text(text) = value else {
+            return Err(unknown());
+        };
+        for piece in printf_pieces(text) {
+            if let Piece::Conversion(conversion) = piece {
+                let mut none = Arguments {
+                    values: &[],
+                    used: 0,
+                };
+                let Some(written) = conversion_text(&conversion, &mut none, name)? else {
+                    break;
+                };
+                if !replacements
+                    .iter()
+                    .any(|(seen, _)| *seen == conversion.written)
+                {
+                    replacements.push((conversion.written, written));
+                }
+            }
+        }
+    }
+    replacements
+        .sort_by_key(|(written, text)| (text.contains('%'), std::cmp::Reverse(written.len())));
+    for value in values.iter().flatten() {
+        let Literal::Text(text) = value else {
+            return Err(unknown());
+        };
+        let replaced = replacements
+            .iter()
+            .fold(text.clone(), |text, (written, by)| {
+                text.replace(written.as_str(), by)
+            });
+        if replaced != printf_text(text, &[], name)? {
+            return Err(unknown());
+        }
+    }
+    let sql = replacements
+        .iter()
+        .fold(format.sql.clone(), |sql, (written, by)| {
+            format!("replace({sql}, {}, {})", text_sql(written), text_sql(by))
+        });
     Ok(Emitted::of(sql, StorageClass::Text))
 }

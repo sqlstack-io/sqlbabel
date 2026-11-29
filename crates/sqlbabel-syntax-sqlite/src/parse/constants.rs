@@ -25,32 +25,95 @@ pub(crate) const TOO_DEEP: &str = "the statement nests too deeply";
 /// The message for a statement that ends too soon.
 pub(crate) const INCOMPLETE_INPUT: &str = "incomplete input";
 
-/// The keywords that start a statement other than a query, each kept whole as a gap named for it.
-pub(crate) const STATEMENT_KEYWORDS: [&str; 20] = [
-    "EXPLAIN",
-    "BEGIN",
-    "COMMIT",
-    "END",
-    "ROLLBACK",
-    "SAVEPOINT",
-    "RELEASE",
-    "CREATE",
-    "DROP",
-    "INSERT",
-    "REPLACE",
-    "UPDATE",
-    "DELETE",
-    "PRAGMA",
-    "VACUUM",
-    "ATTACH",
-    "DETACH",
-    "REINDEX",
-    "ANALYZE",
-    "ALTER",
-];
+/// The gap that holds the rest of the input once SQLite stops at an error it does not class as syntax.
+pub(crate) const HALTED_GAP: &str = "after_check_error";
+
+/// How the tree spells a temporary table or view written `TEMP` rather than `TEMPORARY`.
+pub(crate) const TEMP_SPELLING: &str = "TEMP";
+
+/// The keywords that start a statement the parser keeps whole as a gap named for it.
+pub(crate) const GAP_STATEMENTS: [&str; 6] =
+    ["EXPLAIN", "VACUUM", "ATTACH", "DETACH", "REINDEX", "ANALYZE"];
 
 /// The statements a `WITH` clause may introduce besides a query.
 pub(crate) const WITH_STATEMENTS: [&str; 4] = ["INSERT", "REPLACE", "UPDATE", "DELETE"];
+
+/// The keywords that start a table constraint (`tcons`) rather than a column.
+pub(crate) const TABLE_CONSTRAINT_STARTS: [&str; 5] =
+    ["CONSTRAINT", "PRIMARY", "UNIQUE", "CHECK", "FOREIGN"];
+
+/// `resolvetype`: what an `ON CONFLICT` or an `OR` resolves a conflict with.
+pub(crate) const RESOLVE_TYPES: [&str; 5] = ["ROLLBACK", "ABORT", "FAIL", "IGNORE", "REPLACE"];
+
+/// `transtype`: the kinds of transaction `BEGIN` starts.
+pub(crate) const TRANSACTION_KINDS: [&str; 3] = ["DEFERRED", "IMMEDIATE", "EXCLUSIVE"];
+
+/// `sqlite3StdType`: the column types SQLite recognises, the only ones a STRICT table allows.
+pub(crate) const STANDARD_TYPES: [&str; 6] = ["ANY", "BLOB", "INT", "INTEGER", "REAL", "TEXT"];
+
+/// The standard type that makes a single-column PRIMARY KEY the rowid.
+pub(crate) const INTEGER_TYPE: &str = "INTEGER";
+
+/// The collations every connection has.
+pub(crate) const BUILT_IN_COLLATIONS: [&str; 3] = ["BINARY", "NOCASE", "RTRIM"];
+
+/// `sqlite3IsRowid`: the names of a table's rowid.
+pub(crate) const ROWID_NAMES: [&str; 3] = ["_ROWID_", "ROWID", "OID"];
+
+/// The schemas every connection has, which `sqlite3FindDb` finds by name.
+pub(crate) const MAIN_SCHEMA: &str = "main";
+pub(crate) const TEMP_SCHEMA: &str = "temp";
+
+/// The prefix `sqlite3CheckObjectName` reserves for SQLite's own objects.
+pub(crate) const RESERVED_PREFIX: &str = "sqlite_";
+
+/// The table options `table_option` knows, and the property each becomes.
+pub(crate) const WITHOUT_ROWID_OPTION: &str = "rowid";
+pub(crate) const STRICT_OPTION: &str = "strict";
+pub(crate) const WITHOUT_ROWID: &str = "WITHOUT ROWID";
+pub(crate) const STRICT: &str = "STRICT";
+
+/// The trailing words `sqlite3AddColumn` strips from a type, as the parser can read them into it.
+pub(crate) const ALWAYS_WORD: &str = "always";
+pub(crate) const GENERATED_WORD: &str = "generated";
+
+/// The words of a trailing `GENERATED ALWAYS` read into a column's type.
+pub(crate) const GENERATED_ALWAYS_WORDS: usize = 2;
+
+/// `sqlite3AddColumn` reads a type as a standard one only when it is at least this long.
+pub(crate) const STANDARD_TYPE_LENGTH: usize = 3;
+
+/// `sqlite3AddColumn` strips the trailing words only from a type at least this long.
+pub(crate) const GENERATED_TYPE_LENGTH: usize = 16;
+
+/// The words `sqlite3AddGenerated` takes after a generated column's expression.
+pub(crate) const VIRTUAL_KIND: &str = "VIRTUAL";
+pub(crate) const STORED_KIND: &str = "STORED";
+
+/// The marker a `BEGIN`, `COMMIT` or `ROLLBACK` keeps for a written `TRANSACTION`.
+pub(crate) const TRANSACTION_MARKER: &str = "TRANSACTION";
+
+/// The action an upsert's `DO NOTHING` takes.
+pub(crate) const DO_NOTHING: &str = "NOTHING";
+
+/// The messages of the build.c checks the grammar's actions run.
+pub(crate) const UNQUALIFIED_TEMPORARY: &str = "temporary table name must be unqualified";
+pub(crate) const UNKNOWN_TABLE_OPTION: &str = "unknown table option";
+pub(crate) const TOO_MANY_COLUMNS: &str = "too many columns on";
+pub(crate) const DUPLICATE_COLUMN: &str = "duplicate column name";
+pub(crate) const NOT_CONSTANT_DEFAULT: &str = "is not constant";
+pub(crate) const GENERATED_PRIMARY_KEY: &str = "generated columns cannot be part of the PRIMARY KEY";
+pub(crate) const AUTOINCREMENT_TYPE: &str =
+    "AUTOINCREMENT is only allowed on an INTEGER PRIMARY KEY";
+pub(crate) const AUTOINCREMENT_WITHOUT_ROWID: &str =
+    "AUTOINCREMENT not allowed on WITHOUT ROWID tables";
+pub(crate) const PRIMARY_KEY_MISSING: &str = "PRIMARY KEY missing on table";
+pub(crate) const EXPRESSION_KEY: &str =
+    "expressions prohibited in PRIMARY KEY and UNIQUE constraints";
+pub(crate) const FOREIGN_KEY_COUNT: &str = "number of columns in foreign key does not match the number of columns in the referenced table";
+pub(crate) const NO_NON_GENERATED: &str = "must have at least one non-generated column";
+pub(crate) const MISSING_DATATYPE: &str = "missing datatype for";
+pub(crate) const NO_SUCH_COLUMN: &str = "no such column";
 
 /// `SQLITE_MAX_COMPOUND_SELECT`: the most terms a compound query may have.
 pub(crate) const MAX_COMPOUND_SELECT: usize = 500;
@@ -58,7 +121,7 @@ pub(crate) const MAX_COMPOUND_SELECT: usize = 500;
 /// `SQLITE_MAX_FUNCTION_ARG`: the most arguments a call may have.
 pub(crate) const MAX_FUNCTION_ARG: usize = 1000;
 
-/// `SQLITE_MAX_COLUMN`: the most terms an aggregate's `ORDER BY` may have.
+/// `SQLITE_MAX_COLUMN`: the most terms an aggregate's `ORDER BY`, a table or a `SET` list may have.
 pub(crate) const MAX_COLUMN: usize = 2000;
 
 /// The join keywords `sqlite3JoinType` reads, with the join-type bits each sets.

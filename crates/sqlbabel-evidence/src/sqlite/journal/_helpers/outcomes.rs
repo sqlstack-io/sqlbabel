@@ -67,8 +67,8 @@ pub(crate) fn imported(
 ) -> Result<Imported, String> {
     match (row.state.as_str(), &row.error) {
         (SUCCEEDED, None) => {
-            let types = column_types(row)?;
-            let (arrow, rows) = stored_arrow(row)?;
+            let types = column_types((&row.columns, &row.rows))?;
+            let (arrow, rows) = stored_arrow((&row.columns, &row.rows), row.row_count)?;
             let digest = Some(content_sha256(&arrow));
             let metadata = metadata((case, row), (None, types), (digest, engine_version));
             if let Some(Err(error)) = sqlite_evidence().recorded_result(&metadata, &rows) {
@@ -121,13 +121,14 @@ fn class_type(class: &str) -> String {
 }
 
 /// Each column's result type: the one storage class of its non-NULL cells, `NULL` when it has none, `MIXED` when it has several.
-fn column_types(row: &JournalRow) -> Result<Vec<String>, String> {
+pub(crate) fn column_types(
+    (columns, rows): (&[String], &[Vec<Option<String>>]),
+) -> Result<Vec<String>, String> {
     let known = [INTEGER_CLASS, REAL_CLASS, TEXT_CLASS, BLOB_CLASS];
-    let mut types: Vec<String> = Vec::with_capacity(row.columns.len());
-    for index in 0..row.columns.len() {
+    let mut types: Vec<String> = Vec::with_capacity(columns.len());
+    for index in 0..columns.len() {
         let mut classes: BTreeSet<&str> = BTreeSet::new();
-        for cell in row
-            .rows
+        for cell in rows
             .iter()
             .filter_map(|cells| cells.get(index))
             .flatten()
@@ -150,27 +151,13 @@ fn column_types(row: &JournalRow) -> Result<Vec<String>, String> {
 }
 
 /// The metadata of `case`'s result from `row`, its columns typed `types`, its Arrow file hashing to `arrow_sha256`.
-fn metadata(
+pub(crate) fn metadata(
     (case, row): (&PendingCase, &JournalRow),
     (error, types): (Option<RecordedFailure>, Vec<String>),
     (arrow_sha256, engine_version): (Option<String>, &str),
 ) -> ResultMetadata {
     let rows = error.is_none();
-    let columns: Vec<WarehouseColumn> = row
-        .columns
-        .iter()
-        .zip(types)
-        .map(|(name, type_name)| WarehouseColumn {
-            name: name.clone(),
-            type_code: None,
-            type_name,
-            precision: None,
-            scale: None,
-            internal_size: None,
-            nullable: None,
-            sub_microsecond_checked: false,
-        })
-        .collect();
+    let columns: Vec<WarehouseColumn> = classed_columns(&row.columns, types);
     ResultMetadata {
         format: EVIDENCE_FORMAT,
         case_hash: case.case_hash.clone(),
@@ -193,25 +180,44 @@ fn metadata(
     }
 }
 
-/// An Arrow IPC file of `row`'s stored cells, one text column per result column, and the rows it holds.
-fn stored_arrow(row: &JournalRow) -> Result<(Vec<u8>, ResultSet), String> {
-    if row.row_count != Some(row.rows.len()) {
+/// Result columns named `names`, typed `types`, as the metadata records them.
+pub(crate) fn classed_columns(names: &[String], types: Vec<String>) -> Vec<WarehouseColumn> {
+    names
+        .iter()
+        .zip(types)
+        .map(|(name, type_name)| WarehouseColumn {
+            name: name.clone(),
+            type_code: None,
+            type_name,
+            precision: None,
+            scale: None,
+            internal_size: None,
+            nullable: None,
+            sub_microsecond_checked: false,
+        })
+        .collect()
+}
+
+/// An Arrow IPC file of stored cells, one text column per result column, and the rows it holds; `row_count` is how many rows the engine returned.
+pub(crate) fn stored_arrow(
+    (names, rows): (&[String], &[Vec<Option<String>>]),
+    row_count: Option<usize>,
+) -> Result<(Vec<u8>, ResultSet), String> {
+    if row_count != Some(rows.len()) {
         return Err(format!(
-            "the journal holds {} rows where the statement returned {:?}",
-            row.rows.len(),
-            row.row_count
+            "the journal holds {} rows where the statement returned {row_count:?}",
+            rows.len()
         ));
     }
-    let width = row.columns.len();
-    if row.rows.iter().any(|cells| cells.len() != width) {
+    let width = names.len();
+    if rows.iter().any(|cells| cells.len() != width) {
         return Err("a row does not hold one cell per column".to_owned());
     }
     let mut fields: Vec<Field> = Vec::with_capacity(width);
     let mut columns: Vec<ArrayRef> = Vec::with_capacity(width);
-    for (index, name) in row.columns.iter().enumerate() {
+    for (index, name) in names.iter().enumerate() {
         fields.push(Field::new(name, DataType::Utf8, true));
-        let cells: StringArray = row
-            .rows
+        let cells: StringArray = rows
             .iter()
             .map(|cells| cells[index].as_deref())
             .collect();

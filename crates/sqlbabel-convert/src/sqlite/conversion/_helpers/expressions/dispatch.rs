@@ -4,6 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::sqlite::conversion::_helpers::expressions::functions::call;
+use crate::sqlite::conversion::_helpers::expressions::json::arrow;
 use crate::sqlite::conversion::_helpers::expressions::operators::{
     arithmetic, between, bitwise, comparison, concatenation, equality, in_list, is, pattern,
 };
@@ -20,8 +21,9 @@ use crate::sqlite::conversion::_helpers::support::values::{
     literal_emitted, literal_sql, literal_value, reads_alike, real_text, single, writes_alike,
 };
 use crate::sqlite::conversion::constants::{
-    ASCII_LOWER, ASCII_UPPER, CAST_RULE, COLUMN_RULE, INTEGER_REAL_LIMIT, LITERAL_RULE, LOGIC_RULE,
-    NULL_SAFE_NEQ_KIND, NUMBER_TEXT_RULE, TEXT_RULE, WHOLE_REAL_LIMIT,
+    ASCII_LOWER, ASCII_UPPER, CAST_RULE, COLUMN_RULE, INTEGER_REAL_LIMIT, JSON_ARROW_KIND,
+    JSON_DOUBLE_ARROW_KIND, LITERAL_RULE, LOGIC_RULE, NULL_SAFE_NEQ_KIND, NUMBER_TEXT_RULE,
+    TEXT_RULE, WHOLE_REAL_LIMIT,
 };
 use crate::sqlite::conversion::models::{Collation, Emitted, Literal, StorageClass};
 
@@ -98,6 +100,12 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "bitwise_and" | "bitwise_or" | "bitwise_left_shift" | "bitwise_right_shift" => {
             let (left, right) = operands(payload, kind, site)?;
             bitwise(kind, &left, &right, site)
+        }
+        JSON_ARROW_KIND | JSON_DOUBLE_ARROW_KIND => {
+            let payload = understood(payload, kind, &["this", "expression"])?;
+            let document = expression(field(payload, "this"), site)?;
+            let path = expression(field(payload, "expression"), site)?;
+            arrow(kind, &document, &path, site)
         }
         "function" => call(payload, site),
         "aggregate_function" => aggregate_node(payload, site),
