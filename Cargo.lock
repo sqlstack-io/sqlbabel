@@ -1428,6 +1428,7 @@ dependencies = [
  "sqlbabel-semantics",
  "sqlbabel-syntax",
  "sqlbabel-syntax-bigquery",
+ "sqlbabel-syntax-clickhouse",
  "sqlbabel-syntax-databricks",
  "sqlbabel-syntax-duckdb",
  "sqlbabel-syntax-postgres",

@@ -1,0 +1,1736 @@
+# Reviewed inputs of the ClickHouse SQL catalogue; read by scripts/build_syntax_catalogue_clickhouse.py.
+#
+# [[form]] is a form catalogued by hand from a page whose syntax is in prose, a table, a list, an
+#   example or a heading, bound to the SHA-256 of the page as the docs build renders it.
+# [[page]] is the reviewed status of a pinned page that catalogues no form, with its reason, bound
+#   to the same hash.
+# [[reading]] reads one converted production as other lines, where the page's notation is wrong or
+#   ambiguous; `written` is the production as the build converts it. An empty `read` drops it.
+# [[block]] reads one code block, named `<page> § <section> § <sha12 of its text>`, as syntax or as no
+#   syntax against the build's own rule.
+# [[cloud]] scopes a catalogued form to ClickHouse Cloud where a page says so in prose rather than
+#   by a badge.
+
+[[form]]
+page = "statements/select/all"
+anchor = "ALL Clause"
+kind = "statement"
+label = "select-all"
+grammar = [
+  "SELECT ALL <expr_list> [ FROM <table> ]",
+]
+basis = "prose"
+page_sha256 = "a7e402c7578841050808aadfed7d6deea52ece0e68f8352e2e942645abf29aa1"
+
+[[form]]
+page = "statements/select/all"
+anchor = "ALL Clause"
+kind = "call"
+label = "aggregate-all"
+grammar = [
+  "<aggregate_function> ( ALL <expr> )",
+]
+basis = "prose"
+page_sha256 = "a7e402c7578841050808aadfed7d6deea52ece0e68f8352e2e942645abf29aa1"
+
+[[form]]
+page = "statements/select/from"
+anchor = "FROM Clause"
+kind = "statement"
+label = "from-first"
+grammar = [
+  "FROM <table> SELECT <expr_list>",
+]
+basis = "example"
+page_sha256 = "a3d059702798e7975e6104e13702831f09dab10cf354c44b13f40788c8b697a6"
+
+[[form]]
+page = "statements/select/from"
+anchor = "FROM Clause"
+kind = "statement"
+label = "from-comma"
+grammar = [
+  "SELECT <expr_list> FROM <source> , <source> [ , ... ]",
+]
+basis = "prose"
+page_sha256 = "a3d059702798e7975e6104e13702831f09dab10cf354c44b13f40788c8b697a6"
+
+[[form]]
+page = "statements/select/group-by"
+anchor = "ROLLUP Modifier"
+kind = "statement"
+label = "rollup"
+grammar = [
+  "SELECT <expr_list> FROM <table> GROUP BY ROLLUP ( <expr> [ , ... ] )",
+]
+basis = "example"
+page_sha256 = "7cfed78448288b1e3ce81098eb348b43d832571045d5f68b5c05727141c3c15b"
+
+[[form]]
+page = "statements/select/group-by"
+anchor = "CUBE Modifier"
+kind = "statement"
+label = "cube"
+grammar = [
+  "SELECT <expr_list> FROM <table> GROUP BY CUBE ( <expr> [ , ... ] )",
+]
+basis = "example"
+page_sha256 = "7cfed78448288b1e3ce81098eb348b43d832571045d5f68b5c05727141c3c15b"
+
+[[form]]
+page = "statements/select/group-by"
+anchor = "GROUP BY ALL"
+kind = "statement"
+label = "group-by-all"
+grammar = [
+  "SELECT <expr_list> FROM <table> GROUP BY ALL",
+]
+basis = "heading"
+page_sha256 = "7cfed78448288b1e3ce81098eb348b43d832571045d5f68b5c05727141c3c15b"
+
+[[form]]
+page = "statements/select/group-by"
+anchor = "GROUPING SETS modifier"
+kind = "statement"
+label = "grouping-sets"
+grammar = [
+  "SELECT <expr_list> FROM <table> GROUP BY GROUPING SETS ( ( [ <expr> [ , ... ] ] ) [ , ... ] )",
+]
+basis = "example"
+page_sha256 = "7cfed78448288b1e3ce81098eb348b43d832571045d5f68b5c05727141c3c15b"
+
+[[form]]
+page = "statements/select/sample"
+anchor = "SAMPLE Clause"
+kind = "statement"
+label = "sample-offset"
+grammar = [
+  "SELECT <expr_list> FROM <table> SAMPLE <k> OFFSET <m>",
+]
+basis = "table"
+page_sha256 = "aa16d1a33d3312895cbf47d1ede82586dfb4df0a3507111d6cc8823a5446a979"
+
+[[form]]
+page = "statements/select/union"
+anchor = "UNION Clause"
+kind = "statement"
+label = "union"
+grammar = [
+  "<select> UNION [ ALL | DISTINCT ] <select>",
+]
+basis = "prose"
+page_sha256 = "0163d4482566b616b6e411361068fbb4094a1c1d66cab5c5f906a2faf1fe96f8"
+
+[[form]]
+page = "statements/alter/view"
+anchor = "ALTER TABLE ... MODIFY QUERY Statement"
+kind = "statement"
+label = "alter-modify-query"
+grammar = [
+  "ALTER TABLE [ <db> . ] <view_name> [ ON CLUSTER <cluster> ] MODIFY QUERY <select_query>",
+]
+basis = "prose"
+page_sha256 = "662e45c9473426d729d41ba14b84b19981e128c0928852e9bfd5719a1ca5d925"
+
+[[form]]
+page = "transactions"
+anchor = "Transactions, Commit, and Rollback"
+kind = "statement"
+label = "begin-transaction"
+grammar = [
+  "BEGIN TRANSACTION",
+]
+basis = "prose"
+page_sha256 = "a0e30e85a93f908ea864b663f52f1dfce2a0d6a87372b01c7bf971316d114876"
+
+[[form]]
+page = "transactions"
+anchor = "Transactions, Commit, and Rollback"
+kind = "statement"
+label = "start-transaction"
+grammar = [
+  "START TRANSACTION",
+]
+basis = "prose"
+page_sha256 = "a0e30e85a93f908ea864b663f52f1dfce2a0d6a87372b01c7bf971316d114876"
+
+[[form]]
+page = "transactions"
+anchor = "Transactions, Commit, and Rollback"
+kind = "statement"
+label = "commit"
+grammar = [
+  "COMMIT",
+]
+basis = "example"
+page_sha256 = "a0e30e85a93f908ea864b663f52f1dfce2a0d6a87372b01c7bf971316d114876"
+
+[[form]]
+page = "transactions"
+anchor = "Transactions, Commit, and Rollback"
+kind = "statement"
+label = "rollback"
+grammar = [
+  "ROLLBACK",
+]
+basis = "example"
+page_sha256 = "a0e30e85a93f908ea864b663f52f1dfce2a0d6a87372b01c7bf971316d114876"
+
+[[form]]
+page = "operators/in"
+anchor = "IN Operators"
+kind = "statement"
+label = "in"
+grammar = [
+  "<expr> [ GLOBAL ] [ NOT ] IN { ( <expr> [ , ... ] ) | ( <subquery> ) | [ <db> . ] <table> }",
+]
+basis = "prose"
+page_sha256 = "adb40705b070c44706baf5088da64e734c981844d3da1c36326816e439b9dbe3"
+
+[[form]]
+page = "functions/in-functions"
+anchor = "in, notIn, globalIn, globalNotIn"
+kind = "call"
+label = "in-functions"
+grammar = [
+  "in ( <x> , <set> )",
+  "notIn ( <x> , <set> )",
+  "globalIn ( <x> , <set> )",
+  "globalNotIn ( <x> , <set> )",
+]
+basis = "heading"
+page_sha256 = "a3692c0caea63dccb572f30b9f84021d898cc0b99e942bba8475e5cddd746e9c"
+
+[[form]]
+page = "functions/array-join"
+anchor = "arrayJoin function"
+kind = "call"
+label = "arrayjoin"
+grammar = [
+  "arrayJoin ( <arr> )",
+]
+basis = "prose"
+page_sha256 = "48e37702889833007771c8e75d0ebddc5a93b178a5f5ae6c2512d72beca89b15"
+
+[[form]]
+page = "aggregate-functions/grouping_function"
+anchor = "GROUPING"
+kind = "call"
+label = "grouping"
+grammar = [
+  "GROUPING ( <expr> [ , ... ] )",
+]
+basis = "heading"
+page_sha256 = "4ae0bd2c9234eb6b17182e97f10042bb3a03df6b39a2c2156858ba7f8c5537c8"
+
+[[form]]
+page = "aggregate-functions/reference/first_value"
+anchor = "first_value"
+kind = "call"
+label = "first-value"
+grammar = [
+  "first_value ( <x> ) [ RESPECT NULLS | IGNORE NULLS ]",
+]
+basis = "prose"
+page_sha256 = "4221d7097f28b112c0fe3ef7925d4f5cc4beae35762d34d0d4368ef2bbf9564f"
+
+[[form]]
+page = "aggregate-functions/reference/last_value"
+anchor = "last_value"
+kind = "call"
+label = "last-value"
+grammar = [
+  "last_value ( <x> ) [ RESPECT NULLS | IGNORE NULLS ]",
+]
+basis = "prose"
+page_sha256 = "0b3c34b1376a8b6a543634e09e58924f3cc49de7b73abc07ff506349874c134d"
+
+[[form]]
+page = "aggregate-functions/reference/groupArrayArray"
+anchor = "groupArrayArray"
+kind = "call"
+label = "grouparrayarray"
+grammar = [
+  "groupArrayArray ( <x> )",
+  "array_concat_agg ( <x> )",
+]
+basis = "prose"
+page_sha256 = "3a1d95bba36015c519f3f5daa7fcd40f8bd53a52efae11c7ac78ebc1c26afc3b"
+
+[[form]]
+page = "aggregate-functions/reference/median"
+anchor = "median"
+kind = "call"
+label = "median"
+grammar = [
+  "median ( <x> )",
+  "medianDeterministic ( <x> )",
+  "medianExact ( <x> )",
+  "medianExactWeighted ( <x> )",
+  "medianTiming ( <x> )",
+  "medianTimingWeighted ( <x> )",
+  "medianTDigest ( <x> )",
+  "medianTDigestWeighted ( <x> )",
+  "medianBFloat16 ( <x> )",
+  "medianDD ( <x> )",
+]
+basis = "list"
+page_sha256 = "b72c00b1d07d5ff7dd4f9dbe2f7c8d623e471ca6fac3d233c2fc1ba97e118b83"
+
+[[form]]
+page = "operators/index"
+anchor = "is not distinct from operator (<=>)"
+kind = "special"
+label = "null-safe-equals"
+grammar = [
+  "<a> <=> <b>",
+]
+basis = "heading"
+page_sha256 = "8bbcced5c6cfa711a8786fa37e069899c7bd3fd54d16cfeb14af2fc145f159c5"
+
+[[form]]
+page = "operators/index"
+anchor = "is not distinct from operator (<=>)"
+kind = "special"
+label = "is-not-distinct-from"
+grammar = [
+  "<a> IS NOT DISTINCT FROM <b>",
+]
+basis = "prose"
+page_sha256 = "8bbcced5c6cfa711a8786fa37e069899c7bd3fd54d16cfeb14af2fc145f159c5"
+
+[[form]]
+page = "operators/index"
+anchor = "IS NULL"
+kind = "special"
+label = "is-null"
+grammar = [
+  "<x> IS NULL",
+]
+basis = "heading"
+page_sha256 = "8bbcced5c6cfa711a8786fa37e069899c7bd3fd54d16cfeb14af2fc145f159c5"
+
+[[form]]
+page = "operators/index"
+anchor = "IS NOT NULL"
+kind = "special"
+label = "is-not-null"
+grammar = [
+  "<x> IS NOT NULL",
+]
+basis = "heading"
+page_sha256 = "8bbcced5c6cfa711a8786fa37e069899c7bd3fd54d16cfeb14af2fc145f159c5"
+
+[[form]]
+page = "statements/system"
+anchor = "SYSTEM RELOAD EMBEDDED DICTIONARIES"
+kind = "statement"
+label = "reload-embedded-dictionaries"
+grammar = [
+  "SYSTEM RELOAD EMBEDDED DICTIONARIES",
+]
+basis = "heading"
+page_sha256 = "4a10a68b3691a4b37d1cb002653b396ce51d2825b2ae874bd0be00d8535aa464"
+
+[[form]]
+page = "statements/system"
+anchor = "SYSTEM CLEAR|DROP DNS CACHE"
+kind = "statement"
+label = "clear-dns-cache"
+grammar = [
+  "SYSTEM { CLEAR | DROP } DNS CACHE",
+]
+basis = "heading"
+page_sha256 = "4a10a68b3691a4b37d1cb002653b396ce51d2825b2ae874bd0be00d8535aa464"
+
+[[form]]
+page = "statements/system"
+anchor = "SYSTEM CLEAR|DROP MARK CACHE"
+kind = "statement"
+label = "clear-mark-cache"
+grammar = [
+  "SYSTEM { CLEAR | DROP } MARK CACHE",
+]
+basis = "heading"
+page_sha256 = "4a10a68b3691a4b37d1cb002653b396ce51d2825b2ae874bd0be00d8535aa464"
+
+[[form]]
+page = "statements/system"
+anchor = "SYSTEM CLEAR|DROP ICEBERG METADATA CACHE"
+kind = "statement"
+label = "clear-iceberg-metadata-cache"
+grammar = [
+  "SYSTEM { CLEAR | DROP } ICEBERG METADATA CACHE",
+]
+basis = "heading"
+page_sha256 = "4a10a68b3691a4b37d1cb002653b396ce51d2825b2ae874bd0be00d8535aa464"
+
+[[form]]
+page = "statements/system"
+anchor = "SYSTEM CLEAR|DROP UNCOMPRESSED CACHE"
+kind = "statement"
+label = "clear-uncompressed-cache"
+grammar = [
+  "SYSTEM { CLEAR | DROP } UNCOMPRESSED CACHE",
+]
+basis = "heading"
+page_sha256 = "4a10a68b3691a4b37d1cb002653b396ce51d2825b2ae874bd0be00d8535aa464"
+
+[[form]]
+page = "statements/system"
+anchor = "SYSTEM CLEAR|DROP COMPILED EXPRESSION CACHE"
+kind = "statement"
+label = "clear-compiled-expression-cache"
+grammar = [
+  "SYSTEM { CLEAR | DROP } COMPILED EXPRESSION CACHE",
+]
+basis = "heading"
+page_sha256 = "4a10a68b3691a4b37d1cb002653b396ce51d2825b2ae874bd0be00d8535aa464"
+
+[[form]]
+page = "statements/system"
+anchor = "SYSTEM CLEAR|DROP QUERY CONDITION CACHE"
+kind = "statement"
+label = "clear-query-condition-cache"
+grammar = [
+  "SYSTEM { CLEAR | DROP } QUERY CONDITION CACHE",
+]
+basis = "heading"
+page_sha256 = "4a10a68b3691a4b37d1cb002653b396ce51d2825b2ae874bd0be00d8535aa464"
+
+[[form]]
+page = "statements/system"
+anchor = "SYSTEM CLEAR|DROP TEXT INDEX CACHES"
+kind = "statement"
+label = "clear-text-index-caches"
+grammar = [
+  "SYSTEM { CLEAR | DROP } TEXT INDEX CACHES",
+  "SYSTEM { CLEAR | DROP } TEXT INDEX { HEADER | DICTIONARY | POSTINGS } CACHE",
+]
+basis = "heading"
+page_sha256 = "4a10a68b3691a4b37d1cb002653b396ce51d2825b2ae874bd0be00d8535aa464"
+
+[[form]]
+page = "statements/system"
+anchor = "SYSTEM CLEAR|DROP QUERY CACHE"
+kind = "statement"
+label = "clear-query-cache"
+grammar = [
+  "SYSTEM { CLEAR | DROP } QUERY CACHE [ TAG '<tag>' ]",
+]
+basis = "heading"
+page_sha256 = "4a10a68b3691a4b37d1cb002653b396ce51d2825b2ae874bd0be00d8535aa464"
+
+[[form]]
+page = "statements/system"
+anchor = "SYSTEM CLEAR|DROP FILESYSTEM CACHE"
+kind = "statement"
+label = "drop-filesystem-cache"
+grammar = [
+  "SYSTEM DROP FILESYSTEM CACHE [ ON CLUSTER <cluster_name> ]",
+]
+basis = "heading"
+page_sha256 = "4a10a68b3691a4b37d1cb002653b396ce51d2825b2ae874bd0be00d8535aa464"
+
+[[form]]
+page = "statements/system"
+anchor = "SYSTEM SHUTDOWN"
+kind = "statement"
+label = "shutdown"
+grammar = [
+  "SYSTEM SHUTDOWN",
+]
+basis = "heading"
+page_sha256 = "4a10a68b3691a4b37d1cb002653b396ce51d2825b2ae874bd0be00d8535aa464"
+
+[[form]]
+page = "statements/system"
+anchor = "SYSTEM KILL"
+kind = "statement"
+label = "kill"
+grammar = [
+  "SYSTEM KILL",
+]
+basis = "heading"
+page_sha256 = "4a10a68b3691a4b37d1cb002653b396ce51d2825b2ae874bd0be00d8535aa464"
+
+[[form]]
+page = "statements/system"
+anchor = "SYSTEM INSTRUMENT REMOVE"
+kind = "statement"
+label = "instrument-remove"
+grammar = [
+  "SYSTEM INSTRUMENT REMOVE { <id> | ALL | ( <subquery> ) | '<function_name>' }",
+]
+basis = "example"
+page_sha256 = "4a10a68b3691a4b37d1cb002653b396ce51d2825b2ae874bd0be00d8535aa464"
+
+[[form]]
+page = "statements/system"
+anchor = "SYSTEM SYSTEM UNFREEZE"
+kind = "statement"
+label = "unfreeze"
+grammar = [
+  "SYSTEM UNFREEZE WITH NAME <backup_name>",
+]
+basis = "example"
+page_sha256 = "4a10a68b3691a4b37d1cb002653b396ce51d2825b2ae874bd0be00d8535aa464"
+
+[[form]]
+page = "statements/system"
+anchor = "SYSTEM RESTART REPLICAS"
+kind = "statement"
+label = "restart-replicas"
+grammar = [
+  "SYSTEM RESTART REPLICAS",
+]
+basis = "heading"
+page_sha256 = "4a10a68b3691a4b37d1cb002653b396ce51d2825b2ae874bd0be00d8535aa464"
+
+[[form]]
+page = "statements/system"
+anchor = "SYSTEM LOAD PRIMARY KEY"
+kind = "statement"
+label = "load-primary-key-all"
+grammar = [
+  "SYSTEM LOAD PRIMARY KEY",
+]
+basis = "example"
+page_sha256 = "4a10a68b3691a4b37d1cb002653b396ce51d2825b2ae874bd0be00d8535aa464"
+
+[[form]]
+page = "statements/system"
+anchor = "SYSTEM UNLOAD PRIMARY KEY"
+kind = "statement"
+label = "unload-primary-key-all"
+grammar = [
+  "SYSTEM UNLOAD PRIMARY KEY",
+]
+basis = "example"
+page_sha256 = "4a10a68b3691a4b37d1cb002653b396ce51d2825b2ae874bd0be00d8535aa464"
+
+[[form]]
+page = "statements/system"
+anchor = "SYSTEM STOP [REPLICATED] VIEW, STOP VIEWS"
+kind = "statement"
+label = "stop-views"
+grammar = [
+  "SYSTEM STOP REPLICATED VIEW [ <db> . ] <name>",
+  "SYSTEM STOP VIEWS",
+]
+basis = "heading"
+page_sha256 = "4a10a68b3691a4b37d1cb002653b396ce51d2825b2ae874bd0be00d8535aa464"
+
+[[form]]
+page = "statements/system"
+anchor = "SYSTEM START [REPLICATED] VIEW, START VIEWS"
+kind = "statement"
+label = "start-views"
+grammar = [
+  "SYSTEM START REPLICATED VIEW [ <db> . ] <name>",
+  "SYSTEM START VIEWS",
+]
+basis = "heading"
+page_sha256 = "4a10a68b3691a4b37d1cb002653b396ce51d2825b2ae874bd0be00d8535aa464"
+
+[[form]]
+page = "statements/select/order-by"
+anchor = "ORDER BY Clause"
+kind = "statement"
+label = "order-by-modifiers"
+grammar = [
+  "SELECT <expr_list> FROM <table> ORDER BY <expr> [ ASC | DESC ] [ NULLS { FIRST | LAST } ] [ COLLATE '<locale>' ] [ , ... ]",
+]
+basis = "prose"
+page_sha256 = "b98abd6c9ba813c4b4a7cd9bc3018c8d18d3b4e71c0ec5233cf5d8da0a0f0441"
+
+[[form]]
+page = "statements/select/with"
+anchor = "Recursive Queries"
+kind = "statement"
+label = "with-recursive"
+grammar = [
+  "WITH RECURSIVE <identifier> AS ( <subquery> ) <select>",
+]
+basis = "example"
+page_sha256 = "1d24888ce8aa77edfe5838c52a804ab3149a5d9497f036556a3e08576311a7ea"
+
+[[form]]
+page = "statements/select/join"
+anchor = "PASTE JOIN usage"
+kind = "statement"
+label = "paste-join"
+grammar = [
+  "SELECT <expr_list> FROM ( <subquery> ) [ AS <alias> ] PASTE JOIN ( <subquery> ) [ AS <alias> ]",
+]
+basis = "example"
+page_sha256 = "d2e6795fd686a57efc64918a081f57e414fc97d1c0562d3d870798cc90723fe3"
+
+[[form]]
+page = "window-functions/index"
+anchor = "Window Functions"
+kind = "call"
+label = "frame"
+grammar = [
+  "<window_function> OVER ( [ PARTITION BY <expr> ] [ ORDER BY <expr> ] { ROWS | RANGE } BETWEEN { UNBOUNDED PRECEDING | <n> PRECEDING | CURRENT ROW } AND { UNBOUNDED FOLLOWING | <n> FOLLOWING | CURRENT ROW } )",
+]
+basis = "example"
+page_sha256 = "ff7e68ef737ee5b8e75daa40f60eb811c121bece05086608bbe25c6ac85d8715"
+
+[[form]]
+page = "statements/create/table"
+anchor = "Column Compression Codecs"
+kind = "statement"
+label = "codec"
+grammar = [
+  "CREATE TABLE <table_name> ( <name> <type> CODEC ( <codec> [ , ... ] ) [ , ... ] ) ENGINE = <engine>",
+]
+basis = "example"
+page_sha256 = "7c5e7f94f07488009d53adf16ece0ee1fef320fa662628172a65e39ac85ad65b"
+
+[[form]]
+page = "statements/create/table"
+anchor = "Constraints / ASSUME"
+kind = "statement"
+label = "assume"
+grammar = [
+  "CREATE TABLE <table_name> ( <name1> <type1> [ , ... ] , CONSTRAINT <constraint_name> ASSUME <expr> ) ENGINE = <engine>",
+]
+basis = "example"
+page_sha256 = "7c5e7f94f07488009d53adf16ece0ee1fef320fa662628172a65e39ac85ad65b"
+
+[[form]]
+page = "statements/check-table"
+anchor = "CHECK ALL TABLES"
+kind = "statement"
+label = "check-all-tables"
+grammar = [
+  "CHECK ALL TABLES [ FORMAT <format> ] [ SETTINGS ... ]",
+]
+basis = "example"
+page_sha256 = "7e878840adfba6f52e66831d03a677e358e504f16aaad9370ff2828b7de36d66"
+
+[[form]]
+page = "statements/show"
+anchor = "SHOW FILESYSTEM CACHES"
+kind = "statement"
+label = "show-filesystem-caches"
+grammar = [
+  "SHOW FILESYSTEM CACHES",
+]
+basis = "example"
+page_sha256 = "9a636dcd7511159ef4c382f66e3dfc62985bdf6c0bf17920eb2f774537255b59"
+
+[[form]]
+page = "statements/alter/partition"
+anchor = "REWRITE PARTS"
+kind = "statement"
+label = "rewrite-parts"
+grammar = [
+  "ALTER TABLE <table_name> REWRITE PARTS [ IN PARTITION <partition_expr> ]",
+]
+basis = "example"
+page_sha256 = "32785de3bff088ba7874c26e0d20726ae9cde1b9df14a15db8158e2a61c3fa12"
+
+[[form]]
+page = "syntax"
+anchor = "Comments"
+kind = "special"
+label = "comments"
+grammar = [
+  "-- <text>",
+  "#! <text>",
+  "# <text>",
+  "/* <text> */",
+]
+basis = "prose"
+page_sha256 = "c6603ac9937d5d5e31933e3c42a639ca004d5a34add1446394d9064bb64fc73e"
+
+[[form]]
+page = "syntax"
+anchor = "Identifiers"
+kind = "special"
+label = "quoted-identifier"
+grammar = [
+  "\"<identifier>\"",
+  "`<identifier>`",
+]
+basis = "prose"
+page_sha256 = "c6603ac9937d5d5e31933e3c42a639ca004d5a34add1446394d9064bb64fc73e"
+
+[[form]]
+page = "syntax"
+anchor = "Literals / String"
+kind = "special"
+label = "string-literal"
+grammar = [
+  "'<characters>'",
+]
+basis = "prose"
+page_sha256 = "c6603ac9937d5d5e31933e3c42a639ca004d5a34add1446394d9064bb64fc73e"
+
+[[form]]
+page = "syntax"
+anchor = "Literals / Numeric"
+kind = "special"
+label = "numeric-literal"
+grammar = [
+  "<digits>",
+  "<digits> . <digits>",
+  "<digits> e <exponent>",
+  "inf",
+  "nan",
+  "0x<hex_digits>",
+  "x'<hex_digits>'",
+  "0b<binary_digits>",
+  "b'<binary_digits>'",
+]
+basis = "table"
+page_sha256 = "c6603ac9937d5d5e31933e3c42a639ca004d5a34add1446394d9064bb64fc73e"
+
+[[form]]
+page = "syntax"
+anchor = "Literals / Compound"
+kind = "special"
+label = "compound-literal"
+grammar = [
+  "[ <expr> [ , ... ] ]",
+  "( <expr> , <expr> [ , ... ] )",
+]
+basis = "prose"
+page_sha256 = "c6603ac9937d5d5e31933e3c42a639ca004d5a34add1446394d9064bb64fc73e"
+
+[[form]]
+page = "syntax"
+anchor = "Literals / NULL"
+kind = "special"
+label = "null"
+grammar = [
+  "NULL",
+]
+basis = "prose"
+page_sha256 = "c6603ac9937d5d5e31933e3c42a639ca004d5a34add1446394d9064bb64fc73e"
+
+[[form]]
+page = "syntax"
+anchor = "Literals / Heredoc"
+kind = "special"
+label = "heredoc"
+grammar = [
+  "$<tag>$<text>$<tag>$",
+]
+basis = "example"
+page_sha256 = "c6603ac9937d5d5e31933e3c42a639ca004d5a34add1446394d9064bb64fc73e"
+
+[[form]]
+page = "syntax"
+anchor = "Defining and Using Query Parameters"
+kind = "special"
+label = "query-parameter"
+grammar = [
+  "{ <name> : <data_type> }",
+]
+basis = "prose"
+page_sha256 = "c6603ac9937d5d5e31933e3c42a639ca004d5a34add1446394d9064bb64fc73e"
+
+[[form]]
+page = "syntax"
+anchor = "Expression Aliases"
+kind = "special"
+label = "alias"
+grammar = [
+  "<expr> AS <alias>",
+]
+basis = "prose"
+page_sha256 = "c6603ac9937d5d5e31933e3c42a639ca004d5a34add1446394d9064bb64fc73e"
+
+[[form]]
+page = "syntax"
+anchor = "Asterisk"
+kind = "special"
+label = "asterisk"
+grammar = [
+  "*",
+]
+basis = "prose"
+page_sha256 = "c6603ac9937d5d5e31933e3c42a639ca004d5a34add1446394d9064bb64fc73e"
+
+[[form]]
+page = "data-types/boolean"
+anchor = "Bool"
+kind = "special"
+label = "bool"
+grammar = [
+  "Bool",
+]
+basis = "heading"
+page_sha256 = "184622e2d0685a2859808cd7eb92c85650ed8abc39d7a38af056d81ff2c94654"
+
+[[form]]
+page = "data-types/date"
+anchor = "Date"
+kind = "special"
+label = "date"
+grammar = [
+  "Date",
+]
+basis = "heading"
+page_sha256 = "c5d8b4488de9c51f7fa4c711f9885ca220f45c37ba8c7062bb02813316daa7be"
+
+[[form]]
+page = "data-types/date32"
+anchor = "Date32"
+kind = "special"
+label = "date32"
+grammar = [
+  "Date32",
+]
+basis = "heading"
+page_sha256 = "aed29aa437dec69f456fa92733b97d442ebf7db4140e483e2fe6171cd2e19050"
+
+[[form]]
+page = "data-types/enum"
+anchor = "Enum"
+kind = "special"
+label = "enum"
+grammar = [
+  "Enum ( '<name>' [ = <value> ] [ , ... ] )",
+  "Enum8 ( '<name>' [ = <value> ] [ , ... ] )",
+  "Enum16 ( '<name>' [ = <value> ] [ , ... ] )",
+]
+basis = "prose"
+page_sha256 = "641d2a22f3cbbdbb5877f4694e0f7a70c2d4d0ea47aafe7ac478509d2f4bda90"
+
+[[form]]
+page = "data-types/float"
+anchor = "Float32 | Float64 | BFloat16 Types"
+kind = "special"
+label = "float"
+grammar = [
+  "Float32",
+  "Float64",
+  "BFloat16",
+  "FLOAT [ ( <p> [ , <s> ] ) ]",
+  "REAL",
+  "SINGLE",
+  "DOUBLE [ ( <p> [ , <s> ] ) ]",
+  "DOUBLE PRECISION",
+]
+basis = "list"
+page_sha256 = "2d7561d0476ccb3ef1fc21e6405056f11a17b4930a440383d8694697be4e7a78"
+
+[[form]]
+page = "data-types/int-uint"
+anchor = "Int | UInt Types"
+kind = "special"
+label = "int-uint"
+grammar = [
+  "Int8",
+  "Int16",
+  "Int32",
+  "Int64",
+  "Int128",
+  "Int256",
+  "UInt8",
+  "UInt16",
+  "UInt32",
+  "UInt64",
+  "UInt128",
+  "UInt256",
+  "TINYINT [ ( <n> ) ]",
+  "SMALLINT [ ( <n> ) ]",
+  "INT [ ( <n> ) ]",
+  "BIGINT [ ( <n> ) ]",
+]
+basis = "table"
+page_sha256 = "5cb5606bdf1fcec7d40bb07c9211307f195d39d691aa2cabd78b397dd79771c5"
+
+[[form]]
+page = "data-types/int-uint"
+anchor = "Integer Aliases"
+kind = "special"
+label = "integer-aliases"
+grammar = [
+  "INT1",
+  "BYTE",
+  "TINYINT SIGNED",
+  "INT1 SIGNED",
+  "SMALLINT SIGNED",
+  "INTEGER",
+  "MEDIUMINT",
+  "MEDIUMINT SIGNED",
+  "INT SIGNED",
+  "INTEGER SIGNED",
+  "SIGNED",
+  "BIGINT SIGNED",
+  "TIME",
+  "TINYINT UNSIGNED",
+  "INT1 UNSIGNED",
+  "SMALLINT UNSIGNED",
+  "MEDIUMINT UNSIGNED",
+  "INT UNSIGNED",
+  "INTEGER UNSIGNED",
+  "UNSIGNED",
+  "BIGINT UNSIGNED",
+  "BIT",
+  "SET",
+]
+basis = "table"
+page_sha256 = "5cb5606bdf1fcec7d40bb07c9211307f195d39d691aa2cabd78b397dd79771c5"
+
+[[form]]
+page = "data-types/ipv4"
+anchor = "IPv4"
+kind = "special"
+label = "ipv4"
+grammar = [
+  "IPv4",
+]
+basis = "heading"
+page_sha256 = "5c8a7b7c41cedb9f12aa1dfb4a692603fdc40391fd020d73e7415f0890b583d6"
+
+[[form]]
+page = "data-types/ipv6"
+anchor = "IPv6"
+kind = "special"
+label = "ipv6"
+grammar = [
+  "IPv6",
+]
+basis = "heading"
+page_sha256 = "37840663d4e6d0f5bd1b9b294c2b0feff352bd6bdd003b973cd9e9e03ef04b2a"
+
+[[form]]
+page = "data-types/map"
+anchor = "Map(K, V)"
+kind = "special"
+label = "map"
+grammar = [
+  "Map ( <key_type> , <value_type> )",
+]
+basis = "heading"
+page_sha256 = "c63626b3c29e24b1c365c6576dce06795b3559927543e5b1ea1fc715e964b443"
+
+[[form]]
+page = "data-types/map"
+anchor = "Map(K, V)"
+kind = "special"
+label = "map-subscript"
+grammar = [
+  "<map> [ <key> ]",
+]
+basis = "prose"
+page_sha256 = "c63626b3c29e24b1c365c6576dce06795b3559927543e5b1ea1fc715e964b443"
+
+[[form]]
+page = "data-types/nested-data-structures/index"
+anchor = "Nested"
+kind = "special"
+label = "nested"
+grammar = [
+  "Nested ( <name1> <type1> [ , <name2> <type2> ... ] )",
+]
+basis = "heading"
+page_sha256 = "57d37a6031f92bd82e315b49237fe134b84352ea376fc2fb6ae7f50d8a63cb03"
+
+[[form]]
+page = "data-types/nullable"
+anchor = "Nullable(T)"
+kind = "special"
+label = "nullable"
+grammar = [
+  "Nullable ( <type> )",
+]
+basis = "heading"
+page_sha256 = "5b3e9b247520c6ddd016616361f03fdd609bc0a11faa6b38dbfb8e5fd133a1b1"
+
+[[form]]
+page = "data-types/special-data-types/interval"
+anchor = "Interval"
+kind = "special"
+label = "interval"
+grammar = [
+  "INTERVAL <n> { NANOSECOND | MICROSECOND | MILLISECOND | SECOND | MINUTE | HOUR | DAY | WEEK | MONTH | QUARTER | YEAR }",
+]
+basis = "list"
+page_sha256 = "8720e1e02c9c0a5cc72437f52a0bd97076431d01a4ec3031c1ea6f5c92d95c18"
+
+[[form]]
+page = "data-types/special-data-types/nothing"
+anchor = "Nothing"
+kind = "special"
+label = "nothing"
+grammar = [
+  "Nullable ( Nothing )",
+  "Array ( Nothing )",
+]
+basis = "prose"
+page_sha256 = "54d4adf41787f75b127c52923ea0abbe3e269714267d20e9e3f8f38afabbaf56"
+
+[[form]]
+page = "data-types/string"
+anchor = "String"
+kind = "special"
+label = "string-aliases"
+grammar = [
+  "LONGTEXT",
+  "MEDIUMTEXT",
+  "TINYTEXT",
+  "TEXT",
+  "LONGBLOB",
+  "MEDIUMBLOB",
+  "TINYBLOB",
+  "BLOB",
+  "VARCHAR",
+  "CHAR",
+  "CHAR LARGE OBJECT",
+  "CHAR VARYING",
+  "CHARACTER LARGE OBJECT",
+  "CHARACTER VARYING",
+  "NCHAR LARGE OBJECT",
+  "NCHAR VARYING",
+  "NATIONAL CHARACTER LARGE OBJECT",
+  "NATIONAL CHARACTER VARYING",
+  "NATIONAL CHAR VARYING",
+  "NATIONAL CHARACTER",
+  "NATIONAL CHAR",
+  "BINARY LARGE OBJECT",
+  "BINARY VARYING",
+]
+basis = "list"
+page_sha256 = "664e682e3d269a460d26982803f72d705695f346f7f43cd3b62de24703236061"
+
+[[form]]
+page = "data-types/string"
+anchor = "String"
+kind = "special"
+label = "string"
+grammar = [
+  "String",
+  "VARCHAR [ ( <n> ) ]",
+  "TEXT",
+  "BLOB",
+  "CHAR",
+  "LONGTEXT",
+  "MEDIUMTEXT",
+  "TINYTEXT",
+  "LONGBLOB",
+  "MEDIUMBLOB",
+  "TINYBLOB",
+  "CHAR LARGE OBJECT",
+  "CHAR VARYING",
+  "CHARACTER LARGE OBJECT",
+  "CHARACTER VARYING",
+  "NATIONAL CHAR LARGE OBJECT",
+  "NATIONAL CHARACTER VARYING",
+  "NATIONAL CHAR VARYING",
+  "NATIONAL CHARACTER",
+  "NATIONAL CHAR",
+  "BINARY LARGE OBJECT",
+  "BINARY VARYING",
+  "VARCHAR2",
+  "NCHAR LARGE OBJECT",
+  "NCHAR VARYING",
+  "NCHAR",
+  "NVARCHAR",
+  "CHARACTER",
+  "BYTEA",
+]
+basis = "list"
+page_sha256 = "664e682e3d269a460d26982803f72d705695f346f7f43cd3b62de24703236061"
+
+[[form]]
+page = "data-types/uuid"
+anchor = "UUID"
+kind = "special"
+label = "uuid"
+grammar = [
+  "UUID",
+]
+basis = "heading"
+page_sha256 = "19f784e7b489f48a3d495a2e1c1d68856626b21b4cedf271ef931452b7add1ce"
+
+[[form]]
+page = "data-types/variant"
+anchor = "Variant(T1, T2, ...)"
+kind = "special"
+label = "variant"
+grammar = [
+  "Variant ( <t1> , <t2> [ , ... ] )",
+]
+basis = "heading"
+page_sha256 = "2183df05483f5f7df48bb851e3950c43a607d03b88d205385066c8f8149247dd"
+
+[[form]]
+page = "data-types/geo"
+anchor = "Geometric"
+kind = "special"
+label = "geo"
+grammar = [
+  "Point",
+  "Ring",
+  "LineString",
+  "MultiLineString",
+  "Polygon",
+  "MultiPolygon",
+  "Geometry",
+]
+basis = "heading"
+page_sha256 = "267d3c6ef6c1d3448e9dbcebc10b13f48f607692076ab66c5b4c2166911cf71e"
+
+[[form]]
+page = "data-types/array"
+anchor = "Array(T)"
+kind = "special"
+label = "array-type"
+grammar = [
+  "Array ( <t> )",
+]
+basis = "heading"
+page_sha256 = "781ade8017e15eb182d04e5802e03ea4655dd91aa963a8d3d6d5e111348f2ef9"
+
+[[form]]
+page = "data-types/tuple"
+anchor = "Tuple(T1, T2, ...)"
+kind = "special"
+label = "tuple-type"
+grammar = [
+  "Tuple ( <t1> [ , ... ] )",
+  "Tuple ( <name1> <t1> [ , ... ] )",
+]
+basis = "heading"
+page_sha256 = "cd3acb5957f49ac0467d1701f39401ba1b030e1ef0c206acfee607dc2616e66b"
+
+[[form]]
+page = "data-types/decimal"
+anchor = "Decimal"
+kind = "special"
+label = "decimal"
+grammar = [
+  "Decimal [ ( <p> [ , <s> ] ) ]",
+  "Decimal32 ( <s> )",
+  "Decimal64 ( <s> )",
+  "Decimal128 ( <s> )",
+  "Decimal256 ( <s> )",
+]
+basis = "heading"
+page_sha256 = "574ff1d32ed4fa6964c51389dc9f9d35f7a76cff9623137d2922ce0856a65215"
+
+[[form]]
+page = "table-functions/s3"
+anchor = "Using S3 credentials (ClickHouse Cloud)"
+kind = "call"
+label = "s3-extra-credentials"
+grammar = [
+  "s3 ( <url> , <format> , extra_credentials ( role_arn = '<role_arn>' ) )",
+]
+basis = "example"
+page_sha256 = "da45a7091580c3c04853a46680d7736e2fcf2f520eb010bb9213715bf2dc2c0d"
+
+[[page]]
+page = "statements/select/distinct"
+status = "no_syntax_block"
+reason = "the clause is written in the SELECT Syntax block of statements/select/index; the page shows examples only"
+page_sha256 = "8b19006f70430697684ec4194432408cb6d68b05965376bdeba185e83774be1d"
+
+[[page]]
+page = "statements/select/format"
+status = "no_syntax_block"
+reason = "the clause is written in the SELECT Syntax block of statements/select/index; the page shows examples only"
+page_sha256 = "b2d2aa82ba28dad27ecc5169982ab716fc36be7d862e5595ffb1da96f474cda1"
+
+[[page]]
+page = "statements/select/having"
+status = "no_syntax_block"
+reason = "the clause is written in the SELECT Syntax block of statements/select/index; the page shows examples only"
+page_sha256 = "153f09d0dc6e1710e949f8df69bcf6dddffcd2f29e7b48e271192abe56431443"
+
+[[page]]
+page = "statements/select/prewhere"
+status = "no_syntax_block"
+reason = "the clause is written in the SELECT Syntax block of statements/select/index; the page shows examples only"
+page_sha256 = "cdca3b6d03d5aff13d620991a578cf9aae185e67396d308d55838c9401281d25"
+
+[[page]]
+page = "statements/select/qualify"
+status = "no_syntax_block"
+reason = "the clause is written in the SELECT Syntax block of statements/select/index; the page shows examples only"
+page_sha256 = "d12d9428ec537b38678164b4a2d6a7eab105d1f3658778da83f05b64228fece8"
+
+[[page]]
+page = "statements/select/where"
+status = "no_syntax_block"
+reason = "the clause is written in the SELECT Syntax block of statements/select/index; the page shows examples only"
+page_sha256 = "e592ec6dc8b770289b11562b8d28fce8a2ed7c9589b8caa85832638eef552890"
+
+[[page]]
+page = "aggregate-functions/index"
+status = "no_syntax_block"
+reason = "an index or overview page; it links to the pages that write the syntax"
+page_sha256 = "8e89cf7d6f4105f746591f40378eb84bf4bf9932ed4187023e334efc47a4b281"
+
+[[page]]
+page = "aggregate-functions/reference/index"
+status = "no_syntax_block"
+reason = "an index or overview page; it links to the pages that write the syntax"
+page_sha256 = "6de3dd85799677d22dd193907cc88a15090aecc206e16c295ce44d33fa8561fe"
+
+[[page]]
+page = "data-types/index"
+status = "no_syntax_block"
+reason = "an index or overview page; it links to the pages that write the syntax"
+page_sha256 = "4108560a1744ad0710588b9cd75e007435917814d8b73b2316426c9d931d44c6"
+
+[[page]]
+page = "data-types/domains/index"
+status = "no_syntax_block"
+reason = "an index or overview page; it links to the pages that write the syntax"
+page_sha256 = "35e6467692a1dada24e738d0c85e6530cad77f3c956b13d30d9734eec88985a5"
+
+[[page]]
+page = "data-types/special-data-types/index"
+status = "no_syntax_block"
+reason = "an index or overview page; it links to the pages that write the syntax"
+page_sha256 = "9124cca07daf9271adc7984d01efad4c1a6d47441c45c6be540d3204e5502916"
+
+[[page]]
+page = "functions/geo/index"
+status = "no_syntax_block"
+reason = "an index or overview page; it links to the pages that write the syntax"
+page_sha256 = "229b20a3b9f2e01d63cbf0aa22d459b44b4535cff9593d53b6edbfdd28847fdf"
+
+[[page]]
+page = "functions/index"
+status = "no_syntax_block"
+reason = "an index or overview page; it links to the pages that write the syntax"
+page_sha256 = "f8bdbd53bca6538f858acc151dfed93f2b81613fe33b6e4e9439b3e5dbc4f0ad"
+
+[[page]]
+page = "functions/overview"
+status = "no_syntax_block"
+reason = "an index or overview page; it links to the pages that write the syntax"
+page_sha256 = "d3499050f8c6e7b0a1bd1cf5e8bb8e940304335d153d81d9717b6c21c16c2985"
+
+[[page]]
+page = "functions/regular-functions-index"
+status = "no_syntax_block"
+reason = "an index or overview page; it links to the pages that write the syntax"
+page_sha256 = "6c152f17b58caad6637a04e4d427aba059026b111c90e5aa764f040e05e669bb"
+
+[[page]]
+page = "index"
+status = "no_syntax_block"
+reason = "an index or overview page; it links to the pages that write the syntax"
+page_sha256 = "1aafbee1019940fc3e073990ae3817e08af6f7e2ec670ece7d26a194827351bb"
+
+[[page]]
+page = "statements/alter/index"
+status = "no_syntax_block"
+reason = "an index or overview page; it links to the pages that write the syntax"
+page_sha256 = "a04bc210be5bcbbe776786b33eff75770784c182f110822abfb00ecf17ff032d"
+
+[[page]]
+page = "statements/create/index"
+status = "no_syntax_block"
+reason = "an index or overview page; it links to the pages that write the syntax"
+page_sha256 = "f53eec1c24f726e22bbfdd53d757a2f052bbadb6e11837183028dab74cbef510"
+
+[[page]]
+page = "statements/index"
+status = "no_syntax_block"
+reason = "an index or overview page; it links to the pages that write the syntax"
+page_sha256 = "84bf17e2315c270d4f26795807428c5ef311a937dd6e53a4b6f3a8e26bf5e771"
+
+[[page]]
+page = "data-types/special-data-types/expression"
+status = "no_syntax_block"
+reason = "an internal type for lambdas; no syntax of its own (lambdas are the -> operator)"
+page_sha256 = "383175d865a3e8e5eeeec2ad520a6706a7fe906490a2365a6c124bbbd35fbaea"
+
+[[page]]
+page = "data-types/special-data-types/set"
+status = "no_syntax_block"
+reason = "an internal type for the right side of IN; no syntax of its own"
+page_sha256 = "b3961ee327c6fafcf4999b1abd14b74444d3905528c75bc8bb8c2bfbefbe9765"
+
+[[page]]
+page = "data-types/data-types-binary-encoding"
+status = "out_of_scope"
+reason = "the binary encoding of type names for the wire formats, not SQL text"
+page_sha256 = "86296003488064b48670c7fa1dea340b94da850eefa6ecaf62711f1d83875b93"
+
+[[page]]
+page = "formats"
+status = "out_of_scope"
+reason = "the list of input and output formats, named in FORMAT clauses, which are catalogued with their statements"
+page_sha256 = "f15d74887e89dbc77f9957e1568c4842460915108734894efa6e2f081275d68b"
+
+[[page]]
+page = "datalakes"
+status = "no_syntax_block"
+reason = "a guide to the data lake table functions and engines; their syntax is on the table-function pages"
+page_sha256 = "576c6b22e45a20fa5f3f50de6a9f620190ca1b7786a288fd05ea72e443dae788"
+
+[[page]]
+page = "dictionaries/_snippet_dictionary_in_cloud"
+status = "no_syntax_block"
+reason = "a note included by the dictionary pages, with no syntax"
+page_sha256 = "017f574127f909641a3e7c014420c6954edb618ef3d438854515fd0f5dd1e298"
+
+[[page]]
+page = "distributed-ddl"
+status = "no_syntax_block"
+reason = "the ON CLUSTER clause is written in each statement's own Syntax block; the page shows one example"
+page_sha256 = "112d13bcf3046cf70aa9ad7b11bd473fb40eb530504362a77d2a53dd8f9adac1"
+
+[[page]]
+page = "operators/distributed-ddl"
+status = "no_syntax_block"
+reason = "includes distributed-ddl.md, with no syntax of its own"
+page_sha256 = "f2e0676875f34dd5520562d2cd21b217af1b44b68311b6c948988adef7f432a4"
+
+[[page]]
+page = "functions/udf"
+status = "no_syntax_block"
+reason = "executable UDFs are configured in XML and called by name; no SQL syntax of their own (a ClickHouse Cloud private preview)"
+page_sha256 = "eac950d7cb952b23010b47dd8462564513e43322e71e9cf23a5ef7b77d6e8054"
+
+[[page]]
+page = "statements/watch"
+status = "out_of_scope"
+reason = "deprecated; the page links to an archived copy of its old documentation and writes no syntax"
+page_sha256 = "55069f671a99d799cfd16eda4312b66b5a321376cc69b52c58ba054f313fa404"
+
+[[reading]]
+page = "functions/arithmetic-functions"
+written = "avg2 ( <x1> , <x2> ] )"
+read = [
+  "avg2 ( <x1> , <x2> )",
+]
+reason = "the page's brackets do not balance; read with them closed as the parameter list describes"
+
+[[reading]]
+page = "functions/array-functions"
+written = "arrayFilter ( func ( <x> [ , <y1> , ... , <y_n> ] ) , <source_arr> [ , <cond1_arr> , ... , <cond_n_arr> ] ) ]"
+read = [
+  "arrayFilter ( func ( <x> [ , <y1> , ... , <y_n> ] ) , <source_arr> [ , <cond1_arr> , ... , <cond_n_arr> ] )",
+]
+reason = "the page's brackets do not balance; read with them closed as the parameter list describes"
+
+[[reading]]
+page = "functions/array-functions"
+written = "arrayReduce ( <agg_f> , <arr1> [ , <arr2> , ... , <arr_n> ) ] )"
+read = [
+  "arrayReduce ( <agg_f> , <arr1> [ , <arr2> , ... , <arr_n> ] )",
+]
+reason = "the page's brackets do not balance; read with them closed as the parameter list describes"
+
+[[reading]]
+page = "functions/array-functions"
+written = "arrayReduceInRanges ( <agg_f> , <ranges> , <arr1> [ , <arr2> , ... , <arr_n> ) ] )"
+read = [
+  "arrayReduceInRanges ( <agg_f> , <ranges> , <arr1> [ , <arr2> , ... , <arr_n> ] )",
+]
+reason = "the page's brackets do not balance; read with them closed as the parameter list describes"
+
+[[reading]]
+page = "functions/array-functions"
+written = "arrayReverseSort ( [ <f> , ] <arr> [ , <arr1> , ... , <arr_n> )"
+read = [
+  "arrayReverseSort ( [ <f> , ] <arr> [ , <arr1> , ... , <arr_n> ] )",
+]
+reason = "the page's brackets do not balance; read with them closed as the parameter list describes"
+
+[[reading]]
+page = "functions/string-search-functions"
+written = "multiSearchFirstIndexCaseInsensitive ( <haystack> , [ <needle1> , <needle2> , ... , <needle_n> ]"
+read = [
+  "multiSearchFirstIndexCaseInsensitive ( <haystack> , [ <needle1> , <needle2> , ... , <needle_n> ] )",
+]
+reason = "the page's brackets do not balance; read with them closed as the parameter list describes"
+
+[[reading]]
+page = "statements/alter/named-collection"
+written = "ALTER NAMED COLLECTION [ IF EXISTS ] <name> [ ON CLUSTER <cluster> ] [ SET <key_name1> = 'some value' [ [ NOT ] OVERRIDABLE ] , <key_name2> = 'some value' [ [ NOT ] OVERRIDABLE ] , <key_name3> = 'some value' [ [ NOT ] OVERRIDABLE ] , ... ] | [ DELETE <key_name4> , <key_name5> , ... ]"
+read = [
+  "ALTER NAMED COLLECTION [ IF EXISTS ] <name> [ ON CLUSTER <cluster> ] { SET <key_name1> = 'some value' [ [ NOT ] OVERRIDABLE ] [ , ... ] | DELETE <key_name4> [ , ... ] }",
+]
+reason = "the page writes the SET and DELETE alternatives as two optional parts joined by a bar; read as one choice"
+
+[[reading]]
+page = "aggregate-functions/reference/groupConcat"
+written = "<group_concat> [ ( <delimiter> [ , <limit> ] ) ] ( <expression> )"
+read = [
+  "groupConcat [ ( <delimiter> [ , <limit> ] ) ] ( <expression> )",
+]
+reason = "the generated syntax spells the function's name in snake case; read with the name the server registers"
+
+[[reading]]
+page = "aggregate-functions/reference/mannWhitneyUTest"
+written = "<mann_whitney_utest> [ ( <alternative> [ , <continuity_correction> ] ) ] ( <sample_data> , <sample_index> )"
+read = [
+  "mannWhitneyUTest [ ( <alternative> [ , <continuity_correction> ] ) ] ( <sample_data> , <sample_index> )",
+]
+reason = "the generated syntax spells the function's name in snake case; read with the name the server registers"
+
+[[reading]]
+page = "aggregate-functions/reference/quantileBFloat16"
+written = "<quantile_bfloat16> [ ( <level> ) ] ( <expr> )"
+read = [
+  "quantileBFloat16 [ ( <level> ) ] ( <expr> )",
+]
+reason = "the generated syntax spells the function's name in snake case; read with the name the server registers"
+
+[[reading]]
+page = "statements/create/user"
+written = "CREATE USER [ IF NOT EXISTS | OR REPLACE ] <name1> [ , <name2> [ , ... ] ] [ ON CLUSTER <cluster_name> ] [ NOT IDENTIFIED | IDENTIFIED { [ WITH { <plaintext_password> | <sha256_password> | <sha256_hash> | <double_sha1_password> | <double_sha1_hash> } ] BY { 'password' | 'hash' } } | WITH NO_PASSWORD | { WITH <ldap> SERVER 'server_name' } | { WITH <kerberos> [ REALM 'realm' ] } | { WITH <ssl_certificate> CN 'common_name' | SAN 'TYPE:subject_alt_name' } | { WITH <ssh_key> BY KEY 'public_key' TYPE 'ssh-rsa|...' } | { WITH <http> SERVER 'server_name' [ SCHEME 'Basic' ] } [ VALID UNTIL <datetime> ] [ , { [ { <plaintext_password> | <sha256_password> | <sha256_hash> | ... } ] BY { 'password' | 'hash' } } | { <ldap> SERVER 'server_name' } | { ... } | ... [ , ... ] ] ] [ HOST { LOCAL | NAME 'name' | REGEXP 'name_regexp' | IP 'address' | LIKE 'pattern' } [ , ... ] | ANY | NONE ] [ VALID UNTIL <datetime> ] [ IN <access_storage_type> ] [ DEFAULT ROLE <role> [ , ... ] ] [ DEFAULT DATABASE <database> | NONE ] [ GRANTEES { <user> | <role> | ANY | NONE } [ , ... ] [ EXCEPT { <user> | <role> } [ , ... ] ] ] [ SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ READONLY | WRITABLE ] | PROFILE 'profile_name' ] [ , ... ]"
+read = [
+  "CREATE USER [ IF NOT EXISTS | OR REPLACE ] <name1> [ , <name2> [ , ... ] ] [ ON CLUSTER <cluster_name> ] [ NOT IDENTIFIED | IDENTIFIED { [ WITH { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | DOUBLE_SHA1_PASSWORD | DOUBLE_SHA1_HASH } ] BY { 'password' | 'hash' } [ SALT 'salt' ] } | WITH NO_PASSWORD | { WITH LDAP SERVER 'server_name' } | { WITH KERBEROS [ REALM 'realm' ] } | { WITH SSL_CERTIFICATE CN 'common_name' | SAN 'TYPE:subject_alt_name' } | { WITH SSH_KEY BY KEY 'public_key' TYPE 'ssh-rsa|...' } | { WITH HTTP SERVER 'server_name' [ SCHEME 'Basic' ] } [ VALID UNTIL <datetime> ] [ , { [ { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } ] BY { 'password' | 'hash' } } | { LDAP SERVER 'server_name' } | { ... } | ... [ , ... ] ] ] [ HOST { LOCAL | NAME 'name' | REGEXP 'name_regexp' | IP 'address' | LIKE 'pattern' } [ , ... ] | ANY | NONE ] [ VALID UNTIL <datetime> ] [ IN <access_storage_type> ] [ DEFAULT ROLE <role> [ , ... ] ] [ DEFAULT DATABASE <database> | NONE ] [ GRANTEES { <user> | <role> | ANY | NONE } [ , ... ] [ EXCEPT { <user> | <role> } [ , ... ] ] ] [ SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ READONLY | WRITABLE ] | PROFILE 'profile_name' ] [ , ... ]",
+]
+reason = "the page writes the authentication methods in lower case, which the converter reads as placeholders; they are keywords (CommonParsers.h: PLAINTEXT_PASSWORD, SHA256_HASH, ...). The page's prose adds `IDENTIFIED WITH sha256_hash BY 'hash' SALT 'salt'`, read as an optional SALT after BY"
+
+[[reading]]
+page = "statements/alter/user"
+written = "ALTER USER [ IF EXISTS ] <name1> [ RENAME TO <new_name> | , <name2> [ , ... ] ] [ ON CLUSTER <cluster_name> ] [ NOT IDENTIFIED | RESET AUTHENTICATION METHODS TO NEW | { IDENTIFIED | ADD IDENTIFIED } { [ WITH { <plaintext_password> | <sha256_password> | <sha256_hash> | <double_sha1_password> | <double_sha1_hash> } ] BY { 'password' | 'hash' } } | WITH NO_PASSWORD | { WITH <ldap> SERVER 'server_name' } | { WITH <kerberos> [ REALM 'realm' ] } | { WITH <ssl_certificate> CN 'common_name' | SAN 'TYPE:subject_alt_name' } | { WITH <ssh_key> BY KEY 'public_key' TYPE 'ssh-rsa|...' } | { WITH <http> SERVER 'server_name' [ SCHEME 'Basic' ] } [ VALID UNTIL <datetime> ] [ , { [ { <plaintext_password> | <sha256_password> | <sha256_hash> | ... } ] BY { 'password' | 'hash' } } | { <ldap> SERVER 'server_name' } | { ... } | ... [ , ... ] ] ] [ [ ADD | DROP ] HOST { LOCAL | NAME 'name' | REGEXP 'name_regexp' | IP 'address' | LIKE 'pattern' } [ , ... ] | ANY | NONE ] [ VALID UNTIL <datetime> ] [ DEFAULT ROLE <role> [ , ... ] | ALL | ALL EXCEPT <role> [ , ... ] ] [ GRANTEES { <user> | <role> | ANY | NONE } [ , ... ] [ EXCEPT { <user> | <role> } [ , ... ] ] ] [ DROP ALL PROFILES ] [ DROP ALL SETTINGS ] [ DROP SETTINGS <variable> [ , ... ] ] [ DROP PROFILES 'profile_name' [ , ... ] ] [ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ READONLY | WRITABLE | CONST | CHANGEABLE_IN_READONLY ] [ , ... ] ] [ ADD PROFILES 'profile_name' [ , ... ] ]"
+read = [
+  "ALTER USER [ IF EXISTS ] <name1> [ RENAME TO <new_name> | , <name2> [ , ... ] ] [ ON CLUSTER <cluster_name> ] [ NOT IDENTIFIED | RESET AUTHENTICATION METHODS TO NEW | { IDENTIFIED | ADD IDENTIFIED } { [ WITH { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | DOUBLE_SHA1_PASSWORD | DOUBLE_SHA1_HASH } ] BY { 'password' | 'hash' } [ SALT 'salt' ] } | WITH NO_PASSWORD | { WITH LDAP SERVER 'server_name' } | { WITH KERBEROS [ REALM 'realm' ] } | { WITH SSL_CERTIFICATE CN 'common_name' | SAN 'TYPE:subject_alt_name' } | { WITH SSH_KEY BY KEY 'public_key' TYPE 'ssh-rsa|...' } | { WITH HTTP SERVER 'server_name' [ SCHEME 'Basic' ] } [ VALID UNTIL <datetime> ] [ , { [ { PLAINTEXT_PASSWORD | SHA256_PASSWORD | SHA256_HASH | ... } ] BY { 'password' | 'hash' } } | { LDAP SERVER 'server_name' } | { ... } | ... [ , ... ] ] ] [ [ ADD | DROP ] HOST { LOCAL | NAME 'name' | REGEXP 'name_regexp' | IP 'address' | LIKE 'pattern' } [ , ... ] | ANY | NONE ] [ VALID UNTIL <datetime> ] [ DEFAULT ROLE <role> [ , ... ] | ALL | ALL EXCEPT <role> [ , ... ] ] [ GRANTEES { <user> | <role> | ANY | NONE } [ , ... ] [ EXCEPT { <user> | <role> } [ , ... ] ] ] [ DROP ALL PROFILES ] [ DROP ALL SETTINGS ] [ DROP SETTINGS <variable> [ , ... ] ] [ DROP PROFILES 'profile_name' [ , ... ] ] [ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ READONLY | WRITABLE | CONST | CHANGEABLE_IN_READONLY ] [ , ... ] ] [ ADD PROFILES 'profile_name' [ , ... ] ]",
+]
+reason = "the page writes the authentication methods in lower case, which the converter reads as placeholders; they are keywords (CommonParsers.h: PLAINTEXT_PASSWORD, SHA256_HASH, ...). The page's prose adds `IDENTIFIED WITH sha256_hash BY 'hash' SALT 'salt'`, read as an optional SALT after BY"
+
+[[reading]]
+page = "statements/revoke"
+written = "REVOKE [ ON CLUSTER <cluster_name> ] <privilege> [ ( <column_name> [ , ... ] ) ] [ , ... ] ON { <db> . <table> | <db> . * | * . * | <table> | * } FROM { <user> | CURRENT_USER } [ , ... ] | ALL | ALL EXCEPT { <user> | CURRENT_USER } [ , ... ]"
+read = [
+  "REVOKE [ ON CLUSTER <cluster_name> ] <privilege> [ ( <column_name> [ , ... ] ) ] [ , ... ] ON { <db> . <table> | <db> . * | * . * | <table> | * } FROM { { <user> | CURRENT_USER } [ , ... ] | ALL | ALL EXCEPT { <user> | CURRENT_USER } [ , ... ] }",
+]
+reason = "the bar joins the FROM list with ALL and ALL EXCEPT; read as one choice after FROM"
+
+[[reading]]
+page = "statements/revoke"
+written = "REVOKE [ ON CLUSTER <cluster_name> ] [ ADMIN OPTION FOR ] <role> [ , ... ] FROM { <user> | <role> | CURRENT_USER } [ , ... ] | ALL | ALL EXCEPT { <user_name> | <role_name> | CURRENT_USER } [ , ... ]"
+read = [
+  "REVOKE [ ON CLUSTER <cluster_name> ] [ ADMIN OPTION FOR ] <role> [ , ... ] FROM { { <user> | <role> | CURRENT_USER } [ , ... ] | ALL | ALL EXCEPT { <user_name> | <role_name> | CURRENT_USER } [ , ... ] }",
+]
+reason = "the bar joins the FROM list with ALL and ALL EXCEPT; read as one choice after FROM"
+
+[[reading]]
+page = "statements/show"
+written = "SHOW [ CREATE ] TABLE | TEMPORARY TABLE | DICTIONARY | VIEW | DATABASE [ <db> . ] { <table> | <view> } [ INTO OUTFILE <filename> ] [ FORMAT <format> ]"
+read = [
+  "SHOW [ CREATE ] { TABLE | TEMPORARY TABLE | DICTIONARY | VIEW | DATABASE } [ <db> . ] { <table> | <view> } [ INTO OUTFILE <filename> ] [ FORMAT <format> ]",
+]
+reason = "the object kinds are a choice the page writes without braces"
+
+[[reading]]
+page = "window-functions/index"
+written = "aggregate_function ( <column_name> ) OVER ( [ [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] [ ROWS <or> RANGE <expression_to_bound_rows_withing_the_group> ] ] | [ <window_name> ] ) FROM <table_name> WINDOW <window_name> as ( [ [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] ] )"
+read = [
+  "aggregate_function ( <column_name> ) OVER ( { [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] [ { ROWS | RANGE } <expression_to_bound_rows_withing_the_group> ] | <window_name> } )",
+]
+reason = "the page's OVER clause has unbalanced brackets and `ROWS or RANGE` in words; read as a choice of a window specification or a window name. The trailing `FROM <table_name> WINDOW ...` is the query's WINDOW clause, catalogued with SELECT"
+
+[[reading]]
+page = "window-functions/cume_dist"
+written = "cume_dist ( ) OVER ( [ [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] [ RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING ] ] | [ <window_name> ] ) FROM <table_name> WINDOW <window_name> as ( [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING )"
+read = [
+  "cume_dist ( ) OVER ( { [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] [ RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING ] | <window_name> } )",
+]
+reason = "the page's OVER clause has unbalanced brackets and `ROWS or RANGE` in words; read as a choice of a window specification or a window name. The trailing `FROM <table_name> WINDOW ...` is the query's WINDOW clause, catalogued with SELECT"
+
+[[reading]]
+page = "window-functions/percent_rank"
+written = "percent_rank ( ) OVER ( [ [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] [ RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING ] ] | [ <window_name> ] ) FROM <table_name> WINDOW <window_name> as ( [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING )"
+read = [
+  "percent_rank ( ) OVER ( { [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] [ RANGE BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING ] | <window_name> } )",
+]
+reason = "the page's OVER clause has unbalanced brackets and `ROWS or RANGE` in words; read as a choice of a window specification or a window name. The trailing `FROM <table_name> WINDOW ...` is the query's WINDOW clause, catalogued with SELECT"
+
+[[reading]]
+page = "window-functions/dense_rank"
+written = "dense_rank ( ) OVER ( [ [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] [ ROWS <or> RANGE <expression_to_bound_rows_withing_the_group> ] ] | [ <window_name> ] ) FROM <table_name> WINDOW <window_name> as ( [ [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] )"
+read = [
+  "dense_rank ( ) OVER ( { [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] [ { ROWS | RANGE } <expression_to_bound_rows_withing_the_group> ] | <window_name> } )",
+]
+reason = "the page's OVER clause has unbalanced brackets and `ROWS or RANGE` in words; read as a choice of a window specification or a window name. The trailing `FROM <table_name> WINDOW ...` is the query's WINDOW clause, catalogued with SELECT"
+
+[[reading]]
+page = "window-functions/rank"
+written = "rank ( ) OVER ( [ [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] [ ROWS <or> RANGE <expression_to_bound_rows_withing_the_group> ] ] | [ <window_name> ] ) FROM <table_name> WINDOW <window_name> as ( [ [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] )"
+read = [
+  "rank ( ) OVER ( { [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] [ { ROWS | RANGE } <expression_to_bound_rows_withing_the_group> ] | <window_name> } )",
+]
+reason = "the page's OVER clause has unbalanced brackets and `ROWS or RANGE` in words; read as a choice of a window specification or a window name. The trailing `FROM <table_name> WINDOW ...` is the query's WINDOW clause, catalogued with SELECT"
+
+[[reading]]
+page = "window-functions/row_number"
+written = "row_number ( <column_name> ) OVER ( [ [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] [ ROWS <or> RANGE <expression_to_bound_rows_withing_the_group> ] ] | [ <window_name> ] ) FROM <table_name> WINDOW <window_name> as ( [ [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] )"
+read = [
+  "row_number ( <column_name> ) OVER ( { [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] [ { ROWS | RANGE } <expression_to_bound_rows_withing_the_group> ] | <window_name> } )",
+]
+reason = "the page's OVER clause has unbalanced brackets and `ROWS or RANGE` in words; read as a choice of a window specification or a window name. The trailing `FROM <table_name> WINDOW ...` is the query's WINDOW clause, catalogued with SELECT"
+
+[[reading]]
+page = "window-functions/first_value"
+written = "first_value ( <column_name> ) [ [ RESPECT NULLS ] | [ IGNORE NULLS ] ] OVER ( [ [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] [ ROWS <or> RANGE <expression_to_bound_rows_withing_the_group> ] ] | [ <window_name> ] ) FROM <table_name> WINDOW <window_name> as ( [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] )"
+read = [
+  "first_value ( <column_name> ) [ RESPECT NULLS | IGNORE NULLS ] OVER ( { [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] [ { ROWS | RANGE } <expression_to_bound_rows_withing_the_group> ] | <window_name> } )",
+]
+reason = "the page's OVER clause has unbalanced brackets and `ROWS or RANGE` in words; read as a choice of a window specification or a window name. The trailing `FROM <table_name> WINDOW ...` is the query's WINDOW clause, catalogued with SELECT"
+
+[[reading]]
+page = "window-functions/last_value"
+written = "last_value ( <column_name> ) [ [ RESPECT NULLS ] | [ IGNORE NULLS ] ] OVER ( [ [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] [ ROWS <or> RANGE <expression_to_bound_rows_withing_the_group> ] ] | [ <window_name> ] ) FROM <table_name> WINDOW <window_name> as ( [ [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] )"
+read = [
+  "last_value ( <column_name> ) [ RESPECT NULLS | IGNORE NULLS ] OVER ( { [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] [ { ROWS | RANGE } <expression_to_bound_rows_withing_the_group> ] | <window_name> } )",
+]
+reason = "the page's OVER clause has unbalanced brackets and `ROWS or RANGE` in words; read as a choice of a window specification or a window name. The trailing `FROM <table_name> WINDOW ...` is the query's WINDOW clause, catalogued with SELECT"
+
+[[reading]]
+page = "window-functions/nth_value"
+written = "nth_value ( <x> , <offset> ) OVER ( [ [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] [ ROWS <or> RANGE <expression_to_bound_rows_withing_the_group> ] ] | [ <window_name> ] ) FROM <table_name> WINDOW <window_name> as ( [ [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] )"
+read = [
+  "nth_value ( <x> , <offset> ) OVER ( { [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] [ { ROWS | RANGE } <expression_to_bound_rows_withing_the_group> ] | <window_name> } )",
+]
+reason = "the page's OVER clause has unbalanced brackets and `ROWS or RANGE` in words; read as a choice of a window specification or a window name. The trailing `FROM <table_name> WINDOW ...` is the query's WINDOW clause, catalogued with SELECT"
+
+[[reading]]
+page = "window-functions/lagInFrame"
+written = "lagInFrame ( <x> [ , <offset> [ , <default> ] ] ) OVER ( [ [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] [ ROWS <or> RANGE <expression_to_bound_rows_withing_the_group> ] ] | [ <window_name> ] ) FROM <table_name> WINDOW <window_name> as ( [ [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] )"
+read = [
+  "lagInFrame ( <x> [ , <offset> [ , <default> ] ] ) OVER ( { [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] [ { ROWS | RANGE } <expression_to_bound_rows_withing_the_group> ] | <window_name> } )",
+]
+reason = "the page's OVER clause has unbalanced brackets and `ROWS or RANGE` in words; read as a choice of a window specification or a window name. The trailing `FROM <table_name> WINDOW ...` is the query's WINDOW clause, catalogued with SELECT"
+
+[[reading]]
+page = "window-functions/leadInFrame"
+written = "leadInFrame ( <x> [ , <offset> [ , <default> ] ] ) OVER ( [ [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] [ ROWS <or> RANGE <expression_to_bound_rows_withing_the_group> ] ] | [ <window_name> ] ) FROM <table_name> WINDOW <window_name> as ( [ [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] )"
+read = [
+  "leadInFrame ( <x> [ , <offset> [ , <default> ] ] ) OVER ( { [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] [ { ROWS | RANGE } <expression_to_bound_rows_withing_the_group> ] | <window_name> } )",
+]
+reason = "the page's OVER clause has unbalanced brackets and `ROWS or RANGE` in words; read as a choice of a window specification or a window name. The trailing `FROM <table_name> WINDOW ...` is the query's WINDOW clause, catalogued with SELECT"
+
+[[reading]]
+page = "window-functions/lag"
+written = "lag ( <x> [ , <offset> [ , <default> ] ] ) OVER ( [ [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] ] | [ <window_name> ] ) FROM <table_name> WINDOW <window_name> as ( [ [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] )"
+read = [
+  "lag ( <x> [ , <offset> [ , <default> ] ] ) OVER ( { [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] | <window_name> } )",
+]
+reason = "the page's OVER clause has unbalanced brackets and `ROWS or RANGE` in words; read as a choice of a window specification or a window name. The trailing `FROM <table_name> WINDOW ...` is the query's WINDOW clause, catalogued with SELECT"
+
+[[reading]]
+page = "window-functions/lead"
+written = "lead ( <x> [ , <offset> [ , <default> ] ] ) OVER ( [ [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] ] | [ <window_name> ] ) FROM <table_name> WINDOW <window_name> as ( [ [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] )"
+read = [
+  "lead ( <x> [ , <offset> [ , <default> ] ] ) OVER ( { [ PARTITION BY <grouping_column> ] [ ORDER BY <sorting_column> ] | <window_name> } )",
+]
+reason = "the page's OVER clause has unbalanced brackets and `ROWS or RANGE` in words; read as a choice of a window specification or a window name. The trailing `FROM <table_name> WINDOW ...` is the query's WINDOW clause, catalogued with SELECT"
+
+[[reading]]
+page = "statements/select/except"
+written = "EXCEPT"
+read = [
+  "SELECT <column1> [ , <column2> ] FROM <table1> [ WHERE <condition> ] EXCEPT SELECT <column1> [ , <column2> ] FROM <table2> [ WHERE <condition> ]",
+]
+reason = "the page writes a set operation over three lines; read as one statement"
+
+[[reading]]
+page = "statements/select/except"
+written = "SELECT <column1> [ , <column2> ] FROM <table1> [ WHERE <condition> ]"
+read = []
+reason = "the page writes a set operation over three lines; read as one statement"
+
+[[reading]]
+page = "statements/select/except"
+written = "SELECT <column1> [ , <column2> ] FROM <table2> [ WHERE <condition> ]"
+read = []
+reason = "the page writes a set operation over three lines; read as one statement"
+
+[[reading]]
+page = "statements/select/intersect"
+written = "INTERSECT"
+read = [
+  "SELECT <column1> [ , <column2> ] FROM <table1> [ WHERE <condition> ] INTERSECT SELECT <column1> [ , <column2> ] FROM <table2> [ WHERE <condition> ]",
+]
+reason = "the page writes a set operation over three lines; read as one statement"
+
+[[reading]]
+page = "statements/select/intersect"
+written = "SELECT <column1> [ , <column2> ] FROM <table1> [ WHERE <condition> ]"
+read = []
+reason = "the page writes a set operation over three lines; read as one statement"
+
+[[reading]]
+page = "statements/select/intersect"
+written = "SELECT <column1> [ , <column2> ] FROM <table2> [ WHERE <condition> ]"
+read = []
+reason = "the page writes a set operation over three lines; read as one statement"
+
+[[block]]
+block = "data-types/decimal § Operations and Result Type § d4142f6c67cb"
+read = "not_syntax"
+reason = "a rule for the result type of decimal arithmetic, not syntax"
+
+[[block]]
+block = "data-types/decimal § Operations and Result Type § d49060e839f2"
+read = "not_syntax"
+reason = "a rule for the result type of decimal arithmetic, not syntax"
+
+[[block]]
+block = "data-types/decimal § Operations and Result Type § 274a85c4b8c7"
+read = "not_syntax"
+reason = "a rule for the result type of decimal arithmetic, not syntax"
+
+[[block]]
+block = "data-types/decimal § Operations and Result Type § acaee08aa4e8"
+read = "not_syntax"
+reason = "a rule for the result type of decimal arithmetic, not syntax"
+
+[[block]]
+block = "data-types/qbit § QBit subcolumns § 927738524111"
+read = "not_syntax"
+reason = "an example with concrete names, not a Syntax block"
+
+[[block]]
+block = "dictionaries/index § Dictionary Sources / DBMS / ODBC / Known Vulnerability of the ODBC Dictionary Functionality § 3de62508ee3d"
+read = "not_syntax"
+reason = "an odbc.ini file, not SQL"
+
+[[block]]
+block = "statements/create/table § Column Compression Codecs § acde6a100740"
+read = "not_syntax"
+reason = "an example with concrete names, not a Syntax block"
+
+[[block]]
+block = "statements/create/view § Normal View § 32c9ba6d40a0"
+read = "not_syntax"
+reason = "an example with concrete names, not a Syntax block"
+
+[[block]]
+block = "statements/create/view § Normal View § 58fd0efc61db"
+read = "not_syntax"
+reason = "the SELECT the page says the statement is equivalent to, not the statement's own syntax"
+
+[[block]]
+block = "statements/create/view § Refreshable Materialized View / Dependencies § 07d0e90b11f0"
+read = "not_syntax"
+reason = "an example with concrete names, not a Syntax block"
+
+[[block]]
+block = "statements/create/view § Refreshable Materialized View / Dependencies § 5e461bba1d26"
+read = "not_syntax"
+reason = "an example with concrete names, not a Syntax block"
+
+[[block]]
+block = "statements/create/view § Refreshable Materialized View / Dependencies § 65b7950e9124"
+read = "not_syntax"
+reason = "an example with concrete names, not a Syntax block"
+
+[[block]]
+block = "statements/delete § How lightweight DELETEs work internally in ClickHouse § 8bbf5867e20a"
+read = "not_syntax"
+reason = "the query the server rewrites a delete into, not syntax a user writes"
+
+[[block]]
+block = "statements/insert-into § Inserting into ClickHouse Cloud § 3088b6586d4c"
+read = "not_syntax"
+reason = "a setting named in prose, written as a fragment"
+
+[[block]]
+block = "statements/show § SHOW DATABASES / Syntax § e66464f789ae"
+read = "not_syntax"
+reason = "the SELECT the page says the statement is equivalent to, not the statement's own syntax"
+
+[[block]]
+block = "statements/show § SHOW TABLES / Syntax § 1edae5736ec1"
+read = "not_syntax"
+reason = "the SELECT the page says the statement is equivalent to, not the statement's own syntax"
+
+[[block]]
+block = "statements/show § SHOW DICTIONARIES / Syntax § 5f72a4880f68"
+read = "not_syntax"
+reason = "the SELECT the page says the statement is equivalent to, not the statement's own syntax"
+
+[[block]]
+block = "statements/set § Setting query parameters § b1dace72c1f0"
+read = "not_syntax"
+reason = "an example; the parameter syntax is catalogued from syntax.md"
+
+[[block]]
+block = "aggregate-functions/parametric-functions § sequenceMatch / Pattern syntax § cc5ccd839e2c"
+read = "not_syntax"
+reason = "an example with concrete names, not a Syntax block"
+
+[[block]]
+block = "aggregate-functions/parametric-functions § sequenceMatch / Pattern syntax § 6962c8b051da"
+read = "not_syntax"
+reason = "an example with concrete names, not a Syntax block"
+
+[[block]]
+block = "aggregate-functions/parametric-functions § sequenceMatch / Pattern syntax § 061b20398a2e"
+read = "not_syntax"
+reason = "an example with concrete names, not a Syntax block"
+
+[[block]]
+block = "aggregate-functions/parametric-functions § sumMapFiltered § a9a356daa026"
+read = "not_syntax"
+reason = "an example with concrete names, not a Syntax block"
+
+[[block]]
+block = "aggregate-functions/parametric-functions § sumMapFilteredWithOverflow § 21eb4f48ee07"
+read = "not_syntax"
+reason = "an example with concrete names, not a Syntax block"
+
+[[block]]
+block = "table-functions/executable § Syntax § 15788ada8c1b"
+read = "not_syntax"
+reason = "an example with concrete names, not a Syntax block"
+
+[[block]]
+block = "table-functions/s3 § Syntax § 230b75f57c92"
+read = "not_syntax"
+reason = "the form of a bucket URL, an argument's value rather than SQL syntax"
+
+[[block]]
+block = "statements/alter/partition § FORGET PARTITION § 484fbcd54ca5"
+read = "syntax"
+reason = "the statement's syntax, written without brackets, so the notation rule misses it"
+
+[[block]]
+block = "statements/alter/partition § ATTACH PARTITION\\|PART § 5bf2838f2a93"
+read = "syntax"
+reason = "the statement's syntax, written without brackets, so the notation rule misses it"
+
+[[block]]
+block = "statements/set § (top) § 9ec188810b02"
+read = "syntax"
+reason = "the statement's syntax, written without a Syntax label"
+
+[[block]]
+block = "statements/set § (top) § 8d66ce6b59c0"
+read = "syntax"
+reason = "the statement's syntax, written without a Syntax label"
+
+[[block]]
+block = "statements/set § (top) § affd408a37b0"
+read = "syntax"
+reason = "the statement's syntax, written without a Syntax label"
+
+[[block]]
+block = "statements/set § Setting query parameters § 30af58ff252a"
+read = "syntax"
+reason = "the statement's syntax, written without a Syntax label"
+
+[[cloud]]
+form = "ch.ddl.drop.masking-policy-on"
+basis = "prose"
+reason = "masking policies are documented for ClickHouse Cloud only: CREATE and ALTER MASKING POLICY carry <CloudOnlyBadge/>, and this statement acts on the same objects"
+
+[[cloud]]
+form = "ch.utility.show.create-masking-policy-on"
+basis = "prose"
+reason = "masking policies are documented for ClickHouse Cloud only: CREATE and ALTER MASKING POLICY carry <CloudOnlyBadge/>, and this statement acts on the same objects"
+
+[[cloud]]
+form = "ch.functions.table.s3.s3-extra-credentials"
+basis = "section heading `Using S3 credentials (ClickHouse Cloud)`"
+reason = "role-based access by role_arn is documented for ClickHouse Cloud (/cloud/data-sources/secure-s3)"

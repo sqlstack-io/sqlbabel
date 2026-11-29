@@ -1,0 +1,325 @@
+# Hand-written readings and limits of the ClickHouse catalogue's obligations; read by
+# scripts/build_syntax_obligations_clickhouse.py through the shared obligation builder.
+#
+# [[reading]] replaces a form's grammar for derivation only, bound to the catalogue grammar's
+# sha256; an empty grammar means the form's obligations are all hand-written [[limit]] rows.
+# [[limit]] is a hand-written obligation with its SQL.
+
+[[reading]]
+form = "ch.expressions.syntax.comments"
+grammar_sha256 = "fd969a6ff358b3bd2d5999e10ac1b3408fe107e76f2751f6e4abf38403024ab9"
+grammar = []
+reason = "a lexical form: its grammar writes characters the obligation renderer cannot spell (quotes, comment markers, $ tags), so its obligations are the hand-written [[limit]] rows below"
+
+[[reading]]
+form = "ch.expressions.syntax.quoted-identifier"
+grammar_sha256 = "a047669de6948e3302959087db613d9c72aac8b7d81c953aad319f2678746a8a"
+grammar = []
+reason = "a lexical form: its grammar writes characters the obligation renderer cannot spell (quotes, comment markers, $ tags), so its obligations are the hand-written [[limit]] rows below"
+
+[[reading]]
+form = "ch.expressions.syntax.string-literal"
+grammar_sha256 = "be2d0f951c51970d077f00d886852bdfb4fe045f122f0d93eedb84dc233e9818"
+grammar = []
+reason = "a lexical form: its grammar writes characters the obligation renderer cannot spell (quotes, comment markers, $ tags), so its obligations are the hand-written [[limit]] rows below"
+
+[[reading]]
+form = "ch.expressions.syntax.numeric-literal"
+grammar_sha256 = "782e2b45dbe910cade1ba709091ac6725f8f198a408e22a8fd71a91802ca139c"
+grammar = []
+reason = "a lexical form: its grammar writes characters the obligation renderer cannot spell (quotes, comment markers, $ tags), so its obligations are the hand-written [[limit]] rows below"
+
+[[reading]]
+form = "ch.expressions.syntax.heredoc"
+grammar_sha256 = "554c74f83b7002f0c53b9a19c885b233e5c6205d8fce3c524a91d1e17e1f5bc7"
+grammar = []
+reason = "a lexical form: its grammar writes characters the obligation renderer cannot spell (quotes, comment markers, $ tags), so its obligations are the hand-written [[limit]] rows below"
+
+[[reading]]
+form = "ch.expressions.syntax.query-parameter"
+grammar_sha256 = "4ed15fc9db6cd79ae48da0711c4a5cec38481b5d3053c8e43af7dcca2554fc6d"
+grammar = []
+reason = "a lexical form: its grammar writes characters the obligation renderer cannot spell (quotes, comment markers, $ tags), so its obligations are the hand-written [[limit]] rows below"
+
+[[reading]]
+form = "ch.expressions.syntax.compound-literal"
+grammar_sha256 = "6c1ca28b89e0785fcab0e6b17f2857ad832aa595648330ae076d031bb0a591cf"
+grammar = [
+  "\\[ <expr> [ , <expr> ... ] \\]",
+  "( <expr> , <expr> [ , <expr> ... ] )",
+]
+reason = "the square brackets are the array or subscript operator itself, not an optional part; escaped so the renderer writes them"
+
+[[reading]]
+form = "ch.expressions.operator.subscript"
+grammar_sha256 = "e61f24cebf7136e36f0377f9e8af3fce09f568ec8c032e4fe7b44f79c310e8bf"
+grammar = [
+  "<a> \\[ <n> \\]",
+]
+reason = "the square brackets are the array or subscript operator itself, not an optional part; escaped so the renderer writes them"
+
+[[reading]]
+form = "ch.expressions.operator.subscript-dot"
+grammar_sha256 = "569f82c13021ac1d8314c99b606dbec5c47e094dbd2fdd89b99f580e832e8dd8"
+grammar = [
+  "\\[ <x1> [ , <x2> ... ] \\]",
+]
+reason = "the square brackets are the array or subscript operator itself, not an optional part; escaped so the renderer writes them"
+
+[[reading]]
+form = "ch.expressions.type.map.map-subscript"
+grammar_sha256 = "e99674c51bab32a906dea214a758c74a257400111480f0805cc7e692fd535841"
+grammar = [
+  "<map> \\[ <key> \\]",
+]
+reason = "the square brackets are the array or subscript operator itself, not an optional part; escaped so the renderer writes them"
+
+[[limit]]
+form = "ch.expressions.syntax.comments"
+kind = "positive"
+target = "-- comment"
+note = "an SQL-style comment to the end of the line"
+anchor = "doc.syntax / Comments"
+sql = "SELECT 1 -- c\n"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.expressions.syntax.comments"
+kind = "alternative"
+target = "#! comment"
+note = "a #! comment"
+anchor = "doc.syntax / Comments"
+sql = "SELECT 1 #! c\n"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.expressions.syntax.comments"
+kind = "alternative"
+target = "# comment"
+note = "a # comment, with the blank after #"
+anchor = "doc.syntax / Comments"
+sql = "SELECT 1 # c\n"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.expressions.syntax.comments"
+kind = "alternative"
+target = "C-style comment"
+note = "a /* */ comment"
+anchor = "doc.syntax / Comments"
+sql = "SELECT /* c */ 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.expressions.syntax.comments"
+kind = "negative_neighbour"
+target = "unclosed C-style comment"
+note = "a /* comment with no */"
+anchor = "doc.syntax / Comments"
+sql = "SELECT /* c 1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.expressions.syntax.quoted-identifier"
+kind = "positive"
+target = "double-quoted identifier"
+note = "an alias in double quotes with a blank"
+anchor = "doc.syntax / Identifiers"
+sql = "SELECT 1 AS \"c 1\""
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.expressions.syntax.quoted-identifier"
+kind = "alternative"
+target = "backquoted identifier"
+note = "an alias in backticks with a blank"
+anchor = "doc.syntax / Identifiers"
+sql = "SELECT 1 AS `c 1`"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.expressions.syntax.quoted-identifier"
+kind = "negative_neighbour"
+target = "unclosed quote"
+note = "an identifier quote never closed"
+anchor = "doc.syntax / Identifiers"
+sql = "SELECT 1 AS \"c 1"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.expressions.syntax.string-literal"
+kind = "positive"
+target = "string literal"
+note = "a single-quoted string with an escaped quote"
+anchor = "doc.syntax / Literals / String"
+sql = "SELECT 'a''b'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.expressions.syntax.string-literal"
+kind = "alternative"
+target = "backslash escape"
+note = "a backslash escape from the page's table"
+anchor = "doc.syntax / Literals / String"
+sql = "SELECT 'a\\tb'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.expressions.syntax.string-literal"
+kind = "negative_neighbour"
+target = "unclosed string"
+note = "a string never closed"
+anchor = "doc.syntax / Literals / String"
+sql = "SELECT 'ab"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.expressions.syntax.numeric-literal"
+kind = "alternative"
+target = "integer"
+note = "the page's table: 1"
+anchor = "doc.syntax / Literals / Numeric"
+sql = "SELECT 1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.expressions.syntax.numeric-literal"
+kind = "alternative"
+target = "underscores"
+note = "the page's table: 10_000_000"
+anchor = "doc.syntax / Literals / Numeric"
+sql = "SELECT 10_000_000"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.expressions.syntax.numeric-literal"
+kind = "alternative"
+target = "decimal"
+note = "the page's table: 0.1"
+anchor = "doc.syntax / Literals / Numeric"
+sql = "SELECT 0.1"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.expressions.syntax.numeric-literal"
+kind = "alternative"
+target = "exponent"
+note = "the page's table: -1e-100"
+anchor = "doc.syntax / Literals / Numeric"
+sql = "SELECT -1e-100"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.expressions.syntax.numeric-literal"
+kind = "alternative"
+target = "inf"
+note = "the page's table: inf"
+anchor = "doc.syntax / Literals / Numeric"
+sql = "SELECT inf"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.expressions.syntax.numeric-literal"
+kind = "alternative"
+target = "nan"
+note = "the page's table: nan"
+anchor = "doc.syntax / Literals / Numeric"
+sql = "SELECT nan"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.expressions.syntax.numeric-literal"
+kind = "alternative"
+target = "hex"
+note = "the page's table: 0xc0fe"
+anchor = "doc.syntax / Literals / Numeric"
+sql = "SELECT 0xc0fe"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.expressions.syntax.numeric-literal"
+kind = "alternative"
+target = "hex string"
+note = "the page's table: x'c0fe'"
+anchor = "doc.syntax / Literals / Numeric"
+sql = "SELECT x'c0fe'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.expressions.syntax.numeric-literal"
+kind = "alternative"
+target = "binary"
+note = "the page's table: 0b1101"
+anchor = "doc.syntax / Literals / Numeric"
+sql = "SELECT 0b1101"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.expressions.syntax.numeric-literal"
+kind = "alternative"
+target = "binary string"
+note = "the page's table: b'1101'"
+anchor = "doc.syntax / Literals / Numeric"
+sql = "SELECT b'1101'"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.expressions.syntax.heredoc"
+kind = "positive"
+target = "heredoc"
+note = "a $tag$ heredoc"
+anchor = "doc.syntax / Literals / Heredoc"
+sql = "SELECT $h$a 'b'$h$"
+context = "raw"
+expect = "accept"
+
+[[limit]]
+form = "ch.expressions.syntax.heredoc"
+kind = "negative_neighbour"
+target = "unclosed heredoc"
+note = "a heredoc with no closing tag"
+anchor = "doc.syntax / Literals / Heredoc"
+sql = "SELECT $h$a"
+context = "raw"
+expect = "reject"
+
+[[limit]]
+form = "ch.expressions.syntax.query-parameter"
+kind = "positive"
+target = "query parameter"
+note = "{name: Type}; parsing needs no value, which execution does"
+anchor = "doc.syntax / Defining and Using Query Parameters"
+sql = "SELECT {p1: UInt32}"
+context = "raw"
+expect = "observe"
+
+[[limit]]
+form = "ch.expressions.syntax.query-parameter"
+kind = "negative_neighbour"
+target = "missing type"
+note = "a parameter without its type"
+anchor = "doc.syntax / Defining and Using Query Parameters"
+sql = "SELECT {p1}"
+context = "raw"
+expect = "reject"

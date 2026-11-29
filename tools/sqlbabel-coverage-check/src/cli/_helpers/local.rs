@@ -105,6 +105,14 @@ fn sqlite_verdict(sql: &str) -> LocalVerdict {
     )
 }
 
+/// SQLBabel's strict ClickHouse verdict: its depth checks fail it, any other refusal rejects.
+fn clickhouse_verdict(sql: &str) -> LocalVerdict {
+    native_verdict(
+        sqlbabel_syntax_clickhouse::parse_strict(sql)
+            .map_err(|error| error.message == "Maximum parse depth exceeded"),
+    )
+}
+
 /// The verdict of each dialect's local parser, or none when the dialect has no parser yet.
 pub(crate) fn local_verdict(parser: LocalParser) -> Option<fn(&str) -> LocalVerdict> {
     match parser {
@@ -115,6 +123,7 @@ pub(crate) fn local_verdict(parser: LocalParser) -> Option<fn(&str) -> LocalVerd
         LocalParser::Databricks => Some(databricks_verdict),
         LocalParser::SqlServer => Some(sqlserver_verdict),
         LocalParser::Sqlite => Some(sqlite_verdict),
+        LocalParser::ClickHouse => Some(clickhouse_verdict),
         LocalParser::None => None,
     }
 }
@@ -157,6 +166,9 @@ pub(crate) fn local_statements(parser: LocalParser) -> Option<Statements> {
             Ok(_) | Err(_) => None,
         }),
         LocalParser::Sqlite => Some(|sql| gap_free(sqlbabel_syntax_sqlite::parse_strict(sql))),
+        LocalParser::ClickHouse => {
+            Some(|sql| gap_free(sqlbabel_syntax_clickhouse::parse_strict(sql)))
+        }
         LocalParser::None => None,
     }
 }

@@ -1,0 +1,1065 @@
+# Omission audit review for the ClickHouse catalogue: every keyword, SYSTEM sequence, operator,
+# access type, data type name and notation block of the pinned sources that the catalogue does not
+# write, with its reason. Checked by scripts/audit_syntax_catalogue_clickhouse.py; reasons start with
+# a category: undocumented (no pinned page spells it), prose, example, privilege, not syntax,
+# notation, unsupported. The *_sha256 keys pin the source files the audit reads.
+
+CommonParsers_h_sha256 = "f54c2dfc77a15d4a119224472e173c625e64abc5473dc111ae066cf816dea0fe"
+Lexer_h_sha256 = "86f4d5f58d20f9ab488671f093d659b6e206a60bab7e29a2d53043518de1e2ce"
+ASTSystemQuery_h_sha256 = "90b8900b01ed56c9fc25b24f886a63dbd2bfe85c81e6507fcc62688a32e56a5a"
+ParserSystemQuery_cpp_sha256 = "807d2b9227e600175ee18949576c266a16855e8cb087e12644cad2a678091ade"
+ExpressionListParsers_cpp_sha256 = "d529c46dabed6ac25e0009a1717192019b55d8eb894cf7199154b50fd2f5363d"
+AccessType_h_sha256 = "fddacefe221b80d2341dc8fd3c83c90ca2d4a7d4c68021c6712ca4597ab43547"
+DataTypes_sha256 = "12724e81c739b2d9bd87c0fdb8d60936ff49ec48698da0e4d654edc70113f5c3"
+
+[[keyword]]
+word = "ALGORITHM"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "ALTER PROFILE"
+reason = "privilege: statements/grant names it only as a privilege in the hierarchy; no pinned page documents a statement that spells it"
+
+[[keyword]]
+word = "ALTER PROFILES"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "APPLY PATCHES"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "ASCENDING"
+reason = "prose: a WATERMARK strategy of CREATE WINDOW VIEW, listed in prose and catalogued as the placeholder of the window view's syntax"
+
+[[keyword]]
+word = "ATTACH MASKING POLICY"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "ATTACH POLICY"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "ATTACH PROFILE"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "ATTACH QUOTA"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "ATTACH ROLE"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "ATTACH ROW POLICY"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "ATTACH SETTINGS PROFILE"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "ATTACH USER"
+reason = "example: the CREATE USER page restores a user with ATTACH USER in an example; no page documents ATTACH USER"
+
+[[keyword]]
+word = "AUTO_INCREMENT"
+reason = "not syntax: a MySQL column attribute named in the mysql and odbc table-function prose"
+
+[[keyword]]
+word = "AZURE"
+reason = "privilege: a source access type of the GRANT page (READ, WRITE ON AZURE)"
+
+[[keyword]]
+word = "BACKUP"
+reason = "privilege: statements/grant names it only as a privilege in the hierarchy; no pinned page documents a statement that spells it"
+
+[[keyword]]
+word = "BCRYPT_HASH"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "BCRYPT_PASSWORD"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "BIDIRECTIONAL"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "BOTH"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "CASCADE"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "CHANGE"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "CLEANUP"
+reason = "privilege: statements/grant names it only as a privilege in the hierarchy; no pinned page documents a statement that spells it"
+
+[[keyword]]
+word = "CONNECTIONS"
+reason = "privilege: statements/grant names it only as a privilege in the hierarchy; no pinned page documents a statement that spells it"
+
+[[keyword]]
+word = "COPY"
+reason = "not syntax: PostgreSQL's COPY, named in the postgresql table-function prose"
+
+[[keyword]]
+word = "CURRENT TRANSACTION"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "D"
+reason = "not syntax: CommonParsers.h lists it as an interval unit abbreviation; the pages use the letter only as a placeholder, a format code or a name, never as an interval unit"
+
+[[keyword]]
+word = "DATA"
+reason = "prose: a clause of the TimeSeries table engine's inner tables, named on the timeSeries* table-function pages; the engine pages are outside the pinned SQL reference"
+
+[[keyword]]
+word = "DATA INNER UUID"
+reason = "prose: a clause of the TimeSeries table engine's inner tables, named on the timeSeries* table-function pages; the engine pages are outside the pinned SQL reference"
+
+[[keyword]]
+word = "DAYS"
+reason = "example: the REFRESH examples write plural interval units (EVERY 1 WEEK 2 DAYS); the catalogue writes REFRESH's interval as a placeholder"
+
+[[keyword]]
+word = "DD"
+reason = "not syntax: CommonParsers.h lists it as an interval unit abbreviation; the pages use the letter only as a placeholder, a format code or a name, never as an interval unit"
+
+[[keyword]]
+word = "DEALLOCATE"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "DESCENDING"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "DIV"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "DROP DEFAULT"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "ENFORCED"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "EVENT"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "EXCEPT DATABASE"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "EXCEPT DATABASES"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "EXCEPT TABLE"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "EXCEPT TABLES"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "EXTERNAL DDL FROM"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "FALSE"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "FIELDS"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "FILTER"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "FOREIGN"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "FOREIGN KEY"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "FULLTEXT"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "GRANT OPTION FOR"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "GROUPS"
+reason = "unsupported: the window-functions page lists the GROUPS frame as not supported"
+
+[[keyword]]
+word = "H"
+reason = "not syntax: CommonParsers.h lists it as an interval unit abbreviation; the pages use the letter only as a placeholder, a format code or a name, never as an interval unit"
+
+[[keyword]]
+word = "HASH"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "HH"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "HOURS"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "INVISIBLE"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "IS DISTINCT FROM"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "JWT"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "KEY BY"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "KIND"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "LEADING"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "LESS THAN"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "LINEAR"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "LIST"
+reason = "not syntax: a line of EXPLAIN output and the <COLUMN LIST EXPR> placeholder of ADD PROJECTION"
+
+[[keyword]]
+word = "LIVE"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "M"
+reason = "not syntax: CommonParsers.h lists it as an interval unit abbreviation; the pages use the letter only as a placeholder, a format code or a name, never as an interval unit"
+
+[[keyword]]
+word = "MASTER THREAD"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "MATERIALIZE TTL"
+reason = "privilege: statements/grant names it only as a privilege in the hierarchy; no pinned page documents a statement that spells it"
+
+[[keyword]]
+word = "MCS"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "MEMORY"
+reason = "not syntax: the pattern string '%MEMORY%' of a SHOW SETTINGS example"
+
+[[keyword]]
+word = "METRICS INNER UUID"
+reason = "prose: a clause of the TimeSeries table engine's inner tables, named on the timeSeries* table-function pages; the engine pages are outside the pinned SQL reference"
+
+[[keyword]]
+word = "MI"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "MICROSECONDS"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "MILLISECONDS"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "MINUTES"
+reason = "example: an argument value of the prometheusQueryRange and timeSeriesSelector examples"
+
+[[keyword]]
+word = "MM"
+reason = "not syntax: CommonParsers.h lists it as an interval unit abbreviation; the pages use the letter only as a placeholder, a format code or a name, never as an interval unit"
+
+[[keyword]]
+word = "MODIFY DATABASE COMMENT"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "MODIFY DEFINER"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "MONTHS"
+reason = "example: the REFRESH examples write plural interval units (EVERY 1 WEEK 2 DAYS); the catalogue writes REFRESH's interval as a placeholder"
+
+[[keyword]]
+word = "MS"
+reason = "not syntax: CommonParsers.h lists it as an interval unit abbreviation; the pages use the letter only as a placeholder, a format code or a name, never as an interval unit"
+
+[[keyword]]
+word = "N"
+reason = "not syntax: CommonParsers.h lists it as an interval unit abbreviation; the pages use the letter only as a placeholder, a format code or a name, never as an interval unit"
+
+[[keyword]]
+word = "NANOSECONDS"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "NO ACTION"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "NO DELAY"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "NO_AUTHENTICATION"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "NS"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "ON DELETE"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "PARTIAL"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "PARTITIONS"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "PART_MOVE_TO_SHARD"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "PAUSE"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "PERIODIC REFRESH"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "PERSISTENT"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "PREFIX"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "PREPARE"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "Q"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "QQ"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "QUARTERS"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "RECOMPRESS"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "REFERENCES"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "RESOURCE"
+reason = "privilege: statements/grant names it only as a privilege in the hierarchy; no pinned page documents a statement that spells it"
+
+[[keyword]]
+word = "RESTRICT"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "RESUME"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "S"
+reason = "not syntax: CommonParsers.h lists it as an interval unit abbreviation; the pages use the letter only as a placeholder, a format code or a name, never as an interval unit"
+
+[[keyword]]
+word = "SCRAM_SHA256_HASH"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "SCRAM_SHA256_PASSWORD"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "SECONDS"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "SEQUENTIAL"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "SET FAKE TIME"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "SET NULL"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "SET TRANSACTION SNAPSHOT"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "SHOW PRIVILEGES"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "SIMPLE"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "SPATIAL"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "SQL_TSI_DAY"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "SQL_TSI_HOUR"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "SQL_TSI_MICROSECOND"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "SQL_TSI_MILLISECOND"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "SQL_TSI_MINUTE"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "SQL_TSI_MONTH"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "SQL_TSI_NANOSECOND"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "SQL_TSI_QUARTER"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "SQL_TSI_SECOND"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "SQL_TSI_WEEK"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "SQL_TSI_YEAR"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "SS"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "STORAGE"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "STRICTLY_ASCENDING"
+reason = "prose: a WATERMARK strategy of CREATE WINDOW VIEW, listed in prose and catalogued as the placeholder of the window view's syntax"
+
+[[keyword]]
+word = "SUBPARTITION"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "SUBPARTITION BY"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "SUBPARTITIONS"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "SUSPEND"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "TAGS"
+reason = "prose: a clause of the TimeSeries table engine's inner tables, named on the timeSeries* table-function pages; the engine pages are outside the pinned SQL reference"
+
+[[keyword]]
+word = "TAGS INNER UUID"
+reason = "prose: a clause of the TimeSeries table engine's inner tables, named on the timeSeries* table-function pages; the engine pages are outside the pinned SQL reference"
+
+[[keyword]]
+word = "TO INNER UUID"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "TO SHARD"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "TRAILING"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "TRIGGER"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "TRUE"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "TYPEOF"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "UNIQUE"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "UNLOCK SNAPSHOT"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "UNSET FAKE TIME"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "VISIBLE"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "WEEKS"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "WITH CHECK"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "WITH TABLES"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "WITH_ITEMINDEX"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "WK"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "WORKER THREAD"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "WORKLOAD"
+reason = "privilege: statements/grant names it only as a privilege in the hierarchy; no pinned page documents a statement that spells it"
+
+[[keyword]]
+word = "WRITE"
+reason = "privilege: a source privilege of the GRANT page (READ, WRITE ON <source>); the catalogue writes the READ form"
+
+[[keyword]]
+word = "WW"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "YEARS"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "YY"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "YYYY"
+reason = "not syntax: CommonParsers.h lists it as an interval unit abbreviation; the pages use the letter only as a placeholder, a format code or a name, never as an interval unit"
+
+[[keyword]]
+word = "bagexpansion"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "base_backup"
+reason = "undocumented: no pinned page spells it"
+
+[[keyword]]
+word = "cluster_host_ids"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM SUSPEND"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM CLEAR CONNECTIONS CACHE"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM PREWARM MARK CACHE"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM PREWARM PRIMARY INDEX CACHE"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM CLEAR PRIMARY INDEX CACHE"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM CLEAR INDEX MARK CACHE"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM CLEAR INDEX UNCOMPRESSED CACHE"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM CLEAR VECTOR SIMILARITY INDEX CACHE"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM CLEAR MMAP CACHE"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM CLEAR DISTRIBUTED CACHE"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM CLEAR DISK METADATA CACHE"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM CLEAR PAGE CACHE"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM CLEAR SCHEMA CACHE"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM CLEAR S3 CLIENT CACHE"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM DROP CATALOG REPLICA"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM JEMALLOC PURGE"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM JEMALLOC ENABLE PROFILE"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM JEMALLOC DISABLE PROFILE"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM JEMALLOC FLUSH PROFILE"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM SYNC TRANSACTION LOG"
+reason = "privilege: statements/grant names it only as a privilege in the hierarchy; no pinned page documents a statement that spells it"
+
+[[sequence]]
+sequence = "SYSTEM REPLICA READY"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM REPLICA UNREADY"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM RESTART DISK"
+reason = "privilege: statements/grant names it only as a privilege in the hierarchy; no pinned page documents a statement that spells it"
+
+[[sequence]]
+sequence = "SYSTEM STOP REPLICATED DDL QUERIES"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM START REPLICATED DDL QUERIES"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM FLUSH ASYNC INSERT QUEUE"
+reason = "privilege: statements/grant names it only as a privilege in the hierarchy; no pinned page documents a statement that spells it"
+
+[[sequence]]
+sequence = "SYSTEM START THREAD FUZZER"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM STOP THREAD FUZZER"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM ENABLE FAILPOINT"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM DISABLE FAILPOINT"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM WAIT FAILPOINT"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM NOTIFY FAILPOINT"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM SYNC FILESYSTEM CACHE"
+reason = "privilege: statements/grant names it only as a privilege in the hierarchy; no pinned page documents a statement that spells it"
+
+[[sequence]]
+sequence = "SYSTEM STOP CLEANUP"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM START CLEANUP"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM RESET COVERAGE"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM TEST VIEW"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM STOP VIRTUAL PARTS UPDATE"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM START VIRTUAL PARTS UPDATE"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM STOP REDUCE BLOCKING PARTS"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM START REDUCE BLOCKING PARTS"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM UNLOCK SNAPSHOT"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM RECONNECT ZOOKEEPER"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM DROP CONNECTIONS CACHE"
+reason = "privilege: statements/grant names it only as a privilege in the hierarchy; no pinned page documents a statement that spells it"
+
+[[sequence]]
+sequence = "SYSTEM DROP PRIMARY INDEX CACHE"
+reason = "privilege: statements/grant names it only as a privilege in the hierarchy; no pinned page documents a statement that spells it"
+
+[[sequence]]
+sequence = "SYSTEM DROP INDEX MARK CACHE"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM DROP INDEX UNCOMPRESSED CACHE"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM DROP VECTOR SIMILARITY INDEX CACHE"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM DROP MMAP CACHE"
+reason = "privilege: statements/grant names it only as a privilege in the hierarchy; no pinned page documents a statement that spells it"
+
+[[sequence]]
+sequence = "SYSTEM DROP DISTRIBUTED CACHE"
+reason = "privilege: statements/grant names it only as a privilege in the hierarchy; no pinned page documents a statement that spells it"
+
+[[sequence]]
+sequence = "SYSTEM DROP DISK METADATA CACHE"
+reason = "undocumented: no pinned page spells it"
+
+[[sequence]]
+sequence = "SYSTEM DROP PAGE CACHE"
+reason = "privilege: statements/grant names it only as a privilege in the hierarchy; no pinned page documents a statement that spells it"
+
+[[sequence]]
+sequence = "SYSTEM DROP SCHEMA CACHE"
+reason = "privilege: statements/grant names it only as a privilege in the hierarchy; no pinned page documents a statement that spells it"
+
+[[operator]]
+operator = "DIV"
+reason = "undocumented: no pinned page spells it"
+
+[[operator]]
+operator = "IS DISTINCT FROM"
+reason = "undocumented: no pinned page spells it"
+
+[[privilege]]
+privilege = "ALTER MODIFY DATABASE COMMENT"
+reason = "undocumented: no pinned page spells it"
+
+[[privilege]]
+privilege = "ALTER ADD PROJECTION"
+reason = "undocumented: no pinned page spells it"
+
+[[privilege]]
+privilege = "ALTER DROP PROJECTION"
+reason = "undocumented: no pinned page spells it"
+
+[[privilege]]
+privilege = "ALTER MATERIALIZE PROJECTION"
+reason = "undocumented: no pinned page spells it"
+
+[[privilege]]
+privilege = "ALTER CLEAR PROJECTION"
+reason = "undocumented: no pinned page spells it"
+
+[[privilege]]
+privilege = "ALTER REWRITE PARTS"
+reason = "undocumented: no pinned page spells it"
+
+[[privilege]]
+privilege = "ALTER UNLOCK SNAPSHOT"
+reason = "undocumented: no pinned page spells it"
+
+[[privilege]]
+privilege = "CREATE TEMPORARY VIEW"
+reason = "privilege: statements/create/view documents the statement, which the catalogue writes; the GRANT page's privilege list does not name it"
+
+[[privilege]]
+privilege = "CREATE MASKING POLICY"
+reason = "privilege: statements/create/masking-policy, statements/show documents the statement, which the catalogue writes; the GRANT page's privilege list does not name it"
+
+[[privilege]]
+privilege = "ALTER MASKING POLICY"
+reason = "privilege: statements/alter/masking-policy documents the statement, which the catalogue writes; the GRANT page's privilege list does not name it"
+
+[[privilege]]
+privilege = "DROP MASKING POLICY"
+reason = "privilege: statements/drop documents the statement, which the catalogue writes; the GRANT page's privilege list does not name it"
+
+[[privilege]]
+privilege = "SHOW MASKING POLICIES"
+reason = "undocumented: no pinned page spells it"
+
+[[privilege]]
+privilege = "IMPERSONATE"
+reason = "privilege: statements/execute_as documents the statement, which the catalogue writes; the GRANT page's privilege list does not name it"
+
+[[privilege]]
+privilege = "SYSTEM PREWARM MARK CACHE"
+reason = "undocumented: no pinned page spells it"
+
+[[privilege]]
+privilege = "SYSTEM DROP ICEBERG METADATA CACHE"
+reason = "undocumented: no pinned page spells it"
+
+[[privilege]]
+privilege = "SYSTEM PREWARM PRIMARY INDEX CACHE"
+reason = "undocumented: no pinned page spells it"
+
+[[privilege]]
+privilege = "SYSTEM DROP VECTOR SIMILARITY INDEX CACHE"
+reason = "undocumented: no pinned page spells it"
+
+[[privilege]]
+privilege = "SYSTEM DROP TEXT INDEX DICTIONARY CACHE"
+reason = "undocumented: no pinned page spells it"
+
+[[privilege]]
+privilege = "SYSTEM DROP TEXT INDEX HEADER CACHE"
+reason = "undocumented: no pinned page spells it"
+
+[[privilege]]
+privilege = "SYSTEM DROP TEXT INDEX POSTINGS CACHE"
+reason = "undocumented: no pinned page spells it"
+
+[[privilege]]
+privilege = "SYSTEM DROP TEXT INDEX CACHES"
+reason = "undocumented: no pinned page spells it"
+
+[[privilege]]
+privilege = "SYSTEM DROP QUERY CONDITION CACHE"
+reason = "undocumented: no pinned page spells it"
+
+[[privilege]]
+privilege = "SYSTEM RECONNECT ZOOKEEPER"
+reason = "undocumented: no pinned page spells it"
+
+[[privilege]]
+privilege = "SYSTEM RESTORE DATABASE REPLICA"
+reason = "privilege: statements/system documents the statement, which the catalogue writes; the GRANT page's privilege list does not name it"
+
+[[privilege]]
+privilege = "SYSTEM UNLOCK SNAPSHOT"
+reason = "undocumented: no pinned page spells it"
+
+[[privilege]]
+privilege = "SYSTEM INSTRUMENT ADD"
+reason = "privilege: statements/system documents the statement, which the catalogue writes; the GRANT page's privilege list does not name it"
+
+[[privilege]]
+privilege = "SYSTEM INSTRUMENT REMOVE"
+reason = "privilege: statements/system documents the statement, which the catalogue writes; the GRANT page's privilege list does not name it"
+
+[[type]]
+name = "CLOB"
+reason = "prose: data-types/string names CLOB among the types of other DBMSs that String replaces, not among its aliases"
+
+[[type]]
+name = "DEC"
+reason = "undocumented: no pinned page spells it"
+
+[[type]]
+name = "DateTime32"
+reason = "undocumented: no pinned page spells it"
+
+[[type]]
+name = "FIXED"
+reason = "undocumented: no pinned page spells it"
+
+[[type]]
+name = "INET4"
+reason = "undocumented: no pinned page spells it"
+
+[[type]]
+name = "INET6"
+reason = "undocumented: no pinned page spells it"
+
+[[type]]
+name = "IntervalDay"
+reason = "prose: the Interval page names IntervalDay as the type of INTERVAL 4 DAY; the catalogue writes the INTERVAL operator, and no page writes an Interval* type as syntax"
+
+[[type]]
+name = "IntervalHour"
+reason = "undocumented: no pinned page spells it"
+
+[[type]]
+name = "IntervalMicrosecond"
+reason = "undocumented: no pinned page spells it"
+
+[[type]]
+name = "IntervalMillisecond"
+reason = "undocumented: no pinned page spells it"
+
+[[type]]
+name = "IntervalMinute"
+reason = "undocumented: no pinned page spells it"
+
+[[type]]
+name = "IntervalMonth"
+reason = "undocumented: no pinned page spells it"
+
+[[type]]
+name = "IntervalNanosecond"
+reason = "undocumented: no pinned page spells it"
+
+[[type]]
+name = "IntervalQuarter"
+reason = "undocumented: no pinned page spells it"
+
+[[type]]
+name = "IntervalSecond"
+reason = "undocumented: no pinned page spells it"
+
+[[type]]
+name = "IntervalWeek"
+reason = "undocumented: no pinned page spells it"
+
+[[type]]
+name = "IntervalYear"
+reason = "undocumented: no pinned page spells it"
+
+[[type]]
+name = "NUMERIC"
+reason = "undocumented: no pinned page spells it"
+
+[[type]]
+name = "VARBINARY"
+reason = "not syntax: a Paimon type in the paimon table-function's type-mapping table"
+
+[[type]]
+name = "boolean"
+reason = "prose: the pages write boolean as a word; the type is catalogued as Bool"
+
+[[block]]
+block = "aggregate-functions/parametric-functions § histogram § b1a95825f41a"
+reason = "not syntax: the shape of histogram's result, an array of tuples"
+
+[[block]]
+block = "table-functions/mysql § Arguments § a076db8f618d"
+reason = "example: the {1|2|3} is a host-name pattern inside a backquoted argument"
+
+[[block]]
+block = "table-functions/postgresql § Implementation Details § 3f0011f370fb"
+reason = "example: the {1|2|3} is a host-name pattern inside a backquoted argument"
