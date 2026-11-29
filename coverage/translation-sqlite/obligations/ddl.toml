@@ -1,0 +1,675 @@
+# Translation obligations of family ddl: per form, the generated cases' storage-class
+# combinations and NULL arguments, and the effect cases, each met by its one case. Written by
+# scripts/build_translation_obligations_sqlite.py from the published cases' tags;
+# boundary cases are uncited. See README.md.
+
+[[obligation]]
+id = "sl.ddl.alter-table-stmt.add-check.t001"
+form = "sl.ddl.alter-table-stmt.add-check"
+kind = "effect"
+target = "no input"
+note = "ADD CHECK keeps existing rows that satisfy it."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-stmt.add-check.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.alter-table-stmt.add-check.t002"
+form = "sl.ddl.alter-table-stmt.add-check"
+kind = "effect"
+target = "no input"
+note = "ADD CHECK refuses a later row that breaks it."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-stmt.add-check.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.alter-table-stmt.add-column.t001"
+form = "sl.ddl.alter-table-stmt.add-column"
+kind = "effect"
+target = "no input"
+note = "ADD COLUMN with a constant default fills the existing rows."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-stmt.add-column.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.alter-table-stmt.add-column.t002"
+form = "sl.ddl.alter-table-stmt.add-column"
+kind = "effect"
+target = "no input"
+note = "ADD without COLUMN and no default fills the existing rows with NULL."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-stmt.add-column.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.alter-table-stmt.add-column.t003"
+form = "sl.ddl.alter-table-stmt.add-column"
+kind = "effect"
+target = "no input"
+note = "ADD COLUMN REAL with an integer default stores a real."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-stmt.add-column.toml#e003"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.alter-table-stmt.drop-column.t001"
+form = "sl.ddl.alter-table-stmt.drop-column"
+kind = "effect"
+target = "no input"
+note = "DROP COLUMN removes the column from every row."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-stmt.drop-column.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.alter-table-stmt.drop-column.t002"
+form = "sl.ddl.alter-table-stmt.drop-column"
+kind = "effect"
+target = "no input"
+note = "DROP without COLUMN removes it too."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-stmt.drop-column.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.alter-table-stmt.drop-constraint.t001"
+form = "sl.ddl.alter-table-stmt.drop-constraint"
+kind = "effect"
+target = "no input"
+note = "DROP CONSTRAINT then lets a row the check refused in."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-stmt.drop-constraint.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.alter-table-stmt.drop-not-null.t001"
+form = "sl.ddl.alter-table-stmt.drop-not-null"
+kind = "effect"
+target = "no input"
+note = "DROP NOT NULL lets a NULL in."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-stmt.drop-not-null.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.alter-table-stmt.rename-column.t001"
+form = "sl.ddl.alter-table-stmt.rename-column"
+kind = "effect"
+target = "no input"
+note = "RENAME COLUMN keeps the values under the new name."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-stmt.rename-column.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.alter-table-stmt.rename-column.t002"
+form = "sl.ddl.alter-table-stmt.rename-column"
+kind = "effect"
+target = "no input"
+note = "RENAME without COLUMN renames it too."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-stmt.rename-column.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.alter-table-stmt.rename-table.t001"
+form = "sl.ddl.alter-table-stmt.rename-table"
+kind = "effect"
+target = "no input"
+note = "RENAME TO renames the table and keeps its rows."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-stmt.rename-table.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.alter-table-stmt.set-not-null.t001"
+form = "sl.ddl.alter-table-stmt.set-not-null"
+kind = "effect"
+target = "no input"
+note = "SET NOT NULL keeps rows without NULLs."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-stmt.set-not-null.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.alter-table-stmt.set-not-null.t002"
+form = "sl.ddl.alter-table-stmt.set-not-null"
+kind = "effect"
+target = "no input"
+note = "SET NOT NULL refuses a later NULL."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-stmt.set-not-null.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.column-constraint.check.t001"
+form = "sl.ddl.column-constraint.check"
+kind = "effect"
+target = "no input"
+note = "a column CHECK admits rows that satisfy it."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/column-constraint.check.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.column-constraint.check.t002"
+form = "sl.ddl.column-constraint.check"
+kind = "effect"
+target = "no input"
+note = "a column CHECK refuses a row that breaks it."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/column-constraint.check.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.column-constraint.collate.t001"
+form = "sl.ddl.column-constraint.collate"
+kind = "effect"
+target = "no input"
+note = "a NOCASE column matches text in any case."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/column-constraint.collate.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.column-constraint.default.t001"
+form = "sl.ddl.column-constraint.default"
+kind = "effect"
+target = "no input"
+note = "a column DEFAULT fills an insert that leaves it out."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/column-constraint.default.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.column-constraint.default.t002"
+form = "sl.ddl.column-constraint.default"
+kind = "effect"
+target = "no input"
+note = "a negative number DEFAULT."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/column-constraint.default.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.column-constraint.foreign-key.t001"
+form = "sl.ddl.column-constraint.foreign-key"
+kind = "effect"
+target = "no input"
+note = "REFERENCES is not enforced by default, so a row without a parent is kept."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/column-constraint.foreign-key.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.column-constraint.generated.t001"
+form = "sl.ddl.column-constraint.generated"
+kind = "effect"
+target = "no input"
+note = "a VIRTUAL generated column computes from its row."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/column-constraint.generated.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.column-constraint.generated.t002"
+form = "sl.ddl.column-constraint.generated"
+kind = "effect"
+target = "no input"
+note = "a STORED generated column computes from its row."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/column-constraint.generated.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.column-constraint.not-null.t001"
+form = "sl.ddl.column-constraint.not-null"
+kind = "effect"
+target = "no input"
+note = "a NOT NULL column admits a value."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/column-constraint.not-null.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.column-constraint.not-null.t002"
+form = "sl.ddl.column-constraint.not-null"
+kind = "effect"
+target = "no input"
+note = "a NOT NULL column refuses a NULL."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/column-constraint.not-null.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.column-constraint.primary-key.t001"
+form = "sl.ddl.column-constraint.primary-key"
+kind = "effect"
+target = "no input"
+note = "an INTEGER PRIMARY KEY admits new keys."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/column-constraint.primary-key.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.column-constraint.primary-key.t002"
+form = "sl.ddl.column-constraint.primary-key"
+kind = "effect"
+target = "no input"
+note = "an INTEGER PRIMARY KEY refuses a repeated key."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/column-constraint.primary-key.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.column-constraint.unique.t001"
+form = "sl.ddl.column-constraint.unique"
+kind = "effect"
+target = "no input"
+note = "a multi-row insert whose second row repeats a value leaves no row of it."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/column-constraint.unique.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.column-constraint.unique.t002"
+form = "sl.ddl.column-constraint.unique"
+kind = "effect"
+target = "no input"
+note = "a UNIQUE column admits new values."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/column-constraint.unique.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.column-constraint.unique.t003"
+form = "sl.ddl.column-constraint.unique"
+kind = "effect"
+target = "no input"
+note = "a UNIQUE column refuses a repeated value."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/column-constraint.unique.toml#e003"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.column-def.t001"
+form = "sl.ddl.column-def"
+kind = "effect"
+target = "no input"
+note = "typed columns keep each value's class."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/column-def.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.column-def.t002"
+form = "sl.ddl.column-def"
+kind = "effect"
+target = "no input"
+note = "an INT column stores text that reads as an integer as an integer."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/column-def.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.column-def.t003"
+form = "sl.ddl.column-def"
+kind = "effect"
+target = "no input"
+note = "a REAL column stores an integer and number text as reals."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/column-def.toml#e003"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.column-name-list.t001"
+form = "sl.ddl.column-name-list"
+kind = "effect"
+target = "no input"
+note = "a column list in another order."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/column-name-list.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.conflict-clause.t001"
+form = "sl.ddl.conflict-clause"
+kind = "effect"
+target = "no input"
+note = "UNIQUE ON CONFLICT IGNORE skips a repeated row."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/conflict-clause.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.conflict-clause.t002"
+form = "sl.ddl.conflict-clause"
+kind = "effect"
+target = "no input"
+note = "UNIQUE ON CONFLICT IGNORE keeps the first of two rows repeating a key."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/conflict-clause.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.create-index-stmt.t001"
+form = "sl.ddl.create-index-stmt"
+kind = "effect"
+target = "no input"
+note = "CREATE INDEX on a column."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-index-stmt.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.create-index-stmt.t002"
+form = "sl.ddl.create-index-stmt"
+kind = "effect"
+target = "no input"
+note = "CREATE UNIQUE INDEX IF NOT EXISTS."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-index-stmt.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.create-index-stmt.t003"
+form = "sl.ddl.create-index-stmt"
+kind = "effect"
+target = "no input"
+note = "CREATE UNIQUE INDEX refuses rows that repeat a key."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-index-stmt.toml#e003"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.create-table-stmt.as-select.t001"
+form = "sl.ddl.create-table-stmt.as-select"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE AS keeps the selected rows."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-table-stmt.as-select.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.create-table-stmt.as-select.t002"
+form = "sl.ddl.create-table-stmt.as-select"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE AS declares a REAL column from a REAL column."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-table-stmt.as-select.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.create-table-stmt.columns.t001"
+form = "sl.ddl.create-table-stmt.columns"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE with columns, then rows."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-table-stmt.columns.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.create-table-stmt.columns.t002"
+form = "sl.ddl.create-table-stmt.columns"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE IF NOT EXISTS leaves an existing table."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-table-stmt.columns.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.create-table-stmt.columns.t003"
+form = "sl.ddl.create-table-stmt.columns"
+kind = "effect"
+target = "no input"
+note = "CREATE TEMP TABLE."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-table-stmt.columns.toml#e003"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.create-view-stmt.t001"
+form = "sl.ddl.create-view-stmt"
+kind = "effect"
+target = "no input"
+note = "CREATE VIEW reads its query."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-view-stmt.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.create-view-stmt.t002"
+form = "sl.ddl.create-view-stmt"
+kind = "effect"
+target = "no input"
+note = "CREATE VIEW with column names."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-view-stmt.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.drop-index-stmt.t001"
+form = "sl.ddl.drop-index-stmt"
+kind = "effect"
+target = "no input"
+note = "DROP INDEX removes it."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-index-stmt.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.drop-index-stmt.t002"
+form = "sl.ddl.drop-index-stmt"
+kind = "effect"
+target = "no input"
+note = "DROP INDEX IF EXISTS of a missing index."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-index-stmt.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.drop-table-stmt.t001"
+form = "sl.ddl.drop-table-stmt"
+kind = "effect"
+target = "no input"
+note = "DROP TABLE removes it."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-table-stmt.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.drop-table-stmt.t002"
+form = "sl.ddl.drop-table-stmt"
+kind = "effect"
+target = "no input"
+note = "DROP TABLE IF EXISTS of a missing table."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-table-stmt.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.drop-view-stmt.t001"
+form = "sl.ddl.drop-view-stmt"
+kind = "effect"
+target = "no input"
+note = "DROP VIEW removes it."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-view-stmt.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.drop-view-stmt.t002"
+form = "sl.ddl.drop-view-stmt"
+kind = "effect"
+target = "no input"
+note = "DROP VIEW IF EXISTS of a missing view."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-view-stmt.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.foreign-key-clause.t001"
+form = "sl.ddl.foreign-key-clause"
+kind = "effect"
+target = "no input"
+note = "a table FOREIGN KEY is not enforced by default."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/foreign-key-clause.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.indexed-column.t001"
+form = "sl.ddl.indexed-column"
+kind = "effect"
+target = "no input"
+note = "an index column with a sort order."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/indexed-column.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.stricttables.strict-column-types.t001"
+form = "sl.ddl.stricttables.strict-column-types"
+kind = "effect"
+target = "no input"
+note = "a STRICT table keeps typed values."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/stricttables.strict-column-types.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.table-constraint.check.t001"
+form = "sl.ddl.table-constraint.check"
+kind = "effect"
+target = "no input"
+note = "a table CHECK admits rows that satisfy it."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/table-constraint.check.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.table-constraint.check.t002"
+form = "sl.ddl.table-constraint.check"
+kind = "effect"
+target = "no input"
+note = "a table CHECK refuses a row that breaks it."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/table-constraint.check.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.table-constraint.foreign-key.t001"
+form = "sl.ddl.table-constraint.foreign-key"
+kind = "effect"
+target = "no input"
+note = "a named table FOREIGN KEY is not enforced by default."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/table-constraint.foreign-key.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.table-constraint.primary-key-autoincrement.t001"
+form = "sl.ddl.table-constraint.primary-key-autoincrement"
+kind = "effect"
+target = "no input"
+note = "a table PRIMARY KEY admits new keys."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/table-constraint.primary-key-autoincrement.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.table-constraint.primary-key-or-unique.t001"
+form = "sl.ddl.table-constraint.primary-key-or-unique"
+kind = "effect"
+target = "no input"
+note = "a two-column UNIQUE admits a new pair."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/table-constraint.primary-key-or-unique.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.table-constraint.primary-key-or-unique.t002"
+form = "sl.ddl.table-constraint.primary-key-or-unique"
+kind = "effect"
+target = "no input"
+note = "a two-column UNIQUE refuses a repeated pair."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/table-constraint.primary-key-or-unique.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.table-options.t001"
+form = "sl.ddl.table-options"
+kind = "effect"
+target = "no input"
+note = "WITHOUT ROWID keeps the rows."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/table-options.toml#e001"]
+required = true

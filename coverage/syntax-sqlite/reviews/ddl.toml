@@ -1,0 +1,111 @@
+# Approved reviews. Each listed form was read in full against its
+# SQLite 3.54.1 documentation, its obligations, its cases with their SQLite 3.54.1 receipts, and the
+# local parse trees. An approval holds while the form's definition hash and fingerprint are unchanged;
+# any change makes it stale until re-read.
+
+[[review]]
+id = "sl-ddl-001"
+family = "ddl"
+parser_tree = "0209eb02853c9e01d847ad4f2ac3d697ce7a034f"
+reviewed_utc = "2026-11-29T21:58:56Z"
+verdict = "approved"
+forms = [
+  "sl.ddl.alter-table-stmt.add-check",
+  "sl.ddl.alter-table-stmt.add-column",
+  "sl.ddl.alter-table-stmt.drop-column",
+  "sl.ddl.alter-table-stmt.drop-constraint",
+  "sl.ddl.alter-table-stmt.drop-not-null",
+  "sl.ddl.alter-table-stmt.rename-column",
+  "sl.ddl.alter-table-stmt.rename-table",
+  "sl.ddl.column-constraint.check",
+  "sl.ddl.column-constraint.collate",
+  "sl.ddl.column-constraint.default",
+  "sl.ddl.column-constraint.foreign-key",
+  "sl.ddl.column-constraint.generated",
+  "sl.ddl.column-constraint.not-null",
+  "sl.ddl.column-constraint.primary-key",
+  "sl.ddl.column-constraint.unique",
+  "sl.ddl.column-def",
+  "sl.ddl.column-name-list",
+  "sl.ddl.conflict-clause",
+  "sl.ddl.create-table-stmt.as-select",
+  "sl.ddl.create-table-stmt.columns",
+  "sl.ddl.create-view-stmt",
+  "sl.ddl.drop-index-stmt",
+  "sl.ddl.drop-table-stmt",
+  "sl.ddl.drop-view-stmt",
+  "sl.ddl.foreign-key-clause",
+  "sl.ddl.indexed-column",
+  "sl.ddl.stricttables.strict-column-types",
+  "sl.ddl.table-constraint.check",
+  "sl.ddl.table-constraint.foreign-key",
+  "sl.ddl.table-constraint.primary-key-or-unique",
+  "sl.ddl.table-options",
+]
+note = "Read against the pinned SQLite 3.54.1 documentation and parse.y, the obligations, the cases with their receipts and repeat, and the parse trees of the strict parser; every case was re-run independently on the pinned engine and every scored case agrees with its receipt. Every negative case the engine rejects as syntax is rejected by the parser too, and the trees carry each clause the text writes: constraint names, conflict clauses, sort order and AUTOINCREMENT by their place in constraint_order, DEFAULT with and without parentheses, GENERATED ALWAYS and STORED or VIRTUAL, REFERENCES with its columns, actions, MATCH and deferral, TEMP against TEMPORARY, IF [NOT] EXISTS, schema, table options and each ALTER TABLE action with COLUMN kept where the node has the flag. RENAME [COLUMN] parses to one tree with or without COLUMN, a lossy mapping the crate README lists; obligations o010 and o011 of rename-column claim acceptance only."
+
+[review.fingerprints]
+"sl.ddl.alter-table-stmt.add-check" = "6105224b6bed22084c6a1d82e6b7fe1dff9e0567ea3921d5808410643e5fd00e"
+"sl.ddl.alter-table-stmt.add-column" = "221d7c29502418098ded25c19953575a624aaf5f8208b6adcee1ca8010101f6f"
+"sl.ddl.alter-table-stmt.drop-column" = "d78bd77193f476a50523fca37854e5db876dadecebd427deedc383d5e61cf1fe"
+"sl.ddl.alter-table-stmt.drop-constraint" = "52c8ed817846327cb6731325e46a0201a4ca176ca4313b207c1766b5a7367918"
+"sl.ddl.alter-table-stmt.drop-not-null" = "c13176e25c6157f9872f1f4e52bfa1ad3566b1cbcd39ec454cf3aaa26aab0604"
+"sl.ddl.alter-table-stmt.rename-column" = "f03f92fdb3aa0bcae8ab2024da35aafc8c4be0985912eb4ba4ea711e593aaa67"
+"sl.ddl.alter-table-stmt.rename-table" = "573de6e44df7b316f430dfdb9e14c40c507c5433802e77fe601ab313cf37b2f6"
+"sl.ddl.column-constraint.check" = "53e74dce87d000db66cba28d9215e9aa2a9ab19ad8a21c7aa6f2a43ffccbb04f"
+"sl.ddl.column-constraint.collate" = "4a12487b3d690f85b81a05893a74e17a39af47d3587ea9bd74b76761cf6ff6b4"
+"sl.ddl.column-constraint.default" = "cb06ea832f78b97c33c98547ab1ed38a99c082619aa59b173474ce69fb5e857f"
+"sl.ddl.column-constraint.foreign-key" = "a4c7c6970af4e3538ed121890c319851dbef08306bd1ba2aaf5635b4ba796efb"
+"sl.ddl.column-constraint.generated" = "e13dac36c649636cc94d38e5dd77f3d1facbcf6b5d8f7cde641cc7af862921ca"
+"sl.ddl.column-constraint.not-null" = "7c0297feea407cde1a582ce794ecc8b4205fd795f05e2c8b9ebcf72cd36483b9"
+"sl.ddl.column-constraint.primary-key" = "c9cc1cce32bb3f120f5f4751966212e6fe20b230f12da30a3067d32c3beffd44"
+"sl.ddl.column-constraint.unique" = "277bad0f2043ef0f5100eb8a52faa4f763d35001e0cab3ca16aaf7ba6f4fc111"
+"sl.ddl.column-def" = "2f8c4c6a232c850266baa5685da181591f81bf486c0c5c89525efdf05625b1e4"
+"sl.ddl.column-name-list" = "890ea403899fea83acc7b2e5b1b0982fba0424cd8815b307c6b1e58093f7859d"
+"sl.ddl.conflict-clause" = "7ff46f05d0bef1bfc42de4f3b6b51d5909b03ab4bbb777308d6936f29cca2a52"
+"sl.ddl.create-table-stmt.as-select" = "77cdafa490d8ae0a468e7ddf5f2072c158587ec801c629f8aabf57f0322ca40e"
+"sl.ddl.create-table-stmt.columns" = "3f5222054a8886e8226c8eb1b818020d3f59d46f36f1ba28184e6e205c622967"
+"sl.ddl.create-view-stmt" = "4e72ab097580db7fbdf45dfce6ebab717617e1927e78e1c00a549d958e5af499"
+"sl.ddl.drop-index-stmt" = "b100a09d789025310db9895170c5338fd2ddc2cd8055e6f98fbb4f0cf43679e7"
+"sl.ddl.drop-table-stmt" = "e36a608fd8f2d6c30ec173e751228c4c91a2987a5bf98a098986b6c85dcdd1d6"
+"sl.ddl.drop-view-stmt" = "dbd4ed956e74736d1e7b2d6ecf0a37be6567324c79a2bb6a248fb452463f8d54"
+"sl.ddl.foreign-key-clause" = "19bb8a59560fa22aebbfb9f5128ece5a2884fff3a15928726c4e2db0119e41e4"
+"sl.ddl.indexed-column" = "6ce6b27f697116eda2e8372176d4770585aafbdcdd65c4d228fb491b25b3b74a"
+"sl.ddl.stricttables.strict-column-types" = "ba247cd370e01101597a9a079684b7f3c946e1ca5af536077f7ea950b778a422"
+"sl.ddl.table-constraint.check" = "07fe090c890d20a0a9506f194d02e6abfd1cbb892908a7839a008c756c45402c"
+"sl.ddl.table-constraint.foreign-key" = "9116314d70677f79fafd02b4cb620108e9b4c885a7aa64d38ed99411c992927f"
+"sl.ddl.table-constraint.primary-key-or-unique" = "4312c14edf7bddb63c670bc5dd7624085a4aeb09c4017557676fa367912cd26d"
+"sl.ddl.table-options" = "f207e0bc44dc492a41b3d6317db94d1102172beed177df098d9113f9708ac99c"
+
+[review.definitions]
+"sl.ddl.alter-table-stmt.add-check" = "fed29b26c6217c6ac21de1e25d15450d442d1a36e6d7bb5d60f56164f229aa0c"
+"sl.ddl.alter-table-stmt.add-column" = "727bc31d78d1bfe18c5e27d0ba7f4b2fc27d4447b80099fdd2e1987b10af46cb"
+"sl.ddl.alter-table-stmt.drop-column" = "1fb5cfa40cd36eba6f180c8ca54ce45bba0b4feff0aaeb68e4db4b4226377266"
+"sl.ddl.alter-table-stmt.drop-constraint" = "f215e9ec5d3d8b4168d0ee92e14b10163247030b8578d25d634ae4ee6c8b272a"
+"sl.ddl.alter-table-stmt.drop-not-null" = "4a4df212620164b59297e16a6778a22a90218a4f5b4496cec4a448ca96a0f37b"
+"sl.ddl.alter-table-stmt.rename-column" = "347fa7a8724b9c3bb7e09bb5ecfaf53b0ee91624145dc36942cc67d3357fe3bb"
+"sl.ddl.alter-table-stmt.rename-table" = "ce8a5f2bc644fe1916460d0663d387e8c31737ffabc270e23d776020accac420"
+"sl.ddl.column-constraint.check" = "7e02f913ec29cfd7c0395503a5580c781d1622509ce43b467be8183afabe43f6"
+"sl.ddl.column-constraint.collate" = "e7e19b57d9097423f1c44e754aeac00066c227d1e8e25e83867e00d57c1c5ead"
+"sl.ddl.column-constraint.default" = "a09a8a7dbb785e0b45bec4bcc01de69dc89a5de18eebc5a66a251f2c03902145"
+"sl.ddl.column-constraint.foreign-key" = "51618c374cb13eb2be5cc036fee945825dbcd1f956b6ce9364c5cd3816f08b1d"
+"sl.ddl.column-constraint.generated" = "4f0a4116de4d6555870ca937577b77d90caa41d4a51b6085a2ca868948ce2de2"
+"sl.ddl.column-constraint.not-null" = "fa729280b6a2e0192687e5266a255853629f0ca4068413c69c1fbad111673545"
+"sl.ddl.column-constraint.primary-key" = "ce8f743d72f151322a90cf07691343a5663b017f0226d24dcb9214e02425a63d"
+"sl.ddl.column-constraint.unique" = "ac76ed20292d3dd59ce535a4dac8194d91067010c1a0e7101f45e6532cd99452"
+"sl.ddl.column-def" = "f16fd5500f7aab6d4a8793a959a47d26bb20d4dc3bd44b453267fb0698393d92"
+"sl.ddl.column-name-list" = "1496540a2b8971c6584e53e290b0f83816be37cddb613d5238cc2bb3732c3079"
+"sl.ddl.conflict-clause" = "6e7f46e36d85cc513746ed4ce7d6f5aa8458e7a6edf6d800b4bcf878da41481b"
+"sl.ddl.create-table-stmt.as-select" = "0d63369aa67ebf43859519b9e4bb5ab59c53b6f9aeeecd7a2ae2b4e5f89afb86"
+"sl.ddl.create-table-stmt.columns" = "1cdefa7e5692bb67789d0bffd4595513183239b92d6eda33cf50e446f4a9bfa3"
+"sl.ddl.create-view-stmt" = "0c709412e2eea50621ff7cba76d0a24d6f74f1711ffb6707be19678223fd8834"
+"sl.ddl.drop-index-stmt" = "f34c8cddd329c614f4a6ad8586cff7e6a637d0e113a47985e05e36cfe931c39f"
+"sl.ddl.drop-table-stmt" = "8abf741f6a0ee3b5bb58c3b115b26d781fe6cf56735284ea62ae723ed696e5a5"
+"sl.ddl.drop-view-stmt" = "081b7f770996ffb5e7754d295bde8402d0b31c1c39f649606910d0f25ee26c37"
+"sl.ddl.foreign-key-clause" = "7b6777dc38acf8757b9312e97597f68bccb5b28fc8cee8de3538f178f5f83258"
+"sl.ddl.indexed-column" = "cf76580170df2f50bf7b915f887d9b1618dd067703e42e7349f014d151fad410"
+"sl.ddl.stricttables.strict-column-types" = "be3b939778cd49ac2f74a863cdad34eefc973a95e0c39379e2209e7202cadbdd"
+"sl.ddl.table-constraint.check" = "e50d52e8320a09cd0abd6ccfa53a3e8b4ae4a5b9fb925ed098220d5af0df4127"
+"sl.ddl.table-constraint.foreign-key" = "f9b2e1d75f1f2153074a5859e82678fabb5709388eac696eab7daf682573ab52"
+"sl.ddl.table-constraint.primary-key-or-unique" = "a7dadd37ad16ee3a6b87a1fdce1614624a105232e666cb154137d7652b684246"
+"sl.ddl.table-options" = "18ce108f7377eb36ded7266992dab52e395339ff46b0a4b62076c4f45b5091f8"

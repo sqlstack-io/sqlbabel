@@ -1,5 +1,5 @@
 # Translation obligations of family expressions: per form, the generated cases' storage-class
-# combinations and NULL arguments, each met by its one case. Written by
+# combinations and NULL arguments, and the effect cases, each met by its one case. Written by
 # scripts/build_translation_obligations_sqlite.py from the published cases' tags;
 # boundary cases are uncited. See README.md.
 
@@ -1431,6 +1431,28 @@ note = "DISTINCT argument."
 catches = "the arguments' storage classes read another way, or the result stored in another class"
 reading = "the storage classes the generator gave the arguments the page names"
 cases = ["cases/translation/expressions/function-arguments.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.json.arrow.t001"
+form = "sl.expressions.json.arrow"
+kind = "type_combination"
+target = "text, text"
+note = "-> with a JSON path: the value's JSON text, NULL where the path finds nothing."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/json.arrow.toml#h001_paths"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.json.double-arrow.t001"
+form = "sl.expressions.json.double-arrow"
+kind = "type_combination"
+target = "text"
+note = "->> of integers and booleans: SQL integers, JSON null and a missing member NULL."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/json.double-arrow.toml#h001_integers"]
 required = true
 
 [[obligation]]

@@ -1,0 +1,213 @@
+# Translation obligations of family dml: per form, the generated cases' storage-class
+# combinations and NULL arguments, and the effect cases, each met by its one case. Written by
+# scripts/build_translation_obligations_sqlite.py from the published cases' tags;
+# boundary cases are uncited. See README.md.
+
+[[obligation]]
+id = "sl.dml.delete-stmt.t001"
+form = "sl.dml.delete-stmt"
+kind = "effect"
+target = "no input"
+note = "DELETE with WHERE removes the matching rows."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/delete-stmt.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.dml.delete-stmt.t002"
+form = "sl.dml.delete-stmt"
+kind = "effect"
+target = "no input"
+note = "DELETE without WHERE removes every row."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/delete-stmt.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.dml.delete-stmt.t003"
+form = "sl.dml.delete-stmt"
+kind = "effect"
+target = "no input"
+note = "DELETE matching no row."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/delete-stmt.toml#e003"]
+required = true
+
+[[obligation]]
+id = "sl.dml.insert-stmt.default-values.t001"
+form = "sl.dml.insert-stmt.default-values"
+kind = "effect"
+target = "no input"
+note = "INSERT DEFAULT VALUES fills every default."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert-stmt.default-values.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.dml.insert-stmt.select.t001"
+form = "sl.dml.insert-stmt.select"
+kind = "effect"
+target = "no input"
+note = "INSERT ... SELECT from the same table."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert-stmt.select.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.dml.insert-stmt.select.t002"
+form = "sl.dml.insert-stmt.select"
+kind = "effect"
+target = "no input"
+note = "INSERT ... SELECT with a column list."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert-stmt.select.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.dml.insert-stmt.values.t001"
+form = "sl.dml.insert-stmt.values"
+kind = "effect"
+target = "no input"
+note = "INSERT VALUES of several rows."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert-stmt.values.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.dml.insert-stmt.values.t002"
+form = "sl.dml.insert-stmt.values"
+kind = "effect"
+target = "no input"
+note = "INSERT text that reads as an integer into an INTEGER column."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert-stmt.values.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.dml.insert-stmt.values.t003"
+form = "sl.dml.insert-stmt.values"
+kind = "effect"
+target = "no input"
+note = "INSERT an integer into a TEXT column."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert-stmt.values.toml#e003"]
+required = true
+
+[[obligation]]
+id = "sl.dml.insert-stmt.values.t004"
+form = "sl.dml.insert-stmt.values"
+kind = "effect"
+target = "no input"
+note = "REPLACE INTO a table without keys inserts."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert-stmt.values.toml#e004"]
+required = true
+
+[[obligation]]
+id = "sl.dml.qualified-table-name.t001"
+form = "sl.dml.qualified-table-name"
+kind = "effect"
+target = "no input"
+note = "UPDATE through an alias."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/qualified-table-name.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.dml.qualified-table-name.t002"
+form = "sl.dml.qualified-table-name"
+kind = "effect"
+target = "no input"
+note = "DELETE from main.t."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/qualified-table-name.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.dml.update-stmt.t001"
+form = "sl.dml.update-stmt"
+kind = "effect"
+target = "no input"
+note = "UPDATE with WHERE."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/update-stmt.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.dml.update-stmt.t002"
+form = "sl.dml.update-stmt"
+kind = "effect"
+target = "no input"
+note = "UPDATE every row from its own value."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/update-stmt.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.dml.update-stmt.t003"
+form = "sl.dml.update-stmt"
+kind = "effect"
+target = "no input"
+note = "UPDATE of several columns."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/update-stmt.toml#e003"]
+required = true
+
+[[obligation]]
+id = "sl.dml.upsert-clause.t001"
+form = "sl.dml.upsert-clause"
+kind = "effect"
+target = "no input"
+note = "ON CONFLICT DO UPDATE with excluded."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/upsert-clause.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.dml.upsert-clause.t002"
+form = "sl.dml.upsert-clause"
+kind = "effect"
+target = "no input"
+note = "ON CONFLICT DO UPDATE with a WHERE that holds."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/upsert-clause.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.dml.upsert-clause.t003"
+form = "sl.dml.upsert-clause"
+kind = "effect"
+target = "no input"
+note = "ON CONFLICT DO UPDATE with a WHERE that fails leaves the row."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/upsert-clause.toml#e003"]
+required = true
+
+[[obligation]]
+id = "sl.dml.upsert-clause.t004"
+form = "sl.dml.upsert-clause"
+kind = "effect"
+target = "no input"
+note = "ON CONFLICT DO NOTHING."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/upsert-clause.toml#e004"]
+required = true

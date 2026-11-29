@@ -1,5 +1,5 @@
 # Translation obligations of family query: per form, the generated cases' storage-class
-# combinations and NULL arguments, each met by its one case. Written by
+# combinations and NULL arguments, and the effect cases, each met by its one case. Written by
 # scripts/build_translation_obligations_sqlite.py from the published cases' tags;
 # boundary cases are uncited. See README.md.
 
@@ -441,6 +441,17 @@ note = "a table with an alias and without AS."
 catches = "the arguments' storage classes read another way, or the result stored in another class"
 reading = "the storage classes the generator gave the arguments the page names"
 cases = ["cases/translation/query/table-or-subquery.table.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.query.table-or-subquery.table-function.t001"
+form = "sl.query.table-or-subquery.table-function"
+kind = "type_combination"
+target = "text"
+note = "A table function in FROM reading a column of the relation before it."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/query/table-or-subquery.table-function.toml#h001_lateral"]
 required = true
 
 [[obligation]]

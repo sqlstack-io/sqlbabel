@@ -552,7 +552,7 @@ pub(crate) fn one_class(values: &[&Emitted], kind: &str) -> Result<StorageClass,
 }
 
 /// The affinity SQLite gives a declared type name, by the rules of its section 3.1.
-fn affinity(to: &Value) -> Result<StorageClass, Refusal> {
+pub(crate) fn affinity(to: &Value) -> Result<StorageClass, Refusal> {
     let to = understood(
         to,
         "data_type",
