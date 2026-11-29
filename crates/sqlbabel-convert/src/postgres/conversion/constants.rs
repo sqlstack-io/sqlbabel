@@ -486,10 +486,11 @@ pub const TIMESTAMP_RANGE_ERROR: &str =
 /// The error a timestamp PostgreSQL holds past DuckDB's last raises: DuckDB ends in 294247, PostgreSQL in 294276.
 pub const UNREAD_STAMP_ERROR: &str =
     "no rule reads timestamps later than DuckDB holds, which PostgreSQL holds";
-/// More months, and more days, than PostgreSQL's timestamps span from 4714 BC to 294276: a shift by either leaves
+/// More months, and more days, than PostgreSQL's timestamps span from 4714 BC to 294276 (3,587,869 months and
+/// 109,203,527 days, two more days where a zone's old offset differs from its modern one): a shift by either leaves
 /// PostgreSQL's range from any timestamp, so it raises PostgreSQL's out-of-range error even where DuckDB overflows too.
 pub const TIMESTAMP_SPAN_MONTHS: i64 = 3_587_880;
-pub const TIMESTAMP_SPAN_DAYS: i64 = 109_203_490;
+pub const TIMESTAMP_SPAN_DAYS: i64 = 109_203_540;
 /// The last year DuckDB holds whole, and the last whole second since 1970 before DuckDB's last timestamp.
 pub const DUCKDB_LAST_YEAR: i64 = 294_246;
 pub const DUCKDB_LAST_EPOCH_SECONDS: i64 = 9_223_372_036_854;
