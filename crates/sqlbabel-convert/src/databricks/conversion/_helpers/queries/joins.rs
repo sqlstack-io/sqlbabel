@@ -12,7 +12,7 @@ use crate::databricks::conversion::_helpers::support::scope::{
 use crate::databricks::conversion::_helpers::support::tree::{
     field, flag, identifier, list, quoted, refused, understood,
 };
-use crate::databricks::conversion::constants::JOIN_RULE;
+use crate::databricks::conversion::constants::{JOIN_RULE, LATERAL_VIEW_NAME};
 use crate::databricks::conversion::models::{DatabricksType, Emitted};
 
 /// A relation a block reads: the name the block calls it by, its columns and its DuckDB SQL.
@@ -124,7 +124,10 @@ fn lateral(
             "outer",
         ],
     )?;
-    let name = identifier(field(view, "table_alias"))?;
+    let name = match field(view, "table_alias") {
+        Value::Null => format!("{LATERAL_VIEW_NAME}{}", scope.relations.len()),
+        alias => identifier(alias)?,
+    };
     unnamed(&scope, &name)?;
     let site = Site {
         log,

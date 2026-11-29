@@ -196,7 +196,7 @@ impl<'sql> Scanner<'sql> {
         match quoted_end(self.bytes, start, quote, true) {
             Some(end) => {
                 self.at = end;
-                let value: String = decode_quoted(&self.sql[start + 1..end - 1], quote as char);
+                let value: String = decode_quoted(&self.sql[start + 1..end - 1]);
                 Ok(self.token(TokenKind::String { raw: false }, value, start))
             }
             None => Err(Fault {

@@ -618,7 +618,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
         },
         ConvertTestCase {
             description: "DATE_FORMAT writes Java's pattern letters and quoted text with strftime",
-            query: "SELECT date_format(CAST(s AS DATE), 'MMM d, yyyy ''at'' h a') AS r FROM input",
+            query: "SELECT date_format(CAST(s AS DATE), 'MMM d, yyyy \\'at\\' h a') AS r FROM input",
             expected_sql: &[
                 "THEN strftime((CASE WHEN \"s\" IS NULL",
                 "'%b %-d, %Y at %-I %p')",

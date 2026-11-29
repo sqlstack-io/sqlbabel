@@ -379,6 +379,10 @@ pub const PIVOT_RULE: &str = "rule.databricks.pivot";
 pub const COLUMN_KIND: &str = "column";
 /// The clause naming a column or table by a string, `IDENTIFIER('...')`.
 pub const IDENTIFIER_NAME: &str = "IDENTIFIER";
+/// The word `LIMIT ALL` reads as a variable, keeping every row.
+pub const ALL_KEYWORD: &str = "ALL";
+/// The start of the name a LATERAL VIEW without a table alias is read by, which no qualifier can name.
+pub const LATERAL_VIEW_NAME: &str = "__lateral_view_";
 /// The name Databricks gives a FROM subquery written without an alias.
 pub const AUTO_SUBQUERY_NAME: &str = "__auto_generated_subquery_name";
 /// The grouping-set call listing its sets.

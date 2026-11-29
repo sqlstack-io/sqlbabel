@@ -15,7 +15,7 @@ use crate::databricks::conversion::constants::{
 use crate::databricks::conversion::models::DatabricksType;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
-/// The select a `PIVOT` over `inner` stands for, and the name it is read by: each listed value's aggregates, filtered to the rows whose pivot column equals it, grouped by every column neither reads.
+/// The select a `PIVOT` over `inner` stands for, and the name it is read by: each listed value's aggregates, filtered to the rows whose pivot column equals it and NULL in a group without such rows, as Databricks aggregates each value's rows apart, grouped by every column neither reads.
 pub(crate) fn pivoted(
     pivot: &Value,
     inner: &Source,
@@ -133,19 +133,23 @@ pub(crate) fn pivoted(
             let Some((_, payload)) = node_kind(call) else {
                 continue;
             };
+            let filter = json!({ "eq": { "left": column, "right": value } });
             let mut filtered = payload.clone();
             if let Some(object) = filtered.as_object_mut() {
-                object.insert(
-                    "filter".to_owned(),
-                    json!({ "eq": { "left": column, "right": value } }),
-                );
+                object.insert("filter".to_owned(), filter.clone());
             }
+            let present = json!({ "gt": {
+                "left": { AGGREGATE_CALL_KIND: {
+                    "args": [{ "star": {} }], "filter": filter, "name": "count", "set_quantifier": "none",
+                }},
+                "right": { "literal": { "literal_type": "number", "value": "0" } },
+            }});
             let name = match alias {
                 Some(alias) if aggregates.len() > 1 => format!("{value_name}_{alias}"),
                 _ => value_name.clone(),
             };
             items.push(json!({ "alias": {
-                "this": { AGGREGATE_CALL_KIND: filtered },
+                "this": { "case": { "whens": [[present, { AGGREGATE_CALL_KIND: filtered }]] } },
                 "alias": { "name": name, "quoted": true },
             }}));
         }

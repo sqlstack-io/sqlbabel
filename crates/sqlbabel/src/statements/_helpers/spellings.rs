@@ -2,9 +2,12 @@
 
 use std::collections::BTreeSet;
 
+use sqlbabel_parse::databricks::scan::main::scan::scan;
+use sqlbabel_parse::databricks::scan::models::{NumberKind, TokenKind as ScannedKind};
 use sqlbabel_policy::policy::models::EvidenceDialect;
 use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_syntax::expressions::operators::models::{OperatorSpelling, ParameterStyle};
+use sqlbabel_syntax::expressions::queries::models::Select;
 use sqlbabel_syntax::expressions::typed_functions::models::TrimPosition;
 use sqlbabel_syntax::tokens::models::TokenType;
 use sqlbabel_syntax::{Dialect, Expression, ExpressionWalk};
@@ -44,6 +47,27 @@ pub(crate) fn token_spellings(sql: &str) -> BTreeSet<String> {
         keys.insert(format!("{SPELLING}{spelling}"));
     }
     keys
+}
+
+/// Databricks: the spelling keys of the tokens in `sql` the tree does not keep: typed number suffixes, raw strings and `|>`.
+pub(crate) fn databricks_token_spellings(sql: &str) -> BTreeSet<String> {
+    scan(sql)
+        .iter()
+        .filter_map(|token| {
+            let spelling = match (&token.kind, token.value.as_str()) {
+                (ScannedKind::Number(NumberKind::TinyInt), _) => "tinyint_literal",
+                (ScannedKind::Number(NumberKind::SmallInt), _) => "smallint_literal",
+                (ScannedKind::Number(NumberKind::BigInt), _) => "bigint_literal",
+                (ScannedKind::Number(NumberKind::Double), _) => "double_literal",
+                (ScannedKind::Number(NumberKind::Float), _) => "float_literal",
+                (ScannedKind::Number(NumberKind::BigDecimal), _) => "bigdecimal_literal",
+                (ScannedKind::String { raw: true }, _) => "raw_string",
+                (ScannedKind::Op, "|>") => "pipe_operator",
+                _ => return None,
+            };
+            Some(format!("{SPELLING}{spelling}"))
+        })
+        .collect()
 }
 
 /// The spelling and call-shape keys of the nodes under `statement`, as read in `dialect`.
@@ -103,9 +127,32 @@ fn keyword_spelling(node: &Expression) -> Option<String> {
             };
             format!("trim_{position}{characters}from")
         }
+        Expression::Star(star) if star.table.is_some() => "qualified_star".to_owned(),
+        Expression::Star(star) if star.except.is_some() => "star_except".to_owned(),
+        Expression::Table(table) if !table.column_aliases.is_empty() => {
+            "table_column_aliases".to_owned()
+        }
+        Expression::Literal(literal) => match **literal {
+            Literal::HexString(_) => "hex_string".to_owned(),
+            Literal::JoinedString(..) => "joined_string".to_owned(),
+            _ => return None,
+        },
+        Expression::Select(select) if reads_table_function(select) => "table_function".to_owned(),
         _ => return None,
     };
     Some(format!("{SPELLING}{spelling}"))
+}
+
+/// Whether a block reads a function's rows as a relation in `FROM` or a join.
+fn reads_table_function(select: &Select) -> bool {
+    let sources = select.from.iter().flat_map(|from| &from.expressions);
+    sources
+        .chain(select.joins.iter().map(|join| &join.this))
+        .any(|source| match source {
+            Expression::Function(_) => true,
+            Expression::Alias(alias) => matches!(alias.this, Expression::Function(_)),
+            _ => false,
+        })
 }
 
 /// The key one node adds: its call shape (qualified or not), CASE form, subscript, literal or parameter.

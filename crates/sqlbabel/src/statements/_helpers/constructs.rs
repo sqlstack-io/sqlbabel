@@ -17,7 +17,9 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::tokens::models::SourceLines;
 
 use crate::statements::_helpers::postgres_spellings::postgres_token_spellings;
-use crate::statements::_helpers::spellings::{token_spellings, tree_spellings};
+use crate::statements::_helpers::spellings::{
+    databricks_token_spellings, token_spellings, tree_spellings,
+};
 
 /// The upper-case names of the functions the case itself defines.
 pub(crate) fn own_functions(case: &LoadedCase) -> BTreeSet<String> {
@@ -39,7 +41,7 @@ pub(crate) fn project_key(key: String, own: &BTreeSet<String>) -> String {
     }
 }
 
-/// Every construct and spelling key of the case's statement, own functions as one key; a declared compile error may not parse.
+/// Every construct and spelling key of the case's statement, own functions as one key and spaces in a name as `_`; a declared compile error may not parse.
 pub(crate) fn constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Result<Vec<String>, String> {
     let sql = measured_sql(case);
     let lines = SourceLines::new(sql);
@@ -55,12 +57,17 @@ pub(crate) fn constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Result<Ve
     };
     let mut keys: BTreeSet<String> = match case.source_dialect {
         EvidenceDialect::Postgres => postgres_token_spellings(sql, &case.inputs),
-        _ => token_spellings(sql),
+        EvidenceDialect::Databricks => {
+            let mut keys = token_spellings(sql);
+            keys.extend(databricks_token_spellings(sql));
+            keys
+        }
+        EvidenceDialect::Snowflake => token_spellings(sql),
     };
     for statement in &statements {
         keys.extend(tree_spellings(statement, case.source_dialect));
         for occurrence in classify(statement, &lines, cast_type_name) {
-            keys.insert(project_key(occurrence.construct.key(), own));
+            keys.insert(project_key(occurrence.construct.key(), own).replace(' ', "_"));
         }
     }
     Ok(keys.into_iter().collect())

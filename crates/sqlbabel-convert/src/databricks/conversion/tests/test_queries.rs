@@ -179,6 +179,11 @@ fn given_a_query_clause_no_rule_reads_as_databricks_does_when_converted_then_it_
             expected_reason: "`u.k` names no relation the query reads",
         },
         RefuseTestCase {
+            description: "a table alias naming fewer columns than its relation has",
+            query: "SELECT q.a FROM input AS q (o, a)",
+            expected_reason: "no rule shows how Databricks names `input`'s columns by a list of another length",
+        },
+        RefuseTestCase {
             description: "a USING key of two types, which Databricks would widen",
             query: ", w AS (SELECT s AS ordinal FROM input) SELECT * FROM input JOIN w USING (ordinal)",
             expected_reason: "no rule joins a INT key with a STRING key",
@@ -343,14 +348,17 @@ fn given_grouping_filtering_or_paging_clauses_when_converted_then_duckdb_reads_t
             expected_types: &[DatabricksType::Int],
         },
         ConvertTestCase {
-            description: "PIVOT is each listed value's aggregate, filtered to its rows and grouped by the other columns",
-            query: ", t AS (SELECT ordinal, x1, s FROM input) SELECT * FROM t PIVOT (sum(x1) FOR s IN ('a' AS a, 'b'))",
+            description: "PIVOT is each listed value's aggregate, filtered to its rows, NULL in a group without them, and grouped by the other columns",
+            query: ", t AS (SELECT ordinal, x1, s FROM input) SELECT * FROM t PIVOT (count(*) AS n, sum(x1) AS t FOR s IN ('a' AS a, 'b'))",
             expected_sql: &[
-                "CAST(sum((CASE WHEN (\"s\" = 'a') THEN \"x1\" END)) AS BIGINT) AS \"a\"",
+                "CASE WHEN (count(*) FILTER (WHERE (\"s\" = 'a')) > CAST(0 AS BIGINT)) THEN count(*) FILTER (WHERE (\"s\" = 'a')) END AS \"a_n\"",
+                "THEN CAST(sum((CASE WHEN (\"s\" = 'b') THEN \"x1\" END)) AS BIGINT) END AS \"b_t\"",
                 "GROUP BY \"ordinal\"",
             ],
             expected_types: &[
                 DatabricksType::Int,
+                DatabricksType::BigInt,
+                DatabricksType::BigInt,
                 DatabricksType::BigInt,
                 DatabricksType::BigInt,
             ],
@@ -403,6 +411,40 @@ fn given_grouping_filtering_or_paging_clauses_when_converted_then_duckdb_reads_t
             query: "SELECT * EXCEPT (X1) FROM input",
             expected_sql: &["SELECT \"ordinal\" AS \"ordinal\", \"s\" AS \"s\" FROM"],
             expected_types: &[DatabricksType::Int, DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "a qualified * returns its relation's columns only, read qualified, less those EXCEPT names",
+            query: "SELECT b.* EXCEPT (ordinal) FROM input AS a JOIN input AS b USING (ordinal)",
+            expected_sql: &["SELECT \"b\".\"x1\" AS \"x1\", \"b\".\"s\" AS \"s\" FROM"],
+            expected_types: &[DatabricksType::Int, DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "a table alias's column list renames the relation's columns in order",
+            query: "SELECT q.b AS r, a FROM input AS q (o, a, b)",
+            expected_sql: &["FROM \"input\" AS \"q\"(\"o\", \"a\", \"b\")"],
+            expected_types: &[DatabricksType::String, DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "LIMIT ALL keeps every row, a raw string keeps its backslashes, and adjacent strings join, a doubled quote too",
+            query: "SELECT r'a\\nb' AS r, 'x' r'\\t' \"y\" AS j, 'it''s' AS q FROM input LIMIT ALL",
+            expected_sql: &[
+                "SELECT 'a\\nb' AS \"r\", 'x\\ty' AS \"j\", 'its' AS \"q\" FROM \"input\"",
+            ],
+            expected_types: &[
+                DatabricksType::String,
+                DatabricksType::String,
+                DatabricksType::String,
+            ],
+        },
+        ConvertTestCase {
+            description: "a LATERAL VIEW without a table alias is read by its columns alone",
+            query: "SELECT ordinal, c1, c2 FROM input LATERAL VIEW posexplode(array('p', 'q')) AS c1, c2",
+            expected_sql: &["AS \"__lateral_view_1\""],
+            expected_types: &[
+                DatabricksType::Int,
+                DatabricksType::Int,
+                DatabricksType::String,
+            ],
         },
     ];
     for test_case in test_cases {

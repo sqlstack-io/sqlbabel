@@ -63,6 +63,190 @@ forms = ["db.query.select-setops"]
 constructs = ["node:union"]
 forms = ["db.query.select-setops"]
 
+[[link]]
+constructs = ["node:intersect"]
+forms = ["db.query.select-setops"]
+
+[[link]]
+constructs = ["node:except"]
+forms = ["db.query.select-setops"]
+
+[[link]]
+constructs = ["clause:intersect_all"]
+forms = ["db.query.select-setops"]
+
+[[link]]
+constructs = ["clause:except_all"]
+forms = ["db.query.select-setops"]
+
+[[link]]
+constructs = ["spelling:except"]
+forms = ["db.query.select-setops"]
+
+[[link]]
+constructs = ["spelling:minus"]
+forms = ["db.query.select-setops"]
+
+# The rest of a query block: joins, generators, grouping, filtering, paging and partitioning clauses.
+[[link]]
+constructs = ["join:inner"]
+forms = ["db.query.select-join"]
+
+[[link]]
+constructs = ["join:left"]
+forms = ["db.query.select-join"]
+
+[[link]]
+constructs = ["join:right"]
+forms = ["db.query.select-join"]
+
+[[link]]
+constructs = ["join:full"]
+forms = ["db.query.select-join"]
+
+[[link]]
+constructs = ["join:cross"]
+forms = ["db.query.select-join"]
+
+[[link]]
+constructs = ["join:natural"]
+forms = ["db.query.select-join"]
+
+[[link]]
+constructs = ["join:left_semi"]
+forms = ["db.query.select-join"]
+
+[[link]]
+constructs = ["join:left_anti"]
+forms = ["db.query.select-join"]
+
+[[link]]
+constructs = ["clause:join_using"]
+forms = ["db.query.select-join"]
+
+[[link]]
+constructs = ["clause:lateral_view"]
+forms = ["db.query.select-lateral-view"]
+
+[[link]]
+constructs = ["spelling:table_function"]
+forms = ["db.query.select-tvf"]
+
+[[link]]
+constructs = ["node:pivot"]
+forms = ["db.query.select-pivot"]
+
+[[link]]
+constructs = ["node:unpivot"]
+forms = ["db.query.select-unpivot"]
+
+[[link]]
+constructs = ["clause:group_by_all"]
+forms = ["db.query.select-groupby.group-by-all"]
+
+[[link]]
+constructs = ["fn:GROUPING_SETS"]
+forms = ["db.query.select-groupby.group-by-rollup-cube"]
+
+# GROUPING SETS holding a ROLLUP, CUBE or GROUPING SETS of its own.
+[[link]]
+constructs = ["fn:GROUPING_SETS", "fn:ROLLUP"]
+forms = ["db.query.select-groupby.nested-grouping-sets"]
+
+[[link]]
+constructs = ["fn:GROUPING_SETS", "fn:CUBE"]
+forms = ["db.query.select-groupby.nested-grouping-sets"]
+
+# Hive's `GROUP BY keys GROUPING SETS (...)`, which the parser reads as its own node.
+[[link]]
+constructs = ["node:grouping_sets"]
+forms = ["db.query.select-groupby.hive-grouping-sets"]
+
+[[link]]
+constructs = ["clause:having"]
+forms = ["db.query.select-having"]
+
+[[link]]
+constructs = ["clause:limit"]
+forms = ["db.query.select-limit"]
+
+[[link]]
+constructs = ["clause:offset"]
+forms = ["db.query.select-offset"]
+
+[[link]]
+constructs = ["clause:sort_by"]
+forms = ["db.query.select-sortby"]
+
+[[link]]
+constructs = ["clause:distribute_by"]
+forms = ["db.query.select-distributeby"]
+
+[[link]]
+constructs = ["clause:cluster_by"]
+forms = ["db.query.select-clusterby"]
+
+[[link]]
+constructs = ["clause:hint"]
+forms = ["db.query.select-hints"]
+
+[[link]]
+constructs = ["spelling:pipe_operator"]
+forms = ["db.query.select-pipeop"]
+
+[[link]]
+constructs = ["spelling:qualified_star"]
+forms = ["db.query.star"]
+
+[[link]]
+constructs = ["spelling:star_except"]
+forms = ["db.query.star"]
+
+# Names and literals written in a form of their own.
+[[link]]
+constructs = ["fn:IDENTIFIER"]
+forms = ["db.expressions.names-identifier-clause.identifier"]
+
+[[link]]
+constructs = ["spelling:table_column_aliases"]
+forms = ["db.expressions.names.subscript-dot-2"]
+
+[[link]]
+constructs = ["spelling:tinyint_literal"]
+forms = ["db.expressions.tinyint-type.y"]
+
+[[link]]
+constructs = ["spelling:smallint_literal"]
+forms = ["db.expressions.smallint-type.s"]
+
+[[link]]
+constructs = ["spelling:bigint_literal"]
+forms = ["db.expressions.bigint-type.subscript-dot"]
+
+[[link]]
+constructs = ["spelling:double_literal"]
+forms = ["db.expressions.double-type.d", "db.expressions.double-type.d.literals"]
+
+[[link]]
+constructs = ["spelling:float_literal"]
+forms = ["db.expressions.float-type.f", "db.expressions.float-type.f.literals"]
+
+[[link]]
+constructs = ["spelling:bigdecimal_literal"]
+forms = ["db.expressions.decimal-type.bd", "db.expressions.decimal-type.subscript"]
+
+[[link]]
+constructs = ["spelling:raw_string"]
+forms = ["db.expressions.string-type.subscript-dot"]
+
+[[link]]
+constructs = ["spelling:joined_string"]
+forms = ["db.expressions.string-type.subscript-dot"]
+
+[[link]]
+constructs = ["spelling:hex_string"]
+forms = ["db.expressions.binary-type.x"]
+
 # Operators and predicates.
 [[link]]
 constructs = ["node:add"]
@@ -449,6 +633,10 @@ forms = ["db.expressions.interval-type.interval", "db.expressions.interval-type.
 [[no_form]]
 constructs = ["node:column", "node:alias", "node:null", "node:boolean", "node:paren", "node:literal", "spelling:number", "spelling:quoted_string", "spelling:datetime_literal"]
 reason = "Column references, aliases, NULL, TRUE and FALSE, parentheses and literals in a case's input rows are part of every form's grammar rather than forms of their own."
+
+[[no_form]]
+constructs = ["node:subquery"]
+reason = "A subquery in FROM is part of the table-reference and query grammar of the forms around it."
 
 [[no_form]]
 constructs = ["node:within_group"]

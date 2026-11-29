@@ -21,9 +21,9 @@ use crate::databricks::conversion::_helpers::support::tree::{
     quoted, refused, string_literal, understood,
 };
 use crate::databricks::conversion::constants::{
-    AUTO_SUBQUERY_NAME, CALENDAR_EQUALITY, CONTROL_CHARACTERS, CONTROL_ERROR, FIXTURE_RULE,
-    FUNCTION_KIND, IDENTIFIER_NAME, LAMBDA_ELEMENT, ORDER_RULE, RENDERED_ELEMENTS, SELECT_RULE,
-    SET_OPERATION_RULE, VALUES_KIND, WINDOW_KIND,
+    ALL_KEYWORD, AUTO_SUBQUERY_NAME, CALENDAR_EQUALITY, CONTROL_CHARACTERS, CONTROL_ERROR,
+    FIXTURE_RULE, FUNCTION_KIND, IDENTIFIER_NAME, LAMBDA_ELEMENT, ORDER_RULE, RENDERED_ELEMENTS,
+    SELECT_RULE, SET_OPERATION_RULE, VALUES_KIND, WINDOW_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted};
 
@@ -251,7 +251,10 @@ fn select(
         };
         sql.push_str(&format!(" ORDER BY {}", order(order_by, ordering)?));
     }
-    if let Some(limit) = select.get("limit").filter(|limit| !limit.is_null()) {
+    if let Some(limit) = select
+        .get("limit")
+        .filter(|limit| !limit.is_null() && !limits_all(limit))
+    {
         sql.push_str(&format!(" LIMIT {}", row_count(limit, "limit")?));
     }
     if let Some(offset) = select.get("offset").filter(|offset| !offset.is_null()) {
@@ -678,7 +681,11 @@ fn from(
 fn source(node: &Value, tables: &[Table], log: &ProvenanceLog) -> Result<Source, Refusal> {
     match node_kind(node) {
         Some(("table", table)) => {
-            let table = understood(table, "table", &["name", "alias", "alias_explicit_as"])?;
+            let table = understood(
+                table,
+                "table",
+                &["name", "alias", "alias_explicit_as", "column_aliases"],
+            )?;
             let name = identifier(field(table, "name"))?;
             let Some(defined) = tables
                 .iter()
@@ -695,12 +702,36 @@ fn source(node: &Value, tables: &[Table], log: &ProvenanceLog) -> Result<Source,
                 alias => identifier(alias)?,
             };
             let mut sql = quoted(&defined.name);
-            if relation != defined.name {
+            let aliases: Vec<String> = list(table, "column_aliases")
+                .iter()
+                .map(identifier)
+                .collect::<Result<_, _>>()?;
+            let columns = match aliases.as_slice() {
+                [] => defined.columns.clone(),
+                renamed if renamed.len() == defined.columns.len() => {
+                    let names: Vec<String> = renamed.iter().map(|name| quoted(name)).collect();
+                    sql.push_str(&format!(" AS {}({})", quoted(&relation), names.join(", ")));
+                    renamed
+                        .iter()
+                        .zip(&defined.columns)
+                        .map(|(name, (_, data_type))| (name.clone(), *data_type))
+                        .collect()
+                }
+                _ => {
+                    return Err(refused(
+                        "table",
+                        format!(
+                            "no rule shows how Databricks names `{name}`'s columns by a list of another length"
+                        ),
+                    ));
+                }
+            };
+            if relation != defined.name && aliases.is_empty() {
                 sql.push_str(&format!(" AS {}", quoted(&relation)));
             }
             Ok(Source {
                 name: relation,
-                columns: defined.columns.clone(),
+                columns,
                 sql,
             })
         }
@@ -855,12 +886,15 @@ fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Ref
             vec![(name, expression(field(alias, "this"), site)?)]
         }
         Some(("star", payload)) => {
-            let star = understood(payload, "star", &["except"])?;
+            let star = understood(payload, "star", &["except", "table"])?;
             let except: Vec<String> = list(star, "except")
                 .iter()
                 .map(identifier)
                 .collect::<Result<_, _>>()?;
-            starred(&site.scope.visible, &except)?
+            match field(star, "table") {
+                Value::Null => starred(&site.scope.visible, &except)?,
+                table => starred(&relation_columns(site.scope, &identifier(table)?)?, &except)?,
+            }
         }
         Some(("column", payload)) => {
             let column = understood(payload, "column", &["name", "table"])?;
@@ -972,6 +1006,16 @@ pub(crate) fn ordering(orders: &[Value], site: Site<'_>) -> Result<String, Refus
     Ok(items.join(", "))
 }
 
+/// Whether a `LIMIT` clause is `LIMIT ALL`, which keeps every row.
+fn limits_all(clause: &Value) -> bool {
+    clause
+        .get("this")
+        .and_then(|count| count.get("var"))
+        .and_then(|var| var.get("this"))
+        .and_then(Value::as_str)
+        .is_some_and(|word| word.eq_ignore_ascii_case(ALL_KEYWORD))
+}
+
 /// A `LIMIT` or `OFFSET` clause's row count.
 fn row_count(clause: &Value, kind: &str) -> Result<String, Refusal> {
     let clause = understood(clause, kind, &["this"])?;
@@ -1025,6 +1069,28 @@ fn starred(
         .filter(|(column, _)| !listed(except, column))
         .cloned()
         .collect())
+}
+
+/// The columns `relation.*` returns: every column of the one relation `relation` names, read qualified.
+fn relation_columns(scope: &Scope, relation: &str) -> Result<Vec<(String, Emitted)>, Refusal> {
+    let Some(read) = scope.relations.iter().find(|read| {
+        read.name
+            .as_deref()
+            .is_some_and(|name| name.eq_ignore_ascii_case(relation))
+    }) else {
+        return Err(refused(
+            "star",
+            format!("`{relation}.*` names no relation the query reads"),
+        ));
+    };
+    read.columns
+        .iter()
+        .map(|(column, _)| {
+            scope
+                .read(Some(relation), column)
+                .map_err(|reason| refused("star", reason))
+        })
+        .collect()
 }
 
 /// Whether `names` holds `name`, compared without case.
