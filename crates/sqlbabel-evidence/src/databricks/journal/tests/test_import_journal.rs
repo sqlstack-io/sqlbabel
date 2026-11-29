@@ -1,8 +1,13 @@
 use serde_json::json;
 use sqlbabel_compare::values::models::CanonicalValue;
 
-use crate::databricks::journal::tests::helpers::{decoded_cell, outcome_of};
-use crate::databricks::journal::tests::test_types::{CellTestCase, Outcome, OutcomeTestCase};
+use crate::databricks::journal::tests::helpers::{
+    decoded_cell, decoded_cell_from, outcome_of, read_with_microseconds, refusal_of, written_format,
+};
+use crate::databricks::journal::tests::test_types::{
+    CellTestCase, FormatCellTestCase, LinkTestCase, MicrosecondRead, MicrosecondReadTestCase,
+    Outcome, OutcomeTestCase, Refusal, WrittenFormatTestCase,
+};
 
 #[test]
 fn given_a_recorded_cell_when_importing_then_it_reads_back_as_its_declared_type() {
@@ -182,6 +187,232 @@ fn given_a_journal_line_when_importing_then_only_case_outcomes_are_recorded_once
         assert_eq!(
             outcome_of(&test_case.fields, fragment),
             test_case.expected_outcome,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_cells_decoded_from_arrow_when_importing_then_timestamps_keep_their_microseconds() {
+    let instant = |nanos, zone: Option<&str>| {
+        Some(CanonicalValue::Timestamp {
+            nanos,
+            zone: zone.map(str::to_owned),
+        })
+    };
+    let test_cases = [
+        FormatCellTestCase {
+            description: "an Arrow TIMESTAMP before 1970 keeps its microseconds",
+            result_format: Some("ARROW_STREAM"),
+            type_text: "TIMESTAMP",
+            cell: "1969-12-31T23:59:59.999993Z",
+            expected_value: instant(-7_000, Some("UTC")),
+        },
+        FormatCellTestCase {
+            description: "an Arrow TIMESTAMP_NTZ keeps its microseconds",
+            result_format: Some("ARROW_STREAM"),
+            type_text: "TIMESTAMP_NTZ",
+            cell: "2016-07-30T12:34:56.789012",
+            expected_value: instant(1_469_882_096_789_012_000, None),
+        },
+        FormatCellTestCase {
+            description: "JSON_ARRAY text still reads to the millisecond it holds",
+            result_format: None,
+            type_text: "TIMESTAMP",
+            cell: "1969-12-31T23:59:59.999Z",
+            expected_value: instant(-1_000_000, Some("UTC")),
+        },
+        FormatCellTestCase {
+            description: "an Arrow TIMESTAMP written without its UTC mark is refused",
+            result_format: Some("ARROW_STREAM"),
+            type_text: "TIMESTAMP",
+            cell: "2016-07-30T12:34:56.000001",
+            expected_value: None,
+        },
+        FormatCellTestCase {
+            description: "cells from a format the reader does not know are refused",
+            result_format: Some("CSV"),
+            type_text: "INT",
+            cell: "1",
+            expected_value: None,
+        },
+    ];
+
+    for test_case in test_cases {
+        assert_eq!(
+            decoded_cell_from(
+                test_case.result_format,
+                test_case.type_text,
+                Some(test_case.cell)
+            ),
+            test_case.expected_value,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_journal_line_when_importing_then_only_arrow_rows_name_their_format() {
+    let rows = |format: Option<&str>| {
+        json!({
+            "state": "SUCCEEDED",
+            "columns": [{"name": "r", "type_name": "INT", "type_text": "INT"}],
+            "rows": [["1"]],
+            "row_count": 1,
+            "truncated": false,
+            "result_format": format,
+        })
+    };
+    let test_cases = [
+        WrittenFormatTestCase {
+            description: "JSON_ARRAY rows are written as before, without the key",
+            fields: rows(None),
+            expected_format: None,
+        },
+        WrittenFormatTestCase {
+            description: "Arrow rows name their format",
+            fields: rows(Some("ARROW_STREAM")),
+            expected_format: Some(json!("ARROW_STREAM")),
+        },
+        WrittenFormatTestCase {
+            description: "an error holds no cells to name a format for",
+            fields: json!({
+                "state": "FAILED",
+                "result_format": "ARROW_STREAM",
+                "error": {"message": "[ARITHMETIC_OVERFLOW] overflow. SQLSTATE: 22003"},
+            }),
+            expected_format: None,
+        },
+    ];
+
+    for test_case in test_cases {
+        assert_eq!(
+            written_format(&test_case.fields),
+            test_case.expected_format,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_journal_line_holding_a_chunk_link_when_importing_then_it_is_refused_unwritten() {
+    let link = "https://storage.example.com/chunk0?X-Amz-Signature=0123abcd";
+    let arrow = |field: &str, value: serde_json::Value| {
+        let mut fields = json!({"state": "SUCCEEDED", "result_format": "ARROW_STREAM"});
+        fields[field] = value;
+        fields
+    };
+    let refused = |field: &str| Refusal {
+        error: Some(format!("unknown field `{field}`")),
+        written: 0,
+    };
+    let test_cases = [
+        LinkTestCase {
+            description: "the API's list of chunk links",
+            fields: arrow(
+                "external_links",
+                json!([{"chunk_index": 0, "external_link": link}]),
+            ),
+            expected_refusal: refused("external_links"),
+        },
+        LinkTestCase {
+            description: "one chunk's presigned link",
+            fields: arrow("external_link", json!(link)),
+            expected_refusal: refused("external_link"),
+        },
+        LinkTestCase {
+            description: "the link to the next chunk",
+            fields: arrow(
+                "next_chunk_internal_link",
+                json!("/api/2.0/sql/statements/s/result/chunks/1"),
+            ),
+            expected_refusal: refused("next_chunk_internal_link"),
+        },
+    ];
+
+    for test_case in test_cases {
+        let fragment = test_case.expected_refusal.error.as_deref().unwrap_or("");
+        assert_eq!(
+            refusal_of(&test_case.fields, fragment),
+            test_case.expected_refusal,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_truncated_recording_when_a_microsecond_re_recording_exists_then_verify_judges_it() {
+    let instant = |nanos, zone: Option<&str>| {
+        Some(CanonicalValue::Timestamp {
+            nanos,
+            zone: zone.map(str::to_owned),
+        })
+    };
+    let judged = |receipt_named, value| MicrosecondRead {
+        receipt_named,
+        value,
+        refusal: None,
+    };
+    let test_cases = [
+        MicrosecondReadTestCase {
+            description: "a truncated recording without a re-recording is judged as stored",
+            type_text: "TIMESTAMP",
+            stored: &["1969-12-31T23:59:59.999Z"],
+            finer: None,
+            expected_read: judged(false, instant(-1_000_000, Some("UTC"))),
+        },
+        MicrosecondReadTestCase {
+            description: "a re-recording flooring to the stored rows is judged in their place",
+            type_text: "TIMESTAMP",
+            stored: &["1969-12-31T23:59:59.999Z"],
+            finer: Some(&["1969-12-31T23:59:59.999993Z"]),
+            expected_read: judged(true, instant(-7_000, Some("UTC"))),
+        },
+        MicrosecondReadTestCase {
+            description: "a TIMESTAMP_NTZ re-recording keeps its microseconds",
+            type_text: "TIMESTAMP_NTZ",
+            stored: &["2016-07-30T12:34:56.789"],
+            finer: Some(&["2016-07-30T12:34:56.789012"]),
+            expected_read: judged(true, instant(1_469_882_096_789_012_000, None)),
+        },
+        MicrosecondReadTestCase {
+            description: "a re-recording differing beyond the millisecond is a finding",
+            type_text: "TIMESTAMP",
+            stored: &["1969-12-31T23:59:59.999Z"],
+            finer: Some(&["1969-12-31T23:59:59.998993Z"]),
+            expected_read: MicrosecondRead {
+                receipt_named: false,
+                value: None,
+                refusal: Some("disagrees with the stored rows".to_owned()),
+            },
+        },
+        MicrosecondReadTestCase {
+            description: "a column stored in its type's own unit ignores a re-recording",
+            type_text: "INT",
+            stored: &["7"],
+            finer: Some(&["8"]),
+            expected_read: judged(
+                false,
+                Some(CanonicalValue::Number {
+                    unscaled: 7,
+                    scale: 0,
+                }),
+            ),
+        },
+    ];
+    for test_case in test_cases {
+        let fragment = test_case.expected_read.refusal.as_deref().unwrap_or("");
+        assert_eq!(
+            read_with_microseconds(
+                (test_case.type_text, test_case.stored),
+                test_case.finer,
+                fragment
+            ),
+            test_case.expected_read,
             "{}",
             test_case.description
         );

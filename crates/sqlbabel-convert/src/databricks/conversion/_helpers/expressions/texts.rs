@@ -1,4 +1,4 @@
-//! STRING values read as numbers, BOOLEAN, DATE or TIMESTAMP the way Databricks casts them in ANSI mode, and BIGINT arguments narrowed to INT parameters.
+//! STRING values read as numbers, BOOLEAN, DATE, TIME or TIMESTAMP the way Databricks casts them in ANSI mode, and BIGINT arguments narrowed to INT parameters.
 
 use sqlbabel_diagnostics::failures::constants::TEXT_NOT_A_NUMBER;
 
@@ -6,14 +6,16 @@ use crate::databricks::conversion::_helpers::expressions::literals::typed;
 use crate::databricks::conversion::_helpers::expressions::operators::whole_text;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::constants::{
-    BOOLEAN_READING_ERROR, BOOLEAN_TEXT_ERROR, CAST_RULE, DATE_READING_ERROR, DATE_TEXT_FRAGMENT,
-    DECIMAL_READING_ERROR, DECIMAL_TEXT_RANGE_ERROR, DIGITLESS_DATE_ERROR, DIGITLESS_DECIMAL_ERROR,
-    DIGITLESS_FLOAT_ERROR, DIGITLESS_NUMBER_ERROR, DIGITLESS_TIMESTAMP_ERROR, FALSE_TEXTS,
-    FLOAT_READING_ERROR, FLOAT_TEXT_LIMIT, INT_PARAMETERS, INVALID_TIMESTAMP_ERROR,
-    MALFORMED_NUMBER_TEXT, NARROW_NUMBER_ERROR, NOT_NUMBER_CHARACTER, NUMBER_READING_ERROR,
-    NUMBER_SHAPED_TEXT, PLAIN_DATE_TEXT, PLAIN_DECIMAL_TEXT, PLAIN_DOUBLE_TEXT,
-    PLAIN_TIMESTAMP_TEXT, TEXT_READINGS, TIMESTAMP_READING_ERROR, TIMESTAMP_TEXT_FRAGMENT,
-    TRUE_TEXTS, TRY_TEXT_FUNCTIONS, UNREAD_NUMBER_ERROR, UNTRIMMED_TEXT, WHOLE_NUMBER_TEXT,
+    BOOLEAN_READING_ERROR, BOOLEAN_TEXT_ERROR, CAST_RULE, CAST_TIME_TEXT, DATE_READING_ERROR,
+    DATE_TEXT_FRAGMENT, DECIMAL_READING_ERROR, DECIMAL_TEXT_RANGE_ERROR, DIGITLESS_DATE_ERROR,
+    DIGITLESS_DECIMAL_ERROR, DIGITLESS_FLOAT_ERROR, DIGITLESS_NUMBER_ERROR,
+    DIGITLESS_TIMESTAMP_ERROR, FALSE_TEXTS, FLOAT_READING_ERROR, FLOAT_TEXT_LIMIT, INT_PARAMETERS,
+    INVALID_TIMESTAMP_ERROR, MALFORMED_NUMBER_TEXT, NARROW_NUMBER_ERROR, NOT_NUMBER_CHARACTER,
+    NUMBER_READING_ERROR, NUMBER_SHAPED_TEXT, PLAIN_DATE_TEXT, PLAIN_DECIMAL_TEXT,
+    PLAIN_DOUBLE_TEXT, PLAIN_TIMESTAMP_TEXT, TEXT_READINGS, TIME_FIELD_RANGE_ERROR,
+    TIME_READING_ERROR, TIME_SHAPED_TEXT, TIMELESS_TEXT_ERROR, TIMESTAMP_READING_ERROR,
+    TIMESTAMP_TEXT_FRAGMENT, TRUE_TEXTS, TRY_TEXT_FUNCTIONS, UNREAD_NUMBER_ERROR, UNTRIMMED_TEXT,
+    WHOLE_NUMBER_TEXT,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted};
 
@@ -136,6 +138,21 @@ fn text_as_timestamp(text: &Emitted, target: DatabricksType) -> Emitted {
     )
 }
 
+/// A STRING column read as TIME as Databricks casts it: `[H]H:[M]M:[S]S[.f]` converts; text without a `:`, or of that shape with a field out of range, raises a malformed time; other text raises as no rule reads it.
+fn text_as_time(text: &Emitted) -> Emitted {
+    let t = &text.sql;
+    typed(
+        format!(
+            "(CASE WHEN {t} IS NULL THEN CAST(NULL AS TIME) \
+             WHEN regexp_full_match({t}, '{CAST_TIME_TEXT}') THEN CAST({t} AS TIME) \
+             WHEN strpos({t}, ':') = 0 THEN CAST(error('{TIMELESS_TEXT_ERROR}') AS TIME) \
+             WHEN regexp_full_match({t}, '{TIME_SHAPED_TEXT}') THEN CAST(error('{TIME_FIELD_RANGE_ERROR}') AS TIME) \
+             ELSE CAST(error('{TIME_READING_ERROR}') AS TIME) END)"
+        ),
+        DatabricksType::Time,
+    )
+}
+
 /// A STRING column read as the integer `target` narrower than BIGINT: a whole number outside it raises as malformed text, as Databricks's exact cast does.
 fn text_as_narrow(text: &Emitted, target: DatabricksType) -> Option<Emitted> {
     let bits = match target {
@@ -195,6 +212,7 @@ pub(crate) fn read_text(value: &Emitted, target: DatabricksType) -> Option<Emitt
         DatabricksType::Timestamp | DatabricksType::TimestampNtz => {
             Some(text_as_timestamp(value, target))
         }
+        DatabricksType::Time => Some(text_as_time(value)),
         _ => None,
     }
 }

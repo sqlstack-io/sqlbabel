@@ -1,5 +1,6 @@
 //! Recordings whose columns the connector stored in a coarser unit than their type declares.
 
+use std::path::Path;
 use std::sync::Arc;
 
 use arrow::array::{
@@ -8,10 +9,14 @@ use arrow::array::{
 use arrow::datatypes::{DataType, TimeUnit};
 use arrow::error::ArrowError;
 use arrow::record_batch::RecordBatch;
+use sqlbabel_compare::comparison::main::compare_recordings::compare_recordings;
 use sqlbabel_compare::comparison::main::compare_with_replay::compare_with_replay;
 use sqlbabel_compare::comparison::models::{RecordedResult, RowOrder};
 use sqlbabel_compare::values::models::ResultSet;
 use sqlbabel_policy::policy::models::ComparatorPolicy;
+
+use crate::results::main::load_result::load_result;
+use crate::results::models::{ResultMetadata, StoredResult};
 
 /// Nanoseconds per microsecond.
 const NANOS_PER_MICRO: i64 = 1_000;
@@ -154,4 +159,55 @@ fn stored_scale(data_type: &DataType) -> Option<u32> {
         }
         _ => None,
     }
+}
+
+/// `stored`, or its re-recording in `directory` where it truncated and the two agree; with that file's Arrow SHA-256.
+pub(crate) fn with_microseconds(
+    (hash, order): (&str, RowOrder),
+    stored: StoredResult,
+    directory: &Path,
+) -> Result<(StoredResult, Option<String>), String> {
+    let columns = stored
+        .rows
+        .as_ref()
+        .map(truncated_columns)
+        .unwrap_or_default();
+    if columns.is_empty() {
+        return Ok((stored, None));
+    }
+    let finer = match load_result(directory, hash) {
+        Ok(Some(finer)) => finer,
+        Ok(None) => return Ok((stored, None)),
+        Err(error) => {
+            return Err(format!(
+                "the microsecond re-recording does not load: {error}"
+            ));
+        }
+    };
+    let (Some(recorded), Some(finer_rows)) = (&stored.rows, finer.rows) else {
+        return Err(
+            "the microsecond re-recording holds no rows where the stored result does".to_owned(),
+        );
+    };
+    let floored = without_sub_microseconds(&finer_rows.rows, &columns, Truncation::Floor)
+        .map_err(|error| format!("the microsecond re-recording does not floor: {error}"))?
+        .unwrap_or_else(|| finer_rows.rows.clone());
+    let at_stored_unit = RecordedResult {
+        columns: finer_rows.columns.clone(),
+        rows: floored,
+    };
+    compare_recordings(recorded, &at_stored_unit, order).map_err(|mismatch| {
+        format!("the microsecond re-recording disagrees with the stored rows beyond their unit: {mismatch}")
+    })?;
+    let receipt = finer.metadata.arrow_sha256.clone();
+    let metadata = ResultMetadata {
+        arrow_sha256: receipt.clone(),
+        result_format: finer.metadata.result_format,
+        ..stored.metadata
+    };
+    let judged = StoredResult {
+        metadata,
+        rows: Some(finer_rows),
+    };
+    Ok((judged, receipt))
 }

@@ -6,7 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::operators::{as_type, common_type};
-use crate::databricks::conversion::_helpers::expressions::windows::spelled;
+use crate::databricks::conversion::_helpers::expressions::windows::{inlined_windows, spelled};
 use crate::databricks::conversion::_helpers::functions::intervals::interval_text;
 use crate::databricks::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::databricks::conversion::_helpers::support::tree::{
@@ -62,8 +62,11 @@ fn select(
             "distinct",
             "with",
             "qualify",
+            "windows",
         ],
     )?;
+    let inlined = inlined_windows(select)?;
+    let select = inlined.as_ref().unwrap_or(select);
     let _rule = log.rule(SELECT_RULE);
     let sources_start = log.divergence_mark();
     let tables = match field(select, "with") {

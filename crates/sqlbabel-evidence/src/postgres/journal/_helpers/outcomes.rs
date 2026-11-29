@@ -137,6 +137,7 @@ fn metadata(
         arrow_sha256,
         error,
         source_dialect: EvidenceDialect::Postgres,
+        result_format: None,
     }
 }
 

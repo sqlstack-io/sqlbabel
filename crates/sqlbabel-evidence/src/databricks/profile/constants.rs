@@ -19,6 +19,8 @@ pub const DECIMAL_START: &str = "DECIMAL(";
 pub const TIME_START: &str = "TIME(";
 /// The most fraction digits a microsecond time holds.
 pub const MICROSECOND_DIGITS: u8 = 6;
+/// The statement API's Arrow result format, whose cells keep timestamps to the microsecond.
+pub const ARROW_STREAM: &str = "ARROW_STREAM";
 /// The Arrow zone of `TIMESTAMP` values, which the statement API writes in UTC.
 pub const UTC_ZONE: &str = "UTC";
 /// What ends the text of a `TIMESTAMP` value, and never a `TIMESTAMP_NTZ` value's.

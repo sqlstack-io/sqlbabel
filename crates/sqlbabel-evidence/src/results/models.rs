@@ -47,6 +47,9 @@ pub struct ResultMetadata {
     /// The warehouse recorded on, whose evidence profile reads the Arrow file; absent for Snowflake.
     #[serde(default, skip_serializing_if = "EvidenceDialect::is_snowflake")]
     pub source_dialect: EvidenceDialect,
+    /// The result format the cells were decoded from, such as `ARROW_STREAM`; absent for the default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub result_format: Option<String>,
 }
 
 /// Whether the warehouse returned rows or an error.

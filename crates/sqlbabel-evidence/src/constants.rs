@@ -22,6 +22,9 @@ pub const AUDIT_PENDING_DIR: &str = "evidence/audit/pending";
 /// Fresh audit recordings; never committed.
 pub const AUDIT_RESULTS_DIR: &str = "evidence/audit/results";
 
+/// Beside a results directory, the re-recordings of results it holds to a coarser unit than their type.
+pub const MICROSECOND_RESULTS_DIR: &str = "microseconds/results";
+
 /// The version of the case, pending and result file formats.
 pub const EVIDENCE_FORMAT: u32 = 1;
 

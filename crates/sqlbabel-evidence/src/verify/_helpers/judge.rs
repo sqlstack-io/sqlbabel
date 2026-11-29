@@ -13,6 +13,7 @@ use sqlbabel_policy::policy::models::{ComparatorPolicy, Policy};
 use sqlbabel_syntax::tokens::models::SourceLocation;
 
 use crate::cases::models::{CaseRole, LoadedCase};
+use crate::constants::MICROSECOND_RESULTS_DIR;
 use crate::replay::main::replay_on_engine::replay_on_engine;
 use crate::replay::models::ReplaySettings;
 use crate::results::main::load_result::load_result;
@@ -21,7 +22,9 @@ use crate::verify::_helpers::compile_errors::rejected_at_compile_time;
 use crate::verify::_helpers::compile_errors::undeclared_compile_error;
 use crate::verify::_helpers::error_check::error_check;
 use crate::verify::_helpers::layout_check::{layout_failure, reads_clock};
-use crate::verify::_helpers::microsecond_evidence::differs_below_microseconds;
+use crate::verify::_helpers::microsecond_evidence::{
+    differs_below_microseconds, with_microseconds,
+};
 use crate::verify::_helpers::replay_cache::judgement_key;
 use crate::verify::_helpers::row_checks::{RowCheck, row_check};
 use crate::verify::_helpers::session::{SessionCheck, session_check};
@@ -33,8 +36,8 @@ use crate::verify::types::{CaseConverter, FailureModes};
 /// A case's verdict, what its conversion relied on, and how the two errors compare.
 type Judged = (Verdict, Option<Provenance>, Option<ErrorCheck>);
 
-/// A case's judgement and whether its result's session is unproven.
-pub(crate) type JudgedCase = (Judged, bool);
+/// A case's judgement, whether its result's session is unproven, and the microsecond re-recording it read.
+pub(crate) type JudgedCase = (Judged, bool, Option<String>);
 
 /// A DuckDB replay: its rows, or DuckDB's error.
 type Replayed = Result<sqlbabel_compare::values::models::ResultSet, String>;
@@ -47,23 +50,38 @@ pub(crate) fn judge(
 ) -> JudgedCase {
     let stored = match load_result(results, &case.hash) {
         Ok(Some(stored)) => stored,
-        Ok(None) => return ((Verdict::Pending, None, None), false),
+        Ok(None) => return ((Verdict::Pending, None, None), false, None),
         Err(error) => {
             let failed = Verdict::Failed {
                 reason: error.to_string(),
             };
-            return ((failed, None, None), false);
+            return ((failed, None, None), false, None);
         }
     };
+    let finer = results
+        .parent()
+        .unwrap_or(results)
+        .join(MICROSECOND_RESULTS_DIR);
+    let (stored, receipt) = match &case.role {
+        CaseRole::EquivalenceSource { .. } => (stored, None),
+        _ => match with_microseconds((&case.hash, case.order), stored, &finer) {
+            Ok(found) => found,
+            Err(reason) => return ((Verdict::Failed { reason }, None, None), false, None),
+        },
+    };
     match session_check(case, &stored.metadata, defaults) {
-        SessionCheck::Mismatch(reason) => ((Verdict::Failed { reason }, None, None), false),
+        SessionCheck::Mismatch(reason) => {
+            ((Verdict::Failed { reason }, None, None), false, receipt)
+        }
         SessionCheck::Matches => (
             judge_stored(case, (stored, results), (policy, cache), checks),
             false,
+            receipt,
         ),
         SessionCheck::Unproven => (
             judge_stored(case, (stored, results), (policy, cache), checks),
             true,
+            receipt,
         ),
     }
 }

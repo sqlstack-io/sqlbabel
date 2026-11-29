@@ -28,6 +28,9 @@ pub struct RecordedStatement {
     pub refused: Vec<String>,
     /// Every construct the statement uses, sorted.
     pub constructs: Vec<String>,
+    /// The Arrow SHA-256 of the microsecond re-recording verify judged it against, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub microsecond_receipt: Option<String>,
 }
 
 /// What one statement shows; `matches` says which are results matching Snowflake.

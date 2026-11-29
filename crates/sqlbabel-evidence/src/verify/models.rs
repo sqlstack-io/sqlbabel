@@ -106,6 +106,9 @@ pub struct CaseVerdict {
     /// For a passed case relying on a divergence that lets floats differ, by how many units in the last place.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub float64_ulps: Option<u32>,
+    /// The Arrow SHA-256 of the microsecond re-recording judged in place of the stored rows, if any.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub microsecond_receipt: Option<String>,
 }
 
 /// How DuckDB's error compares with the recorded Snowflake error, when both raised.

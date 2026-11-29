@@ -224,6 +224,13 @@ pub const COLLECT_ORDER: &str = "collect_list_order";
 /// What COLLECT_LIST or ARRAY_AGG raises for several distinct values where their order could show.
 pub const COLLECT_ORDER_ERROR: &str =
     "collect_list_order: COLLECT_LIST or ARRAY_AGG of several distinct values in no defined order";
+/// FIRST and LAST as aggregates, in each spelling, whose value depends on the order rows arrive.
+pub const ORDERED_PICKS: &[&str] = &["FIRST", "FIRST_VALUE", "LAST", "LAST_VALUE"];
+/// The divergence of FIRST and LAST as aggregates, whose row order neither engine defines.
+pub const PICK_ORDER: &str = "first_last_order";
+/// What FIRST or LAST raises where the rows of a group give several values.
+pub const PICK_ORDER_ERROR: &str =
+    "first_last_order: FIRST or LAST over rows giving several values in no defined order";
 /// The functions whose result an array's element order cannot change, so a COLLECT_LIST passed straight in needs no check.
 pub const ORDER_FREE_READERS: &[&str] = &[
     "SIZE",
@@ -344,6 +351,9 @@ pub const TEXT_READINGS: &[(&str, DatabricksType, &[usize])] = &[
     ("MONTHNAME", DatabricksType::Date, &[0]),
     ("DATE_TRUNC", DatabricksType::Timestamp, &[1]),
     ("TRUNC", DatabricksType::Date, &[0]),
+    ("DATE_ADD", DatabricksType::Date, &[0]),
+    ("DATEADD", DatabricksType::Date, &[0]),
+    ("DATE_SUB", DatabricksType::Date, &[0]),
     ("NVL", DatabricksType::BigInt, &[0, 1]),
     ("IFNULL", DatabricksType::BigInt, &[0, 1]),
     ("NVL2", DatabricksType::BigInt, &[1, 2]),
@@ -357,6 +367,7 @@ pub const TEXT_READINGS: &[(&str, DatabricksType, &[usize])] = &[
     ("BITMAP_BIT_POSITION", DatabricksType::BigInt, &[0]),
     ("BITMAP_BUCKET_NUMBER", DatabricksType::BigInt, &[0]),
     ("MAKE_DATE", DatabricksType::Int, &[0, 1, 2]),
+    ("MAKE_TIME", DatabricksType::Int, &[0, 1]),
     ("FROM_UTC_TIMESTAMP", DatabricksType::Timestamp, &[0]),
     ("TO_UTC_TIMESTAMP", DatabricksType::Timestamp, &[0]),
     ("MAKE_DT_INTERVAL", DatabricksType::Int, &[0, 1, 2]),
@@ -565,11 +576,16 @@ pub const NUMBER_READING_ERROR: &str =
 /// Text DuckDB reads as the DATE Databricks casts it to: `YYYY-MM-DD` with a four-digit year from 0001.
 pub const PLAIN_DATE_TEXT: &str =
     "([1-9][0-9]{3}|0[1-9][0-9]{2}|00[1-9][0-9]|000[1-9])-[0-9]{2}-[0-9]{2}";
-/// Text DuckDB reads as the timestamp Databricks casts it to: `YYYY-MM-DD[ HH:MM:SS]` with a year from 1000, an hour below 24 and up to six fraction digits.
-pub const PLAIN_TIMESTAMP_TEXT: &str =
-    "[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}( ([01][0-9]|2[0-3]):[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?)?";
+/// Text DuckDB reads as the timestamp Databricks casts it to: `YYYY-MM-DD[ HH:MM:SS]` with a four-digit year from 0001, an hour below 24 and up to six fraction digits.
+pub const PLAIN_TIMESTAMP_TEXT: &str = "([1-9][0-9]{3}|0[1-9][0-9]{2}|00[1-9][0-9]|000[1-9])-[0-9]{2}-[0-9]{2}( ([01][0-9]|2[0-3]):[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?)?";
 /// Text DuckDB reads as the TIME Databricks reads in its format `HH:mm:ss.SSSSSS`: an hour below 24, and no fraction or all six digits.
 pub const PLAIN_TIME_TEXT: &str = "([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{6})?";
+/// Text DuckDB reads as the TIME a cast of text gives in Databricks: `[H]H:[M]M:[S]S` before 24:00 with up to six fraction digits.
+pub const CAST_TIME_TEXT: &str = "([01]?[0-9]|2[0-3]):[0-5]?[0-9]:[0-5]?[0-9](\\.[0-9]{1,6})?";
+/// Text shaped as `[H]H:[M]M:[S]S[.f]` whose fields may be out of range, as `24:00:00` is.
+pub const TIME_SHAPED_TEXT: &str = "[0-9]{1,2}:[0-9]{1,2}:[0-9]{1,2}(\\.[0-9]{1,6})?";
+/// The error a cast of time-shaped text with a field out of range raises, a malformed cast to TIME.
+pub const TIME_FIELD_RANGE_ERROR: &str = "the text cast to TIME holds a time field past its bounds";
 /// Text Databricks reads as a timestamp in its default format `yyyy-MM-dd HH:mm:ss`, with a year from 1000.
 pub const DEFAULT_FORMAT_TIMESTAMP_TEXT: &str =
     "[1-9][0-9]{3}-[0-9]{2}-[0-9]{2} ([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]";
@@ -654,6 +670,8 @@ pub const DIGITLESS_DATE_ERROR: &str = "the text read as a date holds no date";
 pub const DATE_READING_ERROR: &str = "no rule reads this text as Databricks reads a date";
 /// The most digits a literal has for one rounding to DOUBLE to match Databricks's exact conversion.
 pub const DOUBLE_EXACT_DIGITS: usize = 15;
+/// The largest DECIMAL scale whose text Java's `BigDecimal` writes without an exponent for every value, as DuckDB writes it.
+pub const DECIMAL_PLAIN_SCALE: u8 = 6;
 /// The length of `YYYY-MM-DD`.
 pub const DATE_TEXT_LENGTH: usize = 10;
 /// The length of `HH:MM:SS`.
@@ -819,6 +837,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
             NUMBER_TEXT,
             DATE_TEXT,
             TIMESTAMP_TEXT,
+            TIME_TEXT,
             BOOLEAN_TEXT,
         ],
     ),
@@ -874,6 +893,28 @@ pub const DATE_TRUNC_UNITS: &[(&str, &[&str])] = &[
     ("month", &["MONTH", "MM", "MON"]),
     ("week", &["WEEK"]),
 ];
+/// Raised for TIME_BUCKET of a time before 1970, whose bucket no recording shows Databricks counting.
+pub const TIME_BUCKET_ORIGIN_ERROR: &str =
+    "no rule writes TIME_BUCKET of a time before 1970-01-01, which no recording shows";
+/// The fields DATE_PART names other than SECOND, as Spark spells them, with the DuckDB SQL of each and whether it needs a time of day.
+pub const DATE_PART_FIELDS: &[(&[&str], &str, bool)] = &[
+    (&["YEAR", "Y", "YEARS", "YR", "YRS"], "year({x})", false),
+    (&["QUARTER", "QTR"], "quarter({x})", false),
+    (&["MONTH", "MON", "MONS", "MONTHS"], "month({x})", false),
+    (&["WEEK", "W", "WEEKS"], "weekofyear({x})", false),
+    (&["DAY", "D", "DAYS"], "day({x})", false),
+    (&["DAYOFWEEK", "DOW"], "dayofweek({x}) + 1", false),
+    (&["DAYOFWEEK_ISO", "DOW_ISO"], "isodow({x})", false),
+    (&["DOY"], "dayofyear({x})", false),
+    (&["HOUR", "H", "HOURS", "HR", "HRS"], "hour({x})", true),
+    (
+        &["MINUTE", "M", "MIN", "MINS", "MINUTES"],
+        "minute({x})",
+        true,
+    ),
+];
+/// DATE_PART's spellings of SECOND, whose value keeps its microseconds as DECIMAL(8,6).
+pub const DATE_PART_SECONDS: &[&str] = &["SECOND", "S", "SEC", "SECONDS", "SECS"];
 /// The units DATE_TRUNC takes, by DuckDB's date part.
 pub const TIMESTAMP_TRUNC_UNITS: &[(&str, &[&str])] = &[
     ("year", &["YEAR", "YYYY", "YY"]),
@@ -889,6 +930,10 @@ pub const TIMESTAMP_TRUNC_UNITS: &[(&str, &[&str])] = &[
 ];
 /// Seconds per day.
 pub const SECONDS_PER_DAY: i64 = 86_400;
+/// The seconds of an hour.
+pub const SECONDS_PER_HOUR: i64 = 3_600;
+/// The seconds of a minute.
+pub const SECONDS_PER_MINUTE: i64 = 60;
 /// The seconds MONTHS_BETWEEN counts a month's fraction by, 31 days, as a DOUBLE.
 pub const SECONDS_PER_MONTH: &str = "2.6784e6";
 /// What MONTHS_BETWEEN scales its result by before rounding it to a whole number: 8 places.
@@ -1007,4 +1052,66 @@ pub const CAST_FUNCTIONS: &[(&str, DatabricksType)] = &[
     ("STRING", DatabricksType::String),
     ("DATE", DatabricksType::Date),
     ("TIMESTAMP", DatabricksType::Timestamp),
+    ("TIME", DatabricksType::Time),
 ];
+
+/// The names of `TIMESTAMPADD`, whose first argument is a datetime unit keyword.
+pub const UNIT_ADD_NAMES: [&str; 3] = ["TIMESTAMPADD", "DATEADD", "DATE_ADD"];
+/// Every function taking a datetime unit keyword first, when called with three arguments.
+pub const UNIT_FUNCTIONS: [&str; 7] = [
+    "TIMESTAMPADD",
+    "DATEADD",
+    "DATE_ADD",
+    "TIMESTAMPDIFF",
+    "DATEDIFF",
+    "DATE_DIFF",
+    "TIMEDIFF",
+];
+/// The datetime units of a fixed length, with the microseconds each holds.
+pub const TIME_UNITS: [(&str, i64); 7] = [
+    ("MICROSECOND", 1),
+    ("MILLISECOND", 1_000),
+    ("SECOND", 1_000_000),
+    ("MINUTE", 60_000_000),
+    ("HOUR", 3_600_000_000),
+    ("DAY", 86_400_000_000),
+    ("WEEK", 604_800_000_000),
+];
+/// The datetime units counted in months, with the months each holds.
+pub const MONTH_UNITS: [(&str, i64); 3] = [("MONTH", 1), ("QUARTER", 3), ("YEAR", 12)];
+/// The unit TIMESTAMPADD reads as DAY and TIMESTAMPDIFF rejects.
+pub const UNIT_DAY_ALIAS: &str = "DAYOFYEAR";
+/// Microseconds in 10,000 years of 366 days: a unit count past it leaves the years the rules read.
+pub const UNIT_SPAN_MICROS: i64 = 10_000 * 366 * 86_400_000_000;
+/// Months in 10,000 years.
+pub const UNIT_SPAN_MONTHS: i64 = 120_000;
+/// The years datetime unit arithmetic reads; outside them it raises.
+pub const UNIT_YEARS: (i32, i32) = (1, 9_999);
+/// What a raise for datetime unit arithmetic outside `UNIT_YEARS` says.
+pub const UNIT_RANGE_ERROR: &str =
+    "no rule reads datetime unit arithmetic outside the years 1 to 9999";
+/// How many arguments a call taking a datetime unit keyword first has.
+pub const UNIT_ARGUMENTS: usize = 3;
+/// The fraction digits of Databricks's TIME, which DuckDB's TIME holds alike: microseconds.
+pub const TIME_PRECISION: u64 = 6;
+/// The name a `TIMESTAMP_LTZ '...'` literal casts its text to: Databricks's TIMESTAMP.
+pub const TIMESTAMP_LTZ_NAME: &str = "TIMESTAMP_LTZ";
+/// The format `yyyy-MM-dd HH:mm:ss` that `TO_UNIX_TIMESTAMP` reads text in by default.
+pub const DEFAULT_TIMESTAMP_FORMAT: &str = "yyyy-MM-dd HH:mm:ss";
+/// The format `yyyy-MM-dd` of a date alone, read by `TO_UNIX_TIMESTAMP` as midnight UTC.
+pub const DATE_ONLY_FORMAT: &str = "yyyy-MM-dd";
+/// The precision of the DECIMAL seconds `MAKE_TIME` takes, DECIMAL(16, 6), wider seconds being refused.
+pub const MAKE_TIME_SECONDS_PRECISION: u8 = 16;
+/// Why `UNIX_NANOS` is a rejection: Databricks takes only a TIMESTAMP of 7 to 9 fraction digits, and every timestamp here holds microseconds.
+pub const NANOS_TIMESTAMP_ERROR: &str = "UNIX_NANOS takes a TIMESTAMP of 7 to 9 fraction digits, so Databricks rejects a microsecond TIMESTAMP or TIMESTAMP_NTZ and text";
+/// The field of a query block holding its WINDOW clause's named window definitions.
+pub const WINDOW_CLAUSE_FIELD: &str = "windows";
+/// The field of a query block holding its SELECT list, the only place a WINDOW definition is inlined.
+pub const SELECT_LIST_FIELD: &str = "expressions";
+/// The field of an `OVER` clause naming a WINDOW definition rather than giving its own specification.
+pub const WINDOW_NAME_FIELD: &str = "window_name";
+/// The node kind of a nested query block, which inlines only its own WINDOW clause.
+pub const QUERY_BLOCK_FIELD: &str = "select";
+/// Why `COUNTER_DIFF` without `OVER` is a rejection: Databricks reads it only as a window function.
+pub const UNWINDOWED_COUNTER_ERROR: &str =
+    "COUNTER_DIFF is a window function, so Databricks rejects it without OVER";

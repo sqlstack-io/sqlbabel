@@ -59,6 +59,28 @@ cases = ["cases/translation/expressions/date-type.pe.hand.toml#p001"]
 required = true
 
 [[obligation]]
+id = "db.expressions.date-type.date.t001"
+form = "db.expressions.date-type.date"
+kind = "type_combination"
+target = "INT"
+note = "date literals at the year's ends and a leap day. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/date-type.date.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.date-type.date.t002"
+form = "db.expressions.date-type.date"
+kind = "type_combination"
+target = "INT"
+note = "a date literal with one-digit month and day. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/date-type.date.short.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.expressions.decimal-type.t001"
 form = "db.expressions.decimal-type"
 kind = "type_combination"
@@ -158,6 +180,149 @@ cases = ["cases/translation/expressions/struct-type.pe.hand.toml#p001"]
 required = true
 
 [[obligation]]
+id = "db.expressions.time-type.time.t001"
+form = "db.expressions.time-type.time"
+kind = "type_combination"
+target = "STRING"
+note = "strings cast to TIME, a time with one-digit fields and a time past the day's end. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/time-type.time.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.time-type.time.t002"
+form = "db.expressions.time-type.time"
+kind = "type_combination"
+target = "STRING"
+note = "strings cast to TIME, a time with one-digit fields and a time past the day's end. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/time-type.time.pt.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.expressions.time-type.time.t003"
+form = "db.expressions.time-type.time"
+kind = "type_combination"
+target = "STRING"
+note = "strings cast to TIME, a time with one-digit fields and a time past the day's end. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/time-type.time.pt.hand.toml#p003"]
+required = true
+
+[[obligation]]
+id = "db.expressions.time-type.time.literals.t001"
+form = "db.expressions.time-type.time.literals"
+kind = "type_combination"
+target = "INT"
+note = "time literals with and without a fraction. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/time-type.time.literals.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.time-type.time.literals.t002"
+form = "db.expressions.time-type.time.literals"
+kind = "type_combination"
+target = "INT"
+note = "a time literal without seconds. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/time-type.time.literals.short.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.time-type.time.syntax.t001"
+form = "db.expressions.time-type.time.syntax"
+kind = "type_combination"
+target = "STRING"
+note = "strings cast to TIME(3), with digits past the precision. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/time-type.time.syntax.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.timestamp-ntz-type.timestamp-ntz.t001"
+form = "db.expressions.timestamp-ntz-type.timestamp-ntz"
+kind = "type_combination"
+target = "STRING"
+note = "strings cast to TIMESTAMP_NTZ, with microseconds and the first year. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/timestamp-ntz-type.timestamp-ntz.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.timestamp-ntz-type.timestamp-ntz.literals.t001"
+form = "db.expressions.timestamp-ntz-type.timestamp-ntz.literals"
+kind = "type_combination"
+target = "INT"
+note = "TIMESTAMP_NTZ literals with and without microseconds. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/timestamp-ntz-type.timestamp-ntz.literals.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.timestamp-ntz-type.timestamp-without-time-zone.t001"
+form = "db.expressions.timestamp-ntz-type.timestamp-without-time-zone"
+kind = "type_combination"
+target = "STRING"
+note = "strings cast to TIMESTAMP WITHOUT TIME ZONE. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/timestamp-ntz-type.timestamp-without-time-zone.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.timestamp-type.timestamp.t001"
+form = "db.expressions.timestamp-type.timestamp"
+kind = "type_combination"
+target = "STRING"
+note = "strings cast to TIMESTAMP in a UTC session. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/timestamp-type.timestamp.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.timestamp-type.timestamp-ltz.t001"
+form = "db.expressions.timestamp-type.timestamp-ltz"
+kind = "type_combination"
+target = "STRING"
+note = "strings cast to TIMESTAMP_LTZ in a UTC session. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/timestamp-type.timestamp-ltz.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.timestamp-type.timestamp-ltz.literals.t001"
+form = "db.expressions.timestamp-type.timestamp-ltz.literals"
+kind = "type_combination"
+target = "INT"
+note = "a TIMESTAMP_LTZ literal with microseconds. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/timestamp-type.timestamp-ltz.literals.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.timestamp-type.timestamp.literals.t001"
+form = "db.expressions.timestamp-type.timestamp.literals"
+kind = "type_combination"
+target = "INT"
+note = "TIMESTAMP literals with and without microseconds. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/timestamp-type.timestamp.literals.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.expressions.tinyint-type.t001"
 form = "db.expressions.tinyint-type"
 kind = "type_combination"
@@ -232,4 +397,26 @@ note = "an outer ORDER BY naming a window column. Hand-written for the phase-2 r
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/window-functions.pd5.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.window-functions-frame.t001"
+form = "db.expressions.window-functions-frame"
+kind = "type_combination"
+target = "INT"
+note = "ROWS frames: one row back, and from the start. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions-frame.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.window-functions-frame.t002"
+form = "db.expressions.window-functions-frame"
+kind = "type_combination"
+target = "INT"
+note = "a RANGE frame of one either side over ties and a NULL. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions-frame.range.pt.hand.toml#p001"]
 required = true

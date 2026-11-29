@@ -7,6 +7,26 @@ pub(crate) struct CellTestCase {
     pub(crate) expected_value: Option<CanonicalValue>,
 }
 
+pub(crate) struct FormatCellTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) result_format: Option<&'static str>,
+    pub(crate) type_text: &'static str,
+    pub(crate) cell: &'static str,
+    pub(crate) expected_value: Option<CanonicalValue>,
+}
+
+pub(crate) struct WrittenFormatTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) fields: serde_json::Value,
+    pub(crate) expected_format: Option<serde_json::Value>,
+}
+
+pub(crate) struct LinkTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) fields: serde_json::Value,
+    pub(crate) expected_refusal: Refusal,
+}
+
 pub(crate) struct OutcomeTestCase {
     pub(crate) description: &'static str,
     pub(crate) fields: serde_json::Value,
@@ -22,4 +42,32 @@ pub(crate) struct Outcome {
     pub(crate) pending_reason: Option<String>,
     /// How many results the second import found already recorded.
     pub(crate) already_recorded: usize,
+}
+
+/// What importing one journal line did when the line was refused.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct Refusal {
+    /// The import's error, or the expected part of it when that is present.
+    pub(crate) error: Option<String>,
+    /// How many result files the import wrote.
+    pub(crate) written: usize,
+}
+
+pub(crate) struct MicrosecondReadTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) type_text: &'static str,
+    pub(crate) stored: &'static [&'static str],
+    pub(crate) finer: Option<&'static [&'static str]>,
+    pub(crate) expected_read: MicrosecondRead,
+}
+
+/// What verify judges a stored result against once it looked for a microsecond re-recording.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct MicrosecondRead {
+    /// Whether it judged the re-recording and named it as a receipt.
+    pub(crate) receipt_named: bool,
+    /// The first cell it judges against, absent when it refused.
+    pub(crate) value: Option<CanonicalValue>,
+    /// Why it refused, or the expected part of it when that is present.
+    pub(crate) refusal: Option<String>,
 }

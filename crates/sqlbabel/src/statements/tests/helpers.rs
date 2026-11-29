@@ -17,5 +17,6 @@ pub(crate) fn statement(reference: &str, outcome: Outcome, code: &str, key: &str
             .map(str::to_owned)
             .collect(),
         constructs: Vec::new(),
+        microsecond_receipt: None,
     }
 }
