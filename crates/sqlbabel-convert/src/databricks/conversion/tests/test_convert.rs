@@ -78,6 +78,23 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::Float],
         },
         ConvertTestCase {
+            description: "an integer column cast to a narrow DECIMAL or to FLOAT, and STRING to BINARY as its UTF-8 bytes",
+            query: "SELECT CAST(x1 AS DECIMAL(10,2)) AS d, CAST(x1 AS FLOAT) AS f, CAST(s AS BINARY) AS b FROM input",
+            expected_sql: &[
+                "CAST(\"x1\" AS DECIMAL(10, 2)) AS \"d\"",
+                "CAST(\"x1\" AS FLOAT) AS \"f\"",
+                "encode(\"s\") AS \"b\"",
+            ],
+            expected_types: &[
+                DatabricksType::Decimal {
+                    precision: 10,
+                    scale: 2,
+                },
+                DatabricksType::Float,
+                DatabricksType::Binary,
+            ],
+        },
+        ConvertTestCase {
             description: "LEFT of a zero or negative length is '', where DuckDB counts from the end",
             query: "SELECT left(s, x1) AS l FROM input",
             expected_sql: &["WHEN \"x1\" <= 0 THEN ''"],

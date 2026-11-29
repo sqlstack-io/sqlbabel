@@ -666,6 +666,9 @@ forms = [
   "db.expressions.int-type.subscript-dot",
   "db.expressions.names.identifier-3",
   "db.expressions.names.subscript",
+  "db.expressions.timestamp-ntz-type.timestamp-ntz.literals",
+  "db.expressions.timestamp-ntz-type.timestamp-without-time-zone",
+  "db.expressions.timestamp-type.timestamp-ltz",
   "db.query.query",
 ]
-reason = "literals, comments, column names, aliases and the query shell are in every statement's grammar, so only their own hand cases show them"
+reason = "literals, comments, column names, aliases, timestamp type spellings and the query shell are in every statement's grammar, so only their own hand cases show them"

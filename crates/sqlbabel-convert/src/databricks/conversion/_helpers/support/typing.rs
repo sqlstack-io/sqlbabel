@@ -161,7 +161,7 @@ pub(crate) fn rejected_cast(from: DatabricksType, to: DatabricksType) -> bool {
                 )))
 }
 
-/// Whether DuckDB casts every value of `from` to `to` as Databricks does; a decimal of 15 digits becomes DOUBLE by one exact division.
+/// Whether DuckDB casts every value of `from` to `to` as Databricks does; a decimal of 15 digits becomes DOUBLE by one exact division, an integer becomes FLOAT rounded to nearest as Java's widening does, and an integer too wide for a DECIMAL raises an overflow in both.
 pub(crate) fn same_cast(from: DatabricksType, to: DatabricksType) -> bool {
     use DatabricksType as T;
     match (from, to) {
@@ -170,9 +170,7 @@ pub(crate) fn same_cast(from: DatabricksType, to: DatabricksType) -> bool {
         (from, to) if from.is_integral() && to.is_integral() => true,
         (from, T::Double) if from.is_integral() => true,
         (T::Decimal { precision, .. }, T::Double) => usize::from(precision) <= DOUBLE_EXACT_DIGITS,
-        (from, T::Decimal { precision, scale }) if from.is_integral() => from
-            .integer_digits()
-            .is_some_and(|digits| precision - scale >= digits),
+        (from, T::Decimal { .. } | T::Float) if from.is_integral() => true,
         (T::Int | T::BigInt | T::SmallInt | T::TinyInt, T::String) => true,
         (T::Decimal { scale, .. }, T::String) => scale <= DECIMAL_PLAIN_SCALE,
         (from, T::Boolean) if from.is_integral() => true,
