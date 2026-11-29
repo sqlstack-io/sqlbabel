@@ -90,27 +90,11 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     if let (None, Some(parameter)) = (&qualifier, site.scope.parameter(&name)) {
         return Ok(parameter.clone());
     }
-    if let Some(qualifier) = &qualifier {
-        let named = site
-            .scope
-            .relation
-            .as_deref()
-            .is_some_and(|relation| relation.eq_ignore_ascii_case(qualifier));
-        if !named {
-            return Err(refused(
-                "column",
-                format!("`{qualifier}.{name}` names no relation the query reads"),
-            ));
-        }
-    }
-    let input = site
-        .scope
-        .column(&name)
-        .map(|(written, data_type)| Emitted {
-            sql: quoted(written),
-            data_type: *data_type,
-            literal: None,
-        });
+    let (input, unread) = match (site.scope.read(qualifier.as_deref(), &name), &qualifier) {
+        (Ok((_, emitted)), _) => (Some(emitted), String::new()),
+        (Err(reason), Some(_)) => return Err(refused("column", reason)),
+        (Err(reason), None) => (None, reason),
+    };
     let output = match (site.outputs, &qualifier) {
         (true, None) => site.scope.output(&name).map(|(_, emitted)| emitted),
         _ => None,
@@ -133,9 +117,6 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
             "column",
             format!("`{name}` names both an input column and a different output"),
         )),
-        (None, None) => Err(refused(
-            "column",
-            format!("`{name}` names no column the query reads"),
-        )),
+        (None, None) => Err(refused("column", unread)),
     }
 }

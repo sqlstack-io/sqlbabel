@@ -8,6 +8,8 @@ use crate::databricks::conversion::models::{DatabricksType, Element, IntervalFie
 pub const SELECT_RULE: &str = "rule.databricks.select";
 /// The rule converting `UNION`, `INTERSECT` and `EXCEPT` of blocks giving the same types.
 pub const SET_OPERATION_RULE: &str = "rule.databricks.set_operation";
+/// The rule converting the joins of a block's relations: inner, outer, cross, semi and anti joins on a condition, by USING keys or natural.
+pub const JOIN_RULE: &str = "rule.databricks.join";
 /// The input rows, `VALUES ... AS input(...)`, read as a parenthesised DuckDB `VALUES` list.
 pub const FIXTURE_RULE: &str = "rule.databricks.fixture";
 /// A column reference.

@@ -341,8 +341,8 @@ fn spelled_part(node: &Value, scope: &Scope) -> Result<Option<String>, Refusal> 
             }
             let written = identifier(field(column, "name"))?;
             let plain = scope
-                .column(&written)
-                .is_some_and(|(defined, _)| *defined == written)
+                .read(None, &written)
+                .is_ok_and(|(defined, _)| defined == written)
                 && written
                     .chars()
                     .next()

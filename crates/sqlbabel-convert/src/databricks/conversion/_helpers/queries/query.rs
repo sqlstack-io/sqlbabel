@@ -8,9 +8,11 @@ use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::operators::{as_type, common_type};
 use crate::databricks::conversion::_helpers::expressions::windows::{inlined_windows, spelled};
 use crate::databricks::conversion::_helpers::functions::intervals::interval_text;
+use crate::databricks::conversion::_helpers::queries::joins::{Source, joined};
 use crate::databricks::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::databricks::conversion::_helpers::support::tree::{
-    digits_value, field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
+    Payload, digits_value, field, flag, identifier, list, node_kind, outside, quoted, refused,
+    understood,
 };
 use crate::databricks::conversion::constants::{
     CALENDAR_EQUALITY, CONTROL_CHARACTERS, CONTROL_ERROR, FIXTURE_RULE, FLOAT_ELEMENTS,
@@ -78,6 +80,7 @@ fn select(
             "with",
             "qualify",
             "windows",
+            "joins",
         ],
     )?;
     let inlined = inlined_windows(select)?;
@@ -89,7 +92,7 @@ fn select(
         with => common_tables(with, log, outer)?,
     };
     let tables: Vec<Table> = outer.iter().chain(&own).cloned().collect();
-    let (mut scope, source) = from(field(select, "from"), &tables, log)?;
+    let (mut scope, source) = from(select, &tables, log)?;
     let sources = sources_start..log.divergence_mark();
     let mut sql = with_clause(&own);
     sql.push_str(match flag(select, "distinct") {
@@ -283,12 +286,7 @@ fn set_operation(
         kind.to_ascii_uppercase(),
         if all { "ALL " } else { "" }
     ));
-    let scope = Scope {
-        relation: None,
-        columns: columns.clone(),
-        outputs: Vec::new(),
-        parameters: Vec::new(),
-    };
+    let scope = Scope::reading(None, columns.clone());
     if let Some(order_by) = operation.get("order_by").filter(|order| !order.is_null()) {
         let ordering = Site {
             log,
@@ -582,29 +580,53 @@ fn typed_row(row: &[Emitted], columns: &Columns) -> String {
     format!("({})", cells.join(", "))
 }
 
-/// The relation the block reads: none, or one common table by name.
+/// The relations the block reads, joined: none, common tables by name, or aliased subqueries.
 fn from(
-    node: &Value,
+    select: &Payload,
     tables: &[Table],
     log: &ProvenanceLog,
 ) -> Result<(Scope, Option<String>), Refusal> {
+    let joins = list(select, "joins");
+    let node = field(select, "from");
     if node.is_null() {
-        return Ok((Scope::default(), None));
+        return match joins.is_empty() {
+            true => Ok((Scope::default(), None)),
+            false => Err(refused(
+                "join",
+                "no rule converts a join without FROM".to_owned(),
+            )),
+        };
     }
     let from = understood(node, "from", &["expressions"])?;
-    let [source] = list(from, "expressions") else {
-        return Err(refused(
-            "from",
-            "no rule converts a FROM of several relations".to_owned(),
-        ));
+    let (first, commas) = match list(from, "expressions") {
+        [first, commas @ ..] if commas.is_empty() || joins.is_empty() => (first, commas),
+        [] => {
+            return Err(refused("from", "no rule reads FROM no relation".to_owned()));
+        }
+        _ => {
+            return Err(refused(
+                "from",
+                "no rule converts a FROM list of several relations that also joins".to_owned(),
+            ));
+        }
     };
-    let scope = |relation: String, columns: Columns| Scope {
-        relation: Some(relation),
-        columns,
-        outputs: Vec::new(),
-        parameters: Vec::new(),
-    };
-    match node_kind(source) {
+    let mut rest: Vec<(Source, Option<&Value>)> = Vec::new();
+    for comma in commas {
+        rest.push((source(comma, tables, log)?, None));
+    }
+    for join in joins {
+        let Some(payload) = join.as_object() else {
+            return Err(refused("join", "the join node has no fields".to_owned()));
+        };
+        rest.push((source(field(payload, "this"), tables, log)?, Some(join)));
+    }
+    let (scope, sql) = joined(source(first, tables, log)?, rest, log)?;
+    Ok((scope, Some(sql)))
+}
+
+/// One relation of `FROM`: a common table by name, or an aliased subquery.
+fn source(node: &Value, tables: &[Table], log: &ProvenanceLog) -> Result<Source, Refusal> {
+    match node_kind(node) {
         Some(("table", table)) => {
             let table = understood(table, "table", &["name", "alias", "alias_explicit_as"])?;
             let name = identifier(field(table, "name"))?;
@@ -622,11 +644,15 @@ fn from(
                 Value::Null => defined.name.clone(),
                 alias => identifier(alias)?,
             };
-            let mut source = quoted(&defined.name);
+            let mut sql = quoted(&defined.name);
             if relation != defined.name {
-                source.push_str(&format!(" AS {}", quoted(&relation)));
+                sql.push_str(&format!(" AS {}", quoted(&relation)));
             }
-            Ok((scope(relation, defined.columns.clone()), Some(source)))
+            Ok(Source {
+                name: relation,
+                columns: defined.columns.clone(),
+                sql,
+            })
         }
         Some(("subquery", subquery)) => {
             let subquery = understood(
@@ -642,8 +668,12 @@ fn from(
             }
             let relation = identifier(field(subquery, "alias"))?;
             let (sql, columns) = query(field(subquery, "this"), log, tables)?;
-            let source = format!("({sql}) AS {}", quoted(&relation));
-            Ok((scope(relation, columns), Some(source)))
+            let sql = format!("({sql}) AS {}", quoted(&relation));
+            Ok(Source {
+                name: relation,
+                columns,
+                sql,
+            })
         }
         Some((kind, _)) => Err(refused(kind, format!("no rule reads FROM a {kind}"))),
         None => Err(refused(
@@ -663,27 +693,21 @@ fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Ref
         }
         Some(("star", payload)) => {
             understood(payload, "star", &[])?;
-            site.scope
-                .columns
-                .iter()
-                .map(|(name, data_type)| {
-                    (
-                        name.clone(),
-                        Emitted {
-                            sql: quoted(name),
-                            data_type: *data_type,
-                            literal: None,
-                        },
-                    )
-                })
-                .collect()
+            site.scope.visible.clone()
         }
         Some(("column", payload)) => {
             let column = understood(payload, "column", &["name", "table"])?;
             let written = identifier(field(column, "name"))?;
+            let qualifier = match field(column, "table") {
+                Value::Null => None,
+                table => Some(identifier(table)?),
+            };
             let emitted = expression(item, site)?;
-            let defined = site.scope.column(&written).map(|(name, _)| name.as_str());
-            match defined == Some(written.as_str()) {
+            let spelled = match site.scope.read(qualifier.as_deref(), &written) {
+                Ok((defined, _)) => defined == written,
+                Err(_) => false,
+            };
+            match spelled {
                 true => vec![(written, emitted)],
                 false => {
                     return Err(refused(

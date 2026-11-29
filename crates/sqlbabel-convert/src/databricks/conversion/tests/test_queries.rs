@@ -1,0 +1,173 @@
+//! Databricks queries reading common tables, subqueries, set operations and joins.
+
+use crate::databricks::analysis::main::analyze::analyze;
+use crate::databricks::conversion::models::DatabricksType;
+use crate::databricks::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
+
+const FIXTURE: &str = "WITH input AS (SELECT * FROM VALUES (1, CAST(-7 AS INT), CAST('a' AS STRING)), \
+     (2, CAST(NULL AS INT), CAST(NULL AS STRING)) AS input(ordinal, x1, s)) ";
+
+#[test]
+fn given_a_query_reading_several_relations_when_converted_then_duckdb_reads_them_as_databricks_does()
+ {
+    let test_cases = [
+        ConvertTestCase {
+            description: "a common table built on the fixture keeps its columns' types",
+            query: ", t AS (SELECT x1 + 1 AS y FROM input) SELECT y AS r FROM t",
+            expected_sql: &[
+                "\"t\" AS (SELECT (\"x1\" + 1) AS \"y\" FROM \"input\")",
+                "SELECT \"y\" AS \"r\" FROM \"t\"",
+            ],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "an aliased FROM subquery is a relation of its result columns",
+            query: "SELECT q.r AS r FROM (SELECT s AS r FROM input) AS q",
+            expected_sql: &["FROM (SELECT \"s\" AS \"r\" FROM \"input\") AS \"q\""],
+            expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "UNION ALL of blocks of one type keeps the left block's names, then orders its result",
+            query: "SELECT x1 AS r FROM input UNION ALL SELECT x1 FROM input ORDER BY r",
+            expected_sql: &[
+                "(SELECT \"x1\" AS \"r\" FROM \"input\") UNION ALL (SELECT \"x1\" AS \"x1\" FROM \"input\") ORDER BY \"r\" ASC NULLS FIRST",
+            ],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "MINUS is EXCEPT, which removes duplicates",
+            query: "SELECT s AS r FROM input MINUS SELECT s FROM input WHERE x1 > 0",
+            expected_sql: &[") EXCEPT (SELECT"],
+            expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "INTERSECT ALL keeps the smaller count of each row",
+            query: "SELECT x1 AS r FROM input INTERSECT ALL SELECT x1 FROM input",
+            expected_sql: &[") INTERSECT ALL (SELECT"],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "an inner join reads every column qualified by its relation",
+            query: ", u AS (SELECT ordinal AS k, s AS t FROM input) SELECT input.x1 AS a, t AS b FROM input JOIN u ON ordinal = u.k",
+            expected_sql: &[
+                "SELECT \"input\".\"x1\" AS \"a\", \"u\".\"t\" AS \"b\"",
+                "FROM \"input\" INNER JOIN \"u\" ON (\"input\".\"ordinal\" = \"u\".\"k\")",
+            ],
+            expected_types: &[DatabricksType::Int, DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "* of a FULL join USING a key returns the merged key first, then each side's other columns",
+            query: ", w AS (SELECT ordinal, s AS t FROM input) SELECT * FROM input FULL OUTER JOIN w USING (ordinal)",
+            expected_sql: &[
+                "SELECT COALESCE(\"input\".\"ordinal\", \"w\".\"ordinal\") AS \"ordinal\", \"input\".\"x1\" AS \"x1\", \"input\".\"s\" AS \"s\", \"w\".\"t\" AS \"t\"",
+                "FULL JOIN \"w\" ON (\"input\".\"ordinal\" = \"w\".\"ordinal\")",
+            ],
+            expected_types: &[
+                DatabricksType::Int,
+                DatabricksType::Int,
+                DatabricksType::String,
+                DatabricksType::String,
+            ],
+        },
+        ConvertTestCase {
+            description: "a RIGHT join's USING key read unqualified is the right relation's",
+            query: ", w AS (SELECT ordinal FROM input) SELECT ordinal AS r, input.ordinal AS l FROM input RIGHT JOIN w USING (ordinal)",
+            expected_sql: &["SELECT \"w\".\"ordinal\" AS \"r\", \"input\".\"ordinal\" AS \"l\""],
+            expected_types: &[DatabricksType::Int, DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "a NATURAL join keys on the columns both sides name, in the left side's order",
+            query: ", w AS (SELECT x1 AS y, s FROM input) SELECT * FROM input NATURAL JOIN w",
+            expected_sql: &[
+                "SELECT \"input\".\"s\" AS \"s\", \"input\".\"ordinal\" AS \"ordinal\", \"input\".\"x1\" AS \"x1\", \"w\".\"y\" AS \"y\"",
+                "INNER JOIN \"w\" ON (\"input\".\"s\" = \"w\".\"s\")",
+            ],
+            expected_types: &[
+                DatabricksType::String,
+                DatabricksType::Int,
+                DatabricksType::Int,
+                DatabricksType::Int,
+            ],
+        },
+        ConvertTestCase {
+            description: "a LEFT ANTI join keeps only the left relation's columns",
+            query: ", u AS (SELECT ordinal AS k, s AS t FROM input) SELECT * FROM input LEFT ANTI JOIN u ON input.ordinal = u.k",
+            expected_sql: &["FROM \"input\" ANTI JOIN \"u\" ON"],
+            expected_types: &[
+                DatabricksType::Int,
+                DatabricksType::Int,
+                DatabricksType::String,
+            ],
+        },
+        ConvertTestCase {
+            description: "a comma between relations is a cross join, here of one table under two aliases",
+            query: "SELECT a.x1 AS l, b.x1 AS r FROM input AS a, input AS b",
+            expected_sql: &["FROM \"input\" AS \"a\" CROSS JOIN \"input\" AS \"b\""],
+            expected_types: &[DatabricksType::Int, DatabricksType::Int],
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
+            .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
+        for expected in test_case.expected_sql {
+            assert!(
+                converted.sql.contains(expected),
+                "{}: {}",
+                test_case.description,
+                converted.sql
+            );
+        }
+        let types: Vec<DatabricksType> = converted
+            .columns
+            .iter()
+            .map(|(_, data_type)| *data_type)
+            .collect();
+        assert_eq!(types, test_case.expected_types, "{}", test_case.description);
+    }
+}
+
+#[test]
+fn given_a_join_whose_reading_databricks_does_not_fix_when_converted_then_it_is_refused() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "an unqualified name both joined relations have",
+            query: ", w AS (SELECT s FROM input) SELECT s FROM input JOIN w ON input.ordinal = 1",
+            expected_reason: "`s` names several columns the query reads",
+        },
+        RefuseTestCase {
+            description: "one relation read twice under one name",
+            query: "SELECT input.x1 AS r FROM input JOIN input ON true",
+            expected_reason: "the query reads two relations called `input`",
+        },
+        RefuseTestCase {
+            description: "a column of the relation a LEFT SEMI join only filters by",
+            query: ", u AS (SELECT ordinal AS k, s AS t FROM input) SELECT u.k FROM input LEFT SEMI JOIN u ON input.ordinal = u.k",
+            expected_reason: "`u.k` names no relation the query reads",
+        },
+        RefuseTestCase {
+            description: "a USING key of two types, which Databricks would widen",
+            query: ", w AS (SELECT s AS ordinal FROM input) SELECT * FROM input JOIN w USING (ordinal)",
+            expected_reason: "no rule joins a INT key with a STRING key",
+        },
+        RefuseTestCase {
+            description: "an outer join without a condition",
+            query: ", u AS (SELECT ordinal AS k, s AS t FROM input) SELECT * FROM input LEFT JOIN u",
+            expected_reason: "without one condition",
+        },
+        RefuseTestCase {
+            description: "a join nested in a FROM list, which the parser keeps as one joined relation",
+            query: ", u AS (SELECT ordinal AS k, s AS t FROM input) SELECT * FROM input AS a, input AS b JOIN u ON u.k = b.ordinal",
+            expected_reason: "no rule reads FROM a joined_table",
+        },
+    ];
+    for test_case in test_cases {
+        let reason = analyze(&format!("{FIXTURE}{}", test_case.query))
+            .expect_err(test_case.description)
+            .reason;
+        assert!(
+            reason.contains(test_case.expected_reason),
+            "{}: {reason}",
+            test_case.description
+        );
+    }
+}
