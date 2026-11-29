@@ -763,6 +763,10 @@ pub const CLOCK_TEXT_LENGTH: usize = 8;
 pub const MAX_FRACTION_DIGITS: usize = 6;
 /// The type the parser keeps as a custom name: a wall-clock timestamp.
 pub const TIMESTAMP_NTZ_NAME: &str = "TIMESTAMP_NTZ";
+/// The function joining its arguments' text, which IDENTIFIER may read as a constant.
+pub const CONCAT_NAME: &str = "CONCAT";
+/// The type the parser keeps as a custom name: the type of a bare NULL.
+pub const VOID_NAME: &str = "VOID";
 /// The text values both engines read as DOUBLE's special values.
 pub const SPECIAL_DOUBLE_TEXTS: &[&str] = &["NaN", "Infinity", "-Infinity"];
 /// The most significant bits a FLOAT holds.

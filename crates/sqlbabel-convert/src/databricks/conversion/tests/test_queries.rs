@@ -472,6 +472,12 @@ fn given_grouping_filtering_or_paging_clauses_when_converted_then_duckdb_reads_t
             expected_types: &[DatabricksType::Int, DatabricksType::String],
         },
         ConvertTestCase {
+            description: "IDENTIFIER of `||` or CONCAT of string literals names what the joined text spells",
+            query: "SELECT IDENTIFIER('x' || '1') AS a, IDENTIFIER(concat('inp', 'ut.', '`s`')) AS b FROM IDENTIFIER(concat('in', 'put'))",
+            expected_sql: &["SELECT \"x1\" AS \"a\", \"s\" AS \"b\" FROM \"input\""],
+            expected_types: &[DatabricksType::Int, DatabricksType::String],
+        },
+        ConvertTestCase {
             description: "a subscript counts an array from 0, raising past either end, and reads a map's key or NULL",
             query: ", t AS (SELECT array(x1) AS a, map(s, x1) AS m FROM input) SELECT a[0] AS e, m['a'] AS v FROM t",
             expected_sql: &[

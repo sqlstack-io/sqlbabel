@@ -22,8 +22,8 @@ use crate::databricks::conversion::_helpers::functions::rewrites::{applied, rewr
 use crate::databricks::conversion::_helpers::functions::units::unit_call;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
-    field, flag, identifier_parts, list, node_kind, outside, outside_function, refused,
-    refused_function, string_literal, understood,
+    constant_text, field, flag, identifier_parts, list, node_kind, outside, outside_function,
+    refused, refused_function, understood,
 };
 use crate::databricks::conversion::_helpers::support::typing::rejected_cast;
 use crate::databricks::conversion::constants::{
@@ -95,7 +95,7 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         )),
         "CONCAT" => concat(args, site),
         IDENTIFIER_NAME => match args {
-            [text] => match string_literal(text).and_then(identifier_parts).as_deref() {
+            [text] => match constant_text(text).as_deref().and_then(identifier_parts).as_deref() {
                 Some([name]) => expression(&json!({ "column": { "name": { "name": name, "quoted": true } } }), site),
                 Some([table, name]) => expression(
                     &json!({ "column": {
@@ -106,7 +106,7 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
                 ),
                 _ => Err(refused_function(
                     &name,
-                    "no rule converts IDENTIFIER of anything but a column's name as a string literal"
+                    "no rule converts IDENTIFIER of anything but a column's name as a constant string"
                         .to_owned(),
                 )),
             },

@@ -78,6 +78,14 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::Float],
         },
         ConvertTestCase {
+            description: "NULL cast to VOID is the untyped NULL, which a test or coalesce gives a type",
+            query: "SELECT CAST(NULL AS VOID) IS NULL AS a, coalesce(CAST(NULL AS VOID), x1) AS b FROM input",
+            expected_sql: &[
+                "(CAST(NULL AS \"NULL\") IS NULL) AS \"a\", coalesce(CAST(NULL AS \"NULL\"), \"x1\") AS \"b\"",
+            ],
+            expected_types: &[DatabricksType::Boolean, DatabricksType::Int],
+        },
+        ConvertTestCase {
             description: "an integer column cast to a narrow DECIMAL or to FLOAT, and STRING to BINARY as its UTF-8 bytes",
             query: "SELECT CAST(x1 AS DECIMAL(10,2)) AS d, CAST(x1 AS FLOAT) AS f, CAST(s AS BINARY) AS b FROM input",
             expected_sql: &[

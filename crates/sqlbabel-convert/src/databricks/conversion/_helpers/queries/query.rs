@@ -19,8 +19,8 @@ use crate::databricks::conversion::_helpers::queries::partitioning::partitioning
 use crate::databricks::conversion::_helpers::queries::pivots::{pivoted, unpivoted};
 use crate::databricks::conversion::_helpers::support::scope::{Columns, Scope, Site, column_read};
 use crate::databricks::conversion::_helpers::support::tree::{
-    Payload, digits_value, field, flag, identifier, identifier_parts, list, node_kind, outside,
-    quoted, refused, string_literal, understood,
+    Payload, constant_text, digits_value, field, flag, identifier, identifier_parts, list,
+    node_kind, outside, quoted, refused, understood,
 };
 use crate::databricks::conversion::constants::{
     ALL_KEYWORD, AUTO_SUBQUERY_NAME, CALENDAR_EQUALITY, CONTROL_CHARACTERS, CONTROL_ERROR,
@@ -878,10 +878,10 @@ fn source(node: &Value, tables: &[Table], log: &ProvenanceLog) -> Result<Source,
                 .and_then(Value::as_array)
                 .map(Vec::as_slice)
             {
-                Some([text]) => string_literal(text),
+                Some([text]) => constant_text(text),
                 _ => None,
             };
-            match text.and_then(identifier_parts).as_deref() {
+            match text.as_deref().and_then(identifier_parts).as_deref() {
                 Some([name]) => source(
                     &serde_json::json!({ "table": { "name": { "name": name, "quoted": true } } }),
                     tables,
@@ -889,7 +889,7 @@ fn source(node: &Value, tables: &[Table], log: &ProvenanceLog) -> Result<Source,
                 ),
                 _ => Err(refused(
                     "identifier",
-                    "no rule converts IDENTIFIER in FROM of anything but a table's name as a string literal"
+                    "no rule converts IDENTIFIER in FROM of anything but a table's name as a constant string"
                         .to_owned(),
                 )),
             }
