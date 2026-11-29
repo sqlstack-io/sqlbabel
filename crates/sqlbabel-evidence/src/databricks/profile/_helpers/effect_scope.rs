@@ -4,8 +4,8 @@ use serde_json::Value;
 
 use crate::cases::models::CaseDefinition;
 use crate::databricks::profile::constants::{
-    CALL_NODES, EFFECT_FUNCTIONS, EFFECT_SETTINGS, EFFECT_STATEMENTS, EFFECT_UTILITIES, SET_NODE,
-    TABLE_FORMAT, TABLE_PROPERTIES, UTILITY_NODE,
+    CALL_NODES, EFFECT_FUNCTIONS, EFFECT_SETTINGS, EFFECT_STATEMENTS, EFFECT_UTILITIES,
+    FORMAT_PROPERTY, SET_NODE, TABLE_FORMAT, TABLE_PROPERTIES, UTILITY_NODE,
 };
 
 /// Why `case`'s setup, statements or probes could reach outside the one schema it runs in, each statement read with the Databricks parser.
@@ -96,17 +96,21 @@ fn properties_allowed(payload: &Value) -> bool {
         .get("properties")
         .and_then(Value::as_array)
         .map_or(&[], Vec::as_slice);
-    properties.iter().all(|property| {
-        property.as_object().is_some_and(|fields| {
-            fields.iter().all(|(kind, value)| {
-                TABLE_PROPERTIES.contains(&kind.as_str())
-                    && (kind != "file_format_property"
-                        || value
-                            .pointer("/this/identifier/name")
-                            .and_then(Value::as_str)
-                            .is_some_and(|format| format.eq_ignore_ascii_case(TABLE_FORMAT)))
-            })
-        })
+    properties.iter().all(property_allowed)
+}
+
+/// Whether one `CREATE TABLE` property is one the allow-list names, a file format only Delta's.
+fn property_allowed(property: &Value) -> bool {
+    let Some(fields) = property.as_object() else {
+        return false;
+    };
+    fields.iter().all(|(kind, value)| {
+        TABLE_PROPERTIES.contains(&kind.as_str())
+            && (kind != FORMAT_PROPERTY
+                || value
+                    .pointer("/this/identifier/name")
+                    .and_then(Value::as_str)
+                    .is_some_and(|format| format.eq_ignore_ascii_case(TABLE_FORMAT)))
     })
 }
 

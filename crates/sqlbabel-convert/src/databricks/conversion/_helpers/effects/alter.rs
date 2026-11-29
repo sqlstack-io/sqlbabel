@@ -1,0 +1,317 @@
+//! `ALTER TABLE` of a table the case defined: its columns, name and properties, as DuckDB alters them.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::databricks::conversion::_helpers::effects::catalog::{
+    Catalog, object_name, plain_name, stored, value,
+};
+use crate::databricks::conversion::_helpers::effects::objects::{column_definition, column_sql};
+use crate::databricks::conversion::_helpers::effects::properties::{
+    Features, own_key, property_text,
+};
+use crate::databricks::conversion::_helpers::support::tree::{
+    field, identifier, list, quoted, refused, understood,
+};
+use crate::databricks::conversion::constants::{DDL_RULE, INERT_STATEMENT};
+
+/// `ALTER TABLE name action, ...`, each action one DuckDB statement, run in order.
+pub(crate) fn alter_table(
+    payload: &Value,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let alter = understood(
+        payload,
+        "alter_table",
+        &["name", "actions", "columns_parenthesized"],
+    )?;
+    let _rule = log.rule(DDL_RULE);
+    catalog.outside_transaction("alter_table")?;
+    let mut name = object_name(field(alter, "name"))?;
+    catalog.table(&name, "alter_table")?;
+    let actions = list(alter, "actions");
+    if actions.is_empty() {
+        return Err(refused(
+            "alter_table",
+            "the ALTER TABLE has no action".to_owned(),
+        ));
+    }
+    let mut written: Vec<String> = Vec::new();
+    for action in actions {
+        let Some((kind, payload)) = action.as_object().and_then(|object| object.iter().next())
+        else {
+            return Err(refused("alter_table", "the action has no kind".to_owned()));
+        };
+        let sql = match kind.as_str() {
+            "AddColumn" => add_column(&name, payload, (catalog, log))?,
+            "DropColumn" => drop_column(&name, payload, (catalog, log))?,
+            "RenameColumn" => rename_column(&name, payload, (catalog, log))?,
+            "RenameTable" => {
+                let (sql, renamed) = rename_table(&name, payload, (catalog, log))?;
+                name = renamed;
+                sql
+            }
+            "AlterColumn" => alter_column(&name, payload, (catalog, log))?,
+            "SetTableProperties" => set_properties(&name, payload, catalog)?,
+            "UnsetTableProperties" => unset_properties(payload)?,
+            kind => {
+                return Err(refused(
+                    "alter_table",
+                    format!("no rule converts the ALTER TABLE action {kind}"),
+                ));
+            }
+        };
+        written.push(sql);
+    }
+    Ok(written.join("; "))
+}
+
+/// `ADD COLUMN c type`: Databricks reads every existing row's new column as NULL, so a default or `NOT NULL`, which DuckDB would fill rows with, is refused.
+fn add_column(
+    table: &str,
+    payload: &Value,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let add = understood(payload, "add_column", &["column", "keyword"])?;
+    catalog.unviewed("add_column", None)?;
+    let column = column_definition(field(add, "column"), false, (catalog, log))?;
+    if column.not_null {
+        return Err(refused(
+            "add_column",
+            "no rule adds a NOT NULL column to a table that may hold rows".to_owned(),
+        ));
+    }
+    let relation = catalog.relation_mut(table)?;
+    if relation.has_column(&column.name) {
+        return Err(refused(
+            "add_column",
+            format!(
+                "`{}` exists, and Databricks raises an error DuckDB words otherwise",
+                column.name
+            ),
+        ));
+    }
+    let sql = format!(
+        "ALTER TABLE {} ADD COLUMN {}",
+        quoted(table),
+        column_sql(&column)
+    );
+    relation.columns.push(column);
+    Ok(sql)
+}
+
+/// Refuses dropping or renaming a column of a table without column mapping, which Databricks rejects with an error DuckDB has no counterpart of.
+fn mapped(catalog: &Catalog, table: &str, kind: &str) -> Result<(), Refusal> {
+    catalog.unviewed(kind, None)?;
+    match catalog.relation(table)?.column_mapping {
+        true => Ok(()),
+        false => Err(refused(
+            kind,
+            "the table names no columns by name in its files, so Databricks rejects the change"
+                .to_owned(),
+        )),
+    }
+}
+
+/// `DROP COLUMN c`, on a table with column mapping, leaving at least one column.
+fn drop_column(
+    table: &str,
+    payload: &Value,
+    (catalog, _): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let drop = understood(payload, "drop_column", &["name"])?;
+    mapped(catalog, table, "drop_column")?;
+    let column = identifier(field(drop, "name"))?;
+    let relation = catalog.relation_mut(table)?;
+    let column = relation.column(&column)?.name.clone();
+    if relation.columns.len() == 1 {
+        return Err(refused(
+            "drop_column",
+            "no rule drops a table's last column".to_owned(),
+        ));
+    }
+    relation.columns.retain(|existing| existing.name != column);
+    Ok(format!(
+        "ALTER TABLE {} DROP COLUMN {}",
+        quoted(table),
+        quoted(&column)
+    ))
+}
+
+/// `RENAME COLUMN c TO d`, on a table with column mapping.
+fn rename_column(
+    table: &str,
+    payload: &Value,
+    (catalog, _): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let rename = understood(payload, "rename_column", &["old_name", "new_name"])?;
+    mapped(catalog, table, "rename_column")?;
+    let old = identifier(field(rename, "old_name"))?;
+    let new = plain_name(&identifier(field(rename, "new_name"))?, "rename_column")?;
+    let relation = catalog.relation_mut(table)?;
+    let old = relation.column(&old)?.name.clone();
+    if relation.has_column(&new) {
+        return Err(refused(
+            "rename_column",
+            format!("`{new}` exists, and Databricks raises an error DuckDB words otherwise"),
+        ));
+    }
+    for column in &mut relation.columns {
+        if column.name == old {
+            column.name.clone_from(&new);
+        }
+    }
+    Ok(format!(
+        "ALTER TABLE {} RENAME COLUMN {} TO {}",
+        quoted(table),
+        quoted(&old),
+        quoted(&new)
+    ))
+}
+
+/// `RENAME TO other`, and the table's new name.
+fn rename_table(
+    table: &str,
+    payload: &Value,
+    (catalog, _): (&mut Catalog, &ProvenanceLog),
+) -> Result<(String, String), Refusal> {
+    let rename = understood(payload, "rename_table", &["name"])?;
+    let target = plain_name(&identifier(field(rename, "name"))?, "rename_table")?;
+    if catalog.defines(&target) {
+        return Err(refused(
+            "rename_table",
+            format!("`{target}` exists, and Databricks raises an error DuckDB words otherwise"),
+        ));
+    }
+    catalog.unviewed("rename_table", None)?;
+    catalog.relation_mut(table)?.name.clone_from(&target);
+    Ok((
+        format!(
+            "ALTER TABLE {} RENAME TO {}",
+            quoted(table),
+            quoted(&target)
+        ),
+        target,
+    ))
+}
+
+/// `ALTER COLUMN c COMMENT 'text' | SET NOT NULL | DROP NOT NULL | SET DEFAULT value | DROP DEFAULT`.
+fn alter_column(
+    table: &str,
+    payload: &Value,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let change = understood(
+        payload,
+        "alter_column",
+        &["name", "action", "column_keyword"],
+    )?;
+    let relation = catalog.relation(table)?;
+    let column = relation
+        .column(&identifier(field(change, "name"))?)?
+        .clone();
+    let head = format!(
+        "ALTER TABLE {} ALTER COLUMN {}",
+        quoted(table),
+        quoted(&column.name)
+    );
+    let defaults = relation.defaults;
+    let action = field(change, "action");
+    let (sql, not_null, default) = match (action.as_str(), action.as_object()) {
+        (Some("SetNotNull"), _) => (format!("{head} SET NOT NULL"), true, column.default.clone()),
+        (Some("DropNotNull"), _) => (
+            format!("{head} DROP NOT NULL"),
+            false,
+            column.default.clone(),
+        ),
+        (Some("DropDefault"), _) => (format!("{head} DROP DEFAULT"), column.not_null, None),
+        (None, Some(object)) if object.contains_key("Comment") => {
+            let text = object["Comment"].as_str().unwrap_or_default();
+            return Ok(format!(
+                "COMMENT ON COLUMN {}.{} IS '{}'",
+                quoted(table),
+                quoted(&column.name),
+                text.replace('\'', "''")
+            ));
+        }
+        (None, Some(object)) if object.contains_key("SetDefault") => {
+            if !defaults {
+                return Err(refused(
+                    "alter_column",
+                    "a column default needs the table's allowColumnDefaults feature, without which Databricks rejects it"
+                        .to_owned(),
+                ));
+            }
+            let stored = stored(
+                &value(&object["SetDefault"], (catalog, log))?,
+                column.data_type,
+            )?;
+            (
+                format!("{head} SET DEFAULT {stored}"),
+                column.not_null,
+                Some(stored),
+            )
+        }
+        _ => {
+            return Err(refused(
+                "alter_column",
+                "no rule converts this ALTER COLUMN action".to_owned(),
+            ));
+        }
+    };
+    let relation = catalog.relation_mut(table)?;
+    for existing in &mut relation.columns {
+        if existing.name == column.name {
+            existing.not_null = not_null;
+            existing.default.clone_from(&default);
+        }
+    }
+    Ok(sql)
+}
+
+/// `SET TBLPROPERTIES (key = value, ...)`: features the table gains, or keys of the user's own; neither changes what DuckDB stores.
+fn set_properties(table: &str, payload: &Value, catalog: &mut Catalog) -> Result<String, Refusal> {
+    let set = understood(payload, "set_table_properties", &["properties"])?;
+    let mut features = Features::default();
+    for pair in list(set, "properties") {
+        let [key, value] = pair.as_array().map(Vec::as_slice).unwrap_or_default() else {
+            return Err(refused(
+                "set_table_properties",
+                "no rule reads a table property that is no `key = value`".to_owned(),
+            ));
+        };
+        features.property(&property_text(key)?, &property_text(value)?)?;
+    }
+    let relation = catalog.relation_mut(table)?;
+    relation.defaults |= features.defaults;
+    relation.catalog_managed |= features.catalog_managed;
+    relation.column_mapping |= features.column_mapping;
+    Ok(INERT_STATEMENT.to_owned())
+}
+
+/// `UNSET TBLPROPERTIES [IF EXISTS] (key, ...)` of keys of the user's own; unsetting a feature is refused.
+fn unset_properties(payload: &Value) -> Result<String, Refusal> {
+    let unset = understood(
+        payload,
+        "unset_table_properties",
+        &["properties", "if_exists"],
+    )?;
+    if field(unset, "if_exists") != &Value::Bool(true) {
+        return Err(refused(
+            "unset_table_properties",
+            "without IF EXISTS Databricks raises an error for a key the table lacks, and no rule tracks the keys"
+                .to_owned(),
+        ));
+    }
+    for key in list(unset, "properties") {
+        let key = property_text(key)?;
+        if !own_key(&key) {
+            return Err(refused(
+                "unset_table_properties",
+                format!("no rule shows what unsetting `{key}` changes"),
+            ));
+        }
+    }
+    Ok(INERT_STATEMENT.to_owned())
+}
