@@ -6,6 +6,12 @@ from pathlib import Path
 
 DEFAULT_CATALOGUE: Path = Path("coverage/syntax-databricks/catalogue")
 DEFAULT_OUT: Path = Path("coverage/translation-databricks/obligations")
+DEFAULT_GRAMMAR: Path = Path("coverage/translation-databricks/grammar-obligations.toml")
+DEFAULT_REVIEW: Path = Path("coverage/translation-databricks/reviews/results.toml")
+GRAMMAR_SUBJECT: str = "grammar-obligations"
+GRAMMAR_TAG: str = "grammar:"
+GRAMMAR_FIELDS: tuple[str, ...] = ("form", "kind", "target", "note", "catches", "reading")
+UNTAGGED_HELD: str = "no recorded case is tagged for it yet"
 TRANSLATION_DIR: str = "translation"
 CASES_PREFIX: str = "cases"
 LIVE_STATUS: str = "catalogued"

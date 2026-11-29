@@ -11,3 +11,11 @@ class BuildTestCase:
     edit: str
     expected_code: int
     expected_cited: tuple[tuple[str, ...], ...]
+
+
+@dataclass(frozen=True)
+class GrammarTestCase:
+    description: str
+    digest: str
+    expected_code: int
+    expected_rows: tuple[tuple[object, ...], ...]
