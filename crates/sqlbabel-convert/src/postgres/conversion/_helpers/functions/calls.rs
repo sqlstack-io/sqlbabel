@@ -223,7 +223,7 @@ fn number_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitt
         }
     };
     converted.ok_or_else(|| {
-        outside_function(
+        refused_function(
             name,
             format!(
                 "no rule converts {name} of {}",

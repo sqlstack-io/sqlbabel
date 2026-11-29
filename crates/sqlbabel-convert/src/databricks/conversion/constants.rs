@@ -1106,6 +1106,8 @@ pub const MAKE_TIME_SECONDS_PRECISION: u8 = 16;
 pub const NANOS_TIMESTAMP_ERROR: &str = "UNIX_NANOS takes a TIMESTAMP of 7 to 9 fraction digits, so Databricks rejects a microsecond TIMESTAMP or TIMESTAMP_NTZ and text";
 /// The field of a query block holding its WINDOW clause's named window definitions.
 pub const WINDOW_CLAUSE_FIELD: &str = "windows";
+/// The calls Databricks rejects when it compiles the query, one `NAME(TYPES)` per line, each a recorded compile-class error.
+pub const RECORDED_REJECTIONS: &str = include_str!("recorded_rejections.txt");
 /// The field of a query block holding its SELECT list, the only place a WINDOW definition is inlined.
 pub const SELECT_LIST_FIELD: &str = "expressions";
 /// The field of an `OVER` clause naming a WINDOW definition rather than giving its own specification.

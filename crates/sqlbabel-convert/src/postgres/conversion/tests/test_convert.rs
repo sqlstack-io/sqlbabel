@@ -1,9 +1,11 @@
 //! PostgreSQL statements converted to DuckDB, and the ones refused.
 
+use sqlbabel_diagnostics::refusals::models::RefusalCategory;
+
 use crate::postgres::analysis::main::analyze::analyze;
 use crate::postgres::conversion::models::PostgresType;
 use crate::postgres::conversion::tests::test_types::{
-    ConstructTestCase, ConvertTestCase, DivergenceTestCase, RefuseTestCase,
+    CategoryTestCase, ConstructTestCase, ConvertTestCase, DivergenceTestCase, RefuseTestCase,
 };
 
 const FIXTURE: &str = "WITH input AS (SELECT * FROM (VALUES (1, CAST(-7 AS integer), CAST('a' AS text), \
@@ -359,6 +361,26 @@ fn given_an_unconverted_function_or_empty_bit_string_when_converted_then_the_ref
                 .map(|construct| construct.key())
                 .as_deref(),
             Some(test_case.expected_construct),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_then_it_lacks_a_rule()
+{
+    let test_cases = [CategoryTestCase {
+        description: "factorial of a double, outside its rewrite and never recorded as a rejection",
+        query: "SELECT factorial(d) AS r FROM input",
+        expected_category: RefusalCategory::MissingRule,
+    }];
+    for test_case in test_cases {
+        let refusal =
+            analyze(&format!("{FIXTURE}{}", test_case.query)).expect_err(test_case.description);
+
+        assert_eq!(
+            refusal.category, test_case.expected_category,
             "{}",
             test_case.description
         );

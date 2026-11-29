@@ -1,3 +1,5 @@
+#[path = "tests/test_categories.rs"]
+mod test_categories;
 #[path = "tests/test_convert.rs"]
 mod test_convert;
 #[path = "tests/test_types.rs"]
