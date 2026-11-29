@@ -1,3 +1,5 @@
+use sqlbabel_diagnostics::refusals::models::RefusalCategory;
+
 use crate::postgres::conversion::models::PostgresType;
 
 /// A query over the fixture, text its DuckDB SQL must hold, and the result columns' types.
@@ -29,4 +31,11 @@ pub(crate) struct RefuseTestCase {
     pub(crate) description: &'static str,
     pub(crate) query: &'static str,
     pub(crate) expected_refused: bool,
+}
+
+/// A refused query over the fixture and the category of its refusal.
+pub(crate) struct CategoryTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_category: RefusalCategory,
 }

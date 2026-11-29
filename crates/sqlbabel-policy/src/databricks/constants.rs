@@ -88,8 +88,10 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         details: Some(
             "Databricks sums each partition and merges the partial sums in no fixed order. The \
              converted SQL sums only where every order gives the exact total: values that are \
-             whole multiples of one power of two, with a small enough total. SUM and TRY_SUM of \
-             DOUBLE, FLOAT and text read as DOUBLE are affected.",
+             whole multiples of one power of two, with a small enough total. AVG of integers \
+             adds them as DOUBLE, so it converts where their absolute values total less than \
+             2^53. SUM and TRY_SUM of DOUBLE, FLOAT and text read as DOUBLE, and AVG, MEAN and \
+             TRY_AVG of integers, are affected.",
         ),
         fine_when: "Every order of addition gives the exact total.",
         wrong_when: "Any other DOUBLE values: DuckDB raises an error where Databricks returns a \
@@ -139,6 +141,35 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         fine_when: "The text holds an even count of hex digits.",
         wrong_when: "An odd count of hex digits: DuckDB raises an error where Databricks returns a \
                      value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "url_decode_invalid_utf8",
+        title: "URL_DECODE and TRY_URL_DECODE raise an error for escapes that are not UTF-8",
+        differs: "Databricks decodes an escape whose bytes are not UTF-8 to the replacement \
+                  character: '%FF' gives U+FFFD. DuckDB rejects such bytes.",
+        details: None,
+        fine_when: "Every escape decodes to UTF-8.",
+        wrong_when: "An escape decodes to bytes that are not UTF-8: DuckDB raises an error where \
+                     Databricks returns text, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "regex_column_pattern",
+        title: "Regular-expression functions raise an error for a column pattern holding a metacharacter",
+        differs: "Databricks reads regular expressions with Java's syntax and DuckDB with RE2's, \
+                  which differ for some metacharacters, such as a dot and line breaks, a dollar \
+                  before a final line break, and inline flags.",
+        details: Some(
+            "A constant pattern is translated when converted, or refused when no rule shows the \
+             two engines agreeing. A pattern read from a column or expression is matched as \
+             text. RLIKE, REGEXP, REGEXP_LIKE, REGEXP_REPLACE, REGEXP_EXTRACT, \
+             REGEXP_EXTRACT_ALL, REGEXP_SUBSTR, REGEXP_INSTR, REGEXP_COUNT and SPLIT are \
+             affected.",
+        ),
+        fine_when: "The pattern is a constant, or holds no metacharacter.",
+        wrong_when: "A pattern that is no constant holds a metacharacter: DuckDB raises an error \
+                     where Databricks returns a value, never a different value.",
         failure: DivergenceFailure::Loud,
     },
 ];

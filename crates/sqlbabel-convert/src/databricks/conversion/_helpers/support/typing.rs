@@ -10,7 +10,7 @@ use sqlbabel_syntax::DataType;
 use crate::databricks::conversion::_helpers::support::tree::{field, understood};
 use crate::databricks::conversion::constants::{
     DECIMAL_PLAIN_SCALE, DEFAULT_DECIMAL, DOUBLE_EXACT_DIGITS, MAX_DECIMAL_PRECISION,
-    TIME_PRECISION, TIMESTAMP_LTZ_NAME, TIMESTAMP_NTZ_NAME,
+    RECORDED_REJECTIONS, TIME_PRECISION, TIMESTAMP_LTZ_NAME, TIMESTAMP_NTZ_NAME,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, IntervalField};
 
@@ -141,6 +141,12 @@ fn decimal(precision: Option<u64>, scale: Option<u64>) -> Option<DatabricksType>
         }
         _ => None,
     }
+}
+
+/// Whether Databricks recorded a compile-time rejection of `name` called on `arguments`, its argument types as refusals name them.
+pub(crate) fn recorded_rejection(name: &str, arguments: &str) -> bool {
+    let call = format!("{name}({arguments})");
+    RECORDED_REJECTIONS.lines().any(|line| line == call)
 }
 
 /// Whether Databricks rejects a cast of `from` to `to` when it compiles the query: BOOLEAN from non-text, non-numeric types, and TIME from INT.

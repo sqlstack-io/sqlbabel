@@ -1,13 +1,13 @@
 //! Quoted tokens: where they end and what their text decodes to.
 
-/// The byte after the quote closing the token opened at `start`, if it is closed.
+/// The byte after the quote closing the token opened at `start`, if closed; only a quoted identifier doubles its quote, a string's `''` being two strings.
 pub(crate) fn quoted_end(bytes: &[u8], start: usize, quote: u8, escapes: bool) -> Option<usize> {
     let mut at: usize = start + 1;
     while at < bytes.len() {
         match bytes[at] {
             b'\\' if escapes => at += 2,
             byte if byte == quote => {
-                if bytes.get(at + 1) == Some(&quote) {
+                if !escapes && bytes.get(at + 1) == Some(&quote) {
                     at += 2;
                 } else {
                     return Some(at + 1);
@@ -28,17 +28,12 @@ fn hex_value(text: &str) -> Option<char> {
 }
 
 /// A string's body with its escapes decoded, as Spark's `unescapeSQLString` reads it.
-pub(crate) fn decode_quoted(body: &str, quote: char) -> String {
+pub(crate) fn decode_quoted(body: &str) -> String {
     let characters: Vec<char> = body.chars().collect();
     let mut decoded: String = String::with_capacity(body.len());
     let mut at: usize = 0;
     while at < characters.len() {
         let character: char = characters[at];
-        if character == quote && characters.get(at + 1) == Some(&quote) {
-            decoded.push(quote);
-            at += 2;
-            continue;
-        }
         if character != '\\' || at + 1 >= characters.len() {
             decoded.push(character);
             at += 1;

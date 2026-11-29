@@ -2,18 +2,28 @@
 
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
+use crate::databricks::conversion::_helpers::support::tree::quoted;
 use crate::databricks::conversion::models::{DatabricksType, Emitted};
 
 /// A relation's columns: the name as defined, and the Databricks type.
 pub(crate) type Columns = Vec<(String, DatabricksType)>;
 
-/// The relation a query block reads.
-#[derive(Clone, Debug, Default)]
-pub(crate) struct Scope {
-    /// The name the block calls the relation by.
-    pub(crate) relation: Option<String>,
+/// One relation a query block reads.
+#[derive(Clone, Debug)]
+pub(crate) struct Relation {
+    /// The name the block calls it by; `None` for a set operation's result, which no qualifier names.
+    pub(crate) name: Option<String>,
     /// Its columns, in order.
     pub(crate) columns: Columns,
+}
+
+/// The relations a query block reads, and whether it may aggregate.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Scope {
+    /// The relations, in the order the block joins them.
+    pub(crate) relations: Vec<Relation>,
+    /// The columns an unqualified name reads and `*` returns, in Databricks's order: each join's USING keys first, merged as the join kind merges them.
+    pub(crate) visible: Vec<(String, Emitted)>,
     /// The block's own output names and expressions, which `ORDER BY` may name.
     pub(crate) outputs: Vec<(String, Emitted)>,
     /// The parameters of the lambdas around the expression, innermost last, with what each reads as.
@@ -21,16 +31,74 @@ pub(crate) struct Scope {
 }
 
 impl Scope {
-    /// The relation's one column called `name`, compared without case as Databricks does.
-    pub(crate) fn column(&self, name: &str) -> Option<&(String, DatabricksType)> {
-        let mut found = self
+    /// The scope of a block reading one relation, called `name` when a qualifier may name it.
+    pub(crate) fn reading(name: Option<String>, columns: Columns) -> Self {
+        let visible: Vec<(String, Emitted)> = columns
+            .iter()
+            .map(|(column, data_type)| (column.clone(), column_read(None, column, *data_type)))
+            .collect();
+        Scope {
+            relations: vec![Relation { name, columns }],
+            visible,
+            outputs: Vec::new(),
+            parameters: Vec::new(),
+        }
+    }
+
+    /// The column `name`, of the relation `qualifier` names or unqualified, as defined and as DuckDB reads it; `Err` says why none is.
+    pub(crate) fn read(
+        &self,
+        qualifier: Option<&str>,
+        name: &str,
+    ) -> Result<(String, Emitted), String> {
+        let Some(qualifier) = qualifier else {
+            let mut found = self
+                .visible
+                .iter()
+                .filter(|(column, _)| column.eq_ignore_ascii_case(name));
+            return match (found.next(), found.next()) {
+                (Some(column), None) => Ok(column.clone()),
+                (None, _) => Err(format!("`{name}` names no column the query reads")),
+                (Some(_), Some(_)) => {
+                    Err(format!("`{name}` names several columns the query reads"))
+                }
+            };
+        };
+        let Some(relation) = self.relations.iter().find(|relation| {
+            relation
+                .name
+                .as_deref()
+                .is_some_and(|relation| relation.eq_ignore_ascii_case(qualifier))
+        }) else {
+            return Err(format!(
+                "`{qualifier}.{name}` names no relation the query reads"
+            ));
+        };
+        let mut found = relation
             .columns
             .iter()
             .filter(|(column, _)| column.eq_ignore_ascii_case(name));
         match (found.next(), found.next()) {
-            (Some(column), None) => Some(column),
-            _ => None,
+            (Some((column, data_type)), None) => {
+                let table = self.qualified().then_some(qualifier);
+                Ok((column.clone(), column_read(table, column, *data_type)))
+            }
+            _ => Err(format!(
+                "`{qualifier}.{name}` names no column the query reads"
+            )),
         }
+    }
+
+    /// Whether DuckDB must read a column qualified: the block reads several relations.
+    pub(crate) fn qualified(&self) -> bool {
+        self.relations.len() > 1
+    }
+
+    /// Whether any relation has a column called `name`, compared without case.
+    pub(crate) fn names_column(&self, name: &str) -> bool {
+        self.relations
+            .iter()
+            .any(|relation| named(&relation.columns, name).is_some())
     }
 
     /// The innermost lambda parameter called `name`, compared without case as Databricks does.
@@ -89,5 +157,25 @@ impl Site<'_> {
             order_free: free,
             ..self
         }
+    }
+}
+
+/// The first of `columns` called `name`, compared without case as Databricks does.
+pub(crate) fn named<'a>(columns: &'a Columns, name: &str) -> Option<&'a (String, DatabricksType)> {
+    columns
+        .iter()
+        .find(|(column, _)| column.eq_ignore_ascii_case(name))
+}
+
+/// How DuckDB reads the column `name` of the relation `table`, or unqualified.
+pub(crate) fn column_read(table: Option<&str>, name: &str, data_type: DatabricksType) -> Emitted {
+    let sql = match table {
+        Some(table) => format!("{}.{}", quoted(table), quoted(name)),
+        None => quoted(name),
+    };
+    Emitted {
+        sql,
+        data_type,
+        literal: None,
     }
 }

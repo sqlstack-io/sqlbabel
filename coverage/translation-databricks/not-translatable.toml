@@ -459,3 +459,41 @@ forms = [
   "db.functions.spark-partition",
   "db.functions.uuid",
 ]
+
+[[group]]
+id = "sampled-rows-and-vector-search"
+reason = "TABLESAMPLE returns rows drawn by Databricks's own sampler, and NEAREST BY joins each row to the rows Databricks's vector-search ranking puts nearest, approximate unless EXACT, in an order of ties Databricks chooses. DuckDB's sampler draws other rows and it has no vector-search ranking, so the rows cannot match."
+forms = [
+  "db.query.select-nearest-by",
+  "db.query.select-sampling",
+]
+
+[[group]]
+id = "decimal-float-and-file-types"
+reason = "DECFLOAT is a decimal floating-point type and FILE a reference to a managed or external file. DuckDB has no decimal floating-point type and no file values, so no cast or column of either type has a DuckDB counterpart."
+forms = [
+  "db.expressions.decfloat-type",
+  "db.expressions.file-type",
+]
+
+[[group]]
+id = "procedural-and-catalog-object-names"
+reason = "The names of session variables, catalog functions, procedures, labels, routine parameters, cursors and volumes name objects of Databricks's procedural language and Unity Catalog, which a query over DuckDB tables cannot name: DuckDB SQL has no session variables, catalog routines, procedures, labels, cursors or volumes."
+forms = [
+  "db.expressions.names.identifier-5",
+  "db.expressions.names.identifier-6",
+  "db.expressions.names.identifier-7",
+  "db.expressions.names.identifier-8",
+  "db.expressions.names.subscript-dot",
+  "db.expressions.names.subscript-dot-4",
+  "db.expressions.names.subscript-dot.syntax",
+]
+
+[[group]]
+id = "session-catalog-and-schema"
+reason = "CURRENT_CATALOG, CURRENT_DATABASE and CURRENT_SCHEMA return the catalog and schema the Databricks session reads, which depend on the workspace and session rather than the query. A DuckDB session has its own catalog and schema, so the values cannot match."
+forms = [
+  "db.functions.current-catalog",
+  "db.functions.current-database",
+  "db.functions.current-schema",
+]

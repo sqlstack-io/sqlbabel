@@ -36,7 +36,11 @@ pub(crate) fn literal(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
     };
     match field(literal, "literal_type").as_str() {
         Some("number") => number(value),
-        Some("string") => Ok(text(value)),
+        Some("string" | "raw_string") => Ok(text(value)),
+        Some("joined_string") => match field(literal, "value").get(0).and_then(Value::as_str) {
+            Some(joined) => Ok(text(joined)),
+            None => Err(unread("joined_string")),
+        },
         Some("hex_string")
             if value.len().is_multiple_of(2)
                 && value.bytes().all(|byte| byte.is_ascii_hexdigit()) =>

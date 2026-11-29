@@ -298,11 +298,12 @@ reason = "LN (line 783, case class Log) and one-argument LOG (line 1666, case cl
 # dominant-value paths give its total, NaN propagates and a zero total is positive.
 
 [divergences.float_sum_order]
-constructs = ["fn:SUM", "fn:TRY_SUM"]
+constructs = ["fn:SUM", "fn:TRY_SUM", "fn:AVG", "fn:MEAN", "fn:TRY_AVG"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "Databricks adds DOUBLE values in an order DuckDB does not share, partial sums of partitions merged in no fixed order. The converted SQL sums only where every order of addition is exact, values being whole multiples of one power of two with a small enough total, and raises otherwise. The failure is loud, never a wrong value."
+reason = "Databricks adds DOUBLE values in an order DuckDB does not share, partial sums of partitions merged in no fixed order; AVG of integers sums them as DOUBLE too. The converted SQL sums only where every order of addition is exact, values being whole multiples of one power of two with a small enough total, or integers whose absolute values total less than 2^53, and raises otherwise. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: the total is too large for an exact DOUBLE sum*"]
 
 # COLLECT_LIST and ARRAY_AGG follow Snowflake's array_agg_order: Spark documents collect_list as
 # non-deterministic, its order depending on the order rows arrive after a shuffle.
@@ -333,3 +334,26 @@ replay = "warn"
 default = "allow"
 failure = "loud"
 reason = "Databricks reads an odd count of hex digits in TO_BINARY in a way neither UNHEX's leading zero nor Spark's Hex.unhex explains: 'abc' was recorded as X'BC00'. The converted SQL decodes an even count of hex digits as UNHEX does and raises for an odd count. The failure is loud, never a wrong value."
+
+# URL_DECODE of an escape decoding to bytes that are not UTF-8 was recorded as '%FF' giving U+FFFD,
+# where DuckDB's url_decode raises.
+
+[divergences.url_decode_invalid_utf8]
+constructs = ["fn:URL_DECODE", "fn:TRY_URL_DECODE"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "Databricks decodes an escape whose bytes are not UTF-8 to the replacement character: '%FF' was recorded as U+FFFD. DuckDB's url_decode raises for such bytes, so the converted SQL raises where Databricks returns text. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: Failed to decode string * using URL decoding - decoded value is invalid UTF8*"]
+
+# A pattern that is no constant is only known per row. Java's and RE2's syntax differ in places
+# (a dot and line terminators, a dollar before a final newline, character class escapes, inline
+# flags), so the converted SQL reads such a pattern as text and raises for any metacharacter.
+
+[divergences.regex_column_pattern]
+constructs = ["fn:RLIKE", "fn:REGEXP", "fn:REGEXP_LIKE", "fn:REGEXP_REPLACE", "fn:REGEXP_EXTRACT", "fn:REGEXP_EXTRACT_ALL", "fn:REGEXP_SUBSTR", "fn:REGEXP_INSTR", "fn:REGEXP_COUNT", "fn:SPLIT"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "Databricks reads a regular expression with Java's syntax and DuckDB with RE2's, which differ for some metacharacters. A constant pattern is translated or refused when converted; a pattern that is no constant is matched as text where it holds no metacharacter, and the converted SQL raises where it holds one. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: the pattern holds a regular-expression metacharacter no rule converts*"]

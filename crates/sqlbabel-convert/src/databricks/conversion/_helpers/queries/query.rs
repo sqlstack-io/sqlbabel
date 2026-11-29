@@ -8,17 +8,27 @@ use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::operators::{as_type, common_type};
 use crate::databricks::conversion::_helpers::expressions::windows::{inlined_windows, spelled};
 use crate::databricks::conversion::_helpers::functions::intervals::interval_text;
-use crate::databricks::conversion::_helpers::support::scope::{Columns, Scope, Site};
+use crate::databricks::conversion::_helpers::queries::generators::generated;
+use crate::databricks::conversion::_helpers::queries::grouping::{
+    aggregates, group_by, not_positional,
+};
+use crate::databricks::conversion::_helpers::queries::joins::{Source, joined};
+use crate::databricks::conversion::_helpers::queries::partitioning::partitioning;
+use crate::databricks::conversion::_helpers::queries::pivots::{pivoted, unpivoted};
+use crate::databricks::conversion::_helpers::support::scope::{Columns, Scope, Site, column_read};
 use crate::databricks::conversion::_helpers::support::tree::{
-    digits_value, field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
+    Payload, digits_value, field, flag, identifier, identifier_parts, list, node_kind, outside,
+    quoted, refused, string_literal, understood,
 };
 use crate::databricks::conversion::constants::{
-    CALENDAR_EQUALITY, CONTROL_CHARACTERS, CONTROL_ERROR, FIXTURE_RULE, FLOAT_ELEMENTS,
-    LAMBDA_ELEMENT, ORDER_RULE, RENDERED_ELEMENTS, SELECT_RULE, WINDOW_KIND,
+    ALL_KEYWORD, AUTO_SUBQUERY_NAME, CALENDAR_EQUALITY, CONTROL_CHARACTERS, CONTROL_ERROR,
+    FIXTURE_RULE, FUNCTION_KIND, IDENTIFIER_NAME, LAMBDA_ELEMENT, ORDER_RULE, RENDERED_ELEMENTS,
+    SELECT_RULE, SET_OPERATION_RULE, VALUES_KIND, WINDOW_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted};
 
 /// A common table expression: its name as written, its DuckDB definition and its columns.
+#[derive(Clone)]
 struct Table {
     name: String,
     sql: String,
@@ -30,8 +40,38 @@ pub(crate) fn statement(
     node: &Value,
     log: &ProvenanceLog,
 ) -> Result<(String, Vec<(String, DatabricksType)>), Refusal> {
+    query(node, log, &[], true)
+}
+
+/// A query: one block or a set operation of blocks, reading the common tables `outer` defines; a `top` query's results are written as Databricks returns them, a nested one's kept as DuckDB values.
+fn query(
+    node: &Value,
+    log: &ProvenanceLog,
+    outer: &[Table],
+    top: bool,
+) -> Result<(String, Vec<(String, DatabricksType)>), Refusal> {
     match node_kind(node) {
-        Some(("select", payload)) => select(payload, log),
+        Some(("select", payload)) => select(payload, log, outer, top),
+        Some((kind @ ("union" | "intersect" | "except"), payload)) => {
+            set_operation(kind, payload, log, (outer, top))
+        }
+        Some((VALUES_KIND, payload)) => {
+            let values = understood(payload, VALUES_KIND, &["expressions"])?;
+            let _rule = log.rule(FIXTURE_RULE);
+            let (columns, rows) = value_rows(list(values, "expressions"), &[], VALUES_KIND, log)?;
+            let items: Vec<String> = columns
+                .iter()
+                .map(|(name, data_type)| {
+                    let value = column_read(None, name, *data_type);
+                    let value = match top {
+                        true => rendered(&value),
+                        false => value.sql,
+                    };
+                    format!("{value} AS {}", quoted(name))
+                })
+                .collect();
+            Ok((format!("SELECT {} FROM {rows}", items.join(", ")), columns))
+        }
         Some((kind, _)) => Err(refused(
             kind,
             format!("no rule converts a {kind} statement"),
@@ -47,6 +87,8 @@ pub(crate) fn statement(
 fn select(
     payload: &Value,
     log: &ProvenanceLog,
+    outer: &[Table],
+    top: bool,
 ) -> Result<(String, Vec<(String, DatabricksType)>), Refusal> {
     let select = understood(
         payload,
@@ -63,23 +105,29 @@ fn select(
             "with",
             "qualify",
             "windows",
+            "joins",
+            "offset",
+            "distribute_by",
+            "sort_by",
+            "cluster_by",
+            "hint",
+            "lateral_views",
+            "from_first",
+            "pipe_operators",
         ],
     )?;
     let inlined = inlined_windows(select)?;
     let select = inlined.as_ref().unwrap_or(select);
     let _rule = log.rule(SELECT_RULE);
     let sources_start = log.divergence_mark();
-    let tables = match field(select, "with") {
+    let own = match field(select, "with") {
         Value::Null => Vec::new(),
-        with => common_tables(with, log)?,
+        with => common_tables(with, log, outer)?,
     };
-    let mut scope = from(field(select, "from"), &tables)?;
+    let tables: Vec<Table> = outer.iter().chain(&own).cloned().collect();
+    let (mut scope, source) = from(select, &tables, log)?;
     let sources = sources_start..log.divergence_mark();
-    let mut sql = String::new();
-    if !tables.is_empty() {
-        let definitions: Vec<&str> = tables.iter().map(|table| table.sql.as_str()).collect();
-        sql.push_str(&format!("WITH {} ", definitions.join(", ")));
-    }
+    let mut sql = with_clause(&own);
     sql.push_str(match flag(select, "distinct") {
         true => "SELECT DISTINCT ",
         false => "SELECT ",
@@ -88,6 +136,7 @@ fn select(
         .iter()
         .all(|clause| clause.is_null());
     let mut outputs: Vec<(String, Emitted)> = Vec::new();
+    let mut aggregated: Vec<bool> = Vec::new();
     for item in list(select, "expressions") {
         let projection = Site {
             log,
@@ -100,6 +149,7 @@ fn select(
         let mark = log.divergence_mark();
         let first = outputs.len();
         outputs.extend(projected(item, projection)?);
+        aggregated.resize(outputs.len(), aggregates(item));
         for column in first..outputs.len() {
             log.column_divergences(mark..usize::MAX, column);
         }
@@ -119,18 +169,17 @@ fn select(
     }
     let items: Vec<String> = outputs
         .iter()
-        .map(|(name, emitted)| format!("{} AS {}", rendered(emitted), quoted(name)))
+        .map(|(name, emitted)| {
+            let value = match top {
+                true => rendered(emitted),
+                false => emitted.sql.clone(),
+            };
+            format!("{value} AS {}", quoted(name))
+        })
         .collect();
     sql.push_str(&items.join(", "));
-    if let Some(relation) = &scope.relation {
-        let table = tables
-            .iter()
-            .find(|table| table.name.eq_ignore_ascii_case(relation))
-            .map_or(relation.as_str(), |table| table.name.as_str());
-        sql.push_str(&format!(" FROM {}", quoted(table)));
-        if table != relation {
-            sql.push_str(&format!(" AS {}", quoted(relation)));
-        }
+    if let Some(source) = source {
+        sql.push_str(&format!(" FROM {source}"));
     }
     let row = Site {
         log,
@@ -140,29 +189,19 @@ fn select(
         windows: false,
         order_free: false,
     };
+    partitioning(select, row)?;
     if let Some(filter) = clause(select, "where_clause")? {
         sql.push_str(&format!(" WHERE {}", condition(filter, row, "where")?));
     }
-    if let Some(group_by) = select.get("group_by").filter(|group| !group.is_null()) {
-        let group = understood(group_by, "group_by", &["expressions"])?;
-        let mut keys: Vec<String> = Vec::new();
-        for key in list(group, "expressions") {
-            let key = not_positional(expression(key, row)?, "group_by")?;
-            if key.data_type == DatabricksType::CalendarInterval {
-                return Err(refused("group_by", CALENDAR_EQUALITY.to_owned()));
-            }
-            if matches!(key.data_type, DatabricksType::Array(element) if element.is_float()) {
-                return Err(refused("group_by", FLOAT_ELEMENTS.to_owned()));
-            }
-            if let DatabricksType::Map(..) = key.data_type {
-                return Err(outside(
-                    "group_by",
-                    "Databricks rejects grouping by a map".to_owned(),
-                ));
-            }
-            keys.push(key.sql);
+    if let Some(group) = select.get("group_by").filter(|group| !group.is_null()) {
+        let keyed: Vec<(&Emitted, bool)> = outputs
+            .iter()
+            .zip(&aggregated)
+            .map(|((_, output), aggregated)| (output, *aggregated))
+            .collect();
+        if let Some(clause) = group_by(group, &keyed, row)? {
+            sql.push_str(&clause);
         }
-        sql.push_str(&format!(" GROUP BY {}", keys.join(", ")));
     }
     let aggregated = Site {
         aggregates: true,
@@ -212,8 +251,99 @@ fn select(
         };
         sql.push_str(&format!(" ORDER BY {}", order(order_by, ordering)?));
     }
-    if let Some(limit) = select.get("limit").filter(|limit| !limit.is_null()) {
-        sql.push_str(&format!(" LIMIT {}", row_limit(limit)?));
+    if let Some(limit) = select
+        .get("limit")
+        .filter(|limit| !limit.is_null() && !limits_all(limit))
+    {
+        sql.push_str(&format!(" LIMIT {}", row_count(limit, "limit")?));
+    }
+    if let Some(offset) = select.get("offset").filter(|offset| !offset.is_null()) {
+        sql.push_str(&format!(" OFFSET {}", row_count(offset, "offset")?));
+    }
+    Ok((sql, columns))
+}
+
+/// `left UNION|INTERSECT|EXCEPT [ALL|DISTINCT] right`, with its own common tables, ORDER BY and LIMIT; the branches must give the same types, as no rule widens them.
+fn set_operation(
+    kind: &str,
+    payload: &Value,
+    log: &ProvenanceLog,
+    (outer, top): (&[Table], bool),
+) -> Result<(String, Vec<(String, DatabricksType)>), Refusal> {
+    let operation = understood(
+        payload,
+        kind,
+        &[
+            "left", "right", "all", "distinct", "keyword", "with", "order_by", "limit",
+        ],
+    )?;
+    let _rule = log.rule(SET_OPERATION_RULE);
+    let own = match field(operation, "with") {
+        Value::Null => Vec::new(),
+        with => common_tables(with, log, outer)?,
+    };
+    let tables: Vec<Table> = outer.iter().chain(&own).cloned().collect();
+    let mark = log.divergence_mark();
+    let (left, columns) = query(field(operation, "left"), log, &tables, top)?;
+    let (right, right_columns) = query(field(operation, "right"), log, &tables, top)?;
+    let branches = mark..log.divergence_mark();
+    let types = |columns: &[(String, DatabricksType)]| -> Vec<DatabricksType> {
+        columns.iter().map(|(_, data_type)| *data_type).collect()
+    };
+    if types(&columns) != types(&right_columns) {
+        return Err(refused(
+            kind,
+            "no rule widens the branches of a set operation to a common type".to_owned(),
+        ));
+    }
+    let all = flag(operation, "all");
+    if !all
+        && columns.iter().any(|(_, data_type)| {
+            matches!(
+                data_type,
+                DatabricksType::Float
+                    | DatabricksType::Double
+                    | DatabricksType::CalendarInterval
+                    | DatabricksType::Map(..)
+            ) || matches!(data_type, DatabricksType::Array(element) if element.is_float())
+        })
+    {
+        return Err(refused(
+            kind,
+            "no rule shows Databricks and DuckDB compare floating-point, interval or map rows alike when a set operation removes duplicates"
+                .to_owned(),
+        ));
+    }
+    for column in 0..columns.len() {
+        log.column_divergences(branches.clone(), column);
+    }
+    let mut sql = with_clause(&own);
+    sql.push_str(&format!(
+        "({left}) {} {}({right})",
+        kind.to_ascii_uppercase(),
+        if all { "ALL " } else { "" }
+    ));
+    let scope = Scope::reading(None, columns.clone());
+    if let Some(order_by) = operation.get("order_by").filter(|order| !order.is_null()) {
+        if top && columns.iter().any(|(_, data_type)| data_type.is_interval()) {
+            return Err(refused(
+                "order_by",
+                "no rule orders a set operation returning an interval, which its result writes as text"
+                    .to_owned(),
+            ));
+        }
+        let ordering = Site {
+            log,
+            scope: &scope,
+            aggregates: false,
+            outputs: false,
+            windows: false,
+            order_free: false,
+        };
+        sql.push_str(&format!(" ORDER BY {}", order(order_by, ordering)?));
+    }
+    if let Some(limit) = operation.get("limit").filter(|limit| !limit.is_null()) {
+        sql.push_str(&format!(" LIMIT {}", limit_count(limit, "limit")?));
     }
     Ok((sql, columns))
 }
@@ -303,33 +433,67 @@ fn condition(node: &Value, site: Site<'_>, kind: &str) -> Result<String, Refusal
     }
 }
 
-/// An expression that is no literal: a literal number in `GROUP BY` or `ORDER BY` is a position.
-fn not_positional(emitted: Emitted, kind: &str) -> Result<Emitted, Refusal> {
-    match emitted.literal {
-        Some(_) => Err(refused(
-            kind,
-            format!("no rule converts a literal in {kind}, which may name a position"),
-        )),
-        None => Ok(emitted),
-    }
-}
-
 /// The `WITH` list: only the input fixture, `input AS (SELECT * FROM VALUES ... AS input(...))`.
-fn common_tables(with: &Value, log: &ProvenanceLog) -> Result<Vec<Table>, Refusal> {
-    let with = understood(with, "with", &["ctes"])?;
+fn common_tables(
+    with: &Value,
+    log: &ProvenanceLog,
+    outer: &[Table],
+) -> Result<Vec<Table>, Refusal> {
+    let with = understood(with, "with", &["ctes", "alias_first"])?;
     let mut tables: Vec<Table> = Vec::new();
     for cte in list(with, "ctes") {
-        let cte = understood(cte, "cte", &["alias", "this"])?;
+        let cte = understood(cte, "cte", &["alias", "this", "alias_first"])?;
         let name = identifier(field(cte, "alias"))?;
         if tables
             .iter()
+            .chain(outer)
             .any(|table| table.name.eq_ignore_ascii_case(&name))
         {
-            return Err(refused("cte", format!("`{name}` is defined twice")));
+            return Err(refused(
+                "cte",
+                format!("no rule shows how Databricks reads `{name}` defined twice"),
+            ));
         }
-        tables.push(fixture(&name, field(cte, "this"), log)?);
+        let body = field(cte, "this");
+        let table = match reads_values(body) {
+            true => fixture(&name, body, log)?,
+            false => {
+                let visible: Vec<Table> = outer.iter().chain(&tables).cloned().collect();
+                let (sql, columns) = query(body, log, &visible, false)?;
+                Table {
+                    sql: format!("{} AS ({sql})", quoted(&name)),
+                    name,
+                    columns,
+                }
+            }
+        };
+        tables.push(table);
     }
     Ok(tables)
+}
+
+/// Whether `node` is a block reading `FROM VALUES`, which only the fixture's shape converts.
+fn reads_values(node: &Value) -> bool {
+    node_kind(node)
+        .and_then(|(_, select)| select.get("from"))
+        .and_then(|from| from.get("expressions"))
+        .and_then(Value::as_array)
+        .is_some_and(|sources| {
+            sources
+                .iter()
+                .any(|source| node_kind(source).is_some_and(|(kind, _)| kind == VALUES_KIND))
+        })
+}
+
+/// `WITH` and the definitions of `tables`, or nothing when there are none.
+fn with_clause(tables: &[Table]) -> String {
+    match tables.is_empty() {
+        true => String::new(),
+        false => {
+            let definitions: Vec<&str> = tables.iter().map(|table| table.sql.as_str()).collect();
+            format!("WITH {} ", definitions.join(", "))
+        }
+    }
 }
 
 /// The fixture's rows as a DuckDB `VALUES` list, each column cast to its one Databricks type.
@@ -374,6 +538,24 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
         .map(identifier)
         .collect::<Result<_, _>>()?;
     let _rule = log.rule(FIXTURE_RULE);
+    if names.is_empty() {
+        return Err(not_fixture());
+    }
+    let (columns, rows) = value_rows(list(values, "expressions"), &names, name, log)?;
+    Ok(Table {
+        name: name.to_owned(),
+        sql: format!("{} AS (SELECT * FROM {rows})", quoted(name)),
+        columns,
+    })
+}
+
+/// `VALUES` rows as a DuckDB relation called `name`, each column typed as Databricks types an inline table: the rows' common type. Columns are named `names`, or `col1`, `col2` and so on.
+fn value_rows(
+    tuples: &[Value],
+    names: &[String],
+    name: &str,
+    log: &ProvenanceLog,
+) -> Result<(Columns, String), Refusal> {
     let empty = Scope::default();
     let site = Site {
         log,
@@ -384,19 +566,8 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
         order_free: false,
     };
     let mut rows: Vec<Vec<Emitted>> = Vec::new();
-    for tuple in list(values, "expressions") {
-        let tuple = understood(tuple, "tuple", &["expressions"])?;
-        let cells = list(tuple, "expressions");
-        if cells.len() != names.len() {
-            return Err(refused(
-                "values",
-                format!(
-                    "a row has {} values for {} columns",
-                    cells.len(),
-                    names.len()
-                ),
-            ));
-        }
+    for tuple in tuples {
+        let cells = list(understood(tuple, "tuple", &["expressions"])?, "expressions");
         rows.push(
             cells
                 .iter()
@@ -404,9 +575,23 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
                 .collect::<Result<_, _>>()?,
         );
     }
-    if rows.is_empty() || names.is_empty() {
-        return Err(not_fixture());
+    let width = rows.first().map_or(0, Vec::len);
+    if rows.is_empty() || width == 0 || rows.iter().any(|row| row.len() != width) {
+        return Err(refused(
+            "values",
+            "no rule converts VALUES without rows of one width".to_owned(),
+        ));
     }
+    let names: Vec<String> = match names.is_empty() {
+        true => (1..=width).map(|index| format!("col{index}")).collect(),
+        false if names.len() == width => names.to_vec(),
+        false => {
+            return Err(refused(
+                "values",
+                format!("a row has {width} values for {} columns", names.len()),
+            ));
+        }
+    };
     let mut columns: Columns = Vec::new();
     for (index, column) in names.iter().enumerate() {
         let cells: Vec<Emitted> = rows.iter().map(|row| row[index].clone()).collect();
@@ -424,17 +609,15 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
     }
     let rows_sql: Vec<String> = rows.iter().map(|row| typed_row(row, &columns)).collect();
     let quoted_names: Vec<String> = names.iter().map(|name| quoted(name)).collect();
-    Ok(Table {
-        name: name.to_owned(),
-        sql: format!(
-            "{} AS (SELECT * FROM (VALUES {}) AS {}({}))",
-            quoted(name),
+    Ok((
+        columns,
+        format!(
+            "(VALUES {}) AS {}({})",
             rows_sql.join(", "),
             quoted(name),
             quoted_names.join(", ")
         ),
-        columns,
-    })
+    ))
 }
 
 /// One fixture row, each value cast to its column's type, NULLs included.
@@ -449,42 +632,258 @@ fn typed_row(row: &[Emitted], columns: &Columns) -> String {
     format!("({})", cells.join(", "))
 }
 
-/// The relation the block reads: none, or one common table by name.
-fn from(node: &Value, tables: &[Table]) -> Result<Scope, Refusal> {
+/// The relations the block reads, joined: none, common tables by name, or aliased subqueries.
+fn from(
+    select: &Payload,
+    tables: &[Table],
+    log: &ProvenanceLog,
+) -> Result<(Scope, Option<String>), Refusal> {
+    let joins = list(select, "joins");
+    let node = field(select, "from");
     if node.is_null() {
-        return Ok(Scope::default());
+        return match joins.is_empty() {
+            true => Ok((Scope::default(), None)),
+            false => Err(refused(
+                "join",
+                "no rule converts a join without FROM".to_owned(),
+            )),
+        };
     }
     let from = understood(node, "from", &["expressions"])?;
-    let [source] = list(from, "expressions") else {
+    let (first, commas) = match list(from, "expressions") {
+        [first, commas @ ..] if commas.is_empty() || joins.is_empty() => (first, commas),
+        [] => {
+            return Err(refused("from", "no rule reads FROM no relation".to_owned()));
+        }
+        _ => {
+            return Err(refused(
+                "from",
+                "no rule converts a FROM list of several relations that also joins".to_owned(),
+            ));
+        }
+    };
+    let mut rest: Vec<(Source, Option<&Value>)> = Vec::new();
+    for comma in commas {
+        rest.push((source(comma, tables, log)?, None));
+    }
+    for join in joins {
+        let Some(payload) = join.as_object() else {
+            return Err(refused("join", "the join node has no fields".to_owned()));
+        };
+        rest.push((source(field(payload, "this"), tables, log)?, Some(join)));
+    }
+    let laterals = list(select, "lateral_views");
+    let (scope, sql) = joined(source(first, tables, log)?, rest, laterals, log)?;
+    Ok((scope, Some(sql)))
+}
+
+/// One relation of `FROM`: a common table by name, or an aliased subquery. A PIVOT converts only when every aggregate is a number or BOOLEAN, the only case where Databricks pivots in two phases and gives NULL for a value a group has no rows of; otherwise each aggregate returns its own result for no rows, such as 0 or [].
+fn source(node: &Value, tables: &[Table], log: &ProvenanceLog) -> Result<Source, Refusal> {
+    match node_kind(node) {
+        Some(("table", table)) => {
+            let table = understood(
+                table,
+                "table",
+                &["name", "alias", "alias_explicit_as", "column_aliases"],
+            )?;
+            let name = identifier(field(table, "name"))?;
+            let Some(defined) = tables
+                .iter()
+                .rev()
+                .find(|table| table.name.eq_ignore_ascii_case(&name))
+            else {
+                return Err(refused(
+                    "table",
+                    format!("`{name}` is no relation the statement defines"),
+                ));
+            };
+            let relation = match field(table, "alias") {
+                Value::Null => defined.name.clone(),
+                alias => identifier(alias)?,
+            };
+            let mut sql = quoted(&defined.name);
+            let aliases: Vec<String> = list(table, "column_aliases")
+                .iter()
+                .map(identifier)
+                .collect::<Result<_, _>>()?;
+            let columns = match aliases.as_slice() {
+                [] => defined.columns.clone(),
+                renamed if renamed.len() == defined.columns.len() => {
+                    let names: Vec<String> = renamed.iter().map(|name| quoted(name)).collect();
+                    sql.push_str(&format!(" AS {}({})", quoted(&relation), names.join(", ")));
+                    renamed
+                        .iter()
+                        .zip(&defined.columns)
+                        .map(|(name, (_, data_type))| (name.clone(), *data_type))
+                        .collect()
+                }
+                _ => {
+                    return Err(refused(
+                        "table",
+                        format!(
+                            "no rule shows how Databricks names `{name}`'s columns by a list of another length"
+                        ),
+                    ));
+                }
+            };
+            if relation != defined.name && aliases.is_empty() {
+                sql.push_str(&format!(" AS {}", quoted(&relation)));
+            }
+            Ok(Source {
+                name: relation,
+                columns,
+                sql,
+            })
+        }
+        Some(("subquery", subquery)) => {
+            let subquery = understood(
+                subquery,
+                "subquery",
+                &["this", "alias", "alias_explicit_as"],
+            )?;
+            let relation = match field(subquery, "alias") {
+                Value::Null => AUTO_SUBQUERY_NAME.to_owned(),
+                alias => identifier(alias)?,
+            };
+            let (sql, columns) = query(field(subquery, "this"), log, tables, false)?;
+            let sql = format!("({sql}) AS {}", quoted(&relation));
+            Ok(Source {
+                name: relation,
+                columns,
+                sql,
+            })
+        }
+        Some((VALUES_KIND, values)) => {
+            let values = understood(
+                values,
+                VALUES_KIND,
+                &[
+                    "expressions",
+                    "alias",
+                    "alias_explicit_as",
+                    "column_aliases",
+                ],
+            )?;
+            let name = match field(values, "alias") {
+                Value::Null => VALUES_KIND.to_owned(),
+                alias => identifier(alias)?,
+            };
+            let names: Vec<String> = list(values, "column_aliases")
+                .iter()
+                .map(identifier)
+                .collect::<Result<_, _>>()?;
+            let _rule = log.rule(FIXTURE_RULE);
+            let (columns, sql) = value_rows(list(values, "expressions"), &names, &name, log)?;
+            Ok(Source { name, columns, sql })
+        }
+        Some(("pivot", pivot)) => {
+            let inner = source(pivot.get("this").unwrap_or(&Value::Null), tables, log)?;
+            let (select, name, grouped) = pivoted(pivot, &inner, log)?;
+            let (sql, columns) = query(&select, log, tables, false)?;
+            let two_phase = columns[grouped..].iter().all(|(_, data_type)| {
+                data_type.is_numeric() || *data_type == DatabricksType::Boolean
+            });
+            if !two_phase {
+                return Err(refused(
+                    "pivot",
+                    "no rule converts a PIVOT of an aggregate that is no number or BOOLEAN"
+                        .to_owned(),
+                ));
+            }
+            Ok(Source {
+                sql: format!("({sql}) AS {}", quoted(&name)),
+                name,
+                columns,
+            })
+        }
+        Some(("unpivot", unpivot)) => {
+            let inner = source(unpivot.get("this").unwrap_or(&Value::Null), tables, log)?;
+            unpivoted(unpivot, inner, log)
+        }
+        Some(("alias", alias)) => {
+            let alias = understood(
+                alias,
+                "alias",
+                &["this", "alias", "alias_explicit_as", "column_aliases"],
+            )?;
+            let name = identifier(field(alias, "alias"))?;
+            table_function(
+                field(alias, "this"),
+                name,
+                list(alias, "column_aliases"),
+                log,
+            )
+        }
+        Some((FUNCTION_KIND, call))
+            if call
+                .get("name")
+                .and_then(Value::as_str)
+                .is_some_and(|name| name.eq_ignore_ascii_case(IDENTIFIER_NAME)) =>
+        {
+            let text = match call
+                .get("args")
+                .and_then(Value::as_array)
+                .map(Vec::as_slice)
+            {
+                Some([text]) => string_literal(text),
+                _ => None,
+            };
+            match text.and_then(identifier_parts).as_deref() {
+                Some([name]) => source(
+                    &serde_json::json!({ "table": { "name": { "name": name, "quoted": true } } }),
+                    tables,
+                    log,
+                ),
+                _ => Err(refused(
+                    "identifier",
+                    "no rule converts IDENTIFIER in FROM of anything but a table's name as a string literal"
+                        .to_owned(),
+                )),
+            }
+        }
+        Some((FUNCTION_KIND, call)) => {
+            let name = call
+                .get("name")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_ascii_lowercase();
+            table_function(node, name, &[], log)
+        }
+        Some((kind, _)) => Err(refused(kind, format!("no rule reads FROM a {kind}"))),
+        None => Err(refused(
+            "from",
+            "no rule reads FROM a relation of no kind".to_owned(),
+        )),
+    }
+}
+
+/// A generator read as a table in `FROM`, named `name`, its columns renamed by `aliases` when given.
+fn table_function(
+    node: &Value,
+    name: String,
+    aliases: &[Value],
+    log: &ProvenanceLog,
+) -> Result<Source, Refusal> {
+    let empty = Scope::default();
+    let site = Site {
+        log,
+        scope: &empty,
+        aggregates: false,
+        outputs: false,
+        windows: false,
+        order_free: false,
+    };
+    let generated = generated(node, aliases, site)?;
+    if generated.outer {
         return Err(refused(
             "from",
-            "no rule converts a FROM of several relations".to_owned(),
+            "no rule converts an _OUTER generator read as a table".to_owned(),
         ));
-    };
-    let Some(("table", table)) = node_kind(source) else {
-        let kind = node_kind(source).map_or("from", |(kind, _)| kind);
-        return Err(refused(kind, format!("no rule reads FROM a {kind}")));
-    };
-    let table = understood(table, "table", &["name", "alias"])?;
-    let name = identifier(field(table, "name"))?;
-    let Some(defined) = tables
-        .iter()
-        .find(|table| table.name.eq_ignore_ascii_case(&name))
-    else {
-        return Err(refused(
-            "table",
-            format!("`{name}` is no relation the statement defines"),
-        ));
-    };
-    let relation = match field(table, "alias") {
-        Value::Null => defined.name.clone(),
-        alias => identifier(alias)?,
-    };
-    Ok(Scope {
-        relation: Some(relation),
-        columns: defined.columns.clone(),
-        outputs: Vec::new(),
-        parameters: Vec::new(),
+    }
+    Ok(Source {
+        sql: format!("({}) AS {}", generated.sql, quoted(&name)),
+        name,
+        columns: generated.columns,
     })
 }
 
@@ -497,28 +896,29 @@ fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Ref
             vec![(name, expression(field(alias, "this"), site)?)]
         }
         Some(("star", payload)) => {
-            understood(payload, "star", &[])?;
-            site.scope
-                .columns
+            let star = understood(payload, "star", &["except", "table"])?;
+            let except: Vec<String> = list(star, "except")
                 .iter()
-                .map(|(name, data_type)| {
-                    (
-                        name.clone(),
-                        Emitted {
-                            sql: quoted(name),
-                            data_type: *data_type,
-                            literal: None,
-                        },
-                    )
-                })
-                .collect()
+                .map(identifier)
+                .collect::<Result<_, _>>()?;
+            match field(star, "table") {
+                Value::Null => starred(&site.scope.visible, &except)?,
+                table => starred(&relation_columns(site.scope, &identifier(table)?)?, &except)?,
+            }
         }
         Some(("column", payload)) => {
             let column = understood(payload, "column", &["name", "table"])?;
             let written = identifier(field(column, "name"))?;
+            let qualifier = match field(column, "table") {
+                Value::Null => None,
+                table => Some(identifier(table)?),
+            };
             let emitted = expression(item, site)?;
-            let defined = site.scope.column(&written).map(|(name, _)| name.as_str());
-            match defined == Some(written.as_str()) {
+            let spelled = match site.scope.read(qualifier.as_deref(), &written) {
+                Ok((defined, _)) => defined == written,
+                Err(_) => false,
+            };
+            match spelled {
                 true => vec![(written, emitted)],
                 false => {
                     return Err(refused(
@@ -616,10 +1016,25 @@ pub(crate) fn ordering(orders: &[Value], site: Site<'_>) -> Result<String, Refus
     Ok(items.join(", "))
 }
 
-/// A `LIMIT` of a non-negative integer literal.
-fn row_limit(limit: &Value) -> Result<String, Refusal> {
-    let limit = understood(limit, "limit", &["this"])?;
-    let count = match node_kind(field(limit, "this")) {
+/// Whether a `LIMIT` clause is `LIMIT ALL`, which keeps every row.
+fn limits_all(clause: &Value) -> bool {
+    clause
+        .get("this")
+        .and_then(|count| count.get("var"))
+        .and_then(|var| var.get("this"))
+        .and_then(Value::as_str)
+        .is_some_and(|word| word.eq_ignore_ascii_case(ALL_KEYWORD))
+}
+
+/// A `LIMIT` or `OFFSET` clause's row count.
+fn row_count(clause: &Value, kind: &str) -> Result<String, Refusal> {
+    let clause = understood(clause, kind, &["this"])?;
+    limit_count(field(clause, "this"), kind)
+}
+
+/// A `LIMIT` or `OFFSET` row count, which must be a non-negative integer literal.
+fn limit_count(count: &Value, kind: &str) -> Result<String, Refusal> {
+    let count = match node_kind(count) {
         Some(("literal", literal)) => {
             let literal = understood(literal, "literal", &["literal_type", "value"])?;
             match field(literal, "literal_type").as_str() {
@@ -632,8 +1047,63 @@ fn row_limit(limit: &Value) -> Result<String, Refusal> {
     match count {
         Some(count) => Ok(count.to_string()),
         None => Err(refused(
-            "limit",
-            "no rule converts a LIMIT other than a non-negative integer".to_owned(),
+            kind,
+            format!(
+                "no rule converts a {} other than a non-negative integer",
+                kind.to_ascii_uppercase()
+            ),
         )),
     }
+}
+
+/// The columns `*` returns: every visible column but those `except` names, each of which must name one.
+fn starred(
+    visible: &[(String, Emitted)],
+    except: &[String],
+) -> Result<Vec<(String, Emitted)>, Refusal> {
+    for (index, name) in except.iter().enumerate() {
+        let named = visible
+            .iter()
+            .filter(|(column, _)| column.eq_ignore_ascii_case(name))
+            .count();
+        let repeated = listed(&except[..index], name);
+        if named != 1 || repeated {
+            return Err(refused(
+                "star",
+                format!("`{name}` in * EXCEPT names no one column * returns"),
+            ));
+        }
+    }
+    Ok(visible
+        .iter()
+        .filter(|(column, _)| !listed(except, column))
+        .cloned()
+        .collect())
+}
+
+/// The columns `relation.*` returns: every column of the one relation `relation` names, read qualified.
+fn relation_columns(scope: &Scope, relation: &str) -> Result<Vec<(String, Emitted)>, Refusal> {
+    let Some(read) = scope.relations.iter().find(|read| {
+        read.name
+            .as_deref()
+            .is_some_and(|name| name.eq_ignore_ascii_case(relation))
+    }) else {
+        return Err(refused(
+            "star",
+            format!("`{relation}.*` names no relation the query reads"),
+        ));
+    };
+    read.columns
+        .iter()
+        .map(|(column, _)| {
+            scope
+                .read(Some(relation), column)
+                .map_err(|reason| refused("star", reason))
+        })
+        .collect()
+}
+
+/// Whether `names` holds `name`, compared without case.
+fn listed(names: &[String], name: &str) -> bool {
+    names.iter().any(|listed| listed.eq_ignore_ascii_case(name))
 }

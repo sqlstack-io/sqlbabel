@@ -44,6 +44,13 @@ fn given_a_sql_function_body_when_converted_without_the_engine_then_it_is_a_macr
             expected_body_has: None,
             expected_refusals: &[RefusalCategory::UnresolvedName],
         },
+        AnalyzeFunctionTestCase {
+            description: "a call whose spelling no rule reads at that arity is a missing rule",
+            body: "IFF(amount > 1, amount)",
+            expected_parameters: &[],
+            expected_body_has: None,
+            expected_refusals: &[RefusalCategory::MissingRule],
+        },
     ];
     for test_case in test_cases {
         let outcome = analyze_function(
