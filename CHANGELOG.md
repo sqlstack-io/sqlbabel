@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.31.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.30.0...v0.31.0) (2026-11-29)
+
+
+### Features
+
+* **convert:** convert Databricks collections, maps, lambdas, JSON, URLs and Jaro-Winkler ([29fce6a](https://github.com/sqlstack-io/sqlbabel/commit/29fce6a3ba102bc2b218f2d296bc5be5110de281))
+* **convert:** convert Databricks dates, times, intervals and windows ([e37e8c5](https://github.com/sqlstack-io/sqlbabel/commit/e37e8c52f71d018298184bb1546d2f419cfd66f7))
+* **postgres:** convert JSON, arrays, rows and subqueries ([6af90ae](https://github.com/sqlstack-io/sqlbabel/commit/6af90aee33c8131d23ec0c403d66110e12624a2e))
+* **postgres:** convert PostgreSQL dates, times, aggregates and windows ([d99ec0f](https://github.com/sqlstack-io/sqlbabel/commit/d99ec0f0e3083966465b9f463d855939a234b8ae))
+
 ## [0.30.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.29.0...v0.30.0) (2026-11-29)
 
 
