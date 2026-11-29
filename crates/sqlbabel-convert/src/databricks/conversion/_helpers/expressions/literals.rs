@@ -5,7 +5,9 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::texts::{as_number, read_text};
+use crate::databricks::conversion::_helpers::functions::dates::from_epoch;
 use crate::databricks::conversion::_helpers::functions::intervals::interval_cast;
+use crate::databricks::conversion::_helpers::functions::rewrites::small_integer;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     digits_value, field, outside, refused, understood,
@@ -16,7 +18,8 @@ use crate::databricks::conversion::_helpers::support::typing::{
 use crate::databricks::conversion::constants::{
     CAST_RULE, CLOCK_TEXT_LENGTH, DATE_TEXT_LENGTH, DOUBLE_EXACT_DIGITS, DOUBLE_MANTISSA_BITS,
     EPOCH_DATE, FLOAT_MANTISSA_BITS, FLOAT_MAX, FLOAT_OVERFLOW, FLOAT_RANGE_ERROR, LAMBDA_ELEMENT,
-    LITERAL_RULE, MAX_DECIMAL_PRECISION, MAX_FRACTION_DIGITS, SPECIAL_DOUBLE_TEXTS,
+    LITERAL_RULE, MAX_DECIMAL_PRECISION, MAX_FRACTION_DIGITS, MICROS_PER_SECOND,
+    SPECIAL_DOUBLE_TEXTS,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
 
@@ -108,6 +111,9 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
 pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emitted> {
     if source.data_type.is_ansi_interval() {
         return interval_cast(source, target);
+    }
+    if target == DatabricksType::Timestamp && small_integer(source.data_type) {
+        return from_epoch(std::slice::from_ref(source), MICROS_PER_SECOND);
     }
     let text_column = source.literal.is_none() && source.data_type == DatabricksType::String;
     if let Some(read) = read_text(source, target).filter(|_| text_column) {

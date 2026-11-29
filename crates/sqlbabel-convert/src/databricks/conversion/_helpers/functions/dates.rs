@@ -372,7 +372,7 @@ fn unix_date(values: &[Emitted]) -> Option<Emitted> {
 }
 
 /// `TIMESTAMP_SECONDS`, `_MILLIS` or `_MICROS` of an INT; of a BIGINT, and for seconds a DECIMAL to microseconds or a truncated DOUBLE, within the epoch bound.
-fn from_epoch(values: &[Emitted], unit: i64) -> Option<Emitted> {
+pub(crate) fn from_epoch(values: &[Emitted], unit: i64) -> Option<Emitted> {
     let [count] = values else { return None };
     let x = &count.sql;
     let timestamp = |micros: String| {

@@ -1079,6 +1079,12 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::Date],
         },
         ConvertTestCase {
+            description: "TIMESTAMP of an INT reads it as epoch seconds, as recorded",
+            query: "SELECT timestamp(x1) AS r FROM input",
+            expected_sql: &["CAST(make_timestamp(CAST(\"x1\" AS BIGINT) * 1000000) AS TIMESTAMPTZ) AS \"r\""],
+            expected_types: &[DatabricksType::Timestamp],
+        },
+        ConvertTestCase {
             description: "UNIX_TIMESTAMP of a TIMESTAMP truncates toward zero, so half a second before 1970 is 0, as recorded",
             query: "SELECT unix_timestamp(TIMESTAMP'1969-12-31 23:59:59.5') AS r FROM input",
             expected_sql: &[
@@ -1534,9 +1540,9 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             expected_reason: "a TIME of other than microseconds",
         },
         RefuseTestCase {
-            description: "TIME of an INT, which no recording shows Databricks casting",
-            query: "SELECT time(x1) AS r FROM input",
-            expected_reason: "no rule shows DuckDB casts INT to TIME(6) as Databricks does",
+            description: "TIME of a BIGINT, which no recording shows Databricks casting or rejecting",
+            query: "SELECT time(CAST(x1 AS BIGINT)) AS r FROM input",
+            expected_reason: "no rule shows DuckDB casts BIGINT to TIME(6) as Databricks does",
         },
         RefuseTestCase {
             description: "a DATE literal of a year and month alone, whose reading no recording shows",
@@ -1637,6 +1643,16 @@ fn given_arguments_outside_a_rule_when_converted_then_the_refusal_is_a_type_cond
         CategoryTestCase {
             description: "a TIMESTAMP cast to BOOLEAN, which Databricks's cast rejects at compile time",
             query: "SELECT CAST(TIMESTAMP'2016-07-30 12:34:56' AS BOOLEAN) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "TIME of an INT, which Databricks's cast rejects at compile time",
+            query: "SELECT time(x1) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "an INT cast to TIME, which Databricks's cast rejects at compile time",
+            query: "SELECT CAST(x1 AS TIME) AS r FROM input",
             expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
