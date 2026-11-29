@@ -546,6 +546,23 @@ pub const LAMBDA_ELEMENT: &str = "element";
 pub const LAMBDA_INDEX: &str = "slot";
 /// The parameter name of the text joined so far in the lambdas that join array elements.
 pub const JOINED: &str = "joined";
+/// The array functions that compare, sort, dedup or hash elements, refused for FLOAT and DOUBLE elements.
+pub const FLOAT_ELEMENT_FUNCTIONS: &[&str] = &[
+    "ARRAY_CONTAINS",
+    "ARRAY_DISTINCT",
+    "ARRAY_EXCEPT",
+    "ARRAY_INTERSECT",
+    "ARRAY_MAX",
+    "ARRAY_MIN",
+    "ARRAY_POSITION",
+    "ARRAY_REMOVE",
+    "ARRAY_SORT",
+    "ARRAY_UNION",
+    "ARRAYS_OVERLAP",
+    "SORT_ARRAY",
+];
+/// Why FLOAT and DOUBLE array elements are never compared, sorted, deduplicated or written as text.
+pub const FLOAT_ELEMENTS: &str = "no rule compares, sorts, dedups or writes FLOAT or DOUBLE array elements as Databricks does: NaN, -0.0 and their text are unrecorded";
 /// The array elements whose text DuckDB writes as Databricks returns it; strings raise on control characters.
 pub const RENDERED_ELEMENTS: &[Element] = &[
     Element::String,

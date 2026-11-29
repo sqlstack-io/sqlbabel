@@ -25,9 +25,9 @@ use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{outside_function, refused_function};
 use crate::databricks::conversion::_helpers::support::typing::wider_integer;
 use crate::databricks::conversion::constants::{
-    DATE_FUNCTION_RULE, DIGEST_ERROR, INDEX_RULE, LAST_PLACE_DIVERGENCES, NUMBER_FUNCTION_RULE,
-    REGEX_RULE, REWRITE_RULE, SHA2_DEFAULT_BITS, SHA2_MISSING_BITS, SHA2_SHA256_BITS,
-    STRING_FUNCTION_RULE,
+    DATE_FUNCTION_RULE, DIGEST_ERROR, FLOAT_ELEMENT_FUNCTIONS, FLOAT_ELEMENTS, INDEX_RULE,
+    LAST_PLACE_DIVERGENCES, NUMBER_FUNCTION_RULE, REGEX_RULE, REWRITE_RULE, SHA2_DEFAULT_BITS,
+    SHA2_MISSING_BITS, SHA2_SHA256_BITS, STRING_FUNCTION_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -100,6 +100,12 @@ pub(crate) fn applied(
             name,
             format!("no rule types {name} of a bare NULL"),
         ));
+    }
+    let float_elements = values.iter().any(
+        |value| matches!(value.data_type, DatabricksType::Array(element) if element.is_float()),
+    );
+    if float_elements && FLOAT_ELEMENT_FUNCTIONS.contains(&name) {
+        return Err(outside_function(name, FLOAT_ELEMENTS.to_owned()));
     }
     let converted = rewrite(values).ok_or_else(|| {
         let names: Vec<String> = values.iter().map(|value| value.data_type.name()).collect();

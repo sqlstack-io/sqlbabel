@@ -116,7 +116,7 @@ impl IntervalField {
     }
 }
 
-/// The element types an array conversion handles: those whose text both engines write alike.
+/// The element types an array conversion handles; FLOAT and DOUBLE ones are never compared.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Element {
@@ -132,6 +132,10 @@ pub enum Element {
     BigInt,
     /// `STRING`.
     String,
+    /// `FLOAT`.
+    Float,
+    /// `DOUBLE`.
+    Double,
     /// The elements of `array()` or `array(NULL)`, `VOID`.
     Null,
 }
@@ -146,8 +150,15 @@ impl Element {
             Self::Int => DatabricksType::Int,
             Self::BigInt => DatabricksType::BigInt,
             Self::String => DatabricksType::String,
+            Self::Float => DatabricksType::Float,
+            Self::Double => DatabricksType::Double,
             Self::Null => DatabricksType::Null,
         }
+    }
+
+    /// Whether the elements are FLOAT or DOUBLE, which no rule compares, sorts or dedups.
+    pub fn is_float(self) -> bool {
+        matches!(self, Self::Float | Self::Double)
     }
 
     /// The element type holding values of `data_type`, `None` for a type arrays do not hold here.
@@ -159,6 +170,8 @@ impl Element {
             DatabricksType::Int => Some(Self::Int),
             DatabricksType::BigInt => Some(Self::BigInt),
             DatabricksType::String => Some(Self::String),
+            DatabricksType::Float => Some(Self::Float),
+            DatabricksType::Double => Some(Self::Double),
             DatabricksType::Null => Some(Self::Null),
             _ => None,
         }

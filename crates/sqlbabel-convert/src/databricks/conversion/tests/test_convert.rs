@@ -1359,3 +1359,97 @@ fn given_a_cast_to_a_type_no_rule_maps_when_refused_then_its_key_names_the_cast_
         );
     }
 }
+
+#[test]
+fn given_float_array_elements_when_a_function_compares_them_then_it_is_refused_by_name() {
+    let test_cases = [
+        RefuseTestCase {
+            description: "ARRAY_SORT of DOUBLE elements, whose NaN and -0.0 order is unrecorded",
+            query: "SELECT array_sort(array(CAST(x1 AS DOUBLE))) AS r FROM input",
+            expected_reason: "no rule compares, sorts, dedups or writes FLOAT or DOUBLE array elements",
+        },
+        RefuseTestCase {
+            description: "SORT_ARRAY of DOUBLE elements",
+            query: "SELECT size(sort_array(array(CAST(x1 AS DOUBLE)))) AS r FROM input",
+            expected_reason: "no rule compares, sorts, dedups or writes FLOAT or DOUBLE array elements",
+        },
+        RefuseTestCase {
+            description: "ARRAY_DISTINCT of DOUBLE elements, which dedups by comparing them",
+            query: "SELECT size(array_distinct(array(CAST(x1 AS DOUBLE)))) AS r FROM input",
+            expected_reason: "no rule compares, sorts, dedups or writes FLOAT or DOUBLE array elements",
+        },
+        RefuseTestCase {
+            description: "ARRAY_MAX of DOUBLE elements",
+            query: "SELECT array_max(array(CAST(x1 AS DOUBLE))) AS r FROM input",
+            expected_reason: "no rule compares, sorts, dedups or writes FLOAT or DOUBLE array elements",
+        },
+        RefuseTestCase {
+            description: "ARRAY_MIN of FLOAT elements",
+            query: "SELECT array_min(array(CAST(CAST(x1 AS DOUBLE) AS FLOAT))) AS r FROM input",
+            expected_reason: "no rule compares, sorts, dedups or writes FLOAT or DOUBLE array elements",
+        },
+        RefuseTestCase {
+            description: "ARRAYS_OVERLAP of DOUBLE elements, which matches them",
+            query: "SELECT arrays_overlap(array(CAST(x1 AS DOUBLE)), array(1.5D)) AS r FROM input",
+            expected_reason: "no rule compares, sorts, dedups or writes FLOAT or DOUBLE array elements",
+        },
+        RefuseTestCase {
+            description: "GROUP BY an array of DOUBLE elements",
+            query: "SELECT count(*) AS r FROM input GROUP BY array(CAST(x1 AS DOUBLE))",
+            expected_reason: "no rule compares, sorts, dedups or writes FLOAT or DOUBLE array elements",
+        },
+        RefuseTestCase {
+            description: "COUNT(DISTINCT) of an array of DOUBLE elements",
+            query: "SELECT count(DISTINCT array(CAST(x1 AS DOUBLE))) AS r FROM input",
+            expected_reason: "no rule compares, sorts, dedups or writes FLOAT or DOUBLE array elements",
+        },
+        RefuseTestCase {
+            description: "a DOUBLE array as a result column, whose text no recording shows",
+            query: "SELECT array(CAST(x1 AS DOUBLE)) AS r FROM input",
+            expected_reason: "no rule writes the ARRAY<DOUBLE> result column",
+        },
+        RefuseTestCase {
+            description: "a DOUBLE array cast to STRING, whose text no recording shows",
+            query: "SELECT CAST(array(CAST(x1 AS DOUBLE)) AS STRING) AS r FROM input",
+            expected_reason: "to VARCHAR as Databricks does",
+        },
+    ];
+    for test_case in test_cases {
+        let reason = analyze(&format!("{FIXTURE}{}", test_case.query))
+            .expect_err(test_case.description)
+            .reason;
+        assert!(
+            reason.contains(test_case.expected_reason),
+            "{}: {reason}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_float_array_elements_when_no_function_compares_them_then_the_array_converts() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "SIZE of a DOUBLE array",
+            query: "SELECT size(array(CAST(x1 AS DOUBLE))) AS r FROM input",
+            expected_sql: &[],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "an element of a FLOAT array keeps FLOAT",
+            query: "SELECT get(array(CAST(CAST(x1 AS DOUBLE) AS FLOAT)), 0) AS r FROM input",
+            expected_sql: &[],
+            expected_types: &[DatabricksType::Float],
+        },
+    ];
+    for test_case in test_cases {
+        let converted =
+            analyze(&format!("{FIXTURE}{}", test_case.query)).expect(test_case.description);
+        let types: Vec<DatabricksType> = converted
+            .columns
+            .iter()
+            .map(|(_, data_type)| *data_type)
+            .collect();
+        assert_eq!(types, test_case.expected_types, "{}", test_case.description);
+    }
+}

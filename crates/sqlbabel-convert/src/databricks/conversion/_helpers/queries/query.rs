@@ -13,8 +13,8 @@ use crate::databricks::conversion::_helpers::support::tree::{
     digits_value, field, flag, identifier, list, node_kind, quoted, refused, understood,
 };
 use crate::databricks::conversion::constants::{
-    CALENDAR_EQUALITY, CONTROL_CHARACTERS, CONTROL_ERROR, FIXTURE_RULE, LAMBDA_ELEMENT, ORDER_RULE,
-    RENDERED_ELEMENTS, SELECT_RULE, WINDOW_KIND,
+    CALENDAR_EQUALITY, CONTROL_CHARACTERS, CONTROL_ERROR, FIXTURE_RULE, FLOAT_ELEMENTS,
+    LAMBDA_ELEMENT, ORDER_RULE, RENDERED_ELEMENTS, SELECT_RULE, WINDOW_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted};
 
@@ -140,6 +140,9 @@ fn select(
             let key = not_positional(expression(key, row)?, "group_by")?;
             if key.data_type == DatabricksType::CalendarInterval {
                 return Err(refused("group_by", CALENDAR_EQUALITY.to_owned()));
+            }
+            if matches!(key.data_type, DatabricksType::Array(element) if element.is_float()) {
+                return Err(refused("group_by", FLOAT_ELEMENTS.to_owned()));
             }
             keys.push(key.sql);
         }
