@@ -9,7 +9,8 @@ use sqlbabel_syntax::DataType;
 
 use crate::databricks::conversion::_helpers::support::tree::{field, understood};
 use crate::databricks::conversion::constants::{
-    DECIMAL_PLAIN_SCALE, DEFAULT_DECIMAL, DOUBLE_EXACT_DIGITS, MAX_DECIMAL_PRECISION, TIMESTAMP_NTZ_NAME,
+    DECIMAL_PLAIN_SCALE, DEFAULT_DECIMAL, DOUBLE_EXACT_DIGITS, MAX_DECIMAL_PRECISION,
+    TIMESTAMP_NTZ_NAME,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, IntervalField};
 

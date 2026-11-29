@@ -901,7 +901,11 @@ pub const DATE_PART_FIELDS: &[(&[&str], &str, bool)] = &[
     (&["DAYOFWEEK_ISO", "DOW_ISO"], "isodow({x})", false),
     (&["DOY"], "dayofyear({x})", false),
     (&["HOUR", "H", "HOURS", "HR", "HRS"], "hour({x})", true),
-    (&["MINUTE", "M", "MIN", "MINS", "MINUTES"], "minute({x})", true),
+    (
+        &["MINUTE", "M", "MIN", "MINS", "MINUTES"],
+        "minute({x})",
+        true,
+    ),
 ];
 /// DATE_PART's spellings of SECOND, whose value keeps its microseconds as DECIMAL(8,6).
 pub const DATE_PART_SECONDS: &[&str] = &["SECOND", "S", "SEC", "SECONDS", "SECS"];

@@ -7,17 +7,18 @@ use crate::databricks::conversion::_helpers::expressions::operators::as_type;
 use crate::databricks::conversion::_helpers::expressions::patterns::case_mapped;
 use crate::databricks::conversion::_helpers::expressions::texts::read_text;
 use crate::databricks::conversion::_helpers::functions::rewrites::{Rewrite, small_integer};
+use crate::databricks::conversion::_helpers::support::tree::digits_value;
 use crate::databricks::conversion::constants::{
-    DATE_PART_FIELDS, DATE_PART_SECONDS, DATE_READING_ERROR, DATE_TRUNC_UNITS, DATE_YEARS, DEFAULT_FORMAT_TIMESTAMP_TEXT, EPOCH_DATE,
-    EPOCH_DECIMAL_SCALE, EPOCH_RANGE_ERROR, EPOCH_SECONDS_BOUND, FIELD_BOUNDS_ERROR, INT_RANGE,
-    INT_SPAN, INVALID_TIMESTAMP_ERROR, JAVA_YEAR_MAX, MICROS_PER_DAY, MICROS_PER_MILLI,
-    MICROS_PER_SECOND, MONTHS_BETWEEN_SCALE, NANOS_PER_MICRO, NANOS_PER_SECOND,
-    NEGATIVE_EPOCH_ERROR, PLAIN_DATE_TEXT, PLAIN_TIME_TEXT, PLAIN_TIMESTAMP_TEXT, SECONDS_PER_DAY,
-    SECONDS_PER_MONTH, SPECIAL_DATETIME_WORDS, TIME_READING_ERROR, TIME_ROUNDING_ERROR,
-    TIME_BUCKET_ORIGIN_ERROR, TIMELESS_TEXT_ERROR, TIMESTAMP_READING_ERROR, TIMESTAMP_TEXT_FRAGMENT, TIMESTAMP_TRUNC_UNITS,
-    TIMESTAMP_YEARS, UNFORMATTED_TIMESTAMP_ERROR, UNFORMATTED_YEAR_ERROR,
-    UNIX_SECONDS_YEARS_1_TO_9999, UNPARSED_TIMESTAMP_ERROR, UPPERED_CHARACTERS, WEEKDAY_ERROR,
-    WEEKDAY_NAMES,
+    DATE_PART_FIELDS, DATE_PART_SECONDS, DATE_READING_ERROR, DATE_TRUNC_UNITS, DATE_YEARS,
+    DEFAULT_FORMAT_TIMESTAMP_TEXT, EPOCH_DATE, EPOCH_DECIMAL_SCALE, EPOCH_RANGE_ERROR,
+    EPOCH_SECONDS_BOUND, FIELD_BOUNDS_ERROR, INT_RANGE, INT_SPAN, INVALID_TIMESTAMP_ERROR,
+    JAVA_YEAR_MAX, MICROS_PER_DAY, MICROS_PER_MILLI, MICROS_PER_SECOND, MONTHS_BETWEEN_SCALE,
+    NANOS_PER_MICRO, NANOS_PER_SECOND, NEGATIVE_EPOCH_ERROR, PLAIN_DATE_TEXT, PLAIN_TIME_TEXT,
+    PLAIN_TIMESTAMP_TEXT, SECONDS_PER_DAY, SECONDS_PER_MONTH, SPECIAL_DATETIME_WORDS,
+    TIME_BUCKET_ORIGIN_ERROR, TIME_READING_ERROR, TIME_ROUNDING_ERROR, TIMELESS_TEXT_ERROR,
+    TIMESTAMP_READING_ERROR, TIMESTAMP_TEXT_FRAGMENT, TIMESTAMP_TRUNC_UNITS, TIMESTAMP_YEARS,
+    UNFORMATTED_TIMESTAMP_ERROR, UNFORMATTED_YEAR_ERROR, UNIX_SECONDS_YEARS_1_TO_9999,
+    UNPARSED_TIMESTAMP_ERROR, UPPERED_CHARACTERS, WEEKDAY_ERROR, WEEKDAY_NAMES,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -137,13 +138,12 @@ fn time_bucket(values: &[Emitted]) -> Option<Emitted> {
     let DatabricksType::DayTimeInterval { .. } = size.data_type else {
         return None;
     };
-    let micros: i64 = size
-        .sql
-        .strip_prefix("CAST(")?
-        .strip_suffix(" AS BIGINT)")?
-        .parse()
-        .ok()
-        .filter(|micros| *micros > 0)?;
+    let micros = digits_value(
+        size.sql
+            .strip_prefix("CAST(")?
+            .strip_suffix(" AS BIGINT)")?,
+    )
+    .filter(|micros| *micros > 0)?;
     let origin = match value.data_type {
         DatabricksType::Timestamp => format!("TIMESTAMPTZ '{EPOCH_DATE} 00:00:00+00'"),
         DatabricksType::TimestampNtz => format!("TIMESTAMP '{EPOCH_DATE} 00:00:00'"),
@@ -467,7 +467,9 @@ fn to_timestamp_ntz(values: &[Emitted]) -> Option<Emitted> {
 
 /// `MAKE_TIME(hour, minute, second)` of integers: NULL when any is NULL, else a field out of bounds raises, as Java's `LocalTime` does.
 fn made_time(values: &[Emitted]) -> Option<Emitted> {
-    let [hour, minute, second] = values else { return None };
+    let [hour, minute, second] = values else {
+        return None;
+    };
     let integral = |value: &Emitted| {
         small_integer(value.data_type) || value.data_type == DatabricksType::BigInt
     };
