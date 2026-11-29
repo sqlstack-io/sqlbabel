@@ -1075,6 +1075,17 @@ id = "db.functions.array-agg.t001"
 form = "db.functions.array-agg"
 kind = "type_combination"
 target = "INT"
+note = "array_agg of several distinct values read by ARRAY_MAX, ARRAY_MIN and ARRAY_SORT. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array-agg.pc.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.array-agg.t002"
+form = "db.functions.array-agg"
+kind = "type_combination"
+target = "INT"
 note = "array-agg with arguments of type INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -1082,7 +1093,7 @@ cases = ["cases/translation/functions/array-agg.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.array-agg.t002"
+id = "db.functions.array-agg.t003"
 form = "db.functions.array-agg"
 kind = "type_combination"
 target = "STRING"
@@ -1093,7 +1104,7 @@ cases = ["cases/translation/functions/array-agg.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.array-agg.t003"
+id = "db.functions.array-agg.t004"
 form = "db.functions.array-agg"
 kind = "null_argument"
 target = "INT"
@@ -1104,7 +1115,7 @@ cases = ["cases/translation/functions/array-agg.toml#t003_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.array-agg.t004"
+id = "db.functions.array-agg.t005"
 form = "db.functions.array-agg"
 kind = "error_parity"
 target = "STRING"
@@ -5101,6 +5112,50 @@ id = "db.functions.collect-list.t001"
 form = "db.functions.collect-list"
 kind = "type_combination"
 target = "INT"
+note = "collect_list of several distinct values, repeats and a NULL, sorted so its order cannot show. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/collect-list.pc.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.collect-list.t002"
+form = "db.functions.collect-list"
+kind = "type_combination"
+target = "INT, STRING"
+note = "collect_list per group, including a group of only NULLs. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/collect-list.pcg.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.collect-list.t003"
+form = "db.functions.collect-list"
+kind = "type_combination"
+target = "INT"
+note = "collect_list of one repeated value and a NULL. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/collect-list.pcr.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.collect-list.t004"
+form = "db.functions.collect-list"
+kind = "type_combination"
+target = "STRING"
+note = "collect_list of strings with a NULL and an empty string, read by SIZE and SORT_ARRAY. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/collect-list.pcs.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.collect-list.t005"
+form = "db.functions.collect-list"
+kind = "type_combination"
+target = "INT"
 note = "collect-list with arguments of type INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -5108,7 +5163,7 @@ cases = ["cases/translation/functions/collect-list.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.collect-list.t002"
+id = "db.functions.collect-list.t006"
 form = "db.functions.collect-list"
 kind = "type_combination"
 target = "STRING"
@@ -5119,7 +5174,7 @@ cases = ["cases/translation/functions/collect-list.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.collect-list.t003"
+id = "db.functions.collect-list.t007"
 form = "db.functions.collect-list"
 kind = "null_argument"
 target = "INT"
@@ -5130,7 +5185,7 @@ cases = ["cases/translation/functions/collect-list.toml#t003_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.collect-list.t004"
+id = "db.functions.collect-list.t008"
 form = "db.functions.collect-list"
 kind = "error_parity"
 target = "STRING"
@@ -9170,6 +9225,28 @@ required = true
 id = "db.functions.format-string.t001"
 form = "db.functions.format-string"
 kind = "type_combination"
+target = "BIGINT"
+note = "format_string of the BIGINT limits with %d. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/format-string.pc.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.format-string.t002"
+form = "db.functions.format-string"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "format_string with more arguments than specifiers. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/format-string.pcx.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.format-string.t003"
+form = "db.functions.format-string"
+kind = "type_combination"
 target = "STRING"
 note = "format-string with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
@@ -9178,7 +9255,7 @@ cases = ["cases/translation/functions/format-string.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.format-string.t002"
+id = "db.functions.format-string.t004"
 form = "db.functions.format-string"
 kind = "null_argument"
 target = "STRING"
@@ -9189,7 +9266,7 @@ cases = ["cases/translation/functions/format-string.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.format-string.t003"
+id = "db.functions.format-string.t005"
 form = "db.functions.format-string"
 kind = "error_parity"
 target = "ARRAY<INT>"
@@ -15298,6 +15375,17 @@ id = "db.functions.jaro-winkler-similarity.t001"
 form = "db.functions.jaro-winkler-similarity"
 kind = "type_combination"
 target = "STRING, STRING"
+note = "jaro_winkler_similarity with transpositions, prefixes up to and past 4, unequal lengths, no matches, empty sides and characters above U+FFFF. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/jaro-winkler-similarity.pc.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.jaro-winkler-similarity.t002"
+form = "db.functions.jaro-winkler-similarity"
+kind = "type_combination"
+target = "STRING, STRING"
 note = "jaro-winkler-similarity with arguments of type STRING, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -15305,7 +15393,7 @@ cases = ["cases/translation/functions/jaro-winkler-similarity.toml#t001_types_1"
 required = true
 
 [[obligation]]
-id = "db.functions.jaro-winkler-similarity.t002"
+id = "db.functions.jaro-winkler-similarity.t003"
 form = "db.functions.jaro-winkler-similarity"
 kind = "null_argument"
 target = "STRING, STRING"
@@ -15316,7 +15404,7 @@ cases = ["cases/translation/functions/jaro-winkler-similarity.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.jaro-winkler-similarity.t003"
+id = "db.functions.jaro-winkler-similarity.t004"
 form = "db.functions.jaro-winkler-similarity"
 kind = "null_argument"
 target = "STRING, STRING"
@@ -15327,7 +15415,7 @@ cases = ["cases/translation/functions/jaro-winkler-similarity.toml#t003_null_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.jaro-winkler-similarity.t004"
+id = "db.functions.jaro-winkler-similarity.t005"
 form = "db.functions.jaro-winkler-similarity"
 kind = "error_parity"
 target = "ARRAY<INT>, STRING"
@@ -21304,6 +21392,94 @@ id = "db.functions.parse-url.t001"
 form = "db.functions.parse-url"
 kind = "type_combination"
 target = "STRING, STRING"
+note = "parse_url of valid URLs for every part, a lowercase and an unknown part, the empty URL, and URLs holding a space, a malformed escape, two fragments and a brace. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/parse-url.pc.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.parse-url.t002"
+form = "db.functions.parse-url"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "parse_url of valid URLs for every part, a lowercase and an unknown part, the empty URL, and URLs holding a space, a malformed escape, two fragments and a brace. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/parse-url.pc.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.parse-url.t003"
+form = "db.functions.parse-url"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "parse_url of valid URLs for every part, a lowercase and an unknown part, the empty URL, and URLs holding a space, a malformed escape, two fragments and a brace. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/parse-url.pc.hand.toml#p003"]
+required = true
+
+[[obligation]]
+id = "db.functions.parse-url.t004"
+form = "db.functions.parse-url"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "parse_url of valid URLs for every part, a lowercase and an unknown part, the empty URL, and URLs holding a space, a malformed escape, two fragments and a brace. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/parse-url.pc.hand.toml#p004"]
+required = true
+
+[[obligation]]
+id = "db.functions.parse-url.t005"
+form = "db.functions.parse-url"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "parse_url of valid URLs for every part, a lowercase and an unknown part, the empty URL, and URLs holding a space, a malformed escape, two fragments and a brace. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/parse-url.pc.hand.toml#p005"]
+required = true
+
+[[obligation]]
+id = "db.functions.parse-url.t006"
+form = "db.functions.parse-url"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "parse_url of valid URLs for every part, a lowercase and an unknown part, the empty URL, and URLs holding a space, a malformed escape, two fragments and a brace. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/parse-url.pc.hand.toml#p006"]
+required = true
+
+[[obligation]]
+id = "db.functions.parse-url.t007"
+form = "db.functions.parse-url"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "parse_url of a query key: first, middle, missing, suffix-matching, empty and in a fragment. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/parse-url.pck.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.parse-url.t008"
+form = "db.functions.parse-url"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "parse_url with a key for a part other than QUERY. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/parse-url.pcp.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.parse-url.t009"
+form = "db.functions.parse-url"
+kind = "type_combination"
+target = "STRING, STRING"
 note = "parse-url with arguments of type STRING, STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -21311,7 +21487,7 @@ cases = ["cases/translation/functions/parse-url.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.parse-url.t002"
+id = "db.functions.parse-url.t010"
 form = "db.functions.parse-url"
 kind = "null_argument"
 target = "STRING, STRING"
@@ -21322,7 +21498,7 @@ cases = ["cases/translation/functions/parse-url.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.parse-url.t003"
+id = "db.functions.parse-url.t011"
 form = "db.functions.parse-url"
 kind = "null_argument"
 target = "STRING, STRING"
@@ -21333,7 +21509,7 @@ cases = ["cases/translation/functions/parse-url.toml#t003_null_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.parse-url.t004"
+id = "db.functions.parse-url.t012"
 form = "db.functions.parse-url"
 kind = "error_parity"
 target = "ARRAY<INT>, STRING"
@@ -33745,6 +33921,72 @@ id = "db.functions.to-binary.t001"
 form = "db.functions.to-binary"
 kind = "type_combination"
 target = "STRING"
+note = "to_binary of a non-ASCII character after an invalid one, a lone non-ASCII character and odd-length hex. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/to-binary.pc.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.to-binary.t002"
+form = "db.functions.to-binary"
+kind = "type_combination"
+target = "STRING"
+note = "to_binary of a non-ASCII character after an invalid one, a lone non-ASCII character and odd-length hex. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/to-binary.pc.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.to-binary.t003"
+form = "db.functions.to-binary"
+kind = "type_combination"
+target = "STRING"
+note = "to_binary of a non-ASCII character after an invalid one, a lone non-ASCII character and odd-length hex. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/to-binary.pc.hand.toml#p003"]
+required = true
+
+[[obligation]]
+id = "db.functions.to-binary.t004"
+form = "db.functions.to-binary"
+kind = "type_combination"
+target = "STRING"
+note = "to_binary of a non-ASCII character after an invalid one, a lone non-ASCII character and odd-length hex. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/to-binary.pc.hand.toml#p004"]
+required = true
+
+[[obligation]]
+id = "db.functions.to-binary.t005"
+form = "db.functions.to-binary"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "to_binary with the utf-8 and base64 formats. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/to-binary.pcf.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.to-binary.t006"
+form = "db.functions.to-binary"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "to_binary with the utf-8 and base64 formats. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/to-binary.pcf.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.to-binary.t007"
+form = "db.functions.to-binary"
+kind = "type_combination"
+target = "STRING"
 note = "to-binary with arguments of type STRING."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -33752,7 +33994,7 @@ cases = ["cases/translation/functions/to-binary.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.to-binary.t002"
+id = "db.functions.to-binary.t008"
 form = "db.functions.to-binary"
 kind = "null_argument"
 target = "STRING"
@@ -33763,7 +34005,7 @@ cases = ["cases/translation/functions/to-binary.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.to-binary.t003"
+id = "db.functions.to-binary.t009"
 form = "db.functions.to-binary"
 kind = "error_parity"
 target = "ARRAY<INT>"

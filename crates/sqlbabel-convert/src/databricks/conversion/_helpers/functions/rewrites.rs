@@ -16,20 +16,23 @@ use crate::databricks::conversion::_helpers::functions::indexes::index_rewrite;
 use crate::databricks::conversion::_helpers::functions::intervals::{
     interval_product, interval_quotient, interval_rewrite,
 };
+use crate::databricks::conversion::_helpers::functions::jsons::json_rewrite;
+use crate::databricks::conversion::_helpers::functions::maps::map_rewrite;
 use crate::databricks::conversion::_helpers::functions::maths::math_rewrite;
 use crate::databricks::conversion::_helpers::functions::numbers::{
     decimal_arithmetic, decimal_quotient, number_rewrite, remainder,
 };
 use crate::databricks::conversion::_helpers::functions::regexes::regex_rewrite;
 use crate::databricks::conversion::_helpers::functions::strings::{digest, string_rewrite};
+use crate::databricks::conversion::_helpers::functions::urls::url_rewrite;
 use crate::databricks::conversion::_helpers::functions::zones::zone_rewrite;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{outside_function, refused_function};
 use crate::databricks::conversion::_helpers::support::typing::wider_integer;
 use crate::databricks::conversion::constants::{
-    DATE_FUNCTION_RULE, DIGEST_ERROR, FLOAT_ELEMENT_FUNCTIONS, FLOAT_ELEMENTS, INDEX_RULE,
-    INT_COUNT_ERROR, LAST_PLACE_DIVERGENCES, NUMBER_FUNCTION_RULE, REGEX_RULE, REWRITE_RULE,
-    SHA2_DEFAULT_BITS, SHA2_MISSING_BITS, SHA2_SHA256_BITS, STRING_FUNCTION_RULE,
+    DATE_FUNCTION_RULE, DIGEST_ERROR, FLOAT_ELEMENT_FUNCTIONS, FLOAT_ELEMENTS,
+    FUNCTION_DIVERGENCES, INDEX_RULE, INT_COUNT_ERROR, MAP_RULE, NUMBER_FUNCTION_RULE, REGEX_RULE,
+    REWRITE_RULE, SHA2_DEFAULT_BITS, SHA2_MISSING_BITS, SHA2_SHA256_BITS, STRING_FUNCTION_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -41,7 +44,7 @@ type Family = fn(&str) -> Option<Rewrite>;
 
 /// The rule and rewrite of the function `name`, `None` when no rewrite handles it.
 pub(crate) fn rewrite(name: &str) -> Option<(&'static str, Rewrite)> {
-    let families: [(&str, Family); 13] = [
+    let families: [(&str, Family); 16] = [
         (REWRITE_RULE, own_rewrite),
         (REWRITE_RULE, array_rewrite),
         (DATE_FUNCTION_RULE, date_rewrite),
@@ -51,10 +54,13 @@ pub(crate) fn rewrite(name: &str) -> Option<(&'static str, Rewrite)> {
         (REGEX_RULE, regex_rewrite),
         (STRING_FUNCTION_RULE, string_rewrite),
         (STRING_FUNCTION_RULE, encoding_rewrite),
+        (STRING_FUNCTION_RULE, json_rewrite),
+        (STRING_FUNCTION_RULE, url_rewrite),
         (NUMBER_FUNCTION_RULE, number_rewrite),
         (NUMBER_FUNCTION_RULE, math_rewrite),
         (NUMBER_FUNCTION_RULE, number_format_rewrite),
         (INDEX_RULE, index_rewrite),
+        (MAP_RULE, map_rewrite),
     ];
     for (rule, family) in families {
         if let Some(rewrite) = family(name) {
@@ -120,7 +126,7 @@ pub(crate) fn applied(
             ),
         )
     })?;
-    if let Some((_, divergence)) = LAST_PLACE_DIVERGENCES
+    if let Some((_, divergence)) = FUNCTION_DIVERGENCES
         .iter()
         .find(|(function, _)| *function == name)
     {

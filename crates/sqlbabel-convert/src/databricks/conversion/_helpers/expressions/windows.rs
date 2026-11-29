@@ -231,6 +231,7 @@ fn aggregate_window(
     };
     let aggregating = Site {
         aggregates: true,
+        order_free: false,
         ..site
     };
     let call = Aggregate {
@@ -404,6 +405,7 @@ fn keys(over: &serde_json::Map<String, Value>, site: Site<'_>) -> Result<String,
         if matches!(
             key.data_type,
             DatabricksType::Array(_)
+                | DatabricksType::Map(..)
                 | DatabricksType::Float
                 | DatabricksType::Double
                 | DatabricksType::CalendarInterval

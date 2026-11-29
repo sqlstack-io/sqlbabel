@@ -12,7 +12,7 @@ use crate::databricks::conversion::_helpers::functions::intervals::half_up_quoti
 use crate::databricks::conversion::_helpers::functions::rewrites::{Rewrite, small_integer};
 use crate::databricks::conversion::_helpers::support::typing::{same_cast, wider_integer};
 use crate::databricks::conversion::constants::{
-    BASE_DIGITS, BIGINT_MAX, BIGINT_MIN, BIGINT_SPAN_DOUBLE, BIT_POSITION_ERROR,
+    BASE_DIGITS, BIGINT_MAX, BIGINT_MIN, BIGINT_SPAN_DOUBLE, BIT_POSITION_ERROR, BITMAP_BITS,
     DECIMAL_QUOTIENT_SCALE, EULER, FACTORIAL_MAX, LAMBDA_ELEMENT, LAMBDA_TOTAL, LOWER_BASE_DIGITS,
     MAX_DECIMAL_PRECISION, SIGN_BIT, UNSIGNED_SPAN,
 };
@@ -47,12 +47,42 @@ pub(crate) fn number_rewrite(name: &str) -> Option<Rewrite> {
         "CONV" => convert_base,
         "WIDTH_BUCKET" => width_bucket,
         "BIT_GET" | "GETBIT" => bit_get,
+        "BITMAP_BIT_POSITION" => bitmap_bit_position,
+        "BITMAP_BUCKET_NUMBER" => bitmap_bucket_number,
         "SHIFTLEFT" => |values| shift_function(values, Shift::Left),
         "SHIFTRIGHT" => |values| shift_function(values, Shift::Right),
         "SHIFTRIGHTUNSIGNED" => |values| shift_function(values, Shift::RightUnsigned),
         _ => return None,
     };
     Some(rewrite)
+}
+
+/// `BITMAP_BIT_POSITION(n)` as BIGINT: `(n - 1) % 32768` for a positive `n`, else `-n % 32768`, written so BIGINT's minimum does not overflow.
+fn bitmap_bit_position(values: &[Emitted]) -> Option<Emitted> {
+    let [value] = values else { return None };
+    value.data_type.is_integral().then(|| {
+        typed(
+            format!(
+                "(CASE WHEN {n} > 0 THEN ({n} - 1) % {BITMAP_BITS} ELSE -({n} % {BITMAP_BITS}) END)",
+                n = as_type(value, DatabricksType::BigInt)
+            ),
+            DatabricksType::BigInt,
+        )
+    })
+}
+
+/// `BITMAP_BUCKET_NUMBER(n)` as BIGINT: `1 + (n - 1) / 32768` for a positive `n`, else `n / 32768`, both truncating.
+fn bitmap_bucket_number(values: &[Emitted]) -> Option<Emitted> {
+    let [value] = values else { return None };
+    value.data_type.is_integral().then(|| {
+        typed(
+            format!(
+                "(CASE WHEN {n} > 0 THEN 1 + ({n} - 1) // {BITMAP_BITS} ELSE {n} // {BITMAP_BITS} END)",
+                n = as_type(value, DatabricksType::BigInt)
+            ),
+            DatabricksType::BigInt,
+        )
+    })
 }
 
 /// `a % b` as Databricks computes it: the dividend's sign, 0 by -1 where DuckDB overflows, raising on zero.

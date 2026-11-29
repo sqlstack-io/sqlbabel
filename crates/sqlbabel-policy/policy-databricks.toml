@@ -109,6 +109,31 @@ duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: a JSON list of the strings, with quotes and backslashes escaped."
 
 [[comparator.type_equality]]
+snowflake = "MAP<STRING, INT>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON object of each key's and value's text in insertion order, a NULL value as null."
+
+[[comparator.type_equality]]
+snowflake = "MAP<STRING, BIGINT>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON object of each key's and value's text in insertion order, a NULL value as null."
+
+[[comparator.type_equality]]
+snowflake = "MAP<STRING, STRING>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON object of each key's and value's text in insertion order, a NULL value as null."
+
+[[comparator.type_equality]]
+snowflake = "MAP<INT, INT>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON object of each key's and value's text in insertion order, a NULL value as null."
+
+[[comparator.type_equality]]
+snowflake = "MAP<VOID, VOID>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON object of each key's and value's text in insertion order, a NULL value as null."
+
+[[comparator.type_equality]]
 snowflake = "TIMESTAMP_NTZ"
 duckdb = "TIMESTAMP"
 reason = "Both are wall-clock timestamps with microsecond precision and no zone."
@@ -278,3 +303,23 @@ replay = "warn"
 default = "allow"
 failure = "loud"
 reason = "Databricks adds DOUBLE values in an order DuckDB does not share, partial sums of partitions merged in no fixed order. The converted SQL sums only where every order of addition is exact, values being whole multiples of one power of two with a small enough total, and raises otherwise. The failure is loud, never a wrong value."
+
+# COLLECT_LIST and ARRAY_AGG follow Snowflake's array_agg_order: Spark documents collect_list as
+# non-deterministic, its order depending on the order rows arrive after a shuffle.
+
+[divergences.collect_list_order]
+constructs = ["fn:COLLECT_LIST", "fn:ARRAY_AGG"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "COLLECT_LIST and ARRAY_AGG return their non-NULL values in the order rows arrive, which neither engine defines. Passed straight into SIZE, CARDINALITY, ARRAY_SIZE, ARRAY_MAX, ARRAY_MIN, SORT_ARRAY or ARRAY_SORT without a comparator, whose results no order changes, the converted SQL returns the array unchecked; anywhere else it returns the array where it holds at most one distinct value, and raises otherwise. The failure is loud, never a wrong value."
+
+# TO_BINARY of an odd count of hex digits was recorded as 'abc' giving X'BC00', where UNHEX and
+# Spark's Hex.unhex pad a leading zero (X'0ABC'). One recording does not show the rule.
+
+[divergences.to_binary_odd_hex]
+constructs = ["fn:TO_BINARY", "fn:TRY_TO_BINARY"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "Databricks reads an odd count of hex digits in TO_BINARY in a way neither UNHEX's leading zero nor Spark's Hex.unhex explains: 'abc' was recorded as X'BC00'. The converted SQL decodes an even count of hex digits as UNHEX does and raises for an odd count. The failure is loud, never a wrong value."
