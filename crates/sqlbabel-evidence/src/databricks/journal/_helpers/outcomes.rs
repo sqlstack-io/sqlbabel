@@ -19,7 +19,7 @@ use crate::databricks::journal::constants::{
     DATABRICKS_CONNECTOR, FAILED, IMPORTER, SQLSTATE_CLASS_LENGTH, SQLSTATE_LENGTH,
     SQLSTATE_MARKER, SUCCEEDED,
 };
-use crate::databricks::journal::models::{JournalColumn, JournalRow};
+use crate::databricks::journal::models::{JournalColumn, JournalFailure, JournalRow};
 use crate::databricks::profile::constants::ARROW_STREAM;
 use crate::databricks::profile::main::databricks_evidence::databricks_evidence;
 use crate::dialects::types::EvidenceProfile;
@@ -36,12 +36,12 @@ pub(crate) struct Imported {
     pub(crate) arrow: Option<Vec<u8>>,
 }
 
-/// Every Databricks pending case in `pending`, by the SHA-256 of its source SQL.
+/// Every Databricks pending case in `pending`, grouped by the SHA-256 of its source SQL; effect cases running the same statements after different setups share it.
 pub(crate) fn pending_by_sql(
     pending: &Path,
-) -> Result<HashMap<String, PendingCase>, EvidenceError> {
+) -> Result<HashMap<String, Vec<PendingCase>>, EvidenceError> {
     let io = |error: std::io::Error| EvidenceError::Io(format!("{}: {error}", pending.display()));
-    let mut cases: HashMap<String, PendingCase> = HashMap::new();
+    let mut cases: HashMap<String, Vec<PendingCase>> = HashMap::new();
     for entry in std::fs::read_dir(pending).map_err(io)? {
         let path = entry.map_err(io)?.path();
         if path.extension().and_then(|extension| extension.to_str()) != Some(METADATA_EXTENSION) {
@@ -51,7 +51,10 @@ pub(crate) fn pending_by_sql(
         let case: PendingCase = serde_json::from_str(&text)
             .map_err(|error| EvidenceError::Io(format!("{}: {error}", path.display())))?;
         if case.source_dialect == EvidenceDialect::Databricks.name() {
-            cases.insert(content_sha256(case.source_sql.as_bytes()), case);
+            cases
+                .entry(content_sha256(case.source_sql.as_bytes()))
+                .or_default()
+                .push(case);
         }
     }
     Ok(cases)
@@ -76,7 +79,7 @@ pub(crate) fn imported(
                     "the rows were decoded from an unknown format {format}"
                 ));
             }
-            let (arrow, rows) = text_arrow(row)?;
+            let (arrow, rows) = text_arrow(&row.columns, &row.rows)?;
             let digest = Some(content_sha256(&arrow));
             let metadata = metadata((case, row), None, (digest, warehouse_version));
             if let Some(Err(error)) = databricks_evidence().recorded_result(&metadata, &rows) {
@@ -87,31 +90,37 @@ pub(crate) fn imported(
                 arrow: Some(arrow),
             })
         }
-        (FAILED, Some(error)) => {
-            let sqlstate = sqlstate(&error.message);
-            let recordable = sqlstate.as_deref().is_some_and(|state| {
-                RECORDABLE_SQLSTATE_CLASSES.contains(&&state[..SQLSTATE_CLASS_LENGTH])
-                    && !SESSION_DEPENDENT_SQLSTATES.contains(&state)
-            });
-            if !recordable {
-                return Err(format!(
-                    "Databricks error (SQLSTATE {}) is not a case outcome: {}",
-                    sqlstate.as_deref().unwrap_or("unknown"),
-                    error.message.lines().next().unwrap_or_default()
-                ));
-            }
-            let failure = RecordedFailure {
-                errno: None,
-                sqlstate,
-                message: Some(error.message.clone()),
-            };
-            Ok(Imported {
-                metadata: metadata((case, row), Some(failure), (None, warehouse_version)),
-                arrow: None,
-            })
-        }
+        (FAILED, Some(error)) => Ok(Imported {
+            metadata: metadata(
+                (case, row),
+                Some(recorded_failure(error)?),
+                (None, warehouse_version),
+            ),
+            arrow: None,
+        }),
         (state, _) => Err(format!("the statement ended {state}")),
     }
+}
+
+/// `error` as a recorded failure, or why it is no case outcome: an error a session or the warehouse's state could cause.
+pub(crate) fn recorded_failure(error: &JournalFailure) -> Result<RecordedFailure, String> {
+    let sqlstate = sqlstate(&error.message);
+    let recordable = sqlstate.as_deref().is_some_and(|state| {
+        RECORDABLE_SQLSTATE_CLASSES.contains(&&state[..SQLSTATE_CLASS_LENGTH])
+            && !SESSION_DEPENDENT_SQLSTATES.contains(&state)
+    });
+    if !recordable {
+        return Err(format!(
+            "Databricks error (SQLSTATE {}) is not a case outcome: {}",
+            sqlstate.as_deref().unwrap_or("unknown"),
+            error.message.lines().next().unwrap_or_default()
+        ));
+    }
+    Ok(RecordedFailure {
+        errno: None,
+        sqlstate,
+        message: Some(error.message.clone()),
+    })
 }
 
 /// Writes `bytes` to `path`, which must not exist: results are append-only.
@@ -122,7 +131,7 @@ pub(crate) fn create_new(path: &Path, bytes: &[u8]) -> Result<(), EvidenceError>
 }
 
 /// The metadata of `case`'s result from `row`, its Arrow file hashing to `arrow_sha256`.
-fn metadata(
+pub(crate) fn metadata(
     (case, row): (&PendingCase, &JournalRow),
     error: Option<RecordedFailure>,
     (arrow_sha256, warehouse_version): (Option<String>, &str),
@@ -154,7 +163,7 @@ fn metadata(
     }
 }
 
-fn warehouse_column(column: &JournalColumn) -> WarehouseColumn {
+pub(crate) fn warehouse_column(column: &JournalColumn) -> WarehouseColumn {
     WarehouseColumn {
         name: column.name.clone(),
         type_code: None,
@@ -175,21 +184,20 @@ fn sqlstate(message: &str) -> Option<String> {
     valid.then_some(state)
 }
 
-/// An Arrow IPC file of `row`'s cells, one text column per result column, and the rows it holds.
-fn text_arrow(row: &JournalRow) -> Result<(Vec<u8>, ResultSet), String> {
-    let width = row.columns.len();
-    if row.rows.iter().any(|cells| cells.len() != width) {
+/// An Arrow IPC file of `rows`, one text column per column `described`, and the rows it holds.
+pub(crate) fn text_arrow(
+    described: &[JournalColumn],
+    rows: &[Vec<Option<String>>],
+) -> Result<(Vec<u8>, ResultSet), String> {
+    let width = described.len();
+    if rows.iter().any(|cells| cells.len() != width) {
         return Err("a row does not hold one cell per column".to_owned());
     }
     let mut fields: Vec<Field> = Vec::with_capacity(width);
     let mut columns: Vec<ArrayRef> = Vec::with_capacity(width);
-    for (index, column) in row.columns.iter().enumerate() {
+    for (index, column) in described.iter().enumerate() {
         fields.push(Field::new(&column.name, DataType::Utf8, true));
-        let cells: StringArray = row
-            .rows
-            .iter()
-            .map(|cells| cells[index].as_deref())
-            .collect();
+        let cells: StringArray = rows.iter().map(|cells| cells[index].as_deref()).collect();
         columns.push(Arc::new(cells));
     }
     let schema = Arc::new(Schema::new(fields));

@@ -3,9 +3,11 @@
 use sqlbabel_compare::comparison::models::RecordedResult;
 use sqlbabel_compare::values::models::ResultSet;
 
-use crate::cases::models::{CaseDefinition, Spelling};
+use crate::cases::models::{CaseDefinition, Spelling, StateProbe};
 use crate::databricks::profile::_helpers::cells::text_result;
+use crate::databricks::profile::_helpers::effect_scope::effect_scope_problems;
 use crate::databricks::profile::_helpers::failures::databricks_kind;
+use crate::databricks::profile::_helpers::probes::databricks_probe;
 use crate::databricks::profile::_helpers::source_sql::values_source_sql;
 use crate::dialects::types::EvidenceProfile;
 use crate::errors::EvidenceError;
@@ -19,6 +21,14 @@ pub struct DatabricksEvidence;
 impl EvidenceProfile for DatabricksEvidence {
     fn source_sql(&self, case: &CaseDefinition, spelling: Spelling) -> Option<String> {
         Some(values_source_sql(case, spelling))
+    }
+
+    fn effect_problems(&self, label: &str, case: &CaseDefinition) -> Vec<String> {
+        effect_scope_problems(label, case)
+    }
+
+    fn probe_sql(&self, probe: &StateProbe) -> Result<String, String> {
+        databricks_probe(probe)
     }
 
     fn records_rows_alone(&self) -> bool {

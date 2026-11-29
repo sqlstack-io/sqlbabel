@@ -230,6 +230,10 @@ ANSI_MODE = true
 description = "Per-form translation obligations: each documented form's cases, measured against Databricks SQL's recorded results."
 required = ["type-combination"]
 
+[edge_cases.effect]
+description = "Per-form effect obligations: each DDL, DML and session form's cases, their statements' outcomes and the state their probes read before and after, measured against Databricks SQL's recorded receipts."
+required = ["effect"]
+
 # Known divergences, as in `policy.toml`. A divergence that sets `float64_ulps` lets a DOUBLE result
 # of a case relying on it differ by that many units in the last place, and at most 1. Two doubles
 # each within 1 ulp of the exact value, with errors summing below 2, are at most 1 unit in the last
