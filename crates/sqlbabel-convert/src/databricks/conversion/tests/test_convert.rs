@@ -1081,7 +1081,9 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
         ConvertTestCase {
             description: "TIMESTAMP of an INT reads it as epoch seconds, as recorded",
             query: "SELECT timestamp(x1) AS r FROM input",
-            expected_sql: &["CAST(make_timestamp(CAST(\"x1\" AS BIGINT) * 1000000) AS TIMESTAMPTZ) AS \"r\""],
+            expected_sql: &[
+                "CAST(make_timestamp(CAST(\"x1\" AS BIGINT) * 1000000) AS TIMESTAMPTZ) AS \"r\"",
+            ],
             expected_types: &[DatabricksType::Timestamp],
         },
         ConvertTestCase {
