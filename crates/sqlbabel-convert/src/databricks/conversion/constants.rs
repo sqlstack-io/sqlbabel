@@ -232,6 +232,15 @@ pub const COLLECT_ORDER_ERROR: &str =
     "collect_list_order: COLLECT_LIST or ARRAY_AGG of several distinct values in no defined order";
 /// FIRST and LAST as aggregates, in each spelling, whose value depends on the order rows arrive.
 pub const ORDERED_PICKS: &[&str] = &["FIRST", "FIRST_VALUE", "LAST", "LAST_VALUE"];
+/// The divergence of MAX_BY and MIN_BY, which break a tie on their ordering in an order neither engine defines.
+pub const PICK_TIES: &str = "max_by_ties";
+/// What MAX_BY or MIN_BY raises where rows tie on an ordering that decides the result.
+pub const PICK_TIES_ERROR: &str = "max_by_ties: MAX_BY or MIN_BY over rows of several values tying on the ordering that decides the result";
+/// What MAX_BY or MIN_BY with a count raises over no ordering value, which no recording shows.
+pub const PICK_COUNT_EMPTY_ERROR: &str =
+    "no recording shows what MAX_BY or MIN_BY with a count returns over no ordering value";
+/// The aggregates a rule of their own converts by name rather than through [`AGGREGATES`].
+pub const OWN_AGGREGATES: &[&str] = &["REGR_COUNT", PERCENTILE_NAME, "MAX_BY", "MIN_BY"];
 /// The divergence of FIRST and LAST as aggregates, whose row order neither engine defines.
 pub const PICK_ORDER: &str = "first_last_order";
 /// What FIRST or LAST raises where the rows of a group give several values.
@@ -331,6 +340,10 @@ pub const SLICE_START_ERROR: &str = "the slice start is 0, as the first element 
 pub const SLICE_LENGTH_ERROR: &str = "the slice length is negative";
 /// What a raise for an index past either end of an array says after the rejected-argument fragment.
 pub const INDEX_BOUNDS_ERROR: &str = "the index is outside the array";
+/// What a raise for vectors of unequal dimensions says after the rejected-argument fragment, as VECTOR_DIMENSION_MISMATCH.
+pub const VECTOR_DIMENSION_ERROR: &str = "the vectors have different dimensions";
+/// How many products Databricks adds left to right into one block before adding the block to a vector sum.
+pub const VECTOR_BLOCK: usize = 8;
 
 /// COUNT, the one aggregate with a `*` argument and a DISTINCT form that changes its result.
 pub const COUNT_NAME: &str = "COUNT";
@@ -369,8 +382,21 @@ pub const RESULT_NEUTRAL_HINTS: &[&str] = &[
 pub const HIVE_GROUPING_SETS_KIND: &str = "grouping_sets";
 /// The most columns a CUBE converts, its 2^n grouping sets written out.
 pub const MAX_CUBE_COLUMNS: usize = 10;
-/// The rule converting a generator, EXPLODE or POSEXPLODE in a LATERAL VIEW or FROM, or RANGE in FROM, to DuckDB's unnest.
+/// The rule converting a generator, EXPLODE, POSEXPLODE, JSON_TUPLE or STACK in a SELECT list, LATERAL VIEW or FROM, or RANGE in FROM, to DuckDB's unnest.
 pub const GENERATOR_RULE: &str = "rule.databricks.generator";
+/// The generators a SELECT list item may call, whose rows join each row the block reads.
+pub const SELECT_GENERATORS: &[&str] = &[
+    "EXPLODE",
+    "EXPLODE_OUTER",
+    "POSEXPLODE",
+    "POSEXPLODE_OUTER",
+    "JSON_TUPLE",
+    "STACK",
+];
+/// The name a SELECT list's generator is read by, which no qualifier can name.
+pub const SELECT_GENERATOR_NAME: &str = "__select_generator";
+/// The column numbering a SELECT list generator's rows within one row it reads.
+pub const SELECT_GENERATOR_POSITION: &str = "__position";
 /// The table function returning a range of BIGINT `id`s.
 pub const RANGE_NAME: &str = "RANGE";
 /// The rule converting PIVOT to the grouped query Databricks rewrites it to, and UNPIVOT to a UNION ALL of its columns.
@@ -389,6 +415,8 @@ pub const AUTO_SUBQUERY_NAME: &str = "__auto_generated_subquery_name";
 pub const GROUPING_SETS: &str = "GROUPING SETS";
 /// The calls in GROUP BY that stand for several grouping sets, kept by the parser as functions.
 pub const GROUPING_SET_FUNCTIONS: &[&str] = &["ROLLUP", "CUBE", GROUPING_SETS];
+/// The exact percentile aggregate of a value and a fraction.
+pub const PERCENTILE_NAME: &str = "PERCENTILE";
 /// The steps a percentile fraction moves in for both engines to interpolate integers up to INT exactly.
 pub const EXACT_FRACTION_STEPS: u32 = 1024;
 /// The one list function Databricks also takes with a single argument, which it returns.
@@ -739,6 +767,10 @@ pub const CLOCK_TEXT_LENGTH: usize = 8;
 pub const MAX_FRACTION_DIGITS: usize = 6;
 /// The type the parser keeps as a custom name: a wall-clock timestamp.
 pub const TIMESTAMP_NTZ_NAME: &str = "TIMESTAMP_NTZ";
+/// The function joining its arguments' text, which IDENTIFIER may read as a constant.
+pub const CONCAT_NAME: &str = "CONCAT";
+/// The type the parser keeps as a custom name: the type of a bare NULL.
+pub const VOID_NAME: &str = "VOID";
 /// The text values both engines read as DOUBLE's special values.
 pub const SPECIAL_DOUBLE_TEXTS: &[&str] = &["NaN", "Infinity", "-Infinity"];
 /// The most significant bits a FLOAT holds.
@@ -758,6 +790,7 @@ pub const LAMBDA_FUNCTIONS: &[&str] = &[
     "TRANSFORM",
     "FILTER",
     "FORALL",
+    "EXISTS",
     "AGGREGATE",
     "REDUCE",
     "ZIP_WITH",
@@ -1096,6 +1129,8 @@ pub const AGGREGATES: &[(&str, &str)] = &[
     ("BIT_AND", "bit_and"),
     ("BIT_OR", "bit_or"),
     ("BIT_XOR", "bit_xor"),
+    ("BITMAP_OR_AGG", "bit_or"),
+    ("BITMAP_AND_AGG", "bit_and"),
 ];
 
 /// The functions named after a type, which cast their one argument to it.
@@ -1109,6 +1144,7 @@ pub const CAST_FUNCTIONS: &[(&str, DatabricksType)] = &[
     ("DOUBLE", DatabricksType::Double),
     ("DECIMAL", DEFAULT_DECIMAL),
     ("STRING", DatabricksType::String),
+    ("BINARY", DatabricksType::Binary),
     ("DATE", DatabricksType::Date),
     ("TIMESTAMP", DatabricksType::Timestamp),
     ("TIME", DatabricksType::Time),

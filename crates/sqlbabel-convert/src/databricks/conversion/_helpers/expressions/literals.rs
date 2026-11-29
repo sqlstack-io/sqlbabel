@@ -111,7 +111,7 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     })
 }
 
-/// `source` cast to `target`, `None` unless DuckDB converts it as Databricks does; a number literal reaches DOUBLE through its text, correctly rounded as Java rounds it.
+/// `source` cast to `target`, `None` unless DuckDB converts it as Databricks does; a number literal reaches DOUBLE through its text, correctly rounded as Java rounds it, and STRING becomes BINARY as its UTF-8 bytes.
 pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emitted> {
     if source.data_type.is_ansi_interval() {
         return interval_cast(source, target);
@@ -137,6 +137,9 @@ pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emi
             ),
             target,
         ));
+    }
+    if (source.data_type, target) == (DatabricksType::String, DatabricksType::Binary) {
+        return Some(typed(format!("encode({})", source.sql), target));
     }
     if let (DatabricksType::Array(element), DatabricksType::String) = (source.data_type, target) {
         return (element != Element::Null && !element.is_float()).then(|| array_text(source));

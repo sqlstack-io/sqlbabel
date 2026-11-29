@@ -133,6 +133,20 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "max_by_ties",
+        title: "MAX_BY and MIN_BY raise an error when rows tie on the ordering that decides the result",
+        differs: "Databricks returns the value of one of the tying rows, which it does not define, \
+                  and DuckDB may see the rows in another order.",
+        details: Some(
+            "Rows whose ordering is NULL are skipped. With a count, a tie among the first rows or \
+             just past them decides the result too.",
+        ),
+        fine_when: "No rows of different values tie on the ordering that decides the result.",
+        wrong_when: "Rows of different values tie there: DuckDB raises an error where Databricks \
+                     returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
         name: "to_binary_odd_hex",
         title: "TO_BINARY and TRY_TO_BINARY raise an error for an odd count of hex digits",
         differs: "Databricks reads an odd count of hex digits in a way no rule knows: 'abc' gives \

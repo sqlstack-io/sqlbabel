@@ -22,19 +22,20 @@ use crate::databricks::conversion::_helpers::functions::rewrites::{applied, rewr
 use crate::databricks::conversion::_helpers::functions::units::unit_call;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
-    field, flag, identifier_parts, list, node_kind, outside, outside_function, refused,
-    refused_function, string_literal, understood,
+    constant_text, field, flag, identifier_parts, list, node_kind, outside, outside_function,
+    refused, refused_function, understood,
 };
 use crate::databricks::conversion::_helpers::support::typing::rejected_cast;
 use crate::databricks::conversion::constants::{
-    AGGREGATE_RULE, AGGREGATES, ARRAY_SORT_NAME, CASE_RULE, CAST_FUNCTIONS, CAST_RULE,
+    AGGREGATE_RULE, AGGREGATES, ARRAY_SORT_NAME, BITMAP_BITS, CASE_RULE, CAST_FUNCTIONS, CAST_RULE,
     COALESCE_NAME, COLLECT_ORDER, COLLECT_ORDER_ERROR, CONCAT_RULE, COUNT_NAME,
     DECODE_CHARSET_ARGUMENTS, DOUBLE_EXACT_DIGITS, DOUBLE_EXACT_INTEGERS, EXACT_FRACTION_STEPS,
     FLOAT_ELEMENTS, IDENTIFIER_NAME, IN_LIST_RULE, INEXACT_SUM_ERROR, LAMBDA_ELEMENT,
     LAMBDA_FUNCTIONS, MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS,
     MIN_LIST_ARGUMENTS, NANOS_TIMESTAMP_ERROR, ORDER_FREE_READERS, ORDERED_PICKS,
-    ORDERING_FUNCTIONS, PICK_ORDER, PICK_ORDER_ERROR, SAME_FUNCTION_RULE, SAME_FUNCTIONS,
-    UNIT_ARGUMENTS, UNIT_FUNCTIONS, UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
+    ORDERING_FUNCTIONS, PERCENTILE_NAME, PICK_COUNT_EMPTY_ERROR, PICK_ORDER, PICK_ORDER_ERROR,
+    PICK_TIES, PICK_TIES_ERROR, RANGE_NAME, SAME_FUNCTION_RULE, SAME_FUNCTIONS, UNIT_ARGUMENTS,
+    UNIT_FUNCTIONS, UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal, Signature};
 
@@ -94,7 +95,7 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         )),
         "CONCAT" => concat(args, site),
         IDENTIFIER_NAME => match args {
-            [text] => match string_literal(text).and_then(identifier_parts).as_deref() {
+            [text] => match constant_text(text).as_deref().and_then(identifier_parts).as_deref() {
                 Some([name]) => expression(&json!({ "column": { "name": { "name": name, "quoted": true } } }), site),
                 Some([table, name]) => expression(
                     &json!({ "column": {
@@ -105,7 +106,7 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
                 ),
                 _ => Err(refused_function(
                     &name,
-                    "no rule converts IDENTIFIER of anything but a column's name as a string literal"
+                    "no rule converts IDENTIFIER of anything but a column's name as a constant string"
                         .to_owned(),
                 )),
             },
@@ -144,6 +145,13 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
             arguments(args, site)?;
             Err(outside_function(&name, UNWINDOWED_COUNTER_ERROR.to_owned()))
         }
+        "CUBE" | RANGE_NAME => {
+            arguments(args, site)?;
+            Err(outside_function(
+                &name,
+                format!("Databricks resolves no {name} function in an expression and rejects it"),
+            ))
+        }
         "UNIX_NANOS" => match arguments(args, site)?.as_slice() {
             [value]
                 if matches!(
@@ -172,6 +180,8 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
             "no rule converts UNIX_TIMESTAMP of the current time, which reads the clock".to_owned(),
         )),
         "REGR_COUNT" => pair_count(args, site),
+        PERCENTILE_NAME => percentile(args, site),
+        "MAX_BY" | "MIN_BY" => picked_by(&name, args, site),
         "TYPEOF" => type_of(&name, args, site),
         "DECODE" if args.len() != DECODE_CHARSET_ARGUMENTS => Err(refused_function(
             &name,
@@ -465,6 +475,9 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
         ("BIT_XOR", data_type) if data_type.is_integral() && !distinct => {
             Some(typed(call, data_type))
         }
+        ("BITMAP_OR_AGG" | "BITMAP_AND_AGG", T::Binary) if over.is_none() => {
+            Some(bitmap_aggregate(function, &value.sql))
+        }
         _ => None,
     };
     result.ok_or_else(|| {
@@ -480,6 +493,22 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
             ),
         )
     })
+}
+
+/// `BITMAP_OR_AGG` or `BITMAP_AND_AGG` as DuckDB's `bit_or` or `bit_and` of each BINARY zero-padded or cut to 32768 bits, NULLs skipped; all zero bits, or all one bits for AND, when none remain.
+fn bitmap_aggregate(function: &str, x: &str) -> Emitted {
+    let none = match function {
+        "bit_and" => '1',
+        _ => '0',
+    };
+    typed(
+        format!(
+            "CAST(coalesce({function}(CAST(rpad(CASE WHEN octet_length({x}) = 0 THEN '' \
+             ELSE CAST(CAST({x} AS BIT) AS VARCHAR) END, {BITMAP_BITS}, '0') AS BIT)), \
+             CAST(repeat('{none}', {BITMAP_BITS}) AS BIT)) AS BLOB)"
+        ),
+        DatabricksType::Binary,
+    )
 }
 
 /// MEDIAN of DOUBLE values as Spark's percentile computes it: the middle value, or between two middle values `lo + 0.5 * (hi - lo)` in doubles unless they are the same value; NaN sorts last in both engines. Where a middle value is zero and the values hold zeros of both signs, which Spark orders as equal and DuckDB apart, it raises.
@@ -524,6 +553,182 @@ fn type_of(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusa
         },
         false => typed,
     })
+}
+
+/// A literal fraction from 0 to 1 in steps of 1/1024, which both engines interpolate integers up to INT by exactly; `None` for any other value.
+fn exact_fraction(fraction: &Emitted) -> Option<f64> {
+    let Some(Literal::Number(text)) = &fraction.literal else {
+        return None;
+    };
+    let Ok(value) = text.parse::<f64>() else {
+        return None;
+    };
+    let steps = value * f64::from(EXACT_FRACTION_STEPS);
+    let whole =
+        steps.trunc() == steps && (0..=i64::from(EXACT_FRACTION_STEPS)).contains(&(steps as i64));
+    whole.then_some(value)
+}
+
+/// The number a constant fraction spells, a literal negated or cast to an integer as a whole number: `Some(None)` for NULL, `None` for anything else.
+fn constant_fraction(node: &Value) -> Option<Option<f64>> {
+    let (kind, payload) = node_kind(node)?;
+    match kind {
+        "null" => Some(None),
+        "literal" if payload.get("literal_type").and_then(Value::as_str) == Some("number") => {
+            let Ok(value) = payload.get("value")?.as_str()?.parse::<f64>() else {
+                return None;
+            };
+            Some(Some(value))
+        }
+        "neg" => Some(constant_fraction(payload.get("this")?)?.map(|value| -value)),
+        "cast" => constant_fraction(payload.get("this")?)
+            .filter(|value| value.is_none_or(|value| value.trunc() == value)),
+        _ => None,
+    }
+}
+
+/// `PERCENTILE(x, p)` of an integer up to INT as DOUBLE, for a literal fraction both engines interpolate exactly; a fraction that is a column, NULL, outside 0 to 1 or an array of integers Databricks rejects.
+fn percentile(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let name = PERCENTILE_NAME;
+    if !site.aggregates {
+        return Err(refused_function(
+            name,
+            format!("no rule converts {name} where an aggregate cannot appear"),
+        ));
+    }
+    let [value, fraction] = args else {
+        return Err(refused_function(
+            name,
+            format!("only {name} of a value and a fraction converts"),
+        ));
+    };
+    if matches!(node_kind(fraction), Some(("column", _))) {
+        return Err(outside_function(
+            name,
+            format!("{name} of a column fraction, which Databricks rejects as no constant"),
+        ));
+    }
+    let constant = constant_fraction(fraction);
+    let inner = site.without_aggregates();
+    let (value, fraction) = (expression(value, inner)?, expression(fraction, inner)?);
+    let _rule = site.log.rule(AGGREGATE_RULE);
+    let rejected = match (constant, fraction.data_type) {
+        (_, DatabricksType::Null) | (Some(None), _) => true,
+        (_, DatabricksType::Array(element)) => element.scalar().is_integral(),
+        (Some(Some(value)), _) => !(0.0..=1.0).contains(&value),
+        _ => false,
+    };
+    if rejected {
+        return Err(outside_function(
+            name,
+            format!(
+                "{name} of a {} fraction that is NULL, outside 0 to 1 or an array of integers, which Databricks rejects",
+                fraction.data_type.name()
+            ),
+        ));
+    }
+    match (exact_fraction(&fraction), small_integer(value.data_type)) {
+        (Some(exact), true) => Ok(typed(
+            format!(
+                "CAST(quantile_cont(CAST({} AS DOUBLE), {exact}) AS DOUBLE)",
+                value.sql
+            ),
+            DatabricksType::Double,
+        )),
+        _ => Err(refused_function(
+            name,
+            format!(
+                "only {name} of an integer up to INT and a literal fraction in steps of 1/{EXACT_FRACTION_STEPS} converts, which both engines interpolate exactly"
+            ),
+        )),
+    }
+}
+
+/// `MAX_BY(x, y)` or `MIN_BY(x, y)`: `x` of the row with the largest or smallest non-NULL `y`, NULL without one; with an INT constant count `n`, the `x` of the first `n` such rows in that order. Rows of several values tying on an ordering that decides the result raise, as neither engine defines which comes first.
+fn picked_by(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+    if !site.aggregates {
+        return Err(refused_function(
+            name,
+            format!("no rule converts {name} where an aggregate cannot appear"),
+        ));
+    }
+    let values = arguments(args, site.without_aggregates())?;
+    let _rule = site.log.rule(AGGREGATE_RULE);
+    let (value, ordering, count) = match values.as_slice() {
+        [value, ordering] => (value, ordering, None),
+        [value, ordering, count] => (value, ordering, Some(count)),
+        _ => {
+            return Err(refused_function(
+                name,
+                format!("only {name} of a value, an ordering and an optional count converts"),
+            ));
+        }
+    };
+    let element = Element::of(value.data_type).filter(|element| *element != Element::Null);
+    let ordered = ordering.data_type.is_integral()
+        || matches!(
+            ordering.data_type,
+            DatabricksType::String | DatabricksType::Date | DatabricksType::Decimal { .. }
+        );
+    let Some(element) = element.filter(|_| ordered) else {
+        return Err(refused_function(
+            name,
+            format!(
+                "no rule converts {name} of a {} by a {}",
+                value.data_type.name(),
+                ordering.data_type.name()
+            ),
+        ));
+    };
+    site.log.divergence(PICK_TIES, &format!("fn:{name}"));
+    let (extreme, direction) = match name {
+        "MAX_BY" => ("list_max", "DESC"),
+        _ => ("list_min", "ASC"),
+    };
+    let (x, y, e) = (&value.sql, &ordering.sql, LAMBDA_ELEMENT);
+    let rows = format!("list({{'y': {y}, 'x': {x}}}) FILTER (WHERE {y} IS NOT NULL)");
+    let Some(count) = count else {
+        let picked = format!(
+            "list_filter({e}, lambda r: r['y'] = {extreme}(list_transform({e}, lambda s: s['y'])))"
+        );
+        return Ok(typed(
+            format!(
+                "list_transform([{rows}], lambda {e}: CASE WHEN {e} IS NULL OR len({e}) = 0 THEN NULL \
+                 WHEN len(list_distinct(list_transform({picked}, lambda r: [r['x']]))) > 1 \
+                 THEN CAST({raise} AS {name}) ELSE {picked}[1]['x'] END)[1]",
+                raise = raised(PICK_TIES_ERROR),
+                name = value.data_type.duckdb_name()
+            ),
+            value.data_type,
+        ));
+    };
+    let n = match (&count.literal, count.data_type) {
+        (Some(Literal::Number(digits)), DatabricksType::Int) => match digits.parse::<usize>() {
+            Ok(n) if n > 0 => n,
+            _ => 0,
+        },
+        _ => 0,
+    };
+    if n == 0 {
+        return Err(refused_function(
+            name,
+            format!("only {name} of a positive INT constant count converts"),
+        ));
+    }
+    let array = DatabricksType::Array(element);
+    let list = array.duckdb_name();
+    Ok(typed(
+        format!(
+            "list_transform([list_sort({rows}, '{direction}')], lambda {e}: \
+             CASE WHEN {e} IS NULL OR len({e}) = 0 THEN CAST({empty} AS {list}) \
+             WHEN len(list_filter(range(1, least(len({e}), {n} + 1)), \
+             lambda i: {e}[i]['y'] = {e}[i + 1]['y'] AND {e}[i]['x'] IS DISTINCT FROM {e}[i + 1]['x'])) > 0 \
+             THEN CAST({raise} AS {list}) ELSE list_transform({e}[1:{n}], lambda r: r['x']) END)[1]",
+            empty = raised(PICK_COUNT_EMPTY_ERROR),
+            raise = raised(PICK_TIES_ERROR),
+        ),
+        array,
+    ))
 }
 
 /// `REGR_COUNT(y, x)` of numbers, a STRING column read as DOUBLE: the rows where neither is NULL, as BIGINT.
@@ -761,19 +966,7 @@ pub(crate) fn within_group(payload: &Value, site: Site<'_>) -> Result<Emitted, R
     let inner = site.without_aggregates();
     let fraction = expression(fraction, inner)?;
     let _rule = site.log.rule(AGGREGATE_RULE);
-    let exact = match &fraction.literal {
-        Some(Literal::Number(text)) => match text.parse::<f64>() {
-            Ok(value) => {
-                let steps = value * f64::from(EXACT_FRACTION_STEPS);
-                let whole = steps.trunc() == steps
-                    && (0..=i64::from(EXACT_FRACTION_STEPS)).contains(&(steps as i64));
-                whole.then_some(value)
-            }
-            Err(_) => None,
-        },
-        _ => None,
-    };
-    let Some(exact) = exact else {
+    let Some(exact) = exact_fraction(&fraction) else {
         return Err(refusal(&format!(
             "only {name} of a literal fraction in steps of 1/{EXACT_FRACTION_STEPS} converts, which both engines interpolate exactly"
         )));

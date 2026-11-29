@@ -8639,6 +8639,17 @@ cases = ["cases/translation/functions/exists.hand.toml#t005_null_result"]
 required = true
 
 [[obligation]]
+id = "db.functions.exists.t005"
+form = "db.functions.exists"
+kind = "type_combination"
+target = "INT"
+note = "EXISTS decided by its first element, before a later element would raise. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/exists.short-circuit.pf.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.functions.exp.t001"
 form = "db.functions.exp"
 kind = "type_combination"
@@ -9285,6 +9296,17 @@ note = "forall over a NULL array. Hand-written."
 catches = "a NULL argument returning a value, or raising where Databricks returns NULL"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/forall.hand.toml#t003_null_array"]
+required = true
+
+[[obligation]]
+id = "db.functions.forall.t004"
+form = "db.functions.forall"
+kind = "type_combination"
+target = "INT"
+note = "FORALL decided by its first element, before a later element would raise. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/forall.short-circuit.pf.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -40180,6 +40202,50 @@ id = "db.functions.vector-cosine-similarity.t001"
 form = "db.functions.vector-cosine-similarity"
 kind = "type_combination"
 target = "ARRAY<FLOAT>, ARRAY<FLOAT>"
+note = "a cosine similarity of vectors of unequal dimensions, one holding a NULL element. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/vector-cosine-similarity.dimensions.pf.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.vector-cosine-similarity.t002"
+form = "db.functions.vector-cosine-similarity"
+kind = "type_combination"
+target = "ARRAY<FLOAT>, ARRAY<FLOAT>"
+note = "cosine similarities whose DOUBLE inner products differ by the order they are added in. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/vector-cosine-similarity.order.pf.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.vector-cosine-similarity.t003"
+form = "db.functions.vector-cosine-similarity"
+kind = "type_combination"
+target = "ARRAY<FLOAT>, ARRAY<FLOAT>"
+note = "cosine similarities whose products overflow FLOAT or round in it, and one with a zero vector. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/vector-cosine-similarity.pf.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.vector-cosine-similarity.t004"
+form = "db.functions.vector-cosine-similarity"
+kind = "type_combination"
+target = "ARRAY<FLOAT>, ARRAY<FLOAT>"
+note = "cosine similarities whose products overflow FLOAT or round in it, and one with a zero vector. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/vector-cosine-similarity.pf.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.vector-cosine-similarity.t005"
+form = "db.functions.vector-cosine-similarity"
+kind = "type_combination"
+target = "ARRAY<FLOAT>, ARRAY<FLOAT>"
 note = "vector-cosine-similarity with arguments of type ARRAY<FLOAT>, ARRAY<FLOAT>."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -40187,7 +40253,7 @@ cases = ["cases/translation/functions/vector-cosine-similarity.toml#t001_types_1
 required = true
 
 [[obligation]]
-id = "db.functions.vector-cosine-similarity.t002"
+id = "db.functions.vector-cosine-similarity.t006"
 form = "db.functions.vector-cosine-similarity"
 kind = "null_argument"
 target = "ARRAY<FLOAT>, ARRAY<FLOAT>"
@@ -40198,7 +40264,7 @@ cases = ["cases/translation/functions/vector-cosine-similarity.toml#t002_null_1"
 required = true
 
 [[obligation]]
-id = "db.functions.vector-cosine-similarity.t003"
+id = "db.functions.vector-cosine-similarity.t007"
 form = "db.functions.vector-cosine-similarity"
 kind = "null_argument"
 target = "ARRAY<FLOAT>, ARRAY<FLOAT>"
@@ -40209,7 +40275,7 @@ cases = ["cases/translation/functions/vector-cosine-similarity.toml#t003_null_2"
 required = true
 
 [[obligation]]
-id = "db.functions.vector-cosine-similarity.t004"
+id = "db.functions.vector-cosine-similarity.t008"
 form = "db.functions.vector-cosine-similarity"
 kind = "error_parity"
 target = "STRING, ARRAY<FLOAT>"
@@ -40224,6 +40290,50 @@ id = "db.functions.vector-inner-product.t001"
 form = "db.functions.vector-inner-product"
 kind = "type_combination"
 target = "ARRAY<FLOAT>, ARRAY<FLOAT>"
+note = "an inner product of vectors of unequal dimensions, one holding a NULL element. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/vector-inner-product.dimensions.pf.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.vector-inner-product.t002"
+form = "db.functions.vector-inner-product"
+kind = "type_combination"
+target = "ARRAY<FLOAT>, ARRAY<FLOAT>"
+note = "inner products whose DOUBLE sums differ by the order they are added in, and one beyond FLOAT's range. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/vector-inner-product.order.pf.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.vector-inner-product.t003"
+form = "db.functions.vector-inner-product"
+kind = "type_combination"
+target = "ARRAY<FLOAT>, ARRAY<FLOAT>"
+note = "inner products whose DOUBLE sums differ by the order they are added in, and one beyond FLOAT's range. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/vector-inner-product.order.pf.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.vector-inner-product.t004"
+form = "db.functions.vector-inner-product"
+kind = "type_combination"
+target = "ARRAY<FLOAT>, ARRAY<FLOAT>"
+note = "inner products whose FLOAT and DOUBLE sums, sums in order and in blocks of eight, or once- and twice-rounded products differ. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/vector-inner-product.pf.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.vector-inner-product.t005"
+form = "db.functions.vector-inner-product"
+kind = "type_combination"
+target = "ARRAY<FLOAT>, ARRAY<FLOAT>"
 note = "vector-inner-product with arguments of type ARRAY<FLOAT>, ARRAY<FLOAT>."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -40231,7 +40341,7 @@ cases = ["cases/translation/functions/vector-inner-product.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.vector-inner-product.t002"
+id = "db.functions.vector-inner-product.t006"
 form = "db.functions.vector-inner-product"
 kind = "null_argument"
 target = "ARRAY<FLOAT>, ARRAY<FLOAT>"
@@ -40242,7 +40352,7 @@ cases = ["cases/translation/functions/vector-inner-product.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.vector-inner-product.t003"
+id = "db.functions.vector-inner-product.t007"
 form = "db.functions.vector-inner-product"
 kind = "null_argument"
 target = "ARRAY<FLOAT>, ARRAY<FLOAT>"
@@ -40253,7 +40363,7 @@ cases = ["cases/translation/functions/vector-inner-product.toml#t003_null_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.vector-inner-product.t004"
+id = "db.functions.vector-inner-product.t008"
 form = "db.functions.vector-inner-product"
 kind = "error_parity"
 target = "STRING, ARRAY<FLOAT>"
@@ -40268,6 +40378,17 @@ id = "db.functions.vector-l2-distance.t001"
 form = "db.functions.vector-l2-distance"
 kind = "type_combination"
 target = "ARRAY<FLOAT>, ARRAY<FLOAT>"
+note = "distances whose squared differences overflow FLOAT, or round in it. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/vector-l2-distance.pf.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.vector-l2-distance.t002"
+form = "db.functions.vector-l2-distance"
+kind = "type_combination"
+target = "ARRAY<FLOAT>, ARRAY<FLOAT>"
 note = "vector-l2-distance with arguments of type ARRAY<FLOAT>, ARRAY<FLOAT>."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -40275,7 +40396,7 @@ cases = ["cases/translation/functions/vector-l2-distance.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.vector-l2-distance.t002"
+id = "db.functions.vector-l2-distance.t003"
 form = "db.functions.vector-l2-distance"
 kind = "null_argument"
 target = "ARRAY<FLOAT>, ARRAY<FLOAT>"
@@ -40286,7 +40407,7 @@ cases = ["cases/translation/functions/vector-l2-distance.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.vector-l2-distance.t003"
+id = "db.functions.vector-l2-distance.t004"
 form = "db.functions.vector-l2-distance"
 kind = "null_argument"
 target = "ARRAY<FLOAT>, ARRAY<FLOAT>"
@@ -40297,7 +40418,7 @@ cases = ["cases/translation/functions/vector-l2-distance.toml#t003_null_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.vector-l2-distance.t004"
+id = "db.functions.vector-l2-distance.t005"
 form = "db.functions.vector-l2-distance"
 kind = "error_parity"
 target = "STRING, ARRAY<FLOAT>"
@@ -40312,6 +40433,17 @@ id = "db.functions.vector-norm.t001"
 form = "db.functions.vector-norm"
 kind = "type_combination"
 target = "ARRAY<FLOAT>"
+note = "norms whose squares overflow FLOAT but not DOUBLE, or round in FLOAT. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/vector-norm.pf.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.vector-norm.t002"
+form = "db.functions.vector-norm"
+kind = "type_combination"
+target = "ARRAY<FLOAT>"
 note = "vector-norm with arguments of type ARRAY<FLOAT>."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -40319,7 +40451,7 @@ cases = ["cases/translation/functions/vector-norm.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.vector-norm.t002"
+id = "db.functions.vector-norm.t003"
 form = "db.functions.vector-norm"
 kind = "null_argument"
 target = "ARRAY<FLOAT>"
@@ -40330,7 +40462,7 @@ cases = ["cases/translation/functions/vector-norm.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.vector-norm.t003"
+id = "db.functions.vector-norm.t004"
 form = "db.functions.vector-norm"
 kind = "error_parity"
 target = "STRING"
@@ -40345,6 +40477,28 @@ id = "db.functions.vector-normalize.t001"
 form = "db.functions.vector-normalize"
 kind = "type_combination"
 target = "ARRAY<FLOAT>"
+note = "normalized vectors whose norm overflows FLOAT or rounds in it, and a zero vector. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/vector-normalize.pf.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.vector-normalize.t002"
+form = "db.functions.vector-normalize"
+kind = "type_combination"
+target = "ARRAY<FLOAT>"
+note = "normalized vectors whose norm overflows FLOAT or rounds in it, and a zero vector. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/vector-normalize.pf.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.vector-normalize.t003"
+form = "db.functions.vector-normalize"
+kind = "type_combination"
+target = "ARRAY<FLOAT>"
 note = "vector-normalize with arguments of type ARRAY<FLOAT>."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -40352,7 +40506,7 @@ cases = ["cases/translation/functions/vector-normalize.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.vector-normalize.t002"
+id = "db.functions.vector-normalize.t004"
 form = "db.functions.vector-normalize"
 kind = "null_argument"
 target = "ARRAY<FLOAT>"
@@ -40363,7 +40517,7 @@ cases = ["cases/translation/functions/vector-normalize.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.vector-normalize.t003"
+id = "db.functions.vector-normalize.t005"
 form = "db.functions.vector-normalize"
 kind = "error_parity"
 target = "STRING"

@@ -78,6 +78,31 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::Float],
         },
         ConvertTestCase {
+            description: "NULL cast to VOID is the untyped NULL, which a test or coalesce gives a type",
+            query: "SELECT CAST(NULL AS VOID) IS NULL AS a, coalesce(CAST(NULL AS VOID), x1) AS b FROM input",
+            expected_sql: &[
+                "(CAST(NULL AS \"NULL\") IS NULL) AS \"a\", coalesce(CAST(NULL AS \"NULL\"), \"x1\") AS \"b\"",
+            ],
+            expected_types: &[DatabricksType::Boolean, DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "an integer column cast to a narrow DECIMAL or to FLOAT, and STRING to BINARY as its UTF-8 bytes",
+            query: "SELECT CAST(x1 AS DECIMAL(10,2)) AS d, CAST(x1 AS FLOAT) AS f, CAST(s AS BINARY) AS b FROM input",
+            expected_sql: &[
+                "CAST(\"x1\" AS DECIMAL(10, 2)) AS \"d\"",
+                "CAST(\"x1\" AS FLOAT) AS \"f\"",
+                "encode(\"s\") AS \"b\"",
+            ],
+            expected_types: &[
+                DatabricksType::Decimal {
+                    precision: 10,
+                    scale: 2,
+                },
+                DatabricksType::Float,
+                DatabricksType::Binary,
+            ],
+        },
+        ConvertTestCase {
             description: "LEFT of a zero or negative length is '', where DuckDB counts from the end",
             query: "SELECT left(s, x1) AS l FROM input",
             expected_sql: &["WHEN \"x1\" <= 0 THEN ''"],
@@ -941,17 +966,75 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
         ConvertTestCase {
             description: "an inner lambda reads the outer one's parameter under its own numbered name",
             query: "SELECT filter(array(x1), x -> forall(array(1, 2), y -> y < x)) AS f FROM input",
-            expected_sql: &["lambda lambda_1_y: (lambda_1_y < lambda_0_x)"],
+            expected_sql: &[
+                "lambda lambda_1, lambda_1_y: CASE WHEN lambda_1 = 2 THEN 2 ELSE CASE ((lambda_1_y < lambda_0_x))",
+            ],
             expected_types: &[DatabricksType::Array(Element::Int)],
         },
         ConvertTestCase {
-            description: "FORALL is FALSE on any FALSE before NULL on any NULL, and its index is 0-based",
+            description: "FORALL stops at the first FALSE, else is NULL on any NULL, and its index is 0-based",
             query: "SELECT forall(array(x1), x -> x > 0) AS a, transform(array(x1), (x, i) -> i) AS i FROM input",
             expected_sql: &[
-                "lambda element: NOT element)) > 0 THEN FALSE WHEN",
+                "WHEN FALSE THEN 2 WHEN TRUE THEN lambda_0 ELSE 1 END END, 0) WHEN 2 THEN FALSE WHEN 1 THEN NULL ELSE TRUE END",
                 "lambda lambda_0_x, lambda_0_i: CAST(lambda_0_i - 1 AS INTEGER)",
             ],
             expected_types: &[DatabricksType::Boolean, DatabricksType::Array(Element::Int)],
+        },
+        ConvertTestCase {
+            description: "ARRAY_CONTAINS is NULL for a NULL argument, else TRUE when found, else NULL when the array holds a NULL",
+            query: "SELECT array_contains(array(x1), 2) AS c, binary(s) AS b FROM input",
+            expected_sql: &[
+                "CASE WHEN [\"x1\"] IS NULL OR 2 IS NULL THEN NULL WHEN list_contains([\"x1\"], 2) THEN TRUE \
+                 WHEN list_position([\"x1\"], NULL) IS NOT NULL THEN NULL ELSE FALSE END",
+                "encode(\"s\") AS \"b\"",
+            ],
+            expected_types: &[DatabricksType::Boolean, DatabricksType::Binary],
+        },
+        ConvertTestCase {
+            description: "PERCENTILE of an integer by a fraction in steps of 1/1024 is DuckDB's interpolating quantile",
+            query: "SELECT percentile(x1, 0.25) AS p FROM input",
+            expected_sql: &["CAST(quantile_cont(CAST(\"x1\" AS DOUBLE), 0.25) AS DOUBLE) AS \"p\""],
+            expected_types: &[DatabricksType::Double],
+        },
+        ConvertTestCase {
+            description: "MAX_BY skips NULL orderings and raises on a tie at the largest; MIN_BY of a count keeps the first rows smallest first",
+            query: "SELECT max_by(s, x1) AS m, min_by(s, x1, 2) AS n FROM input",
+            expected_sql: &[
+                "list({'y': \"x1\", 'x': \"s\"}) FILTER (WHERE \"x1\" IS NOT NULL)",
+                "r['y'] = list_max(list_transform(element, lambda s: s['y']))",
+                "list_sort(list({'y': \"x1\", 'x': \"s\"}) FILTER (WHERE \"x1\" IS NOT NULL), 'ASC')",
+                "list_transform(element[1:2], lambda r: r['x'])",
+            ],
+            expected_types: &[
+                DatabricksType::String,
+                DatabricksType::Array(Element::String),
+            ],
+        },
+        ConvertTestCase {
+            description: "BIT_REVERSE reverses the bits within the argument's own width, and BITMAP_COUNT counts an empty bitmap's bits as 0",
+            query: "SELECT bit_reverse(x1) AS r, bitmap_count(CAST(s AS BINARY)) AS c FROM input",
+            expected_sql: &[
+                "CAST(CAST(reverse(CAST(CAST(\"x1\" AS BIT) AS VARCHAR)) AS BIT) AS INTEGER)",
+                "WHEN octet_length(encode(\"s\")) = 0 THEN CAST(0 AS BIGINT)",
+            ],
+            expected_types: &[DatabricksType::Int, DatabricksType::BigInt],
+        },
+        ConvertTestCase {
+            description: "BITMAP_AND_AGG pads each bitmap with zero bits to 32768 and is all one bits over only NULLs",
+            query: "SELECT bitmap_and_agg(CAST(s AS BINARY)) AS a FROM input",
+            expected_sql: &[
+                "bit_and(CAST(rpad(CASE WHEN octet_length(encode(\"s\")) = 0 THEN ''",
+                "32768, '0') AS BIT)), CAST(repeat('1', 32768) AS BIT)) AS BLOB)",
+            ],
+            expected_types: &[DatabricksType::Binary],
+        },
+        ConvertTestCase {
+            description: "EXISTS stops at the first TRUE, so later elements never raise, else is NULL on any NULL, else FALSE",
+            query: "SELECT exists(array(x1), x -> x > 0) AS e FROM input",
+            expected_sql: &[
+                "WHEN TRUE THEN 2 WHEN FALSE THEN lambda_0 ELSE 1 END END, 0) WHEN 2 THEN TRUE WHEN 1 THEN NULL ELSE FALSE END",
+            ],
+            expected_types: &[DatabricksType::Boolean],
         },
         ConvertTestCase {
             description: "AGGREGATE folds from its start and applies the finish lambda, NULL for a NULL array",
@@ -1645,6 +1728,11 @@ fn given_a_function_with_a_known_difference_when_converted_then_it_relies_on_tha
             description: "a constant pattern is settled when converted, relying on none",
             query: "SELECT rlike(s, 'a.b') AS a, regexp_extract(s, 'a', 0) AS b FROM input",
             expected_divergences: &[],
+        },
+        DivergenceTestCase {
+            description: "MAX_BY and MIN_BY share one divergence for their ties",
+            query: "SELECT max_by(s, x1) AS a, min_by(s, x1, 2) AS b FROM input",
+            expected_divergences: &["max_by_ties"],
         },
         DivergenceTestCase {
             description: "RINT and DEGREES are exact, relying on none",

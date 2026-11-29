@@ -617,6 +617,10 @@ constructs = ["cast:TINYINT"]
 forms = ["db.expressions.tinyint-type"]
 
 [[link]]
+constructs = ["cast:VOID"]
+forms = ["db.expressions.null-type"]
+
+[[link]]
 constructs = ["cast:VARIANT"]
 forms = ["db.expressions.variant-type"]
 
@@ -657,3 +661,24 @@ reason = "A datetime unit keyword such as DAY or HOUR belongs to the grammar of 
 [[no_form]]
 constructs = ["spelling:trim_from"]
 reason = "TRIM ( FROM <str> ) leaves out both the trim option and the characters, which Spark's trim grammar admits but no documented TRIM form writes, so it names no form."
+
+# Grammar forms no construct key tells apart: each counts only for the cases its own required obligations cite.
+[[cited_forms]]
+forms = [
+  "db.expressions.boolean-type.true-false",
+  "db.expressions.comment",
+  "db.expressions.expression",
+  "db.expressions.function-invocation",
+  "db.expressions.identifiers.subscript-dot",
+  "db.expressions.identifiers.subscript-dot.syntax",
+  "db.expressions.int-type.subscript-dot",
+  "db.expressions.names-identifier-clause.identifier.syntax",
+  "db.expressions.names.identifier-3",
+  "db.expressions.names.subscript",
+  "db.expressions.names.subscript-dot-3",
+  "db.expressions.timestamp-ntz-type.timestamp-ntz.literals",
+  "db.expressions.timestamp-ntz-type.timestamp-without-time-zone",
+  "db.expressions.timestamp-type.timestamp-ltz",
+  "db.query.query",
+]
+reason = "literals, comments, expressions, function calls, identifiers, column names, aliases, timestamp type spellings and the query shell are in every statement's grammar, so only their own hand cases show them"

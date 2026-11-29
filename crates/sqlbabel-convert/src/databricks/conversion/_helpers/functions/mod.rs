@@ -15,4 +15,5 @@ pub(crate) mod rewrites;
 pub(crate) mod strings;
 pub(crate) mod units;
 pub(crate) mod urls;
+pub(crate) mod vectors;
 pub(crate) mod zones;

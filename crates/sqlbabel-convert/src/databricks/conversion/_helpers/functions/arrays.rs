@@ -19,6 +19,7 @@ pub(crate) fn array_rewrite(name: &str) -> Option<Rewrite> {
         "GET" => get,
         "ARRAY_JOIN" => array_join,
         "ARRAYS_OVERLAP" => arrays_overlap,
+        "ARRAY_CONTAINS" => array_contains,
         "ARRAY_APPEND" => array_append,
         "ARRAY_PREPEND" => array_prepend,
         "ARRAY_COMPACT" => array_compact,
@@ -161,6 +162,25 @@ fn arrays_overlap(values: &[Emitted]) -> Option<Emitted> {
              WHEN len({left}) > 0 AND len({right}) > 0 AND \
              (list_position({left}, NULL) IS NOT NULL OR list_position({right}, NULL) IS NOT NULL) \
              THEN NULL ELSE FALSE END"
+        ),
+        DatabricksType::Boolean,
+    ))
+}
+
+/// `ARRAY_CONTAINS(a, v)` of a value of the array's element type: NULL for a NULL argument, TRUE when found, else NULL when the array holds a NULL, else FALSE.
+fn array_contains(values: &[Emitted]) -> Option<Emitted> {
+    let [array, value] = values else { return None };
+    let element = element(array)?;
+    if element == Element::Null || element.scalar() != value.data_type {
+        return None;
+    }
+    Some(typed(
+        format!(
+            "CASE WHEN {a} IS NULL OR {v} IS NULL THEN NULL \
+             WHEN list_contains({a}, {v}) THEN TRUE \
+             WHEN list_position({a}, NULL) IS NOT NULL THEN NULL ELSE FALSE END",
+            a = array.sql,
+            v = value.sql
         ),
         DatabricksType::Boolean,
     ))
