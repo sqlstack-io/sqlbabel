@@ -855,6 +855,38 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             ],
             expected_types: &[DatabricksType::Int, DatabricksType::Int],
         },
+        ConvertTestCase {
+            description: "a BIGINT count reads as INT inside INT's range and raises outside it",
+            query: "SELECT lpad(s, CAST(x1 AS BIGINT)) AS l, repeat(s, CAST(x1 AS BIGINT)) AS r, \
+                    space(CAST(x1 AS BIGINT)) AS p FROM input",
+            expected_sql: &[
+                "CASE WHEN CAST(\"x1\" AS BIGINT) IS NULL OR CAST(\"x1\" AS BIGINT) BETWEEN -2147483648 AND 2147483647 \
+                 THEN CAST(CAST(\"x1\" AS BIGINT) AS INTEGER) ELSE CAST(error('the BIGINT count is outside INT''s range",
+                "repeat(\"s\", (CASE WHEN CAST(\"x1\" AS BIGINT) IS NULL",
+                "repeat(' ', (CASE WHEN CAST(\"x1\" AS BIGINT) IS NULL",
+            ],
+            expected_types: &[
+                DatabricksType::String,
+                DatabricksType::String,
+                DatabricksType::String,
+            ],
+        },
+        ConvertTestCase {
+            description: "SUBSTR and LPAD of a BINARY count bytes, padding with zero bytes",
+            query: "SELECT substr(X'537061726B', x1) AS t, lpad(X'537061726B', x1) AS l, \
+                    rpad(X'537061726B', x1) AS r FROM input",
+            expected_sql: &[
+                "WHEN \"x1\" < 0 THEN octet_length(from_hex('537061726B')) + \"x1\" ELSE 0 END",
+                "unhex(substring(hex(from_hex('537061726B')), 2 * greatest(",
+                "WHEN \"x1\" <= 0 THEN unhex('') ELSE unhex(lpad(hex(from_hex('537061726B')), CAST(2 * CAST(\"x1\" AS BIGINT) AS INTEGER), '0'))",
+                "ELSE unhex(rpad(hex(from_hex('537061726B')), CAST(2 * CAST(\"x1\" AS BIGINT) AS INTEGER), '0'))",
+            ],
+            expected_types: &[
+                DatabricksType::Binary,
+                DatabricksType::Binary,
+                DatabricksType::Binary,
+            ],
+        },
     ];
     for test_case in test_cases {
         let converted = analyze(&format!("{FIXTURE}{}", test_case.query))

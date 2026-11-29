@@ -546,6 +546,9 @@ pub const LAMBDA_ELEMENT: &str = "element";
 pub const LAMBDA_INDEX: &str = "slot";
 /// The parameter name of the text joined so far in the lambdas that join array elements.
 pub const JOINED: &str = "joined";
+/// What a BIGINT count outside INT's range raises: no recording shows whether Databricks's implicit cast to INT raises or wraps.
+pub const INT_COUNT_ERROR: &str =
+    "the BIGINT count is outside INT's range, which no recording shows Databricks reading";
 /// The array functions that compare, sort, dedup or hash elements, refused for FLOAT and DOUBLE elements.
 pub const FLOAT_ELEMENT_FUNCTIONS: &[&str] = &[
     "ARRAY_CONTAINS",

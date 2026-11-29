@@ -3,7 +3,9 @@
 use crate::databricks::conversion::_helpers::expressions::literals::{quoted_text, typed};
 use crate::databricks::conversion::_helpers::expressions::patterns::case_mapped;
 use crate::databricks::conversion::_helpers::functions::arrays::captured;
-use crate::databricks::conversion::_helpers::functions::rewrites::{Rewrite, small_integer};
+use crate::databricks::conversion::_helpers::functions::rewrites::{
+    Rewrite, int_count, small_integer,
+};
 use crate::databricks::conversion::constants::{
     ALPHABET_ERROR, ASCII_ALPHABET, ASCII_LOWER, ASCII_UPPER, CASE_MAPPING_ERROR,
     CHARACTER_KIND_ERROR, CHR_MODULUS, DEFAULT_MASKS, DEFAULT_PAD, KINDED_CHARACTERS,
@@ -131,6 +133,7 @@ fn tested(values: &[Emitted], function: &str) -> Option<Emitted> {
 /// `RIGHT(s, n)`: '' for a zero or negative length, where DuckDB counts from the start.
 fn right(values: &[Emitted]) -> Option<Emitted> {
     let [text, length] = values else { return None };
+    let length = &int_count(length)?;
     if text.data_type != DatabricksType::String || !small_integer(length.data_type) {
         return None;
     }
@@ -144,47 +147,75 @@ fn right(values: &[Emitted]) -> Option<Emitted> {
     ))
 }
 
-/// `SUBSTR(s, pos[, len])` as Spark's substringSQL: a negative `pos` counts from the end, 0 is 1, `len` defaults to INT's largest.
+/// `SUBSTR(s, pos[, len])` as Spark's substringSQL, of characters or of a BINARY's bytes: a negative `pos` counts from the end, 0 is 1, `len` defaults to INT's largest.
 fn substring(values: &[Emitted]) -> Option<Emitted> {
     let (text, position, length) = match values {
-        [text, position] => (text, position, SUBSTRING_LENGTH.to_owned()),
-        [text, position, length] if small_integer(length.data_type) => {
-            (text, position, format!("CAST({} AS BIGINT)", length.sql))
-        }
+        [text, position] => (text, int_count(position)?, SUBSTRING_LENGTH.to_owned()),
+        [text, position, length] => (
+            text,
+            int_count(position)?,
+            format!("CAST({} AS BIGINT)", int_count(length)?.sql),
+        ),
         _ => return None,
     };
-    if text.data_type != DatabricksType::String || !small_integer(position.data_type) {
-        return None;
-    }
+    let position = &position;
+    let bytes = match text.data_type {
+        DatabricksType::String => false,
+        DatabricksType::Binary => true,
+        _ => return None,
+    };
     let (s, p) = (&text.sql, &position.sql);
     Some(typed(
         format!(
             "CASE WHEN {s} IS NULL OR {p} IS NULL OR {length} IS NULL THEN NULL ELSE {} END",
-            substring_sql(s, p, &length)
+            sliced(s, p, &length, bytes)
         ),
-        DatabricksType::String,
+        text.data_type,
     ))
 }
 
 /// Spark's substringSQL of non-NULL `s` from `p` for `length` characters, as BIGINT arithmetic.
 fn substring_sql(s: &str, p: &str, length: &str) -> String {
+    sliced(s, p, length, false)
+}
+
+/// Spark's substringSQL of non-NULL `s`, by characters or, for `bytes`, by the bytes of a BLOB through its hex digits.
+fn sliced(s: &str, p: &str, length: &str, bytes: bool) -> String {
+    let size = match bytes {
+        true => format!("octet_length({s})"),
+        false => format!("length({s})"),
+    };
     let start = format!(
-        "(CASE WHEN {p} > 0 THEN CAST({p} AS BIGINT) - 1 WHEN {p} < 0 THEN length({s}) + {p} ELSE 0 END)"
+        "(CASE WHEN {p} > 0 THEN CAST({p} AS BIGINT) - 1 WHEN {p} < 0 THEN {size} + {p} ELSE 0 END)"
     );
     let end = format!("({start} + {length})");
     let from = format!("greatest({start}, 0)");
-    format!(
-        "(CASE WHEN {from} >= {end} THEN '' ELSE substring({s}, {from} + 1, {end} - {from}) END)"
-    )
+    let (empty, part) = match bytes {
+        true => (
+            "unhex('')".to_owned(),
+            format!("unhex(substring(hex({s}), 2 * {from} + 1, 2 * ({end} - {from})))"),
+        ),
+        false => (
+            "''".to_owned(),
+            format!("substring({s}, {from} + 1, {end} - {from})"),
+        ),
+    };
+    format!("(CASE WHEN {from} >= {end} THEN {empty} ELSE {part} END)")
 }
 
 /// `OVERLAY(s PLACING r FROM p [FOR n])` as Databricks computes it: `p - 1` and `p + n` never wrap.
 fn overlay(values: &[Emitted]) -> Option<Emitted> {
     let (text, replacement, position, length) = match values {
-        [text, replacement, position] => (text, replacement, position, None),
-        [text, replacement, position, length] => (text, replacement, position, Some(length)),
+        [text, replacement, position] => (text, replacement, int_count(position)?, None),
+        [text, replacement, position, length] => (
+            text,
+            replacement,
+            int_count(position)?,
+            Some(int_count(length)?),
+        ),
         _ => return None,
     };
+    let (position, length) = (&position, length.as_ref());
     let strings = [text, replacement]
         .iter()
         .all(|value| value.data_type == DatabricksType::String);
@@ -219,15 +250,21 @@ fn overlay(values: &[Emitted]) -> Option<Emitted> {
     ))
 }
 
-/// `LPAD` or `RPAD(s, n[, pad])`: '' for `n` of zero or less, `s` cut to `n` for an empty pad.
+/// `LPAD` or `RPAD(s, n[, pad])`: '' for `n` of zero or less, `s` cut to `n` for an empty pad; a BINARY `s` without `pad` takes zero bytes.
 fn padded(values: &[Emitted], function: &str) -> Option<Emitted> {
+    if let [bytes, length] = values
+        && bytes.data_type == DatabricksType::Binary
+    {
+        return padded_bytes(bytes, &int_count(length)?, function);
+    }
     let (text, length, pad) = match values {
-        [text, length] => (text, length, DEFAULT_PAD.to_owned()),
+        [text, length] => (text, int_count(length)?, DEFAULT_PAD.to_owned()),
         [text, length, pad] if pad.data_type == DatabricksType::String => {
-            (text, length, pad.sql.clone())
+            (text, int_count(length)?, pad.sql.clone())
         }
         _ => return None,
     };
+    let length = &length;
     if text.data_type != DatabricksType::String || !small_integer(length.data_type) {
         return None;
     }
@@ -242,9 +279,23 @@ fn padded(values: &[Emitted], function: &str) -> Option<Emitted> {
     ))
 }
 
+/// `LPAD` or `RPAD(b, n)` of a BINARY: its first `n` bytes, padded with zero bytes to `n`, empty for `n` of zero or less.
+fn padded_bytes(bytes: &Emitted, length: &Emitted, function: &str) -> Option<Emitted> {
+    Some(typed(
+        format!(
+            "CASE WHEN {b} IS NULL OR {n} IS NULL THEN NULL WHEN {n} <= 0 THEN unhex('') \
+             ELSE unhex({function}(hex({b}), CAST(2 * CAST({n} AS BIGINT) AS INTEGER), '0')) END",
+            b = bytes.sql,
+            n = length.sql
+        ),
+        DatabricksType::Binary,
+    ))
+}
+
 /// `SPACE(n)`: `n` spaces, '' for zero or less, as `repeat` gives.
 fn space(values: &[Emitted]) -> Option<Emitted> {
     let [count] = values else { return None };
+    let count = &int_count(count)?;
     small_integer(count.data_type).then(|| {
         typed(
             format!("repeat({DEFAULT_PAD}, {})", count.sql),

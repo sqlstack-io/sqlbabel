@@ -2,7 +2,7 @@
 
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::databricks::conversion::_helpers::expressions::literals::typed;
+use crate::databricks::conversion::_helpers::expressions::literals::{quoted_text, typed};
 use crate::databricks::conversion::_helpers::expressions::operators::{
     as_type, common_type, comparable,
 };
@@ -26,8 +26,8 @@ use crate::databricks::conversion::_helpers::support::tree::{outside_function, r
 use crate::databricks::conversion::_helpers::support::typing::wider_integer;
 use crate::databricks::conversion::constants::{
     DATE_FUNCTION_RULE, DIGEST_ERROR, FLOAT_ELEMENT_FUNCTIONS, FLOAT_ELEMENTS, INDEX_RULE,
-    LAST_PLACE_DIVERGENCES, NUMBER_FUNCTION_RULE, REGEX_RULE, REWRITE_RULE, SHA2_DEFAULT_BITS,
-    SHA2_MISSING_BITS, SHA2_SHA256_BITS, STRING_FUNCTION_RULE,
+    INT_COUNT_ERROR, LAST_PLACE_DIVERGENCES, NUMBER_FUNCTION_RULE, REGEX_RULE, REWRITE_RULE,
+    SHA2_DEFAULT_BITS, SHA2_MISSING_BITS, SHA2_SHA256_BITS, STRING_FUNCTION_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -165,6 +165,7 @@ fn nvl2(values: &[Emitted]) -> Option<Emitted> {
 /// `LEFT(s, n)`: '' when `n` is zero or negative, where DuckDB would count from the end.
 fn left(values: &[Emitted]) -> Option<Emitted> {
     let [text, length] = values else { return None };
+    let length = &int_count(length)?;
     match (text.data_type, small_integer(length.data_type)) {
         (DatabricksType::String, true) => Some(typed(
             format!(
@@ -181,6 +182,7 @@ fn left(values: &[Emitted]) -> Option<Emitted> {
 /// `REPEAT(s, n)`, '' for a zero or negative count in both engines.
 fn repeat(values: &[Emitted]) -> Option<Emitted> {
     let [text, count] = values else { return None };
+    let count = &int_count(count)?;
     match (text.data_type, small_integer(count.data_type)) {
         (DatabricksType::String, true) => Some(typed(
             format!("repeat({}, {})", text.sql, count.sql),
@@ -324,6 +326,25 @@ fn type_name(values: &[Emitted]) -> Option<Emitted> {
     let [value] = values else { return None };
     let name = value.data_type.name().to_ascii_lowercase();
     Some(typed(format!("'{name}'"), DatabricksType::String))
+}
+
+/// A count argument as Databricks reads it: an INT as it is, a BIGINT as INT inside INT's range, raising outside it.
+pub(crate) fn int_count(value: &Emitted) -> Option<Emitted> {
+    match value.data_type {
+        data_type if small_integer(data_type) => Some(value.clone()),
+        DatabricksType::BigInt => Some(typed(
+            format!(
+                "(CASE WHEN {n} IS NULL OR {n} BETWEEN {min} AND {max} THEN CAST({n} AS INTEGER) \
+                 ELSE CAST(error({error}) AS INTEGER) END)",
+                n = value.sql,
+                min = i32::MIN,
+                max = i32::MAX,
+                error = quoted_text(INT_COUNT_ERROR),
+            ),
+            DatabricksType::Int,
+        )),
+        _ => None,
+    }
 }
 
 /// A count argument Databricks takes as INT without a cast.
