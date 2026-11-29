@@ -340,6 +340,16 @@ pub const MIN_LIST_ARGUMENTS: usize = 2;
 pub const MIN_IN_ARGUMENTS: usize = 2;
 /// The node kind of an ordered-set aggregate's `WITHIN GROUP (ORDER BY ...)`.
 pub const WITHIN_GROUP_KIND: &str = "within_group";
+/// The node kind of a call the parser keeps by name.
+pub const FUNCTION_KIND: &str = "function";
+/// The node kind of an aggregate call with a FILTER clause.
+pub const AGGREGATE_CALL_KIND: &str = "aggregate_function";
+/// The node kind of a parenthesised list, such as one grouping set.
+pub const TUPLE_KIND: &str = "tuple";
+/// The grouping-set call listing its sets.
+pub const GROUPING_SETS: &str = "GROUPING SETS";
+/// The calls in GROUP BY that stand for several grouping sets, kept by the parser as functions.
+pub const GROUPING_SET_FUNCTIONS: &[&str] = &["ROLLUP", "CUBE", GROUPING_SETS];
 /// The steps a percentile fraction moves in for both engines to interpolate integers up to INT exactly.
 pub const EXACT_FRACTION_STEPS: u32 = 1024;
 /// The one list function Databricks also takes with a single argument, which it returns.

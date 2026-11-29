@@ -1391,11 +1391,6 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             expected_reason: "MOD",
         },
         RefuseTestCase {
-            description: "an OFFSET no rule reads",
-            query: "SELECT x1 AS r FROM input LIMIT 1 OFFSET 1",
-            expected_reason: "offset",
-        },
-        RefuseTestCase {
             description: "a ranking over a window without ORDER BY, whose row order neither engine fixes",
             query: "SELECT row_number() OVER (PARTITION BY s) AS r FROM input",
             expected_reason: "without ORDER BY",

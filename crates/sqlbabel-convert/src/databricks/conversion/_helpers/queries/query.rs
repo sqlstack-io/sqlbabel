@@ -8,6 +8,9 @@ use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::operators::{as_type, common_type};
 use crate::databricks::conversion::_helpers::expressions::windows::{inlined_windows, spelled};
 use crate::databricks::conversion::_helpers::functions::intervals::interval_text;
+use crate::databricks::conversion::_helpers::queries::grouping::{
+    aggregates, group_by, not_positional,
+};
 use crate::databricks::conversion::_helpers::queries::joins::{Source, joined};
 use crate::databricks::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::databricks::conversion::_helpers::support::tree::{
@@ -15,9 +18,8 @@ use crate::databricks::conversion::_helpers::support::tree::{
     understood,
 };
 use crate::databricks::conversion::constants::{
-    CALENDAR_EQUALITY, CONTROL_CHARACTERS, CONTROL_ERROR, FIXTURE_RULE, FLOAT_ELEMENTS,
-    LAMBDA_ELEMENT, ORDER_RULE, RENDERED_ELEMENTS, SELECT_RULE, SET_OPERATION_RULE, VALUES_KIND,
-    WINDOW_KIND,
+    CALENDAR_EQUALITY, CONTROL_CHARACTERS, CONTROL_ERROR, FIXTURE_RULE, LAMBDA_ELEMENT, ORDER_RULE,
+    RENDERED_ELEMENTS, SELECT_RULE, SET_OPERATION_RULE, VALUES_KIND, WINDOW_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted};
 
@@ -81,6 +83,7 @@ fn select(
             "qualify",
             "windows",
             "joins",
+            "offset",
         ],
     )?;
     let inlined = inlined_windows(select)?;
@@ -103,6 +106,7 @@ fn select(
         .iter()
         .all(|clause| clause.is_null());
     let mut outputs: Vec<(String, Emitted)> = Vec::new();
+    let mut aggregated: Vec<bool> = Vec::new();
     for item in list(select, "expressions") {
         let projection = Site {
             log,
@@ -115,6 +119,7 @@ fn select(
         let mark = log.divergence_mark();
         let first = outputs.len();
         outputs.extend(projected(item, projection)?);
+        aggregated.resize(outputs.len(), aggregates(item));
         for column in first..outputs.len() {
             log.column_divergences(mark..usize::MAX, column);
         }
@@ -151,26 +156,15 @@ fn select(
     if let Some(filter) = clause(select, "where_clause")? {
         sql.push_str(&format!(" WHERE {}", condition(filter, row, "where")?));
     }
-    if let Some(group_by) = select.get("group_by").filter(|group| !group.is_null()) {
-        let group = understood(group_by, "group_by", &["expressions"])?;
-        let mut keys: Vec<String> = Vec::new();
-        for key in list(group, "expressions") {
-            let key = not_positional(expression(key, row)?, "group_by")?;
-            if key.data_type == DatabricksType::CalendarInterval {
-                return Err(refused("group_by", CALENDAR_EQUALITY.to_owned()));
-            }
-            if matches!(key.data_type, DatabricksType::Array(element) if element.is_float()) {
-                return Err(refused("group_by", FLOAT_ELEMENTS.to_owned()));
-            }
-            if let DatabricksType::Map(..) = key.data_type {
-                return Err(outside(
-                    "group_by",
-                    "Databricks rejects grouping by a map".to_owned(),
-                ));
-            }
-            keys.push(key.sql);
+    if let Some(group) = select.get("group_by").filter(|group| !group.is_null()) {
+        let keyed: Vec<(&Emitted, bool)> = outputs
+            .iter()
+            .zip(&aggregated)
+            .map(|((_, output), aggregated)| (output, *aggregated))
+            .collect();
+        if let Some(clause) = group_by(group, &keyed, row)? {
+            sql.push_str(&clause);
         }
-        sql.push_str(&format!(" GROUP BY {}", keys.join(", ")));
     }
     let aggregated = Site {
         aggregates: true,
@@ -221,7 +215,10 @@ fn select(
         sql.push_str(&format!(" ORDER BY {}", order(order_by, ordering)?));
     }
     if let Some(limit) = select.get("limit").filter(|limit| !limit.is_null()) {
-        sql.push_str(&format!(" LIMIT {}", row_limit(limit)?));
+        sql.push_str(&format!(" LIMIT {}", row_count(limit, "limit")?));
+    }
+    if let Some(offset) = select.get("offset").filter(|offset| !offset.is_null()) {
+        sql.push_str(&format!(" OFFSET {}", row_count(offset, "offset")?));
     }
     Ok((sql, columns))
 }
@@ -299,7 +296,7 @@ fn set_operation(
         sql.push_str(&format!(" ORDER BY {}", order(order_by, ordering)?));
     }
     if let Some(limit) = operation.get("limit").filter(|limit| !limit.is_null()) {
-        sql.push_str(&format!(" LIMIT {}", limit_count(limit)?));
+        sql.push_str(&format!(" LIMIT {}", limit_count(limit, "limit")?));
     }
     Ok((sql, columns))
 }
@@ -386,17 +383,6 @@ fn condition(node: &Value, site: Site<'_>, kind: &str) -> Result<String, Refusal
             kind,
             format!("no rule reads a {} as a condition", other.name()),
         )),
-    }
-}
-
-/// An expression that is no literal: a literal number in `GROUP BY` or `ORDER BY` is a position.
-fn not_positional(emitted: Emitted, kind: &str) -> Result<Emitted, Refusal> {
-    match emitted.literal {
-        Some(_) => Err(refused(
-            kind,
-            format!("no rule converts a literal in {kind}, which may name a position"),
-        )),
-        None => Ok(emitted),
     }
 }
 
@@ -692,8 +678,12 @@ fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Ref
             vec![(name, expression(field(alias, "this"), site)?)]
         }
         Some(("star", payload)) => {
-            understood(payload, "star", &[])?;
-            site.scope.visible.clone()
+            let star = understood(payload, "star", &["except"])?;
+            let except: Vec<String> = list(star, "except")
+                .iter()
+                .map(identifier)
+                .collect::<Result<_, _>>()?;
+            starred(&site.scope.visible, &except)?
         }
         Some(("column", payload)) => {
             let column = understood(payload, "column", &["name", "table"])?;
@@ -805,14 +795,14 @@ pub(crate) fn ordering(orders: &[Value], site: Site<'_>) -> Result<String, Refus
     Ok(items.join(", "))
 }
 
-/// A `LIMIT` of a non-negative integer literal.
-fn row_limit(limit: &Value) -> Result<String, Refusal> {
-    let limit = understood(limit, "limit", &["this"])?;
-    limit_count(field(limit, "this"))
+/// A `LIMIT` or `OFFSET` clause's row count.
+fn row_count(clause: &Value, kind: &str) -> Result<String, Refusal> {
+    let clause = understood(clause, kind, &["this"])?;
+    limit_count(field(clause, "this"), kind)
 }
 
-/// A LIMIT's row count, which must be a non-negative integer literal.
-fn limit_count(count: &Value) -> Result<String, Refusal> {
+/// A `LIMIT` or `OFFSET` row count, which must be a non-negative integer literal.
+fn limit_count(count: &Value, kind: &str) -> Result<String, Refusal> {
     let count = match node_kind(count) {
         Some(("literal", literal)) => {
             let literal = understood(literal, "literal", &["literal_type", "value"])?;
@@ -826,8 +816,41 @@ fn limit_count(count: &Value) -> Result<String, Refusal> {
     match count {
         Some(count) => Ok(count.to_string()),
         None => Err(refused(
-            "limit",
-            "no rule converts a LIMIT other than a non-negative integer".to_owned(),
+            kind,
+            format!(
+                "no rule converts a {} other than a non-negative integer",
+                kind.to_ascii_uppercase()
+            ),
         )),
     }
+}
+
+/// The columns `*` returns: every visible column but those `except` names, each of which must name one.
+fn starred(
+    visible: &[(String, Emitted)],
+    except: &[String],
+) -> Result<Vec<(String, Emitted)>, Refusal> {
+    for (index, name) in except.iter().enumerate() {
+        let named = visible
+            .iter()
+            .filter(|(column, _)| column.eq_ignore_ascii_case(name))
+            .count();
+        let repeated = listed(&except[..index], name);
+        if named != 1 || repeated {
+            return Err(refused(
+                "star",
+                format!("`{name}` in * EXCEPT names no one column * returns"),
+            ));
+        }
+    }
+    Ok(visible
+        .iter()
+        .filter(|(column, _)| !listed(except, column))
+        .cloned()
+        .collect())
+}
+
+/// Whether `names` holds `name`, compared without case.
+fn listed(names: &[String], name: &str) -> bool {
+    names.iter().any(|listed| listed.eq_ignore_ascii_case(name))
 }

@@ -1,4 +1,4 @@
-//! Databricks queries reading common tables, subqueries, set operations and joins.
+//! Databricks queries reading common tables, subqueries, set operations and joins, and their grouping, filtering and paging clauses.
 
 use crate::databricks::analysis::main::analyze::analyze;
 use crate::databricks::conversion::models::DatabricksType;
@@ -127,7 +127,7 @@ fn given_a_query_reading_several_relations_when_converted_then_duckdb_reads_them
 }
 
 #[test]
-fn given_a_join_whose_reading_databricks_does_not_fix_when_converted_then_it_is_refused() {
+fn given_a_query_clause_no_rule_reads_as_databricks_does_when_converted_then_it_is_refused() {
     let test_cases = [
         RefuseTestCase {
             description: "an unqualified name both joined relations have",
@@ -159,6 +159,26 @@ fn given_a_join_whose_reading_databricks_does_not_fix_when_converted_then_it_is_
             query: ", u AS (SELECT ordinal AS k, s AS t FROM input) SELECT * FROM input AS a, input AS b JOIN u ON u.k = b.ordinal",
             expected_reason: "no rule reads FROM a joined_table",
         },
+        RefuseTestCase {
+            description: "GROUP BY ALL of a literal output, which DuckDB would read as a position",
+            query: "SELECT 1 AS one, count(*) AS n FROM input GROUP BY ALL",
+            expected_reason: "no rule converts a literal in group_by",
+        },
+        RefuseTestCase {
+            description: "FILTER on FIRST, which counts the NULLs the filter would add",
+            query: "SELECT first(x1) FILTER (WHERE x1 > 0) AS r FROM input",
+            expected_reason: "no rule converts FILTER on FIRST",
+        },
+        RefuseTestCase {
+            description: "* EXCEPT of a name no column has",
+            query: "SELECT * EXCEPT (y) FROM input",
+            expected_reason: "`y` in * EXCEPT names no one column",
+        },
+        RefuseTestCase {
+            description: "a grouping set nested in GROUPING SETS",
+            query: "SELECT s, count(*) AS n FROM input GROUP BY GROUPING SETS (ROLLUP (s))",
+            expected_reason: "a grouping set nested in GROUPING SETS",
+        },
     ];
     for test_case in test_cases {
         let reason = analyze(&format!("{FIXTURE}{}", test_case.query))
@@ -169,5 +189,88 @@ fn given_a_join_whose_reading_databricks_does_not_fix_when_converted_then_it_is_
             "{}: {reason}",
             test_case.description
         );
+    }
+}
+
+#[test]
+fn given_grouping_filtering_or_paging_clauses_when_converted_then_duckdb_reads_the_same_rows() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "OFFSET skips rows after the ORDER BY and LIMIT",
+            query: "SELECT x1 AS r FROM input ORDER BY ordinal LIMIT 1 OFFSET 1",
+            expected_sql: &["ORDER BY \"ordinal\" ASC NULLS FIRST LIMIT 1 OFFSET 1"],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "GROUP BY ALL groups by every output holding no aggregate",
+            query: "SELECT s, x1 + 1 AS y, count(*) AS n FROM input GROUP BY ALL",
+            expected_sql: &["GROUP BY \"s\", (\"x1\" + 1)"],
+            expected_types: &[
+                DatabricksType::String,
+                DatabricksType::Int,
+                DatabricksType::BigInt,
+            ],
+        },
+        ConvertTestCase {
+            description: "GROUP BY ALL over aggregates only is a global aggregate",
+            query: "SELECT count(*) AS n FROM input GROUP BY ALL HAVING count(*) > 0",
+            expected_sql: &["count(*) AS \"n\" FROM \"input\" HAVING"],
+            expected_types: &[DatabricksType::BigInt],
+        },
+        ConvertTestCase {
+            description: "ROLLUP and a key beside CUBE keep their grouping sets",
+            query: "SELECT s, x1, count(*) AS n FROM input GROUP BY ROLLUP (s, x1)",
+            expected_sql: &["GROUP BY ROLLUP (\"s\", \"x1\")"],
+            expected_types: &[
+                DatabricksType::String,
+                DatabricksType::Int,
+                DatabricksType::BigInt,
+            ],
+        },
+        ConvertTestCase {
+            description: "GROUPING SETS keeps each set, the empty one too",
+            query: "SELECT s, count(*) AS n FROM input GROUP BY GROUPING SETS ((s), x1, ())",
+            expected_sql: &["GROUP BY GROUPING SETS ((\"s\"), (\"x1\"), ())"],
+            expected_types: &[DatabricksType::String, DatabricksType::BigInt],
+        },
+        ConvertTestCase {
+            description: "WITH ROLLUP is ROLLUP of the keys",
+            query: "SELECT s, count(*) AS n FROM input GROUP BY s WITH ROLLUP",
+            expected_sql: &["GROUP BY ROLLUP (\"s\")"],
+            expected_types: &[DatabricksType::String, DatabricksType::BigInt],
+        },
+        ConvertTestCase {
+            description: "FILTER nulls the argument of the rows it drops, which every converted aggregate skips",
+            query: "SELECT count(*) FILTER (WHERE x1 > 0) AS n, sum(x1) FILTER (WHERE s = 'a') AS t FROM input",
+            expected_sql: &[
+                "count(*) FILTER (WHERE (\"x1\" > 0)) AS \"n\"",
+                "sum((CASE WHEN (\"s\" = 'a') THEN \"x1\" END))",
+            ],
+            expected_types: &[DatabricksType::BigInt, DatabricksType::BigInt],
+        },
+        ConvertTestCase {
+            description: "* EXCEPT drops the columns it names, compared without case",
+            query: "SELECT * EXCEPT (X1) FROM input",
+            expected_sql: &["SELECT \"ordinal\" AS \"ordinal\", \"s\" AS \"s\" FROM"],
+            expected_types: &[DatabricksType::Int, DatabricksType::String],
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
+            .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
+        for expected in test_case.expected_sql {
+            assert!(
+                converted.sql.contains(expected),
+                "{}: {}",
+                test_case.description,
+                converted.sql
+            );
+        }
+        let types: Vec<DatabricksType> = converted
+            .columns
+            .iter()
+            .map(|(_, data_type)| *data_type)
+            .collect();
+        assert_eq!(types, test_case.expected_types, "{}", test_case.description);
     }
 }

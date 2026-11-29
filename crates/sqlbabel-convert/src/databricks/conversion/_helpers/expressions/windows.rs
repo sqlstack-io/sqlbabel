@@ -237,6 +237,7 @@ fn aggregate_window(
         ..site
     };
     let call = Aggregate {
+        filter: None,
         name,
         args: window.args,
         distinct: false,

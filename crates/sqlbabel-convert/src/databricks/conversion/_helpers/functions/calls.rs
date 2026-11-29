@@ -42,7 +42,7 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
     let call = understood(
         payload,
         kind,
-        &["name", "args", "set_quantifier", "from_separator"],
+        &["name", "args", "set_quantifier", "from_separator", "filter"],
     )?;
     let name = field(call, "name")
         .as_str()
@@ -59,15 +59,27 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         }
     };
     let args = list(call, "args");
+    let aggregated = AGGREGATES.iter().any(|(aggregate, _)| *aggregate == name);
+    let filter = match (field(call, "filter"), aggregated) {
+        (Value::Null, _) => None,
+        (filter, true) => Some(aggregate_filter(&name, filter, site)?),
+        (_, false) => {
+            return Err(refused_function(
+                &name,
+                format!("no rule converts FILTER on {name}"),
+            ));
+        }
+    };
     if ORDERED_PICKS.contains(&name.as_str()) && !distinct {
         return ordered_pick(&name, args, site);
     }
-    if AGGREGATES.iter().any(|(aggregate, _)| *aggregate == name) {
+    if aggregated {
         let call = Aggregate {
             name: &name,
             args,
             distinct,
             over: None,
+            filter: filter.as_deref(),
         };
         return aggregate(&call, site);
     }
@@ -167,6 +179,26 @@ pub(crate) struct Aggregate<'a> {
     pub(crate) args: &'a [Value],
     pub(crate) distinct: bool,
     pub(crate) over: Option<&'a str>,
+    /// The `FILTER (WHERE ...)` condition's SQL, which rows the aggregate reads.
+    pub(crate) filter: Option<&'a str>,
+}
+
+/// The SQL of an aggregate's `FILTER (WHERE ...)` condition, which reads the row and holds no aggregate.
+fn aggregate_filter(name: &str, filter: &Value, site: Site<'_>) -> Result<String, Refusal> {
+    if !site.aggregates {
+        return Err(refused_function(
+            name,
+            format!("no rule converts {name} where an aggregate cannot appear"),
+        ));
+    }
+    let condition = expression(filter, site.without_aggregates())?;
+    match condition.data_type {
+        DatabricksType::Boolean | DatabricksType::Null => Ok(condition.sql),
+        other => Err(refused_function(
+            name,
+            format!("no rule reads a {} as an aggregate's FILTER", other.name()),
+        )),
+    }
 }
 
 /// `FIRST`, `LAST` or a `_VALUE` spelling as an aggregate: the value where every row of the group gives the same one, NULLs counted unless the second argument is TRUE; elsewhere it raises, relying on first_last_order.
@@ -243,6 +275,7 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
         args,
         distinct,
         over,
+        filter,
     } = *call;
     if !site.aggregates {
         return Err(refused_function(
@@ -265,13 +298,22 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
     let _rule = site.log.rule(AGGREGATE_RULE);
     if let (true, Some(("star", star))) = (name == COUNT_NAME && !distinct, node_kind(argument)) {
         understood(star, "star", &[])?;
+        let filtered = filter.map_or(String::new(), |filter| format!(" FILTER (WHERE {filter})"));
         return Ok(typed(
-            format!("count(*){}", over.unwrap_or_default()),
+            format!("count(*){filtered}{}", over.unwrap_or_default()),
             DatabricksType::BigInt,
         ));
     }
     let free = site.order_free;
     let value = expression(argument, site.without_aggregates())?;
+    let value = match filter {
+        Some(filter) => Emitted {
+            sql: format!("(CASE WHEN {filter} THEN {} END)", value.sql),
+            literal: None,
+            ..value
+        },
+        None => value,
+    };
     let value = match name {
         "SUM" | "TRY_SUM" | "MEDIAN" => as_number(value, DatabricksType::Double),
         _ => value,
