@@ -3,20 +3,20 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::sqlite::conversion::_helpers::aggregates::{aggregate_node, window};
-use crate::sqlite::conversion::_helpers::functions::call;
-use crate::sqlite::conversion::_helpers::numbers::{
-    arithmetic_number, leading_number_sql, number_text,
-};
-use crate::sqlite::conversion::_helpers::operators::{
+use crate::sqlite::conversion::_helpers::expressions::functions::call;
+use crate::sqlite::conversion::_helpers::expressions::operators::{
     arithmetic, between, bitwise, comparison, concatenation, equality, in_list, is, pattern,
 };
-use crate::sqlite::conversion::_helpers::relations::subquery_value;
-use crate::sqlite::conversion::_helpers::scope::Site;
-use crate::sqlite::conversion::_helpers::tree::{
+use crate::sqlite::conversion::_helpers::queries::aggregates::{aggregate_node, window};
+use crate::sqlite::conversion::_helpers::queries::relations::subquery_value;
+use crate::sqlite::conversion::_helpers::support::numbers::{
+    arithmetic_number, leading_number_sql, number_text,
+};
+use crate::sqlite::conversion::_helpers::support::scope::Site;
+use crate::sqlite::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, outside, refused, understood,
 };
-use crate::sqlite::conversion::_helpers::values::{
+use crate::sqlite::conversion::_helpers::support::values::{
     literal_emitted, literal_sql, literal_value, reads_alike, real_text, single, writes_alike,
 };
 use crate::sqlite::conversion::constants::{

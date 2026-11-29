@@ -5,8 +5,8 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::{Refusal, RefusalCategory};
 use sqlbabel_syntax::{Expression, ExpressionWalk};
 
-use crate::sqlite::conversion::_helpers::query::statement;
-use crate::sqlite::conversion::_helpers::tree::refused;
+use crate::sqlite::conversion::_helpers::queries::query::statement;
+use crate::sqlite::conversion::_helpers::support::tree::refused;
 use crate::sqlite::conversion::constants::MAX_TREE_DEPTH;
 use crate::sqlite::conversion::models::Converted;
 

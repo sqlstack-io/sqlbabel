@@ -4,17 +4,21 @@ use serde_json::Value;
 use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::sqlite::conversion::_helpers::aggregates::{AggregateCall, aggregate, is_aggregate};
-use crate::sqlite::conversion::_helpers::expressions::{
+use crate::sqlite::conversion::_helpers::expressions::expressions::{
     expression, integer_value, nullable, number_value, one_class, real_value, text_value, truth,
 };
-use crate::sqlite::conversion::_helpers::numbers::{affinity_number, whole_number_sql};
-use crate::sqlite::conversion::_helpers::operators::{equality, matched};
-use crate::sqlite::conversion::_helpers::scope::Site;
-use crate::sqlite::conversion::_helpers::tree::{
+use crate::sqlite::conversion::_helpers::expressions::operators::{equality, matched};
+use crate::sqlite::conversion::_helpers::queries::aggregates::{
+    AggregateCall, aggregate, is_aggregate,
+};
+use crate::sqlite::conversion::_helpers::support::numbers::{affinity_number, whole_number_sql};
+use crate::sqlite::conversion::_helpers::support::scope::Site;
+use crate::sqlite::conversion::_helpers::support::tree::{
     field, flag, list, outside_function, refused_function, understood,
 };
-use crate::sqlite::conversion::_helpers::values::{literal_emitted, reads_alike, single, text_sql};
+use crate::sqlite::conversion::_helpers::support::values::{
+    literal_emitted, reads_alike, single, text_sql,
+};
 use crate::sqlite::conversion::constants::{
     ASCII_LOWER, ASCII_UPPER, DOUBLE_ONE, DOUBLE_ZERO, FUNCTION_RULE, MAX_ZEROBLOB,
     ROUND_EXACT_LIMIT, SUBSTRING_LIMIT,
