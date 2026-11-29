@@ -33,7 +33,7 @@ use crate::databricks::conversion::constants::{
     MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS, MIN_LIST_ARGUMENTS,
     NANOS_TIMESTAMP_ERROR, ORDER_FREE_READERS, ORDERED_PICKS, ORDERING_FUNCTIONS, PICK_ORDER,
     PICK_ORDER_ERROR, SAME_FUNCTION_RULE, SAME_FUNCTIONS, UNIT_ARGUMENTS, UNIT_FUNCTIONS,
-    WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
+    UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal, Signature};
 
@@ -105,6 +105,10 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
                     ),
                 )
             })
+        }
+        "COUNTER_DIFF" => {
+            arguments(args, site)?;
+            Err(outside_function(&name, UNWINDOWED_COUNTER_ERROR.to_owned()))
         }
         "UNIX_NANOS" => {
             arguments(args, site)?;

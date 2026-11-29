@@ -576,11 +576,16 @@ pub const NUMBER_READING_ERROR: &str =
 /// Text DuckDB reads as the DATE Databricks casts it to: `YYYY-MM-DD` with a four-digit year from 0001.
 pub const PLAIN_DATE_TEXT: &str =
     "([1-9][0-9]{3}|0[1-9][0-9]{2}|00[1-9][0-9]|000[1-9])-[0-9]{2}-[0-9]{2}";
-/// Text DuckDB reads as the timestamp Databricks casts it to: `YYYY-MM-DD[ HH:MM:SS]` with a year from 1000, an hour below 24 and up to six fraction digits.
-pub const PLAIN_TIMESTAMP_TEXT: &str =
-    "[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}( ([01][0-9]|2[0-3]):[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?)?";
+/// Text DuckDB reads as the timestamp Databricks casts it to: `YYYY-MM-DD[ HH:MM:SS]` with a four-digit year from 0001, an hour below 24 and up to six fraction digits.
+pub const PLAIN_TIMESTAMP_TEXT: &str = "([1-9][0-9]{3}|0[1-9][0-9]{2}|00[1-9][0-9]|000[1-9])-[0-9]{2}-[0-9]{2}( ([01][0-9]|2[0-3]):[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?)?";
 /// Text DuckDB reads as the TIME Databricks reads in its format `HH:mm:ss.SSSSSS`: an hour below 24, and no fraction or all six digits.
 pub const PLAIN_TIME_TEXT: &str = "([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{6})?";
+/// Text DuckDB reads as the TIME a cast of text gives in Databricks: `[H]H:[M]M:[S]S` before 24:00 with up to six fraction digits.
+pub const CAST_TIME_TEXT: &str = "([01]?[0-9]|2[0-3]):[0-5]?[0-9]:[0-5]?[0-9](\\.[0-9]{1,6})?";
+/// Text shaped as `[H]H:[M]M:[S]S[.f]` whose fields may be out of range, as `24:00:00` is.
+pub const TIME_SHAPED_TEXT: &str = "[0-9]{1,2}:[0-9]{1,2}:[0-9]{1,2}(\\.[0-9]{1,6})?";
+/// The error a cast of time-shaped text with a field out of range raises, a malformed cast to TIME.
+pub const TIME_FIELD_RANGE_ERROR: &str = "the text cast to TIME holds a time field past its bounds";
 /// Text Databricks reads as a timestamp in its default format `yyyy-MM-dd HH:mm:ss`, with a year from 1000.
 pub const DEFAULT_FORMAT_TIMESTAMP_TEXT: &str =
     "[1-9][0-9]{3}-[0-9]{2}-[0-9]{2} ([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]";
@@ -832,6 +837,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
             NUMBER_TEXT,
             DATE_TEXT,
             TIMESTAMP_TEXT,
+            TIME_TEXT,
             BOOLEAN_TEXT,
         ],
     ),
@@ -924,6 +930,10 @@ pub const TIMESTAMP_TRUNC_UNITS: &[(&str, &[&str])] = &[
 ];
 /// Seconds per day.
 pub const SECONDS_PER_DAY: i64 = 86_400;
+/// The seconds of an hour.
+pub const SECONDS_PER_HOUR: i64 = 3_600;
+/// The seconds of a minute.
+pub const SECONDS_PER_MINUTE: i64 = 60;
 /// The seconds MONTHS_BETWEEN counts a month's fraction by, 31 days, as a DOUBLE.
 pub const SECONDS_PER_MONTH: &str = "2.6784e6";
 /// What MONTHS_BETWEEN scales its result by before rounding it to a whole number: 8 places.
@@ -1048,7 +1058,7 @@ pub const CAST_FUNCTIONS: &[(&str, DatabricksType)] = &[
 /// The names of `TIMESTAMPADD`, whose first argument is a datetime unit keyword.
 pub const UNIT_ADD_NAMES: [&str; 3] = ["TIMESTAMPADD", "DATEADD", "DATE_ADD"];
 /// Every function taking a datetime unit keyword first, when called with three arguments.
-pub const UNIT_FUNCTIONS: [&str; 8] = [
+pub const UNIT_FUNCTIONS: [&str; 7] = [
     "TIMESTAMPADD",
     "DATEADD",
     "DATE_ADD",
@@ -1056,7 +1066,6 @@ pub const UNIT_FUNCTIONS: [&str; 8] = [
     "DATEDIFF",
     "DATE_DIFF",
     "TIMEDIFF",
-    "TIME_DIFF",
 ];
 /// The datetime units of a fixed length, with the microseconds each holds.
 pub const TIME_UNITS: [(&str, i64); 7] = [
@@ -1097,3 +1106,6 @@ pub const MAKE_TIME_SECONDS_PRECISION: u8 = 16;
 pub const NANOS_TIMESTAMP_ERROR: &str = "UNIX_NANOS takes a TIMESTAMP of 7 to 9 fraction digits, so Databricks rejects a microsecond TIMESTAMP";
 /// The field of a query block holding its WINDOW clause's named window definitions.
 pub const WINDOW_CLAUSE_FIELD: &str = "windows";
+/// Why `COUNTER_DIFF` without `OVER` is a rejection: Databricks reads it only as a window function.
+pub const UNWINDOWED_COUNTER_ERROR: &str =
+    "COUNTER_DIFF is a window function, so Databricks rejects it without OVER";

@@ -44,6 +44,10 @@ constructs = ["clause:where"]
 forms = ["db.query.select-where"]
 
 [[link]]
+constructs = ["clause:window"]
+forms = ["db.query.select-named-window"]
+
+[[link]]
 constructs = ["clause:distinct"]
 forms = ["db.query.select-column-list"]
 
@@ -408,6 +412,15 @@ constructs = ["cast:TIMESTAMPNTZ"]
 forms = ["db.expressions.timestamp-ntz-type.timestamp-ntz"]
 
 [[link]]
+constructs = ["cast:TIME"]
+forms = ["db.expressions.time-type.time"]
+
+# Only a TIMESTAMP_LTZ '...' literal reads as this cast; CAST ( x AS TIMESTAMP_LTZ ) reads as cast:TIMESTAMPTZ.
+[[link]]
+constructs = ["cast:TIMESTAMPLTZ"]
+forms = ["db.expressions.timestamp-type.timestamp-ltz.literals"]
+
+[[link]]
 constructs = ["cast:TINYINT"]
 forms = ["db.expressions.tinyint-type"]
 
@@ -427,6 +440,10 @@ reason = "Column references, aliases, NULL, TRUE and FALSE, parentheses and lite
 [[no_form]]
 constructs = ["node:within_group"]
 reason = "WITHIN GROUP belongs to the aggregate that takes it."
+
+[[no_form]]
+constructs = ["node:var"]
+reason = "A datetime unit keyword such as DAY or HOUR belongs to the grammar of the function that takes it, such as TIMESTAMPADD or DATEDIFF."
 
 [[no_form]]
 constructs = ["spelling:trim_from"]

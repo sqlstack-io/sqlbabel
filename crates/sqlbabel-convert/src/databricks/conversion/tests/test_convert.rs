@@ -1050,19 +1050,10 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::BigInt],
         },
         ConvertTestCase {
-            description: "TIME_DIFF counts the microseconds of each TIME's day",
-            query: "SELECT time_diff(MINUTE, TIME'12:00:00', TIME'13:30:59.5') AS r FROM input",
-            expected_sql: &[
-                "CAST(minute(TIME '13:30:59.5') AS BIGINT) * 60000000 + microsecond(TIME '13:30:59.5')",
-                "// 60000000)",
-            ],
-            expected_types: &[DatabricksType::BigInt],
-        },
-        ConvertTestCase {
-            description: "a STRING cast to TIME, and TIME(x) alike, reads HH:MM:SS[.ffffff] and raises on text without a colon",
+            description: "a STRING cast to TIME, and TIME(x) alike, reads one- or two-digit fields and up to six fraction digits, and raises on text without a colon",
             query: "SELECT CAST(s AS TIME) AS a, time(s) AS b FROM input",
             expected_sql: &[
-                "WHEN regexp_full_match(\"s\", '([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{6})?') THEN CAST(\"s\" AS TIME)",
+                "WHEN regexp_full_match(\"s\", '([01]?[0-9]|2[0-3]):[0-5]?[0-9]:[0-5]?[0-9](\\.[0-9]{1,6})?') THEN CAST(\"s\" AS TIME)",
                 "WHEN strpos(\"s\", ':') = 0 THEN CAST(error('the text holds no time to cast to TIME') AS TIME)",
             ],
             expected_types: &[DatabricksType::Time, DatabricksType::Time],
@@ -1088,9 +1079,11 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::Date],
         },
         ConvertTestCase {
-            description: "UNIX_TIMESTAMP of a TIMESTAMP rounds down to whole seconds, so half a second before 1970 is -1",
+            description: "UNIX_TIMESTAMP of a TIMESTAMP truncates toward zero, so half a second before 1970 is 0, as recorded",
             query: "SELECT unix_timestamp(TIMESTAMP'1969-12-31 23:59:59.5') AS r FROM input",
-            expected_sql: &["% 1000000) + 1000000) % 1000000) // 1000000)"],
+            expected_sql: &[
+                "(epoch_us(CAST('1969-12-31 23:59:59.5' AS TIMESTAMPTZ)) // 1000000) AS \"r\"",
+            ],
             expected_types: &[DatabricksType::BigInt],
         },
         ConvertTestCase {
@@ -1123,6 +1116,21 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
                 DatabricksType::Int,
                 DatabricksType::Decimal {
                     precision: 8,
+                    scale: 6,
+                },
+            ],
+        },
+        ConvertTestCase {
+            description: "TIME_TO_MILLIS truncates a TIME's microseconds since midnight, and TIME_TO_SECONDS keeps them as DECIMAL(14,6)",
+            query: "SELECT time_to_millis(TIME'23:59:59.999999') AS a, time_to_seconds(TIME'23:59:59.999999') AS b FROM input",
+            expected_sql: &[
+                "+ microsecond(TIME '23:59:59.999999')) // 1000) AS \"a\"",
+                "* CAST(0.000001 AS DECIMAL(7, 6)) AS DECIMAL(14, 6)) AS \"b\"",
+            ],
+            expected_types: &[
+                DatabricksType::BigInt,
+                DatabricksType::Decimal {
+                    precision: 14,
                     scale: 6,
                 },
             ],
@@ -1516,11 +1524,6 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             expected_reason: "TIMESTAMPDIFF(DAY, TIMESTAMP_NTZ, TIMESTAMP)",
         },
         RefuseTestCase {
-            description: "TIME_DIFF in days, longer than any TIME's day",
-            query: "SELECT time_diff(DAY, TIME'12:00:00', TIME'13:00:00') AS r FROM input",
-            expected_reason: "TIME_DIFF(DAY, TIME(6), TIME(6))",
-        },
-        RefuseTestCase {
             description: "a TIME literal of 24:00:00, which only DuckDB reads",
             query: "SELECT TIME'24:00:00' AS r FROM input",
             expected_reason: "no rule reads the time literal `24:00:00`",
@@ -1650,6 +1653,11 @@ fn given_arguments_outside_a_rule_when_converted_then_the_refusal_is_a_type_cond
             description: "OVER a window name in another case than its WINDOW definition, which no rule matches yet",
             query: "SELECT lag(x1) OVER W AS r FROM input WINDOW w AS (ORDER BY ordinal)",
             expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "COUNTER_DIFF without OVER, which Databricks rejects as a window function",
+            query: "SELECT counter_diff(x1) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
             description: "UNIX_NANOS of a microsecond TIMESTAMP, which Databricks rejects at compile time",

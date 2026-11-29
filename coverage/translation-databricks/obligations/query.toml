@@ -4,6 +4,17 @@
 # boundary cases are uncited. See README.md.
 
 [[obligation]]
+id = "db.query.select-named-window.t001"
+form = "db.query.select-named-window"
+kind = "type_combination"
+target = "INT"
+note = "two window functions over one named window. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-named-window.pt.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.query.select-qualify.t001"
 form = "db.query.select-qualify"
 kind = "type_combination"

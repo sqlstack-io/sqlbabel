@@ -1,4 +1,4 @@
-//! Functions taking a datetime unit keyword first: TIMESTAMPADD and TIMESTAMPDIFF by each of their names, and TIME_DIFF, in whole units as Spark counts them.
+//! Functions taking a datetime unit keyword first: TIMESTAMPADD and TIMESTAMPDIFF by each of their names, in whole units as Spark counts them.
 
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -10,8 +10,8 @@ use crate::databricks::conversion::_helpers::functions::rewrites::small_integer;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{node_kind, outside_function};
 use crate::databricks::conversion::constants::{
-    DATE_FUNCTION_RULE, MICROS_PER_DAY, MONTH_UNITS, TIME_UNITS, UNIT_ADD_NAMES, UNIT_DAY_ALIAS,
-    UNIT_RANGE_ERROR, UNIT_SPAN_MICROS, UNIT_SPAN_MONTHS, UNIT_YEARS,
+    DATE_FUNCTION_RULE, MONTH_UNITS, TIME_UNITS, UNIT_ADD_NAMES, UNIT_DAY_ALIAS, UNIT_RANGE_ERROR,
+    UNIT_SPAN_MICROS, UNIT_SPAN_MONTHS, UNIT_YEARS,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted};
 
@@ -29,7 +29,6 @@ pub(crate) fn unit_call(name: &str, args: &[Value], site: Site<'_>) -> Result<Em
         .map(|argument| expression(argument, site))
         .collect::<Result<_, _>>()?;
     let converted = match name {
-        "TIME_DIFF" => time_difference(&unit, &values),
         _ if UNIT_ADD_NAMES.contains(&name) => added(&unit, &values),
         _ => difference(&unit, &values),
     };
@@ -42,14 +41,11 @@ pub(crate) fn unit_call(name: &str, args: &[Value], site: Site<'_>) -> Result<Em
     })
 }
 
-/// The unit keyword a unit argument names: the parser's word, or a bare name for TIME_DIFF.
+/// The unit keyword a unit argument names, as the parser reads it.
 fn unit_word(node: &Value) -> Option<String> {
     let (kind, payload) = node_kind(node)?;
     let word = match kind {
         "var" => payload.get("this")?.as_str()?.to_owned(),
-        "column" if payload.get("table").is_none_or(Value::is_null) => {
-            payload.get("name")?.get("name")?.as_str()?.to_owned()
-        }
         _ => return None,
     };
     let word = word.to_ascii_uppercase();
@@ -177,30 +173,4 @@ fn difference(unit: &str, values: &[Emitted]) -> Option<Emitted> {
         format!("CAST(({count}) AS BIGINT)"),
         DatabricksType::BigInt,
     ))
-}
-
-/// `TIME_DIFF(unit, a, b)` of TIMEs: whole units of `b - a` below a day, toward zero.
-fn time_difference(unit: &str, values: &[Emitted]) -> Option<Emitted> {
-    let [start, end] = values else { return None };
-    let times = [start, end]
-        .iter()
-        .all(|value| value.data_type == DatabricksType::Time);
-    let micros = unit_micros(unit).filter(|micros| *micros < MICROS_PER_DAY)?;
-    let clock = |t: &str| {
-        format!(
-            "(CAST(hour({t}) AS BIGINT) * 3600000000 + CAST(minute({t}) AS BIGINT) * 60000000 + microsecond({t}))"
-        )
-    };
-    times.then(|| {
-        typed(
-            format!(
-                "CAST({} AS BIGINT)",
-                toward_zero(
-                    &format!("({} - {})", clock(&end.sql), clock(&start.sql)),
-                    micros
-                )
-            ),
-            DatabricksType::BigInt,
-        )
-    })
 }

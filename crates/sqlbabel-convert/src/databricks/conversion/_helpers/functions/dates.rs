@@ -10,13 +10,14 @@ use crate::databricks::conversion::_helpers::functions::rewrites::{Rewrite, smal
 use crate::databricks::conversion::_helpers::support::tree::digits_value;
 use crate::databricks::conversion::constants::{
     DATE_ONLY_FORMAT, DATE_PART_FIELDS, DATE_PART_SECONDS, DATE_READING_ERROR, DATE_TRUNC_UNITS,
-    DATE_YEARS, DEFAULT_FORMAT_TIMESTAMP_TEXT, DEFAULT_TIMESTAMP_FORMAT, EPOCH_DATE,
-    EPOCH_DECIMAL_SCALE, EPOCH_RANGE_ERROR, EPOCH_SECONDS_BOUND, FIELD_BOUNDS_ERROR, INT_RANGE,
-    INT_SPAN, INVALID_TIMESTAMP_ERROR, JAVA_YEAR_MAX, MAKE_TIME_SECONDS_PRECISION, MICROS_PER_DAY,
-    MICROS_PER_MILLI, MICROS_PER_SECOND, MONTHS_BETWEEN_SCALE, NANOS_PER_MICRO, NANOS_PER_SECOND,
-    NEGATIVE_EPOCH_ERROR, PLAIN_DATE_TEXT, PLAIN_TIME_TEXT, PLAIN_TIMESTAMP_TEXT, SECONDS_PER_DAY,
-    SECONDS_PER_MONTH, SPECIAL_DATETIME_WORDS, TIME_BUCKET_ORIGIN_ERROR, TIME_PRECISION,
-    TIME_READING_ERROR, TIME_ROUNDING_ERROR, TIMESTAMP_READING_ERROR, TIMESTAMP_TEXT_FRAGMENT,
+    DATE_YEARS, DEFAULT_FORMAT_TIMESTAMP_TEXT, DEFAULT_TIMESTAMP_FORMAT, DIGITLESS_TIMESTAMP_ERROR,
+    EPOCH_DATE, EPOCH_DECIMAL_SCALE, EPOCH_RANGE_ERROR, EPOCH_SECONDS_BOUND, FIELD_BOUNDS_ERROR,
+    INT_RANGE, INT_SPAN, INVALID_TIMESTAMP_ERROR, JAVA_YEAR_MAX, MAKE_TIME_SECONDS_PRECISION,
+    MICROS_PER_DAY, MICROS_PER_MILLI, MICROS_PER_SECOND, MONTHS_BETWEEN_SCALE, NANOS_PER_MICRO,
+    NANOS_PER_SECOND, NEGATIVE_EPOCH_ERROR, PLAIN_DATE_TEXT, PLAIN_TIME_TEXT, PLAIN_TIMESTAMP_TEXT,
+    SECONDS_PER_DAY, SECONDS_PER_HOUR, SECONDS_PER_MINUTE, SECONDS_PER_MONTH,
+    SPECIAL_DATETIME_WORDS, TIME_BUCKET_ORIGIN_ERROR, TIME_PRECISION, TIME_READING_ERROR,
+    TIME_ROUNDING_ERROR, TIMELESS_TEXT_ERROR, TIMESTAMP_READING_ERROR, TIMESTAMP_TEXT_FRAGMENT,
     TIMESTAMP_TRUNC_UNITS, TIMESTAMP_YEARS, UNFORMATTED_TIMESTAMP_ERROR, UNFORMATTED_YEAR_ERROR,
     UNIX_SECONDS_YEARS_1_TO_9999, UNPARSED_TIMESTAMP_ERROR, UPPERED_CHARACTERS, WEEKDAY_ERROR,
     WEEKDAY_NAMES,
@@ -79,6 +80,9 @@ pub(crate) fn date_rewrite(name: &str) -> Option<Rewrite> {
         "TIME_FROM_MICROS" => |values| time_from_count(values, 1),
         "TIME_FROM_MILLIS" => |values| time_from_count(values, MICROS_PER_MILLI),
         "TIME_FROM_SECONDS" => |values| time_from_count(values, MICROS_PER_SECOND),
+        "TIME_TO_MICROS" => |values| time_count(values, 1),
+        "TIME_TO_MILLIS" => |values| time_count(values, MICROS_PER_MILLI),
+        "TIME_TO_SECONDS" => time_seconds,
         "TO_TIME" => |values| to_time(values, false),
         "TRY_TO_TIME" => |values| to_time(values, true),
         "TO_UNIX_TIMESTAMP" | "UNIX_TIMESTAMP" => to_unix_timestamp,
@@ -712,6 +716,45 @@ fn time_from_count(values: &[Emitted], unit: i64) -> Option<Emitted> {
     Some(typed(sql, DatabricksType::Time))
 }
 
+/// The microseconds since midnight of a TIME, as DuckDB SQL.
+fn day_micros(time: &str) -> String {
+    format!(
+        "(CAST(hour({time}) AS BIGINT) * {} + CAST(minute({time}) AS BIGINT) * {} + microsecond({time}))",
+        MICROS_PER_SECOND * SECONDS_PER_HOUR,
+        MICROS_PER_SECOND * SECONDS_PER_MINUTE
+    )
+}
+
+/// `TIME_TO_MICROS` or `TIME_TO_MILLIS` of a TIME: the whole units since midnight as BIGINT.
+fn time_count(values: &[Emitted], unit: i64) -> Option<Emitted> {
+    let [time] = values else { return None };
+    (time.data_type == DatabricksType::Time).then(|| {
+        let micros = day_micros(&time.sql);
+        let sql = match unit {
+            1 => micros,
+            unit => format!("({micros} // {unit})"),
+        };
+        typed(sql, DatabricksType::BigInt)
+    })
+}
+
+/// `TIME_TO_SECONDS` of a TIME: the seconds since midnight with their microseconds, as DECIMAL(14, 6).
+fn time_seconds(values: &[Emitted]) -> Option<Emitted> {
+    let [time] = values else { return None };
+    (time.data_type == DatabricksType::Time).then(|| {
+        typed(
+            format!(
+                "CAST(CAST({} AS DECIMAL(18, 0)) * CAST(0.000001 AS DECIMAL(7, 6)) AS DECIMAL(14, 6))",
+                day_micros(&time.sql)
+            ),
+            DatabricksType::Decimal {
+                precision: 14,
+                scale: 6,
+            },
+        )
+    })
+}
+
 /// `TO_TIME(x)` or `TRY_TO_TIME(x)` without a format, a cast of text to TIME: text without a `:` holds no time, so it raises or with TRY is NULL; `HH:MM:SS[.ffffff]` converts; other text raises, as no rule reads it.
 fn to_time(values: &[Emitted], try_read: bool) -> Option<Emitted> {
     let [value] = values else { return None };
@@ -725,12 +768,17 @@ fn to_time(values: &[Emitted], try_read: bool) -> Option<Emitted> {
              WHEN regexp_full_match({x}, '{PLAIN_TIME_TEXT}') THEN CAST({x} AS TIME) \
              ELSE CAST(error('{TIME_READING_ERROR}') AS TIME) END)"
         ),
-        false => return read_text(value, DatabricksType::Time),
+        false => format!(
+            "(CASE WHEN {x} IS NULL THEN CAST(NULL AS TIME) \
+             WHEN regexp_full_match({x}, '{PLAIN_TIME_TEXT}') THEN CAST({x} AS TIME) \
+             WHEN strpos({x}, ':') = 0 THEN CAST(error('{TIMELESS_TEXT_ERROR}') AS TIME) \
+             ELSE CAST(error('{TIME_READING_ERROR}') AS TIME) END)"
+        ),
     };
     Some(typed(sql, DatabricksType::Time))
 }
 
-/// `TO_UNIX_TIMESTAMP` or `UNIX_TIMESTAMP` as BIGINT seconds in the UTC session: of a timestamp rounded down; of text in the default format `yyyy-MM-dd HH:mm:ss`, where text without a `:` raises as the format needs a time; of text with the literal format `yyyy-MM-dd`, a valid date at midnight, other text raising loudly as no rule reads it.
+/// `TO_UNIX_TIMESTAMP` or `UNIX_TIMESTAMP` as BIGINT seconds in the UTC session: of a timestamp truncated toward zero, as recorded; of text in the default format `yyyy-MM-dd HH:mm:ss`, where text without a `:` raises as the format needs a time; of text with the literal format `yyyy-MM-dd`, a valid date at midnight, text without a digit raising timestamp text and other text raising loudly as no rule reads it.
 fn to_unix_timestamp(values: &[Emitted]) -> Option<Emitted> {
     let (value, format) = match values {
         [value] => (value, None),
@@ -741,7 +789,10 @@ fn to_unix_timestamp(values: &[Emitted]) -> Option<Emitted> {
         _ => return None,
     };
     if value.data_type == DatabricksType::Timestamp && format.is_none() {
-        return since_epoch(std::slice::from_ref(value), MICROS_PER_SECOND);
+        return Some(typed(
+            format!("(epoch_us({}) // {MICROS_PER_SECOND})", value.sql),
+            DatabricksType::BigInt,
+        ));
     }
     if value.data_type != DatabricksType::String {
         return None;
@@ -762,6 +813,8 @@ fn to_unix_timestamp(values: &[Emitted]) -> Option<Emitted> {
              WHEN regexp_full_match({x}, '{PLAIN_DATE_TEXT}') \
              THEN CAST(coalesce(TRY_CAST({x} AS DATE), CAST(error('{TIMESTAMP_TEXT_FRAGMENT}: {INVALID_TIMESTAMP_ERROR}') AS DATE)) \
              - DATE '{EPOCH_DATE}' AS BIGINT) * {SECONDS_PER_DAY} \
+             WHEN NOT regexp_matches({x}, '[0-9]') \
+             THEN CAST(error('{TIMESTAMP_TEXT_FRAGMENT}: {DIGITLESS_TIMESTAMP_ERROR}') AS BIGINT) \
              ELSE CAST(error('{TIMESTAMP_READING_ERROR}') AS BIGINT) END)"
         ),
         Some(_) => return None,
