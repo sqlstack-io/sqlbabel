@@ -21,6 +21,8 @@ pub const CATEGORIES: [RefusalCategory; 8] = [
     RefusalCategory::SnowflakeRejects,
     RefusalCategory::DivergenceRefused,
 ];
+/// The join hints Databricks's join-hint form names, each naming a relation of the join.
+pub const JOIN_HINTS: [&str; 4] = ["BROADCASTJOIN", "MAPJOIN", "SHUFFLE_MERGE", "MERGEJOIN"];
 /// The key prefix of a spelling the construct keys merge, such as `<>` beside `!=`.
 pub const SPELLING: &str = "spelling:";
 /// The key prefix of a plain function call.

@@ -43,7 +43,7 @@ pub(crate) fn project_key(key: String, own: &BTreeSet<String>) -> String {
     }
 }
 
-/// Every construct and spelling key of the case's statement, own functions as one key and spaces in a name as `_`; a declared compile error may not parse.
+/// Every construct and spelling key of the case's statement, own functions as one key and, for Databricks, spaces in a name as `_`; a declared compile error may not parse.
 pub(crate) fn constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Result<Vec<String>, String> {
     let sql = measured_sql(case);
     let lines = SourceLines::new(sql);
@@ -70,7 +70,11 @@ pub(crate) fn constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Result<Ve
     for statement in &statements {
         keys.extend(tree_spellings(statement, case.source_dialect));
         for occurrence in classify(statement, &lines, cast_type_name) {
-            keys.insert(project_key(occurrence.construct.key(), own).replace(' ', "_"));
+            let key = project_key(occurrence.construct.key(), own);
+            keys.insert(match case.source_dialect {
+                EvidenceDialect::Databricks => key.replace(' ', "_"),
+                _ => key,
+            });
         }
     }
     Ok(keys.into_iter().collect())

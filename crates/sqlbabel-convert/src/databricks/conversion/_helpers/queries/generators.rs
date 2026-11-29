@@ -6,7 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::support::scope::{Columns, Site};
 use crate::databricks::conversion::_helpers::support::tree::{
-    identifier, list, node_kind, quoted, refused, understood,
+    identifier, list, node_kind, quoted, refused, refused_function, understood,
 };
 use crate::databricks::conversion::constants::{FUNCTION_KIND, GENERATOR_RULE, RANGE_NAME};
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
@@ -55,8 +55,8 @@ pub(crate) fn generated(
             exploded(matches!(base, "POSEXPLODE"), &value)?
         }
         _ => {
-            return Err(refused(
-                "lateral_view",
+            return Err(refused_function(
+                &name,
                 format!("no rule converts the generator {name}"),
             ));
         }

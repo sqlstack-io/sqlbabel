@@ -7,14 +7,14 @@ use sqlbabel_parse::databricks::scan::models::{NumberKind, TokenKind as ScannedK
 use sqlbabel_policy::policy::models::EvidenceDialect;
 use sqlbabel_syntax::expressions::names::models::Literal;
 use sqlbabel_syntax::expressions::operators::models::{OperatorSpelling, ParameterStyle};
-use sqlbabel_syntax::expressions::queries::models::Select;
+use sqlbabel_syntax::expressions::queries::models::{HintExpression, Select};
 use sqlbabel_syntax::expressions::typed_functions::models::TrimPosition;
 use sqlbabel_syntax::tokens::models::TokenType;
 use sqlbabel_syntax::{Dialect, Expression, ExpressionWalk};
 use sqlbabel_syntax_snowflake::tokenize;
 use sqlbabel_tokenize::TokenKind;
 
-use crate::statements::constants::{CALL, CALL_BARE, CALL_NAMED, CALL_OVER, SPELLING};
+use crate::statements::constants::{CALL, CALL_BARE, CALL_NAMED, CALL_OVER, JOIN_HINTS, SPELLING};
 
 /// The spelling keys of the tokens in `sql`: operator spellings and string quoting.
 pub(crate) fn token_spellings(sql: &str) -> BTreeSet<String> {
@@ -88,6 +88,9 @@ pub(crate) fn tree_spellings(statement: &Expression, dialect: EvidenceDialect) -
         if let Some(key) = keyword.or_else(|| node_key(node, windowed)) {
             keys.insert(key);
         }
+        if let (EvidenceDialect::Databricks, Some(clause)) = (dialect, clause_spelling(node)) {
+            keys.insert(format!("{SPELLING}{clause}"));
+        }
         pending.extend(node.children().into_iter().map(|child| {
             (
                 child,
@@ -141,6 +144,29 @@ fn keyword_spelling(node: &Expression) -> Option<String> {
         _ => return None,
     };
     Some(format!("{SPELLING}{spelling}"))
+}
+
+/// Databricks: the key of a clause a node holds besides its own key: an aggregate's FILTER, or a join hint.
+fn clause_spelling(node: &Expression) -> Option<&'static str> {
+    match node {
+        Expression::AggregateFunction(function) if function.filter.is_some() => {
+            Some("aggregate_filter")
+        }
+        Expression::Select(select) => {
+            let mut hints = select.hint.iter().flat_map(|hint| &hint.expressions);
+            let joined = hints.any(|hint| {
+                let name: &str = match hint {
+                    HintExpression::Function { name, .. } => name,
+                    HintExpression::Directive { name, .. } => &name.name,
+                    HintExpression::Identifier(name) => name,
+                    HintExpression::Raw(_) => return false,
+                };
+                JOIN_HINTS.contains(&name.to_ascii_uppercase().as_str())
+            });
+            joined.then_some("join_hint")
+        }
+        _ => None,
+    }
 }
 
 /// Whether a block reads a function's rows as a relation in `FROM` or a join.

@@ -36,6 +36,25 @@ const KEYWORD_PROBED: &[&str] = &[
     "spelling:trim_trailing_characters_from",
 ];
 
+/// Keys of Databricks query forms the tree alone does not tell apart: typed number suffixes, raw strings, pipes, stars, aliases, FILTER, join hints, table functions and GROUPING SETS.
+const QUERY_PROBED: &[&str] = &[
+    "fn:GROUPING_SETS",
+    "spelling:aggregate_filter",
+    "spelling:bigdecimal_literal",
+    "spelling:bigint_literal",
+    "spelling:double_literal",
+    "spelling:float_literal",
+    "spelling:join_hint",
+    "spelling:pipe_operator",
+    "spelling:qualified_star",
+    "spelling:raw_string",
+    "spelling:smallint_literal",
+    "spelling:star_except",
+    "spelling:table_column_aliases",
+    "spelling:table_function",
+    "spelling:tinyint_literal",
+];
+
 #[test]
 fn given_a_statement_snowflake_cannot_parse_when_reading_constructs_then_only_a_declared_compile_error_passes()
  {
@@ -138,6 +157,47 @@ fn given_a_databricks_case_when_reading_constructs_then_the_databricks_parser_re
                 "spelling:trim_leading_from",
                 "spelling:trim_trailing_characters_from",
             ],
+        },
+        DatabricksConstructsTestCase {
+            description: "typed number suffixes and a raw string key their spellings, a plain number none of them",
+            query: "SELECT 5Y AS a , 5S AS b , 5L AS c , 1.5D AS d , 1.5F AS e , 1.5BD AS f , r'a' AS g , 5 AS h FROM input ORDER BY ordinal",
+            probed: QUERY_PROBED,
+            expected_keys: &[
+                "spelling:bigdecimal_literal",
+                "spelling:bigint_literal",
+                "spelling:double_literal",
+                "spelling:float_literal",
+                "spelling:raw_string",
+                "spelling:smallint_literal",
+                "spelling:tinyint_literal",
+            ],
+        },
+        DatabricksConstructsTestCase {
+            description: "a pipe, a qualified star and a table alias's column list key their spellings",
+            query: "SELECT q.* FROM input AS q ( o , a ) |> WHERE a > 0",
+            probed: QUERY_PROBED,
+            expected_keys: &[
+                "spelling:pipe_operator",
+                "spelling:qualified_star",
+                "spelling:table_column_aliases",
+            ],
+        },
+        DatabricksConstructsTestCase {
+            description: "an aggregate's FILTER, a join hint, a table function in FROM and GROUPING SETS key apart",
+            query: "SELECT /*+ MERGEJOIN(b) */ count ( * ) FILTER ( WHERE x1 > 0 ) AS n FROM range ( 3 ) AS a JOIN input AS b ON a.id = b.ordinal GROUP BY GROUPING SETS ( ( b.x1 ) )",
+            probed: QUERY_PROBED,
+            expected_keys: &[
+                "fn:GROUPING_SETS",
+                "spelling:aggregate_filter",
+                "spelling:join_hint",
+                "spelling:table_function",
+            ],
+        },
+        DatabricksConstructsTestCase {
+            description: "a partitioning hint, an unfiltered aggregate and * EXCEPT key no join hint or FILTER",
+            query: "SELECT /*+ REPARTITION(2) */ count ( x1 ) AS n FROM ( SELECT * EXCEPT ( ordinal ) FROM input ) AS t",
+            probed: QUERY_PROBED,
+            expected_keys: &["spelling:star_except"],
         },
         DatabricksConstructsTestCase {
             description: "a statement the parser cannot read holds no tree construct, so it links to no form",

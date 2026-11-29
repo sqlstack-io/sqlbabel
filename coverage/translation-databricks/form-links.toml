@@ -191,6 +191,14 @@ constructs = ["clause:hint"]
 forms = ["db.query.select-hints"]
 
 [[link]]
+constructs = ["spelling:join_hint"]
+forms = ["db.query.select-hints.join-hint-alias"]
+
+[[link]]
+constructs = ["spelling:aggregate_filter"]
+forms = ["db.query.select-groupby.subscript-dot"]
+
+[[link]]
 constructs = ["spelling:pipe_operator"]
 forms = ["db.query.select-pipeop"]
 
