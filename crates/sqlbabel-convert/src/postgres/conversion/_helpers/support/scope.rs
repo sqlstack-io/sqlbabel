@@ -20,6 +20,8 @@ pub(crate) struct Scope {
     pub(crate) groups: Option<Vec<String>>,
     /// The block's named windows, `WINDOW name AS (...)`, as the tree holds their definitions.
     pub(crate) windows: Vec<(String, serde_json::Value)>,
+    /// The relations the statement defines, by name, which a subquery of the block may read.
+    pub(crate) tables: Vec<(String, Columns)>,
 }
 
 impl Scope {

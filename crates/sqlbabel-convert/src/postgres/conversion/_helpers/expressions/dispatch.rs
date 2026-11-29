@@ -22,6 +22,9 @@ use crate::postgres::conversion::_helpers::expressions::strings::{collate, text_
 use crate::postgres::conversion::_helpers::expressions::windows::window;
 use crate::postgres::conversion::_helpers::functions::aggregates::{aggregate, ordered_set};
 use crate::postgres::conversion::_helpers::functions::calls::call;
+use crate::postgres::conversion::_helpers::queries::subqueries::{
+    any_all, array_of, exists, scalar,
+};
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside, quoted, refused, understood,
@@ -95,6 +98,10 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
                 )),
             }
         }
+        "function" if payload.get("name").and_then(Value::as_str) == Some("ARRAY") => {
+            let array = understood(payload, "function", &["name", "args", "set_quantifier"])?;
+            array_of(list(array, "args"), site)
+        }
         "function" => call(payload, site),
         "at_time_zone" => {
             let at = understood(payload, "at_time_zone", &["this", "zone"])?;
@@ -127,6 +134,9 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             }
         }
         "subscript" => subscript(payload, site),
+        "subquery" => scalar(payload, site),
+        "exists" => exists(payload, site),
+        "any" | "all" => any_all(kind, payload, site),
         "array_slice" => slice(payload, site),
         "array_func" => constructor(payload, site),
         "like" | "i_like" => like(kind, payload, site),

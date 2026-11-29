@@ -17,6 +17,7 @@ use crate::postgres::conversion::_helpers::support::tree::{
 };
 use crate::postgres::conversion::constants::{
     AGGREGATE_NAMES, FIXTURE_RULE, GROUP_RULE, MAX_DECIMAL_PRECISION, ORDER_RULE, SELECT_RULE,
+    SUBQUERY_COLUMN,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -33,7 +34,7 @@ pub(crate) fn statement(
     log: &ProvenanceLog,
 ) -> Result<(String, Vec<(String, PostgresType)>), Refusal> {
     match node_kind(node) {
-        Some(("select", payload)) => select(payload, log),
+        Some(("select", payload)) => block(payload, log, &[], true),
         Some((kind, _)) => Err(refused(
             kind,
             format!("no rule converts a {kind} statement"),
@@ -45,10 +46,12 @@ pub(crate) fn statement(
     }
 }
 
-/// One query block: `[WITH input AS (...)] SELECT ... [FROM ...] [WHERE] [ORDER BY] [LIMIT]`.
-fn select(
+/// One query block: `[WITH input AS (...)] SELECT ... [FROM ...] [WHERE] [ORDER BY] [LIMIT]`, reading the relations `visible` names; the statement's own block writes its results as the recording reads them, a subquery's stay DuckDB values.
+pub(crate) fn block(
     payload: &Value,
     log: &ProvenanceLog,
+    visible: &[(String, Columns)],
+    top: bool,
 ) -> Result<(String, Vec<(String, PostgresType)>), Refusal> {
     let select = understood(
         payload,
@@ -67,11 +70,24 @@ fn select(
         ],
     )?;
     let _rule = log.rule(SELECT_RULE);
-    let tables = match field(select, "with") {
-        Value::Null => Vec::new(),
-        with => common_tables(with, log)?,
+    let tables = match (field(select, "with"), top) {
+        (Value::Null, _) => Vec::new(),
+        (with, true) => common_tables(with, log)?,
+        (_, false) => {
+            return Err(refused(
+                "with",
+                "no rule converts a WITH inside a subquery".to_owned(),
+            ));
+        }
     };
-    let mut scope = from(field(select, "from"), &tables)?;
+    let mut readable: Vec<(String, Columns)> = visible.to_vec();
+    readable.extend(
+        tables
+            .iter()
+            .map(|table| (table.name.clone(), table.columns.clone())),
+    );
+    let mut scope = from(field(select, "from"), &readable)?;
+    scope.tables = readable;
     let groups = group_keys(field(select, "group_by"), &scope)?;
     let aggregated = groups.is_some()
         || !field(select, "having").is_null()
@@ -115,7 +131,14 @@ fn select(
             Some((at, name, _, element)) if *at == index => {
                 outputs.push((name.clone(), element.clone()));
             }
-            _ => outputs.extend(projected(item, projection)?),
+            _ if top || matches!(node_kind(item), Some(("alias" | "star" | "column", _))) => {
+                outputs.extend(projected(item, projection)?);
+            }
+            // A subquery's unnamed result column: the SQL that reads it names its columns by place.
+            _ => outputs.push((
+                format!("{SUBQUERY_COLUMN}{}", index + 1),
+                expression(item, projection)?,
+            )),
         }
     }
     if outputs.is_empty() {
@@ -124,7 +147,10 @@ fn select(
     distinct_names(outputs.iter().map(|(name, _)| name))?;
     let items: Vec<String> = outputs
         .iter()
-        .map(|(name, emitted)| format!("{} AS {}", rendered(emitted), quoted(name)))
+        .map(|(name, emitted)| match top {
+            true => format!("{} AS {}", rendered(emitted), quoted(name)),
+            false => format!("{} AS {}", emitted.sql, quoted(name)),
+        })
         .collect();
     sql.push_str(&items.join(", "));
     if let Some(relation) = &scope.relation {
@@ -402,7 +428,7 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
 }
 
 /// The relation the block reads: none, or one common table by name.
-fn from(node: &Value, tables: &[Table]) -> Result<Scope, Refusal> {
+fn from(node: &Value, tables: &[(String, Columns)]) -> Result<Scope, Refusal> {
     if node.is_null() {
         return Ok(Scope::default());
     }
@@ -419,18 +445,19 @@ fn from(node: &Value, tables: &[Table]) -> Result<Scope, Refusal> {
     };
     let table = understood(table, "table", &["name"])?;
     let name = identifier(field(table, "name"))?;
-    let Some(defined) = tables.iter().find(|table| table.name == name) else {
+    let Some((defined, columns)) = tables.iter().find(|(table, _)| *table == name) else {
         return Err(refused(
             "table",
             format!("`{name}` is no relation the statement defines"),
         ));
     };
     Ok(Scope {
-        relation: Some(defined.name.clone()),
-        columns: defined.columns.clone(),
+        relation: Some(defined.clone()),
+        columns: columns.clone(),
         outputs: Vec::new(),
         groups: None,
         windows: Vec::new(),
+        tables: Vec::new(),
     })
 }
 
@@ -519,6 +546,8 @@ fn aggregates_in(node: &Value) -> bool {
                 true
             }
             "window_function" => value.as_object().is_some_and(window_aggregates),
+            // A subquery's aggregates belong to its own block.
+            "select" | "subquery" | "query" => false,
             _ => aggregates_in(value),
         }),
         Value::Array(items) => items.iter().any(aggregates_in),

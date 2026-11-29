@@ -10,6 +10,7 @@ use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::literals::{
     cast_value, double_constant, quoted_text, typed,
 };
+use crate::postgres::conversion::_helpers::queries::subqueries::{in_subquery, row_comparison};
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside, refused, understood,
@@ -348,6 +349,9 @@ fn numeric_operands(kind: &str, left: &Emitted, right: &Emitted) -> Result<Postg
 
 /// `=`, `<>`, `<`, `<=`, `>`, `>=` and `IS [NOT] DISTINCT FROM` on values both engines compare the same way.
 pub(crate) fn comparison(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    if let Some(rows) = row_comparison(kind, payload, site) {
+        return rows;
+    }
     let (left, right) = operands(kind, payload, site)?;
     let _rule = site.log.rule(COMPARISON_RULE);
     let symbol = match kind {
@@ -479,7 +483,10 @@ pub(crate) fn between(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
 
 /// `[NOT] IN` a list, every value coerced to the type PostgreSQL compares them in, even listed reals as DOUBLE beside a non-real.
 pub(crate) fn in_list(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    let test = understood(payload, "in", &["this", "expressions", "not"])?;
+    let test = understood(payload, "in", &["this", "expressions", "not", "query"])?;
+    if !field(test, "query").is_null() {
+        return in_subquery(test, site);
+    }
     let mut values = vec![expression(field(test, "this"), site)?];
     for item in list(test, "expressions") {
         values.push(expression(item, site)?);

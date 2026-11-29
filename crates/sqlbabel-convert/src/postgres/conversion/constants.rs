@@ -172,6 +172,14 @@ pub const TYPE_OF_RULE: &str = "rule.postgres.type_of";
 pub const STRING_FUNCTION_RULE: &str = "rule.postgres.string_function";
 /// `integer[]` and `text[]` as DuckDB lists of one dimension from 1: literals, constructors, subscripts, slices, `||`, `&&`, `@>`, `<@` and the array functions.
 pub const ARRAY_RULE: &str = "rule.postgres.array";
+/// Subqueries as values, EXISTS, IN, ANY, SOME and ALL tests and ARRAY(...), and rows compared element by element.
+pub const SUBQUERY_RULE: &str = "rule.postgres.subquery";
+/// The relation and column names a subquery's rows take where converted SQL reads them.
+pub const SUBQUERY_TABLE: &str = "s";
+pub const SUBQUERY_COLUMN: &str = "c";
+/// PostgreSQL's error, SQLSTATE 21000, when a subquery used as a value returns more than one row.
+pub const SUBQUERY_ROWS_ERROR: &str =
+    "more than one row returned by a subquery used as an expression";
 /// A set-returning call in the select list, as a lateral source DuckDB numbers WITH ORDINALITY.
 pub const SET_RULE: &str = "rule.postgres.set";
 /// The set-returning calls the set rule converts.
@@ -780,6 +788,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (STRING_FUNCTION_RULE, &[ARGUMENT, OVERFLOW]),
     (BYTEA_RULE, &[ARGUMENT, OVERFLOW]),
     (ARRAY_RULE, &[ARGUMENT]),
+    (SUBQUERY_RULE, &[ARGUMENT]),
     (WINDOW_RULE, &[ARGUMENT]),
     (AGGREGATE_RULE, &[OVERFLOW]),
     (
