@@ -32,6 +32,14 @@ pub const NULL_TEST_RULE: &str = "rule.databricks.null_test";
 pub const BETWEEN_RULE: &str = "rule.databricks.between";
 /// Why NOT IN a subquery refuses: a filter's top-level NOT IN is a null-aware anti join, three-valued, while elsewhere IN a subquery is two-valued, and no recording shows which a negation gets.
 pub const IN_SUBQUERY_NEGATED: &str = "no rule converts NOT IN a subquery, which Databricks answers null-aware in a filter and as a plain existence test elsewhere";
+/// The most places FORMAT_NUMBER writes; past them no recording shows what Databricks returns.
+pub const FORMAT_NUMBER_MAX_PLACES: u32 = 100;
+/// What FORMAT_NUMBER raises for more places than FORMAT_NUMBER_MAX_PLACES.
+pub const FORMAT_NUMBER_PLACES_UNREAD: &str =
+    "no recording shows FORMAT_NUMBER of more than 100 places";
+/// What FORMAT_NUMBER of a DOUBLE raises where Java's digits for it are not its exact value, or for NaN and infinity, which no recording shows.
+pub const FORMAT_NUMBER_UNREAD: &str =
+    "no recording shows how Databricks writes this DOUBLE with FORMAT_NUMBER";
 /// `[NOT] IN` a list of values of one type family.
 pub const IN_LIST_RULE: &str = "rule.databricks.in_list";
 /// A searched `CASE` whose branches share one type.
