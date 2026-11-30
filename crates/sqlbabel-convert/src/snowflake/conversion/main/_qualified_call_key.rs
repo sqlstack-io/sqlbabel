@@ -2,7 +2,9 @@
 
 use serde_json::{Map, Value};
 use sqlbabel_diagnostics::refusals::models::Refusal;
-use sqlbabel_semantics::schemas::constants::RELATION_KEY_SEPARATOR;
+use sqlbabel_semantics::schemas::constants::{
+    FULL_NAME_PARTS, RELATION_KEY_SEPARATOR, SCHEMA_NAME_PARTS,
+};
 use sqlbabel_semantics::schemas::main::function_key::function_key;
 use sqlbabel_semantics::snowflake::typing::types::Schema;
 
@@ -15,11 +17,11 @@ pub(in crate::snowflake) fn qualified_call_key(
 ) -> Option<(String, Result<String, Refusal>)> {
     let mut parts: Vec<String> = qualifier(call.get("this")?)?;
     parts.push(call.get("method").and_then(identifier_name)?);
-    if !(2..=3).contains(&parts.len()) {
+    if !(SCHEMA_NAME_PARTS..=FULL_NAME_PARTS).contains(&parts.len()) {
         return None;
     }
     let written = parts.join(RELATION_KEY_SEPARATOR);
-    if let (2, Some(database)) = (parts.len(), current_database) {
+    if let (SCHEMA_NAME_PARTS, Some(database)) = (parts.len(), current_database) {
         parts.insert(0, database.clone());
     }
     Some((written, function_key(&parts, schema)))

@@ -14,6 +14,7 @@ fn given_declared_functions_when_resolving_a_qualified_call_then_only_the_functi
         "ANALYTICS.DEV.LABEL",
         "OTHER.DEV.LABEL",
         "WHISPER",
+        "OUTER.ANALYTICS.DEV.QUIET",
     ] {
         schema.functions.insert(
             key.to_owned(),
@@ -53,6 +54,20 @@ fn given_declared_functions_when_resolving_a_qualified_call_then_only_the_functi
             parts: &["DEV", "WHISPER"],
             expected_outcome: Err(
                 "the function `DEV.WHISPER` is not in the schema; declare it under its qualified name, such as `DATABASE.SCHEMA.NAME`",
+            ),
+        },
+        FunctionKeyTestCase {
+            description: "a three-part call is complete and never reads a longer key ending in it",
+            parts: &["ANALYTICS", "DEV", "QUIET"],
+            expected_outcome: Err(
+                "the function `ANALYTICS.DEV.QUIET` is not in the schema; declare it under its qualified name, such as `DATABASE.SCHEMA.NAME`",
+            ),
+        },
+        FunctionKeyTestCase {
+            description: "a two-part call reads only three-part keys",
+            parts: &["DEV", "QUIET"],
+            expected_outcome: Err(
+                "the function `DEV.QUIET` is not in the schema; declare it under its qualified name, such as `DATABASE.SCHEMA.NAME`",
             ),
         },
         FunctionKeyTestCase {

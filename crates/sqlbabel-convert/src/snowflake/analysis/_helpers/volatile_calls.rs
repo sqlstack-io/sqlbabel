@@ -2,6 +2,7 @@
 
 use crate::snowflake::conversion::constants::METHOD_CALL_KIND;
 use crate::snowflake::conversion::main::_qualified_call_key::qualified_call_key;
+use crate::snowflake::conversion::main::_statement_tree::statement_tree;
 use crate::snowflake::conversion::models::{ConversionOptions, Converted};
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::{Refusal, RefusalCategory};
@@ -33,7 +34,7 @@ pub(crate) fn volatile_calls_kept(
         })
         .find(|name| {
             let emitted = converted.sql.matches(&format!("\"{name}\"(")).count();
-            let tree = tree.get_or_init(|| serde_json::to_value(statement).unwrap_or_default());
+            let tree = tree.get_or_init(|| statement_tree(statement, options));
             let written = call_nodes(tree, name)
                 + qualified_call_nodes(tree, name, (schema, options.current_database.as_ref()));
             emitted > written

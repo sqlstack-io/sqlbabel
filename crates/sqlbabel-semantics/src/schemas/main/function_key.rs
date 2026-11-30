@@ -1,16 +1,18 @@
 //! `function_key`: the schema function a call written with its schema, and maybe database, names.
 
+use sqlbabel_diagnostics::diagnostics::constants::{
+    AMBIGUOUS_FUNCTION_SUFFIX, UNKNOWN_FUNCTION_SUFFIX,
+};
 use sqlbabel_diagnostics::refusals::main::unresolved::unresolved;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::schemas::constants::{
-    AMBIGUOUS_FUNCTION_SUFFIX, RELATION_KEY_SEPARATOR, UNKNOWN_FUNCTION_PREFIX,
-    UNKNOWN_FUNCTION_SUFFIX,
+    FULL_NAME_PARTS, RELATION_KEY_SEPARATOR, SCHEMA_NAME_PARTS, UNKNOWN_FUNCTION_PREFIX,
 };
 use crate::schemas::models::Schema;
 use crate::schemas::types::DialectType;
 
-/// The declared key `parts` name: the key equal to them, else the one key ending in all of them; none or a tie refuses.
+/// The declared key `parts` name: the key equal to them, else for a schema and name the one three-part key ending in them; none or a tie refuses.
 pub fn function_key<T: DialectType>(
     parts: &[String],
     schema: &Schema<T>,
@@ -39,10 +41,11 @@ pub fn function_key<T: DialectType>(
     }
 }
 
-/// Whether `key` names at least as many parts as `parts` and ends in each of them, so a key in another schema, or a bare key, never matches.
+/// Whether a two-part `parts` names the three-part `key` in some database; a three-part name is complete, and a key in another schema, a bare key or a longer key never matches.
 fn ends_in(key: &str, parts: &[String]) -> bool {
     let key_parts: Vec<&str> = key.split(RELATION_KEY_SEPARATOR).collect();
-    key_parts.len() > parts.len()
+    parts.len() == SCHEMA_NAME_PARTS
+        && key_parts.len() == FULL_NAME_PARTS
         && key_parts
             .iter()
             .rev()

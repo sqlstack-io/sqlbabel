@@ -71,6 +71,7 @@ use crate::snowflake::conversion::constants::{
     NONDETERMINISTIC_FUNCTIONS, OBJECT_CONSTANT_KIND, RLIKE_PAIR, SUBQUERY_READS_LAMBDA,
     SYSTEM_TYPEOF_NAME, TYPE_SUFFIX_UNREMOVED, VARIANT_HELD_UNREAD, VOLATILE_SUBQUERY_IN_LAMBDA,
 };
+use crate::snowflake::conversion::main::_qualified_call_key::qualified_call_key;
 
 /// One scalar expression, located; VARIANT-held values refused, collected refusals as placeholders.
 pub(crate) fn convert_expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
@@ -257,7 +258,17 @@ fn calls_volatile(node: &Value, context: &Context<'_>) -> bool {
             let called = (kind == CALL_KIND || kind == AGGREGATE_CALL_KIND)
                 .then(|| call_name(value))
                 .is_some_and(|name| volatile_call(&name, context));
-            called || calls_volatile(value, context)
+            let qualified = kind == METHOD_CALL_KIND
+                && value
+                    .as_object()
+                    .and_then(|call| {
+                        qualified_call_key(
+                            call,
+                            (context.schema, context.options.current_database.as_ref()),
+                        )
+                    })
+                    .is_some_and(|(_, key)| key.is_ok_and(|key| volatile_call(&key, context)));
+            called || qualified || calls_volatile(value, context)
         }),
         Value::Array(items) => items.iter().any(|item| calls_volatile(item, context)),
         _ => false,

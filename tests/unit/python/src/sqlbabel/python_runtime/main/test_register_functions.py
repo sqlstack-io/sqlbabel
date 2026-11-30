@@ -292,6 +292,13 @@ def test_given_a_function_the_runtime_cannot_honour_when_registered_then_it_refu
             expected_rows=(("prod completed",), (None,)),
         ),
         QualifiedCallTestCase(
+            description="a quoted schema folded by the session runs once, as it is written once",
+            sql='SELECT analytics."dev".shout(status) AS loud FROM orders',
+            session={"QUOTED_IDENTIFIERS_IGNORE_CASE": "TRUE"},
+            bind_check=False,
+            expected_rows=(("COMPLETED!",), (None,)),
+        ),
+        QualifiedCallTestCase(
             description="a call by schema and name takes the session's database",
             sql="SELECT dev.shout(status) AS loud FROM orders",
             session={"DATABASE": "ANALYTICS"},
