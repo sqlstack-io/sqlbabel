@@ -75,6 +75,38 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
             expected_absent_keys: &[],
         },
         PostgresSpellingsTestCase {
+            description: "a join ON keys its form, at its own level past a parenthesised join",
+            sql: "SELECT * FROM a JOIN (b JOIN c USING (x)) ON a.x = b.x",
+            columns: &[],
+            expected_keys: &["spelling:join_on"],
+            expected_absent_keys: &[],
+        },
+        PostgresSpellingsTestCase {
+            description: "joins USING columns, NATURAL or CROSS, and DISTINCT ON key no join ON",
+            sql: "SELECT DISTINCT ON (x) * FROM a JOIN b USING (x) NATURAL JOIN c CROSS JOIN d WHERE x IN (SELECT 1)",
+            columns: &[],
+            expected_keys: &[],
+            expected_absent_keys: &["spelling:join_on"],
+        },
+        PostgresSpellingsTestCase {
+            description: "a call with every argument named keys each separator, one naming after a positional argument keys mixed notation",
+            sql: "SELECT make_interval(days => 1, hours := 2), make_date(2020, day => f(1, 2), month => 2) FROM t",
+            columns: &[],
+            expected_keys: &[
+                "spelling:named_arrow",
+                "spelling:named_colon_equals",
+                "spelling:mixed_notation",
+            ],
+            expected_absent_keys: &[],
+        },
+        PostgresSpellingsTestCase {
+            description: "positional arguments alone, and a named argument of an inner call, key no outer notation",
+            sql: "SELECT make_date(2020, 1, 2), f(g(a => 1)) FROM t",
+            columns: &[],
+            expected_keys: &["spelling:named_arrow"],
+            expected_absent_keys: &["spelling:mixed_notation", "spelling:named_colon_equals"],
+        },
+        PostgresSpellingsTestCase {
             description: "OVER a definition or a name, after a FILTER, keys the window shape",
             sql: "SELECT sum(x) FILTER (WHERE x > 1) OVER (ORDER BY x), count(*) OVER w FROM t WINDOW w AS (ORDER BY x)",
             columns: &[],
