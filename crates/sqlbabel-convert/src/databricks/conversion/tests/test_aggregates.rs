@@ -47,6 +47,34 @@ fn given_an_order_dependent_aggregate_when_converted_then_duckdb_orders_or_raise
             ],
             expected_types: &[DatabricksType::Double],
         },
+        ConvertTestCase {
+            description: "VAR_SAMP sums squared deviations from the mean and divides by one less than the count",
+            query: "SELECT var_samp(x1) AS v FROM input",
+            expected_sql: &[
+                "list_transform([list(CAST(\"x1\" AS DOUBLE)) FILTER (WHERE CAST(\"x1\" AS DOUBLE) IS NOT NULL)], lambda slot: \
+                 list_transform([list_avg(slot)], lambda total: CASE WHEN len(slot) > 1 THEN \
+                 list_sum(list_transform(slot, lambda element: (element - total) * (element - total))) / (len(slot) - 1) END)[1])[1] AS \"v\"",
+            ],
+            expected_types: &[DatabricksType::Double],
+        },
+        ConvertTestCase {
+            description: "STD, an alias of STDDEV_SAMP, takes the square root of the sample variance",
+            query: "SELECT std(x1) AS v FROM input",
+            expected_sql: &[
+                "CASE WHEN len(slot) > 1 THEN sqrt(list_sum(",
+                ") / (len(slot) - 1)) END",
+            ],
+            expected_types: &[DatabricksType::Double],
+        },
+        ConvertTestCase {
+            description: "STDDEV_POP divides by the count and is 0 over one row",
+            query: "SELECT stddev_pop(x1) AS v FROM input",
+            expected_sql: &[
+                "CASE WHEN len(slot) > 0 THEN sqrt(list_sum(",
+                ") / len(slot)) END",
+            ],
+            expected_types: &[DatabricksType::Double],
+        },
     ];
     for test_case in test_cases {
         let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
@@ -92,9 +120,14 @@ fn given_an_order_dependent_aggregate_no_rule_orders_when_converted_then_it_is_r
             expected_reason: "as a window function",
         },
         RefuseTestCase {
-            description: "VAR_SAMP, which Databricks computes otherwise than the row-by-row update when alone",
-            query: "SELECT var_samp(x1) AS r FROM input",
-            expected_reason: "VAR_SAMP",
+            description: "STDDEV with DISTINCT, whose two passes over distinct values no recording shows",
+            query: "SELECT stddev(DISTINCT x1) AS r FROM input",
+            expected_reason: "no rule converts STDDEV of INT with DISTINCT",
+        },
+        RefuseTestCase {
+            description: "VARIANCE over a window, which no rule converts",
+            query: "SELECT variance(x1) OVER (ORDER BY ordinal) AS r FROM input",
+            expected_reason: "as a window function",
         },
     ];
     for test_case in test_cases {

@@ -33,15 +33,15 @@ use crate::databricks::conversion::_helpers::support::typing::rejected_cast;
 use crate::databricks::conversion::constants::{
     AGGREGATE_RULE, AGGREGATES, ARRAY_SORT_NAME, BITMAP_BITS, BITMAP_POSITION_ERROR, CASE_RULE,
     CAST_FUNCTIONS, CAST_RULE, COALESCE_NAME, COLLECT_ORDER, COLLECT_ORDER_ERROR, CONCAT_RULE,
-    COUNT_NAME, COUNTER_DIFF_NAME, DECODE_CHARSET_ARGUMENTS, DOUBLE_EXACT_DIGITS,
+    COUNT_NAME, COUNTER_DIFF_NAME, DECODE_CHARSET_ARGUMENTS, DEVIATIONS, DOUBLE_EXACT_DIGITS,
     DOUBLE_EXACT_INTEGERS, EXACT_FRACTION_STEPS, FLOAT_ELEMENTS, IDENTIFIER_NAME, IN_LIST_RULE,
     INEXACT_SUM_ERROR, LAMBDA_ELEMENT, LAMBDA_FUNCTIONS, LAMBDA_INDEX, LAMBDA_TOTAL,
     MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS, MIN_LIST_ARGUMENTS, MODE_TIES,
-    MODE_TIES_ERROR, MOMENT_ORDER, NANOS_TIMESTAMP_ERROR, ORDER_FREE_READERS, ORDERED_PICKS,
-    ORDERING_FUNCTIONS, PERCENTILE_NAME, PICK_COUNT_EMPTY_ERROR, PICK_ORDER, PICK_ORDER_ERROR,
-    PICK_TIES, PICK_TIES_ERROR, RANGE_NAME, SAME_FUNCTION_RULE, SAME_FUNCTIONS,
-    STRING_AGG_FUNCTION, TIME_DIFF_NAME, UNIT_ARGUMENTS, UNIT_FUNCTIONS, UNWINDOWED_COUNTER_ERROR,
-    WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
+    MODE_TIES_ERROR, MOMENT_ORDER, MOMENT_SPREAD, NANOS_TIMESTAMP_ERROR, ORDER_FREE_READERS,
+    ORDERED_PICKS, ORDERING_FUNCTIONS, PERCENTILE_NAME, PICK_COUNT_EMPTY_ERROR, PICK_ORDER,
+    PICK_ORDER_ERROR, PICK_TIES, PICK_TIES_ERROR, RANGE_NAME, SAME_FUNCTION_RULE, SAME_FUNCTIONS,
+    SAMPLE_MOMENTS, STRING_AGG_FUNCTION, TIME_DIFF_NAME, UNIT_ARGUMENTS, UNIT_FUNCTIONS,
+    UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal, Signature};
 
@@ -426,7 +426,8 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
         None => value,
     };
     let value = match name {
-        "SUM" | "TRY_SUM" | "MEDIAN" | "AVG" | "MEAN" | "TRY_AVG" | "VAR_POP" => {
+        "SUM" | "TRY_SUM" | "MEDIAN" | "AVG" | "MEAN" | "TRY_AVG" | "VAR_POP" | "VAR_SAMP"
+        | "VARIANCE" | "STDDEV_SAMP" | "STDDEV" | "STD" | "STDDEV_POP" => {
             as_number(value, DatabricksType::Double)
         }
         _ => value,
@@ -571,18 +572,27 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
         ("BITMAP_OR_AGG" | "BITMAP_AND_AGG", T::Binary) if over.is_none() => {
             Some(bitmap_aggregate(function, &value.sql))
         }
-        ("VAR_POP", data_type)
-            if !distinct
-                && over.is_none()
-                && match data_type {
-                    T::Decimal { precision, .. } => usize::from(precision) <= DOUBLE_EXACT_DIGITS,
-                    data_type => {
-                        data_type.is_integral() || matches!(data_type, T::Double | T::Float)
-                    }
-                } =>
+        (
+            "VAR_POP" | "VAR_SAMP" | "VARIANCE" | "STDDEV_SAMP" | "STDDEV" | "STD" | "STDDEV_POP",
+            data_type,
+        ) if !distinct
+            && over.is_none()
+            && match data_type {
+                T::Decimal { precision, .. } => usize::from(precision) <= DOUBLE_EXACT_DIGITS,
+                data_type => data_type.is_integral() || matches!(data_type, T::Double | T::Float),
+            } =>
         {
-            site.log.divergence(MOMENT_ORDER, "fn:VAR_POP");
-            Some(var_pop(&as_type(&value, T::Double)))
+            let x = as_type(&value, T::Double);
+            match name {
+                "VAR_POP" => {
+                    site.log.divergence(MOMENT_ORDER, "fn:VAR_POP");
+                    Some(var_pop(&x))
+                }
+                _ => {
+                    site.log.divergence(MOMENT_SPREAD, &format!("fn:{name}"));
+                    Some(two_pass_moment(name, &x))
+                }
+            }
         }
         ("BITMAP_CONSTRUCT_AGG", data_type)
             if data_type.is_integral() && over.is_none() && !distinct =>
@@ -619,6 +629,30 @@ fn var_pop(x: &str) -> Emitted {
     typed(
         format!(
             "list_transform([{moments}], lambda {t}: CASE WHEN {t}[1] <= 0 THEN NULL ELSE {t}[3] / {t}[1] END)[1]"
+        ),
+        DatabricksType::Double,
+    )
+}
+
+/// VAR_SAMP, STDDEV_SAMP, STDDEV_POP or an alias of the DOUBLE `x`, in two passes over the rows.
+fn two_pass_moment(name: &str, x: &str) -> Emitted {
+    let (rows, mean, e) = (LAMBDA_INDEX, LAMBDA_TOTAL, LAMBDA_ELEMENT);
+    let (fewest, divisor) = match SAMPLE_MOMENTS.contains(&name) {
+        true => (1, format!("(len({rows}) - 1)")),
+        false => (0, format!("len({rows})")),
+    };
+    let variance = format!(
+        "list_sum(list_transform({rows}, lambda {e}: ({e} - {mean}) * ({e} - {mean}))) / {divisor}"
+    );
+    let result = match DEVIATIONS.contains(&name) {
+        true => format!("sqrt({variance})"),
+        false => variance,
+    };
+    typed(
+        format!(
+            "list_transform([list({x}) FILTER (WHERE {x} IS NOT NULL)], lambda {rows}: \
+             list_transform([list_avg({rows})], lambda {mean}: \
+             CASE WHEN len({rows}) > {fewest} THEN {result} END)[1])[1]"
         ),
         DatabricksType::Double,
     )

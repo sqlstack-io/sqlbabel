@@ -97,6 +97,24 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Value,
     },
     KnownDifference {
+        name: "moment_spread",
+        title: "VAR_SAMP, STDDEV_SAMP and STDDEV_POP can differ from Databricks as much as Databricks varies",
+        differs: "Databricks's VAR_SAMP, STDDEV_SAMP and STDDEV_POP of the same rows change with row \
+                  order, partitioning and file layout. The converted SQL computes them in two passes, \
+                  and its result can differ from a given Databricks run by up to Databricks's own \
+                  variation: about 3e-7 relative where the values share a large mean and vary little, \
+                  and as much as 1e-4 relative over more than 4,096 such rows.",
+        details: Some(
+            "VAR_SAMP, VARIANCE, STDDEV_SAMP, STDDEV, STD and STDDEV_POP of integers, DECIMAL of up \
+             to 15 digits, FLOAT, DOUBLE and text read as DOUBLE are affected, without DISTINCT or \
+             OVER. Where the values vary widely next to their mean the results agree to the last \
+             digit or within a few units of it.",
+        ),
+        fine_when: "Any result Databricks itself could return for the same rows is acceptable, or the result is compared or shown to the digits that agree: all but the last where values vary widely next to their mean.",
+        wrong_when: "The result must equal one particular Databricks run exactly: where the values share a large mean and vary little, digits well before the last can differ, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
         name: "float_sum_order",
         title: "Sums of DOUBLE values raise an error unless every order gives the same total",
         differs: "Databricks adds DOUBLE values in an order DuckDB does not share, so totals can \

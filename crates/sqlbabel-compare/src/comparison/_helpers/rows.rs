@@ -11,7 +11,7 @@ pub(crate) struct RowRules {
     pub(crate) float32_ulps: u32,
     pub(crate) float64_ulps: u32,
     /// Wider 64-bit float limits for single columns, by position.
-    pub(crate) float64_column_ulps: BTreeMap<usize, u32>,
+    pub(crate) float64_column_ulps: BTreeMap<usize, u64>,
     pub(crate) ignore_zone_labels: bool,
     /// Columns holding VARIANT text, compared without the whitespace outside JSON strings.
     pub(crate) json_columns: Vec<bool>,
@@ -124,7 +124,9 @@ fn values_match(
     let float64_ulps = rules
         .float64_column_ulps
         .get(&column)
-        .map_or(rules.float64_ulps, |limit| (*limit).max(rules.float64_ulps));
+        .map_or(u64::from(rules.float64_ulps), |limit| {
+            (*limit).max(u64::from(rules.float64_ulps))
+        });
     match (expected, actual) {
         (CanonicalValue::Float32(left), CanonicalValue::Float32(right))
             if rules.float32_ulps > 0 =>
@@ -135,7 +137,7 @@ fn values_match(
         (CanonicalValue::Float64(left), CanonicalValue::Float64(right))
             if float64_ulps > 0 && comparable_by_ulps(*left, *right) =>
         {
-            ulps_apart(ordered64(*left), ordered64(*right)) <= u64::from(float64_ulps)
+            ulps_apart(ordered64(*left), ordered64(*right)) <= float64_ulps
         }
         _ => expected == actual,
     }
