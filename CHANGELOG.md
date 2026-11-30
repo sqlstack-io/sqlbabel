@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.42.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.41.0...v0.42.0) (2026-11-30)
+
+
+### Features
+
+* **coverage:** credit shell forms only from their cited cases ([#353](https://github.com/sqlstack-io/sqlbabel/issues/353)) ([28c5888](https://github.com/sqlstack-io/sqlbabel/commit/28c5888d9f5296b8707c45906ea1d995addccd18))
+* **databricks:** convert VAR_POP, VAR_SAMP, STDDEV_SAMP and STDDEV_POP within Databricks's own spread ([#352](https://github.com/sqlstack-io/sqlbabel/issues/352)) ([7ca7e82](https://github.com/sqlstack-io/sqlbabel/commit/7ca7e82d9bd3e873ffc29f8dd0095fd67d7b651d))
+
 ## [0.41.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.40.0...v0.41.0) (2026-11-30)
 
 
