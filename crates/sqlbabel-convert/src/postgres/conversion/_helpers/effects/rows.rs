@@ -305,7 +305,7 @@ pub(crate) fn execute(
     else {
         return Err(refused(
             "execute",
-            format!("`{name}` is no statement the case prepared"),
+            format!("this script doesn't prepare a statement named `{name}`"),
         ));
     };
     let arguments = list(execute, "arguments");

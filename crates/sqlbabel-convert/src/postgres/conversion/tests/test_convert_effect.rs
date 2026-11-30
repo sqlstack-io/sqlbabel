@@ -69,7 +69,7 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             setup: &["CREATE TABLE t (a integer)"],
             statements: &["DROP TABLE t, u"],
             expected_statements: &[],
-            expected_refusal: "`u` is no table",
+            expected_refusal: "this script doesn't define table `u`",
         },
         EffectTestCase {
             description: "dropping a table a view may read is refused, as PostgreSQL refuses and DuckDB drops it",

@@ -46,7 +46,7 @@ impl Catalog {
             .ok_or_else(|| {
                 refused(
                     "table",
-                    format!("`{name}` is no table the case's statements define"),
+                    format!("this script doesn't define table `{name}`"),
                 )
             })
     }
@@ -59,7 +59,7 @@ impl Catalog {
             .ok_or_else(|| {
                 refused(
                     "table",
-                    format!("`{name}` is no table the case's statements define"),
+                    format!("this script doesn't define table `{name}`"),
                 )
             })
     }

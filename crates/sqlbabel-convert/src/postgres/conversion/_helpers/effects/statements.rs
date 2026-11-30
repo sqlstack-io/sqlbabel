@@ -61,7 +61,7 @@ fn converted(
         "utility_statement" => utility(payload, (catalog, log)),
         kind => Err(refused(
             kind,
-            format!("no rule converts a {kind} statement in an effect case"),
+            format!("no rule converts a {kind} statement"),
         )),
     }
 }
