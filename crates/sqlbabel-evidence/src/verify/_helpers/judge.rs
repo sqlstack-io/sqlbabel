@@ -18,11 +18,13 @@ use sqlbabel_compare::values::models::ResultSet;
 
 use crate::cases::main::effect_parts::effect_parts;
 use crate::cases::models::{CaseRole, LoadedCase};
+use crate::clock::main::clock_problem::clock_problem;
 use crate::constants::MICROSECOND_RESULTS_DIR;
 use crate::dialects::main::evidence_profile::evidence_profile;
 use crate::replay::main::members_query::members_query;
 use crate::replay::main::replay_effect::replay_effect;
 use crate::replay::main::replay_on_engine::replay_on_engine;
+use crate::replay::main::replay_reading_clock::replay_reading_clock;
 use crate::replay::models::{ReplaySettings, ReplayedStatement};
 use crate::results::main::load_receipt::load_receipt;
 use crate::results::main::load_result::load_result;
@@ -339,7 +341,23 @@ fn judge_converted(
             .map_or_else(String::new, |profile| profile.duckdb_time_zone.clone()),
         null_order: policy.comparator.null_order.duckdb_setting().to_owned(),
     };
-    let replayed = replay_on_engine((&setup, &duckdb_sql), python.as_deref(), &settings);
+    let (replayed, readings) = match (case.clock, python.as_deref()) {
+        (None, _) => (
+            replay_on_engine((&setup, &duckdb_sql), python.as_deref(), &settings),
+            None,
+        ),
+        (Some(_), Some(python)) if !python.functions.is_empty() => (
+            Err("no clock bound reads a replay through Python functions".to_owned()),
+            None,
+        ),
+        (Some(_), _) => match replay_reading_clock((&setup, &duckdb_sql), &settings) {
+            Ok(clocked) => (
+                Ok(clocked.rows),
+                Some((clocked.before_micros, clocked.after_micros)),
+            ),
+            Err(error) => (Err(error), None),
+        },
+    };
     let layout = layout_failure(
         &laid_out,
         (&setup, &duckdb_sql),
@@ -356,12 +374,25 @@ fn judge_converted(
             (policy, &comparator),
             (divergence, &provenance, &raises),
         ),
-        None if !members => replayed_verdict(case, (stored, replayed), &comparator, &raises),
-        None => {
-            let groups = members_query(&duckdb_sql)
-                .and_then(|sql| replay_on_engine((&setup, &sql), python.as_deref(), &settings));
-            members_verdict(case, (stored, replayed, groups), &comparator, &raises)
-        }
+        None if case.clock.is_some() && members => Verdict::Failed {
+            reason: "no clock bound reads a case judged by its group's members".to_owned(),
+        },
+        None => match (&stored.rows, &replayed, readings) {
+            (Some(recorded), Ok(rows), Some((before, after))) => match clock_problem(
+                (recorded, stored.metadata.clock.as_ref()),
+                (rows, before, after),
+                (&settings.time_zone, case.order, &comparator),
+            ) {
+                Some(reason) => Verdict::Failed { reason },
+                None => Verdict::Passed,
+            },
+            _ if !members => replayed_verdict(case, (stored, replayed), &comparator, &raises),
+            _ => {
+                let groups = members_query(&duckdb_sql)
+                    .and_then(|sql| replay_on_engine((&setup, &sql), python.as_deref(), &settings));
+                members_verdict(case, (stored, replayed, groups), &comparator, &raises)
+            }
+        },
     };
     let verdict = match (verdict, &stored.rows) {
         (

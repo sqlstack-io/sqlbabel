@@ -63,3 +63,5 @@ pub const SUCCESS_COLUMN: &str = "Success";
 pub const MEMBER_FUNCTION: &str = "any_value";
 /// DuckDB's aggregate collecting a group's values, NULLs among them, that a members query calls instead.
 pub const MEMBERS_FUNCTION: &str = "list";
+/// DuckDB's clock in microseconds since 1970-01-01 00:00:00 UTC: `now()` is the start of the statement's own transaction, and each statement of a clock replay commits alone.
+pub const CLOCK_READING_SQL: &str = "SELECT epoch_us(now())";

@@ -3,19 +3,25 @@ use std::fs::File;
 use std::path::Path;
 use std::sync::Arc;
 
-use arrow::array::{Array, ArrayRef, Decimal128Array, RecordBatch, TimestampNanosecondArray};
-use arrow::datatypes::{DataType, Field, Schema};
+use arrow::array::{
+    Array, ArrayRef, Decimal128Array, Float64Array, Int64Array, RecordBatch,
+    TimestampMicrosecondArray, TimestampNanosecondArray,
+};
+use arrow::compute::kernels::cast::cast;
+use arrow::datatypes::{DataType, Field, Schema, TimeUnit};
 use arrow::ipc::writer::FileWriter;
+use sqlbabel_compare::comparison::models::{RecordedColumn, RecordedResult};
 use sqlbabel_compare::values::models::ResultSet;
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
 use sqlbabel_diagnostics::provenance::models::Provenance;
 use sqlbabel_policy::policy::main::evidence_policy::evidence_policy;
 use sqlbabel_policy::policy::main::load_policy::load_policy;
-use sqlbabel_policy::policy::models::{EvidenceDialect, Policy};
+use sqlbabel_policy::policy::models::{EvidenceDialect, Policy, SessionValue};
 
 use crate::cases::main::effect_parts::effect_parts;
 use crate::cases::main::load_cases::load_cases;
-use crate::cases::models::{CaseRole, LoadedCase};
+use crate::cases::models::{CaseRole, ClockBound, LoadedCase};
+use crate::clock::main::clock_problem::clock_problem;
 use crate::pending::main::write_pending::write_pending;
 use crate::pending::models::PendingCase;
 use crate::replay::main::replay_effect::replay_effect;
@@ -23,8 +29,8 @@ use crate::replay::main::replay_on_engine::replay_on_engine;
 use crate::replay::models::{ReplaySettings, ReplayedStatement};
 use crate::results::_helpers::reading::sha256_hex;
 use crate::results::models::{
-    EffectReceipt, ProbeReceipt, ProbeRows, RecordedFailure, RecordedOutcome, ResultMetadata,
-    SessionDefaults, StatementOutcome, StatementResult, WarehouseColumn,
+    ClockReadings, EffectReceipt, ProbeReceipt, ProbeRows, RecordedFailure, RecordedOutcome,
+    ResultMetadata, SessionDefaults, StatementOutcome, StatementResult, WarehouseColumn,
 };
 use crate::verify::_helpers::compile_errors::rejected_at_compile_time;
 use crate::verify::_helpers::compile_errors::undeclared_compile_error;
@@ -32,8 +38,8 @@ use crate::verify::_helpers::judge::relied_comparator;
 use crate::verify::main::verify_cases::verify_cases;
 use crate::verify::models::{EffectConversion, VerifyInputs};
 use crate::verify::tests::test_types::{
-    FloatToleranceTestCase, ReceiptTampering, RoundTrip, Tampering, UnchangedEffectsForTests,
-    UnchangedSqlForTests,
+    ClockBoundTestCase, ClockTestCase, FloatToleranceTestCase, ReceiptTampering, RoundTrip,
+    Tampering, UnchangedEffectsForTests, UnchangedSqlForTests,
 };
 use crate::verify::types::{CaseConverter, FailureModes};
 use sqlbabel_compare::comparison::models::RowOrder;
@@ -363,6 +369,7 @@ fn record_stand_in(pending: &PendingCase, results: &Path) {
         error: None,
         source_dialect: EvidenceDialect::default(),
         result_format: None,
+        clock: None,
     };
     std::fs::write(
         results.join(format!("{}.json", pending.case_hash)),
@@ -516,6 +523,7 @@ pub(crate) fn compile_error_judgement_for(
         source_dialect: Default::default(),
         effect: None,
         bindings: Vec::new(),
+        clock: None,
     };
     let recorded = RecordedFailure {
         errno: Some(1003),
@@ -804,6 +812,7 @@ fn record_effect_stand_in(case: &LoadedCase, results: &Path) {
         error: None,
         source_dialect: EvidenceDialect::Postgres,
         result_format: None,
+        clock: None,
     };
     std::fs::write(
         results.join(format!("{}.json", case.hash)),
@@ -988,4 +997,248 @@ pub(crate) fn relied_float_limits(
         comparator.float_ulps.float64,
         comparator.float_ulps.float32,
     )
+}
+
+/// 2026-11-30 12:00:00 UTC in microseconds since 1970.
+pub(crate) const NOON: i64 = 1_796_040_000_000_000;
+/// Microseconds in a day.
+pub(crate) const DAY: i64 = 86_400_000_000;
+
+/// The repository's PostgreSQL policy, whose type equalities the clock check reads.
+pub(crate) fn postgres_policy() -> Policy {
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../sqlbabel-policy/policy-postgres.toml");
+    load_policy(&path).expect("the PostgreSQL policy is valid")
+}
+
+/// One column `r` of `data_type` holding `value`, then an `INT8` column `n` holding `count`.
+pub(crate) fn clock_rows(data_type: &DataType, value: Option<i64>, count: i64) -> ResultSet {
+    let array = cast(&Int64Array::from(vec![value]), data_type).expect("a clock column");
+    let schema = Arc::new(Schema::new(vec![
+        Field::new("r", data_type.clone(), true),
+        Field::new("n", DataType::Int64, true),
+    ]));
+    let counts: ArrayRef = Arc::new(Int64Array::from(vec![count]));
+    let batch = RecordBatch::try_new(Arc::clone(&schema), vec![array, counts]).expect("batch");
+    ResultSet {
+        schema,
+        batches: vec![batch],
+    }
+}
+
+/// A recorded column `name` of the source engine's `type_name`.
+fn recorded_column(name: &str, type_name: &str) -> RecordedColumn {
+    RecordedColumn {
+        name: name.to_owned(),
+        snowflake_type: type_name.to_owned(),
+        sub_microsecond_checked: false,
+    }
+}
+
+/// The clock check of `test_case`'s column beside a count, the recording with `readings` and a count of 1, the replay with `replayed_count`, in session `zone`.
+pub(crate) fn clock_case_problem(
+    test_case: &ClockTestCase,
+    (readings, replayed_count, zone): (Option<ClockReadings>, i64, &str),
+) -> Option<String> {
+    let policy = postgres_policy();
+    let (type_name, data_type, precision) = &test_case.column;
+    let recorded = RecordedResult {
+        columns: vec![
+            recorded_column("r", type_name),
+            recorded_column("n", "INT8"),
+        ],
+        rows: clock_rows(data_type, test_case.recorded.0, 1),
+    };
+    let readings = readings.map(|readings| ClockReadings {
+        precisions: vec![*precision, None],
+        ..readings
+    });
+    let replayed = clock_rows(data_type, test_case.replayed.0, replayed_count);
+    let (before, after) = test_case.replayed.1;
+    clock_problem(
+        (&recorded, readings.as_ref()),
+        (&replayed, before, after),
+        (zone, RowOrder::Ordered, &policy.comparator),
+    )
+}
+
+/// Readings `before` and `after`, without precisions.
+pub(crate) fn clock_readings_between((before_micros, after_micros): (i64, i64)) -> ClockReadings {
+    ClockReadings {
+        before_micros,
+        after_micros,
+        precisions: Vec::new(),
+    }
+}
+
+/// `fragment` when `problem` holds it, else `problem` itself, so comparing with the expected fragment shows the problem on a mismatch.
+pub(crate) fn shown_fragment<'a>(
+    problem: Option<&'a str>,
+    fragment: Option<&'a str>,
+) -> Option<&'a str> {
+    fragment
+        .filter(|fragment| problem.is_some_and(|problem| problem.contains(fragment)))
+        .or(problem)
+}
+
+/// The clock check of a zoned timestamp between its readings, the recording without readings unless `test_case.recorded_readings`.
+pub(crate) fn clock_bound_problem(test_case: &ClockBoundTestCase) -> Option<String> {
+    let column = ClockTestCase {
+        description: test_case.description,
+        column: (
+            "TIMESTAMPTZ",
+            DataType::Timestamp(TimeUnit::Microsecond, Some("UTC".into())),
+            Some(6),
+        ),
+        recorded: (Some(NOON + 5), (NOON, NOON + 10)),
+        replayed: (Some(NOON + 5), (NOON, NOON + 10)),
+        expected_problem: test_case.expected_problem,
+    };
+    let readings = test_case
+        .recorded_readings
+        .then(|| clock_readings_between(column.recorded.1));
+    clock_case_problem(
+        &column,
+        (readings, test_case.replayed_count, test_case.zone),
+    )
+}
+
+/// One zoned timestamp column `r` holding `value`.
+fn single_timestamp(value: i64) -> ResultSet {
+    let zoned = DataType::Timestamp(TimeUnit::Microsecond, Some("UTC".into()));
+    let schema = Arc::new(Schema::new(vec![Field::new("r", zoned, true)]));
+    let array: ArrayRef =
+        Arc::new(TimestampMicrosecondArray::from(vec![Some(value)]).with_timezone("UTC"));
+    ResultSet {
+        batches: vec![RecordBatch::try_new(Arc::clone(&schema), vec![array]).expect("batch")],
+        schema,
+    }
+}
+
+/// The clock check of a result whose only column is a zoned timestamp, recorded at five microseconds past noon and replayed as `replayed`, both between readings at noon and ten microseconds later.
+pub(crate) fn single_clock_problem(replayed: i64) -> Option<String> {
+    let policy = postgres_policy();
+    let recorded = RecordedResult {
+        columns: vec![recorded_column("r", "TIMESTAMPTZ")],
+        rows: single_timestamp(NOON + 5),
+    };
+    let readings = ClockReadings {
+        before_micros: NOON,
+        after_micros: NOON + 10,
+        precisions: vec![Some(6)],
+    };
+    clock_problem(
+        (&recorded, Some(&readings)),
+        (&single_timestamp(replayed), NOON, NOON + 10),
+        ("UTC", RowOrder::Ordered, &policy.comparator),
+    )
+}
+
+/// A zoned timestamp `r` at five microseconds past noon, then 64-bit floats `x` and `y`.
+fn timestamp_and_floats(x: f64, y: f64) -> ResultSet {
+    let zoned = DataType::Timestamp(TimeUnit::Microsecond, Some("UTC".into()));
+    let schema = Arc::new(Schema::new(vec![
+        Field::new("r", zoned, true),
+        Field::new("x", DataType::Float64, true),
+        Field::new("y", DataType::Float64, true),
+    ]));
+    let columns: Vec<ArrayRef> = vec![
+        Arc::new(TimestampMicrosecondArray::from(vec![Some(NOON + 5)]).with_timezone("UTC")),
+        Arc::new(Float64Array::from(vec![x])),
+        Arc::new(Float64Array::from(vec![y])),
+    ];
+    ResultSet {
+        batches: vec![RecordBatch::try_new(Arc::clone(&schema), columns).expect("batch")],
+        schema,
+    }
+}
+
+/// The clock check of a timestamp, then floats recorded as 0.1 and 0.2 and replayed as `x` and `y`, with one unit in the last place allowed in `x`'s column alone.
+pub(crate) fn float_clock_problem(x: f64, y: f64) -> Option<String> {
+    let mut policy = postgres_policy();
+    policy.comparator.float64_column_ulps = BTreeMap::from([(1, 1)]);
+    let recorded = RecordedResult {
+        columns: vec![
+            recorded_column("r", "TIMESTAMPTZ"),
+            recorded_column("x", "FLOAT8"),
+            recorded_column("y", "FLOAT8"),
+        ],
+        rows: timestamp_and_floats(0.1, 0.2),
+    };
+    let readings = ClockReadings {
+        before_micros: NOON,
+        after_micros: NOON + 10,
+        precisions: vec![Some(6), None, None],
+    };
+    clock_problem(
+        (&recorded, Some(&readings)),
+        (&timestamp_and_floats(x, y), NOON, NOON + 10),
+        ("UTC", RowOrder::Ordered, &policy.comparator),
+    )
+}
+
+/// The next larger positive 64-bit float: one unit in the last place above `value`.
+pub(crate) fn next_float(value: f64) -> f64 {
+    f64::from_bits(value.to_bits() + 1)
+}
+
+/// A case, with a clock bound when `clock`, whose profile names `TIMEZONE` as `zone` when given, pinned when `pinned` and set otherwise.
+pub(crate) fn clock_session_case(clock: bool, (zone, pinned): (Option<&str>, bool)) -> LoadedCase {
+    let named = |kept: bool| -> BTreeMap<String, SessionValue> {
+        zone.filter(|_| kept)
+            .map(|zone| ("TIMEZONE".to_owned(), SessionValue::Text(zone.to_owned())))
+            .into_iter()
+            .collect()
+    };
+    let (pinned_parameters, session_parameters) = (named(pinned), named(!pinned));
+    LoadedCase {
+        reference: "now.toml#h001".to_owned(),
+        description: String::new(),
+        category: String::new(),
+        construct: String::new(),
+        session_profile: String::new(),
+        session_parameters,
+        pinned_parameters,
+        source_sql: String::new(),
+        order: RowOrder::Ordered,
+        hash: String::new(),
+        role: CaseRole::Conversion,
+        expected_divergence: None,
+        family: None,
+        values: true,
+        compile_error: false,
+        expected_error: false,
+        functions: Vec::new(),
+        overrides: Vec::new(),
+        setup_sql: Vec::new(),
+        setup: Vec::new(),
+        inputs: Vec::new(),
+        row_sources: Vec::new(),
+        source_dialect: Default::default(),
+        effect: None,
+        bindings: Vec::new(),
+        clock: clock.then_some(ClockBound::Statement),
+    }
+}
+
+/// A result's metadata reporting `TIMEZONE` as `zone`, or reporting no effective parameters when `None`.
+pub(crate) fn clock_session_metadata(zone: Option<&str>) -> ResultMetadata {
+    let metadata = serde_json::json!({
+        "format": 1,
+        "case_hash": "h",
+        "outcome": "rows",
+        "recorder": "r",
+        "connector": "r",
+        "query_id_sha256": null,
+        "warehouse_version": "18",
+        "duckdb_version": "v2.0.0",
+        "recorded_at": "1970-01-01T00:00:00Z",
+        "session_parameters": {},
+        "effective_parameters": zone.map(|zone| serde_json::json!({ "TIMEZONE": zone })),
+        "columns": [],
+        "row_count": 1,
+        "arrow_sha256": null,
+        "error": null,
+    });
+    serde_json::from_value(metadata).expect("result metadata")
 }

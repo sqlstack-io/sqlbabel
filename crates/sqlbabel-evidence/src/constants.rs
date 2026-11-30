@@ -12,6 +12,8 @@ pub const SESSION_DEFAULTS_FILE: &str = "evidence/session_defaults.json";
 
 /// The IANA names of the UTC zone; an account default of either proves a session pinned to UTC.
 pub const UTC_ZONE_NAMES: &[&str] = &["UTC", "Etc/UTC"];
+/// The session parameter naming the source engine's zone, which a clock case's profile must set or pin to UTC.
+pub const TIME_ZONE_PARAMETER: &str = "TIMEZONE";
 
 /// Pending case files for the recorder; derived, never committed.
 pub const PENDING_DIR: &str = "evidence/pending";

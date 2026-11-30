@@ -4,6 +4,7 @@
 
 pub mod audit;
 pub mod cases;
+pub mod clock;
 pub mod constants;
 pub mod coverage;
 #[cfg(feature = "databricks")]

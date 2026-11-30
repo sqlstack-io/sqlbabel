@@ -5,10 +5,12 @@ use sqlbabel_policy::policy::main::load_policy::load_policy;
 use crate::cases::main::effect_parts::effect_parts;
 use crate::cases::main::load_cases::load_cases;
 use crate::pending::main::write_pending::write_pending;
+use crate::pending::models::PendingCase;
 use crate::postgres::journal::main::import_postgres_journal::import_postgres_journal;
+use crate::postgres::journal::models::{JournalColumn, JournalRow};
 use crate::results::main::content_sha256::content_sha256;
 use crate::results::main::load_receipt::load_receipt;
-use crate::results::models::ResultMetadata;
+use crate::results::models::{ClockReadings, ResultMetadata};
 
 /// Two effect cases running the same statement after different setups, so their SQL hashes alike.
 const EFFECT_FORM: &str = r#"
@@ -99,4 +101,54 @@ pub(crate) fn effect_import(outcomes: usize, own_hash: bool) -> (usize, usize, b
         results.join(format!("{}.json", second.hash)).exists(),
         receipt,
     )
+}
+
+/// A pending case reading the clock, with a clock bound when `clock`.
+pub(crate) fn clock_pending_case(clock: bool) -> PendingCase {
+    let case = serde_json::json!({
+        "format": 1,
+        "case_hash": "h",
+        "case_reference": "now.toml#h001",
+        "source_dialect": "postgres",
+        "session_parameters": {},
+        "source_sql": "SELECT now()",
+        "duckdb_version": "v2.0.0",
+        "clock": clock.then_some("statement"),
+    });
+    serde_json::from_value(case).expect("pending case")
+}
+
+/// A result column of `type_text`.
+pub(crate) fn journal_column(type_text: &str) -> JournalColumn {
+    JournalColumn {
+        name: "c".to_owned(),
+        type_name: "X".to_owned(),
+        type_text: type_text.to_owned(),
+    }
+}
+
+/// A succeeded journal line whose columns are a `timestamp(3) with time zone` and an `integer`, with `readings` before and after the query when given.
+pub(crate) fn clock_journal_row(readings: Option<(i64, i64)>) -> JournalRow {
+    let line = serde_json::json!({
+        "key": "now.toml#h001",
+        "construct": "pg.functions.datetime.now",
+        "sql_sha256": "s",
+        "recorded_at": "2026-11-30T12:00:00Z",
+        "state": "SUCCEEDED",
+        "columns": [
+            { "name": "c", "type_name": "TIMESTAMPTZ", "type_text": "timestamp(3) with time zone" },
+            { "name": "n", "type_name": "INT4", "type_text": "integer" },
+        ],
+        "clock": readings.map(|(before, after)| serde_json::json!({ "before_micros": before, "after_micros": after })),
+    });
+    serde_json::from_value(line).expect("journal line")
+}
+
+/// `before` and `after` as read from `clock_journal_row`, with its columns' precisions.
+pub(crate) fn clock_journal_readings(before_micros: i64, after_micros: i64) -> ClockReadings {
+    ClockReadings {
+        before_micros,
+        after_micros,
+        precisions: vec![Some(3), None],
+    }
 }

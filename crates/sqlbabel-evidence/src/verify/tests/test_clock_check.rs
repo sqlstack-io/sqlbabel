@@ -1,0 +1,341 @@
+//! A clock case's date and time columns between each engine's readings, rounded outwards to their precision.
+
+use arrow::datatypes::{DataType, TimeUnit};
+
+use crate::verify::_helpers::session::{SessionCheck, session_check};
+use crate::verify::tests::helpers::{
+    DAY, NOON, clock_bound_problem, clock_case_problem, clock_readings_between, clock_session_case,
+    clock_session_metadata, float_clock_problem, next_float, shown_fragment, single_clock_problem,
+};
+use crate::verify::tests::test_types::{
+    ClockBoundTestCase, ClockSessionTestCase, ClockTestCase, FloatClockTestCase,
+    SingleClockColumnTestCase,
+};
+
+#[test]
+fn given_clock_values_when_checked_then_only_values_between_their_engines_readings_pass() {
+    let zoned = DataType::Timestamp(TimeUnit::Microsecond, Some("UTC".into()));
+    let naive = DataType::Timestamp(TimeUnit::Microsecond, None);
+    let time = DataType::Time64(TimeUnit::Microsecond);
+    let test_cases = [
+        ClockTestCase {
+            description: "a timestamp with time zone between each engine's own readings",
+            column: ("TIMESTAMPTZ", zoned.clone(), Some(6)),
+            recorded: (Some(NOON + 5), (NOON, NOON + 10)),
+            replayed: (Some(NOON + 1_000_000), (NOON + 999_000, NOON + 1_001_000)),
+            expected_problem: None,
+        },
+        ClockTestCase {
+            description: "a value at each reading itself is between them",
+            column: ("TIMESTAMPTZ", zoned.clone(), Some(6)),
+            recorded: (Some(NOON), (NOON, NOON + 10)),
+            replayed: (Some(NOON + 10), (NOON, NOON + 10)),
+            expected_problem: None,
+        },
+        ClockTestCase {
+            description: "a recorded value one microsecond before the reading before the query",
+            column: ("TIMESTAMPTZ", zoned.clone(), Some(6)),
+            recorded: (Some(NOON - 1), (NOON, NOON + 10)),
+            replayed: (Some(NOON + 5), (NOON, NOON + 10)),
+            expected_problem: Some("the recording's column 0: the value"),
+        },
+        ClockTestCase {
+            description: "a replayed value one microsecond after the reading after the query",
+            column: ("TIMESTAMPTZ", zoned.clone(), Some(6)),
+            recorded: (Some(NOON + 5), (NOON, NOON + 10)),
+            replayed: (Some(NOON + 11), (NOON, NOON + 10)),
+            expected_problem: Some("the replay's column 0: the value"),
+        },
+        ClockTestCase {
+            description: "a replayed value between the recording's readings but not the replay's own",
+            column: ("TIMESTAMPTZ", zoned.clone(), Some(6)),
+            recorded: (Some(NOON + 5), (NOON, NOON + 10)),
+            replayed: (Some(NOON + 5), (NOON + 20, NOON + 30)),
+            expected_problem: Some("the replay's column 0"),
+        },
+        ClockTestCase {
+            description: "a timestamp(0) rounded up past the reading after, to the next whole second",
+            column: ("TIMESTAMP", naive.clone(), Some(0)),
+            recorded: (Some(NOON + 1_000_000), (NOON + 400_000, NOON + 600_000)),
+            replayed: (Some(NOON), (NOON + 400_000, NOON + 600_000)),
+            expected_problem: None,
+        },
+        ClockTestCase {
+            description: "a timestamp(0) one second past the readings' rounded bound",
+            column: ("TIMESTAMP", naive.clone(), Some(0)),
+            recorded: (Some(NOON + 2_000_000), (NOON + 400_000, NOON + 600_000)),
+            replayed: (Some(NOON), (NOON + 400_000, NOON + 600_000)),
+            expected_problem: Some("the recording's column 0"),
+        },
+        ClockTestCase {
+            description: "a timestamp(0) one second before the readings' rounded bound",
+            column: ("TIMESTAMP", naive.clone(), Some(0)),
+            recorded: (Some(NOON), (NOON + 400_000, NOON + 600_000)),
+            replayed: (Some(NOON - 1_000_000), (NOON + 400_000, NOON + 600_000)),
+            expected_problem: Some("the replay's column 0"),
+        },
+        ClockTestCase {
+            description: "a replayed timestamp(0) holding microseconds within the readings",
+            column: ("TIMESTAMP", naive.clone(), Some(0)),
+            recorded: (Some(NOON), (NOON + 400_000, NOON + 600_000)),
+            replayed: (Some(NOON + 500_000), (NOON + 400_000, NOON + 600_000)),
+            expected_problem: Some("finer than the column's precision"),
+        },
+        ClockTestCase {
+            description: "a recorded timestamp(3) holding microseconds within the readings",
+            column: ("TIMESTAMPTZ", zoned.clone(), Some(3)),
+            recorded: (Some(NOON + 5_001), (NOON, NOON + 10_000)),
+            replayed: (Some(NOON + 5_000), (NOON, NOON + 10_000)),
+            expected_problem: Some("the recording's column 0: the value"),
+        },
+        ClockTestCase {
+            description: "a date, the readings on one day",
+            column: ("DATE", DataType::Date32, None),
+            recorded: (Some(NOON / DAY), (NOON, NOON + 10)),
+            replayed: (Some(NOON / DAY), (NOON, NOON + 10)),
+            expected_problem: None,
+        },
+        ClockTestCase {
+            description: "a date the day after the readings",
+            column: ("DATE", DataType::Date32, None),
+            recorded: (Some(NOON / DAY + 1), (NOON, NOON + 10)),
+            replayed: (Some(NOON / DAY), (NOON, NOON + 10)),
+            expected_problem: Some("the recording's column 0"),
+        },
+        ClockTestCase {
+            description: "a date the day before the readings",
+            column: ("DATE", DataType::Date32, None),
+            recorded: (Some(NOON / DAY), (NOON, NOON + 10)),
+            replayed: (Some(NOON / DAY - 1), (NOON, NOON + 10)),
+            expected_problem: Some("the replay's column 0"),
+        },
+        ClockTestCase {
+            description: "a time of day between the readings",
+            column: ("TIME", time.clone(), Some(6)),
+            recorded: (Some(NOON % DAY + 5), (NOON, NOON + 10)),
+            replayed: (Some(NOON % DAY + 10), (NOON, NOON + 10)),
+            expected_problem: None,
+        },
+        ClockTestCase {
+            description: "a time of day one microsecond past the reading after",
+            column: ("TIME", time.clone(), Some(6)),
+            recorded: (Some(NOON % DAY + 11), (NOON, NOON + 10)),
+            replayed: (Some(NOON % DAY + 5), (NOON, NOON + 10)),
+            expected_problem: Some("the recording's column 0"),
+        },
+        ClockTestCase {
+            description: "readings that span midnight bound no time of day",
+            column: ("TIME", time, Some(6)),
+            recorded: (Some(5), (NOON + DAY / 2 - 10, NOON + DAY / 2 + 10)),
+            replayed: (Some(5), (NOON + DAY / 2 - 10, NOON + DAY / 2 + 10)),
+            expected_problem: Some("span midnight"),
+        },
+        ClockTestCase {
+            description: "a NULL clock value",
+            column: ("TIMESTAMPTZ", zoned.clone(), Some(6)),
+            recorded: (None, (NOON, NOON + 10)),
+            replayed: (None, (NOON, NOON + 10)),
+            expected_problem: Some("a clock value is NULL"),
+        },
+        ClockTestCase {
+            description: "a timestamp whose precision the recording does not know",
+            column: ("TIMESTAMPTZ", zoned.clone(), None),
+            recorded: (Some(NOON + 5), (NOON, NOON + 10)),
+            replayed: (Some(NOON + 5), (NOON, NOON + 10)),
+            expected_problem: Some("no known precision"),
+        },
+        ClockTestCase {
+            description: "a recorded type no type equality admits beside the replayed one",
+            column: ("TIMESTAMP", zoned, Some(6)),
+            recorded: (Some(NOON + 5), (NOON, NOON + 10)),
+            replayed: (Some(NOON + 5), (NOON, NOON + 10)),
+            expected_problem: Some("no declared type equality"),
+        },
+    ];
+    for test_case in &test_cases {
+        let readings = Some(clock_readings_between(test_case.recorded.1));
+        let problem = clock_case_problem(test_case, (readings, 1, "UTC"));
+        assert_eq!(
+            shown_fragment(problem.as_deref(), test_case.expected_problem),
+            test_case.expected_problem,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_clock_case_missing_what_its_bound_needs_when_checked_then_it_fails() {
+    let test_cases = [
+        ClockBoundTestCase {
+            description: "a timestamp between its readings",
+            recorded_readings: true,
+            replayed_count: 1,
+            zone: "UTC",
+            expected_problem: None,
+        },
+        ClockBoundTestCase {
+            description: "a recording without readings",
+            recorded_readings: false,
+            replayed_count: 1,
+            zone: "UTC",
+            expected_problem: Some("no clock readings"),
+        },
+        ClockBoundTestCase {
+            description: "a session zone other than UTC",
+            recorded_readings: true,
+            replayed_count: 1,
+            zone: "Europe/Paris",
+            expected_problem: Some("no clock bound reads the session zone"),
+        },
+        ClockBoundTestCase {
+            description: "another column that differs",
+            recorded_readings: true,
+            replayed_count: 2,
+            zone: "UTC",
+            expected_problem: Some(""),
+        },
+    ];
+    for test_case in &test_cases {
+        let problem = clock_bound_problem(test_case);
+        assert_eq!(
+            shown_fragment(problem.as_deref(), test_case.expected_problem),
+            test_case.expected_problem,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_result_whose_only_column_reads_the_clock_when_checked_then_its_bound_alone_decides() {
+    let test_cases = [
+        SingleClockColumnTestCase {
+            description: "a replayed value within its readings",
+            replayed: NOON + 7,
+            expected_problem: None,
+        },
+        SingleClockColumnTestCase {
+            description: "a replayed value one microsecond past its readings",
+            replayed: NOON + 11,
+            expected_problem: Some("the replay's column 0"),
+        },
+    ];
+    for test_case in &test_cases {
+        let problem = single_clock_problem(test_case.replayed);
+        assert_eq!(
+            shown_fragment(problem.as_deref(), test_case.expected_problem),
+            test_case.expected_problem,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_float_limit_on_a_column_after_a_clock_column_when_checked_then_it_widens_only_that_column()
+ {
+    let test_cases = [
+        FloatClockTestCase {
+            description: "x, whose limit is one unit, one unit off",
+            x: next_float(0.1),
+            y: 0.2,
+            expected_shown: true,
+        },
+        FloatClockTestCase {
+            description: "y, which has no limit, one unit off",
+            x: 0.1,
+            y: next_float(0.2),
+            expected_shown: false,
+        },
+    ];
+    for test_case in &test_cases {
+        assert_eq!(
+            float_clock_problem(test_case.x, test_case.y).is_none(),
+            test_case.expected_shown,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_clock_case_whose_zone_is_not_proven_utc_when_its_session_is_checked_then_it_fails() {
+    let unproven = SessionCheck::Mismatch(
+        "the clock case's recorded session is unproven, so its zone is unknown".to_owned(),
+    );
+    let not_utc = SessionCheck::Mismatch(
+        "the clock case's profile pins no UTC zone, so its readings bound none of its values"
+            .to_owned(),
+    );
+    let test_cases = [
+        ClockSessionTestCase {
+            description: "a clock case pinning UTC",
+            clock: true,
+            zone: (Some("UTC"), true),
+            reported: Some("UTC"),
+            expected_check: SessionCheck::Matches,
+        },
+        ClockSessionTestCase {
+            description: "a clock case pinning Etc/UTC",
+            clock: true,
+            zone: (Some("Etc/UTC"), true),
+            reported: Some("Etc/UTC"),
+            expected_check: SessionCheck::Matches,
+        },
+        ClockSessionTestCase {
+            description: "a clock case setting UTC",
+            clock: true,
+            zone: (Some("UTC"), false),
+            reported: Some("UTC"),
+            expected_check: SessionCheck::Matches,
+        },
+        ClockSessionTestCase {
+            description: "a clock case pinning another zone",
+            clock: true,
+            zone: (Some("Europe/Paris"), true),
+            reported: Some("Europe/Paris"),
+            expected_check: not_utc.clone(),
+        },
+        ClockSessionTestCase {
+            description: "a clock case setting another zone",
+            clock: true,
+            zone: (Some("Europe/Paris"), false),
+            reported: Some("Europe/Paris"),
+            expected_check: not_utc.clone(),
+        },
+        ClockSessionTestCase {
+            description: "a clock case naming no zone",
+            clock: true,
+            zone: (None, true),
+            reported: Some("UTC"),
+            expected_check: not_utc,
+        },
+        ClockSessionTestCase {
+            description: "a clock case recorded before pinning",
+            clock: true,
+            zone: (Some("UTC"), true),
+            reported: None,
+            expected_check: unproven,
+        },
+        ClockSessionTestCase {
+            description: "a case without a clock bound recorded before pinning",
+            clock: false,
+            zone: (Some("UTC"), true),
+            reported: None,
+            expected_check: SessionCheck::Unproven,
+        },
+    ];
+    for test_case in &test_cases {
+        assert_eq!(
+            session_check(
+                &clock_session_case(test_case.clock, test_case.zone),
+                &clock_session_metadata(test_case.reported),
+                None
+            ),
+            test_case.expected_check,
+            "{}",
+            test_case.description
+        );
+    }
+}

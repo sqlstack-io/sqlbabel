@@ -89,6 +89,17 @@ pub struct CaseDefinition {
     /// The values the query's parameter markers are bound to, the recorder binding each; hashed when present.
     #[serde(default, rename = "binding")]
     pub bindings: Vec<CaseBinding>,
+    /// `statement` when the query reads the clock: each date or time column is checked between readings of the engine's clock taken just before and after it, the other columns as usual; hashed when present.
+    #[serde(default)]
+    pub clock: Option<ClockBound>,
+}
+
+/// What a clock case's date and time columns are checked against.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ClockBound {
+    /// Between readings of the engine's clock taken in separate statements on the same connection just before and after the query.
+    Statement,
 }
 
 /// One bound parameter: a marker the query names and the value bound to it.
@@ -314,6 +325,8 @@ pub struct LoadedCase {
     pub effect: Option<CaseEffect>,
     /// The values bound to the query's parameter markers.
     pub bindings: Vec<CaseBinding>,
+    /// The clock bound of a query that reads the clock.
+    pub clock: Option<ClockBound>,
 }
 
 /// One input column of a loaded case and its cells, source-dialect literals in row order.
@@ -378,4 +391,7 @@ pub struct HashedContent<'a> {
     /// The values bound to parameter markers; absent when there are none, so older hashes hold.
     #[serde(skip_serializing_if = "<[CaseBinding]>::is_empty")]
     pub bindings: &'a [CaseBinding],
+    /// The clock bound of a query that reads the clock; absent for every other case, so older hashes hold.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub clock: Option<ClockBound>,
 }

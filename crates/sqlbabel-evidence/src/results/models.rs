@@ -50,6 +50,21 @@ pub struct ResultMetadata {
     /// The result format the cells were decoded from, such as `ARROW_STREAM`; absent for the default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub result_format: Option<String>,
+    /// A clock case's readings of the warehouse's clock just before and after the query, and each column's precision; absent for every other case.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clock: Option<ClockReadings>,
+}
+
+/// The warehouse's clock read in separate statements on the query's connection just before and after it.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClockReadings {
+    /// Microseconds since 1970-01-01 00:00:00 UTC just before the query.
+    pub before_micros: i64,
+    /// Microseconds since 1970-01-01 00:00:00 UTC just after the query.
+    pub after_micros: i64,
+    /// Each result column's fractional-second digits, for a time or timestamp column; absent for the others and where the warehouse wrote none.
+    pub precisions: Vec<Option<u8>>,
 }
 
 /// Whether the warehouse returned rows or an error.

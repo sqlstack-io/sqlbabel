@@ -172,6 +172,7 @@ pub(crate) fn metadata(
         error,
         source_dialect: EvidenceDialect::Databricks,
         result_format: row.result_format.clone().filter(|_| rows),
+        clock: None,
     }
 }
 
