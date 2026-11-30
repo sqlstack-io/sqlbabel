@@ -139,7 +139,7 @@ fn report_lines(report: &ResultsReport) -> Vec<String> {
             report
                 .uncredited_cases
                 .iter()
-                .map(|(case, reason)| format!("uncredited: {case} ({reason:?})")),
+                .map(|(case, reason)| format!("uncredited: {case} ({})", reason.name())),
         );
     }
     lines.extend(

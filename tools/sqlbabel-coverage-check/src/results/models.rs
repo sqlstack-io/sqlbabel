@@ -164,6 +164,15 @@ pub enum UncreditedReason {
     UnspecifiedRowOrder,
 }
 
+impl UncreditedReason {
+    /// The reason as the links file spells it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::UnspecifiedRowOrder => "unspecified_row_order",
+        }
+    }
+}
+
 /// A statement using every one of `constructs` exercises each of `forms`.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -428,6 +437,9 @@ pub struct FormResult {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct FormTally {
     pub catalogued: usize,
+    /// Recorded cases the links file leaves uncredited, beside the matching count; whole catalogue only.
+    #[serde(skip_serializing_if = "crate::results::_helpers::uncredited::is_none")]
+    pub uncredited_cases: usize,
     pub not_translatable: usize,
     /// Catalogued less signed-off not-translatable: the form figure's denominator.
     pub translatable: usize,

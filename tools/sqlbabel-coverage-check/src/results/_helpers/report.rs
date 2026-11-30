@@ -115,10 +115,6 @@ pub(crate) fn link_all<'a>(
     let mut links: Links = BTreeMap::new();
     let mut unaccounted: BTreeMap<String, Vec<&str>> = BTreeMap::new();
     for statement in statements {
-        if uncredited.contains_key(statement.reference.as_str()) {
-            links.insert(&statement.reference, BTreeSet::new());
-            continue;
-        }
         let linked = link_statement(statement, functions, &files.links);
         for construct in linked.unaccounted {
             unaccounted
@@ -131,7 +127,9 @@ pub(crate) fn link_all<'a>(
             true => linked.refused_forms,
             false => linked.forms,
         };
-        if !refused || linked.whole_refusal {
+        if uncredited.contains_key(statement.reference.as_str()) {
+            forms.clear();
+        } else if !refused || linked.whole_refusal {
             forms.extend(
                 cited
                     .get(statement.reference.as_str())
@@ -297,7 +295,8 @@ pub(crate) fn assemble(
             .map(|(subject, _)| subject.clone())
             .collect()
     };
-    let (forms, families) = family_tallies(&form_results);
+    let (mut forms, families) = family_tallies(&form_results);
+    forms.uncredited_cases = uncredited.len();
     let (capture_forms, effect_receipt_forms) = needing_forms(&form_results);
     ResultsReport {
         forms,
