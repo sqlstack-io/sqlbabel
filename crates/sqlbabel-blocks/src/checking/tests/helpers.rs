@@ -34,11 +34,14 @@ pub(crate) fn failed_stage_over(sql: &str, relations: &[&str]) -> Option<CheckSt
         .map(|failure| failure.stage)
 }
 
-/// `stage` as this build reports it: without the engine, DuckDB neither parses nor binds the SQL.
+/// `stage` as this build reports it: without the engine, SQL that passes the lexical checks fails
+/// at the engine, since nothing can parse and bind it.
 pub(crate) fn built_stage(stage: Option<CheckStage>) -> Option<CheckStage> {
-    stage.filter(|stage| {
-        cfg!(feature = "engine") || !matches!(stage, CheckStage::Parse | CheckStage::Bind)
-    })
+    match stage {
+        _ if cfg!(feature = "engine") => stage,
+        None | Some(CheckStage::Parse | CheckStage::Bind) => Some(CheckStage::Engine),
+        lexical => lexical,
+    }
 }
 
 /// `depth` selects joined by `UNION ALL`, each pair in its own parentheses.

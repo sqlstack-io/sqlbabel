@@ -363,8 +363,10 @@ fn stages(sql: &str, catalog: &Catalog, settings: &str) -> Value {
             return json!({ "parse": parse, "checks": checks, "translate": translate });
         }
     };
+    // The page runs the SQL in DuckDB-WASM and reports its errors, and this build has no engine.
     let options = ConversionOptions {
         quoted_exclusions: quoted_exclusions(sql),
+        skip_bind_check: true,
         ..options
     };
     let mut refusals = Vec::new();

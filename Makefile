@@ -131,12 +131,15 @@ evidence-pin-check:
 clutter-guard:
 	uv run python -m scripts.check_clutter_guard
 
-# Fails when the conversion pipeline crate, which builds without DuckDB's engine, reaches it.
+# Fails when the conversion pipeline crate, which builds without DuckDB's engine, reaches it, or when
+# the printed-SQL check built without the engine passes SQL it was asked to bind. The workspace's
+# other builds always enable the engine, so only this run checks the check without it.
 engine-free:
 	@tree="$$(cargo tree --locked -p sqlbabel-convert -e normal --prefix none)" || exit 1; \
 	  if grep -E '^(duckdb|libduckdb-sys) ' <<<"$$tree"; then \
 	    echo "sqlbabel-convert reaches DuckDB's engine" >&2; exit 1; \
 	  fi
+	cargo test --locked -q -p sqlbabel-blocks --lib checking::
 
 # Fails when DuckDB compiled into a distribution lacks its json extension, which the checking
 # engine's helper macros need: the sqlbabel wheel and the sqlbabel-cli wheel both bundle DuckDB.

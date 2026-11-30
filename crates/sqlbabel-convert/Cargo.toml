@@ -9,8 +9,9 @@ homepage.workspace = true
 publish.workspace = true
 rust-version.workspace = true
 
-# `engine`: DuckDB parses and binds every converted statement. Off, the converter skips that check,
-# and the caller binds the SQL itself (the browser playground does, in DuckDB-WASM).
+# `engine`: DuckDB parses and binds every converted statement. Off, nothing can bind it, so a
+# conversion that asks for the bind check is refused; a caller that binds the SQL itself, as the
+# browser playground does in DuckDB-WASM, skips the check.
 # `snowflake`: the Snowflake-to-DuckDB rules and pipeline.
 # `databricks`: the Databricks-to-DuckDB rules and pipeline.
 # `postgres`: the PostgreSQL-to-DuckDB rules and pipeline.
@@ -40,8 +41,9 @@ sqlbabel-syntax.workspace = true
 sqlbabel-tokenize.workspace = true
 
 [dev-dependencies]
-# The tests run the Snowflake, Databricks, PostgreSQL and SQLite rules and pipelines.
-sqlbabel-convert = { workspace = true, features = ["databricks", "postgres", "snowflake", "sqlite"] }
+# The tests run the Snowflake, Databricks, PostgreSQL and SQLite rules and pipelines, and bind what
+# they emit, as the workspace's other crates make every build of them do.
+sqlbabel-convert = { workspace = true, features = ["databricks", "engine", "postgres", "snowflake", "sqlite"] }
 
 [lints]
 workspace = true

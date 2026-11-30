@@ -12,3 +12,6 @@ pub const MACRO_PREFIX: &str = "CREATE OR REPLACE MACRO";
 
 /// Turns off DuckDB's optimiser: the check parses and binds, and optimising long SQL is slow.
 pub const DISABLE_OPTIMIZER: &str = "PRAGMA disable_optimizer";
+/// Why a build without the engine refuses a requested bind: nothing in it can bind the SQL.
+pub const ENGINE_ABSENT: &str =
+    "this build has no DuckDB engine to bind the SQL; skip the bind check and bind it yourself";
