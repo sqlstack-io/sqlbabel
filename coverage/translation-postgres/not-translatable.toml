@@ -469,6 +469,18 @@ forms = [
 ]
 
 [[group]]
+id = "procedures"
+reason = "CREATE, ALTER and DROP PROCEDURE, and CALL. DuckDB has no stored procedures, and a CALL runs its body as one atomic statement, so a procedure's effects, which PostgreSQL may commit part by part, have nothing in DuckDB to run them."
+forms = [
+  "pg.ddl.alter-procedure.rename-to",
+  "pg.ddl.alter-procedure.set-schema",
+  "pg.ddl.create-procedure",
+  "pg.ddl.create-procedure.sql-body-atomic",
+  "pg.ddl.drop-procedure",
+  "pg.utility.call",
+]
+
+[[group]]
 id = "security-and-roles"
 reason = "Roles, users and groups, GRANT and REVOKE, default privileges, user mappings, SECURITY LABEL, ALTER SYSTEM, DROP OWNED and REASSIGN OWNED, SET ROLE, SET SESSION AUTHORIZATION and OWNER TO. DuckDB has no roles, users, privileges or server configuration, so there is nothing to translate these statements to. GRANT and REVOKE would need invented errors to match PostgreSQL's privilege failures."
 forms = [
@@ -635,6 +647,37 @@ forms = [
   "pg.functions.textsearch.ts-stat",
   "pg.functions.textsearch.ts-token-type",
   "pg.functions.textsearch.websearch-to-tsquery",
+]
+
+[[group]]
+id = "user-defined-aggregates"
+reason = "CREATE, ALTER and DROP AGGREGATE. DuckDB lacks user-defined aggregates: a macro computes one value from one row's arguments, not a state carried across a group's rows by a transition function, so an aggregate a script defines cannot run in DuckDB."
+forms = [
+  "pg.ddl.alter-aggregate.rename-to",
+  "pg.ddl.alter-aggregate.set-schema",
+  "pg.ddl.create-aggregate.basetype-sfunc-stype",
+  "pg.ddl.create-aggregate.order-by-sfunc-stype",
+  "pg.ddl.create-aggregate.sfunc-stype",
+  "pg.ddl.drop-aggregate",
+]
+
+[[group]]
+id = "user-defined-casts"
+reason = "CREATE and DROP CAST. DuckDB lacks user-defined casts: its conversions between types are built in, so a cast a script defines, and the CAST and implicit conversions that would use it, cannot run in DuckDB."
+forms = [
+  "pg.ddl.create-cast.with-function",
+  "pg.ddl.create-cast.with-inout",
+  "pg.ddl.create-cast.without-function",
+  "pg.ddl.drop-cast",
+]
+
+[[group]]
+id = "user-defined-operators"
+reason = "CREATE, ALTER and DROP OPERATOR. DuckDB lacks user-defined operators: its parser knows a fixed set of operator symbols, so an operator a script defines cannot be written in DuckDB SQL."
+forms = [
+  "pg.ddl.alter-operator.set-schema",
+  "pg.ddl.create-operator",
+  "pg.ddl.drop-operator",
 ]
 
 [[group]]
