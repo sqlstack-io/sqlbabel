@@ -7,7 +7,7 @@ use crate::databricks::conversion::_helpers::expressions::bitwise::{
     bitwise, bitwise_not, concat_operator, plus, shift, truth_test,
 };
 use crate::databricks::conversion::_helpers::expressions::literals::{
-    boolean, cast, literal, negated, null,
+    boolean, cast, literal, negated, null, try_cast,
 };
 use crate::databricks::conversion::_helpers::expressions::operators::{
     arithmetic, between, case, comparison, division, in_list, logical, not, null_test,
@@ -41,6 +41,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "boolean" => boolean(payload, site),
         "null" => Ok(null(site)),
         "cast" => cast(payload, site),
+        "try_cast" => try_cast(payload, site),
         "interval" => interval_literal(payload, site),
         "paren" => {
             let paren = understood(payload, "paren", &["this"])?;

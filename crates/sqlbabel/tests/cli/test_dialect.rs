@@ -131,6 +131,21 @@ fn given_a_databricks_string_column_where_a_number_is_wanted_when_running_then_d
             expected_value: "Double(-0.8333333333333334)",
         },
         ChainValueTestCase {
+            description: "?:: to INT reads a whole number and gives NULL for text no number reads and for a number outside INT",
+            sql: "WITH input AS (SELECT * FROM VALUES (1, CAST('12' AS STRING)), (2, CAST('x' AS STRING)), (3, CAST('3000000000' AS STRING)) AS input(o, s)) SELECT s?::INT AS r FROM input ORDER BY o",
+            expected_value: "Int(12), Null, Null",
+        },
+        ChainValueTestCase {
+            description: "DATE - DATE is the days between them, an INTERVAL DAY that a DATE plus it undoes, across a leap day",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(DATE'2024-03-01' AS DATE), CAST(DATE'2024-02-27' AS DATE)) AS input(a, b)) SELECT b + (a - b) AS r FROM input",
+            expected_value: "Date32(19783)",
+        },
+        ChainValueTestCase {
+            description: "MODE with the flag TRUE picks the least of the values tying as the most frequent, skipping NULLs",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('b' AS STRING)), (CAST('a' AS STRING)), (CAST('b' AS STRING)), (CAST('a' AS STRING)), (CAST(NULL AS STRING)), (CAST(NULL AS STRING)), (CAST(NULL AS STRING)) AS input(s)) SELECT mode(s, true) AS r FROM input",
+            expected_value: "Text(\"a\")",
+        },
+        ChainValueTestCase {
             description: "+ beside an integer reads the text as BIGINT",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST('3' AS STRING)) AS input(s)) SELECT s + 1 AS r FROM input",
             expected_value: "BigInt(4)",
@@ -219,6 +234,11 @@ fn given_a_databricks_string_column_no_number_reads_when_running_then_duckdb_rai
             description: "AVG of DOUBLE values whose total depends on the order of addition raises",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST(0.1 AS DOUBLE)), (CAST(0.2 AS DOUBLE)), (CAST(0.3 AS DOUBLE)) AS input(d)) SELECT avg(d) AS r FROM input",
             expected_mention: "a FLOAT sum whose value depends on the order of addition",
+        },
+        RunErrorTestCase {
+            description: "MODE without its flag raises where two values tie as the most frequent",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(3 AS INT)), (CAST(1 AS INT)), (CAST(3 AS INT)), (CAST(1 AS INT)) AS input(x)) SELECT mode(x) AS r FROM input",
+            expected_mention: "several values tying as the most frequent",
         },
         RunErrorTestCase {
             description: "SUM raises where Databricks's cast of the text to DOUBLE rejects it",

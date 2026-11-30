@@ -252,8 +252,13 @@ pub const PICK_TIES_ERROR: &str = "max_by_ties: MAX_BY or MIN_BY over rows of se
 /// What MAX_BY or MIN_BY with a count raises over no ordering value, which no recording shows.
 pub const PICK_COUNT_EMPTY_ERROR: &str =
     "no recording shows what MAX_BY or MIN_BY with a count returns over no ordering value";
+/// The divergence of MODE without its deterministic flag, which breaks a tie in an order neither engine defines.
+pub const MODE_TIES: &str = "mode_ties";
+/// What MODE without its deterministic flag raises where several values are the most frequent.
+pub const MODE_TIES_ERROR: &str =
+    "mode_ties: MODE without its deterministic flag over several values tying as the most frequent";
 /// The aggregates a rule of their own converts by name rather than through [`AGGREGATES`].
-pub const OWN_AGGREGATES: &[&str] = &["REGR_COUNT", PERCENTILE_NAME, "MAX_BY", "MIN_BY"];
+pub const OWN_AGGREGATES: &[&str] = &["REGR_COUNT", PERCENTILE_NAME, "MAX_BY", "MIN_BY", "MODE"];
 /// The divergence of FIRST and LAST as aggregates, whose row order neither engine defines.
 pub const PICK_ORDER: &str = "first_last_order";
 /// What FIRST or LAST raises where the rows of a group give several values.

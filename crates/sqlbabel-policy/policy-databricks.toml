@@ -348,6 +348,16 @@ default = "allow"
 failure = "loud"
 reason = "MAX_BY and MIN_BY return the value of one of the rows tying on the ordering that decides the result, which neither engine defines. The converted SQL returns the value where no rows of several values tie on that ordering, and raises otherwise. The failure is loud, never a wrong value."
 
+# MODE without its deterministic flag returns one of the values tying as the most frequent,
+# which neither engine defines.
+
+[divergences.mode_ties]
+constructs = ["fn:MODE"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "MODE without its deterministic flag returns one of the values tying as the most frequent, which neither engine defines. The converted SQL returns the value where one value is the most frequent, and raises otherwise. The failure is loud, never a wrong value."
+
 # TO_BINARY of an odd count of hex digits was recorded as 'abc' giving X'BC00', where UNHEX and
 # Spark's Hex.unhex pad a leading zero (X'0ABC'). One recording does not show the rule.
 

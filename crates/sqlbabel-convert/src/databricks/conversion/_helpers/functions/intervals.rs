@@ -566,6 +566,22 @@ pub(crate) fn interval_aggregate(
     }
 }
 
+/// `DATE - DATE`: the days between them as an `INTERVAL DAY`, as Databricks subtracts dates.
+pub(crate) fn date_difference(left: &Emitted, right: &Emitted) -> Option<Emitted> {
+    (left.data_type == DatabricksType::Date && right.data_type == DatabricksType::Date).then(|| {
+        typed(
+            format!(
+                "(CAST({} - {} AS BIGINT) * {MICROS_PER_DAY})",
+                left.sql, right.sql
+            ),
+            DatabricksType::DayTimeInterval {
+                start: IntervalField::Day,
+                end: IntervalField::Day,
+            },
+        )
+    })
+}
+
 /// A date plus an interval, either way round: whole days as DATE_ADD adds them, months as ADD_MONTHS adds them; `None` for an interval with time fields.
 pub(crate) fn date_plus_interval(left: &Emitted, right: &Emitted) -> Option<Emitted> {
     let (date, interval) = match (left.data_type, right.data_type) {

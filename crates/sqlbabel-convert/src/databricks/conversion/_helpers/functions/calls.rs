@@ -34,10 +34,10 @@ use crate::databricks::conversion::constants::{
     DECODE_CHARSET_ARGUMENTS, DOUBLE_EXACT_DIGITS, DOUBLE_EXACT_INTEGERS, EXACT_FRACTION_STEPS,
     FLOAT_ELEMENTS, IDENTIFIER_NAME, IN_LIST_RULE, INEXACT_SUM_ERROR, LAMBDA_ELEMENT,
     LAMBDA_FUNCTIONS, MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS,
-    MIN_LIST_ARGUMENTS, NANOS_TIMESTAMP_ERROR, ORDER_FREE_READERS, ORDERED_PICKS,
-    ORDERING_FUNCTIONS, PERCENTILE_NAME, PICK_COUNT_EMPTY_ERROR, PICK_ORDER, PICK_ORDER_ERROR,
-    PICK_TIES, PICK_TIES_ERROR, RANGE_NAME, SAME_FUNCTION_RULE, SAME_FUNCTIONS, UNIT_ARGUMENTS,
-    UNIT_FUNCTIONS, UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
+    MIN_LIST_ARGUMENTS, MODE_TIES, MODE_TIES_ERROR, NANOS_TIMESTAMP_ERROR, ORDER_FREE_READERS,
+    ORDERED_PICKS, ORDERING_FUNCTIONS, PERCENTILE_NAME, PICK_COUNT_EMPTY_ERROR, PICK_ORDER,
+    PICK_ORDER_ERROR, PICK_TIES, PICK_TIES_ERROR, RANGE_NAME, SAME_FUNCTION_RULE, SAME_FUNCTIONS,
+    UNIT_ARGUMENTS, UNIT_FUNCTIONS, UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal, Signature};
 
@@ -184,6 +184,7 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         "REGR_COUNT" => pair_count(args, site),
         PERCENTILE_NAME => percentile(args, site),
         "MAX_BY" | "MIN_BY" => picked_by(&name, args, site),
+        "MODE" => mode(args, site),
         "TYPEOF" => type_of(&name, args, site),
         "DECODE" if args.len() != DECODE_CHARSET_ARGUMENTS => Err(refused_function(
             &name,
@@ -744,6 +745,67 @@ fn picked_by(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refu
             raise = raised(PICK_TIES_ERROR),
         ),
         array,
+    ))
+}
+
+/// `MODE(x [, deterministic])` of a value with an exact order: the most frequent non-NULL value, NULL with none; the least of the most frequent with the flag TRUE, raising for a tie without it.
+fn mode(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let refusal = |reason: String| refused_function("MODE", reason);
+    if !site.aggregates {
+        return Err(refusal(
+            "no rule converts MODE where an aggregate cannot appear".to_owned(),
+        ));
+    }
+    let values = arguments(args, site.without_aggregates())?;
+    let _rule = site.log.rule(AGGREGATE_RULE);
+    let (value, least) = match values.as_slice() {
+        [value] => (value, false),
+        [value, flag] if flag.data_type == DatabricksType::Boolean => match flag.sql.as_str() {
+            "TRUE" => (value, true),
+            "FALSE" => (value, false),
+            _ => return Err(refusal("only MODE of a constant flag converts".to_owned())),
+        },
+        _ => {
+            return Err(refusal(
+                "only MODE of a value and an optional BOOLEAN flag converts".to_owned(),
+            ));
+        }
+    };
+    let exact = value.data_type.is_integral()
+        || matches!(
+            value.data_type,
+            DatabricksType::String
+                | DatabricksType::Date
+                | DatabricksType::Decimal { .. }
+                | DatabricksType::Boolean
+        );
+    if !exact {
+        return Err(refusal(format!(
+            "no rule converts MODE of {}",
+            value.data_type.name()
+        )));
+    }
+    let (e, name) = (LAMBDA_ELEMENT, value.data_type.duckdb_name());
+    let most = format!(
+        "list_filter({e}, lambda r: r['value'] = list_max(list_transform({e}, lambda s: s['value'])))"
+    );
+    let picked = match least {
+        true => format!("list_min(list_transform({most}, lambda r: r['key']))"),
+        false => {
+            site.log.divergence(MODE_TIES, "fn:MODE");
+            format!(
+                "CASE WHEN len({most}) > 1 THEN CAST({} AS {name}) ELSE {most}[1]['key'] END",
+                raised(MODE_TIES_ERROR)
+            )
+        }
+    };
+    Ok(typed(
+        format!(
+            "list_transform([map_entries(histogram({}))], lambda {e}: \
+             CASE WHEN {e} IS NULL OR len({e}) = 0 THEN CAST(NULL AS {name}) ELSE {picked} END)[1]",
+            value.sql
+        ),
+        value.data_type,
     ))
 }
 
