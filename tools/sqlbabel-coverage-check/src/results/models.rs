@@ -178,6 +178,27 @@ pub struct NotTranslatableGroup {
     pub forms: Vec<String>,
 }
 
+/// `declared-refusals.toml`: statements a declared divergence makes DuckDB raise on where the source returned rows, grouped with a reason a reviewer signs off.
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct DeclaredRefusalsFile {
+    #[serde(default, rename = "declared")]
+    pub groups: Vec<DeclaredRefusal>,
+}
+
+/// One group of declared refusals: the divergence each statement raised, why that raise is the right answer, and the statements.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct DeclaredRefusal {
+    /// A stable slug a reviewer's sign-off names.
+    pub id: String,
+    /// The divergence id every listed statement's guard raised.
+    pub divergence: String,
+    pub reason: String,
+    /// Statement references, `<file>#<id>`.
+    pub statements: Vec<String>,
+}
+
 /// `reviews/results.toml`: the reviewers' sign-offs, each bound to a SHA-256.
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -186,7 +207,7 @@ pub struct ResultsReviewFile {
     pub signoffs: Vec<ResultsSignoff>,
 }
 
-/// `subject` is `form-links`, `function-links` or `not-translatable:<id>`.
+/// `subject` is `form-links`, `function-links`, `not-translatable:<id>` or `declared-refusal:<id>`.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ResultsSignoff {
@@ -299,6 +320,7 @@ pub struct ObligationTally {
 pub struct ResultsFiles {
     pub links: LinksFile,
     pub not_translatable: NotTranslatableFile,
+    pub declared_refusals: DeclaredRefusalsFile,
     pub review: ResultsReviewFile,
     /// SHA-256 of `form-links.toml`'s text.
     pub links_sha256: String,
@@ -318,6 +340,8 @@ pub enum ResultState {
     Matching,
     /// As `Matching`, but some statement returns the rows only within a declared float tolerance.
     MatchingWithinUlps,
+    /// As `Matching` or `MatchingWithinUlps` once the statements of signed-off declared-refusal groups are set aside: DuckDB raises on those where the source returned rows. Never counted as matching.
+    MatchingWithDeclaredRefusals,
     /// None refused or differs, and none returns compared rows: only types or matching errors.
     SyntaxOnly,
     /// A statement's refusal or guard raise names it, or a statement linked to it cannot be judged.
@@ -357,6 +381,7 @@ pub struct FormTally {
     pub translatable: usize,
     pub matching: usize,
     pub matching_within_ulps: usize,
+    pub matching_with_declared_refusals: usize,
     pub syntax_only: usize,
     pub refused: usize,
     pub unmet_obligations: usize,

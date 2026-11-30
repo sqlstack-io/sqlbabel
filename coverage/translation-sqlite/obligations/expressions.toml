@@ -884,6 +884,28 @@ cases = ["cases/translation/expressions/expr.binary-operators.toml#t066"]
 required = true
 
 [[obligation]]
+id = "sl.expressions.expr.bind-parameter.t001"
+form = "sl.expressions.expr.bind-parameter"
+kind = "type_combination"
+target = "integer"
+note = "a bound parameter as an expression, compared with a column."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.bind-parameter.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.bind-parameter.t002"
+form = "sl.expressions.expr.bind-parameter"
+kind = "type_combination"
+target = "integer"
+note = "a bound parameter as a whole result column."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.bind-parameter.toml#t002"]
+required = true
+
+[[obligation]]
 id = "sl.expressions.expr.case.t001"
 form = "sl.expressions.expr.case"
 kind = "type_combination"
@@ -1233,6 +1255,83 @@ note = "ISNULL / NOTNULL / NOT NULL."
 catches = "the arguments' storage classes read another way, or the result stored in another class"
 reading = "the storage classes the generator gave the arguments the page names"
 cases = ["cases/translation/expressions/expr.null-test.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.parameters.t001"
+form = "sl.expressions.expr.parameters"
+kind = "type_combination"
+target = "integer"
+note = "a numbered parameter ?NNN bound to an integer."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.parameters.toml#t001"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.parameters.t002"
+form = "sl.expressions.expr.parameters"
+kind = "type_combination"
+target = "text"
+note = "a bare ? bound to text."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.parameters.toml#t002"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.parameters.t003"
+form = "sl.expressions.expr.parameters"
+kind = "type_combination"
+target = "text"
+note = "a :name parameter bound to text, named twice."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.parameters.toml#t003"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.parameters.t004"
+form = "sl.expressions.expr.parameters"
+kind = "type_combination"
+target = "real"
+note = "an @name parameter bound to a real, compared with a column."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.parameters.toml#t004"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.parameters.t005"
+form = "sl.expressions.expr.parameters"
+kind = "type_combination"
+target = "integer"
+note = "a $name parameter bound to a blob."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.parameters.toml#t005"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.parameters.t006"
+form = "sl.expressions.expr.parameters"
+kind = "type_combination"
+target = "integer"
+note = "a named and a numbered parameter, the name numbered after ?1 as SQLite numbers it."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.parameters.toml#t006"]
+required = true
+
+[[obligation]]
+id = "sl.expressions.expr.parameters.t007"
+form = "sl.expressions.expr.parameters"
+kind = "null_argument"
+target = "integer"
+note = "a parameter bound to NULL."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/expressions/expr.parameters.toml#t007"]
 required = true
 
 [[obligation]]

@@ -56,6 +56,8 @@ pub struct Converted {
     pub columns: Vec<(String, StorageClass)>,
     /// What the conversion relied on.
     pub provenance: Provenance,
+    /// The typed DuckDB literal of the value bound to each `$n`, in order; empty when the statement names no parameter.
+    pub parameters: Vec<String>,
 }
 
 /// How a text value compares: the collating sequence SQLite applies to it.
@@ -117,6 +119,8 @@ pub(crate) struct Emitted {
     pub(crate) narrow: bool,
     /// The collating sequence a `COLLATE` gives it, which a comparison applies.
     pub(crate) collation: Option<Collation>,
+    /// The collating sequence its column declares, which a comparison applies when neither operand names one by `COLLATE`.
+    pub(crate) declared: Option<Collation>,
     /// Every value it takes, when conversion knows them: a literal's one value, a fixture column's cells.
     pub(crate) values: Option<Vec<Option<Literal>>>,
     /// The largest magnitude an integer value may have, when conversion knows a bound.
@@ -138,6 +142,7 @@ impl Emitted {
             boolean: false,
             narrow: false,
             collation: None,
+            declared: None,
             values: None,
             bound: None,
             affinity: false,

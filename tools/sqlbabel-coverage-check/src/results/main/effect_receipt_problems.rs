@@ -3,10 +3,10 @@
 use std::path::Path;
 
 use crate::formats::main::content_sha256::content_sha256;
-use crate::results::constants::{EFFECT_RESULTS_DIR, PROBE_PHASES};
+use crate::results::constants::{EFFECT_RESULTS_DIR, PROBE_PHASES, RETURNED_ARROW_POINTER};
 use crate::results::models::{EffectCitation, EffectReceiptParts, RecordedStatement};
 
-/// Why each effect statement's receipt under `suite` is not a fresh one of its case, with every probe file it names.
+/// Why each effect statement's receipt under `suite` is not a fresh one of its case, with every probe file and returned-rows file it names.
 pub fn effect_receipt_problems(statements: &[RecordedStatement], suite: &Path) -> Vec<String> {
     let results = suite.join(EFFECT_RESULTS_DIR);
     let mut problems: Vec<String> = Vec::new();
@@ -68,18 +68,32 @@ fn receipt_problem((hash, cited): (&str, &EffectCitation), results: &Path) -> Op
             cited.probes
         ));
     }
+    let mut files: Vec<(String, &str)> = Vec::new();
     for (index, probe) in receipt.probes.iter().enumerate() {
         for (phase, rows) in PROBE_PHASES.iter().zip([&probe.before, &probe.after]) {
-            let name = format!("{hash}.p{index}.{phase}.arrow");
-            let found = match std::fs::read(results.join(&name)) {
-                Ok(bytes) => content_sha256(&bytes),
-                Err(error) => return Some(format!("{name}: {error}")),
-            };
-            if found != rows.arrow_sha256 {
+            files.push((format!("{hash}.p{index}.{phase}.arrow"), &rows.arrow_sha256));
+        }
+    }
+    for (index, outcome) in receipt.outcomes.iter().enumerate() {
+        if let Some(named) = outcome.pointer(RETURNED_ARROW_POINTER) {
+            let Some(named) = named.as_str() else {
                 return Some(format!(
-                    "stale effect receipt: {name} is not the file it names"
+                    "the effect receipt names the rows statement {} returned by no SHA-256",
+                    index + 1
                 ));
-            }
+            };
+            files.push((format!("{hash}.s{index}.arrow"), named));
+        }
+    }
+    for (name, named) in files {
+        let found = match std::fs::read(results.join(&name)) {
+            Ok(bytes) => content_sha256(&bytes),
+            Err(error) => return Some(format!("{name}: {error}")),
+        };
+        if found != named {
+            return Some(format!(
+                "stale effect receipt: {name} is not the file it names"
+            ));
         }
     }
     None

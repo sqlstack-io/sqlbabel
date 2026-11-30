@@ -1,3 +1,4 @@
+pub(crate) mod bindings;
 pub(crate) mod cells;
 pub(crate) mod effect_scope;
 pub(crate) mod failures;

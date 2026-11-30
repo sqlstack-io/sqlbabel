@@ -1166,3 +1166,59 @@ pub(crate) fn laid_out_creation_failure(
         .execute_batch(&laid_out)
         .map_err(|error| format!("{laid_out}: {error}"))
 }
+
+/// DuckDB's value for `operation` over SQLite `rows` of `(a, b)` converted, or the kind of error it raises.
+pub(crate) fn sqlite_arithmetic_value(
+    rows: &str,
+    operation: &str,
+) -> Result<duckdb::types::Value, String> {
+    let sql = format!("WITH t(a, b) AS (VALUES {rows}) SELECT {operation} AS r FROM t");
+    let converted = sqlbabel_convert::sqlite::analysis::main::analyze::analyze(&sql)
+        .unwrap_or_else(|refusal| panic!("{sql} converts: {refusal:?}"));
+    duckdb::Connection::open_in_memory()
+        .expect("DuckDB opens")
+        .query_row(&converted.sql, [], |found| {
+            found.get::<_, duckdb::types::Value>(0)
+        })
+        .map_err(|error| {
+            error
+                .to_string()
+                .split(':')
+                .next()
+                .unwrap_or_default()
+                .to_owned()
+        })
+}
+
+/// The row a SQLite case file's first case returns replayed on DuckDB, and its columns' SQLite types.
+pub(crate) fn bound_replay(case_file: &str) -> ((i64, String, Vec<u8>), Option<Vec<String>>) {
+    let policy = load_policy(&repository_root().join("crates/sqlbabel-policy/policy-sqlite.toml"))
+        .expect("the policy loads");
+    let directory = tempfile::tempdir().expect("a temporary directory");
+    std::fs::write(directory.path().join("case.toml"), case_file).expect("the case file writes");
+    let cases = load_cases(directory.path(), &policy).expect("the case loads");
+    let converter = PipelineConverter::default();
+    let Conversion::Converted { sql, setup, .. } = converter.convert(&cases[0]) else {
+        panic!("the bound case converts");
+    };
+    let connection = duckdb::Connection::open_in_memory().expect("DuckDB opens");
+    for statement in &setup {
+        connection
+            .execute_batch(statement)
+            .expect("the statement prepares");
+    }
+    let row = connection
+        .query_row(&sql, [], |found| {
+            Ok((found.get(0)?, found.get(1)?, found.get(2)?))
+        })
+        .unwrap_or_else(|error| panic!("{setup:?} {sql}: {error}"));
+    (row, converter.source_types(&cases[0]))
+}
+
+/// Whether verify lays `sql` out as itself, or `None` when it fails `sql`'s layout.
+pub(crate) fn own_layout(sql: &str) -> Option<bool> {
+    PipelineConverter::default()
+        .laid_out(sql)
+        .ok()
+        .map(|laid_out| laid_out == sql)
+}

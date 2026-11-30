@@ -6,6 +6,8 @@ mod test_analyze;
 mod test_analyze_function;
 #[path = "tests/test_bound_arguments.rs"]
 mod test_bound_arguments;
+#[path = "tests/test_bound_parameters.rs"]
+mod test_bound_parameters;
 #[path = "tests/test_case_provenance.rs"]
 mod test_case_provenance;
 #[path = "tests/test_collect_refusals.rs"]

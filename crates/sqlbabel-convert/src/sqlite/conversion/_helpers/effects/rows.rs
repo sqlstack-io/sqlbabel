@@ -8,7 +8,7 @@ use crate::sqlite::conversion::_helpers::effects::catalog::{Catalog, Column, Key
 use crate::sqlite::conversion::_helpers::effects::storage::stored_value;
 use crate::sqlite::conversion::_helpers::effects::tables::named_table;
 use crate::sqlite::conversion::_helpers::expressions::dispatch::{expression, nullable, truth};
-use crate::sqlite::conversion::_helpers::queries::query::{bare, query};
+use crate::sqlite::conversion::_helpers::queries::query::{bare, holds_collation, query, stored};
 use crate::sqlite::conversion::_helpers::support::scope::{Read, Scope, Site};
 use crate::sqlite::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
@@ -41,6 +41,7 @@ pub(crate) fn insert(
             "is_replace",
             "conflict_action",
             "on_conflict",
+            "returning",
         ],
     )?;
     let relation = named_table(
@@ -128,6 +129,19 @@ pub(crate) fn insert(
             "no rule converts an upsert into a table whose key skips conflicting rows".to_owned(),
         ));
     }
+    let returned = list(insert, "returning");
+    if !returned.is_empty() && (replace || relation.ignoring || !conflict.is_empty()) {
+        return Err(refused(
+            "returning",
+            "no rule converts RETURNING on an upsert, a REPLACE or into a table whose key skips conflicting rows, where the rows SQLite returns depend on how it resolves each conflict".to_owned(),
+        ));
+    }
+    let returning = returning_clause(
+        returned,
+        (&relation, &relation.name),
+        (catalog, source),
+        log,
+    )?;
     if catalog.holds_constraints(&relation) {
         catalog.constrained("insert", log)?;
     }
@@ -151,7 +165,7 @@ pub(crate) fn insert(
         }
     };
     Ok(format!(
-        "{verb} {}{columns} {}{conflict}",
+        "{verb} {}{columns} {}{conflict}{returning}",
         quoted(&relation.name),
         written.sql
     ))
@@ -494,7 +508,11 @@ pub(crate) fn update(
     source: &str,
     (catalog, log): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
-    let update = understood(payload, "update", &["table", "set", "where_clause"])?;
+    let update = understood(
+        payload,
+        "update",
+        &["table", "set", "where_clause", "returning"],
+    )?;
     let table = understood(
         field(update, "table"),
         "table",
@@ -534,6 +552,12 @@ pub(crate) fn update(
         return Err(refused("update", "an UPDATE assigns no column".to_owned()));
     }
     let condition = row_condition(field(update, "where_clause"), site)?;
+    let returning = returning_clause(
+        list(update, "returning"),
+        (&relation, &called),
+        (catalog, source),
+        log,
+    )?;
     if catalog.holds_constraints(&relation) {
         catalog.constrained("update", log)?;
     }
@@ -549,7 +573,7 @@ pub(crate) fn update(
     }
     let alias = alias.map_or_else(String::new, |alias| format!(" AS {}", quoted(&alias)));
     Ok(format!(
-        "UPDATE {}{alias} SET {}{condition}",
+        "UPDATE {}{alias} SET {}{condition}{returning}",
         quoted(&relation.name),
         set.join(", ")
     ))
@@ -564,7 +588,13 @@ pub(crate) fn delete(
     let delete = understood(
         payload,
         "delete",
-        &["table", "where_clause", "alias", "alias_explicit_as"],
+        &[
+            "table",
+            "where_clause",
+            "alias",
+            "alias_explicit_as",
+            "returning",
+        ],
     )?;
     let table = understood(field(delete, "table"), "table", &["name", "schema"])?;
     let (relation, alias) = written_table(table, field(delete, "alias"), catalog, "delete")?;
@@ -572,9 +602,113 @@ pub(crate) fn delete(
     let called = alias.clone().unwrap_or_else(|| relation.name.clone());
     let scope = catalog.row_scope(relation, &called, source);
     let condition = row_condition(field(delete, "where_clause"), Site { log, scope: &scope })?;
+    let returning = returning_clause(
+        list(delete, "returning"),
+        (relation, &called),
+        (catalog, source),
+        log,
+    )?;
     let alias = alias.map_or_else(String::new, |alias| format!(" AS {}", quoted(&alias)));
     Ok(format!(
-        "DELETE FROM {}{alias}{condition}",
+        "DELETE FROM {}{alias}{condition}{returning}",
         quoted(&relation.name)
     ))
+}
+
+/// ` RETURNING value AS name, ...` for the items of a `RETURNING` clause over each written row of `relation`, read as `called`; empty without one. `*` names every column, a column its own name and an aliased expression its alias; an unaliased expression, whose name SQLite takes from its text, two items of one name, a `COLLATE`, and a table with a generated column are refused.
+fn returning_clause(
+    items: &[Value],
+    (relation, called): (&Relation, &str),
+    (catalog, source): (&Catalog, &str),
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
+    if items.is_empty() {
+        return Ok(String::new());
+    }
+    if relation.generates() {
+        return Err(refused(
+            "returning",
+            "no rule converts RETURNING from a table with a generated column".to_owned(),
+        ));
+    }
+    let scope = catalog.row_scope(relation, called, source);
+    let site = Site { log, scope: &scope };
+    let mut written: Vec<String> = Vec::new();
+    let mut names: Vec<String> = Vec::new();
+    for item in items {
+        if holds_subquery(item) {
+            return Err(refused(
+                "returning",
+                "no rule converts a subquery in RETURNING, which DuckDB does not run there"
+                    .to_owned(),
+            ));
+        }
+        if holds_collation(item) {
+            return Err(refused(
+                "returning",
+                "no rule converts a COLLATE in RETURNING, which SQLite carries into the rows it returns".to_owned(),
+            ));
+        }
+        match node_kind(item) {
+            Some(("star", star)) => {
+                understood(star, "star", &[])?;
+                names.extend(relation.columns.iter().map(|column| column.name.clone()));
+                written.push("*".to_owned());
+            }
+            Some(("alias", alias)) => {
+                let alias = understood(alias, "alias", &["this", "alias"])?;
+                let name = identifier(field(alias, "alias"))?;
+                written.push(named_item(
+                    stored(&expression(field(alias, "this"), site)?),
+                    &name,
+                ));
+                names.push(name);
+            }
+            Some(("column", column)) => {
+                let name = identifier(column.get("name").unwrap_or(&Value::Null))?;
+                written.push(named_item(stored(&expression(item, site)?), &name));
+                names.push(name);
+            }
+            _ => {
+                return Err(refused(
+                    "returning",
+                    "no rule reads the text of an unaliased RETURNING expression, which SQLite names the column by".to_owned(),
+                ));
+            }
+        }
+    }
+    for (index, name) in names.iter().enumerate() {
+        if names[..index]
+            .iter()
+            .any(|other| other.eq_ignore_ascii_case(name))
+        {
+            return Err(refused(
+                "returning",
+                format!("no rule converts two RETURNING columns named `{name}`"),
+            ));
+        }
+    }
+    Ok(format!(" RETURNING {}", written.join(", ")))
+}
+
+/// A RETURNING item `sql` named `name`, without `AS` where it is the column of that name.
+fn named_item(sql: String, name: &str) -> String {
+    let quoted_name = quoted(name);
+    match sql == quoted_name {
+        true => sql,
+        false => format!("{sql} AS {quoted_name}"),
+    }
+}
+
+/// Whether an expression holds a subquery anywhere in it: a scalar subquery, `EXISTS`, or `IN` over a query.
+fn holds_subquery(value: &Value) -> bool {
+    match value {
+        Value::Array(items) => items.iter().any(holds_subquery),
+        Value::Object(fields) => {
+            node_kind(value)
+                .is_some_and(|(kind, _)| matches!(kind, "subquery" | "exists" | "select"))
+                || fields.values().any(holds_subquery)
+        }
+        _ => false,
+    }
 }

@@ -39,6 +39,7 @@ use crate::analysis::_helpers::sqlite_conversion::{
 use crate::analysis::constants::{
     CASE_SETUP_UNREPLAYED, PYTHON_RUNTIME_MISSING, STATEMENT_REFUSAL,
 };
+use crate::analysis::main::bound_execution::bound_execution;
 use crate::analysis::main::override_macros::override_macros;
 use crate::analysis::main::refused_construct::refused_construct;
 use crate::analysis::main::with_helpers::with_helpers;
@@ -233,6 +234,9 @@ impl CaseConverter for PipelineConverter {
     }
 
     fn laid_out(&self, sql: &str) -> Result<String, String> {
+        if bound_execution(sql) {
+            return Ok(sql.to_owned());
+        }
         checked_layout(sql, FormatDialect::DuckDB)
     }
 }

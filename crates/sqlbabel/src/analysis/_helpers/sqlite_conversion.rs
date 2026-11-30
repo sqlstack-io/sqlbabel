@@ -2,18 +2,22 @@
 
 use std::collections::BTreeMap;
 
-use sqlbabel_convert::sqlite::analysis::main::analyze::analyze;
+use sqlbabel_blocks::layout::main::checked_layout::checked_layout;
+use sqlbabel_convert::sqlite::analysis::main::analyze_bound::analyze_bound;
 use sqlbabel_convert::sqlite::analysis::main::analyze_effect::analyze_effect;
 use sqlbabel_convert::sqlite::conversion::models::{Converted, EffectProbe};
 use sqlbabel_evidence::cases::models::LoadedCase;
 use sqlbabel_evidence::verify::models::{Conversion, EffectConversion};
+use sqlbabel_format::FormatDialect;
 
-use crate::analysis::constants::{CASE_SETUP_UNREPLAYED, SQLITE_CASE_EXTRAS, STATEMENT_REFUSAL};
+use crate::analysis::constants::{
+    BOUND_EXECUTE, BOUND_STATEMENT, CASE_SETUP_UNREPLAYED, SQLITE_CASE_EXTRAS, STATEMENT_REFUSAL,
+};
 use crate::analysis::main::refused_construct::refused_construct;
 
 /// The SQLite storage class names of the result columns of the case converted, `None` when it refuses.
 pub(crate) fn sqlite_source_types(case: &LoadedCase) -> Option<Vec<String>> {
-    match analyze(&case.source_sql) {
+    match analyze_bound(&case.source_sql, &bindings(case)) {
         Ok(converted) => Some(column_type_names(&converted)),
         Err(_) => None,
     }
@@ -28,7 +32,15 @@ fn column_type_names(converted: &Converted) -> Vec<String> {
         .collect()
 }
 
-/// The case's one statement as DuckDB SQL, or why it refuses.
+/// The case's bindings as the converter reads them: each marker with its literal.
+fn bindings(case: &LoadedCase) -> Vec<(String, String)> {
+    case.bindings
+        .iter()
+        .map(|binding| (binding.marker.clone(), binding.value.clone()))
+        .collect()
+}
+
+/// The case's one statement as DuckDB SQL, or why it refuses; a statement naming parameters is prepared as `bound` and executed with the case's values, as a caller binding them would run it.
 pub(crate) fn sqlite_conversion(case: &LoadedCase) -> Conversion {
     let unsupported = match (
         case.setup.is_empty(),
@@ -44,7 +56,24 @@ pub(crate) fn sqlite_conversion(case: &LoadedCase) -> Conversion {
             constructs: vec![STATEMENT_REFUSAL.to_owned()],
         };
     }
-    match analyze(&case.source_sql) {
+    match analyze_bound(&case.source_sql, &bindings(case)) {
+        Ok(converted) if !converted.parameters.is_empty() => {
+            if let Err(reason) = checked_layout(&converted.sql, FormatDialect::DuckDB) {
+                return Conversion::Refused {
+                    reasons: vec![format!(
+                        "the statement a bound case prepares fails the layout check: {reason}"
+                    )],
+                    constructs: vec![STATEMENT_REFUSAL.to_owned()],
+                };
+            }
+            Conversion::Converted {
+                sql: format!("{BOUND_EXECUTE}{})", converted.parameters.join(", ")),
+                setup: vec![format!("PREPARE {BOUND_STATEMENT} AS {}", converted.sql)],
+                provenance: Box::new(converted.provenance),
+                raises: BTreeMap::new(),
+                python: None,
+            }
+        }
         Ok(converted) => Conversion::Converted {
             sql: converted.sql,
             setup: Vec::new(),

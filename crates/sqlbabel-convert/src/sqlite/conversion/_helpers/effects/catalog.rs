@@ -8,7 +8,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::sqlite::conversion::_helpers::support::scope::{self, Columns, Read, Scope};
 use crate::sqlite::conversion::_helpers::support::tree::{quoted, refused};
 use crate::sqlite::conversion::constants::CONSTRAINT_RULE;
-use crate::sqlite::conversion::models::{Emitted, Literal, StorageClass};
+use crate::sqlite::conversion::models::{Collation, Emitted, Literal, StorageClass};
 
 /// A column of a table or view the case defined.
 #[derive(Clone, Debug)]
@@ -27,6 +27,8 @@ pub(crate) struct Column {
     pub(crate) generated: bool,
     /// Its DEFAULT, folded by its affinity; `None` for NULL.
     pub(crate) default: Option<Literal>,
+    /// The collating sequence it declares other than BINARY, which conversion applies only where a comparison reads it.
+    pub(crate) collation: Option<Collation>,
 }
 
 impl Column {
@@ -40,13 +42,15 @@ impl Column {
             nulls: true,
             generated: false,
             default: None,
+            collation: None,
         }
     }
 
-    /// The column as an expression reads it: its class, and its affinity, which a comparison applies.
+    /// The column as an expression reads it: its class, and its affinity and collating sequence, which a comparison applies.
     pub(crate) fn emitted(&self) -> Emitted {
         Emitted {
             affinity: self.affinity != StorageClass::Blob,
+            declared: Some(self.collation.unwrap_or_default()),
             ..Emitted::of(quoted(&self.name), self.class)
         }
     }
@@ -93,6 +97,8 @@ pub(crate) struct Relation {
     pub(crate) ignoring: bool,
     /// Whether it declares a foreign key, which conversion drops and SQLite's `DROP COLUMN` still checks.
     pub(crate) foreign: bool,
+    /// Its DuckDB definition, which `ADD CHECK` and `DROP CONSTRAINT` rebuild it from; `None` for a view, a table a query defined, or one another `ALTER TABLE` changed.
+    pub(crate) definition: Option<Definition>,
     /// The relations a view reads, directly or through other views.
     pub(crate) reads: Vec<String>,
 }
@@ -116,6 +122,41 @@ impl Relation {
     /// Whether a generated column is among its columns.
     pub(crate) fn generates(&self) -> bool {
         self.columns.iter().any(|column| column.generated)
+    }
+
+    /// Whether a column of the relation declares a collating sequence.
+    pub(crate) fn collates(&self) -> bool {
+        self.columns.iter().any(|column| column.collation.is_some())
+    }
+}
+
+/// A CHECK constraint of a table: the name `CONSTRAINT` gives it, the column it is declared on, and its condition as DuckDB SQL.
+#[derive(Clone, Debug)]
+pub(crate) struct Check {
+    pub(crate) name: Option<String>,
+    pub(crate) column: Option<usize>,
+    pub(crate) sql: String,
+}
+
+/// A table's definition as DuckDB SQL: its column and key parts, and its CHECKs.
+#[derive(Clone, Debug)]
+pub(crate) struct Definition {
+    pub(crate) parts: Vec<String>,
+    pub(crate) checks: Vec<Check>,
+}
+
+impl Definition {
+    /// The parenthesised body of `CREATE TABLE`: each CHECK after the column declaring it, the table's own after the keys.
+    pub(crate) fn body(&self) -> String {
+        let mut parts = self.parts.clone();
+        for check in &self.checks {
+            let written = format!("CHECK ({})", check.sql);
+            match check.column.and_then(|index| parts.get_mut(index)) {
+                Some(part) => part.push_str(&format!(" {written}")),
+                None => parts.push(written),
+            }
+        }
+        format!("({})", parts.join(", "))
     }
 }
 
@@ -161,7 +202,7 @@ impl Catalog {
             Some(_) => Err(refused(kind, format!("`{name}` is a view, not a table"))),
             None => Err(refused(
                 kind,
-                format!("`{name}` is no table the case's statements define"),
+                format!("this script doesn't define table `{name}`"),
             )),
         }
     }

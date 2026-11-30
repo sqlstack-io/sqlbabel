@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.40.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.39.0...v0.40.0) (2026-11-30)
+
+
+### Features
+
+* **sqlite:** translate RETURNING, bound parameters, collations, CHECK changes and integer overflow ([#341](https://github.com/sqlstack-io/sqlbabel/issues/341)) ([3d1bf15](https://github.com/sqlstack-io/sqlbabel/commit/3d1bf1571fe0e0e85917a6dced52ac9b2e86bf3a))
+
 ## [0.39.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.38.0...v0.39.0) (2026-11-30)
 
 

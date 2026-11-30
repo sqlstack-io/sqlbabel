@@ -33,3 +33,34 @@ pub(crate) struct EffectTestCase {
     /// Empty when the case converts.
     pub(crate) expected_refusal: &'static str,
 }
+
+/// A statement and the values bound to its markers, the DuckDB SQL and typed values it converts to, and its result columns' classes; or, when `expected_refusal` is set, the refusal text that stops it.
+pub(crate) struct ParameterTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) bindings: &'static [(&'static str, &'static str)],
+    /// The conversion, or the reason it is refused.
+    pub(crate) expected_conversion: Result<BoundConversion, &'static str>,
+}
+
+/// A statement converted with its parameters bound: its DuckDB SQL, each `$n`'s literal, and the result columns' classes.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct BoundConversion {
+    pub(crate) sql: &'static str,
+    pub(crate) values: &'static [&'static str],
+    pub(crate) classes: &'static [StorageClass],
+}
+
+impl BoundConversion {
+    /// The conversion as [`bound_conversion`](crate::sqlite::conversion::tests::helpers::bound_conversion) returns it.
+    pub(crate) fn owned(self) -> (String, Vec<String>, Vec<StorageClass>) {
+        (
+            self.sql.to_owned(),
+            self.values
+                .iter()
+                .map(|value| (*value).to_owned())
+                .collect(),
+            self.classes.to_vec(),
+        )
+    }
+}

@@ -17,6 +17,12 @@ separately from syntax coverage, and every figure comes from the checker.
 - `not-translatable.toml`: forms with no meaningful DuckDB translation, in groups, each with its
   reason. A group leaves the denominator only once a reviewer signs it off in
   `reviews/results.toml`, which binds its reason and forms by SHA-256.
+- `declared-refusals.toml` (optional): statements a declared divergence makes DuckDB raise on where
+  the source returned rows, in `[[declared]]` groups with `id`, `divergence`, `reason` and
+  `statements`. Each listed statement must be `declared_divergence` with exactly that divergence.
+  A group sets its statements aside from its forms' state only once a reviewer signs it off in
+  `reviews/results.toml` as `declared-refusal:<id>`, binding its divergence, reason and statements
+  by SHA-256.
 - `obligations/<family>.toml`: what each form must be shown to do. Each
   `[[obligation]]` has `id` (`<form>.t<NNN>`), `form`, `kind` (`type_combination`,
   `null_argument`, `boundary` with a `subkind`, `error_parity`, `effect`,
@@ -59,6 +65,7 @@ forms when it names none. Any other statement counts for every form it links to.
 | `no_obligations` | Otherwise, a linked statement returns Snowflake's rows, but the form declares no required obligation, so nothing shows what it must do. |
 | `unmet_obligations` | Otherwise, a linked statement returns Snowflake's rows, but a required obligation is unmet or held. |
 | `matching` | Otherwise, at least one linked statement returns Snowflake's rows, and it declares required obligations, every one met. |
+| `matching_with_declared_refusals` | As `matching`, but a refused or guard-raising linked statement is in a signed-off declared-refusal group. Counted and printed separately from `matching`, never as it. |
 | `syntax_only` | Otherwise, linked statements exist but none returns compared rows: only types, matching errors or matching rejections. |
 | `unmeasured` | No recorded statement links to it. |
 

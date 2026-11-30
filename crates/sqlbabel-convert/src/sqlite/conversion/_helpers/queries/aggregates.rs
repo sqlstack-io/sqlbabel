@@ -599,7 +599,7 @@ fn json_grouped(
             (item, plain, "[]")
         }
         [label, value] => {
-            let (item, plain) = json_member(name, label, value)?;
+            let (item, plain) = json_member(name, label, value, site.log)?;
             let distinct = label.known().is_some_and(|labels| {
                 labels
                     .iter()

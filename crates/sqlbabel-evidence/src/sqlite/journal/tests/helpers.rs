@@ -4,6 +4,8 @@ use sqlbabel_policy::policy::main::load_policy::load_policy;
 
 use crate::cases::main::effect_parts::effect_parts;
 use crate::cases::main::load_cases::load_cases;
+use crate::cases::models::LoadedCase;
+use crate::errors::EvidenceError;
 use crate::pending::main::write_pending::write_pending;
 use crate::results::main::content_sha256::content_sha256;
 use crate::results::main::load_receipt::load_receipt;
@@ -12,6 +14,8 @@ use crate::sqlite::journal::main::import_sqlite_journal::import_sqlite_journal;
 use crate::verify::main::verify_cases::verify_cases;
 use crate::verify::models::VerifyInputs;
 use crate::verify::types::{CaseConverter, FailureModes};
+
+use crate::sqlite::journal::tests::test_types::BoundImport;
 
 /// The header of a SQLite case file of one form, recorded in the repository's SQLite session profile.
 const SQLITE_FORM: &str = r#"
@@ -176,4 +180,74 @@ pub(crate) fn sqlite_round_trip(
             (text("verdict"), text("reason"))
         })
         .collect()
+}
+
+/// One query case over one input row, binding `bindings`, a TOML inline array.
+pub(crate) fn bound_case(id: &str, query: &str, bindings: &str) -> String {
+    format!(
+        "\n[[case]]\nid = \"{id}\"\ndescription = \"d\"\ncolumns = [{{ name = \"x1\", type = \"integer\" }}]\n\
+         rows = [[\"1\"]]\nquery = \"{query}\"\norder = \"bag\"\nbinding = {bindings}\ntags = [\"type-combination\"]\n"
+    )
+}
+
+/// The cases of a SQLite form file holding `cases`, loaded from a temporary directory it returns.
+fn loaded_form(cases: &str) -> (tempfile::TempDir, Result<Vec<LoadedCase>, EvidenceError>) {
+    let directory = tempfile::tempdir().expect("temporary directory");
+    let cases_dir = directory.path().join("cases").join("translation");
+    std::fs::create_dir_all(&cases_dir).expect("cases directory");
+    std::fs::write(cases_dir.join("form.toml"), format!("{SQLITE_FORM}{cases}"))
+        .expect("case file");
+    let policy_path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../sqlbabel-policy/policy-sqlite.toml");
+    let policy = load_policy(&policy_path).expect("the SQLite policy is valid");
+    let cases = load_cases(&directory.path().join("cases"), &policy);
+    (directory, cases)
+}
+
+/// The problems loading a form file holding `cases` reports; loading must fail.
+pub(crate) fn binding_problems(cases: &str) -> Vec<String> {
+    let (_directory, loaded) = loaded_form(cases);
+    let Err(EvidenceError::InvalidCases(problems)) = loaded else {
+        panic!("the cases load: {loaded:?}");
+    };
+    problems
+}
+
+/// Two cases running `query` bound to `first` and `second`, and a journal line answering the first with `integer:1`: how they compare and which receipts importing it writes.
+pub(crate) fn bound_import(query: &str, (first, second): (&str, &str)) -> BoundImport {
+    let (directory, cases) = loaded_form(&format!(
+        "{}{}",
+        bound_case("t001", query, first),
+        bound_case("t002", query, second),
+    ));
+    let cases = cases.expect("cases load");
+    let [answered, other] = cases.as_slice() else {
+        panic!("the form holds two cases");
+    };
+    let root = directory.path();
+    let (results, pending) = (root.join("results"), root.join("pending"));
+    std::fs::create_dir_all(&results).expect("results directory");
+    write_pending(&cases, &results, &pending, "v2.0.0").expect("pending written");
+    let line = serde_json::json!({
+        "key": answered.reference,
+        "construct": answered.construct,
+        "sql_sha256": content_sha256(answered.source_sql.as_bytes()),
+        "recorded_at": "1970-01-01T00:00:00Z",
+        "state": "SUCCEEDED",
+        "columns": ["r"],
+        "rows": [["integer:1"]],
+        "row_count": 1,
+        "bindings": [{ "marker": "?1", "value": "1" }],
+    });
+    let journal = root.join("journal.jsonl");
+    std::fs::write(&journal, line.to_string()).expect("journal written");
+    let summary = import_sqlite_journal(&[journal], (&pending, &results), "3.54.1")
+        .expect("the journal imports");
+    BoundImport {
+        same_sql: answered.source_sql == other.source_sql,
+        same_hash: answered.hash == other.hash,
+        imported_rows: summary.rows,
+        answered_recorded: results.join(format!("{}.json", answered.hash)).exists(),
+        other_recorded: results.join(format!("{}.json", other.hash)).exists(),
+    }
 }

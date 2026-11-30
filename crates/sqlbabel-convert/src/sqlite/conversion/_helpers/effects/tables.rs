@@ -4,11 +4,15 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::sqlite::conversion::_helpers::effects::catalog::{Catalog, Column, Key, Relation};
+use crate::sqlite::conversion::_helpers::effects::catalog::{
+    Catalog, Check, Column, Definition, Key, Relation,
+};
 use crate::sqlite::conversion::_helpers::effects::storage::{
     column_affinity, stored_literal, stored_value,
 };
-use crate::sqlite::conversion::_helpers::expressions::dispatch::{expression, truth};
+use crate::sqlite::conversion::_helpers::expressions::dispatch::{
+    collation_named, expression, truth,
+};
 use crate::sqlite::conversion::_helpers::queries::query::{bare, query};
 use crate::sqlite::conversion::_helpers::queries::relations::derived;
 use crate::sqlite::conversion::_helpers::support::scope::Site;
@@ -16,8 +20,8 @@ use crate::sqlite::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, quoted, refused, understood,
 };
 use crate::sqlite::conversion::_helpers::support::values::{literal_sql, single};
-use crate::sqlite::conversion::constants::{BINARY_COLLATION, DEFINITION_RULE, FUNCTION_KIND};
-use crate::sqlite::conversion::models::{Literal, StorageClass};
+use crate::sqlite::conversion::constants::{DEFINITION_RULE, FUNCTION_KIND};
+use crate::sqlite::conversion::models::{Collation, Literal, StorageClass};
 
 /// A column definition as read: the column, its DuckDB SQL before its CHECKs, the key it declares, whether that key skips conflicting rows, its CHECK expressions and its generated expression.
 struct ColumnDef<'a> {
@@ -25,16 +29,16 @@ struct ColumnDef<'a> {
     sql: String,
     key: Option<Key>,
     ignoring: bool,
-    checks: Vec<&'a Value>,
+    checks: Vec<(Option<String>, &'a Value)>,
     generated: Option<&'a Value>,
     foreign: bool,
 }
 
-/// A table definition as read: its DuckDB column and constraint SQL, its relation, and its CHECK expressions with the column each belongs to.
+/// A table definition as read: its DuckDB column and constraint SQL, its relation, and its CHECK expressions with the column each belongs to and the name each has.
 struct TableDef<'a> {
     parts: Vec<String>,
     relation: Relation,
-    checks: Vec<(Option<usize>, &'a Value)>,
+    checks: Vec<(Option<usize>, Option<String>, &'a Value)>,
 }
 
 /// A table reference's name and the schema it names, `Some(true)` for temp and `Some(false)` for main; another schema is refused.
@@ -48,7 +52,9 @@ pub(crate) fn named(table: &Payload) -> Result<(String, Option<bool>), Refusal> 
             other => {
                 return Err(refused(
                     "table",
-                    format!("no rule reads the schema `{other}`, which the case does not attach"),
+                    format!(
+                        "no rule reads the schema `{other}`, which this script does not attach"
+                    ),
                 ));
             }
         },
@@ -131,7 +137,10 @@ pub(crate) fn create_table(
     let (body, relation) = match field(create, "as_select") {
         Value::Null => {
             let table = table_columns(create, &name, (catalog, source), log)?;
-            let mut parts = table.parts;
+            let mut definition = Definition {
+                parts: table.parts,
+                checks: Vec::new(),
+            };
             let site_relation = Relation {
                 columns: table
                     .relation
@@ -144,16 +153,20 @@ pub(crate) fn create_table(
             };
             let scope = catalog.row_scope(&site_relation, &name, source);
             let site = Site { log, scope: &scope };
-            for (owner, check) in table.checks {
-                deterministic(check)?;
-                let condition = expression(check, site)?;
-                let written = format!("CHECK ({})", bare(&truth(&condition, "check")?));
-                match owner {
-                    Some(index) => parts[index].push_str(&format!(" {written}")),
-                    None => parts.push(written),
-                }
+            for (column, name, check) in table.checks {
+                definition.checks.push(Check {
+                    name,
+                    column,
+                    sql: check_sql(check, site)?,
+                });
             }
-            (format!("({})", parts.join(", ")), table.relation)
+            (
+                definition.body(),
+                Relation {
+                    definition: Some(definition),
+                    ..table.relation
+                },
+            )
         }
         as_select => table_as(as_select, &name, (catalog, source), log)?,
     };
@@ -210,14 +223,18 @@ fn table_columns<'a>(
     let mut parts: Vec<String> = Vec::new();
     let mut columns: Vec<Column> = Vec::new();
     let mut keys: Vec<Key> = Vec::new();
-    let mut checks: Vec<(Option<usize>, &Value)> = Vec::new();
+    let mut checks: Vec<(Option<usize>, Option<String>, &Value)> = Vec::new();
     let mut generated: Vec<(usize, &Value)> = Vec::new();
     let mut ignoring = false;
     let mut foreign = false;
     for node in list(create, "columns") {
         let def = column_def(node, (catalog, source), log)?;
         let index = parts.len();
-        checks.extend(def.checks.iter().map(|check| (Some(index), *check)));
+        checks.extend(
+            def.checks
+                .iter()
+                .map(|(name, check)| (Some(index), name.clone(), *check)),
+        );
         if let Some(expression) = def.generated {
             generated.push((index, expression));
         }
@@ -258,9 +275,8 @@ fn table_columns<'a>(
                 });
             }
             Some(("Check", check)) => {
-                let check = understood(check, "constraint", &["expression", "modifiers", "name"])?;
-                conflict_ignores(field(check, "modifiers"), "Check")?;
-                checks.push((None, field(check, "expression")));
+                let (name, check) = table_check(check)?;
+                checks.push((None, name, check));
             }
             Some(("ForeignKey", _)) => foreign = true,
             other => {
@@ -272,18 +288,27 @@ fn table_columns<'a>(
             }
         }
     }
+    if columns.iter().any(|column| column.collation.is_some())
+        && (!checks.is_empty() || !generated.is_empty() || foreign)
+    {
+        return Err(refused(
+            "column_collation",
+            "no rule converts a CHECK, generated column or foreign key in a table with a collated column, whose collating sequence SQLite applies wherever the column is read".to_owned(),
+        ));
+    }
     for key in &keys {
         for column in &key.columns {
             match columns
                 .iter()
                 .find(|defined| defined.name.eq_ignore_ascii_case(column))
             {
-                Some(defined) if defined.affinity != StorageClass::Real => {}
+                Some(defined)
+                    if defined.affinity != StorageClass::Real && defined.collation.is_none() => {}
                 _ => {
                     return Err(refused(
                         "constraint",
                         format!(
-                            "no rule converts a key on `{column}`, no INTEGER or TEXT column of the table, whose equal values the engines may tell apart differently"
+                            "no rule converts a key on `{column}`, no INTEGER or TEXT column of the table or one collated, whose equal values the engines may tell apart differently"
                         ),
                     ));
                 }
@@ -335,6 +360,24 @@ fn table_columns<'a>(
         relation,
         checks,
     })
+}
+
+/// A table-level CHECK's name and condition; a conflict clause other than the default is refused.
+pub(crate) fn table_check(check: &Value) -> Result<(Option<String>, &Value), Refusal> {
+    let check = understood(check, "constraint", &["expression", "modifiers", "name"])?;
+    conflict_ignores(field(check, "modifiers"), "Check")?;
+    let name = match field(check, "name") {
+        Value::Null => None,
+        name => Some(identifier(name)?),
+    };
+    Ok((name, field(check, "expression")))
+}
+
+/// A CHECK's condition as DuckDB SQL, read over the table's stored columns; one reading the clock is refused.
+pub(crate) fn check_sql(check: &Value, site: Site<'_>) -> Result<String, Refusal> {
+    deterministic(check)?;
+    let condition = expression(check, site)?;
+    Ok(bare(&truth(&condition, "check")?).to_owned())
 }
 
 /// Whether a constraint's conflict clause skips the conflicting row: `IGNORE` on a key; the default `ABORT` changes nothing, and any other clause is refused.
@@ -399,23 +442,28 @@ fn column_def<'a>(
             .unwrap_or_default();
         ignoring |= conflict_ignores(modifiers, kind)?;
     }
-    let mut checks: Vec<&Value> = Vec::new();
+    let names = list(def, "constraint_names")
+        .iter()
+        .map(constraint_name)
+        .collect::<Result<Vec<_>, _>>()?;
+    let mut check_names = order
+        .iter()
+        .enumerate()
+        .filter(|(_, kind)| kind.as_str() == Some("Check"))
+        .map(|(index, _)| named_constraint(&names, index));
+    let mut checks: Vec<(Option<String>, &Value)> = Vec::new();
     let mut generated: Option<&Value> = None;
     let mut foreign = false;
+    let mut collation: Option<Collation> = None;
     for constraint in list(def, "constraints") {
         match node_kind(constraint) {
-            Some(("Check", check)) => checks.push(check),
+            Some(("Check", check)) => checks.push((check_names.next().flatten(), check)),
             Some(("Collate", collate)) => {
                 let collate = understood(collate, "collation", &["name"])?;
-                let named = field(collate, "name").as_str().unwrap_or_default();
-                if !named.eq_ignore_ascii_case(BINARY_COLLATION) {
-                    return Err(refused(
-                        "column_collation",
-                        format!(
-                            "no rule converts the column `{name}` collated by {named}, which SQLite applies wherever the column is compared, sorted or grouped"
-                        ),
-                    ));
-                }
+                collation = Some(collation_named(
+                    field(collate, "name").as_str().unwrap_or_default(),
+                )?)
+                .filter(|collation| *collation != Collation::Binary);
             }
             Some(("References", _)) => foreign = true,
             Some(("ComputedColumn", computed)) => {
@@ -456,6 +504,14 @@ fn column_def<'a>(
             format!("no rule converts the constraints `{name}` combines"),
         ));
     }
+    if collation.is_some() && (primary || unique || foreign || !checks.is_empty()) {
+        return Err(refused(
+            "column_collation",
+            format!(
+                "no rule converts a key, CHECK or reference on the column `{name}`, whose collating sequence SQLite applies to it"
+            ),
+        ));
+    }
     let mut sql = format!("{} {}", quoted(&name), affinity.duckdb_name());
     if not_null {
         sql.push_str(" NOT NULL");
@@ -478,6 +534,7 @@ fn column_def<'a>(
         generated: generated.is_some(),
         default,
         nulls: false,
+        collation,
         ..Column::of(name, affinity, affinity)
     };
     Ok(ColumnDef {
@@ -586,4 +643,28 @@ fn holds_kind(value: &Value, kind: &str) -> bool {
     holds(value, &|node: &Value| {
         node_kind(node).is_some_and(|(found, _)| found == kind)
     })
+}
+
+/// A `CONSTRAINT name` of a column: the index of the constraint it names, and the name.
+fn constraint_name(named: &Value) -> Result<(usize, String), Refusal> {
+    let unnamed = || {
+        refused(
+            "column_def",
+            "a constraint name belongs to no constraint".to_owned(),
+        )
+    };
+    let Some([index, name]) = named.as_array().map(Vec::as_slice) else {
+        return Err(unnamed());
+    };
+    let index = index.as_u64().ok_or_else(unnamed)?;
+    let index = usize::try_from(index).map_err(|_| unnamed())?;
+    Ok((index, identifier(name)?))
+}
+
+/// The name `CONSTRAINT` gives the column's constraint at `index`, if any.
+fn named_constraint(names: &[(usize, String)], index: usize) -> Option<String> {
+    names
+        .iter()
+        .find(|(named, _)| *named == index)
+        .map(|(_, name)| name.clone())
 }
