@@ -1326,3 +1326,17 @@ reason = "The WHEN clauses are part of the MERGE form, which links by node:merge
 [[no_form]]
 constructs = ["spelling:positional_column"]
 reason = "A $n parameter is the positional-parameter form, which links by node:parameter."
+
+# These cases aggregate rows in no stated order, so PostgreSQL's recorded answer is one of several it may
+# give. Each is recorded and raises aggregate_row_order; an ordered case of the same form stands in for it.
+[[uncredited]]
+reason = "unspecified_row_order"
+cases = [
+  "translation/functions/aggregate.any-value.toml#t001_types_1",
+  "translation/functions/aggregate.json-agg-strict.toml#t001_types_1",
+  "translation/functions/aggregate.json-object-agg-strict.toml#t001_types_1",
+  "translation/functions/aggregate.json-object-agg-unique-strict.toml#t001_types_1",
+  "translation/functions/aggregate.json-object-agg-unique.toml#t001_types_1",
+  "translation/functions/aggregate.jsonb-agg-strict.toml#t001_types_1",
+  "translation/functions/aggregate.string-agg.toml#t001_types_1",
+]
