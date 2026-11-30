@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 use sqlbabel_blocks::floats::constants::FLOAT_SUM_ORDER;
 use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
 use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
@@ -29,15 +30,15 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::_helpers::support::typing::rejected_cast;
 use crate::databricks::conversion::constants::{
-    AGGREGATE_RULE, AGGREGATES, ARRAY_SORT_NAME, BITMAP_BITS, CASE_RULE, CAST_FUNCTIONS, CAST_RULE,
-    COALESCE_NAME, COLLECT_ORDER, COLLECT_ORDER_ERROR, CONCAT_RULE, COUNT_NAME, COUNTER_DIFF_NAME,
-    DECODE_CHARSET_ARGUMENTS, DOUBLE_EXACT_DIGITS, DOUBLE_EXACT_INTEGERS, EXACT_FRACTION_STEPS,
-    FLOAT_ELEMENTS, IDENTIFIER_NAME, IN_LIST_RULE, INEXACT_SUM_ERROR, LAMBDA_ELEMENT,
-    LAMBDA_FUNCTIONS, MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS,
-    MIN_LIST_ARGUMENTS, MODE_TIES, MODE_TIES_ERROR, NANOS_TIMESTAMP_ERROR, ORDER_FREE_READERS,
-    ORDERED_PICKS, ORDERING_FUNCTIONS, PERCENTILE_NAME, PICK_COUNT_EMPTY_ERROR, PICK_ORDER,
-    PICK_ORDER_ERROR, PICK_TIES, PICK_TIES_ERROR, RANGE_NAME, SAME_FUNCTION_RULE, SAME_FUNCTIONS,
-    STRING_AGG_FUNCTION, UNIT_ARGUMENTS, UNIT_FUNCTIONS, UNWINDOWED_COUNTER_ERROR,
+    AGGREGATE_RULE, AGGREGATES, ARRAY_SORT_NAME, BITMAP_BITS, BITMAP_POSITION_ERROR, CASE_RULE,
+    CAST_FUNCTIONS, CAST_RULE, COALESCE_NAME, COLLECT_ORDER, COLLECT_ORDER_ERROR, CONCAT_RULE,
+    COUNT_NAME, COUNTER_DIFF_NAME, DECODE_CHARSET_ARGUMENTS, DOUBLE_EXACT_DIGITS,
+    DOUBLE_EXACT_INTEGERS, EXACT_FRACTION_STEPS, FLOAT_ELEMENTS, IDENTIFIER_NAME, IN_LIST_RULE,
+    INEXACT_SUM_ERROR, LAMBDA_ELEMENT, LAMBDA_FUNCTIONS, MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR,
+    MIN_IN_ARGUMENTS, MIN_LIST_ARGUMENTS, MODE_TIES, MODE_TIES_ERROR, NANOS_TIMESTAMP_ERROR,
+    ORDER_FREE_READERS, ORDERED_PICKS, ORDERING_FUNCTIONS, PERCENTILE_NAME, PICK_COUNT_EMPTY_ERROR,
+    PICK_ORDER, PICK_ORDER_ERROR, PICK_TIES, PICK_TIES_ERROR, RANGE_NAME, SAME_FUNCTION_RULE,
+    SAME_FUNCTIONS, STRING_AGG_FUNCTION, UNIT_ARGUMENTS, UNIT_FUNCTIONS, UNWINDOWED_COUNTER_ERROR,
     WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal, Signature};
@@ -544,6 +545,11 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
         ("BITMAP_OR_AGG" | "BITMAP_AND_AGG", T::Binary) if over.is_none() => {
             Some(bitmap_aggregate(function, &value.sql))
         }
+        ("BITMAP_CONSTRUCT_AGG", data_type)
+            if data_type.is_integral() && over.is_none() && !distinct =>
+        {
+            Some(bitmap_construct(&value.sql))
+        }
         _ => None,
     };
     result.ok_or_else(|| {
@@ -572,6 +578,21 @@ fn bitmap_aggregate(function: &str, x: &str) -> Emitted {
             "CAST(coalesce({function}(CAST(rpad(CASE WHEN octet_length({x}) = 0 THEN '' \
              ELSE CAST(CAST({x} AS BIT) AS VARCHAR) END, {BITMAP_BITS}, '0') AS BIT)), \
              CAST(repeat('{none}', {BITMAP_BITS}) AS BIT)) AS BLOB)"
+        ),
+        DatabricksType::Binary,
+    )
+}
+
+/// `BITMAP_CONSTRUCT_AGG` as DuckDB's `bitstring_agg` of each position with its bit order within its byte reversed, since Databricks sets bit `p % 8` from the lowest; all zero bits when no position remains, raising for a position outside the bitmap.
+fn bitmap_construct(x: &str) -> Emitted {
+    let last = BITMAP_BITS - 1;
+    let position = format!(
+        "CASE WHEN {x} < 0 OR {x} > {last} THEN {raise} ELSE {x} // 8 * 8 + 7 - {x} % 8 END",
+        raise = raised(&format!("{ARGUMENT_REJECTED}: {BITMAP_POSITION_ERROR}"))
+    );
+    typed(
+        format!(
+            "CAST(coalesce(bitstring_agg({position}, 0, {last}), CAST(repeat('0', {BITMAP_BITS}) AS BIT)) AS BLOB)"
         ),
         DatabricksType::Binary,
     )
