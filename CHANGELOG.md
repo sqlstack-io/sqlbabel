@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.39.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.38.0...v0.39.0) (2026-11-30)
+
+
+### Features
+
+* **coverage:** catalogue ClickHouse documented syntax and record it on ClickHouse 26.1 ([#333](https://github.com/sqlstack-io/sqlbabel/issues/333)) ([443d26c](https://github.com/sqlstack-io/sqlbabel/commit/443d26c1a7e329bf85bd743dc843036c39c1eb8d))
+* **databricks:** convert IP, array, aggregate, date and raised-error functions ([#337](https://github.com/sqlstack-io/sqlbabel/issues/337)) ([00b2bd3](https://github.com/sqlstack-io/sqlbabel/commit/00b2bd318c20014cf22a6b5bcd727ebecf3152cb))
+* **python:** export register_functions for running converted SQL that calls project Python functions ([#339](https://github.com/sqlstack-io/sqlbabel/issues/339)) ([b1fe6f3](https://github.com/sqlstack-io/sqlbabel/commit/b1fe6f3cc68ac1dec4ebfb90b92971f5cc30f4b1))
+
 ## [0.38.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.37.0...v0.38.0) (2026-11-30)
 
 
