@@ -355,11 +355,18 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "no DDL",
         },
         EffectTestCase {
-            description: "a transaction left open is refused, as the probes would read inside it",
+            description: "a transaction left open is refused, as what it commits is unknown",
             setup: &[],
             statements: &["BEGIN TRANSACTION"],
             expected_statements: &[],
             expected_refusal: "inside an open transaction",
+        },
+        EffectTestCase {
+            description: "an insert into a table no statement defines is refused, naming the table",
+            setup: &[],
+            statements: &["INSERT INTO t VALUES (1)"],
+            expected_statements: &[],
+            expected_refusal: "this script doesn't define the table or view `t`",
         },
     ];
     for test_case in test_cases {
