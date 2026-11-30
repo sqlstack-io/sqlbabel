@@ -80,6 +80,12 @@ pub const ERROR_CLASS_KINDS: &[(&str, ErrorKind)] = &[
     ("ILLEGAL_SEQUENCE_BOUNDARIES", ErrorKind::InvalidArgument),
     ("COLLECTION_SIZE_LIMIT_EXCEEDED", ErrorKind::InvalidArgument),
     ("USER_RAISED_EXCEPTION", ErrorKind::UserRaised),
+    ("INVALID_IP_ADDRESS", ErrorKind::InvalidArgument),
+    ("INVALID_CIDR_BLOCK", ErrorKind::InvalidArgument),
+    (
+        "INVALID_IP_ADDRESS_OR_CIDR_BLOCK",
+        ErrorKind::InvalidArgument,
+    ),
 ];
 
 /// The statements an effect case may run, by the parser's node: tables and views of the case's schema, their rows, and session variables.

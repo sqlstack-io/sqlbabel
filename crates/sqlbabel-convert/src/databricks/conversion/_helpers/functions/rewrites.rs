@@ -21,6 +21,7 @@ use crate::databricks::conversion::_helpers::functions::indexes::index_rewrite;
 use crate::databricks::conversion::_helpers::functions::intervals::{
     interval_product, interval_quotient, interval_rewrite,
 };
+use crate::databricks::conversion::_helpers::functions::ips::ip_rewrite;
 use crate::databricks::conversion::_helpers::functions::jsons::json_rewrite;
 use crate::databricks::conversion::_helpers::functions::maps::map_rewrite;
 use crate::databricks::conversion::_helpers::functions::maths::math_rewrite;
@@ -38,8 +39,8 @@ use crate::databricks::conversion::_helpers::support::typing::{recorded_rejectio
 use crate::databricks::conversion::constants::{
     ARRAY_LENGTH_RULE, ASSERTION_MESSAGE, COLUMN_PATTERN, DATE_FUNCTION_RULE, DIGEST_ERROR,
     FLOAT_ELEMENT_FUNCTIONS, FLOAT_ELEMENTS, FUNCTION_DIVERGENCES, INDEX_RULE, INT_COUNT_ERROR,
-    MAP_RULE, NULL_TYPED_FUNCTIONS, NUMBER_FUNCTION_RULE, RAISE_RULE, REGEX_RULE, REWRITE_RULE,
-    SHA2_DEFAULT_BITS, SHA2_MISSING_BITS, SHA2_SHA256_BITS, STRING_FUNCTION_RULE,
+    IP_RULE, MAP_RULE, NULL_TYPED_FUNCTIONS, NUMBER_FUNCTION_RULE, RAISE_RULE, REGEX_RULE,
+    REWRITE_RULE, SHA2_DEFAULT_BITS, SHA2_MISSING_BITS, SHA2_SHA256_BITS, STRING_FUNCTION_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -51,7 +52,7 @@ type Family = fn(&str) -> Option<Rewrite>;
 
 /// The rule and rewrite of the function `name`, `None` when no rewrite handles it.
 pub(crate) fn rewrite(name: &str) -> Option<(&'static str, Rewrite)> {
-    let families: [(&str, Family); 19] = [
+    let families: [(&str, Family); 20] = [
         (REWRITE_RULE, own_rewrite),
         (REWRITE_RULE, array_rewrite),
         (DATE_FUNCTION_RULE, date_rewrite),
@@ -71,6 +72,7 @@ pub(crate) fn rewrite(name: &str) -> Option<(&'static str, Rewrite)> {
         (MAP_RULE, map_rewrite),
         (ARRAY_LENGTH_RULE, array_length_rewrite),
         (RAISE_RULE, raise_rewrite),
+        (IP_RULE, ip_rewrite),
     ];
     for (rule, family) in families {
         if let Some(rewrite) = family(name) {

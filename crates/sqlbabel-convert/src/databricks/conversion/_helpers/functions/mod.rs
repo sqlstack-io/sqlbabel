@@ -5,6 +5,7 @@ pub(crate) mod encodings;
 pub(crate) mod formats;
 pub(crate) mod indexes;
 pub(crate) mod intervals;
+pub(crate) mod ips;
 pub(crate) mod jsons;
 pub(crate) mod lambdas;
 pub(crate) mod maps;

@@ -349,7 +349,9 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
         None => value,
     };
     let value = match name {
-        "SUM" | "TRY_SUM" | "MEDIAN" => as_number(value, DatabricksType::Double),
+        "SUM" | "TRY_SUM" | "MEDIAN" | "AVG" | "MEAN" | "TRY_AVG" => {
+            as_number(value, DatabricksType::Double)
+        }
         _ => value,
     };
     let function = AGGREGATES
@@ -419,6 +421,18 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
             Some(typed(
                 format!(
                     "CAST(quantile_cont(CAST({} AS DOUBLE), 0.5) AS DOUBLE)",
+                    value.sql
+                ),
+                T::Double,
+            ))
+        }
+        ("AVG" | "MEAN" | "TRY_AVG", T::Double | T::Float) if !distinct && over.is_none() => {
+            site.log.divergence(FLOAT_SUM_ORDER, &format!("fn:{name}"));
+            let x = as_type(&value, T::Double);
+            Some(typed(
+                format!(
+                    "({} / CAST(count({}) AS DOUBLE))",
+                    exact_float_sum(&x, "", "", site.log),
                     value.sql
                 ),
                 T::Double,

@@ -15,6 +15,7 @@ use crate::databricks::conversion::_helpers::expressions::operators::{
 use crate::databricks::conversion::_helpers::expressions::patterns::{like, trim};
 use crate::databricks::conversion::_helpers::expressions::windows::window;
 use crate::databricks::conversion::_helpers::functions::calls::{call, within_group};
+use crate::databricks::conversion::_helpers::functions::dates::extract;
 use crate::databricks::conversion::_helpers::functions::indexes::subscripted;
 use crate::databricks::conversion::_helpers::functions::intervals::interval_literal;
 use crate::databricks::conversion::_helpers::support::scope::Site;
@@ -74,6 +75,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "is_true" | "is_false" => truth_test(kind, payload, site),
         "function" | "aggregate_function" => call(kind, payload, site.order_free(free)),
         "within_group" => within_group(payload, site),
+        "extract" => extract(payload, site),
         "window_function" => window(payload, site),
         "subscript" => subscript(payload, site),
         _ => Err(refused(kind, format!("no rule converts {kind}"))),

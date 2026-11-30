@@ -113,6 +113,19 @@ pub const SUBSTRING_INDEX_COUNT_ERROR: &str =
 pub const URL_INVALID_ERROR: &str = "the url is invalid";
 /// What PARSE_URL raises for a URL outside the shapes a rule reads, or a query key holding a regular-expression character.
 pub const URL_SHAPE_ERROR: &str = "no recording shows how Databricks reads this URL or query key";
+/// What the IP functions raise after the rejected-argument fragment for text or bytes no reading takes as an address or block, as INVALID_IP_ADDRESS, INVALID_CIDR_BLOCK and INVALID_IP_ADDRESS_OR_CIDR_BLOCK.
+pub const IP_INVALID_ERROR: &str = "the value is no IP address or CIDR block";
+/// What the IP functions raise for a shape no recording shows Databricks reading: octets with leading zeros or fewer than four, an embedded IPv4 address, a zone, padding, a prefix other than a plain decimal in range, or an IPv4-mapped or IPv4-compatible address written out.
+pub const IP_SHAPE_ERROR: &str =
+    "no recording shows how Databricks reads this IP address or CIDR block";
+/// The characters an address or block may hold; text holding any other is no address.
+pub const IP_ADDRESS_CHARACTERS: &str = "[0-9A-Fa-f:.%/]+";
+/// An IPv4 address of four decimal octets without leading zeros.
+pub const IPV4_ADDRESS: &str = r"(0|[1-9][0-9]{0,2})(\.(0|[1-9][0-9]{0,2})){3}";
+/// One IPv6 group of up to four hexadecimal digits.
+pub const IP_GROUP: &str = "[0-9A-Fa-f]{1,4}";
+/// A CIDR prefix length: a decimal without leading zeros.
+pub const IP_PREFIX: &str = "0|[1-9][0-9]{0,2}";
 /// Text java.net.URI rejects in any URL: a space, a character it never allows, a control character, a malformed escape, or a second `#`.
 pub const URL_INVALID_TEXT: &str =
     r##"[ "<>\\^`{|}\x00-\x1f\x7f]|%(?:[^0-9A-Fa-f]|[0-9A-Fa-f][^0-9A-Fa-f]|[0-9A-Fa-f]?$)|#.*#"##;
@@ -316,6 +329,8 @@ pub const MAP_RULE: &str = "rule.databricks.map";
 pub const NULL_TYPED_FUNCTIONS: [&str; 1] = ["MAP"];
 /// SEQUENCE of integer bounds and ARRAY_REPEAT, raising where Databricks rejects the step or the length.
 pub const ARRAY_LENGTH_RULE: &str = "rule.databricks.array_length";
+/// The IP address functions, rejecting text no reading takes as an address or block.
+pub const IP_RULE: &str = "rule.databricks.ip";
 /// RAISE_ERROR and ASSERT_TRUE, raising the query's own message with DuckDB's `error()`.
 pub const RAISE_RULE: &str = "rule.databricks.raise";
 /// What a raise for a NULL map key says after the rejected-argument fragment.
@@ -359,6 +374,8 @@ pub const MIN_LIST_ARGUMENTS: usize = 2;
 pub const MIN_IN_ARGUMENTS: usize = 2;
 /// The node kind of an ordered-set aggregate's `WITHIN GROUP (ORDER BY ...)`.
 pub const WITHIN_GROUP_KIND: &str = "within_group";
+/// The node kind of `EXTRACT(field FROM x)`.
+pub const EXTRACT_KIND: &str = "extract";
 /// The node kind of a call the parser keeps by name.
 pub const FUNCTION_KIND: &str = "function";
 /// The node kind of an aggregate call with a FILTER clause.
@@ -952,6 +969,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (MAP_RULE, &[ARGUMENT]),
     (ARRAY_LENGTH_RULE, &[ARGUMENT]),
     (RAISE_RULE, &[USER_RAISED_FAILURE]),
+    (IP_RULE, &[ARGUMENT]),
     (
         CAST_RULE,
         &[

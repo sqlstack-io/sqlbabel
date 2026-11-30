@@ -697,15 +697,40 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::Null],
         },
         ConvertTestCase {
+            description: "EXTRACT reads its field as DATE_PART does",
+            query: "SELECT EXTRACT(DOW FROM CAST(s AS DATE)) AS d FROM input",
+            expected_sql: &["AS \"d\""],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "IP_HOST of text rejects what is no address and raises loudly for shapes no recording shows",
+            query: "SELECT ip_host(s) AS h, try_ip_host(s) AS t, ip_cidr_contains(s, s) AS c FROM input",
+            expected_sql: &[
+                "error('argument rejected: the value is no IP address or CIDR block')",
+                "error('no recording shows how Databricks reads this IP address or CIDR block')",
+                "list_transform([{'b': \"s\", 'a': \"s\"}], lambda ip_s:",
+                "WHEN ip_b['v'] <> ip_h['v'] THEN FALSE",
+            ],
+            expected_types: &[
+                DatabricksType::String,
+                DatabricksType::String,
+                DatabricksType::Boolean,
+            ],
+        },
+        ConvertTestCase {
             description: "RAISE_ERROR raises the user's message, null for NULL, as the query's own error",
             query: "SELECT raise_error(s) AS r FROM input",
-            expected_sql: &["CAST(error('raised by the query: ' || coalesce(\"s\", 'null')) AS VARCHAR) AS \"r\""],
+            expected_sql: &[
+                "CAST(error('raised by the query: ' || coalesce(\"s\", 'null')) AS VARCHAR) AS \"r\"",
+            ],
             expected_types: &[DatabricksType::Null],
         },
         ConvertTestCase {
             description: "ASSERT_TRUE is NULL for a true condition and raises its message for a false or NULL one",
             query: "SELECT assert_true(x1 > 0, s) AS r FROM input",
-            expected_sql: &["THEN NULL ELSE error('raised by the query: ' || coalesce(\"s\", 'null')) END)"],
+            expected_sql: &[
+                "THEN NULL ELSE error('raised by the query: ' || coalesce(\"s\", 'null')) END)",
+            ],
             expected_types: &[DatabricksType::Null],
         },
         ConvertTestCase {
@@ -1404,6 +1429,16 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             description: "nested repeat counts whose product RE2 rejects",
             query: "SELECT regexp_like(s, '(?:a{1000}){2}') AS r FROM input",
             expected_reason: "REGEXP_LIKE",
+        },
+        RefuseTestCase {
+            description: "an IP function of a number, which Databricks rejects",
+            query: "SELECT ip_version(x1) AS r FROM input",
+            expected_reason: "IP_VERSION of (INT)",
+        },
+        RefuseTestCase {
+            description: "EXTRACT of a field DATE_PART does not read",
+            query: "SELECT EXTRACT(FORTNIGHT FROM CAST(s AS DATE)) AS r FROM input",
+            expected_reason: "no rule extracts FORTNIGHT from DATE",
         },
         RefuseTestCase {
             description: "ASSERT_TRUE of a condition that is no BOOLEAN, which Databricks rejects",
