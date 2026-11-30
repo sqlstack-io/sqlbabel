@@ -37,8 +37,7 @@ pub(crate) fn bound(
     })
 }
 
-/// Without the engine nothing binds the SQL, so a request for the bind fails rather than passing
-/// on the lexical checks alone. A caller that binds the SQL itself skips this check instead.
+/// Without the engine nothing can bind the SQL, so a requested bind fails instead of passing.
 #[cfg(not(feature = "engine"))]
 pub(crate) fn bound(
     _sql: &str,

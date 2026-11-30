@@ -34,14 +34,23 @@ pub(crate) fn failed_stage_over(sql: &str, relations: &[&str]) -> Option<CheckSt
         .map(|failure| failure.stage)
 }
 
-/// `stage` as this build reports it: without the engine, SQL that passes the lexical checks fails
-/// at the engine, since nothing can parse and bind it.
+/// `stage` as a build with the engine reports it: unchanged.
+#[cfg(feature = "engine")]
 pub(crate) fn built_stage(stage: Option<CheckStage>) -> Option<CheckStage> {
-    match stage {
-        _ if cfg!(feature = "engine") => stage,
-        None | Some(CheckStage::Parse | CheckStage::Bind) => Some(CheckStage::Engine),
-        lexical => lexical,
-    }
+    stage
+}
+
+/// `stage` as a build without the engine reports it: a lexical failure, or else the engine's.
+#[cfg(not(feature = "engine"))]
+pub(crate) fn built_stage(stage: Option<CheckStage>) -> Option<CheckStage> {
+    stage
+        .filter(|stage| {
+            matches!(
+                stage,
+                CheckStage::StatementCount | CheckStage::CapturedParameter
+            )
+        })
+        .or(Some(CheckStage::Engine))
 }
 
 /// `depth` selects joined by `UNION ALL`, each pair in its own parentheses.
