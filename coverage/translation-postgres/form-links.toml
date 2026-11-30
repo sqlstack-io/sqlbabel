@@ -1047,6 +1047,81 @@ forms = ["pg.ddl.create-view"]
 constructs = ["clause:into"]
 forms = ["pg.query.select-into"]
 
+# The TABLE and VALUES commands where a query starts, which the tree reads as a SELECT and a VALUES list.
+[[link]]
+constructs = ["spelling:table_command"]
+forms = ["pg.query.select.table"]
+
+[[link]]
+constructs = ["spelling:values_command"]
+forms = ["pg.query.values"]
+
+[[no_form]]
+constructs = ["node:values", "clause:limit", "clause:offset", "clause:fetch"]
+reason = "A VALUES list, LIMIT, OFFSET and FETCH are part of the VALUES and SELECT forms; the VALUES command links by spelling:values_command, and INSERT ... VALUES by its statement form."
+
+# Joins: ON, USING and NATURAL each key their form; the kind of join is part of each grammar.
+[[link]]
+constructs = ["spelling:join_on"]
+forms = ["pg.query.queries-table-expressions.join-on"]
+
+[[link]]
+constructs = ["clause:join_using"]
+forms = ["pg.query.queries-table-expressions.join-using"]
+
+[[link]]
+constructs = ["join:natural"]
+forms = ["pg.query.queries-table-expressions.natural-join"]
+
+[[link]]
+constructs = ["join:natural_left"]
+forms = ["pg.query.queries-table-expressions.natural-join"]
+
+[[link]]
+constructs = ["join:natural_right"]
+forms = ["pg.query.queries-table-expressions.natural-join"]
+
+[[link]]
+constructs = ["join:natural_full"]
+forms = ["pg.query.queries-table-expressions.natural-join"]
+
+[[no_form]]
+constructs = ["join:inner", "join:left", "join:right", "join:full", "join:cross"]
+reason = "The kind of a join is part of the ON, USING and NATURAL join forms, which link by their own keys; a CROSS join is part of the SELECT form's FROM list."
+
+# Expressions the tree reads as others: a qualified column, a field of a row, OPERATOR(schema.op), and named arguments.
+[[link]]
+constructs = ["spelling:qualified_column"]
+forms = ["pg.expressions.sql-expressions.column-reference"]
+
+[[link]]
+constructs = ["node:dot"]
+forms = ["pg.expressions.sql-expressions.field-selection"]
+
+[[link]]
+constructs = ["spelling:operator_call"]
+forms = ["pg.expressions.sql-expressions.operator-call"]
+
+[[no_form]]
+constructs = ["fn:PG_CATALOG.-", "fn:PG_CATALOG.+", "fn:PG_CATALOG.~"]
+reason = "A prefix operator written OPERATOR(pg_catalog.op), which the tree reads as a call of that name; it is part of the operator-call form, which links by spelling:operator_call."
+
+[[link]]
+constructs = ["spelling:named_arrow"]
+forms = ["pg.expressions.sql-syntax-calling-funcs.named-notation"]
+
+[[link]]
+constructs = ["spelling:named_colon_equals"]
+forms = ["pg.expressions.sql-syntax-calling-funcs.named-notation-colon-equals"]
+
+[[link]]
+constructs = ["spelling:mixed_notation"]
+forms = ["pg.expressions.sql-syntax-calling-funcs.mixed-notation"]
+
+[[no_form]]
+constructs = ["node:named_argument"]
+reason = "A named argument is part of the named, := and mixed notation forms, which link by the scanner's keys for how a call names its arguments."
+
 [[link]]
 constructs = ["spelling:schema_qualified_name"]
 forms = ["pg.expressions.ddl-schemas.schema-qualified-name"]
