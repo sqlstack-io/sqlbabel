@@ -497,3 +497,22 @@ forms = [
   "db.functions.current-database",
   "db.functions.current-schema",
 ]
+
+[[group]]
+id = "row-pattern-matching"
+reason = "MATCH_RECOGNIZE matches a regular expression of row patterns over ordered partitions, with CLASSIFIER and MATCH_NUMBER naming the matched variable and match. DuckDB has no row-pattern matching, and emulating it would mean writing a pattern-matching engine into the converted SQL. The recorded cases stay as evidence of Databricks's results."
+forms = [
+  "db.functions.classifier",
+  "db.functions.match-number",
+  "db.query.select-match-recognize",
+  "db.query.select-match-recognize-define",
+  "db.query.select-match-recognize-measures",
+  "db.query.select-match-recognize-pattern",
+]
+
+[[group]]
+id = "session-time-zone"
+reason = "CURRENT_TIMEZONE returns the time zone of the Databricks session, which depends on the session rather than the query. A literal of one zone, such as the 'Etc/UTC' a default warehouse session gives, would be wrong for every session in another zone, so the value cannot be converted."
+forms = [
+  "db.functions.current-timezone",
+]

@@ -125,7 +125,7 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         details: Some(
             "The converted SQL returns the value where every row of the group gives the same \
              one. NULLs count as a value unless the second argument is TRUE, which skips them. \
-             FIRST, FIRST_VALUE, LAST and LAST_VALUE without OVER are affected.",
+             FIRST, FIRST_VALUE, LAST, LAST_VALUE and ANY_VALUE without OVER are affected.",
         ),
         fine_when: "Every row of each group gives the same value.",
         wrong_when: "A group gives several values: DuckDB raises an error where Databricks \

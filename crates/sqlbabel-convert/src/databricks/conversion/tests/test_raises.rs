@@ -42,10 +42,36 @@ fn given_a_function_that_raises_when_converted_then_duckdb_raises_as_databricks_
             expected_types: &[DatabricksType::Null],
         },
         ConvertTestCase {
+            description: "COUNTER_DIFF rejects a negative counter before taking any difference",
+            query: "SELECT counter_diff(x1) OVER (ORDER BY ordinal) AS r FROM input",
+            expected_sql: &[
+                "CASE WHEN \"x1\" < 0 THEN CAST(error('argument rejected: the counter value is negative') AS INTEGER) WHEN \"x1\" >= last_value(",
+            ],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "FORMAT_NUMBER writes at most 340 places of an integer, and raises past them for a DECIMAL no recording shows",
+            query: "SELECT format_number(x1, x1) AS i, format_number(CAST(x1 AS DECIMAL(5, 2)), x1) AS d FROM input",
+            expected_sql: &[
+                "repeat('0', least(\"x1\", 340))",
+                "CASE WHEN \"x1\" > 340 THEN CAST(error('no recording shows FORMAT_NUMBER of a DECIMAL with more than 340 places') AS VARCHAR)",
+            ],
+            expected_types: &[DatabricksType::String, DatabricksType::String],
+        },
+        ConvertTestCase {
             description: "ARRAY_REPEAT rejects a count past the most elements an array holds",
             query: "SELECT array_repeat(s, x1) AS r FROM input",
             expected_sql: &["WHEN \"x1\" > 2147483632 THEN CAST(error('argument rejected: "],
             expected_types: &[DatabricksType::Array(Element::String)],
+        },
+        ConvertTestCase {
+            description: "SEQUENCE reads a STRING bound beside an INT one as BIGINT, raising for text that is no whole number",
+            query: "SELECT sequence(s, x1) AS r FROM input",
+            expected_sql: &[
+                "THEN CAST(trim(\"s\", ' ') AS BIGINT) WHEN",
+                "THEN CAST(error('text rejected as a number: ",
+            ],
+            expected_types: &[DatabricksType::Array(Element::BigInt)],
         },
     ];
     for test_case in test_cases {
@@ -80,6 +106,11 @@ fn given_a_raising_function_of_arguments_databricks_rejects_when_converted_then_
             description: "ASSERT_TRUE of a condition that is no BOOLEAN, which Databricks rejects",
             query: "SELECT assert_true(x1) AS r FROM input",
             expected_reason: "ASSERT_TRUE of (INT)",
+        },
+        RefuseTestCase {
+            description: "SEQUENCE of two STRING bounds, which Databricks rejects",
+            query: "SELECT sequence(s, s) AS r FROM input",
+            expected_reason: "SEQUENCE of (STRING, STRING)",
         },
     ];
     for test_case in test_cases {

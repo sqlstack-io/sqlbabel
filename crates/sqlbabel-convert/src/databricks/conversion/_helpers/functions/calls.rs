@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 use sqlbabel_blocks::floats::constants::FLOAT_SUM_ORDER;
 use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
 use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
@@ -11,7 +12,7 @@ use crate::databricks::conversion::_helpers::expressions::literals::{
     cast_value, quoted_text, typed,
 };
 use crate::databricks::conversion::_helpers::expressions::operators::{
-    as_type, common_type, conditional, membership,
+    as_type, common_type, conditional, decoded, membership,
 };
 use crate::databricks::conversion::_helpers::expressions::texts::{
     as_number, narrowed_arguments, text_arguments,
@@ -21,7 +22,8 @@ use crate::databricks::conversion::_helpers::functions::lambdas::higher_order;
 use crate::databricks::conversion::_helpers::functions::numbers::decimal_average;
 use crate::databricks::conversion::_helpers::functions::rewrites::small_integer;
 use crate::databricks::conversion::_helpers::functions::rewrites::{applied, rewrite};
-use crate::databricks::conversion::_helpers::functions::units::unit_call;
+use crate::databricks::conversion::_helpers::functions::strings::search;
+use crate::databricks::conversion::_helpers::functions::units::{bare_unit_rejection, unit_call};
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     Payload, constant_text, field, flag, identifier_parts, list, node_kind, outside,
@@ -29,16 +31,16 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::_helpers::support::typing::rejected_cast;
 use crate::databricks::conversion::constants::{
-    AGGREGATE_RULE, AGGREGATES, ARRAY_SORT_NAME, BITMAP_BITS, CASE_RULE, CAST_FUNCTIONS, CAST_RULE,
-    COALESCE_NAME, COLLECT_ORDER, COLLECT_ORDER_ERROR, CONCAT_RULE, COUNT_NAME,
-    DECODE_CHARSET_ARGUMENTS, DOUBLE_EXACT_DIGITS, DOUBLE_EXACT_INTEGERS, EXACT_FRACTION_STEPS,
-    FLOAT_ELEMENTS, IDENTIFIER_NAME, IN_LIST_RULE, INEXACT_SUM_ERROR, LAMBDA_ELEMENT,
-    LAMBDA_FUNCTIONS, MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS,
-    MIN_LIST_ARGUMENTS, MODE_TIES, MODE_TIES_ERROR, NANOS_TIMESTAMP_ERROR, ORDER_FREE_READERS,
-    ORDERED_PICKS, ORDERING_FUNCTIONS, PERCENTILE_NAME, PICK_COUNT_EMPTY_ERROR, PICK_ORDER,
-    PICK_ORDER_ERROR, PICK_TIES, PICK_TIES_ERROR, RANGE_NAME, SAME_FUNCTION_RULE, SAME_FUNCTIONS,
-    STRING_AGG_FUNCTION, UNIT_ARGUMENTS, UNIT_FUNCTIONS, UNWINDOWED_COUNTER_ERROR,
-    WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
+    AGGREGATE_RULE, AGGREGATES, ARRAY_SORT_NAME, BITMAP_BITS, BITMAP_POSITION_ERROR, CASE_RULE,
+    CAST_FUNCTIONS, CAST_RULE, COALESCE_NAME, COLLECT_ORDER, COLLECT_ORDER_ERROR, CONCAT_RULE,
+    COUNT_NAME, COUNTER_DIFF_NAME, DECODE_CHARSET_ARGUMENTS, DOUBLE_EXACT_DIGITS,
+    DOUBLE_EXACT_INTEGERS, EXACT_FRACTION_STEPS, FLOAT_ELEMENTS, IDENTIFIER_NAME, IN_LIST_RULE,
+    INEXACT_SUM_ERROR, LAMBDA_ELEMENT, LAMBDA_FUNCTIONS, MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR,
+    MIN_IN_ARGUMENTS, MIN_LIST_ARGUMENTS, MODE_TIES, MODE_TIES_ERROR, NANOS_TIMESTAMP_ERROR,
+    ORDER_FREE_READERS, ORDERED_PICKS, ORDERING_FUNCTIONS, PERCENTILE_NAME, PICK_COUNT_EMPTY_ERROR,
+    PICK_ORDER, PICK_ORDER_ERROR, PICK_TIES, PICK_TIES_ERROR, RANGE_NAME, SAME_FUNCTION_RULE,
+    SAME_FUNCTIONS, STRING_AGG_FUNCTION, TIME_DIFF_NAME, UNIT_ARGUMENTS, UNIT_FUNCTIONS,
+    UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal, Signature};
 
@@ -91,12 +93,26 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
     let reader =
         ORDER_FREE_READERS.contains(&name.as_str()) || (name == ARRAY_SORT_NAME && args.len() == 1);
     let site = site.order_free(reader);
+    if name == TIME_DIFF_NAME
+        && let Some(rejection) = bare_unit_rejection(&name, args)?
+    {
+        return Err(rejection);
+    }
+    if name == ARRAY_SORT_NAME && matches!(args, [_, _]) {
+        return Err(refused_function(
+            &name,
+            "no rule converts ARRAY_SORT with a comparator, which DuckDB's list_sort takes none of"
+                .to_owned(),
+        ));
+    }
     match name.as_str() {
         _ if distinct => Err(refused_function(
             &name,
             format!("{name} is no aggregate DISTINCT applies to"),
         )),
         "CONCAT" => concat(args, site),
+        "SEARCH" => search(&name, args, false, site),
+        "ISEARCH" => search(&name, args, true, site),
         IDENTIFIER_NAME => match args {
             [text] => match constant_text(text).as_deref().and_then(identifier_parts).as_deref() {
                 Some([name]) => expression(&json!({ "column": { "name": { "name": name, "quoted": true } } }), site),
@@ -144,7 +160,8 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
                 )
             })
         }
-        "COUNTER_DIFF" => {
+        "GROUPING" | "GROUPING_ID" => grouping(&name, args, site),
+        COUNTER_DIFF_NAME => {
             arguments(args, site)?;
             Err(outside_function(&name, UNWINDOWED_COUNTER_ERROR.to_owned()))
         }
@@ -187,10 +204,20 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         "MAX_BY" | "MIN_BY" => picked_by(&name, args, site),
         "MODE" => mode(args, site),
         "TYPEOF" => type_of(&name, args, site),
-        "DECODE" if args.len() != DECODE_CHARSET_ARGUMENTS => Err(refused_function(
-            &name,
-            "no rule converts DECODE of a value and its search results".to_owned(),
-        )),
+        "DECODE" if args.len() != DECODE_CHARSET_ARGUMENTS => {
+            let values = arguments(args, site)?;
+            let _rule = site.log.rule(CASE_RULE);
+            decoded(&values).ok_or_else(|| {
+                let names: Vec<String> = values.iter().map(|value| value.data_type.name()).collect();
+                refused_function(
+                    &name,
+                    format!(
+                        "no rule converts DECODE of ({}): only keys of the value's type and STRING or integer literal results convert",
+                        names.join(", ")
+                    ),
+                )
+            })
+        }
         _ if args.len() == UNIT_ARGUMENTS && UNIT_FUNCTIONS.contains(&name.as_str()) => {
             unit_call(&name, args, site)
         }
@@ -207,6 +234,53 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
             None => same_function(&name, args, site),
         },
     }
+}
+
+/// GROUPING of one grouping column as a TINYINT, or GROUPING_ID of none or all of them in order as a BIGINT: DuckDB's GROUPING of those columns, whose first is the highest bit as in Databricks.
+fn grouping(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let Some(columns) =
+        (site.scope.grouping.as_ref()).filter(|columns| site.aggregates && !columns.is_empty())
+    else {
+        return Err(refused_function(
+            name,
+            format!(
+                "no rule converts {name} outside the results of a block grouping by ROLLUP, CUBE or GROUPING SETS of columns"
+            ),
+        ));
+    };
+    let keys = Site {
+        outputs: false,
+        ..site.without_aggregates()
+    };
+    let named: Vec<String> = arguments(args, keys)?
+        .into_iter()
+        .map(|argument| argument.sql)
+        .collect();
+    let (read, data_type) = match (name, named.as_slice()) {
+        ("GROUPING", [column]) if columns.contains(column) => (&named, DatabricksType::TinyInt),
+        ("GROUPING_ID", []) => (columns, DatabricksType::BigInt),
+        ("GROUPING_ID", _) if named == *columns => (columns, DatabricksType::BigInt),
+        _ => {
+            return Err(outside_function(
+                name,
+                format!(
+                    "Databricks rejects {name} of anything but {}",
+                    match name {
+                        "GROUPING" => "one of the grouping columns",
+                        _ => "all the grouping columns in their order",
+                    }
+                ),
+            ));
+        }
+    };
+    Ok(typed(
+        format!(
+            "CAST(GROUPING({}) AS {})",
+            read.join(", "),
+            data_type.duckdb_name()
+        ),
+        data_type,
+    ))
 }
 
 /// An aggregate call: its name, arguments, set quantifier, and `OVER` clause when it is a window function.
@@ -496,6 +570,11 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
         ("BITMAP_OR_AGG" | "BITMAP_AND_AGG", T::Binary) if over.is_none() => {
             Some(bitmap_aggregate(function, &value.sql))
         }
+        ("BITMAP_CONSTRUCT_AGG", data_type)
+            if data_type.is_integral() && over.is_none() && !distinct =>
+        {
+            Some(bitmap_construct(&value.sql))
+        }
         _ => None,
     };
     result.ok_or_else(|| {
@@ -524,6 +603,21 @@ fn bitmap_aggregate(function: &str, x: &str) -> Emitted {
             "CAST(coalesce({function}(CAST(rpad(CASE WHEN octet_length({x}) = 0 THEN '' \
              ELSE CAST(CAST({x} AS BIT) AS VARCHAR) END, {BITMAP_BITS}, '0') AS BIT)), \
              CAST(repeat('{none}', {BITMAP_BITS}) AS BIT)) AS BLOB)"
+        ),
+        DatabricksType::Binary,
+    )
+}
+
+/// `BITMAP_CONSTRUCT_AGG` as DuckDB's `bitstring_agg` of each position with its bit order within its byte reversed, since Databricks sets bit `p % 8` from the lowest; all zero bits when no position remains, raising for a position outside the bitmap.
+fn bitmap_construct(x: &str) -> Emitted {
+    let last = BITMAP_BITS - 1;
+    let position = format!(
+        "CASE WHEN {x} < 0 OR {x} > {last} THEN {raise} ELSE {x} // 8 * 8 + 7 - {x} % 8 END",
+        raise = raised(&format!("{ARGUMENT_REJECTED}: {BITMAP_POSITION_ERROR}"))
+    );
+    typed(
+        format!(
+            "CAST(coalesce(bitstring_agg({position}, 0, {last}), CAST(repeat('0', {BITMAP_BITS}) AS BIT)) AS BLOB)"
         ),
         DatabricksType::Binary,
     )

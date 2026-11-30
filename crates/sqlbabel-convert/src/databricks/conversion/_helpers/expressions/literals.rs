@@ -18,10 +18,10 @@ use crate::databricks::conversion::_helpers::support::typing::{
     databricks_type, rejected_cast, same_cast,
 };
 use crate::databricks::conversion::constants::{
-    CAST_RULE, CLOCK_TEXT_LENGTH, DATE_TEXT_LENGTH, DOUBLE_EXACT_DIGITS, DOUBLE_MANTISSA_BITS,
-    EPOCH_DATE, FLOAT_MANTISSA_BITS, FLOAT_MAX, FLOAT_OVERFLOW, FLOAT_RANGE_ERROR, LAMBDA_ELEMENT,
-    LITERAL_RULE, MAX_DECIMAL_PRECISION, MAX_FRACTION_DIGITS, MICROS_PER_SECOND,
-    SPECIAL_DOUBLE_TEXTS, TIME_LITERAL_SPELLING,
+    BIGINT_WHOLE_DIGITS, CAST_RULE, CLOCK_TEXT_LENGTH, DATE_TEXT_LENGTH, DOUBLE_EXACT_DIGITS,
+    DOUBLE_MANTISSA_BITS, EPOCH_DATE, FLOAT_MANTISSA_BITS, FLOAT_MAX, FLOAT_OVERFLOW,
+    FLOAT_RANGE_ERROR, HOURS_MINUTES_LENGTH, LAMBDA_ELEMENT, LITERAL_RULE, MAX_DECIMAL_PRECISION,
+    MAX_FRACTION_DIGITS, MICROS_PER_SECOND, SPECIAL_DOUBLE_TEXTS, TIME_LITERAL_SPELLING,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
 
@@ -63,6 +63,12 @@ pub(crate) fn literal(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             format!("TIME {}", quoted_text(value)),
             DatabricksType::Time,
         )),
+        Some("time") if value.len() == HOURS_MINUTES_LENGTH && is_time(&format!("{value}:00")) => {
+            Ok(typed(
+                format!("TIME {}", quoted_text(&format!("{value}:00"))),
+                DatabricksType::Time,
+            ))
+        }
         Some("time") => Err(refused_syntax(
             TIME_LITERAL_SPELLING,
             format!("no rule reads the time literal `{value}`"),
@@ -142,7 +148,7 @@ pub(crate) fn try_cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
     })
 }
 
-/// `source` cast to `target`, `None` unless DuckDB converts it as Databricks does; a number literal reaches DOUBLE through its text, correctly rounded as Java rounds it, and STRING becomes BINARY as its UTF-8 bytes.
+/// `source` cast to `target`, `None` unless DuckDB converts it as Databricks does; a number literal reaches DOUBLE through its text, correctly rounded as Java rounds it, STRING becomes BINARY as its UTF-8 bytes, and a DECIMAL whose whole part BIGINT holds becomes BIGINT truncated toward zero.
 pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emitted> {
     if source.data_type.is_ansi_interval() {
         return interval_cast(source, target);
@@ -166,6 +172,15 @@ pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emi
                 quoted_text(FLOAT_RANGE_ERROR),
                 x = source.sql
             ),
+            target,
+        ));
+    }
+    if let (DatabricksType::Decimal { precision, scale }, DatabricksType::BigInt) =
+        (source.data_type, target)
+        && precision - scale <= BIGINT_WHOLE_DIGITS
+    {
+        return Some(typed(
+            format!("CAST(trunc({}) AS BIGINT)", source.sql),
             target,
         ));
     }

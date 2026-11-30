@@ -230,6 +230,21 @@ fn given_a_query_clause_no_rule_reads_as_databricks_does_when_converted_then_it_
             expected_reason: "no rule converts a literal in group_by",
         },
         RefuseTestCase {
+            description: "a DECIMAL cast to BIGINT whose whole part BIGINT may not hold",
+            query: "SELECT CAST(CAST(x1 AS DECIMAL(20, 1)) AS BIGINT) AS r FROM input",
+            expected_reason: "no rule shows DuckDB casts",
+        },
+        RefuseTestCase {
+            description: "GROUP BY a position past the outputs, which Databricks rejects",
+            query: "SELECT s, count(*) AS n FROM input GROUP BY 3",
+            expected_reason: "position 3 is outside the 2 columns the query returns",
+        },
+        RefuseTestCase {
+            description: "GROUP BY the position of an aggregate, which Databricks rejects",
+            query: "SELECT s, count(*) AS n FROM input GROUP BY 1, 2",
+            expected_reason: "position 2 names an aggregate",
+        },
+        RefuseTestCase {
             description: "FILTER on FIRST, which counts the NULLs the filter would add",
             query: "SELECT first(x1) FILTER (WHERE x1 > 0) AS r FROM input",
             expected_reason: "no rule converts FILTER on FIRST",
@@ -334,6 +349,56 @@ fn given_a_query_clause_no_rule_reads_as_databricks_does_when_converted_then_it_
             query: "SELECT s, count(*) AS n FROM input GROUP BY s, x1 GROUPING SETS (s)",
             expected_reason: "a GROUP BY key outside its GROUPING SETS",
         },
+        RefuseTestCase {
+            description: "DECODE of a key of another type than the value, or INT columns as results",
+            query: "SELECT decode(x1, 'a', 1) AS r, decode(x1, 1, x1) AS c FROM input",
+            expected_reason: "no rule converts DECODE of (INT, STRING, INT)",
+        },
+        RefuseTestCase {
+            description: "DECODE of integer results with a default, which Databricks types INT, not the BIGINT it gives without one",
+            query: "SELECT decode(s, 'a', 1, 'b', 2, 0) AS r FROM input",
+            expected_reason: "no rule converts DECODE of (STRING, STRING, INT, STRING, INT, INT)",
+        },
+        RefuseTestCase {
+            description: "a RANGE frame with an offset over a SMALLINT key, which Databricks adds in SMALLINT and DuckDB in INTEGER",
+            query: "SELECT sum(x1) OVER (ORDER BY CAST(x1 AS SMALLINT) RANGE BETWEEN 1 PRECEDING AND CURRENT ROW) AS r FROM input",
+            expected_reason: "over a frame other than",
+        },
+        RefuseTestCase {
+            description: "NOT of NOT IN a subquery, which no recording shows",
+            query: "SELECT NOT (x1 NOT IN (SELECT y FROM VALUES (1) AS t(y))) AS r FROM input",
+            expected_reason: "NOT of NOT IN a subquery",
+        },
+        RefuseTestCase {
+            description: "a RANGE frame with a literal offset over a STRING key, even of 0",
+            query: "SELECT sum(x1) OVER (ORDER BY s RANGE BETWEEN 0 PRECEDING AND CURRENT ROW) AS r FROM input",
+            expected_reason: "over a frame other than",
+        },
+        RefuseTestCase {
+            description: "a RANGE frame with a literal offset over two keys",
+            query: "SELECT count(x1) OVER (ORDER BY x1, ordinal RANGE BETWEEN 1 PRECEDING AND CURRENT ROW) AS r FROM input",
+            expected_reason: "over a frame other than",
+        },
+        RefuseTestCase {
+            description: "ORDER BY under a collation other than UTF8_BINARY or UTF8_LCASE",
+            query: "SELECT s FROM input ORDER BY s COLLATE UNICODE_CI",
+            expected_reason: "no rule orders by the collation UNICODE_CI",
+        },
+        RefuseTestCase {
+            description: "a comparison under a collation other than UTF8_BINARY",
+            query: "SELECT x1 FROM input WHERE s COLLATE UTF8_LCASE = 'a'",
+            expected_reason: "no rule compares under the collation UTF8_LCASE",
+        },
+        RefuseTestCase {
+            description: "a value under a collation, which Databricks types with the collation",
+            query: "SELECT s COLLATE UTF8_BINARY AS c FROM input",
+            expected_reason: "which Databricks types STRING COLLATE UTF8_BINARY",
+        },
+        RefuseTestCase {
+            description: "ORDER BY an INT under a collation",
+            query: "SELECT x1 FROM input ORDER BY x1 COLLATE UTF8_LCASE",
+            expected_reason: "no rule gives a INT a collation",
+        },
     ];
     for test_case in test_cases {
         let reason = analyze(&format!("{FIXTURE}{}", test_case.query))
@@ -350,6 +415,49 @@ fn given_a_query_clause_no_rule_reads_as_databricks_does_when_converted_then_it_
 #[test]
 fn given_grouping_filtering_or_paging_clauses_when_converted_then_duckdb_reads_the_same_rows() {
     let test_cases = [
+        ConvertTestCase {
+            description: "DECODE matches a NULL key to a NULL value, and returns integer literal results as BIGINT",
+            query: "SELECT decode(x1, NULL, 'null', 1, 'one', 'other') AS r, decode(s, 'a', 1, 'b', 2) AS n FROM input",
+            expected_sql: &[
+                "(CASE WHEN \"x1\" IS NOT DISTINCT FROM NULL THEN 'null' WHEN \"x1\" IS NOT DISTINCT FROM 1 THEN 'one' ELSE 'other' END) AS \"r\"",
+                "WHEN \"s\" IS NOT DISTINCT FROM 'a' THEN CAST(1 AS BIGINT)",
+            ],
+            expected_types: &[DatabricksType::String, DatabricksType::BigInt],
+        },
+        ConvertTestCase {
+            description: "NOT IN a subquery and NOT of IN one read a NULL answer as FALSE, in the select list and in a filter",
+            query: "SELECT x1 NOT IN (SELECT y FROM VALUES (1), (NULL) AS t(y)) AS r FROM input WHERE NOT (x1 IN (SELECT y FROM VALUES (2) AS t(y)))",
+            expected_sql: &[
+                "SELECT coalesce(\"x1\" NOT IN (SELECT",
+                "WHERE coalesce(\"x1\" NOT IN (SELECT",
+            ],
+            expected_types: &[DatabricksType::Boolean],
+        },
+        ConvertTestCase {
+            description: "a comparison under UTF8_BINARY compares the strings byte by byte, either side",
+            query: "SELECT s COLLATE utf8_binary = 'a' AS e, 'B' > s COLLATE UTF8_BINARY AS g FROM input",
+            expected_sql: &["SELECT (\"s\" = 'a') AS \"e\", ('B' > \"s\") AS \"g\""],
+            expected_types: &[DatabricksType::Boolean, DatabricksType::Boolean],
+        },
+        ConvertTestCase {
+            description: "ORDER BY under UTF8_LCASE orders by the lower case Spark gives each code point, and UTF8_BINARY by the string",
+            query: "SELECT s FROM input ORDER BY s COLLATE utf8_lcase DESC, lower(s) COLLATE UTF8_BINARY",
+            expected_sql: &[
+                "ORDER BY (CASE WHEN regexp_matches(replace(replace(\"s\", '\u{130}', 'i\u{307}'), '\u{3c2}', '\u{3c3}'), ",
+                "ELSE lower(replace(replace(\"s\", '\u{130}', 'i\u{307}'), '\u{3c2}', '\u{3c3}')) END) DESC NULLS LAST, (CASE WHEN regexp_matches(\"s\", ",
+            ],
+            expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "a RANGE frame with offsets over one integer key keeps them, descending too",
+            query: "SELECT count(x1) OVER (ORDER BY x1 RANGE BETWEEN 1 PRECEDING AND 1 FOLLOWING) AS r, \
+                    first_value(x1) OVER (ORDER BY x1 DESC RANGE BETWEEN 2 PRECEDING AND CURRENT ROW) AS f FROM input",
+            expected_sql: &[
+                "count(\"x1\") OVER (ORDER BY \"x1\" ASC NULLS FIRST RANGE BETWEEN 1 PRECEDING AND 1 FOLLOWING) AS \"r\"",
+                "first_value(\"x1\") OVER (ORDER BY \"x1\" DESC NULLS LAST RANGE BETWEEN 2 PRECEDING AND CURRENT ROW) AS \"f\"",
+            ],
+            expected_types: &[DatabricksType::BigInt, DatabricksType::Int],
+        },
         ConvertTestCase {
             description: "OFFSET skips rows after the ORDER BY and LIMIT",
             query: "SELECT x1 AS r FROM input ORDER BY ordinal LIMIT 1 OFFSET 1",
@@ -388,6 +496,16 @@ fn given_grouping_filtering_or_paging_clauses_when_converted_then_duckdb_reads_t
             description: "GROUP BY ALL groups by every output holding no aggregate",
             query: "SELECT s, x1 + 1 AS y, count(*) AS n FROM input GROUP BY ALL",
             expected_sql: &["GROUP BY \"s\", (\"x1\" + 1)"],
+            expected_types: &[
+                DatabricksType::String,
+                DatabricksType::Int,
+                DatabricksType::BigInt,
+            ],
+        },
+        ConvertTestCase {
+            description: "an integer GROUP BY key names the output at that position",
+            query: "SELECT s, x1 + 1 AS y, count(*) AS n FROM input GROUP BY 2, 1",
+            expected_sql: &["GROUP BY (\"x1\" + 1), \"s\""],
             expected_types: &[
                 DatabricksType::String,
                 DatabricksType::Int,
@@ -503,6 +621,18 @@ fn given_grouping_filtering_or_paging_clauses_when_converted_then_duckdb_reads_t
             expected_sql: &[
                 "FROM (SELECT \"x1\" AS \"x1\" FROM \"input\") AS \"__auto_generated_subquery_name\" WHERE",
             ],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "a DECIMAL cast to BIGINT truncates toward zero where DuckDB would round",
+            query: "SELECT CAST(CAST(x1 AS DECIMAL(10, 2)) AS BIGINT) AS r FROM input",
+            expected_sql: &["CAST(trunc(CAST(\"x1\" AS DECIMAL(10, 2))) AS BIGINT)"],
+            expected_types: &[DatabricksType::BigInt],
+        },
+        ConvertTestCase {
+            description: "a pipeline starting TABLE a relation reads every column of it",
+            query: "SELECT x1 FROM (TABLE input |> WHERE x1 > 0) AS q",
+            expected_sql: &["FROM \"input\" WHERE (\"x1\" > 0)) AS \"q\""],
             expected_types: &[DatabricksType::Int],
         },
         ConvertTestCase {

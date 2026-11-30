@@ -4,6 +4,28 @@
 # published cases' tags; boundary cases are uncited. See README.md.
 
 [[obligation]]
+id = "db.query.pipeline.table.t001"
+form = "db.query.pipeline.table"
+kind = "type_combination"
+target = "INT"
+note = "a pipeline starting FROM a relation. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/pipeline.from.pa.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.pipeline.table.syntax.t001"
+form = "db.query.pipeline.table.syntax"
+kind = "type_combination"
+target = "INT"
+note = "a pipeline starting TABLE a relation. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/pipeline.table.pa.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.query.query.t001"
 form = "db.query.query"
 kind = "type_combination"
@@ -73,6 +95,17 @@ required = true
 id = "db.query.select-column-list.t001"
 form = "db.query.select-column-list"
 kind = "type_combination"
+target = "INT"
+note = "a column read by name. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/names.pa.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-column-list.t002"
+form = "db.query.select-column-list"
+kind = "type_combination"
 target = "INT, STRING, INT"
 note = "SELECT DISTINCT of two columns holding NULLs. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
@@ -81,7 +114,7 @@ cases = ["cases/translation/query/select-column-list.distinct.pe.hand.toml#p001"
 required = true
 
 [[obligation]]
-id = "db.query.select-column-list.t002"
+id = "db.query.select-column-list.t003"
 form = "db.query.select-column-list"
 kind = "type_combination"
 target = "INT, STRING, INT"
@@ -840,6 +873,50 @@ cases = ["cases/translation/query/select-limit.zero.pe.hand.toml#p001"]
 required = true
 
 [[obligation]]
+id = "db.query.select-match-recognize.t001"
+form = "db.query.select-match-recognize"
+kind = "type_combination"
+target = "INT"
+note = "runs of rising values, one row per match. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/match-recognize.rises.pa.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-match-recognize-define.t001"
+form = "db.query.select-match-recognize-define"
+kind = "type_combination"
+target = "INT, STRING"
+note = "partitioned matches whose first row looks ahead with NEXT. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/match-recognize.partition.pa.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-match-recognize-measures.t001"
+form = "db.query.select-match-recognize-measures"
+kind = "type_combination"
+target = "INT"
+note = "every matched row with its variable and match number. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/match-recognize.all-rows.pa.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-match-recognize-pattern.t001"
+form = "db.query.select-match-recognize-pattern"
+kind = "type_combination"
+target = "INT"
+note = "a pattern with alternation and quantifiers. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/match-recognize.pattern.pa.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.query.select-named-window.t001"
 form = "db.query.select-named-window"
 kind = "type_combination"
@@ -1486,6 +1563,17 @@ note = "UNPIVOT dropping NULLs. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/query/select-unpivot.plain.pe.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-values.select.t001"
+form = "db.query.select-values.select"
+kind = "type_combination"
+target = "INT"
+note = "a SELECT of expressions without FROM. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-values.select.pa.hand.toml#p001"]
 required = true
 
 [[obligation]]

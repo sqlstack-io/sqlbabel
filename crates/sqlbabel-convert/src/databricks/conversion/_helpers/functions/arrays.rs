@@ -2,6 +2,7 @@
 
 use crate::databricks::conversion::_helpers::expressions::literals::typed;
 use crate::databricks::conversion::_helpers::expressions::operators::{as_type, common_type};
+use crate::databricks::conversion::_helpers::expressions::texts::beside_integer;
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
 use crate::databricks::conversion::_helpers::support::typing::wider_integer;
 use crate::databricks::conversion::constants::{
@@ -177,10 +178,14 @@ pub(crate) fn array_length_rewrite(name: &str) -> Option<Rewrite> {
     Some(rewrite)
 }
 
-/// `SEQUENCE(start, stop[, step])` of INT or BIGINT bounds, BIGINT when any is: every value from `start` to `stop` inclusive, by 1 or -1 toward `stop` without a step; a step of 0 only when the bounds are equal; a step away from `stop`, or more elements than an array holds, rejected.
+/// `SEQUENCE(start, stop[, step])` of INT or BIGINT bounds, BIGINT when any is, and without a step a STRING column bound beside an integer one read as BIGINT, as Databricks casts it: every value from `start` to `stop` inclusive, by 1 or -1 toward `stop` without a step; a step of 0 only when the bounds are equal; a step away from `stop`, or more elements than an array holds, rejected.
 fn sequence(values: &[Emitted]) -> Option<Emitted> {
+    let bounds;
     let (start, stop, step) = match values {
-        [start, stop] => (start, stop, None),
+        [start, stop] => {
+            bounds = beside_integer((start.clone(), stop.clone()), DatabricksType::BigInt);
+            (&bounds.0, &bounds.1, None)
+        }
         [start, stop, step] => (start, stop, Some(step)),
         _ => return None,
     };

@@ -4,7 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::failures::constants::TEXT_NOT_A_NUMBER;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
+use crate::databricks::conversion::_helpers::expressions::dispatch::{collation, expression};
 use crate::databricks::conversion::_helpers::expressions::literals::{cast_value, typed};
 use crate::databricks::conversion::_helpers::expressions::texts::beside_integer;
 use crate::databricks::conversion::_helpers::functions::dates::{date_plus_days, rejected_days};
@@ -14,15 +14,17 @@ use crate::databricks::conversion::_helpers::functions::intervals::{
 use crate::databricks::conversion::_helpers::functions::numbers::{
     decimal_arithmetic, decimal_quotient, quotient, remainder,
 };
+use crate::databricks::conversion::_helpers::queries::query::subquery;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
-    digits_value, field, flag, list, outside, refused, understood,
+    digits_value, field, flag, list, node_kind, outside, refused, understood,
 };
 use crate::databricks::conversion::_helpers::support::typing::wider_integer;
 use crate::databricks::conversion::constants::{
-    ARITHMETIC_RULE, BETWEEN_RULE, BOOLEAN_RULE, CALENDAR_EQUALITY, CASE_RULE, COMPARISON_RULE,
-    DIVISION_RULE, IN_LIST_RULE, MALFORMED_NUMBER_ERROR, MALFORMED_NUMBER_TEXT,
-    NOT_NUMBER_CHARACTER, NULL_TEST_RULE, UNREAD_NUMBER_ERROR, WHOLE_NUMBER_TEXT,
+    ARITHMETIC_RULE, BETWEEN_RULE, BINARY_COLLATION, BOOLEAN_RULE, CALENDAR_EQUALITY, CASE_RULE,
+    COLLATION_KIND, COMPARISON_RULE, DIVISION_RULE, IN_LIST_RULE, IN_SUBQUERY_NEGATED,
+    MALFORMED_NUMBER_ERROR, MALFORMED_NUMBER_TEXT, NOT_NUMBER_CHARACTER, NULL_TEST_RULE,
+    UNREAD_NUMBER_ERROR, WHOLE_NUMBER_TEXT,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -142,7 +144,9 @@ pub(crate) fn division(kind: &str, payload: &Value, site: Site<'_>) -> Result<Em
 
 /// `=`, `<>`, `<`, `<=`, `>`, `>=` or `<=>` on values both engines compare the same way.
 pub(crate) fn comparison(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    let (left, right) = operands(kind, payload, site)?;
+    let operator = understood(payload, kind, &["left", "right"])?;
+    let left = compared(field(operator, "left"), site)?;
+    let right = compared(field(operator, "right"), site)?;
     let _rule = site.log.rule(COMPARISON_RULE);
     let symbol = match kind {
         "eq" => "=",
@@ -159,6 +163,21 @@ pub(crate) fn comparison(kind: &str, payload: &Value, site: Site<'_>) -> Result<
         format!("({left_sql} {symbol} {right_sql})"),
         DatabricksType::Boolean,
     ))
+}
+
+/// One side of a comparison: `x COLLATE UTF8_BINARY` compares as `x`, byte by byte as every string without a collation does; another collation is refused.
+fn compared(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let Some((COLLATION_KIND, payload)) = node_kind(node) else {
+        return expression(node, site);
+    };
+    let (name, text) = collation(payload, site)?;
+    match name.as_str() {
+        BINARY_COLLATION => Ok(text),
+        _ => Err(refused(
+            COLLATION_KIND,
+            format!("no rule compares under the collation {name}"),
+        )),
+    }
 }
 
 /// `AND` or `OR` on booleans.
@@ -182,6 +201,14 @@ pub(crate) fn logical(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emi
 /// `NOT` on a boolean.
 pub(crate) fn not(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let not = understood(payload, "not", &["this"])?;
+    if let Some(test) = subquery_test(field(not, "this")) {
+        let test = understood(test, "in", &["this", "expressions", "not", "query"])?;
+        if flag(test, "not") {
+            return Err(refused("in", IN_SUBQUERY_NEGATED.to_owned()));
+        }
+        let operand = expression(field(test, "this"), site)?;
+        return in_subquery(operand, field(test, "query"), true, site);
+    }
     let operand = expression(field(not, "this"), site)?;
     let _rule = site.log.rule(BOOLEAN_RULE);
     Ok(typed(
@@ -226,14 +253,70 @@ pub(crate) fn between(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
 
 /// `[NOT] IN` a list whose values share the operand's type, integers widened to the widest.
 pub(crate) fn in_list(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    let test = understood(payload, "in", &["this", "expressions", "not"])?;
+    let test = understood(payload, "in", &["this", "expressions", "not", "query"])?;
     let operand = expression(field(test, "this"), site)?;
+    if let Some(query) = test.get("query").filter(|query| !query.is_null()) {
+        return in_subquery(operand, query, flag(test, "not"), site);
+    }
     let mut values = vec![operand];
     for item in list(test, "expressions") {
         values.push(expression(item, site)?);
     }
     let _rule = site.log.rule(IN_LIST_RULE);
     membership(&values, flag(test, "not"))
+}
+
+/// The `[NOT] IN` a subquery `node` is inside its parentheses, `None` for anything else.
+fn subquery_test(node: &Value) -> Option<&Value> {
+    match node_kind(node) {
+        Some(("paren", payload)) => payload.get("this").and_then(subquery_test),
+        Some(("in", payload)) if payload.get("query").is_some_and(|query| !query.is_null()) => {
+            Some(payload)
+        }
+        _ => None,
+    }
+}
+
+/// `IN`, or with `negated` `NOT IN`, a subquery that reads nothing of the query around it, whose one column has the operand's type: the SQL test with a NULL answer read as FALSE, as Databricks answers both in a filter and in the select list.
+fn in_subquery(
+    operand: Emitted,
+    query: &Value,
+    negated: bool,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let query = match node_kind(query) {
+        Some(("subquery", payload)) => field(understood(payload, "subquery", &["this"])?, "this"),
+        _ => query,
+    };
+    let (sql, columns) = subquery(query, site.log)?;
+    let [(_, column_type)] = columns.as_slice() else {
+        return Err(refused(
+            "in",
+            "no rule converts IN a subquery of other than one column".to_owned(),
+        ));
+    };
+    if *column_type != operand.data_type || operand.data_type == DatabricksType::CalendarInterval {
+        return Err(refused(
+            "in",
+            format!(
+                "no rule converts a {} IN a subquery of a {} column",
+                operand.data_type.name(),
+                column_type.name()
+            ),
+        ));
+    }
+    let _rule = site.log.rule(IN_LIST_RULE);
+    Ok(typed(
+        format!(
+            "coalesce({}{} IN ({sql}), false)",
+            operand.sql,
+            match negated {
+                true => " NOT",
+                false => "",
+            }
+        ),
+        DatabricksType::Boolean,
+    ))
 }
 
 /// Whether the first of `values` is [not] among the rest, as `x IN (...)` and the function `in(x, ...)` test it.
@@ -400,6 +483,65 @@ pub(crate) fn conditional(values: &[Emitted]) -> Option<Emitted> {
         format!("(CASE WHEN {} THEN {then} ELSE {otherwise} END)", test.sql),
         common.unwrap_or(DatabricksType::Boolean),
     ))
+}
+
+/// `DECODE(x, key, result, ..., [default])` as a CASE on `x IS NOT DISTINCT FROM key`, a NULL key matching a NULL `x`: keys of `x`'s type, and STRING results, or integer literals without a default, which Databricks widens to BIGINT beside the STRING NULL it defaults to; NULL where no key matches and no default is given.
+pub(crate) fn decoded(values: &[Emitted]) -> Option<Emitted> {
+    let (value, rest) = values.split_first()?;
+    if matches!(rest, [] | [_]) || value.data_type == DatabricksType::Null {
+        return None;
+    }
+    let (pairs, default) = match rest.len() % 2 {
+        0 => (rest, None),
+        _ => rest
+            .split_last()
+            .map(|(default, pairs)| (pairs, Some(default)))?,
+    };
+    let results: Vec<&Emitted> = pairs
+        .chunks(2)
+        .filter_map(|pair| pair.get(1))
+        .chain(default)
+        .collect();
+    let null = |result: &Emitted| result.data_type == DatabricksType::Null;
+    let integer_literal = |result: &Emitted| {
+        result.data_type.is_integral() && matches!(result.literal, Some(Literal::Number(_)))
+    };
+    let target = if results.iter().all(|result| null(result)) {
+        return None;
+    } else if results
+        .iter()
+        .all(|result| null(result) || result.data_type == DatabricksType::String)
+    {
+        DatabricksType::String
+    } else if default.is_none()
+        && results
+            .iter()
+            .all(|result| null(result) || integer_literal(result))
+    {
+        DatabricksType::BigInt
+    } else {
+        return None;
+    };
+    let mut sql = "(CASE".to_owned();
+    for pair in pairs.chunks(2) {
+        let [key, result] = pair else {
+            return None;
+        };
+        if key.data_type != value.data_type && !null(key) {
+            return None;
+        }
+        sql.push_str(&format!(
+            " WHEN {} IS NOT DISTINCT FROM {} THEN {}",
+            value.sql,
+            key.sql,
+            as_type(result, target)
+        ));
+    }
+    if let Some(default) = default {
+        sql.push_str(&format!(" ELSE {}", as_type(default, target)));
+    }
+    sql.push_str(" END)");
+    Some(typed(sql, target))
 }
 
 /// The type a list of values compares or unifies as: one shared type, the widest integer, or DOUBLE for integers beside a DOUBLE.

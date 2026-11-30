@@ -10,6 +10,7 @@ use crate::databricks::conversion::_helpers::expressions::operators::as_type;
 use crate::databricks::conversion::_helpers::expressions::patterns::case_mapped;
 use crate::databricks::conversion::_helpers::expressions::texts::read_text;
 use crate::databricks::conversion::_helpers::functions::rewrites::{Rewrite, small_integer};
+use crate::databricks::conversion::_helpers::functions::units::time_difference;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     digits_value, field as member, flag, refused, understood,
@@ -51,6 +52,7 @@ pub(crate) fn date_rewrite(name: &str) -> Option<Rewrite> {
         "DATE_PART" => date_part,
         "TIME_BUCKET" => time_bucket,
         "DATEDIFF" | "DATE_DIFF" => date_diff,
+        "TIME_DIFF" => time_difference,
         "DATE_ADD" | "DATEADD" => |values| days_added(values, ""),
         "DATE_SUB" => |values| days_added(values, "- "),
         "ADD_MONTHS" => add_months,

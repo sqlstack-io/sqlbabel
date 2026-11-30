@@ -146,12 +146,14 @@ fn keyword_spelling(node: &Expression) -> Option<String> {
     Some(format!("{SPELLING}{spelling}"))
 }
 
-/// Databricks: the key of a clause a node holds besides its own key: an aggregate's FILTER, or a join hint.
+/// Databricks: the key of a clause a node holds besides its own key: an aggregate's FILTER, an IN subquery, a window's written frame, or a join hint.
 fn clause_spelling(node: &Expression) -> Option<&'static str> {
     match node {
         Expression::AggregateFunction(function) if function.filter.is_some() => {
             Some("aggregate_filter")
         }
+        Expression::In(test) if test.query.is_some() => Some("in_subquery"),
+        Expression::WindowFunction(window) if window.over.frame.is_some() => Some("window_frame"),
         Expression::Select(select) => {
             let mut hints = select.hint.iter().flat_map(|hint| &hint.expressions);
             let joined = hints.any(|hint| {

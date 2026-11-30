@@ -11,8 +11,8 @@ use crate::databricks::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside, refused, understood,
 };
 use crate::databricks::conversion::constants::{
-    ASCII_CHARACTERS, CASE_MAPPING_ERROR, ILIKE_KIND, ILIKE_RULE, LIKE_ESCAPE_ERROR, LIKE_ESCAPES,
-    LIKE_RULE, LOWERED_CHARACTERS, TRIM_RULE,
+    ASCII_CHARACTERS, CAPITAL_SIGMA, CASE_MAPPING_ERROR, ILIKE_KIND, ILIKE_RULE, LIKE_ESCAPE_ERROR,
+    LIKE_ESCAPES, LIKE_RULE, LOWER_CASE_EXCEPTIONS, LOWERED_CHARACTERS, TRIM_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -136,6 +136,36 @@ pub(crate) fn like(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
 /// `text` lowered by DuckDB, raising for a character outside those whose lowering Java and DuckDB were seen to agree on.
 fn folded(text: &Emitted) -> String {
     case_mapped(text, "lower", LOWERED_CHARACTERS)
+}
+
+/// `text` lowered as UTF8_LCASE lowers it, one code point at a time: capital I with dot above and final sigma as [`LOWER_CASE_EXCEPTIONS`] map them, raising for a character outside those whose lowering was seen to agree.
+pub(crate) fn lower_cased(text: Emitted) -> Emitted {
+    let literal = match &text.literal {
+        Some(Literal::Text(value)) => Some(Literal::Text(
+            LOWER_CASE_EXCEPTIONS
+                .iter()
+                .fold(value.clone(), |value, (from, to)| value.replace(from, to)),
+        )),
+        _ => None,
+    };
+    let replaced = Emitted {
+        sql: LOWER_CASE_EXCEPTIONS
+            .iter()
+            .fold(text.sql, |sql, (from, to)| {
+                format!("replace({sql}, '{from}', '{to}')")
+            }),
+        literal,
+        ..text
+    };
+    Emitted {
+        sql: case_mapped(
+            &replaced,
+            "lower",
+            &format!("{LOWERED_CHARACTERS}{CAPITAL_SIGMA}"),
+        ),
+        literal: None,
+        ..replaced
+    }
 }
 
 /// `text` mapped by DuckDB's `function`, raising for a character outside `characters`, the class body it maps as Java does: a literal is checked here, and a column reaches the long class only past an ASCII check.

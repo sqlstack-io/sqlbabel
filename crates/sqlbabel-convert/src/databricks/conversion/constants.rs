@@ -30,6 +30,14 @@ pub const BOOLEAN_RULE: &str = "rule.databricks.boolean";
 pub const NULL_TEST_RULE: &str = "rule.databricks.null_test";
 /// `[NOT] BETWEEN` on values of one type family.
 pub const BETWEEN_RULE: &str = "rule.databricks.between";
+/// Why NOT of NOT IN a subquery refuses: NOT IN reads a NULL answer as FALSE, and no recording shows what a negation of it gives.
+pub const IN_SUBQUERY_NEGATED: &str =
+    "no rule converts NOT of NOT IN a subquery, which no recording shows";
+/// The most fraction digits Java's DecimalFormat writes for an integer, as FORMAT_NUMBER does past them.
+pub const JAVA_FRACTION_DIGITS: u32 = 340;
+/// What FORMAT_NUMBER of a DECIMAL raises for more places than [`JAVA_FRACTION_DIGITS`], which no recording shows.
+pub const FORMAT_NUMBER_PLACES_UNREAD: &str =
+    "no recording shows FORMAT_NUMBER of a DECIMAL with more than 340 places";
 /// `[NOT] IN` a list of values of one type family.
 pub const IN_LIST_RULE: &str = "rule.databricks.in_list";
 /// A searched `CASE` whose branches share one type.
@@ -229,6 +237,16 @@ pub const NTILE_NAME: &str = "NTILE";
 pub const NTH_VALUE_NAME: &str = "NTH_VALUE";
 /// The window functions reading a row a given offset away, which take no frame.
 pub const OFFSET_WINDOWS: &[&str] = &["LAG", "LEAD"];
+/// COUNTER_DIFF: the rise of a counter since its last non-NULL value, NULL where it fell.
+pub const COUNTER_DIFF_NAME: &str = "COUNTER_DIFF";
+/// The counter types COUNTER_DIFF converts, whose difference keeps the counter's type in both engines.
+pub const COUNTER_TYPES: &[DatabricksType] = &[
+    DatabricksType::Int,
+    DatabricksType::BigInt,
+    DatabricksType::Double,
+];
+/// The frame of the rows before the current one, which COUNTER_DIFF reads its last value from.
+pub const PREVIOUS_ROWS: &str = "ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING";
 /// The largest offset, bucket count or frame bound a rule converts: the largest INT.
 pub const MAX_WINDOW_COUNT: u64 = 2_147_483_647;
 /// The one ranking function whose frame Databricks names RANGE rather than ROWS.
@@ -248,7 +266,7 @@ pub const COLLECT_ORDER: &str = "collect_list_order";
 pub const COLLECT_ORDER_ERROR: &str =
     "collect_list_order: COLLECT_LIST or ARRAY_AGG of several distinct values in no defined order";
 /// FIRST and LAST as aggregates, in each spelling, whose value depends on the order rows arrive.
-pub const ORDERED_PICKS: &[&str] = &["FIRST", "FIRST_VALUE", "LAST", "LAST_VALUE"];
+pub const ORDERED_PICKS: &[&str] = &["FIRST", "FIRST_VALUE", "LAST", "LAST_VALUE", "ANY_VALUE"];
 /// The divergence of MAX_BY and MIN_BY, which break a tie on their ordering in an order neither engine defines.
 pub const PICK_TIES: &str = "max_by_ties";
 /// What MAX_BY or MIN_BY raises where rows tie on an ordering that decides the result.
@@ -307,6 +325,36 @@ pub const SHA2_DEFAULT_BITS: &str = "0";
 pub const SHA2_MISSING_BITS: &str = "224, 384, 512";
 /// The error SHA2 raises for a digest length DuckDB has no function for.
 pub const DIGEST_ERROR: &str = "the SHA2 digest length has no DuckDB function";
+/// The SHA-256 block HMAC pads its key to, in bytes; a longer key is hashed first.
+pub const HMAC_BLOCK: u8 = 64;
+/// The bytes HMAC XORs into the padded key for its inner and its outer hash.
+pub const HMAC_PADS: (u8, u8) = (0x36, 0x5C);
+/// The error HMAC raises for an empty key, which Databricks rejects.
+pub const HMAC_EMPTY_KEY_ERROR: &str = "HMAC needs a key of at least one byte";
+/// The seed Databricks starts HASH and XXHASH64 from.
+pub const HASH_SEED: u64 = 42;
+/// The reflected CRC-32 polynomial.
+pub const CRC32_POLYNOMIAL: u64 = 0xEDB8_8320;
+/// 2^32 - 1, CRC32's start and final XOR.
+pub const CRC32_ALL_ONES: u64 = 0xFFFF_FFFF;
+/// Murmur3_x86_32's two block multipliers and the constant its hash adds after each block.
+pub const MURMUR3_BLOCK: (u64, u64, u64) = (0xCC9E_2D51, 0x1B87_3593, 0xE654_6B64);
+/// Murmur3_x86_32's two finishing multipliers.
+pub const MURMUR3_FINISH: (u64, u64) = (0x85EB_CA6B, 0xC2B2_AE35);
+/// xxHash64's five primes.
+pub const XXHASH64_PRIMES: [u64; 5] = [
+    0x9E37_79B1_85EB_CA87,
+    0xC2B2_AE3D_27D4_EB4F,
+    0x1656_67B1_9E37_79F9,
+    0x85EB_CA77_C2B2_AE63,
+    0x27D4_EB2F_1656_67C5,
+];
+/// What sign-extends a byte of 128 or more to a 32-bit word, as Spark reads the bytes past a hash's last word.
+pub const SIGN_EXTENSION: u64 = 0xFFFF_FF00;
+/// The sign bit of a 32-bit word.
+pub const INT_SIGN: u64 = 1 << 31;
+/// The sign bit of a 64-bit word.
+pub const BIGINT_SIGN: u64 = 1 << 63;
 /// An aggregate DuckDB computes the same way, its result cast to the type Databricks gives it.
 pub const AGGREGATE_RULE: &str = "rule.databricks.aggregate";
 /// A date or timestamp function: a field such as DAY or HOUR, or date arithmetic in whole days.
@@ -387,6 +435,8 @@ pub const MIN_IN_ARGUMENTS: usize = 2;
 pub const WITHIN_GROUP_KIND: &str = "within_group";
 /// The node kind of `EXTRACT(field FROM x)`.
 pub const EXTRACT_KIND: &str = "extract";
+/// The aggregates whose unaliased call on a column Databricks names as `sum(x2)` is written, lower-cased.
+pub const NAMED_AGGREGATES: &[&str] = &["SUM", "MIN", "MAX"];
 /// The node kind of a call the parser keeps by name.
 pub const FUNCTION_KIND: &str = "function";
 /// The node kind of an aggregate call with a FILTER clause.
@@ -437,10 +487,40 @@ pub const RANGE_NAME: &str = "RANGE";
 pub const PIVOT_RULE: &str = "rule.databricks.pivot";
 /// The node kind of a column reference.
 pub const COLUMN_KIND: &str = "column";
+/// The node kind of a literal.
+pub const LITERAL_KIND: &str = "literal";
 /// The clause naming a column or table by a string, `IDENTIFIER('...')`.
 pub const IDENTIFIER_NAME: &str = "IDENTIFIER";
 /// The word `LIMIT ALL` reads as a variable, keeping every row.
 pub const ALL_KEYWORD: &str = "ALL";
+/// Capital sigma, which Java's LOWER lowers by its place in a word and UTF8_LCASE, like DuckDB, to sigma.
+pub const CAPITAL_SIGMA: &str = r"\x{3a3}";
+/// The node kind of a `name => value` argument.
+pub const NAMED_ARGUMENT_KIND: &str = "named_argument";
+/// The named argument choosing how SEARCH and ISEARCH match.
+pub const SEARCH_MODE_NAME: &str = "mode";
+/// Capital I with dot above, which UTF8_LCASE lowers to `i` and a combining dot.
+pub const CAPITAL_DOTTED_I: char = '\u{130}';
+/// The combining dot above that follows `i` in the lower case of capital I with dot above.
+pub const COMBINING_DOT: char = '\u{307}';
+/// The lower-case `i`, the first half of the lower case of capital I with dot above.
+pub const LATIN_LOWER_I: char = 'i';
+/// What ISEARCH raises where its pattern could match half of a capital I with dot above, which no recording shows.
+pub const DOTTED_SPLIT_ERROR: &str =
+    "no recording shows ISEARCH matching part of a capital I with dot above";
+/// The SEARCH mode that matches the pattern anywhere in a value, the default.
+pub const SUBSTRING_MODE: &str = "substring";
+/// The most whole-number digits a DECIMAL may have for every value to fit BIGINT.
+pub const BIGINT_WHOLE_DIGITS: u8 = 18;
+/// The node kind of `x COLLATE name`.
+pub const COLLATION_KIND: &str = "collation";
+/// The collation comparing strings byte by byte, the default.
+pub const BINARY_COLLATION: &str = "UTF8_BINARY";
+/// The collation comparing strings by their lower case, one code point at a time.
+pub const LOWER_CASE_COLLATION: &str = "UTF8_LCASE";
+/// The code points UTF8_LCASE lowers otherwise than the simple case mapping DuckDB's `lower` applies: capital I with dot above to `i` and a combining dot, and final sigma to sigma.
+pub const LOWER_CASE_EXCEPTIONS: &[(&str, &str)] =
+    &[("\u{130}", "i\u{307}"), ("\u{3c2}", "\u{3c3}")];
 /// The start of the name a LATERAL VIEW without a table alias is read by, which no qualifier can name.
 pub const LATERAL_VIEW_NAME: &str = "__lateral_view_";
 /// The name Databricks gives a FROM subquery written without an alias.
@@ -816,6 +896,8 @@ pub const FRAME_KIND: &str = "frame";
 
 /// The spelling a TIME literal's refusal names, which links to the TIME literal form.
 pub const TIME_LITERAL_SPELLING: &str = "time_literal";
+/// The length of a TIME literal of two-digit hours and minutes without seconds, `HH:MM`, which Databricks reads at zero seconds.
+pub const HOURS_MINUTES_LENGTH: usize = 5;
 /// The most significant bits a FLOAT holds.
 pub const FLOAT_MANTISSA_BITS: u32 = 24;
 /// The most significant bits a DOUBLE holds.
@@ -965,7 +1047,8 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (ARITHMETIC_RULE, &[OVERFLOW]),
     (SAME_FUNCTION_RULE, &[OVERFLOW]),
     (DIVISION_RULE, &[DIVISION, OVERFLOW]),
-    (AGGREGATE_RULE, &[OVERFLOW]),
+    (AGGREGATE_RULE, &[OVERFLOW, ARGUMENT]),
+    (WINDOW_RULE, &[ARGUMENT]),
     (
         DATE_FUNCTION_RULE,
         &[OVERFLOW, ARGUMENT, DATE_TEXT, TIMESTAMP_TEXT, TIME_TEXT],
@@ -999,6 +1082,10 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
 
 /// The bits in one Databricks bitmap, which BITMAP_BIT_POSITION and BITMAP_BUCKET_NUMBER split a value by.
 pub const BITMAP_BITS: u16 = 32768;
+/// What BITMAP_CONSTRUCT_AGG raises, after the argument-rejected fragment, for a bit position outside a bitmap.
+pub const BITMAP_POSITION_ERROR: &str = "the bit position is outside the bitmap";
+/// What COUNTER_DIFF raises for a negative counter value, which Databricks rejects.
+pub const NEGATIVE_COUNTER_ERROR: &str = "the counter value is negative";
 /// The largest BIGINT, where Java's cast of a larger DOUBLE saturates.
 pub const BIGINT_MAX: &str = "9223372036854775807";
 /// The smallest BIGINT, where Java's cast of a smaller DOUBLE saturates.
@@ -1013,6 +1100,10 @@ pub const UNSIGNED_SPAN: &str = "18446744073709551616";
 pub const SIGN_BIT: &str = "9223372036854775808";
 /// The lambda parameter of a running total, such as CONV's value as it reads each digit.
 pub const LAMBDA_TOTAL: &str = "total";
+/// The lambda parameter of a hash as it reads each byte or word.
+pub const LAMBDA_HASHED: &str = "hashed";
+/// The lambda parameter of xxHash64's four accumulators.
+pub const LAMBDA_ACCUMULATORS: &str = "accumulators";
 /// Java's `Math.E` as a DuckDB DOUBLE: its shortest decimal text, which reads back as the same DOUBLE.
 pub const EULER: &str = "CAST('2.718281828459045' AS DOUBLE)";
 /// The largest argument FACTORIAL takes; it returns NULL above it, as 21! exceeds BIGINT.
@@ -1152,6 +1243,12 @@ pub const DATE_PATTERN_LETTERS: &[(&str, &str)] = &[
     ("SSS", "%g"),
     ("SSSSSS", "%f"),
 ];
+/// The Java pattern letters of [`DATE_PATTERN_LETTERS`] that write a time of day, the only ones DATE_FORMAT of a TIME is converted with.
+pub const TIME_PATTERN_LETTERS: &[&str] = &[
+    "a", "HH", "H", "hh", "h", "mm", "m", "ss", "s", "SSS", "SSSSSS",
+];
+/// The date a TIME is written on as a timestamp, which a pattern of [`TIME_PATTERN_LETTERS`] never shows.
+pub const TIME_EPOCH_DATE: &str = "DATE '1970-01-01'";
 /// What TO_CHAR raises for a value with more digits than its format, which Spark writes as `#` and no recording shows.
 pub const NUMBER_FORMAT_OVERFLOW_ERROR: &str =
     "the value has more digits than the number format, which no recording shows Databricks writing";
@@ -1206,6 +1303,7 @@ pub const AGGREGATES: &[(&str, &str)] = &[
     ("BIT_XOR", "bit_xor"),
     ("BITMAP_OR_AGG", "bit_or"),
     ("BITMAP_AND_AGG", "bit_and"),
+    ("BITMAP_CONSTRUCT_AGG", "bitstring_agg"),
 ];
 
 /// The functions named after a type, which cast their one argument to it.
@@ -1247,6 +1345,10 @@ pub const TIME_UNITS: [(&str, i64); 7] = [
     ("DAY", 86_400_000_000),
     ("WEEK", 604_800_000_000),
 ];
+/// TIME_DIFF, whose unit Databricks reads as a string, so a unit keyword written as a name is a column it cannot resolve.
+pub const TIME_DIFF_NAME: &str = "TIME_DIFF";
+/// The microseconds of TIME_DIFF's largest unit, an hour; a TIME spans less than a day.
+pub const TIME_DIFF_UNIT_MICROS: i64 = 3_600_000_000;
 /// The datetime units counted in months, with the months each holds.
 pub const MONTH_UNITS: [(&str, i64); 3] = [("MONTH", 1), ("QUARTER", 3), ("YEAR", 12)];
 /// The unit TIMESTAMPADD reads as DAY and TIMESTAMPDIFF rejects.

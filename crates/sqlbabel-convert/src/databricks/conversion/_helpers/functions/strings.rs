@@ -1,22 +1,118 @@
 //! String functions, with Databricks's handling of empty, NULL and out-of-range arguments written out.
 
+use serde_json::Value;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::{
     cast_value, quoted_text, typed,
 };
-use crate::databricks::conversion::_helpers::expressions::patterns::case_mapped;
+use crate::databricks::conversion::_helpers::expressions::patterns::{case_mapped, lower_cased};
 use crate::databricks::conversion::_helpers::functions::arrays::captured;
 use crate::databricks::conversion::_helpers::functions::rewrites::{
     Rewrite, int_count, small_integer,
 };
+use crate::databricks::conversion::_helpers::support::scope::Site;
+use crate::databricks::conversion::_helpers::support::tree::{
+    constant_text, field, identifier, node_kind, refused_function, understood,
+};
 use crate::databricks::conversion::constants::{
-    ALPHABET_ERROR, ASCII_ALPHABET, ASCII_LOWER, ASCII_UPPER, CASE_MAPPING_ERROR,
-    CHARACTER_KIND_ERROR, CHR_MODULUS, DEFAULT_COLLATION, DEFAULT_MASKS, DEFAULT_PAD,
-    FORMAT_SPECIFIER_ERROR, HIGH_SURROGATE, JARO_BOOST_ERROR, JARO_PARAMETERS, JARO_UNIT,
-    JARO_WINKLER_PREFIX, KINDED_CHARACTERS, LAMBDA_ELEMENT, LAMBDA_INDEX, LOW_SURROGATE,
-    LOWERED_CHARACTERS, MASKED_KINDS, SOUNDEX_CODES, SUBSTRING_INDEX_COUNT_ERROR, SUBSTRING_LENGTH,
-    UNTITLED_CHARACTERS, UPPERED_CHARACTERS, UTF16_SUPPLEMENTARY,
+    ALPHABET_ERROR, ASCII_ALPHABET, ASCII_LOWER, ASCII_UPPER, CAPITAL_DOTTED_I, CASE_MAPPING_ERROR,
+    CHARACTER_KIND_ERROR, CHR_MODULUS, COMBINING_DOT, DEFAULT_COLLATION, DEFAULT_MASKS,
+    DEFAULT_PAD, DOTTED_SPLIT_ERROR, FORMAT_SPECIFIER_ERROR, HIGH_SURROGATE, JARO_BOOST_ERROR,
+    JARO_PARAMETERS, JARO_UNIT, JARO_WINKLER_PREFIX, KINDED_CHARACTERS, LAMBDA_ELEMENT,
+    LAMBDA_INDEX, LATIN_LOWER_I, LOW_SURROGATE, LOWERED_CHARACTERS, MASKED_KINDS,
+    NAMED_ARGUMENT_KIND, REWRITE_RULE, SEARCH_MODE_NAME, SOUNDEX_CODES,
+    SUBSTRING_INDEX_COUNT_ERROR, SUBSTRING_LENGTH, SUBSTRING_MODE, UNTITLED_CHARACTERS,
+    UPPERED_CHARACTERS, UTF16_SUPPLEMENTARY,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
+
+/// `SEARCH(x, ..., pattern)` or, with `folds`, `ISEARCH` in substring mode: whether a STRING argument holds the constant pattern, lowered on both sides as UTF8_LCASE lowers them with `folds`, as an `OR` that is NULL when none does and one is NULL; other scalar arguments are skipped.
+pub(crate) fn search(
+    name: &str,
+    args: &[Value],
+    folds: bool,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let refusal =
+        |reason: &str| refused_function(name, format!("no rule converts {name} {reason}"));
+    let args = match args.split_last() {
+        Some((last, rest)) => match node_kind(last) {
+            Some((NAMED_ARGUMENT_KIND, named)) => {
+                let named =
+                    understood(named, NAMED_ARGUMENT_KIND, &["name", "value", "separator"])?;
+                let substring = constant_text(field(named, "value"))
+                    .is_some_and(|mode| mode.eq_ignore_ascii_case(SUBSTRING_MODE));
+                if !identifier(field(named, "name"))?.eq_ignore_ascii_case(SEARCH_MODE_NAME)
+                    || !substring
+                {
+                    return Err(refusal("in a mode other than substring"));
+                }
+                rest
+            }
+            _ => args,
+        },
+        None => args,
+    };
+    let Some((pattern, targets)) = args.split_last().filter(|(_, targets)| !targets.is_empty())
+    else {
+        return Err(refusal("without a pattern and an expression to search"));
+    };
+    let pattern = expression(pattern, site)?;
+    let _rule = site.log.rule(REWRITE_RULE);
+    let pattern = match (&pattern.literal, pattern.data_type) {
+        (_, DatabricksType::Null) => {
+            return Ok(typed(
+                "CAST(NULL AS BOOLEAN)".to_owned(),
+                DatabricksType::Boolean,
+            ));
+        }
+        (Some(Literal::Text(text)), DatabricksType::String) if !text.is_empty() => pattern,
+        _ => {
+            return Err(refusal(
+                "of a pattern other than a non-empty constant string",
+            ));
+        }
+    };
+    let fold = |text: Emitted| match folds {
+        true => lower_cased(text),
+        false => text,
+    };
+    let lowered = match &pattern.literal {
+        Some(Literal::Text(text)) => text.to_lowercase(),
+        _ => String::new(),
+    };
+    let splits_dotted =
+        folds && (lowered.starts_with(COMBINING_DOT) || lowered.ends_with(LATIN_LOWER_I));
+    let pattern = fold(pattern);
+    let mut tests: Vec<String> = Vec::new();
+    for target in targets {
+        let target = expression(target, site)?;
+        match target.data_type {
+            DatabricksType::String | DatabricksType::Null => {
+                let raw = target.sql.clone();
+                let test = format!("contains({}, {})", fold(target).sql, pattern.sql);
+                tests.push(match splits_dotted {
+                    true => format!(
+                        "(CASE WHEN contains({raw}, '{CAPITAL_DOTTED_I}') \
+                         THEN CAST(error('{DOTTED_SPLIT_ERROR}') AS BOOLEAN) ELSE {test} END)"
+                    ),
+                    false => test,
+                });
+            }
+            DatabricksType::Array(_) | DatabricksType::Map(..) => {
+                return Err(refusal("of an array or map, whose strings it searches"));
+            }
+            _ => {}
+        }
+    }
+    let sql = match tests.is_empty() {
+        true => "FALSE".to_owned(),
+        false => format!("({})", tests.join(" OR ")),
+    };
+    Ok(typed(sql, DatabricksType::Boolean))
+}
 
 /// The rewrite of the string function `name`, `None` when none handles it; lengths count code points in both engines.
 pub(crate) fn string_rewrite(name: &str) -> Option<Rewrite> {

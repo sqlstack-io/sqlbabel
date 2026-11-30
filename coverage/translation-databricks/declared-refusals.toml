@@ -1,0 +1,72 @@
+# Statements a declared divergence makes DuckDB raise on where Databricks returned rows, each raise
+# the converted SQL's loud failure in place of a wrong value. A group sets its statements aside from
+# its forms' state once a reviewer signs it off in reviews/results.toml.
+
+[[declared]]
+id = "collect-list-order"
+divergence = "collect_list_order"
+reason = "COLLECT_LIST and ARRAY_AGG return values in the order rows arrive, which neither engine defines; the converted SQL raises where the array holds several distinct values rather than return them in another order."
+statements = [
+  "translation/functions/array-agg.toml#t001_types_1",
+  "translation/functions/array-agg.toml#t002_types_2",
+  "translation/functions/collect-list.toml#t001_types_1",
+  "translation/functions/collect-list.toml#t002_types_2",
+]
+
+[[declared]]
+id = "first-last-order"
+divergence = "first_last_order"
+reason = "FIRST, LAST and ANY_VALUE return the value of a row neither engine orders; the converted SQL raises where the group gives several values rather than pick another one."
+statements = [
+  "translation/functions/any-value.toml#t001_types_1",
+  "translation/functions/any-value.toml#t002_types_2",
+  "translation/functions/first-value.toml#t001_types_1",
+  "translation/functions/first-value.toml#t002_types_2",
+  "translation/functions/first.toml#t001_types_1",
+  "translation/functions/first.toml#t002_types_2",
+  "translation/functions/last-value.toml#t001_types_1",
+  "translation/functions/last-value.toml#t002_types_2",
+  "translation/functions/last.toml#t001_types_1",
+  "translation/functions/last.toml#t002_types_2",
+]
+
+[[declared]]
+id = "float-sum-order"
+divergence = "float_sum_order"
+reason = "Databricks adds DOUBLE values in an order DuckDB does not share; the converted SQL raises where the order of addition could change the sum rather than return a different total."
+statements = [
+  "translation/functions/avg.p2b.hand.toml#p001",
+  "translation/functions/sum.pa.hand.toml#p001",
+  "translation/functions/sum.pa.hand.toml#p002",
+  "translation/functions/sum.pa.hand.toml#p003",
+  "translation/functions/try-sum.pa.hand.toml#p001",
+  "translation/functions/try-sum.pa.hand.toml#p002",
+  "translation/functions/try-sum.pa.hand.toml#p003",
+]
+
+[[declared]]
+id = "regex-column-pattern"
+divergence = "regex_column_pattern"
+reason = "Java and RE2 read some metacharacters apart; the converted SQL raises for a pattern column holding one rather than match it another way."
+statements = [
+  "translation/functions/rlike.p2.hand.toml#p001",
+  "translation/functions/rlike.p2.hand.toml#p002",
+  "translation/functions/rlike.p2.hand.toml#p003",
+  "translation/functions/rlike.p2.hand.toml#p004",
+]
+
+[[declared]]
+id = "to-binary-odd-hex"
+divergence = "to_binary_odd_hex"
+reason = "Databricks reads an odd count of hex digits in a way no rule explains; the converted SQL raises for one rather than return other bytes."
+statements = [
+  "translation/functions/to-binary.pc.hand.toml#p003",
+]
+
+[[declared]]
+id = "url-decode-invalid-utf8"
+divergence = "url_decode_invalid_utf8"
+reason = "Databricks decodes escapes that are not UTF-8 to the replacement character, where DuckDB's url_decode raises; the raise is the failure rather than other text."
+statements = [
+  "translation/functions/url-decode.pb.hand.toml#p002",
+]

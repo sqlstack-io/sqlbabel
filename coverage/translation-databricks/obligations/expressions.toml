@@ -92,6 +92,28 @@ cases = ["cases/translation/expressions/collate-lcase.np.hand.toml#p001"]
 required = true
 
 [[obligation]]
+id = "db.expressions.collation.order-by-collate-utf8-lcase.t002"
+form = "db.expressions.collation.order-by-collate-utf8-lcase"
+kind = "type_combination"
+target = "STRING"
+note = "ORDER BY under UTF8_LCASE over the code points it lowers otherwise than the simple mapping, and title-case and Greek letters. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/collation.lcase-special.pa.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.collation.order-by-lower-collate.t001"
+form = "db.expressions.collation.order-by-lower-collate"
+kind = "type_combination"
+target = "STRING"
+note = "ORDER BY LOWER of a column under UTF8_BINARY. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/collation.lower-binary.pa.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.expressions.comment.t001"
 form = "db.expressions.comment"
 kind = "type_combination"
@@ -411,6 +433,17 @@ cases = ["cases/translation/expressions/names.identifier-3.pe.hand.toml#p001"]
 required = true
 
 [[obligation]]
+id = "db.expressions.names.identifier.syntax.t001"
+form = "db.expressions.names.identifier.syntax"
+kind = "type_combination"
+target = "INT"
+note = "a table read through IDENTIFIER. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/names.table-identifier.pa.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.expressions.names.subscript.t001"
 form = "db.expressions.names.subscript"
 kind = "type_combination"
@@ -441,6 +474,17 @@ note = "a generator's result columns named by a parenthesised list. Hand-written
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/expressions/names.column-aliases.pf.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.names.syntax.t001"
+form = "db.expressions.names.syntax"
+kind = "type_combination"
+target = "INT"
+note = "a table read by its name. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/names.table.pa.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -588,6 +632,17 @@ required = true
 
 [[obligation]]
 id = "db.expressions.time-type.time.syntax.t001"
+form = "db.expressions.time-type.time.syntax"
+kind = "type_combination"
+target = "TIME"
+note = "a cast to TIME(3). Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/time-type.precision.pa.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.time-type.time.syntax.t002"
 form = "db.expressions.time-type.time.syntax"
 kind = "type_combination"
 target = "STRING"
@@ -777,6 +832,50 @@ required = true
 id = "db.expressions.window-functions-frame.t002"
 form = "db.expressions.window-functions-frame"
 kind = "type_combination"
+target = "BIGINT"
+note = "a RANGE offset over a BIGINT key at its end. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions-frame.range-bigint.pa.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.window-functions-frame.t003"
+form = "db.expressions.window-functions-frame"
+kind = "type_combination"
+target = "INT"
+note = "RANGE offsets over an INT key ascending and descending, and at INT's ends, where the bound passes the type. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions-frame.range-bounds.pa.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.window-functions-frame.t004"
+form = "db.expressions.window-functions-frame"
+kind = "type_combination"
+target = "INT"
+note = "RANGE offsets over an INT key ascending and descending, and at INT's ends, where the bound passes the type. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions-frame.range-bounds.pa.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.expressions.window-functions-frame.t005"
+form = "db.expressions.window-functions-frame"
+kind = "type_combination"
+target = "INT"
+note = "RANGE offsets over an INT key ascending and descending, and at INT's ends, where the bound passes the type. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/window-functions-frame.range-bounds.pa.hand.toml#p003"]
+required = true
+
+[[obligation]]
+id = "db.expressions.window-functions-frame.t006"
+form = "db.expressions.window-functions-frame"
+kind = "type_combination"
 target = "INT"
 note = "a RANGE frame of one either side over ties and a NULL. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
@@ -785,7 +884,7 @@ cases = ["cases/translation/expressions/window-functions-frame.range.pt.hand.tom
 required = true
 
 [[obligation]]
-id = "db.expressions.window-functions-frame.t003"
+id = "db.expressions.window-functions-frame.t007"
 form = "db.expressions.window-functions-frame"
 kind = "type_combination"
 target = "INT, STRING, INT"

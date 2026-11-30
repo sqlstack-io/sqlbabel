@@ -6,16 +6,16 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
-    flag, list, node_kind, outside, refused, understood,
+    digits_value, flag, list, node_kind, outside, refused, understood,
 };
 use crate::databricks::conversion::constants::{
     AGGREGATE_CALL_KIND, AGGREGATES, CALENDAR_EQUALITY, COLUMN_KIND, FLOAT_ELEMENTS, FUNCTION_KIND,
     GROUPING_SET_FUNCTIONS, GROUPING_SETS, HIVE_GROUPING_SETS_KIND, MAX_CUBE_COLUMNS,
     ORDERED_PICKS, OWN_AGGREGATES, TUPLE_KIND, UNGROUPED_SKIPS, WITHIN_GROUP_KIND,
 };
-use crate::databricks::conversion::models::{DatabricksType, Emitted};
+use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
-/// The `GROUP BY` clause, or none for `GROUP BY ALL` over aggregates only, a global aggregate; `outputs` are the block's results, each with whether its expression holds an aggregate.
+/// The `GROUP BY` clause, or none for `GROUP BY ALL` over aggregates only, a global aggregate; `outputs` are the block's results, each with whether its expression holds an aggregate; an integer key names one by position.
 pub(crate) fn group_by(
     group_by: &Value,
     outputs: &[(&Emitted, bool)],
@@ -36,11 +36,51 @@ pub(crate) fn group_by(
             Some(sets) => vec![listed_sets(&sets)],
             None => list(group, "expressions")
                 .iter()
-                .map(|item| grouping(item, site))
+                .map(|item| match grouping_sets(item, site)? {
+                    None => positioned_key(expression(item, site)?, outputs),
+                    Some(sets) => Ok(listed_sets(&sets)),
+                })
                 .collect::<Result<_, _>>()?,
         },
     };
     Ok((!keys.is_empty()).then(|| format!(" GROUP BY {}", keys.join(", "))))
+}
+
+/// The SQL of the grouping columns GROUPING and GROUPING_ID read, in Databricks's order: Hive's listed keys, else each key in the order the items first name it. `None` unless the clause has ROLLUP, CUBE or GROUPING SETS.
+pub(crate) fn grouping_columns(
+    group_by: &Value,
+    site: Site<'_>,
+) -> Result<Option<Vec<String>>, Refusal> {
+    let group = understood(
+        group_by,
+        "group_by",
+        &["expressions", "all", "with_modifier"],
+    )?;
+    let items = list(group, "expressions");
+    let item_sets = items
+        .iter()
+        .map(|item| grouping_sets(item, site))
+        .collect::<Result<Vec<_>, _>>()?;
+    if flag(group, "all") || item_sets.iter().all(Option::is_none) {
+        return Ok(None);
+    }
+    let hive = items
+        .iter()
+        .any(|item| node_kind(item).is_some_and(|(kind, _)| kind == HIVE_GROUPING_SETS_KIND));
+    let mut columns: Vec<String> = Vec::new();
+    for (item, sets) in items.iter().zip(item_sets) {
+        let keys = match sets {
+            Some(_) if hive => continue,
+            Some(sets) => sets.concat(),
+            None => vec![key(expression(item, site)?)?],
+        };
+        for key in keys {
+            if !columns.contains(&key) {
+                columns.push(key);
+            }
+        }
+    }
+    Ok(Some(columns))
 }
 
 /// The sets of Hive's `GROUP BY keys GROUPING SETS (...)`, `None` without one; each key must be in a set, as Databricks returns an always-NULL column otherwise.
@@ -145,12 +185,32 @@ pub(crate) fn not_positional(emitted: Emitted, kind: &str) -> Result<Emitted, Re
     }
 }
 
-/// One `GROUP BY` item: a key, or `ROLLUP`, `CUBE` or `GROUPING SETS` written out as its grouping sets.
-fn grouping(item: &Value, site: Site<'_>) -> Result<String, Refusal> {
-    match grouping_sets(item, site)? {
-        None => key(expression(item, site)?),
-        Some(sets) => Ok(listed_sets(&sets)),
+/// A plain `GROUP BY` key: an integer literal names the output at that position, counted from 1, as Databricks reads it; any other key groups by itself.
+fn positioned_key(item: Emitted, outputs: &[(&Emitted, bool)]) -> Result<String, Refusal> {
+    let (Some(Literal::Number(text)), DatabricksType::Int) = (&item.literal, item.data_type) else {
+        return key(item);
+    };
+    let Some((output, aggregated)) = digits_value(text)
+        .filter(|position| (1..=outputs.len() as u64).contains(position))
+        .map(|position| outputs[position as usize - 1])
+    else {
+        return Err(outside(
+            "group_by",
+            format!(
+                "position {text} is outside the {} columns the query returns, which Databricks rejects",
+                outputs.len()
+            ),
+        ));
+    };
+    if aggregated {
+        return Err(outside(
+            "group_by",
+            format!(
+                "position {text} names an aggregate, which Databricks rejects as a grouping key"
+            ),
+        ));
     }
+    key(output.clone())
 }
 
 /// `GROUPING SETS ((...), ...)` of `sets`.

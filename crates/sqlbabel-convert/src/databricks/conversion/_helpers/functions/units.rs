@@ -9,14 +9,14 @@ use crate::databricks::conversion::_helpers::expressions::operators::as_type;
 use crate::databricks::conversion::_helpers::functions::rewrites::small_integer;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
-    node_kind, outside_function, refused_function,
+    field, identifier, node_kind, outside_function, refused_function,
 };
 use crate::databricks::conversion::_helpers::support::typing::recorded_rejection;
 use crate::databricks::conversion::constants::{
-    DATE_FUNCTION_RULE, MONTH_UNITS, TIME_UNITS, UNIT_ADD_NAMES, UNIT_DAY_ALIAS, UNIT_RANGE_ERROR,
-    UNIT_SPAN_MICROS, UNIT_SPAN_MONTHS, UNIT_YEARS,
+    DATE_FUNCTION_RULE, MONTH_UNITS, TIME_DIFF_UNIT_MICROS, TIME_UNITS, UNIT_ADD_NAMES,
+    UNIT_DAY_ALIAS, UNIT_RANGE_ERROR, UNIT_SPAN_MICROS, UNIT_SPAN_MONTHS, UNIT_YEARS,
 };
-use crate::databricks::conversion::models::{DatabricksType, Emitted};
+use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
 /// `name(unit, a, b)` for a datetime unit keyword, or the refusal of another unit or argument types.
 pub(crate) fn unit_call(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
@@ -44,6 +44,29 @@ pub(crate) fn unit_call(name: &str, args: &[Value], site: Site<'_>) -> Result<Em
             false => refused_function(name, reason),
         }
     })
+}
+
+/// The rejection of `name(unit, a, b)` whose unit is a datetime unit keyword written as a bare name, which Databricks reads as a column it cannot resolve; `None` for any other first argument.
+pub(crate) fn bare_unit_rejection(name: &str, args: &[Value]) -> Result<Option<Refusal>, Refusal> {
+    let word = match args
+        .first()
+        .and_then(|first| node_kind(first).map(|kind| (first, kind)))
+    {
+        Some((first, ("var", _))) => unit_word(first),
+        Some((_, ("column", Value::Object(column)))) if field(column, "table").is_null() => {
+            Some(identifier(field(column, "name"))?.to_ascii_uppercase())
+        }
+        _ => None,
+    };
+    let Some(word) = word else {
+        return Ok(None);
+    };
+    Ok((unit_micros(&word).is_some() || unit_months(&word).is_some()).then(|| {
+        outside_function(
+            name,
+            format!("Databricks reads the unit {word} written as a name in {name} as a column, and rejects it unresolved"),
+        )
+    }))
 }
 
 /// The unit keyword a unit argument names, as the parser reads it.
@@ -137,6 +160,27 @@ fn added(unit: &str, values: &[Emitted]) -> Option<Emitted> {
             DatabricksType::Timestamp,
         ),
     })
+}
+
+/// `TIME_DIFF(unit, a, b)` of TIMEs for a literal unit of at most an hour, matched ignoring case: whole units of `b - a` toward zero.
+pub(crate) fn time_difference(values: &[Emitted]) -> Option<Emitted> {
+    let [unit, start, end] = values else {
+        return None;
+    };
+    let Some(Literal::Text(unit)) = &unit.literal else {
+        return None;
+    };
+    let micros = unit_micros(&unit.to_ascii_uppercase())
+        .filter(|micros| *micros <= TIME_DIFF_UNIT_MICROS)?;
+    let time = |value: &Emitted| value.data_type == DatabricksType::Time;
+    if !time(start) || !time(end) {
+        return None;
+    }
+    let whole = format!("(epoch_us({}) - epoch_us({}))", end.sql, start.sql);
+    Some(typed(
+        format!("CAST({} AS BIGINT)", toward_zero(&whole, micros)),
+        DatabricksType::BigInt,
+    ))
 }
 
 /// `whole` over `size` toward zero, as Java's long division truncates.
