@@ -50,7 +50,7 @@ fn is_slug(id: &str) -> bool {
         })
 }
 
-/// Every problem with the links: malformed keys, unknown forms, a construct both linked and not, a form in shell and other links, or a cited form also linked by key.
+/// Every problem with the links: malformed keys, unknown forms, a construct both linked and not, a form in shell and other links, a cited form also linked by key, or an empty, unknown, key-linked or cited `[[within]]` form.
 fn check_links(links: &LinksFile, catalogued: &BTreeSet<&str>) -> Vec<String> {
     let mut problems: Vec<String> = Vec::new();
     let mut linked: BTreeSet<&str> = BTreeSet::new();
@@ -109,6 +109,26 @@ fn check_links(links: &LinksFile, catalogued: &BTreeSet<&str>) -> Vec<String> {
         .iter()
         .flat_map(|link| link.forms.iter().map(String::as_str))
         .collect();
+    let citations = cited_forms(links);
+    for within in &links.within {
+        let name = within.constructs.join(" + ");
+        if within.constructs.is_empty() || within.forms.is_empty() {
+            problems.push(format!("within {name}: needs constructs and forms"));
+        }
+        for construct in within.constructs.iter().filter(|key| !is_construct(key)) {
+            problems.push(format!("within {name}: {construct} is not a construct key"));
+        }
+        for form in &within.forms {
+            if !catalogued.contains(form.as_str()) {
+                problems.push(format!("within {name}: {form} is not a catalogued form"));
+            }
+            if keyed.contains(form.as_str()) || citations.contains(form.as_str()) {
+                problems.push(format!(
+                    "within {name}: {form} also links by construct or citation"
+                ));
+            }
+        }
+    }
     let mut cited: BTreeSet<&str> = BTreeSet::new();
     for group in &links.cited_forms {
         if group.reason.trim().is_empty() || group.forms.is_empty() {

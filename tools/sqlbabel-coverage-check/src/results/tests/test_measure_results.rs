@@ -1,7 +1,8 @@
 use crate::results::models::{ResultState, StatementOutcome};
 use crate::results::tests::helpers::receipt_problems;
 use crate::results::tests::helpers::{
-    LINKS, SHAPE_FORMS, form_state, list, list_signoff, measure, nothing, statement, typed_credits,
+    LINKS, SHAPE_FORMS, WITHIN_LINKS, form_state, list, list_signoff, measure, nothing, statement,
+    typed_credits,
 };
 use crate::results::tests::test_types::MicrosecondReceiptTestCase;
 use crate::results::tests::test_types::{
@@ -204,6 +205,21 @@ fn given_constructs_the_files_do_not_account_for_when_measuring_then_it_fails_cl
                     [[no_form]]\nconstructs = [\"node:select\"]\nreason = \"r\"\n",
             constructs: &["node:select"],
             expected_problem: "node:select also links to forms",
+        },
+        RefusalTestCase {
+            description: "a form linked only within a clause that a key also links",
+            links: "[[link]]\nconstructs = [\"node:select\"]\nforms = [\"sf.query.select\"]\n\
+                    [[within]]\nconstructs = [\"node:select\"]\nforms = [\"sf.query.select\"]\n",
+            constructs: &["node:select"],
+            expected_problem: "within node:select: sf.query.select also links by construct or citation",
+        },
+        RefusalTestCase {
+            description: "a form linked only within a clause that its cited cases also credit",
+            links: "[[link]]\nconstructs = [\"node:select\"]\nforms = [\"sf.query.select\"]\n\
+                    [[within]]\nconstructs = [\"node:select\"]\nforms = [\"sf.functions.iff\"]\n\
+                    [[cited_forms]]\nforms = [\"sf.functions.iff\"]\nreason = \"r\"\n",
+            constructs: &["node:select"],
+            expected_problem: "within node:select: sf.functions.iff also links by construct or citation",
         },
     ];
     for test_case in test_cases {
@@ -572,6 +588,50 @@ fn given_call_shapes_when_measuring_then_each_call_credits_only_its_own_form() {
                     .iter()
                     .any(|form| form.id == *id && form.statements > 0)
             })
+            .collect();
+        assert_eq!(
+            credited, test_case.expected_forms,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_function_form_linked_within_a_clause_when_measuring_then_a_call_outside_it_never_credits_it()
+ {
+    let test_cases = [
+        CallShapeTestCase {
+            description: "a call outside the clause credits only the forms its name links everywhere",
+            constructs: &["fn:IFF", "fn:COUNT_IF", "node:select"],
+            expected_forms: &["sf.functions.count-if"],
+        },
+        CallShapeTestCase {
+            description: "the same call in a statement using the clause credits the clause's form too",
+            constructs: &[
+                "fn:IFF",
+                "fn:COUNT_IF",
+                "node:select",
+                "node:match_recognize",
+            ],
+            expected_forms: &["sf.functions.count-if", "sf.functions.iff"],
+        },
+    ];
+    for test_case in test_cases {
+        let statements = vec![statement(
+            "f.toml#c",
+            StatementOutcome::Matching,
+            test_case.constructs,
+        )];
+        let links = format!("{LINKS}{WITHIN_LINKS}");
+
+        let report = measure(statements, (&links, "", "")).expect(test_case.description);
+
+        let credited: Vec<&str> = report
+            .form_results
+            .iter()
+            .filter(|form| form.id.starts_with("sf.functions.") && form.statements > 0)
+            .map(|form| form.id.as_str())
             .collect();
         assert_eq!(
             credited, test_case.expected_forms,

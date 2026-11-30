@@ -11,16 +11,21 @@ from typing import Any
 
 from scripts.translation_obligations_databricks.constants import (
     CASES_PREFIX,
+    DECLARED_SUBJECT,
     GRAMMAR_FIELDS,
     GRAMMAR_SUBJECT,
     GRAMMAR_TAG,
     HEADER,
     KINDS,
     LIVE_STATUS,
+    LOUD,
+    LOUD_NOTE,
     NO_INPUT,
     READING,
     READINGS,
+    SILENT_REASON,
     TRANSLATION_DIR,
+    TYPE_COMBINATION,
     UNTAGGED_HELD,
 )
 from scripts.translation_obligations_databricks.exceptions import GrammarListError
@@ -57,6 +62,59 @@ def family_entries(*, cases: Path, live: set[str]) -> dict[str, list[Entry]]:
             if kind is not None:
                 families[path.parent.name].append((form, f"{reference}#{case['id']}", case, kind))
     return families
+
+
+def declared_failures(*, declared: Path, policy: Path, review: Path) -> dict[str, str]:
+    """Each case a signed-off declared group sets aside, with its divergence's failure kind."""
+    if not declared.exists():
+        return {}
+    divergences: dict[str, Any] = tomllib.loads(policy.read_text()).get("divergences", {})
+    signoffs: set[tuple[str, str]] = {
+        (str(row["subject"]), str(row["sha256"]))
+        for row in tomllib.loads(review.read_text()).get("signoff", [])
+    }
+    failures: dict[str, str] = {}
+    for group in tomllib.loads(declared.read_text()).get("declared", []):
+        text: str = "\n".join([group["divergence"], group["reason"], *group["statements"]])
+        subject: tuple[str, str] = (
+            f"{DECLARED_SUBJECT}{group['id']}",
+            hashlib.sha256(text.encode()).hexdigest(),
+        )
+        if subject not in signoffs:
+            continue
+        failure: str = str(divergences.get(group["divergence"], {}).get("failure", ""))
+        for statement in group["statements"]:
+            failures[f"{CASES_PREFIX}/{statement}"] = failure
+    return failures
+
+
+def _target(*, case: Case) -> str:
+    """The case's argument types, in order."""
+    return ", ".join(column["type"] for column in case.get("columns", [])) or NO_INPUT
+
+
+def _citation(
+    *, entry: Entry, entries: list[Entry], declared: dict[str, str], numbers: dict[str, str]
+) -> tuple[list[str], str]:
+    """The cases an obligation cites and its note: a set-aside type combination's loud stand-ins."""
+    form, reference, case, (kind, _) = entry
+    note: str = str(case["description"])
+    if kind != TYPE_COMBINATION or reference not in declared:
+        return [reference], note
+    others: list[str] = [
+        other
+        for other_form, other, other_case, (other_kind, _) in entries
+        if (other_form, other_kind) == (form, kind)
+        and other not in declared
+        and _target(case=other_case) == _target(case=case)
+        and other_case.get("query") == case.get("query")
+    ]
+    if not others:
+        return [reference], note
+    if declared[reference] == LOUD:
+        return others, f"{note} {LOUD_NOTE}"
+    met_by: str = ", ".join(numbers[other] for other in others)
+    return [reference], f"{note} {SILENT_REASON.format(ids=met_by)}"
 
 
 def grammar_obligations(*, grammar: Path, review: Path, cases: Path) -> dict[str, list[Case]]:
@@ -100,38 +158,53 @@ def grammar_obligations(*, grammar: Path, review: Path, cases: Path) -> dict[str
     return families
 
 
-def family_text(*, family: str, entries: list[Entry], grammar: list[Case] | None = None) -> str:
+def family_text(
+    *,
+    family: str,
+    entries: list[Entry],
+    grammar: list[Case] | None = None,
+    declared: dict[str, str] | None = None,
+) -> str:
     """One family's obligations file, numbered per form in case order, then its grammar ones."""
-    numbers: Counter[str] = Counter()
+    ordered: list[Entry] = sorted(entries, key=lambda e: (e[0], e[1]))
+    counts: Counter[str] = Counter()
+    numbers: dict[str, str] = {}
+    for form, reference, _, _ in ordered:
+        counts[form] += 1
+        numbers[reference] = f"t{counts[form]:03d}"
     lines: list[str] = [HEADER.format(family=family).rstrip("\n")]
-    for form, reference, case, (kind, catches) in sorted(entries, key=lambda e: (e[0], e[1])):
-        numbers[form] += 1
-        columns: list[dict[str, str]] = case.get("columns", [])
-        target: str = ", ".join(column["type"] for column in columns) or NO_INPUT
+    for entry in ordered:
+        form, reference, case, (kind, catches) = entry
+        cited, note = _citation(
+            entry=entry, entries=ordered, declared=declared or {}, numbers=numbers
+        )
         fields: list[tuple[str, str]] = [
-            ("id", f"{form}.t{numbers[form]:03d}"),
+            ("id", f"{form}.{numbers[reference]}"),
             ("form", form),
             ("kind", kind),
-            ("target", target),
-            ("note", str(case["description"])),
+            ("target", _target(case=case)),
+            ("note", note),
             ("catches", catches),
             ("reading", READINGS.get(kind, READING)),
         ]
         lines += ["", "[[obligation]]"]
         lines += [f"{key} = {json.dumps(value, ensure_ascii=False)}" for key, value in fields]
-        lines += [f"cases = [{json.dumps(reference, ensure_ascii=False)}]", "required = true"]
+        quoted: str = ", ".join(json.dumps(item, ensure_ascii=False) for item in cited)
+        lines += [f"cases = [{quoted}]", "required = true"]
     for obligation in grammar or []:
-        numbers[obligation["form"]] += 1
+        counts[obligation["form"]] += 1
         lines += [
             "",
             "[[obligation]]",
-            f'id = "{obligation["form"]}.t{numbers[obligation["form"]]:03d}"',
+            f'id = "{obligation["form"]}.t{counts[obligation["form"]]:03d}"',
         ]
         lines += [
             f"{key} = {json.dumps(obligation[key], ensure_ascii=False)}" for key in GRAMMAR_FIELDS
         ]
-        cited: str = ", ".join(json.dumps(case, ensure_ascii=False) for case in obligation["cases"])
-        lines += [f"cases = [{cited}]", f"required = {str(obligation['required']).lower()}"]
+        tagged: str = ", ".join(
+            json.dumps(item, ensure_ascii=False) for item in obligation["cases"]
+        )
+        lines += [f"cases = [{tagged}]", f"required = {str(obligation['required']).lower()}"]
         lines += [
             f"{key} = {json.dumps(obligation[key], ensure_ascii=False)}"
             for key in ("held", "reason")

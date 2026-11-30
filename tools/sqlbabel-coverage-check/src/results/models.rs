@@ -145,6 +145,16 @@ pub struct LinksFile {
     pub cited_forms: Vec<CitedForms>,
     #[serde(default, rename = "uncredited")]
     pub uncredited: Vec<UncreditedCases>,
+    #[serde(default, rename = "within")]
+    pub within: Vec<WithinLink>,
+}
+
+/// Function forms a call links to by name only in a statement using every one of `constructs`, such as a function only one clause can call.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WithinLink {
+    pub constructs: Vec<String>,
+    pub forms: Vec<String>,
 }
 
 /// Recorded cases that count neither for nor against any form, for a reason the checker knows.

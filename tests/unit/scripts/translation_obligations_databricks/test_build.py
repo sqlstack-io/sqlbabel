@@ -10,10 +10,13 @@ import pytest
 from scripts.translation_obligations_databricks.main.build import run_build
 from tests.unit.scripts.translation_obligations_databricks._test_types import (
     BuildTestCase,
+    DeclaredTestCase,
     GrammarTestCase,
 )
 from tests.unit.scripts.translation_obligations_databricks.helpers import (
+    DECLARED_SHA256,
     GRAMMAR_SHA256,
+    declared_root,
     grammar_list,
     small_root,
 )
@@ -108,3 +111,83 @@ def test_given_grammar_list_when_building_then_only_a_signed_list_adds_tagged_ob
     assert (code, written) == (test_case.expected_code, test_case.expected_rows), (
         test_case.description
     )
+
+
+OWN: tuple[str, ...] = ("cases/translation/functions/abs.toml#t001",)
+SAME: tuple[str, str] = ("STRING", "SELECT RLIKE ( x1 , x1 ) AS r FROM input")
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        DeclaredTestCase(
+            description="a loud divergence: the case running the same query and types stands in",
+            other=SAME,
+            failure="loud",
+            digest=DECLARED_SHA256,
+            expected_cases=("cases/translation/functions/abs.toml#t003",),
+            expected_reason=False,
+        ),
+        DeclaredTestCase(
+            description="only boundary, NULL and error-parity cases of the same types: none stands in",
+            other=("INT", SAME[1]),
+            failure="loud",
+            digest=DECLARED_SHA256,
+            expected_cases=OWN,
+            expected_reason=False,
+        ),
+        DeclaredTestCase(
+            description="the infix operator for the function call: it never stands in",
+            other=("STRING", "SELECT x1 RLIKE x1 AS r FROM input"),
+            failure="loud",
+            digest=DECLARED_SHA256,
+            expected_cases=OWN,
+            expected_reason=False,
+        ),
+        DeclaredTestCase(
+            description="the same types running another query: it never stands in",
+            other=("STRING", "SELECT UPPER ( x1 ) AS r FROM input"),
+            failure="loud",
+            digest=DECLARED_SHA256,
+            expected_cases=OWN,
+            expected_reason=False,
+        ),
+        DeclaredTestCase(
+            description="a silent divergence: the own case stays, its reason names the met one",
+            other=SAME,
+            failure="value",
+            digest=DECLARED_SHA256,
+            expected_cases=OWN,
+            expected_reason=True,
+        ),
+        DeclaredTestCase(
+            description="a group no reviewer signed sets nothing aside",
+            other=SAME,
+            failure="loud",
+            digest="0" * 64,
+            expected_cases=OWN,
+            expected_reason=False,
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_declared_type_combination_when_building_then_only_loud_same_typed_cases_stand_in(
+    tmp_path: Path, test_case: DeclaredTestCase
+) -> None:
+    arguments: list[str] = declared_root(
+        root=tmp_path, other=test_case.other, failure=test_case.failure, digest=test_case.digest
+    )
+
+    code: int = run_build(arguments)
+
+    rows: list[dict[str, str | list[str]]] = tomllib.loads(
+        (tmp_path / "out" / "functions.toml").read_text()
+    )["obligation"]
+    first: dict[str, str | list[str]] = rows[0]
+    reason: bool = "its type combination is met by t002." in str(first["note"])
+    assert (code, first["id"], tuple(first["cases"]), reason) == (
+        0,
+        "db.functions.abs.t001",
+        test_case.expected_cases,
+        test_case.expected_reason,
+    ), test_case.description

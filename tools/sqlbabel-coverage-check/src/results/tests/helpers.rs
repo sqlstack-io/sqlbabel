@@ -57,6 +57,10 @@ pub(crate) const SHAPE_FORMS: [(&str, &str); 8] = [
     ("sf.functions.current-date.syntax", "CURRENT_DATE"),
 ];
 
+/// Links beside `LINKS`: MATCH_RECOGNIZE, and IFF linked by name only within it, as a row-pattern function is.
+pub(crate) const WITHIN_LINKS: &str = "[[link]]\nconstructs = [\"node:match_recognize\"]\nforms = [\"sf.query.select\"]\n\
+    [[within]]\nconstructs = [\"node:match_recognize\"]\nforms = [\"sf.functions.iff\"]\n";
+
 /// A verified query tree under `directory/syntax` with COUNT_IF, IFF and the call-shape forms.
 pub(crate) fn tree(directory: &Path) -> std::path::PathBuf {
     let root = directory.join("syntax");

@@ -162,6 +162,22 @@ fn calls_fit(id: &str, name: &str, calls: &[RecordedCall], functions: &FunctionI
     !typed || fits
 }
 
+/// Whether a statement using `used` holds every construct the `[[within]]` entries naming `form` need.
+fn within_met(form: &str, used: &BTreeSet<&str>, links: &LinksFile) -> bool {
+    for within in &links.within {
+        let names = within.forms.iter().any(|named| named == form);
+        if names
+            && !within
+                .constructs
+                .iter()
+                .all(|key| used.contains(key.as_str()))
+        {
+            return false;
+        }
+    }
+    true
+}
+
 /// The forms `construct` links to in a statement using `used` and making `calls`, and whether anything accounts for it; a statement matching only `within_ulps` skips links that except it.
 fn construct_forms(
     construct: &str,
@@ -177,7 +193,9 @@ fn construct_forms(
     for (id, shape) in named.into_iter().flatten() {
         accounted = true;
         let name = &construct[FUNCTION_PREFIX.len()..];
-        if used.contains(format!("{shape}{name}").as_str()) && calls_fit(id, name, calls, functions)
+        if used.contains(format!("{shape}{name}").as_str())
+            && calls_fit(id, name, calls, functions)
+            && within_met(id, used, links)
         {
             forms.insert(id.clone());
         }
