@@ -1223,6 +1223,12 @@ pub const DATE_PATTERN_LETTERS: &[(&str, &str)] = &[
     ("SSS", "%g"),
     ("SSSSSS", "%f"),
 ];
+/// The Java pattern letters of [`DATE_PATTERN_LETTERS`] that write a time of day, the only ones DATE_FORMAT of a TIME is converted with.
+pub const TIME_PATTERN_LETTERS: &[&str] = &[
+    "a", "HH", "H", "hh", "h", "mm", "m", "ss", "s", "SSS", "SSSSSS",
+];
+/// The date a TIME is written on as a timestamp, which a pattern of [`TIME_PATTERN_LETTERS`] never shows.
+pub const TIME_EPOCH_DATE: &str = "DATE '1970-01-01'";
 /// What TO_CHAR raises for a value with more digits than its format, which Spark writes as `#` and no recording shows.
 pub const NUMBER_FORMAT_OVERFLOW_ERROR: &str =
     "the value has more digits than the number format, which no recording shows Databricks writing";

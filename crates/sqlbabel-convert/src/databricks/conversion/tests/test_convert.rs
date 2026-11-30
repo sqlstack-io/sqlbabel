@@ -651,6 +651,14 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::String],
         },
         ConvertTestCase {
+            description: "DATE_FORMAT of a TIME writes it on a date its time-of-day pattern never shows",
+            query: "SELECT date_format(TIME'23:59:59.999999', 'hh:mm:ss.SSS a') AS r FROM input",
+            expected_sql: &[
+                "strftime((DATE '1970-01-01' + TIME '23:59:59.999999'), '%I:%M:%S.%g %p')",
+            ],
+            expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
             description: "URL_DECODE raises for an escape Java reads with a sign or non-ASCII digits",
             query: "SELECT try_url_decode(s) AS r FROM input",
             expected_sql: &[
@@ -1327,6 +1335,11 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             description: "a word boundary, which Java and RE2 draw differently",
             query: "SELECT regexp_substr(s, '\\\\bab') AS r FROM input",
             expected_reason: "REGEXP_SUBSTR",
+        },
+        RefuseTestCase {
+            description: "DATE_FORMAT of a TIME with a date letter, which no recording shows Databricks writing",
+            query: "SELECT date_format(TIME'12:00:00', 'yyyy HH') AS r FROM input",
+            expected_reason: "DATE_FORMAT",
         },
         RefuseTestCase {
             description: "a week-based year, which Spark rejects and strftime would write",
