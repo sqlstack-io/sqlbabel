@@ -128,7 +128,7 @@ pub(crate) fn sign(value: &Emitted) -> Option<Emitted> {
 }
 
 /// `value` as a DOUBLE, as PostgreSQL's `float8` functions read their argument; `None` for a value no rule converts.
-fn as_double(value: &Emitted) -> Option<Emitted> {
+pub(crate) fn as_double(value: &Emitted) -> Option<Emitted> {
     match value.data_type {
         PostgresType::Double => Some(value.clone()),
         PostgresType::Null => Some(typed(

@@ -711,6 +711,39 @@ pub const UUID_VERSION_DIGIT: usize = 15;
 pub const UUID_VARIANT_DIGIT: usize = 20;
 /// PostgreSQL's `RADIANS_PER_DEGREE`, as the DOUBLE literal it rounds to.
 pub const RADIANS_PER_DEGREE: &str = "1.7453292519943295e-2";
+/// The bits of `sin(30 * RADIANS_PER_DEGREE)`, which PostgreSQL's degree functions compute once with glibc and divide by.
+pub const SIN_30_BITS: u64 = 0x3FDF_FFFF_FFFF_FFFF;
+/// The bits of `1 - cos(60 * RADIANS_PER_DEGREE)`, as [`SIN_30_BITS`].
+pub const ONE_MINUS_COS_60_BITS: u64 = 0x3FDF_FFFF_FFFF_FFFE;
+/// The bits of `asin(0.5)`, as [`SIN_30_BITS`].
+pub const ASIN_HALF_BITS: u64 = 0x3FE0_C152_382D_7366;
+/// The bits of `acos(0.5)`, as [`SIN_30_BITS`].
+pub const ACOS_HALF_BITS: u64 = 0x3FF0_C152_382D_7366;
+/// The bits of `atan(1)`, as [`SIN_30_BITS`]; `tan 45` and `cot 45`, the other constants, are exactly 1.
+pub const ATAN_ONE_BITS: u64 = 0x3FE9_21FB_5444_2D18;
+/// The largest constant `gamma` and `lgamma` need no check for: from the smallest positive normal number up to it, both are finite and `gamma` nonzero.
+pub const MAX_UNCHECKED_GAMMA: f64 = 171.0;
+/// The largest constant whose `exp` is a finite, nonzero, normal number, so it needs no check.
+pub const MAX_UNCHECKED_EXP: f64 = 700.0;
+/// The error a `float8` function raises for an argument outside its domain, an overflow (SQLSTATE 22003) in PostgreSQL.
+pub const INPUT_RANGE_ERROR: &str = "input is out of range";
+/// The error `ln`, `log` and `log10` raise after the rejected-argument fragment for zero.
+pub const LOG_ZERO_ERROR: &str = "cannot take logarithm of zero";
+/// The error `ln`, `log` and `log10` raise after the rejected-argument fragment for a negative number.
+pub const LOG_NEGATIVE_ERROR: &str = "cannot take logarithm of a negative number";
+/// The error `power` raises after the rejected-argument fragment for zero to a negative power.
+pub const ZERO_POWER_ERROR: &str = "zero raised to a negative power is undefined";
+/// The error `power` raises after the rejected-argument fragment for a negative number to a fractional power.
+pub const COMPLEX_POWER_ERROR: &str =
+    "a negative number raised to a non-integer power yields a complex result";
+/// The `float8` functions PostgreSQL computes with one C library call or its own degree-based trigonometry.
+pub const FLOAT_FUNCTIONS: &[&str] = &[
+    "sin", "cos", "tan", "cot", "asin", "acos", "atan", "atan2", "sinh", "cosh", "tanh", "asinh",
+    "acosh", "atanh", "cbrt", "||/", "exp", "ln", "log", "log10", "gamma", "lgamma", "power",
+    "pow", "sind", "cosd", "tand", "cotd", "asind", "acosd", "atand", "atan2d", "erf", "erfc",
+];
+/// The functions of [`FLOAT_FUNCTIONS`] PostgreSQL also has for `numeric`, computed to its own precision.
+pub const NUMERIC_OVERLOADS: &[&str] = &["exp", "ln", "log", "log10", "power", "pow"];
 /// The error a pattern raises when no rule shows RE2 or LIKE reads it as PostgreSQL does.
 pub const UNREAD_PATTERN_ERROR: &str = "no rule reads this pattern as PostgreSQL reads it";
 /// The error `regexp_replace` raises for a backslash in the replacement, whose escapes no rule reads.
