@@ -630,6 +630,9 @@ DUCKDB_RESULTS_ROOTS = --root $(call suite_dir,syntax,duckdb) \
 # Every case's hash, which `sqlbabel pending --hashes` lists so the Databricks and PostgreSQL
 # obligation builds can read each generated error-parity case's source receipt.
 OBLIGATION_HASHES = target/obligation-hashes
+# The same for ClickHouse, whose translation files are coverage/translation-clickhouse.
+CLICKHOUSE_RESULTS_ROOTS = --root $(call suite_dir,syntax,clickhouse) \
+  --evidence $(call syntax_evidence_dir,clickhouse) --cases $(call convert_dir,clickhouse,cases)
 
 # The translation files and every case they cite, read from RESULTS_ROOTS as translation-results
 # reads them, without a replay; check-ci runs it so a gate without verify-recorded still reads them.
@@ -655,6 +658,8 @@ translation-files: gate-build python-module
 	uv run python -m scripts.build_translation_obligations_bigquery --check --cases $(call convert_dir,bigquery,cases)
 	$(GATE_DIR)/syntax-coverage results --files-only $(DUCKDB_RESULTS_ROOTS)
 	uv run python -m scripts.build_translation_obligations_duckdb --check --cases $(call convert_dir,duckdb,cases)
+	$(GATE_DIR)/syntax-coverage results --files-only $(CLICKHOUSE_RESULTS_ROOTS)
+	uv run python -m scripts.build_translation_obligations_clickhouse --check --cases $(call convert_dir,clickhouse,cases)
 
 # The result-matching measure over the statements verify wrote, under the policy verify judged them
 # by; see verify-recorded.

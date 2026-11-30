@@ -106,7 +106,7 @@ fn bit_not(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted,
     let x = in_type(value, value.data_type).ok_or_else(|| refused(name))?;
     let _rule = site.log.rule(BIT_RULE);
     Ok(Emitted::typed(
-        format!("(~{x})"),
+        format!("(~ {x})"),
         value.data_type,
         value.nullable,
     ))

@@ -1,0 +1,1181 @@
+# Translation obligations of family expressions: per form, the generated cases' type
+# combinations and NULL arguments, each met by its one case. Written by
+# scripts/build_translation_obligations_clickhouse.py from the published cases' tags;
+# boundary cases are uncited. See README.md.
+
+[[obligation]]
+id = "ch.expressions.operator.addition-and-subtraction-operators.t001"
+form = "ch.expressions.operator.addition-and-subtraction-operators"
+kind = "type_combination"
+target = "Int32, Int32"
+note = "a + b."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.addition-and-subtraction-operators.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.addition-and-subtraction-operators.t002"
+form = "ch.expressions.operator.addition-and-subtraction-operators"
+kind = "type_combination"
+target = "Float64, Float64"
+note = "a + b, floats."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.addition-and-subtraction-operators.toml#t002"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.addition-and-subtraction-operators.t003"
+form = "ch.expressions.operator.addition-and-subtraction-operators"
+kind = "type_combination"
+target = "UInt8, UInt8"
+note = "a + b, UInt8."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.addition-and-subtraction-operators.toml#t003"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators.t001"
+form = "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators"
+kind = "type_combination"
+target = "Int32, Int32"
+note = "a - b."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.addition-and-subtraction-operators.addition-and-subtraction-operators.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators.t002"
+form = "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators"
+kind = "type_combination"
+target = "UInt32, UInt32"
+note = "a - b, UInt32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.addition-and-subtraction-operators.addition-and-subtraction-operators.toml#t002"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.all.t001"
+form = "ch.expressions.operator.all"
+kind = "type_combination"
+target = "Int32"
+note = "= ALL."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.all.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.all.notin-subquery-function.t001"
+form = "ch.expressions.operator.all.notin-subquery-function"
+kind = "type_combination"
+target = "Int32"
+note = "!= ALL."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.all.notin-subquery-function.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.any.t001"
+form = "ch.expressions.operator.any"
+kind = "type_combination"
+target = "Int32"
+note = "= ANY."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.any.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.any.notin-subquery-function.t001"
+form = "ch.expressions.operator.any.notin-subquery-function"
+kind = "type_combination"
+target = "Int32"
+note = "!= ANY."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.any.notin-subquery-function.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.arrow.t001"
+form = "ch.expressions.operator.arrow"
+kind = "type_combination"
+target = "Array(Int32)"
+note = "lambda in arrayMap."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.arrow.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.bang.t001"
+form = "ch.expressions.operator.bang"
+kind = "type_combination"
+target = "Int32, Int32"
+note = "a != b."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.bang.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.between-and.t001"
+form = "ch.expressions.operator.between-and"
+kind = "type_combination"
+target = "Int32, Int32, Int32"
+note = "BETWEEN."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.between-and.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.case-when-then-end.t001"
+form = "ch.expressions.operator.case-when-then-end"
+kind = "type_combination"
+target = "Int32"
+note = "searched CASE."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.case-when-then-end.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.case-when-then-end.t002"
+form = "ch.expressions.operator.case-when-then-end"
+kind = "type_combination"
+target = "String"
+note = "simple CASE."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.case-when-then-end.toml#t002"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.colon.t001"
+form = "ch.expressions.operator.colon"
+kind = "type_combination"
+target = "Int32"
+note = "a ? b : c."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.colon.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.concat.t001"
+form = "ch.expressions.operator.concat"
+kind = "type_combination"
+target = "String, String"
+note = "s1 || s2."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.concat.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.dot.t001"
+form = "ch.expressions.operator.dot"
+kind = "type_combination"
+target = "Tuple(Int32, String)"
+note = "tuple element by index."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.dot.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.dot.tuple-creation-operator.t001"
+form = "ch.expressions.operator.dot.tuple-creation-operator"
+kind = "type_combination"
+target = "Int32, String"
+note = "tuple creation."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.dot.tuple-creation-operator.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.equals-function.t001"
+form = "ch.expressions.operator.equals-function"
+kind = "type_combination"
+target = "Int32, Int32"
+note = "a = b."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.equals-function.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.equals-function.t002"
+form = "ch.expressions.operator.equals-function"
+kind = "type_combination"
+target = "String, String"
+note = "a = b strings."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.equals-function.toml#t002"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.equals-function.equals-function.t001"
+form = "ch.expressions.operator.equals-function.equals-function"
+kind = "type_combination"
+target = "Int32, Int32"
+note = "a == b."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.equals-function.equals-function.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.exists.t001"
+form = "ch.expressions.operator.exists"
+kind = "type_combination"
+target = "Int32"
+note = "EXISTS."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.exists.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.extract-from.t001"
+form = "ch.expressions.operator.extract-from"
+kind = "type_combination"
+target = "Date"
+note = "EXTRACT YEAR."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.extract-from.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.extract-from.t002"
+form = "ch.expressions.operator.extract-from"
+kind = "type_combination"
+target = "DateTime"
+note = "EXTRACT DAY."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.extract-from.toml#t002"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.global-in.t001"
+form = "ch.expressions.operator.global-in"
+kind = "type_combination"
+target = "Int32"
+note = "GLOBAL IN."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.global-in.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.global-not-in.t001"
+form = "ch.expressions.operator.global-not-in"
+kind = "type_combination"
+target = "Int32"
+note = "GLOBAL NOT IN."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.global-not-in.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.greater-function.t001"
+form = "ch.expressions.operator.greater-function"
+kind = "type_combination"
+target = "Int32, Int32"
+note = "a > b."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.greater-function.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.greaterorequals-function.t001"
+form = "ch.expressions.operator.greaterorequals-function"
+kind = "type_combination"
+target = "Float64, Float64"
+note = "a >= b."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.greaterorequals-function.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.ilike.t001"
+form = "ch.expressions.operator.ilike"
+kind = "type_combination"
+target = "String"
+note = "ILIKE."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.ilike.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.in.t001"
+form = "ch.expressions.operator.in"
+kind = "type_combination"
+target = "Int32"
+note = "IN a list."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.in.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.in.t002"
+form = "ch.expressions.operator.in"
+kind = "type_combination"
+target = "String"
+note = "NOT IN a list."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.in.toml#t002"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.in.t003"
+form = "ch.expressions.operator.in"
+kind = "type_combination"
+target = "Int32"
+note = "IN a subquery."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.in.toml#t003"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.in.in-function.t001"
+form = "ch.expressions.operator.in.in-function"
+kind = "type_combination"
+target = "Int32"
+note = "IN."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.in.in-function.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.is-not-distinct-from.t001"
+form = "ch.expressions.operator.is-not-distinct-from"
+kind = "type_combination"
+target = "Nullable(Int32), Nullable(Int32)"
+note = "IS NOT DISTINCT FROM."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.is-not-distinct-from.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.is-not-null.t001"
+form = "ch.expressions.operator.is-not-null"
+kind = "type_combination"
+target = "Nullable(String)"
+note = "IS NOT NULL."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.is-not-null.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.is-null.t001"
+form = "ch.expressions.operator.is-null"
+kind = "type_combination"
+target = "Nullable(Int32)"
+note = "IS NULL."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.is-null.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.less-function.t001"
+form = "ch.expressions.operator.less-function"
+kind = "type_combination"
+target = "String, String"
+note = "a < b."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.less-function.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.lessorequals-function.t001"
+form = "ch.expressions.operator.lessorequals-function"
+kind = "type_combination"
+target = "Int32, Int32"
+note = "a <= b."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.lessorequals-function.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.like.t001"
+form = "ch.expressions.operator.like"
+kind = "type_combination"
+target = "String"
+note = "LIKE."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.like.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.multiplication-and-division-operators.t001"
+form = "ch.expressions.operator.multiplication-and-division-operators"
+kind = "type_combination"
+target = "Int32, Int32"
+note = "a * b."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.multiplication-and-division-operators.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.multiplication-and-division-operators.t002"
+form = "ch.expressions.operator.multiplication-and-division-operators"
+kind = "type_combination"
+target = "Int64, Int64"
+note = "a * b, Int64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.multiplication-and-division-operators.toml#t002"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.multiplication-and-division-operators-2.t001"
+form = "ch.expressions.operator.multiplication-and-division-operators-2"
+kind = "type_combination"
+target = "Int32, Int32"
+note = "a % b."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.multiplication-and-division-operators-2.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.multiplication-and-division-operators-2.t002"
+form = "ch.expressions.operator.multiplication-and-division-operators-2"
+kind = "type_combination"
+target = "Float64, Float64"
+note = "a % b floats."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.multiplication-and-division-operators-2.toml#t002"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators.t001"
+form = "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"
+kind = "type_combination"
+target = "Int32, Int32"
+note = "a / b."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.multiplication-and-division-operators.multiplication-and-division-operators.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators.t002"
+form = "ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"
+kind = "type_combination"
+target = "Float64, Float64"
+note = "a / b floats."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.multiplication-and-division-operators.multiplication-and-division-operators.toml#t002"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.not-between-and.t001"
+form = "ch.expressions.operator.not-between-and"
+kind = "type_combination"
+target = "Int32, Int32, Int32"
+note = "NOT BETWEEN."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.not-between-and.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.not-in.t001"
+form = "ch.expressions.operator.not-in"
+kind = "type_combination"
+target = "Int32"
+note = "NOT IN."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.not-in.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.not-like.t001"
+form = "ch.expressions.operator.not-like"
+kind = "type_combination"
+target = "String"
+note = "NOT LIKE."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.not-like.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.notequals-function.t001"
+form = "ch.expressions.operator.notequals-function"
+kind = "type_combination"
+target = "String, String"
+note = "a <> b."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.notequals-function.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.null-safe-equals.t001"
+form = "ch.expressions.operator.null-safe-equals"
+kind = "type_combination"
+target = "Nullable(Int32), Nullable(Int32)"
+note = "a <=> b."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.null-safe-equals.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.numeric-negation-operator.t001"
+form = "ch.expressions.operator.numeric-negation-operator"
+kind = "type_combination"
+target = "Int32"
+note = "-a."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.numeric-negation-operator.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.numeric-negation-operator.t002"
+form = "ch.expressions.operator.numeric-negation-operator"
+kind = "type_combination"
+target = "UInt8"
+note = "-a UInt8."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.numeric-negation-operator.toml#t002"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.numeric-negation-operator.t003"
+form = "ch.expressions.operator.numeric-negation-operator"
+kind = "type_combination"
+target = "Float64"
+note = "-a Float64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.numeric-negation-operator.toml#t003"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.subscript.t001"
+form = "ch.expressions.operator.subscript"
+kind = "type_combination"
+target = "Array(Int32)"
+note = "array subscript."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.subscript.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.operator.subscript-dot.t001"
+form = "ch.expressions.operator.subscript-dot"
+kind = "type_combination"
+target = "Int32"
+note = "array literal."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/operator.subscript-dot.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.syntax.alias.t001"
+form = "ch.expressions.syntax.alias"
+kind = "type_combination"
+target = "Int32"
+note = "expression alias."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/syntax.alias.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.syntax.asterisk.t001"
+form = "ch.expressions.syntax.asterisk"
+kind = "type_combination"
+target = "Int32, String"
+note = "asterisk."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/syntax.asterisk.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.syntax.comments.t001"
+form = "ch.expressions.syntax.comments"
+kind = "type_combination"
+target = "Int32"
+note = "comments."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/syntax.comments.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.syntax.compound-literal.t001"
+form = "ch.expressions.syntax.compound-literal"
+kind = "type_combination"
+target = "no input"
+note = "array and tuple literals."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/syntax.compound-literal.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.syntax.heredoc.t001"
+form = "ch.expressions.syntax.heredoc"
+kind = "type_combination"
+target = "no input"
+note = "heredoc string."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/syntax.heredoc.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.syntax.null.t001"
+form = "ch.expressions.syntax.null"
+kind = "type_combination"
+target = "no input"
+note = "NULL literal."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/syntax.null.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.syntax.numeric-literal.t001"
+form = "ch.expressions.syntax.numeric-literal"
+kind = "type_combination"
+target = "no input"
+note = "numeric literals."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/syntax.numeric-literal.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.syntax.numeric-literal.t002"
+form = "ch.expressions.syntax.numeric-literal"
+kind = "type_combination"
+target = "no input"
+note = "inf and nan."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/syntax.numeric-literal.toml#t002"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.syntax.quoted-identifier.t001"
+form = "ch.expressions.syntax.quoted-identifier"
+kind = "type_combination"
+target = "Int32"
+note = "quoted identifiers."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/syntax.quoted-identifier.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.syntax.string-literal.t001"
+form = "ch.expressions.syntax.string-literal"
+kind = "type_combination"
+target = "no input"
+note = "string literal."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/syntax.string-literal.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.array.array.t001"
+form = "ch.expressions.type.array.array"
+kind = "type_combination"
+target = "Int32"
+note = "array()."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.array.array.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.array.array-type.t001"
+form = "ch.expressions.type.array.array-type"
+kind = "type_combination"
+target = "String"
+note = "CAST to Array."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.array.array-type.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.boolean.t001"
+form = "ch.expressions.type.boolean"
+kind = "type_combination"
+target = "Int32"
+note = "CAST to Bool."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.boolean.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.date.t001"
+form = "ch.expressions.type.date"
+kind = "type_combination"
+target = "String"
+note = "CAST to Date."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.date.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.date32.t001"
+form = "ch.expressions.type.date32"
+kind = "type_combination"
+target = "no input"
+note = "CAST to Date32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.date32.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.datetime.t001"
+form = "ch.expressions.type.datetime"
+kind = "type_combination"
+target = "no input"
+note = "CAST to DateTime."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.datetime.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.datetime64.t001"
+form = "ch.expressions.type.datetime64"
+kind = "type_combination"
+target = "no input"
+note = "CAST to DateTime64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.datetime64.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.decimal.t001"
+form = "ch.expressions.type.decimal"
+kind = "type_combination"
+target = "Float64"
+note = "CAST to Decimal."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.decimal.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.decimal.t002"
+form = "ch.expressions.type.decimal"
+kind = "type_combination"
+target = "Int32"
+note = "CAST to Decimal32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.decimal.toml#t002"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.enum.t001"
+form = "ch.expressions.type.enum"
+kind = "type_combination"
+target = "no input"
+note = "CAST to Enum."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.enum.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.fixedstring.t001"
+form = "ch.expressions.type.fixedstring"
+kind = "type_combination"
+target = "String"
+note = "CAST to FixedString."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.fixedstring.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.float.t001"
+form = "ch.expressions.type.float"
+kind = "type_combination"
+target = "Int32"
+note = "CAST to Float32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.float.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.float.t002"
+form = "ch.expressions.type.float"
+kind = "type_combination"
+target = "Int32"
+note = "CAST to DOUBLE."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.float.toml#t002"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.geo.t001"
+form = "ch.expressions.type.geo"
+kind = "type_combination"
+target = "no input"
+note = "Point value."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.geo.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.int-uint.t001"
+form = "ch.expressions.type.int-uint"
+kind = "type_combination"
+target = "Float64"
+note = "CAST to Int8."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.int-uint.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.int-uint.t002"
+form = "ch.expressions.type.int-uint"
+kind = "type_combination"
+target = "Float64"
+note = "CAST to Int32."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.int-uint.toml#t002"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.int-uint.t003"
+form = "ch.expressions.type.int-uint"
+kind = "type_combination"
+target = "Float64"
+note = "CAST to Int64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.int-uint.toml#t003"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.int-uint.t004"
+form = "ch.expressions.type.int-uint"
+kind = "type_combination"
+target = "Float64"
+note = "CAST to UInt8."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.int-uint.toml#t004"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.int-uint.t005"
+form = "ch.expressions.type.int-uint"
+kind = "type_combination"
+target = "Float64"
+note = "CAST to UInt64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.int-uint.toml#t005"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.int-uint.t006"
+form = "ch.expressions.type.int-uint"
+kind = "type_combination"
+target = "Float64"
+note = "CAST to BIGINT."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.int-uint.toml#t006"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.int-uint.integer-aliases.t001"
+form = "ch.expressions.type.int-uint.integer-aliases"
+kind = "type_combination"
+target = "Int32"
+note = "CAST to INTEGER."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.int-uint.integer-aliases.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.int-uint.integer-aliases.t002"
+form = "ch.expressions.type.int-uint.integer-aliases"
+kind = "type_combination"
+target = "Int32"
+note = "CAST to INT UNSIGNED."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.int-uint.integer-aliases.toml#t002"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.int-uint.integer-aliases.t003"
+form = "ch.expressions.type.int-uint.integer-aliases"
+kind = "type_combination"
+target = "Int32"
+note = "CAST to BIGINT SIGNED."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.int-uint.integer-aliases.toml#t003"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.int-uint.integer-aliases.t004"
+form = "ch.expressions.type.int-uint.integer-aliases"
+kind = "type_combination"
+target = "Int32"
+note = "CAST to TINYINT."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.int-uint.integer-aliases.toml#t004"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.ipv4.t001"
+form = "ch.expressions.type.ipv4"
+kind = "type_combination"
+target = "no input"
+note = "CAST to IPv4."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.ipv4.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.ipv6.t001"
+form = "ch.expressions.type.ipv6"
+kind = "type_combination"
+target = "no input"
+note = "CAST to IPv6."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.ipv6.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.lowcardinality.t001"
+form = "ch.expressions.type.lowcardinality"
+kind = "type_combination"
+target = "String"
+note = "CAST to LowCardinality."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.lowcardinality.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.map.map.t001"
+form = "ch.expressions.type.map.map"
+kind = "type_combination"
+target = "no input"
+note = "CAST to Map."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.map.map.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.map.map-subscript.t001"
+form = "ch.expressions.type.map.map-subscript"
+kind = "type_combination"
+target = "Map(String, Int32)"
+note = "map subscript."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.map.map-subscript.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.nullable.t001"
+form = "ch.expressions.type.nullable"
+kind = "type_combination"
+target = "Int32"
+note = "CAST to Nullable."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.nullable.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.special-data-types.interval.t001"
+form = "ch.expressions.type.special-data-types.interval"
+kind = "type_combination"
+target = "Date"
+note = "date plus INTERVAL."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.special-data-types.interval.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.special-data-types.interval.t002"
+form = "ch.expressions.type.special-data-types.interval"
+kind = "type_combination"
+target = "DateTime"
+note = "timestamp plus INTERVAL."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.special-data-types.interval.toml#t002"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.special-data-types.nothing.t001"
+form = "ch.expressions.type.special-data-types.nothing"
+kind = "type_combination"
+target = "no input"
+note = "Nullable(Nothing)."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.special-data-types.nothing.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.string.t001"
+form = "ch.expressions.type.string"
+kind = "type_combination"
+target = "Int32"
+note = "CAST to String."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.string.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.string.t002"
+form = "ch.expressions.type.string"
+kind = "type_combination"
+target = "Float64"
+note = "CAST to VARCHAR."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.string.toml#t002"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.string.string-aliases.t001"
+form = "ch.expressions.type.string.string-aliases"
+kind = "type_combination"
+target = "Int32"
+note = "CAST to TEXT."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.string.string-aliases.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.time.t001"
+form = "ch.expressions.type.time"
+kind = "type_combination"
+target = "no input"
+note = "CAST to Time."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.time.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.time64.t001"
+form = "ch.expressions.type.time64"
+kind = "type_combination"
+target = "no input"
+note = "CAST to Time64."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.time64.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.tuple.tuple.t001"
+form = "ch.expressions.type.tuple.tuple"
+kind = "type_combination"
+target = "Int32, String"
+note = "tuple()."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.tuple.tuple.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.tuple.tuple-type.t001"
+form = "ch.expressions.type.tuple.tuple-type"
+kind = "type_combination"
+target = "no input"
+note = "CAST to Tuple."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.tuple.tuple-type.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.uuid.t001"
+form = "ch.expressions.type.uuid"
+kind = "type_combination"
+target = "no input"
+note = "CAST to UUID."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.uuid.toml#t001"]
+required = true
+
+[[obligation]]
+id = "ch.expressions.type.variant.t001"
+form = "ch.expressions.type.variant"
+kind = "type_combination"
+target = "Int32"
+note = "CAST to Variant."
+catches = "the arguments' types read another way, or the result computed in another type"
+reading = "the argument types the function's page documents, as ClickHouse accepted them"
+cases = ["cases/translation/expressions/type.variant.toml#t001"]
+required = true

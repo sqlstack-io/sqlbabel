@@ -16,7 +16,7 @@ pub(crate) struct Import {
     pub(crate) errors: usize,
     /// The recorded error's code.
     pub(crate) errno: Option<i64>,
-    /// The stored result's column types and values, as read back through the profile.
+    /// The stored result's column type names, as verify compares them with a claim, and its values read back through the profile.
     pub(crate) read_back: Option<(Vec<String>, Vec<Vec<CanonicalValue>>)>,
     /// Why the case stayed pending, or the expected part of it when that is present.
     pub(crate) pending_reason: Option<String>,

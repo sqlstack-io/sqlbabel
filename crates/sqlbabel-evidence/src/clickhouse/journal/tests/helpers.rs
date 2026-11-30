@@ -57,14 +57,19 @@ pub(crate) fn import_twice(fields: &serde_json::Value, fragment: Option<&str>) -
     let errno = stored
         .as_ref()
         .and_then(|stored| stored.metadata.error.as_ref()?.errno);
-    let read_back = stored.and_then(|stored| stored.rows).map(|rows| {
-        (
-            rows.columns
-                .iter()
-                .map(|column| column.snowflake_type.clone())
-                .collect(),
-            canonical_rows(&rows.rows).expect("decoded cells are canonical"),
-        )
+    let read_back = stored.and_then(|stored| {
+        let types = stored
+            .metadata
+            .columns
+            .iter()
+            .map(|column| column.type_name.clone())
+            .collect();
+        stored.rows.map(|rows| {
+            (
+                types,
+                canonical_rows(&rows.rows).expect("decoded cells are canonical"),
+            )
+        })
     });
     Import {
         rows: first.rows,
