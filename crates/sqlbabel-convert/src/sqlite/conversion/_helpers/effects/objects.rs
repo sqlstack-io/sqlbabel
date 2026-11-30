@@ -14,7 +14,6 @@ use crate::sqlite::conversion::_helpers::effects::tables::{
 };
 use crate::sqlite::conversion::_helpers::queries::query::query;
 use crate::sqlite::conversion::_helpers::queries::relations::derived;
-use crate::sqlite::conversion::_helpers::support::parameters::has_markers;
 use crate::sqlite::conversion::_helpers::support::scope::Site;
 use crate::sqlite::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, quoted, refused, understood,
@@ -47,13 +46,6 @@ pub(crate) fn create_view(
         "table",
         &["name", "schema"],
     )?)?;
-    if has_markers(source) {
-        return Err(refused(
-            "create_view",
-            "a view names a parameter, which SQLite refuses: parameters are not allowed in views"
-                .to_owned(),
-        ));
-    }
     let temporary = flag(create, "temporary") || schema == Some(true);
     let if_not_exists = flag(create, "if_not_exists");
     let _rule = log.rule(DEFINITION_RULE);

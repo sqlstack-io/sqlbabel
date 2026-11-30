@@ -94,6 +94,16 @@ fn given_bound_markers_when_converted_then_each_is_a_duckdb_parameter_typed_by_i
             ),
         },
         ParameterTestCase {
+            description: "for PREPARE, ?N binds a name SQLite numbers N, as sqlite3_bind does",
+            sql: "SELECT :x AS r",
+            bindings: &[("?1", "5")],
+            expected_conversion: Ok(BoundConversion {
+                sql: "SELECT $1 AS \"r\"",
+                values: &["CAST(5 AS BIGINT)"],
+                classes: &[StorageClass::Integer],
+            }),
+        },
+        ParameterTestCase {
             description: "a value that is no literal",
             sql: "SELECT ?1 AS r",
             bindings: &[("?1", "abs(-1)")],
@@ -185,6 +195,16 @@ fn given_a_script_with_bound_markers_when_converted_then_each_marker_is_its_lite
                 "CREATE VIEW v AS SELECT ?1 AS b",
             ],
             bindings: &[("?1", "1")],
+            expected_statements: &[],
+            expected_refusal: "parameters are not allowed in views",
+        },
+        ScriptBindingTestCase {
+            description: "a view naming a parameter no value is bound to is refused as a view, not for the value",
+            statements: &[
+                "CREATE TABLE t(a INTEGER)",
+                "CREATE VIEW v AS SELECT a FROM t WHERE a = :x",
+            ],
+            bindings: &[],
             expected_statements: &[],
             expected_refusal: "parameters are not allowed in views",
         },

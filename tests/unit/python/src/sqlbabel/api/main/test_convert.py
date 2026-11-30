@@ -138,6 +138,20 @@ DATED: str = "SELECT CURRENT_DATE() AS d"
             expected_converted=False,
         ),
         CommandLineTestCase(
+            description="a SQLite name and the ?N SQLite gives it, bound by the name",
+            sql="SELECT :x AS r, ?1 AS s",
+            arguments=("--no-config", "--dialect", "sqlite", "--bind", ":x=5"),
+            options=ConvertOptions(no_config=True, dialect="sqlite", bindings={":x": "5"}),
+            expected_converted=True,
+        ),
+        CommandLineTestCase(
+            description="a SQLite name bound only as ?N, which --bind does not read as the name",
+            sql="SELECT :x AS r",
+            arguments=("--no-config", "--dialect", "sqlite", "--bind", "?1=5"),
+            options=ConvertOptions(no_config=True, dialect="sqlite", bindings={"?1": "5"}),
+            expected_converted=False,
+        ),
+        CommandLineTestCase(
             description="a SQLite value that is a literal and then a statement",
             sql="SELECT ?1 AS r",
             arguments=("--no-config", "--dialect", "sqlite", "--bind", "?1=1; DROP TABLE t"),

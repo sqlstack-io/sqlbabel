@@ -13,7 +13,7 @@ use crate::sqlite::conversion::_helpers::effects::rows::{delete, insert, update}
 use crate::sqlite::conversion::_helpers::effects::sessions::{begin, commit, pragma, rollback};
 use crate::sqlite::conversion::_helpers::effects::tables::create_table;
 use crate::sqlite::conversion::_helpers::queries::query::declared_collations_read_directly;
-use crate::sqlite::conversion::_helpers::support::parameters::bind_parameters;
+use crate::sqlite::conversion::_helpers::support::parameters::{bind_parameters, has_markers};
 use crate::sqlite::conversion::_helpers::support::tree::{node_kind, refused};
 use crate::sqlite::conversion::constants::{FAILURE_MODES, MAX_TREE_DEPTH};
 
@@ -37,6 +37,13 @@ pub(crate) fn effect_statement(
     }
     let node: Value = serde_json::to_value(tree)
         .map_err(|error| refused("statement", format!("the tree does not serialise: {error}")))?;
+    if matches!(node_kind(&node), Some(("create_view", _))) && has_markers(source) {
+        return Err(refused(
+            "create_view",
+            "a view names a parameter, which SQLite refuses: parameters are not allowed in views"
+                .to_owned(),
+        ));
+    }
     let (node, _) = bind_parameters(node, source, (bindings, true), log)?;
     let declared: Vec<String> = catalog
         .relations
