@@ -847,6 +847,8 @@ footer a {
 
 .pg-window {
 	--pg-select: color-mix(in srgb, var(--foreground) 7%, transparent);
+	scrollbar-width: thin;
+	scrollbar-color: color-mix(in srgb, var(--foreground) 22%, transparent) transparent;
 	overflow: hidden;
 	border: 1px solid var(--inner-line);
 	border-radius: 6px;
@@ -1073,7 +1075,8 @@ footer a {
 .pg-split {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-	height: 380px;
+	/* Room for the first example's translation without scrolling. */
+	height: 448px;
 }
 
 .pg-pane {
@@ -1461,10 +1464,12 @@ footer a {
 }
 
 /* Results and Problems, under the editor. */
+/* The panel fits what it shows, from a couple of result rows up to a full diagnostic. */
 .pg-panel {
 	display: flex;
 	flex-direction: column;
-	height: 230px;
+	min-height: 150px;
+	max-height: 340px;
 	border-top: 1px solid var(--inner-line);
 }
 
