@@ -151,6 +151,32 @@ fn integer_results(
     (values, overflow)
 }
 
+/// When every row's known integers leave 64 bits, or one of them is NULL, and at least one row has both, the doubles SQLite's `fp_math` gives each row: `(double)a op (double)b`; `None` otherwise, as for `%`, which SQLite never computes in doubles.
+fn every_row_overflows(
+    kind: &str,
+    pairs: &[(Option<&Literal>, Option<&Literal>)],
+) -> Option<Vec<Option<Literal>>> {
+    if kind == MODULO_KIND {
+        return None;
+    }
+    let mut overflowed = false;
+    let mut reals: Vec<Option<Literal>> = Vec::new();
+    for pair in pairs {
+        match pair {
+            (Some(Literal::Integer(a)), Some(Literal::Integer(b))) => {
+                if !checked_integer(kind, *a, *b).1 {
+                    return None;
+                }
+                overflowed = true;
+                reals.push(integer_literal_result(kind, *a, *b));
+            }
+            (None, _) | (_, None) => reals.push(None),
+            _ => return None,
+        }
+    }
+    overflowed.then_some(reals)
+}
+
 /// Integer arithmetic: `//` truncates as SQLite's division does, a zero divisor gives NULL, and a result past 64 bits relies on the overflow divergence.
 fn integer_arithmetic(
     kind: &str,
@@ -161,6 +187,20 @@ fn integer_arithmetic(
     let _rule = site.log.rule(INTEGER_ARITHMETIC_RULE);
     if let (Some(Literal::Integer(a)), Some(Literal::Integer(b))) = (single(left), single(right)) {
         return Ok(literal_emitted(integer_literal_result(kind, *a, *b)));
+    }
+    if let Some(reals) = paired(left, right).and_then(|pairs| every_row_overflows(kind, &pairs)) {
+        let operand = |value: &Emitted| format!("CAST({} AS DOUBLE)", value.sql);
+        let operator = match kind {
+            "add" => "+",
+            "sub" => "-",
+            "mul" => "*",
+            _ => "/",
+        };
+        return Ok(Emitted::of(
+            format!("({} {operator} {})", operand(left), operand(right)),
+            StorageClass::Real,
+        )
+        .with_values(reals));
     }
     let (values, overflow): (Option<Vec<Option<Literal>>>, bool) = match paired(left, right) {
         Some(pairs) => {

@@ -636,6 +636,13 @@ fn returning_clause(
     let mut written: Vec<String> = Vec::new();
     let mut names: Vec<String> = Vec::new();
     for item in items {
+        if holds_subquery(item) {
+            return Err(refused(
+                "returning",
+                "no rule converts a subquery in RETURNING, which DuckDB does not run there"
+                    .to_owned(),
+            ));
+        }
         if holds_collation(item) {
             return Err(refused(
                 "returning",
@@ -690,5 +697,18 @@ fn named_item(sql: String, name: &str) -> String {
     match sql == quoted_name {
         true => sql,
         false => format!("{sql} AS {quoted_name}"),
+    }
+}
+
+/// Whether an expression holds a subquery anywhere in it: a scalar subquery, `EXISTS`, or `IN` over a query.
+fn holds_subquery(value: &Value) -> bool {
+    match value {
+        Value::Array(items) => items.iter().any(holds_subquery),
+        Value::Object(fields) => {
+            node_kind(value)
+                .is_some_and(|(kind, _)| matches!(kind, "subquery" | "exists" | "select"))
+                || fields.values().any(holds_subquery)
+        }
+        _ => false,
     }
 }

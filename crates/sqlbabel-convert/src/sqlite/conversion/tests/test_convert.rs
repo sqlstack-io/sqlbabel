@@ -34,6 +34,21 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_sql
             expected_classes: &[StorageClass::Integer],
         },
         ConvertTestCase {
+            description: "columns whose every known row leaves 64 bits add as doubles, as SQLite's fp_math does",
+            fixture: "WITH input(ordinal, a, b) AS (VALUES (1, 9223372036854775807, 1), \
+                      (2, -9223372036854775808, NULL)) ",
+            query: "SELECT a + b AS r FROM input",
+            expected_select: "SELECT CAST(\"a\" AS DOUBLE) + CAST(\"b\" AS DOUBLE) AS \"r\"",
+            expected_classes: &[StorageClass::Real],
+        },
+        ConvertTestCase {
+            description: "columns with a known row inside 64 bits keep integer arithmetic",
+            fixture: "WITH input(ordinal, a, b) AS (VALUES (1, 9223372036854775807, 1), (2, 5, 1)) ",
+            query: "SELECT a + b AS r FROM input",
+            expected_select: "SELECT \"a\" + \"b\" AS \"r\"",
+            expected_classes: &[StorageClass::Integer],
+        },
+        ConvertTestCase {
             description: "a literal divided by zero folds to NULL",
             fixture: FIXTURE,
             query: "SELECT 7 / 0 AS r FROM input",

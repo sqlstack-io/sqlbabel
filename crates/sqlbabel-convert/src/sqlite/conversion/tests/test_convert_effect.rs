@@ -185,6 +185,15 @@ fn given_sqlite_effect_statements_when_converted_then_duckdb_runs_them_alike_or_
             expected_refusal: "unaliased RETURNING expression",
         },
         EffectTestCase {
+            description: "a subquery in RETURNING, which DuckDB rejects there, is refused",
+            setup: &["CREATE TABLE t (a INTEGER, b TEXT)"],
+            statements: &[
+                "INSERT INTO t VALUES (6, 'w') RETURNING a, (SELECT count(*) FROM t) AS n",
+            ],
+            expected_statements: &[],
+            expected_refusal: "a subquery in RETURNING",
+        },
+        EffectTestCase {
             description: "RETURNING on an upsert is refused",
             setup: &["CREATE TABLE u (a INTEGER PRIMARY KEY, c TEXT)"],
             statements: &[

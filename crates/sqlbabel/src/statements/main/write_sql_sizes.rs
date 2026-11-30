@@ -9,10 +9,11 @@ use sqlbabel_evidence::cases::models::LoadedCase;
 use sqlbabel_evidence::verify::models::Conversion;
 use sqlbabel_evidence::verify::types::CaseConverter;
 
+use crate::analysis::_helpers::sqlite_conversion::bound_execution;
 use crate::analysis::models::PipelineConverter;
 use crate::statements::constants::SQL_SIZES_FORMAT;
 
-/// Writes each converted case's SQL size in bytes to `path`, and how many, or why it could not.
+/// Writes each converted case's SQL size in bytes to `path`, a bound case's being the statement it prepares,, and how many, or why it could not.
 pub fn write_sql_sizes(
     path: &Path,
     cases: &[LoadedCase],
@@ -21,7 +22,13 @@ pub fn write_sql_sizes(
     let sizes: BTreeMap<&str, usize> = cases
         .par_iter()
         .filter_map(|case| match converter.convert(case) {
-            Conversion::Converted { sql, .. } => Some((case.reference.as_str(), sql.len())),
+            Conversion::Converted { sql, setup, .. } => Some((
+                case.reference.as_str(),
+                match bound_execution(&sql) {
+                    true => setup.iter().map(String::len).sum(),
+                    false => sql.len(),
+                },
+            )),
             Conversion::Refused { .. } => None,
         })
         .collect();
