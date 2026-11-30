@@ -1288,6 +1288,10 @@ pub const SEQUENCES_PROBE: &str = "sequences";
 pub const INDEXES_PROBE: &str = "indexes";
 /// The probe of named settings.
 pub const SESSION_PROBE: &str = "session";
+/// The probe of a table's or view's comments.
+pub const COMMENTS_PROBE: &str = "comments";
+/// The schema an unqualified name reaches: PostgreSQL's `public`, DuckDB's `main`.
+pub const DEFAULT_SCHEMAS: (&str, &str) = ("public", "main");
 /// The index method DuckDB's indexes share with PostgreSQL's default.
 pub const BTREE_METHOD: &str = "btree";
 /// The case's schemas, tables and views on DuckDB, PostgreSQL's `public` for DuckDB's `main`.
