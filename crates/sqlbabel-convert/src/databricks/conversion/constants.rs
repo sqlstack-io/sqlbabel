@@ -259,6 +259,7 @@ pub const WHOLE_AGGREGATES: &[&str] = &[
     "MEDIAN",
     "COLLECT_LIST",
     "ARRAY_AGG",
+    "VAR_POP",
 ];
 /// The divergence of COLLECT_LIST and ARRAY_AGG, whose element order neither engine defines.
 pub const COLLECT_ORDER: &str = "collect_list_order";
@@ -1304,7 +1305,10 @@ pub const AGGREGATES: &[(&str, &str)] = &[
     ("BITMAP_OR_AGG", "bit_or"),
     ("BITMAP_AND_AGG", "bit_and"),
     ("BITMAP_CONSTRUCT_AGG", "bitstring_agg"),
+    ("VAR_POP", "var_pop"),
 ];
+/// The divergence of VAR_POP, whose result depends on the order rows arrive, as in Databricks.
+pub const MOMENT_ORDER: &str = "central_moment_order";
 
 /// The functions named after a type, which cast their one argument to it.
 pub const CAST_FUNCTIONS: &[(&str, DatabricksType)] = &[
