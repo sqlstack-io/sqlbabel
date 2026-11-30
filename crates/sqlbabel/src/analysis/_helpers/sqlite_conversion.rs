@@ -74,15 +74,14 @@ pub(crate) fn sqlite_effect_conversion(case: &LoadedCase) -> EffectConversion {
     if !(case.functions.is_empty() && case.overrides.is_empty()) {
         return refused(STATEMENT_REFUSAL.to_owned(), SQLITE_CASE_EXTRAS.to_owned());
     }
-    let probes: Vec<EffectProbe> = effect
-        .state
-        .iter()
-        .map(|probe| EffectProbe {
+    let mut probes: Vec<EffectProbe> = Vec::new();
+    for probe in &effect.state {
+        probes.push(EffectProbe {
             catalogue: probe.catalogue.map(|kind| kind.name().to_owned()),
             table: probe.table.clone(),
             names: probe.names.clone(),
-        })
-        .collect();
+        });
+    }
     match analyze_effect((&case.setup, &effect.statements), &probes) {
         Ok(converted) => EffectConversion::Converted {
             setup: converted.setup,

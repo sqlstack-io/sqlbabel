@@ -13,7 +13,7 @@ use crate::sqlite::conversion::_helpers::effects::rows::{delete, insert, update}
 use crate::sqlite::conversion::_helpers::effects::sessions::{begin, commit, pragma, rollback};
 use crate::sqlite::conversion::_helpers::effects::tables::create_table;
 use crate::sqlite::conversion::_helpers::support::tree::{node_kind, refused};
-use crate::sqlite::conversion::constants::MAX_TREE_DEPTH;
+use crate::sqlite::conversion::constants::{FAILURE_MODES, MAX_TREE_DEPTH};
 
 /// `tree`, whose SQLite text is `source`, as DuckDB SQL, the catalog updated with what it defines; refused once an earlier statement may have failed in a way that leaves what is defined unknown.
 pub(crate) fn effect_statement(
@@ -34,7 +34,38 @@ pub(crate) fn effect_statement(
     }
     let node: Value = serde_json::to_value(tree)
         .map_err(|error| refused("statement", format!("the tree does not serialise: {error}")))?;
-    match node_kind(&node) {
+    if catalog.before_transaction.is_some() {
+        may_fail_in_transaction(&node, source, catalog)?;
+    }
+    statement(&node, source, (catalog, log))
+}
+
+/// Refused when `node`'s conversion relies on a rule that declares a failure mode: inside a transaction, DuckDB aborts it on the error and SQLite keeps it open. A trial conversion on a copy of the catalog names the rules.
+fn may_fail_in_transaction(node: &Value, source: &str, catalog: &Catalog) -> Result<(), Refusal> {
+    let trial = ProvenanceLog::default();
+    statement(node, source, (&mut catalog.clone(), &trial))?;
+    let rules = trial.finish().rules;
+    match FAILURE_MODES
+        .iter()
+        .find(|(rule, modes)| !modes.is_empty() && rules.contains(*rule))
+    {
+        Some((rule, _)) => Err(refused(
+            "transaction",
+            format!(
+                "the statement relies on {rule}, which may raise inside a transaction that DuckDB then aborts and SQLite keeps open"
+            ),
+        )),
+        None => Ok(()),
+    }
+}
+
+/// One statement's node as DuckDB SQL, by its kind.
+fn statement(
+    node: &Value,
+    source: &str,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    match node_kind(node) {
         Some(("transaction", payload)) => {
             let sql = begin(payload, log)?;
             catalog.begin()?;

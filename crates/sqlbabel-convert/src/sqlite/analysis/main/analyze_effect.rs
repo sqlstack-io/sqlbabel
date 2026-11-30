@@ -18,12 +18,14 @@ pub fn analyze_effect(
     probes: &[EffectProbe],
 ) -> Result<ConvertedEffect, Refusal> {
     let read = |sources: &[String]| -> Result<Vec<(Expression, String)>, Refusal> {
-        sources
-            .iter()
-            .map(|sql| one_statement(sql).map(|tree| (tree, sql.clone())))
-            .collect()
+        sources.iter().map(|sql| sourced(sql)).collect()
     };
     convert_effect((&read(setup)?, &read(statements)?), probes)
+}
+
+/// The one statement `sql` holds, with its text.
+fn sourced(sql: &str) -> Result<(Expression, String), Refusal> {
+    Ok((one_statement(sql)?, sql.to_owned()))
 }
 
 /// The one statement `sql` holds, read whole by the parser; a statement kept as a gap is refused.

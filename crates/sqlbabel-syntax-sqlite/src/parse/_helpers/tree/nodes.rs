@@ -2,6 +2,7 @@
 
 use sqlbabel_syntax::DataType;
 use sqlbabel_syntax::Expression;
+use sqlbabel_syntax::expressions::columns::models::{ColumnDef, ConstraintModifiers};
 use sqlbabel_syntax::expressions::functions::models::SetQuantifier;
 use sqlbabel_syntax::expressions::functions::models::{
     AggregateFunction, Function, WindowFunction,
@@ -16,9 +17,8 @@ use sqlbabel_syntax::expressions::queries::models::{
     Cte, Except, Intersect, Join, JoinKind, JoinedTable, Ordered, Over, Subquery, Union, Values,
     WindowFrame,
 };
-use sqlbabel_syntax::expressions::columns::models::{ColumnDef, ConstraintModifiers};
-use sqlbabel_syntax::expressions::statements::models::{Command, Delete, Insert, Paren, Update};
 use sqlbabel_syntax::expressions::statements::models::Var;
+use sqlbabel_syntax::expressions::statements::models::{Command, Delete, Insert, Paren, Update};
 use sqlbabel_syntax::expressions::types::models::Tuple;
 use sqlbabel_syntax::tokens::models::SeparatorSpans;
 use sqlbabel_syntax::tokens::models::SourceSpan;

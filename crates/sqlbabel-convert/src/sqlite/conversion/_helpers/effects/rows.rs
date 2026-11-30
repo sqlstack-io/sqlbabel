@@ -113,8 +113,8 @@ pub(crate) fn insert(
             }
         }
     }
-    let conflict = match field(insert, "on_conflict") {
-        Value::Null => String::new(),
+    let (conflict, updated) = match field(insert, "on_conflict") {
+        Value::Null => (String::new(), Vec::new()),
         node => upsert(
             node,
             (&relation, &keys, written.rows),
@@ -132,6 +132,13 @@ pub(crate) fn insert(
         catalog.constrained("insert", log)?;
     }
     record_nulls(catalog, &relation, &targets, &written.nulls);
+    if let Some(stored) = catalog.relation_mut(&relation.name) {
+        for column in &mut stored.columns {
+            column.nulls |= updated
+                .iter()
+                .any(|(name, nullable)| *nullable && name.eq_ignore_ascii_case(&column.name));
+        }
+    }
     let verb = match relation.ignoring {
         true => "INSERT OR IGNORE INTO",
         false => "INSERT INTO",
@@ -280,13 +287,13 @@ fn record_nulls(catalog: &mut Catalog, relation: &Relation, targets: &[Column], 
     }
 }
 
-/// An upsert of one `VALUES` row: `ON CONFLICT [(key)] DO NOTHING`, or `ON CONFLICT (key) DO UPDATE SET ... [WHERE]` reading the row by its table's name and the row it would have inserted as `excluded`; the target must be a key exactly, and a key column is never assigned.
+/// An upsert of one `VALUES` row: `ON CONFLICT [(key)] DO NOTHING`, or `ON CONFLICT (key) DO UPDATE SET ... [WHERE]` reading the row by its table's name and the row it would have inserted as `excluded`; the target must be a key exactly, and a key column is never assigned. Also each column DO UPDATE assigns, and whether the value may be NULL.
 fn upsert(
     node: &Value,
     (relation, keys, rows): (&Relation, &[Key], Option<usize>),
     (catalog, source): (&Catalog, &str),
     log: &ProvenanceLog,
-) -> Result<String, Refusal> {
+) -> Result<(String, Vec<(String, bool)>), Refusal> {
     let Some(("on_conflict", clause)) = node_kind(node) else {
         return Err(refused(
             "on_conflict",
@@ -316,7 +323,7 @@ fn upsert(
     if let Some(("identifier", word)) = node_kind(action) {
         let word = identifier(word)?;
         if word.eq_ignore_ascii_case("NOTHING") && field(clause, "where_").is_null() {
-            return Ok(format!(" ON CONFLICT{target_sql} DO NOTHING"));
+            return Ok((format!(" ON CONFLICT{target_sql} DO NOTHING"), Vec::new()));
         }
     }
     let Some(("tuple", assignments)) = node_kind(action) else {
@@ -345,6 +352,7 @@ fn upsert(
     };
     let site = Site { log, scope: &scope };
     let mut set: Vec<String> = Vec::new();
+    let mut assigned: Vec<(String, bool)> = Vec::new();
     for assignment in list(
         understood(assignments, "tuple", &["expressions"])?,
         "expressions",
@@ -372,6 +380,7 @@ fn upsert(
             "on_conflict",
         )?;
         set.push(format!("{} = {}", quoted(&column.name), value.sql));
+        assigned.push((column.name.clone(), value.nullable));
     }
     let condition = match field(clause, "where_") {
         Value::Null => String::new(),
@@ -380,9 +389,12 @@ fn upsert(
             bare(&truth(&expression(node, site)?, "where")?)
         ),
     };
-    Ok(format!(
-        " ON CONFLICT{target_sql} DO UPDATE SET {}{condition}",
-        set.join(", ")
+    Ok((
+        format!(
+            " ON CONFLICT{target_sql} DO UPDATE SET {}{condition}",
+            set.join(", ")
+        ),
+        assigned,
     ))
 }
 

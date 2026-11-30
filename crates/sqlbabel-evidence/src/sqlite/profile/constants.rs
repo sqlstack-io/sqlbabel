@@ -54,8 +54,23 @@ pub const TABLES_PROBE_SQL: &str = "SELECT type AS kind, 'main' AS schema_name, 
      WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite!_%' ESCAPE '!' ORDER BY 1, 2, 3";
 /// The keywords an effect case's setup and statements may start with: tables, indexes and views, rows, and transactions.
 pub const EFFECT_STATEMENTS: &[&str] = &[
-    "CREATE", "DROP", "ALTER", "INSERT", "REPLACE", "UPDATE", "DELETE", "WITH", "SELECT", "VALUES",
-    "BEGIN", "COMMIT", "END", "ROLLBACK", "SAVEPOINT", "RELEASE", "PRAGMA",
+    "CREATE",
+    "DROP",
+    "ALTER",
+    "INSERT",
+    "REPLACE",
+    "UPDATE",
+    "DELETE",
+    "WITH",
+    "SELECT",
+    "VALUES",
+    "BEGIN",
+    "COMMIT",
+    "END",
+    "ROLLBACK",
+    "SAVEPOINT",
+    "RELEASE",
+    "PRAGMA",
 ];
 /// Words no effect case may hold anywhere, read as keywords or as names: those that reach a file or another database, or define a trigger, whose body the check does not read.
 pub const OUTSIDE_WORDS: &[&str] = &[

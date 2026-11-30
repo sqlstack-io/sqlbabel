@@ -323,5 +323,4 @@ impl Parser<'_> {
         node.with = with;
         Ok(Expression::Delete(Box::new(node)))
     }
-
 }

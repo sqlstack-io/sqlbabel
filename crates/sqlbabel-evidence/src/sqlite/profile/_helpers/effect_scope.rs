@@ -17,11 +17,14 @@ pub(crate) fn effect_scope_problems(label: &str, case: &CaseDefinition) -> Vec<S
     case.setup
         .iter()
         .chain(&effect.statements)
-        .filter_map(|statement| {
-            statement_problem(&scan(statement))
-                .map(|reason| format!("{label}: `{statement}` {reason}"))
-        })
+        .filter_map(|statement| labelled_problem(label, statement))
         .collect()
+}
+
+/// Why `statement` is outside the allow-list, labelled with the case and the statement.
+fn labelled_problem(label: &str, statement: &str) -> Option<String> {
+    let reason = statement_problem(&scan(statement))?;
+    Some(format!("{label}: `{statement}` {reason}"))
 }
 
 /// Why one statement's tokens are outside the allow-list, if they are.
@@ -31,7 +34,9 @@ fn statement_problem(tokens: &[Token]) -> Option<String> {
         _ => return Some("starts with no statement keyword".to_owned()),
     };
     if !EFFECT_STATEMENTS.contains(&first) {
-        return Some(format!("is a {first} statement, which an effect case may not run"));
+        return Some(format!(
+            "is a {first} statement, which an effect case may not run"
+        ));
     }
     let virtual_table = tokens
         .iter()
@@ -42,7 +47,10 @@ fn statement_problem(tokens: &[Token]) -> Option<String> {
         return Some("creates a virtual table, which an effect case may not run".to_owned());
     }
     if let Some(token) = tokens.iter().find(|token| reaches_outside(token)) {
-        return Some(format!("names `{}`, which reaches outside the case", token.value));
+        return Some(format!(
+            "names `{}`, which reaches outside the case",
+            token.value
+        ));
     }
     let pragma = tokens
         .get(1)

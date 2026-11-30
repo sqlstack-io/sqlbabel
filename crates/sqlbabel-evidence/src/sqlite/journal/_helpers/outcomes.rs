@@ -128,11 +128,7 @@ pub(crate) fn column_types(
     let mut types: Vec<String> = Vec::with_capacity(columns.len());
     for index in 0..columns.len() {
         let mut classes: BTreeSet<&str> = BTreeSet::new();
-        for cell in rows
-            .iter()
-            .filter_map(|cells| cells.get(index))
-            .flatten()
-        {
+        for cell in rows.iter().filter_map(|cells| cells.get(index)).flatten() {
             let class = cell
                 .split_once(CLASS_SEPARATOR)
                 .map(|(class, _)| class)
@@ -217,10 +213,7 @@ pub(crate) fn stored_arrow(
     let mut columns: Vec<ArrayRef> = Vec::with_capacity(width);
     for (index, name) in names.iter().enumerate() {
         fields.push(Field::new(name, DataType::Utf8, true));
-        let cells: StringArray = rows
-            .iter()
-            .map(|cells| cells[index].as_deref())
-            .collect();
+        let cells: StringArray = rows.iter().map(|cells| cells[index].as_deref()).collect();
         columns.push(Arc::new(cells));
     }
     let schema = Arc::new(Schema::new(fields));

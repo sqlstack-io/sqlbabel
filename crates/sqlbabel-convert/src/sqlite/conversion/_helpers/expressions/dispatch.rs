@@ -51,7 +51,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "column" => column(payload, site),
         "paren" => expression(this(payload, kind)?, site),
         "neg" => negation(payload, site),
-        "pos" => expression(this(payload, kind)?, site),
+        "pos" => unary_plus(this(payload, kind)?, site),
         "not" => not(payload, site),
         "bitwise_not" => {
             let operand = expression(this(payload, kind)?, site)?;
@@ -641,6 +641,14 @@ fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
         affinity: true,
         collation: None,
         ..converted
+    })
+}
+
+/// `+x`: its operand without affinity, as sqlite3ExprAffinity has no TK_UPLUS arm, which is how a query strips a column's.
+fn unary_plus(operand: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    Ok(Emitted {
+        affinity: false,
+        ..expression(operand, site)?
     })
 }
 

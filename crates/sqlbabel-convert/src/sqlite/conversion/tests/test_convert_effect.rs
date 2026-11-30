@@ -377,6 +377,40 @@ fn given_sqlite_effect_statements_when_converted_then_duckdb_runs_them_alike_or_
             expected_statements: &[],
             expected_refusal: "already defined",
         },
+        EffectTestCase {
+            description: "a column read through unary plus has no affinity, so a table made from it is refused",
+            setup: &[
+                "CREATE TABLE t (a INTEGER)",
+                "CREATE TABLE s AS SELECT +a AS a FROM t",
+            ],
+            statements: &["INSERT INTO s VALUES ('5')"],
+            expected_statements: &[],
+            expected_refusal: "reads no INTEGER, REAL or TEXT column",
+        },
+        EffectTestCase {
+            description: "a statement that may overflow inside a transaction, which DuckDB aborts and SQLite keeps open, is refused",
+            setup: &["CREATE TABLE t (a INTEGER, b INTEGER)"],
+            statements: &[
+                "BEGIN",
+                "INSERT INTO t VALUES (2, abs(-9223372036854775808))",
+                "COMMIT",
+            ],
+            expected_statements: &[],
+            expected_refusal: "may raise inside a transaction",
+        },
+        EffectTestCase {
+            description: "an upsert that assigns NULL leaves the column possibly NULL, so SET NOT NULL is refused",
+            setup: &[
+                "CREATE TABLE u (a INTEGER PRIMARY KEY, c TEXT)",
+                "INSERT INTO u VALUES (1, 'p')",
+            ],
+            statements: &[
+                "INSERT INTO u VALUES (1, 'z') ON CONFLICT (a) DO UPDATE SET c = NULL",
+                "ALTER TABLE u ALTER COLUMN c SET NOT NULL",
+            ],
+            expected_statements: &[],
+            expected_refusal: "SET NOT NULL where a row may hold NULL",
+        },
     ];
     for test_case in test_cases {
         let setup: Vec<String> = test_case

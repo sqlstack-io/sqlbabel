@@ -68,7 +68,8 @@ impl Parser<'_> {
             }));
         }
         let column_keyword: bool = self.eat_kw("COLUMNKW");
-        let (column, _): (ColumnDef, Building) = self.column_def(Building::new("", false), start)?;
+        let (column, _): (ColumnDef, Building) =
+            self.column_def(Building::new("", false), start)?;
         Ok(AlterTableAction::AddColumn {
             column,
             if_not_exists: false,

@@ -212,8 +212,9 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     ),
 ];
 
-/// Fragments of DuckDB's own messages, in the order they are tried, and their kinds.
+/// Fragments of DuckDB's own messages, in the order they are tried, and their kinds; a constraint message comes first, as it quotes the key or the CHECK, whose text may hold any other fragment.
 pub const DUCKDB_MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
+    ("Constraint Error", ErrorKind::ConstraintViolation),
     (ARGUMENT_REJECTED, ErrorKind::InvalidArgument),
     (TEXT_NOT_A_NUMBER, ErrorKind::NumberText),
     ("date field value out of range", ErrorKind::DateText),
@@ -234,7 +235,6 @@ pub const DUCKDB_MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     ("Unknown TimeZone", ErrorKind::InvalidArgument),
     ("Binder Error", ErrorKind::Compilation),
     ("Parser Error", ErrorKind::Compilation),
-    ("Constraint Error", ErrorKind::ConstraintViolation),
 ];
 
 /// How dividing by zero fails.

@@ -48,6 +48,11 @@ fn given_duckdb_message_when_classifying_then_tag_or_fragment_gives_kind() {
             expected_failure: untagged(ErrorKind::ConstraintViolation),
         },
         DuckdbMessageTestCase {
+            description: "a constraint message quoting another kind's fragment is still a constraint violation",
+            message: "Constraint Error: Duplicate key \"a: Overflow\" violates primary key constraint.".to_owned(),
+            expected_failure: untagged(ErrorKind::ConstraintViolation),
+        },
+        DuckdbMessageTestCase {
             description: "text that is not a number",
             message: "Conversion Error: Could not convert string 'x' to INT32".to_owned(),
             expected_failure: untagged(ErrorKind::NumberText),

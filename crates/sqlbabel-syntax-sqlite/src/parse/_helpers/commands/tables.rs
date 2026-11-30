@@ -21,12 +21,12 @@ use crate::parse::_helpers::tree::nodes::{
 };
 use crate::parse::constants::{
     ALWAYS_WORD, AUTOINCREMENT_TYPE, AUTOINCREMENT_WITHOUT_ROWID, BUILT_IN_COLLATIONS,
-    DUPLICATE_COLUMN, EXPRESSION_KEY, FOREIGN_KEY_COUNT, GENERATED_PRIMARY_KEY,
-    GENERATED_ALWAYS_WORDS, GENERATED_TYPE_LENGTH, GENERATED_WORD, INTEGER_TYPE, MAIN_SCHEMA, MAX_COLUMN,
-    MISSING_DATATYPE, NO_NON_GENERATED, NO_SUCH_COLUMN, NOT_CONSTANT_DEFAULT,
-    PRIMARY_KEY_MISSING, RESERVED_PREFIX, ROWID_NAMES, STANDARD_TYPE_LENGTH, STANDARD_TYPES, STORED_KIND, STRICT,
-    STRICT_OPTION, TABLE_CONSTRAINT_STARTS, TEMP_SCHEMA, TOO_MANY_COLUMNS, UNKNOWN_TABLE_OPTION,
-    UNQUALIFIED_TEMPORARY, VIRTUAL_KIND, WITHOUT_ROWID, WITHOUT_ROWID_OPTION,
+    DUPLICATE_COLUMN, EXPRESSION_KEY, FOREIGN_KEY_COUNT, GENERATED_ALWAYS_WORDS,
+    GENERATED_PRIMARY_KEY, GENERATED_TYPE_LENGTH, GENERATED_WORD, INTEGER_TYPE, MAIN_SCHEMA,
+    MAX_COLUMN, MISSING_DATATYPE, NO_NON_GENERATED, NO_SUCH_COLUMN, NOT_CONSTANT_DEFAULT,
+    PRIMARY_KEY_MISSING, RESERVED_PREFIX, ROWID_NAMES, STANDARD_TYPE_LENGTH, STANDARD_TYPES,
+    STORED_KIND, STRICT, STRICT_OPTION, TABLE_CONSTRAINT_STARTS, TEMP_SCHEMA, TOO_MANY_COLUMNS,
+    UNKNOWN_TABLE_OPTION, UNQUALIFIED_TEMPORARY, VIRTUAL_KIND, WITHOUT_ROWID, WITHOUT_ROWID_OPTION,
 };
 use crate::scan::models::{Quote, Token, TokenKind};
 
@@ -275,7 +275,10 @@ fn constraint_keys(keys: Vec<Ordered>) -> (Vec<Identifier>, Vec<IndexKeyPart>) {
                 })
                 .collect(),
         ),
-        false => (columns.into_iter().map(|column| column.column).collect(), Vec::new()),
+        false => (
+            columns.into_iter().map(|column| column.column).collect(),
+            Vec::new(),
+        ),
     }
 }
 
@@ -860,7 +863,12 @@ impl Parser<'_> {
     }
 
     /// The first name in `expression` the new table cannot resolve, as `sqlite3ResolveSelfReference` walks it.
-    fn resolve(&self, expression: &Expression, building: &Building, context: Context) -> Option<Refusal> {
+    fn resolve(
+        &self,
+        expression: &Expression,
+        building: &Building,
+        context: Context,
+    ) -> Option<Refusal> {
         let place: &str = match context {
             Context::Check => "CHECK constraints",
             Context::Generated => "generated columns",
@@ -889,7 +897,11 @@ impl Parser<'_> {
                 if let Expression::Column(column) = &node.this
                     && let Some(schema) = &column.table
                 {
-                    return self.resolve_name(&[schema, &column.name, &node.field], building, context);
+                    return self.resolve_name(
+                        &[schema, &column.name, &node.field],
+                        building,
+                        context,
+                    );
                 }
             }
             _ => {}
@@ -922,7 +934,10 @@ impl Parser<'_> {
             true => None,
             false => {
                 let name: Vec<&str> = parts.iter().map(|part| part.name.as_str()).collect();
-                Some(Refusal::Syntax(format!("{NO_SUCH_COLUMN}: {}", name.join("."))))
+                Some(Refusal::Syntax(format!(
+                    "{NO_SUCH_COLUMN}: {}",
+                    name.join(".")
+                )))
             }
         }
     }
@@ -1303,4 +1318,3 @@ impl Parser<'_> {
         }
     }
 }
-

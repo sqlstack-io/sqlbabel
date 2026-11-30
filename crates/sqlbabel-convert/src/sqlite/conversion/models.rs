@@ -187,9 +187,6 @@ impl Emitted {
     }
 }
 
-/// A statement's tree and its SQLite text.
-pub(crate) type SourcedStatement = (sqlbabel_syntax::Expression, String);
-
 /// One state probe of an effect case, as the case file writes it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EffectProbe {

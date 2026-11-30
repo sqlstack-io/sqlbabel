@@ -6,7 +6,8 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::sqlite::conversion::_helpers::effects::catalog::Catalog;
 use crate::sqlite::conversion::_helpers::effects::probes::duckdb_probe;
 use crate::sqlite::conversion::_helpers::effects::statements::effect_statement;
-use crate::sqlite::conversion::models::{ConvertedEffect, EffectProbe, SourcedStatement};
+use crate::sqlite::conversion::models::{ConvertedEffect, EffectProbe};
+use crate::sqlite::conversion::types::SourcedStatement;
 
 /// Converts the setup, then the statements under test, each knowing the tables the ones before it defined; each tree comes with its SQLite text.
 pub(crate) fn convert_effect(

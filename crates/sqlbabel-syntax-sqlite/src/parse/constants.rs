@@ -32,8 +32,9 @@ pub(crate) const HALTED_GAP: &str = "after_check_error";
 pub(crate) const TEMP_SPELLING: &str = "TEMP";
 
 /// The keywords that start a statement the parser keeps whole as a gap named for it.
-pub(crate) const GAP_STATEMENTS: [&str; 6] =
-    ["EXPLAIN", "VACUUM", "ATTACH", "DETACH", "REINDEX", "ANALYZE"];
+pub(crate) const GAP_STATEMENTS: [&str; 6] = [
+    "EXPLAIN", "VACUUM", "ATTACH", "DETACH", "REINDEX", "ANALYZE",
+];
 
 /// The statements a `WITH` clause may introduce besides a query.
 pub(crate) const WITH_STATEMENTS: [&str; 4] = ["INSERT", "REPLACE", "UPDATE", "DELETE"];
@@ -102,7 +103,8 @@ pub(crate) const UNKNOWN_TABLE_OPTION: &str = "unknown table option";
 pub(crate) const TOO_MANY_COLUMNS: &str = "too many columns on";
 pub(crate) const DUPLICATE_COLUMN: &str = "duplicate column name";
 pub(crate) const NOT_CONSTANT_DEFAULT: &str = "is not constant";
-pub(crate) const GENERATED_PRIMARY_KEY: &str = "generated columns cannot be part of the PRIMARY KEY";
+pub(crate) const GENERATED_PRIMARY_KEY: &str =
+    "generated columns cannot be part of the PRIMARY KEY";
 pub(crate) const AUTOINCREMENT_TYPE: &str =
     "AUTOINCREMENT is only allowed on an INTEGER PRIMARY KEY";
 pub(crate) const AUTOINCREMENT_WITHOUT_ROWID: &str =
@@ -110,7 +112,8 @@ pub(crate) const AUTOINCREMENT_WITHOUT_ROWID: &str =
 pub(crate) const PRIMARY_KEY_MISSING: &str = "PRIMARY KEY missing on table";
 pub(crate) const EXPRESSION_KEY: &str =
     "expressions prohibited in PRIMARY KEY and UNIQUE constraints";
-pub(crate) const FOREIGN_KEY_COUNT: &str = "number of columns in foreign key does not match the number of columns in the referenced table";
+pub(crate) const FOREIGN_KEY_COUNT: &str =
+    "number of columns in foreign key does not match the number of columns in the referenced table";
 pub(crate) const NO_NON_GENERATED: &str = "must have at least one non-generated column";
 pub(crate) const MISSING_DATATYPE: &str = "missing datatype for";
 pub(crate) const NO_SUCH_COLUMN: &str = "no such column";
