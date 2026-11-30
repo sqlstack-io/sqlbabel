@@ -63,9 +63,8 @@
 			<div class="hero wrap">
 				<div class="hero-text">
 					<p class="eyebrow">Rust-powered · Free and open source · Apache-2.0</p>
-					<h1>Evidence-backed SQL translation.</h1>
-					<p class="tagline">Verified results, or a clear no.</p>
-					<p class="lede">Translate Snowflake, Databricks, BigQuery and Postgres SQL to DuckDB. Every rule is proven against real warehouse results. When SQLBabel won't translate, it tells you exactly why.</p>
+					<h1>Evidence-backed SQL translation</h1>
+					<p class="lede">Translate warehouse SQL to DuckDB. Verified results, or a clear no and the reason why.</p>
 					<div class="actions">
 						<div class="install">
 							<span><span class="prompt">$</span> pip install sqlbabel</span>
@@ -73,55 +72,11 @@
 						</div>
 						<span class="actions-break" aria-hidden="true"></span>
 						<a class="button primary" href="/playground/">Try the playground</a>
-						<a class="button primary" href="/docs/quickstart/">Read the docs</a>
-						<a class="button" href="https://github.com/sqlstack-io/sqlbabel">View on GitHub</a>
+						<a class="button" href="/docs/quickstart/">Read the docs</a>
 					</div>
 				</div>
-<pre class="terminal hero-visual" aria-label="sqlbabel check reports a QUALIFY clause without a window function, with the span underlined and a fix."><span class="cmd">sqlbabel check orders.sql</span>
-<span class="bad">error[SBL0203]</span>: QUALIFY needs a window function
- --&gt; orders.sql:5:1
-  |
-5 | QUALIFY revenue &gt; 100
-  | <span class="bad">^^^^^^^^^^^^^^^^^^^^^</span> QUALIFY is used without a window
-  |   function in the SELECT list or QUALIFY
-  |
-  <span class="dim">= help:</span> move the condition to WHERE or HAVING
-
-<span class="cmd">sqlbabel convert revenue.sql</span>
-<span class="kw">SELECT</span>
-    <span class="id">"ORDERS"</span>.<span class="id">"CUSTOMER_ID"</span> <span class="kw">AS</span> <span class="id">"CUSTOMER_ID"</span>,
-    <span class="kw">CAST</span>(<span class="id">sum</span>(<span class="id">"ORDERS"</span>.<span class="id">"TOTAL"</span>) <span class="kw">AS</span> <span class="id">DECIMAL</span>(<span class="num">24</span>, <span class="num">2</span>)) <span class="kw">AS</span> <span class="id">"REVENUE"</span>
-<span class="kw">FROM</span> <span class="id">"ORDERS"</span> <span class="kw">AS</span> <span class="id">"ORDERS"</span>
-<span class="kw">WHERE</span> (<span class="id">"ORDERS"</span>.<span class="id">"STATUS"</span> = <span class="str">'shipped'</span>)
-<span class="kw">GROUP</span> <span class="kw">BY</span> <span class="id">"ORDERS"</span>.<span class="id">"CUSTOMER_ID"</span>
-<span class="ok">sqlbabel convert: done, converted</span></pre>
+				<div class="pgl" data-pglive data-label="The SQLBabel playground: a Snowflake query passes parse, checks and translation and runs in DuckDB; a query using HASH is refused at translation, with the reason underlined."></div>
 			</div>
-
-			<section>
-				<div class="wrap">
-					<div class="section-head">
-						<h2>Where SQL translation goes wrong</h2>
-					</div>
-					<div class="problem">
-						<div class="card">
-							<h3>The warehouse rejects it at runtime</h3>
-							<p>Invalid SQL only shows up when the query runs on the warehouse, often mid-pipeline.</p>
-						</div>
-						<div class="card">
-							<h3>Tests pass for the wrong engine</h3>
-							<p>On DuckDB, NULLs, decimals and casts behave differently, with no error. Your tests go green locally and the numbers differ in production.</p>
-						</div>
-						<div class="card">
-							<h3>Support depends on the types</h3>
-							<p>A function can convert for one precision and overflow on another. "Supported" means nothing without the types involved.</p>
-						</div>
-						<div class="card">
-							<h3>Best effort means guessing</h3>
-							<p>Most transpilers rewrite what they don't understand and hope. There's no way to tell which parts are guesses.</p>
-						</div>
-					</div>
-				</div>
-			</section>
 
 			<section id="how">
 				<div class="wrap">
@@ -372,5 +327,59 @@ SELECT CAST(1 AS DECIMAL(1, 0)) AS "TOTAL"
 				});
 			});
 		</script>
+		<script>
+			// On wide screens the walkthrough shows one step at a time, picked from a list of all six.
+			(function () {
+				var steps = document.querySelector('.steps');
+				if (!steps) return;
+				var stepper = document.createElement('div');
+				stepper.className = 'stepper';
+				var nav = document.createElement('nav');
+				nav.className = 'step-nav';
+				nav.setAttribute('aria-label', 'Walkthrough steps');
+				var pairs = [];
+				function show(step) {
+					pairs.forEach(function (pair) {
+						var on = pair[1] === step;
+						pair[1].classList.toggle('is-active', on);
+						if (on) pair[0].setAttribute('aria-current', 'step');
+						else pair[0].removeAttribute('aria-current');
+						pair[0].setAttribute('aria-expanded', String(on));
+					});
+				}
+				Array.prototype.forEach.call(steps.children, function (el) {
+					if (el.classList.contains('step-group')) {
+						var group = document.createElement('p');
+						group.className = 'step-nav-group';
+						group.textContent = el.textContent;
+						nav.append(group);
+					} else if (el.classList.contains('step')) {
+						var button = document.createElement('button');
+						button.type = 'button';
+						var n = document.createElement('span');
+						n.className = 'n';
+						var label = el.querySelector('.num').textContent.split('·');
+						n.textContent = label[0].trim();
+						var t = document.createElement('span');
+						t.textContent = label[1].trim();
+						button.append(n, t);
+						el.id = el.id || 'step-' + label[0].trim();
+						el.tabIndex = -1;
+						button.setAttribute('aria-controls', el.id);
+						button.addEventListener('click', function () {
+							show(el);
+							// Screen readers follow focus to the step that just appeared.
+							el.focus({ preventScroll: true });
+						});
+						nav.append(button);
+						pairs.push([button, el]);
+					}
+				});
+				steps.before(stepper);
+				stepper.append(nav, steps);
+				show(pairs[0][1]);
+			})();
+		</script>
+		<script src="/pg-hero.js"></script>
 	</body>
 </html>

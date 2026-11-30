@@ -284,13 +284,6 @@ pre {
 	letter-spacing: -0.035em;
 }
 
-.tagline {
-	margin: 24px 0 0;
-	font-size: clamp(20px, 2.4vw, 26px);
-	font-weight: 550;
-	letter-spacing: -0.015em;
-}
-
 .lede {
 	max-width: 62ch;
 	margin: 20px 0 0;
@@ -814,7 +807,6 @@ footer a {
 	margin-top: 0;
 }
 
-/* Hero visual: sqlbabel fix turns a messy query into a clean one. */
 .hero {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto;
@@ -822,256 +814,9 @@ footer a {
 	align-items: center;
 }
 
-.hero-visual.terminal {
-	border: 1px solid var(--panel-border);
-	border-left: 1px solid var(--inner-line);
-	border-radius: var(--radius);
-	min-height: 300px;
-}
-
-.hero-visual {
-	font-family: var(--font-mono);
-}
-
-.hero-visual .tree {
-	display: inline;
-}
-
-.hero-visual .hv-stack {
-	display: grid;
-}
-
-.hero-visual .hv-stack > * {
-	grid-area: 1 / 1;
-}
-
-.hero-visual .hv-l {
-	display: block;
-}
-
-.hero-visual .hv-a,
-.hero-visual .hv-b,
-.hero-visual .hv-l {
-	animation-duration: 10s;
-	animation-iteration-count: infinite;
-	animation-fill-mode: both;
-	animation-timing-function: ease-out;
-}
-
-.hero-visual .hv-a {
-	animation-name: hv-a;
-}
-
-.hero-visual .hv-b {
-	animation-name: hv-b;
-}
-
-@keyframes hv-a {
-	0%,
-	15% {
-		opacity: 1;
-	}
-	18%,
-	96% {
-		opacity: 0;
-	}
-	100% {
-		opacity: 1;
-	}
-}
-
-@keyframes hv-b {
-	0%,
-	15% {
-		opacity: 0;
-	}
-	18%,
-	92% {
-		opacity: 1;
-	}
-	96%,
-	100% {
-		opacity: 0;
-	}
-}
-
-@keyframes hv-l0 {
-	0%,
-	6% {
-		opacity: 0;
-		transform: translateY(3px);
-	}
-	9%,
-	92% {
-		opacity: 1;
-		transform: none;
-	}
-	96%,
-	100% {
-		opacity: 0;
-	}
-}
-
-.hv-l0 {
-	animation-name: hv-l0;
-}
-
-@keyframes hv-l1 {
-	0%,
-	24% {
-		opacity: 0;
-		transform: translateY(3px);
-	}
-	27%,
-	92% {
-		opacity: 1;
-		transform: none;
-	}
-	96%,
-	100% {
-		opacity: 0;
-	}
-}
-
-.hv-l1 {
-	animation-name: hv-l1;
-}
-
-@keyframes hv-l2 {
-	0%,
-	30% {
-		opacity: 0;
-		transform: translateY(3px);
-	}
-	33%,
-	92% {
-		opacity: 1;
-		transform: none;
-	}
-	96%,
-	100% {
-		opacity: 0;
-	}
-}
-
-.hv-l2 {
-	animation-name: hv-l2;
-}
-
-/* Benchmark race: real elapsed time; the script drives it, the markup shows final results. */
-.race {
-	display: grid;
-	align-content: center;
-	gap: 14px;
-	box-sizing: border-box;
-	width: 520px;
-	max-width: 100%;
-	font-size: 13px;
-	white-space: normal;
-}
-
-
-.race-row {
-	display: grid;
-	grid-template-columns: 9.5em minmax(0, 1fr) 6.5em;
-	align-items: center;
-	gap: 12px;
-}
-
-.race-row .cmd {
-	white-space: nowrap;
-}
-
-.race-bar {
-	height: 10px;
-	border-radius: var(--radius);
-	background: var(--inner-line);
-	overflow: hidden;
-}
-
-.race-fill {
-	display: block;
-	height: 100%;
-	background: var(--faint);
-	transform-origin: left;
-}
-
-.race .is-sqlbabel .race-fill {
-	background: var(--primary);
-}
-
-.race-time {
-	text-align: right;
-	font-variant-numeric: tabular-nums;
-}
-
-.race .is-sqlbabel .race-time {
-	color: var(--primary);
-	font-weight: 500;
-}
-
-.race .race-row .race-time.dim {
-	color: var(--faint);
-}
-
-.race-foot {
-	font-variant-numeric: tabular-nums;
-}
-
-.race-foot a {
-	color: inherit;
-}
-
-.race:not(.is-live) .race-clock {
-	display: none;
-}
-
-@media (max-width: 620px) {
-	.race {
-		width: 100%;
-		min-height: 0;
-		font-size: 11px;
-	}
-
-	.race-row {
-		grid-template-columns: 10em minmax(0, 1fr) 5em;
-		gap: 8px;
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.hero-visual .hv-a,
-	.hero-visual .hv-b,
-	.hero-visual .hv-l {
-		animation: none;
-	}
-
-	.hero-visual .hv-a {
-		opacity: 0;
-	}
-}
-
 @media (max-width: 1060px) {
 	.hero {
 		grid-template-columns: minmax(0, 1fr);
-	}
-
-	.hero-visual {
-		justify-self: start;
-	}
-}
-
-@media (max-width: 620px) {
-	.hero-visual {
-		justify-self: stretch;
-	}
-
-	.hero-visual .hv-wide {
-		display: none;
-	}
-
-	.hero-visual .hv-break::after {
-		content: '\\\A     ';
 	}
 }
 
@@ -1648,5 +1393,479 @@ footer a {
 @media (max-width: 620px) {
 	.pg-examples {
 		flex-direction: column;
+	}
+}
+
+/* Hero: the headline beside the playground window. */
+.hero {
+	grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+	padding: 104px 0 96px;
+}
+
+.hero h1 {
+	max-width: none;
+	font-size: clamp(40px, 3.8vw, 56px);
+	text-wrap: balance;
+}
+
+/* Hero window: the playground running one example, then refusing another (pg-hero.js). It is drawn
+   at a fixed size and scaled to fit, using the playground's colours. */
+.pgl {
+	position: relative;
+	width: 100%;
+	min-width: 0;
+	max-width: 760px;
+	overflow: hidden;
+	justify-self: end;
+}
+
+/* Without JS the window stays empty, so the headline takes the full width. */
+.pgl:empty {
+	display: none;
+}
+
+.hero:has(.pgl:empty) {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.pgl-scale {
+	width: 760px;
+	transform-origin: top left;
+}
+
+.pgl-win {
+	position: relative;
+	height: 520px;
+	overflow: hidden;
+	border: 1px solid var(--inner-line);
+	border-radius: 6px;
+	background: var(--background);
+	color: var(--foreground);
+	font-size: 11px;
+	line-height: 1.35;
+	box-shadow: 0 50px 100px -40px rgb(60 50 0 / 0.3), 0 0 0 1px rgb(0 0 0 / 0.03);
+}
+
+:root[data-theme='dark'] .pgl-win {
+	border-color: rgba(176, 184, 198, 0.14);
+	box-shadow: 0 50px 120px -40px rgb(255 224 0 / 0.16), 0 0 0 1px rgb(255 255 255 / 0.03);
+}
+
+.pgl-chrome {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	height: 26px;
+	padding: 0 10px;
+	border-bottom: 1px solid var(--inner-line);
+	color: var(--faint);
+	font: 10px var(--font-mono);
+}
+
+.pgl-chrome i {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--inner-line);
+}
+
+.pgl-chrome span {
+	margin-left: 8px;
+}
+
+.pgl-page {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	height: calc(100% - 26px);
+	padding: 14px 16px 16px;
+}
+
+.pgl-chips {
+	display: flex;
+	gap: 6px;
+}
+
+.pgl-chip {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 5px 9px;
+	border: 1px solid var(--inner-line);
+	border-radius: 2px;
+	background: var(--panel);
+	transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.12s ease;
+}
+
+.pgl-chip b {
+	font-weight: 550;
+}
+
+.pgl-chip small {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	color: var(--muted-foreground);
+	font-size: 9.5px;
+}
+
+.pgl-chip small::before {
+	content: '';
+	width: 5px;
+	height: 5px;
+	border-radius: 50%;
+	background: var(--error);
+}
+
+.pgl-chip small.ok::before {
+	background: var(--success);
+}
+
+.pgl-chip small.warn::before {
+	background: var(--warning);
+}
+
+.pgl-chip.is-on {
+	border-color: var(--primary);
+	background: var(--accent-soft);
+	box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.pgl-chip.is-pressed {
+	transform: scale(0.96);
+}
+
+.pgl-cols {
+	display: grid;
+	flex: 1;
+	grid-template-columns: 250px minmax(0, 1fr);
+	gap: 12px;
+	min-height: 0;
+}
+
+.pgl-label {
+	margin: 0 0 5px;
+	color: var(--muted-foreground);
+	font-size: 10px;
+	font-weight: 500;
+}
+
+.pgl-editor,
+.pgl-sql,
+.pgl-diag {
+	margin: 0;
+	font: 9.5px/1.6 var(--font-mono);
+	white-space: pre;
+}
+
+.pgl-editor {
+	min-height: 150px;
+	padding: 10px 11px;
+	overflow: hidden;
+	border: 1px solid var(--inner-line);
+	background: var(--code-bg);
+	color: var(--code-fg);
+	animation: pgl-in 0.3s ease;
+}
+
+.pgl-editor b,
+.pgl-sql b {
+	color: var(--syn-keyword);
+	font-weight: 400;
+}
+
+.pgl-editor .s,
+.pgl-sql .s {
+	color: var(--syn-string);
+	font-style: normal;
+}
+
+.pgl-editor em,
+.pgl-sql em {
+	color: var(--syn-number);
+	font-style: normal;
+}
+
+.pgl-editor mark {
+	background: none;
+	color: inherit;
+	text-decoration: none;
+	transition: background-color 0.3s ease;
+}
+
+.pgl-editor.is-marked mark {
+	background: rgba(244, 112, 137, 0.14);
+	text-decoration: underline wavy var(--error);
+	text-decoration-skip-ink: none;
+	text-underline-offset: 3px;
+}
+
+.pgl-hint {
+	margin: 5px 0 0;
+	color: var(--faint);
+	font-size: 9.5px;
+}
+
+.pgl-stages {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+	overflow: hidden;
+}
+
+.pgl-stage {
+	flex: none;
+	border: 1px solid var(--inner-line);
+	border-radius: 2px;
+	background: var(--panel);
+}
+
+.pgl-shead {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	height: 28px;
+	padding: 0 9px;
+}
+
+.pgl-shead i {
+	color: var(--faint);
+	font: normal 9px var(--font-mono);
+}
+
+.pgl-shead b {
+	font-weight: 600;
+}
+
+.pgl-shead small {
+	margin-left: auto;
+	color: var(--muted-foreground);
+	font-size: 9.5px;
+}
+
+.pgl-badge {
+	min-width: 34px;
+	padding: 1px 5px;
+	border-radius: 2px;
+	font: 600 8.5px var(--font-mono);
+	letter-spacing: 0.04em;
+	text-align: center;
+	transition: opacity 0.2s ease;
+}
+
+.pgl-stage[data-state='wait'] .pgl-badge {
+	opacity: 0;
+}
+
+.pgl-stage[data-state='pass'] .pgl-badge {
+	background: color-mix(in srgb, var(--success) 14%, transparent);
+	color: var(--success);
+}
+
+.pgl-stage[data-state='no'] .pgl-badge {
+	background: color-mix(in srgb, var(--warning) 16%, transparent);
+	color: var(--warning);
+}
+
+.pgl-stage[data-state='skip'] .pgl-badge {
+	background: var(--inner-line);
+	color: var(--muted-foreground);
+}
+
+.pgl-body {
+	display: none;
+	padding: 8px 10px 10px;
+	overflow: hidden;
+	border-top: 1px solid var(--inner-line);
+	background: var(--code-bg);
+}
+
+.pgl-stage[data-state='pass'] .pgl-body:not(:empty),
+.pgl-stage[data-state='no'] .pgl-body:not(:empty) {
+	display: block;
+	animation: pgl-in 0.35s ease both;
+}
+
+@keyframes pgl-in {
+	from {
+		opacity: 0;
+		transform: translateY(3px);
+	}
+}
+
+.pgl-sql,
+.pgl-diag {
+	overflow: hidden;
+	color: var(--code-fg);
+	text-overflow: ellipsis;
+}
+
+.pgl-diag .bad {
+	color: var(--error);
+	font-weight: 400;
+}
+
+.pgl-diag i {
+	color: var(--faint);
+	font-style: normal;
+}
+
+.pgl-allow {
+	display: inline-block;
+	margin-top: 8px;
+	padding: 3px 8px;
+	border: 1px solid var(--inner-line);
+	border-radius: 2px;
+	background: var(--panel);
+	font-size: 10px;
+}
+
+.pgl-rows {
+	display: grid;
+	grid-template-columns: repeat(3, max-content);
+	gap: 3px 28px;
+	font: 9.5px var(--font-mono);
+}
+
+.pgl-rows span:nth-child(-n + 3) {
+	color: var(--muted-foreground);
+}
+
+.pgl-cursor {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 18px;
+	height: 18px;
+	fill: #fff;
+	stroke: #111;
+	stroke-width: 1.4px;
+	stroke-linejoin: round;
+	filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.3));
+	transition-property: transform;
+	transition-timing-function: cubic-bezier(0.45, 0.05, 0.25, 1);
+	pointer-events: none;
+}
+
+/* The compact window for phones: the editor above the stages. */
+.pgl-win.is-compact .pgl-cols {
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: auto minmax(0, 1fr);
+}
+
+.pgl-win.is-compact .pgl-wide,
+.pgl-win.is-compact .pgl-hint,
+.pgl-win.is-compact .pgl-shead small {
+	display: none;
+}
+
+.pgl-win.is-compact .pgl-editor {
+	min-height: 0;
+}
+
+.pgl-win.is-compact .pgl-shead .pgl-badge {
+	margin-left: auto;
+}
+
+@media (max-width: 1060px) {
+	.hero {
+		grid-template-columns: minmax(0, 1fr);
+		padding-top: 72px;
+	}
+
+	.pgl {
+		justify-self: stretch;
+		max-width: none;
+	}
+}
+
+@media (max-width: 620px) {
+	.hero {
+		padding: 48px 0 56px;
+	}
+}
+
+/* Step panel: on wide screens, a list of the steps beside one step at a time (index.html script). */
+.step-nav {
+	display: none;
+}
+
+@media (min-width: 881px) {
+	.stepper {
+		display: grid;
+		grid-template-columns: 240px minmax(0, 1fr);
+		gap: 32px;
+		align-items: start;
+	}
+
+	.step-nav {
+		position: sticky;
+		top: 105px;
+		display: grid;
+		gap: 2px;
+	}
+
+	.step-nav-group {
+		margin: 18px 0 6px;
+		color: var(--muted-foreground);
+		font-size: 13px;
+		font-weight: 600;
+	}
+
+	.step-nav button {
+		display: flex;
+		gap: 12px;
+		align-items: baseline;
+		padding: 8px 12px;
+		border: 0;
+		border-left: 2px solid var(--inner-line);
+		background: none;
+		color: var(--muted-foreground);
+		font: inherit;
+		font-size: 15px;
+		text-align: left;
+		cursor: pointer;
+	}
+
+	.step-nav button:hover {
+		color: var(--foreground);
+	}
+
+	.step-nav button[aria-current] {
+		border-left-color: var(--primary);
+		color: var(--foreground);
+		font-weight: 600;
+	}
+
+	.step-nav .n {
+		color: var(--primary);
+		font-family: var(--font-mono);
+		font-size: 13px;
+		font-weight: 500;
+	}
+
+	.stepper .step {
+		grid-area: 1 / 1;
+		grid-template-columns: 1fr;
+		align-self: start;
+		visibility: hidden;
+	}
+
+	.stepper .steps {
+		display: grid;
+	}
+
+	.stepper .step.is-active {
+		visibility: visible;
+	}
+
+	.stepper .step:focus {
+		outline: none;
+	}
+
+	.stepper .terminal {
+		border-left: none;
+		border-top: 1px solid var(--inner-line);
 	}
 }
