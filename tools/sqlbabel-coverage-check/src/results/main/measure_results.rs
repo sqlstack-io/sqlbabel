@@ -1,7 +1,7 @@
 //! `measure_results`: every catalogue form's state from the recorded statements linked to it.
 
 use crate::formats::models::SyntaxCoverage;
-use crate::results::_helpers::links::function_index;
+use crate::results::_helpers::links::{charged_forms, function_index};
 use crate::results::_helpers::obligations::obligation_states;
 use crate::results::_helpers::report::{assemble, form_results, link_all};
 use crate::results::_helpers::uncredited::record_problems;
@@ -26,8 +26,9 @@ pub fn measure_results(
         return Err(uncredited);
     }
     let functions = function_index(coverage, &files.argument_types);
-    let links = link_all(statements, &functions, files)?;
-    let states = obligation_states(&files.obligations, statements, &files.links)?;
+    let charged = charged_forms(statements, &functions, (&files.links, &files.tolerance))?;
+    let links = link_all(statements, (&functions, &charged), files)?;
+    let states = obligation_states(&files.obligations, statements, (&files.links, &charged))?;
     let results = form_results(coverage, files, (statements, &links), &states)?;
     Ok(assemble(
         files,

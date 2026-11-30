@@ -10,7 +10,7 @@ use crate::results::constants::{
 };
 use crate::results::models::{
     CaseFileHeader, LinksFile, ObligationKind, ObligationState, ObligationsFile, RecordedStatement,
-    RetiredFile, StatementOutcome, TranslationObligation,
+    RetiredFile, TranslationObligation,
 };
 
 /// Every obligation under `directory/obligations`, its cited cases under `cases`, and retired ids.
@@ -256,18 +256,12 @@ fn obligation_problems(
     problems
 }
 
-/// Each obligation's state, judged on its credited cases, uncredited when it has none; a cited case no statement records is a problem. A case matching only within ULPs meets no obligation of a form whose link excepts such matches, as it counts neither for nor against that form.
+/// Each obligation's state, judged on its credited cases, uncredited when it has none; a cited case no statement records is a problem. A case matching only within ULPs that `charged` charges to other forms counts neither for nor against the obligation, which is met only by the cases that count.
 pub(crate) fn obligation_states(
     obligations: &[TranslationObligation],
     statements: &[RecordedStatement],
-    links: &LinksFile,
+    (links, charged): (&LinksFile, &BTreeMap<&str, BTreeSet<String>>),
 ) -> Result<BTreeMap<String, ObligationState>, Vec<String>> {
-    let exact: BTreeSet<&str> = links
-        .links
-        .iter()
-        .filter(|link| link.except_within_ulps)
-        .flat_map(|link| link.forms.iter().map(String::as_str))
-        .collect();
     let outcomes: BTreeMap<&str, _> = statements
         .iter()
         .map(|statement| (statement.reference.as_str(), statement.outcome))
@@ -276,7 +270,6 @@ pub(crate) fn obligation_states(
     let mut states: BTreeMap<String, ObligationState> = BTreeMap::new();
     let uncredited = uncredited_cases(links);
     for obligation in obligations {
-        let exact_only = exact.contains(obligation.form.as_str());
         let references: Vec<&str> = obligation
             .cases
             .iter()
@@ -287,16 +280,18 @@ pub(crate) fn obligation_states(
             .copied()
             .filter(|reference| !uncredited.contains_key(reference))
             .collect();
-        let mut met = !credited.is_empty();
+        let neutral = |reference: &str| {
+            charged
+                .get(reference)
+                .is_some_and(|forms| !forms.contains(&obligation.form))
+        };
+        let mut met = credited.iter().any(|reference| !neutral(reference));
         for (case, reference) in obligation.cases.iter().zip(&references) {
             if !credited.contains(reference) {
                 continue;
             }
             match outcomes.get(reference) {
-                Some(outcome) => {
-                    met &= outcome.matches()
-                        && !(exact_only && *outcome == StatementOutcome::MatchingWithinUlps);
-                }
+                Some(outcome) => met &= outcome.matches(),
                 None => problems.push(format!(
                     "obligation {}: no recorded statement is the case {case}",
                     obligation.id

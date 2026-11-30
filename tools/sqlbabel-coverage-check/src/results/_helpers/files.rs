@@ -340,6 +340,8 @@ pub(crate) fn load_files(
         obligations,
         retired,
         argument_types,
+        tolerance: BTreeSet::new(),
+        policy_sha256: String::new(),
     })
 }
 
