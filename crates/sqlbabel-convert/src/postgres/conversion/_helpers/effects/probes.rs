@@ -7,10 +7,11 @@ use crate::postgres::conversion::_helpers::support::tree::refused;
 use crate::postgres::conversion::constants::{
     CATALOGUE_PROBE, COMMENTS_PROBE, DEFAULT_SCHEMAS, INDEXES_PROBE, MAX_NAME_BYTES,
     SEQUENCES_PROBE, SESSION_PROBE, SESSION_QUERY, TABLES_PROBE, TABLES_QUERY, TIME_ZONE_SETTING,
+    TYPES_PROBE,
 };
 use crate::postgres::conversion::models::EffectProbe;
 
-/// The DuckDB query reading `probe`: a table's rows, or the case's tables, named sequences, named indexes, a relation's comments or the time zone.
+/// The DuckDB query reading `probe`: a table's rows, or the case's tables, named sequences, named indexes, named enum types, a relation's comments or the time zone.
 pub(crate) fn duckdb_probe(probe: &EffectProbe) -> Result<String, Refusal> {
     match (probe.catalogue.as_deref(), probe.table.as_deref()) {
         (None, Some(table)) if table.split('.').all(plain_name) => Ok(format!(
@@ -49,6 +50,14 @@ pub(crate) fn duckdb_probe(probe: &EffectProbe) -> Result<String, Refusal> {
                 owner("table_name"),
             ))
         }
+        (Some(TYPES_PROBE), None) => Ok(format!(
+            "SELECT type_name AS name, 'enum' AS kind, generate_subscripts(labels, 1) AS position, \
+             unnest(labels) AS label, '' AS type FROM duckdb_types() \
+             WHERE database_name = current_database() AND schema_name = '{}' AND logical_type = 'ENUM' \
+             AND type_name IN ({}) ORDER BY ALL",
+            DEFAULT_SCHEMAS.1,
+            named(probe)?
+        )),
         (Some(SESSION_PROBE), None) if probe.names == [TIME_ZONE_SETTING] => {
             Ok(SESSION_QUERY.to_owned())
         }

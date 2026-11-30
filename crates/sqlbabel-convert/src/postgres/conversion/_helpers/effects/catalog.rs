@@ -28,11 +28,13 @@ pub(crate) struct Relation {
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Catalog {
     pub(crate) relations: Vec<Relation>,
+    /// The enum types the case created in `public`, by name.
+    pub(crate) types: Vec<String>,
     pub(crate) prepared: Vec<(String, Vec<PostgresType>)>,
     /// The sequences serial columns draw from, which DuckDB needs before the table that uses them.
     pub(crate) serial_sequences: Vec<String>,
     /// The relations as they were when the open transaction began, `None` outside one.
-    pub(crate) before_transaction: Option<Vec<Relation>>,
+    pub(crate) before_transaction: Option<(Vec<Relation>, Vec<String>)>,
     /// The parameter types of the statement a PREPARE is converting, by position; `None` outside one.
     pub(crate) parameters: Option<Vec<PostgresType>>,
 }
@@ -64,10 +66,25 @@ impl Catalog {
             })
     }
 
-    /// Records `relation`, unless the name is taken, which PostgreSQL and DuckDB both refuse.
-    pub(crate) fn add(&mut self, relation: Relation) {
+    /// Records `relation`, unless the name is taken, which PostgreSQL and DuckDB both refuse; refused where a type has the name, whose row type PostgreSQL then cannot create and DuckDB needs none of.
+    pub(crate) fn add(&mut self, relation: Relation) -> Result<(), Refusal> {
+        self.untyped(&relation.name)?;
         if self.relation(&relation.name).is_err() {
             self.relations.push(relation);
+        }
+        Ok(())
+    }
+
+    /// Refused where a type the case created is called `name`, which PostgreSQL gives no relation and DuckDB does.
+    pub(crate) fn untyped(&self, name: &str) -> Result<(), Refusal> {
+        match self.types.iter().any(|existing| existing == name) {
+            true => Err(refused(
+                "table",
+                format!(
+                    "PostgreSQL refuses a relation named like the type `{name}`, which DuckDB creates"
+                ),
+            )),
+            false => Ok(()),
         }
     }
 
@@ -79,7 +96,7 @@ impl Catalog {
                 "PostgreSQL warns and carries on where DuckDB raises an error".to_owned(),
             ));
         }
-        self.before_transaction = Some(self.relations.clone());
+        self.before_transaction = Some((self.relations.clone(), self.types.clone()));
         Ok(())
     }
 
@@ -92,7 +109,7 @@ impl Catalog {
             ));
         };
         if !commit {
-            self.relations = before;
+            (self.relations, self.types) = before;
         }
         Ok(())
     }
