@@ -576,6 +576,9 @@ pub const UNIT_TOKEN_LENGTH: usize = 10;
 pub const UNIT_ERROR: &str = "unit not recognized";
 /// The error a unit raises that PostgreSQL reads and no rule converts.
 pub const UNREAD_UNIT_ERROR: &str = "no rule reads this unit as PostgreSQL reads it";
+/// The guard `extract` of a rising field raises for an infinite timestamp, whose numeric infinity DuckDB's DECIMAL cannot hold.
+pub const INFINITE_FIELD_ERROR: &str =
+    "no rule holds the numeric infinity extract gives an infinite timestamp";
 /// The error a `date_bin` stride of no length raises after the rejected-argument fragment, as PostgreSQL's message reads.
 pub const STRIDE_ERROR: &str = "stride must be greater than zero";
 /// The error a `date_bin` stride with months raises, which PostgreSQL does not bin into.

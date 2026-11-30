@@ -7,9 +7,9 @@ use crate::postgres::conversion::_helpers::expressions::literals::typed;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::outside_function;
 use crate::postgres::conversion::constants::{
-    DATETIME_RULE, DELTA_UNITS, MICROS_PER_HOUR, MICROS_PER_MINUTE, MICROS_PER_SECOND,
-    MIN_TIMESTAMP_MICROS, SPECIAL_UNITS, TIMESTAMP_RANGE_ERROR, UNIT_ERROR, UNIT_TOKEN_LENGTH,
-    UNREAD_DELTA_UNITS, UNREAD_SPECIAL_UNITS, UNREAD_UNIT_ERROR,
+    DATETIME_RULE, DELTA_UNITS, INFINITE_FIELD_ERROR, MICROS_PER_HOUR, MICROS_PER_MINUTE,
+    MICROS_PER_SECOND, MIN_TIMESTAMP_MICROS, SPECIAL_UNITS, TIMESTAMP_RANGE_ERROR, UNIT_ERROR,
+    UNIT_TOKEN_LENGTH, UNREAD_DELTA_UNITS, UNREAD_SPECIAL_UNITS, UNREAD_UNIT_ERROR,
 };
 use crate::postgres::conversion::models::{DateUnit, Emitted, Literal, PostgresType};
 
@@ -175,7 +175,7 @@ fn unread_tokens(usage: Use) -> Vec<&'static str> {
     tokens
 }
 
-/// `field` of the source as the function gives it, `None` where no rule converts it: `extract`'s fractions, and its rising fields of a timestamp, an infinite one giving a numeric infinity DuckDB holds none of.
+/// `field` of the source as the function gives it, `None` where no rule converts it: `extract`'s fractions. Its rising fields of an infinite timestamp, a numeric infinity DuckDB holds none of, raise.
 fn field_sql(field: DateUnit, source: &Source<'_>, usage: Use) -> Option<String> {
     match (source, usage) {
         (Source::Stamp { at, value }, Use::Trunc) => stamp_trunc(field, at, value),
@@ -197,7 +197,11 @@ fn field_sql(field: DateUnit, source: &Source<'_>, usage: Use) -> Option<String>
                     "(CASE WHEN {value} = 'infinity' THEN CAST('Infinity' AS DOUBLE) \
                      WHEN {value} = '-infinity' THEN CAST('-Infinity' AS DOUBLE) ELSE CAST({part} AS DOUBLE) END)"
                 )),
-                (_, true) => None,
+                (_, true) if fractional(field) => None,
+                (_, true) => Some(format!(
+                    "(CASE WHEN isinf({value}) THEN CAST(error('{INFINITE_FIELD_ERROR}') AS {name}) ELSE CAST({part} AS {name}) END)",
+                    name = EXTRACTED.duckdb_name()
+                )),
                 (_, false) if fractional(field) => None,
                 (_, false) => Some(format!("CAST({part} AS {})", EXTRACTED.duckdb_name())),
             }
