@@ -30,6 +30,8 @@ pub const BOOLEAN_RULE: &str = "rule.databricks.boolean";
 pub const NULL_TEST_RULE: &str = "rule.databricks.null_test";
 /// `[NOT] BETWEEN` on values of one type family.
 pub const BETWEEN_RULE: &str = "rule.databricks.between";
+/// Why NOT IN a subquery refuses: a filter's top-level NOT IN is a null-aware anti join, three-valued, while elsewhere IN a subquery is two-valued, and no recording shows which a negation gets.
+pub const IN_SUBQUERY_NEGATED: &str = "no rule converts NOT IN a subquery, which Databricks answers null-aware in a filter and as a plain existence test elsewhere";
 /// `[NOT] IN` a list of values of one type family.
 pub const IN_LIST_RULE: &str = "rule.databricks.in_list";
 /// A searched `CASE` whose branches share one type.
@@ -229,6 +231,16 @@ pub const NTILE_NAME: &str = "NTILE";
 pub const NTH_VALUE_NAME: &str = "NTH_VALUE";
 /// The window functions reading a row a given offset away, which take no frame.
 pub const OFFSET_WINDOWS: &[&str] = &["LAG", "LEAD"];
+/// COUNTER_DIFF: the rise of a counter since its last non-NULL value, NULL where it fell.
+pub const COUNTER_DIFF_NAME: &str = "COUNTER_DIFF";
+/// The counter types COUNTER_DIFF converts, whose difference keeps the counter's type in both engines.
+pub const COUNTER_TYPES: &[DatabricksType] = &[
+    DatabricksType::Int,
+    DatabricksType::BigInt,
+    DatabricksType::Double,
+];
+/// The frame of the rows before the current one, which COUNTER_DIFF reads its last value from.
+pub const PREVIOUS_ROWS: &str = "ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING";
 /// The largest offset, bucket count or frame bound a rule converts: the largest INT.
 pub const MAX_WINDOW_COUNT: u64 = 2_147_483_647;
 /// The one ranking function whose frame Databricks names RANGE rather than ROWS.
@@ -248,7 +260,7 @@ pub const COLLECT_ORDER: &str = "collect_list_order";
 pub const COLLECT_ORDER_ERROR: &str =
     "collect_list_order: COLLECT_LIST or ARRAY_AGG of several distinct values in no defined order";
 /// FIRST and LAST as aggregates, in each spelling, whose value depends on the order rows arrive.
-pub const ORDERED_PICKS: &[&str] = &["FIRST", "FIRST_VALUE", "LAST", "LAST_VALUE"];
+pub const ORDERED_PICKS: &[&str] = &["FIRST", "FIRST_VALUE", "LAST", "LAST_VALUE", "ANY_VALUE"];
 /// The divergence of MAX_BY and MIN_BY, which break a tie on their ordering in an order neither engine defines.
 pub const PICK_TIES: &str = "max_by_ties";
 /// What MAX_BY or MIN_BY raises where rows tie on an ordering that decides the result.
@@ -387,6 +399,8 @@ pub const MIN_IN_ARGUMENTS: usize = 2;
 pub const WITHIN_GROUP_KIND: &str = "within_group";
 /// The node kind of `EXTRACT(field FROM x)`.
 pub const EXTRACT_KIND: &str = "extract";
+/// The aggregates whose unaliased call on a column Databricks names as `sum(x2)` is written, lower-cased.
+pub const NAMED_AGGREGATES: &[&str] = &["SUM", "MIN", "MAX"];
 /// The node kind of a call the parser keeps by name.
 pub const FUNCTION_KIND: &str = "function";
 /// The node kind of an aggregate call with a FILTER clause.

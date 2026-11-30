@@ -6,13 +6,15 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::operators::{as_type, common_type};
-use crate::databricks::conversion::_helpers::expressions::windows::{inlined_windows, spelled};
+use crate::databricks::conversion::_helpers::expressions::windows::{
+    inlined_windows, spelled, spelled_item,
+};
 use crate::databricks::conversion::_helpers::functions::intervals::interval_text;
 use crate::databricks::conversion::_helpers::queries::generators::{
     SelectGenerator, generated, select_generator, selected,
 };
 use crate::databricks::conversion::_helpers::queries::grouping::{
-    aggregates, group_by, not_positional, ungrouped_column,
+    aggregates, group_by, grouping_columns, not_positional, ungrouped_column,
 };
 use crate::databricks::conversion::_helpers::queries::joins::{Source, comma_lateral, joined};
 use crate::databricks::conversion::_helpers::queries::partitioning::partitioning;
@@ -60,6 +62,14 @@ pub(crate) fn defined_query(
         })
         .collect();
     query(node, log, &outer, false)
+}
+
+/// The DuckDB SQL and columns of a subquery in an expression, which reads no table or column of the query around it.
+pub(crate) fn subquery(
+    node: &Value,
+    log: &ProvenanceLog,
+) -> Result<(String, Vec<(String, DatabricksType)>), Refusal> {
+    query(node, log, &[], false)
 }
 
 /// A query: one block or a set operation of blocks, reading the common tables `outer` defines; a `top` query's results are written as Databricks returns them, a nested one's kept as DuckDB values.
@@ -162,6 +172,17 @@ fn select(
         true => "SELECT DISTINCT ",
         false => "SELECT ",
     });
+    if let Some(group) = select.get("group_by").filter(|group| !group.is_null()) {
+        let keys = Site {
+            log,
+            scope: &scope,
+            aggregates: false,
+            outputs: false,
+            windows: false,
+            order_free: false,
+        };
+        scope.grouping = grouping_columns(group, keys);
+    }
     let windows = [field(select, "group_by"), field(select, "having")]
         .iter()
         .all(|clause| clause.is_null());
@@ -1027,12 +1048,15 @@ fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Ref
                 ));
             }
         },
-        _ => {
-            return Err(refused(
-                "select",
-                "no rule names an unaliased result column that is no column".to_owned(),
-            ));
-        }
+        _ => match spelled_item(item, site.scope)? {
+            Some(name) => vec![(name, expression(item, site)?)],
+            None => {
+                return Err(refused(
+                    "select",
+                    "no rule names an unaliased result column that is no column".to_owned(),
+                ));
+            }
+        },
     };
     let untyped = named.iter().find(|(_, emitted)| match emitted.data_type {
         DatabricksType::Array(element) => !RENDERED_ELEMENTS.contains(&element),

@@ -13,10 +13,10 @@ use crate::databricks::conversion::_helpers::support::tree::{
     refused_function, understood,
 };
 use crate::databricks::conversion::constants::{
-    AGGREGATES, CUME_DIST_NAME, CURRENT_ROW, FRACTION_WINDOWS, FRAME_KIND, INTEGER_WINDOWS,
-    MAX_WINDOW_COUNT, NTH_VALUE_NAME, NTILE_NAME, OFFSET_WINDOWS, QUERY_BLOCK_FIELD, RANGE_FRAME,
-    RANK_WINDOWS, ROWS_FRAME, SELECT_LIST_FIELD, WINDOW_CLAUSE_FIELD, WINDOW_NAME_FIELD,
-    WINDOW_RULE,
+    AGGREGATES, COUNTER_DIFF_NAME, COUNTER_TYPES, CUME_DIST_NAME, CURRENT_ROW, FRACTION_WINDOWS,
+    FRAME_KIND, FUNCTION_KIND, INTEGER_WINDOWS, MAX_WINDOW_COUNT, NAMED_AGGREGATES, NTH_VALUE_NAME,
+    NTILE_NAME, OFFSET_WINDOWS, PREVIOUS_ROWS, QUERY_BLOCK_FIELD, RANGE_FRAME, RANK_WINDOWS,
+    ROWS_FRAME, SELECT_LIST_FIELD, WINDOW_CLAUSE_FIELD, WINDOW_NAME_FIELD, WINDOW_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -73,7 +73,7 @@ pub(crate) fn window(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal
             ),
         ));
     }
-    let fixed_frame = ranking(name) || OFFSET_WINDOWS.contains(&name);
+    let fixed_frame = ranking(name) || OFFSET_WINDOWS.contains(&name) || name == COUNTER_DIFF_NAME;
     if fixed_frame && frame.is_some() {
         return Err(refused_function(
             name,
@@ -144,6 +144,28 @@ pub(crate) fn window(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal
                     name.to_ascii_lowercase(),
                     args.join(", "),
                     over(None)
+                ),
+                literal: None,
+                ..input
+            })
+        }
+        (COUNTER_DIFF_NAME, [input]) => {
+            let input = valued(value(input)?, name)?;
+            if !COUNTER_TYPES.contains(&input.data_type) {
+                return Err(refused_function(
+                    name,
+                    format!("no rule converts {name} of a {}", input.data_type.name()),
+                ));
+            }
+            let previous = format!(
+                "last_value({} IGNORE NULLS) {}",
+                input.sql,
+                over(Some(PREVIOUS_ROWS.to_owned()))
+            );
+            Ok(Emitted {
+                sql: format!(
+                    "CASE WHEN {value} >= {previous} THEN {value} - {previous} END",
+                    value = input.sql
                 ),
                 literal: None,
                 ..input
@@ -326,6 +348,35 @@ pub(crate) fn spelled(node: &Value, scope: &Scope) -> Result<Option<String>, Ref
         args.join(", "),
         spec.join(" ")
     )))
+}
+
+/// The name Databricks gives an unaliased integer literal, its digits, or call of one of NAMED_AGGREGATES on a column, such as `sum(x2)`; `None` for anything else.
+pub(crate) fn spelled_item(node: &Value, scope: &Scope) -> Result<Option<String>, Refusal> {
+    if node_kind(node).is_some_and(|(kind, _)| kind == "literal") {
+        return spelled_part(node, scope);
+    }
+    let Some(call) = node_kind(node)
+        .filter(|(kind, _)| *kind == FUNCTION_KIND)
+        .and_then(|(_, call)| call.as_object())
+    else {
+        return Ok(None);
+    };
+    let name = field(call, "name")
+        .as_str()
+        .unwrap_or_default()
+        .to_ascii_uppercase();
+    let plain = field(call, "filter").is_null()
+        && matches!(field(call, "set_quantifier").as_str(), None | Some("none"));
+    match (
+        NAMED_AGGREGATES.contains(&name.as_str()) && plain,
+        list(call, "args"),
+    ) {
+        (true, [column]) if node_kind(column).is_some_and(|(kind, _)| kind == "column") => {
+            Ok(spelled_part(column, scope)?
+                .map(|column| format!("{}({column})", name.to_ascii_lowercase())))
+        }
+        _ => Ok(None),
+    }
 }
 
 /// Whether `name` is a ranking function, which takes no frame and no IGNORE NULLS.
