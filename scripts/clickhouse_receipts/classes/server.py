@@ -132,7 +132,7 @@ class Server:
         self._docker("exec", self.name, "rm", "-f", "--", path)
 
     def remove(self) -> None:
-        """Remove the container and its network, if there are any."""
-        self._docker("rm", "-f", self.name, check=False)
+        """Remove the container, its anonymous data volume and its network, if there are any."""
+        self._docker("rm", "-f", "-v", self.name, check=False)
         self._docker("network", "rm", self.name, check=False)
         self.client = None

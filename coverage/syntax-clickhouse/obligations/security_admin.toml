@@ -34,11 +34,11 @@ target = "<policy_name>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.masking-policy.o006"
+id = "ch.security_admin.alter.masking-policy.o061"
 kind = "negative_neighbour"
 required = true
 target = "<policy_name>"
-note = "a string literal in place of <policy_name>"
+note = "a numeric literal in place of <policy_name>"
 
 [[obligation]]
 id = "ch.security_admin.alter.masking-policy.o007"
@@ -67,11 +67,11 @@ target = "<database> in [ <database> . ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.masking-policy.o011"
+id = "ch.security_admin.alter.masking-policy.o062"
 kind = "negative_neighbour"
 required = true
 target = "<database> in [ <database> . ]"
-note = "a string literal in place of <database>"
+note = "a numeric literal in place of <database>"
 
 [[obligation]]
 id = "ch.security_admin.alter.masking-policy.o012"
@@ -88,11 +88,11 @@ target = "<table>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.masking-policy.o014"
+id = "ch.security_admin.alter.masking-policy.o063"
 kind = "negative_neighbour"
 required = true
 target = "<table>"
-note = "a string literal in place of <table>"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.security_admin.alter.masking-policy.o015"
@@ -121,11 +121,11 @@ target = "<column1> in [ UPDATE <column1> = <expression1> [ , <column2> = <expre
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.masking-policy.o019"
+id = "ch.security_admin.alter.masking-policy.o064"
 kind = "negative_neighbour"
 required = true
 target = "<column1> in [ UPDATE <column1> = <expression1> [ , <column2> = <expression2> ... ] ]"
-note = "a string literal in place of <column1>"
+note = "a numeric literal in place of <column1>"
 
 [[obligation]]
 id = "ch.security_admin.alter.masking-policy.o020"
@@ -348,12 +348,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.masking-policy.o054"
+id = "ch.security_admin.alter.masking-policy.o065"
 kind = "identifier_class"
 required = true
 target = "<policy_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.alter.masking-policy.o055"
@@ -364,12 +364,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.masking-policy.o056"
+id = "ch.security_admin.alter.masking-policy.o066"
 kind = "identifier_class"
 required = true
 target = "<database>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.alter.masking-policy.o057"
@@ -380,12 +380,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.masking-policy.o058"
+id = "ch.security_admin.alter.masking-policy.o067"
 kind = "identifier_class"
 required = true
 target = "<table>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.alter.masking-policy.o059"
@@ -396,12 +396,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.masking-policy.o060"
+id = "ch.security_admin.alter.masking-policy.o068"
 kind = "identifier_class"
 required = true
 target = "<column1>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.alter.quota.o001"
@@ -436,11 +436,11 @@ target = "<name>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o006"
+id = "ch.security_admin.alter.quota.o132"
 kind = "negative_neighbour"
 required = true
 target = "<name>"
-note = "a string literal in place of <name>"
+note = "a numeric literal in place of <name>"
 
 [[obligation]]
 id = "ch.security_admin.alter.quota.o007"
@@ -469,11 +469,11 @@ target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o011"
+id = "ch.security_admin.alter.quota.o133"
 kind = "negative_neighbour"
 required = true
 target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
-note = "a string literal in place of <cluster_name>"
+note = "a numeric literal in place of <cluster_name>"
 
 [[obligation]]
 id = "ch.security_admin.alter.quota.o012"
@@ -502,11 +502,11 @@ target = "<new_name> in [ RENAME TO <new_name> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o016"
+id = "ch.security_admin.alter.quota.o134"
 kind = "negative_neighbour"
 required = true
 target = "<new_name> in [ RENAME TO <new_name> ]"
-note = "a string literal in place of <new_name>"
+note = "a numeric literal in place of <new_name>"
 
 [[obligation]]
 id = "ch.security_admin.alter.quota.o017"
@@ -563,11 +563,11 @@ required = true
 target = "{ <user_name> | <ip_address> | <client_key> | <client_key> , <user_name> | <client_key> ,… → <client_key> , <ip_address>"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o026"
+id = "ch.security_admin.alter.quota.o135"
 kind = "operand_type_class"
 required = true
 target = "<user_name> in [ KEYED BY { <user_name> | <ip_address> | <client_key> | <client_key> , <user_name> | <client_key> ,…"
-note = "a valid identifier"
+note = "a valid word"
 
 [[obligation]]
 id = "ch.security_admin.alter.quota.o027"
@@ -577,18 +577,32 @@ target = "<user_name> in [ KEYED BY { <user_name> | <ip_address> | <client_key> 
 note = "a string literal in place of <user_name>"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o028"
+id = "ch.security_admin.alter.quota.o136"
 kind = "operand_type_class"
 required = true
 target = "<ip_address> in [ KEYED BY { <user_name> | <ip_address> | <client_key> | <client_key> , <user_name> | <client_key> ,…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o029"
+id = "ch.security_admin.alter.quota.o137"
+kind = "negative_neighbour"
+required = true
+target = "<ip_address> in [ KEYED BY { <user_name> | <ip_address> | <client_key> | <client_key> , <user_name> | <client_key> ,…"
+note = "a string literal in place of <ip_address>"
+
+[[obligation]]
+id = "ch.security_admin.alter.quota.o138"
 kind = "operand_type_class"
 required = true
 target = "<client_key> in [ KEYED BY { <user_name> | <ip_address> | <client_key> | <client_key> , <user_name> | <client_key> ,…"
-note = "a valid operand"
+note = "a valid word"
+
+[[obligation]]
+id = "ch.security_admin.alter.quota.o139"
+kind = "negative_neighbour"
+required = true
+target = "<client_key> in [ KEYED BY { <user_name> | <ip_address> | <client_key> | <client_key> , <user_name> | <client_key> ,…"
+note = "a string literal in place of <client_key>"
 
 [[obligation]]
 id = "ch.security_admin.alter.quota.o030"
@@ -598,11 +612,18 @@ target = "<client_key> in [ KEYED BY { <user_name> | <ip_address> | <client_key>
 note = "omit <client_key>"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o031"
+id = "ch.security_admin.alter.quota.o140"
 kind = "operand_type_class"
 required = true
 target = "<client_key> in [ KEYED BY { <user_name> | <ip_address> | <client_key> | <client_key> , <user_name> | <client_key> ,… #2"
-note = "a valid operand"
+note = "a valid word"
+
+[[obligation]]
+id = "ch.security_admin.alter.quota.o141"
+kind = "negative_neighbour"
+required = true
+target = "<client_key> in [ KEYED BY { <user_name> | <ip_address> | <client_key> | <client_key> , <user_name> | <client_key> ,… #2"
+note = "a string literal in place of <client_key>"
 
 [[obligation]]
 id = "ch.security_admin.alter.quota.o032"
@@ -612,11 +633,11 @@ target = "<user_name> in [ KEYED BY { <user_name> | <ip_address> | <client_key> 
 note = "omit <user_name>"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o033"
+id = "ch.security_admin.alter.quota.o142"
 kind = "operand_type_class"
 required = true
 target = "<user_name> in [ KEYED BY { <user_name> | <ip_address> | <client_key> | <client_key> , <user_name> | <client_key> ,… #2"
-note = "a valid identifier"
+note = "a valid word"
 
 [[obligation]]
 id = "ch.security_admin.alter.quota.o034"
@@ -633,11 +654,18 @@ target = "<client_key> in [ KEYED BY { <user_name> | <ip_address> | <client_key>
 note = "omit <client_key>"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o036"
+id = "ch.security_admin.alter.quota.o143"
 kind = "operand_type_class"
 required = true
 target = "<client_key> in [ KEYED BY { <user_name> | <ip_address> | <client_key> | <client_key> , <user_name> | <client_key> ,… #3"
-note = "a valid operand"
+note = "a valid word"
+
+[[obligation]]
+id = "ch.security_admin.alter.quota.o144"
+kind = "negative_neighbour"
+required = true
+target = "<client_key> in [ KEYED BY { <user_name> | <ip_address> | <client_key> | <client_key> , <user_name> | <client_key> ,… #3"
+note = "a string literal in place of <client_key>"
 
 [[obligation]]
 id = "ch.security_admin.alter.quota.o037"
@@ -647,11 +675,18 @@ target = "<ip_address> in [ KEYED BY { <user_name> | <ip_address> | <client_key>
 note = "omit <ip_address>"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o038"
+id = "ch.security_admin.alter.quota.o145"
 kind = "operand_type_class"
 required = true
 target = "<ip_address> in [ KEYED BY { <user_name> | <ip_address> | <client_key> | <client_key> , <user_name> | <client_key> ,… #2"
-note = "a valid operand"
+note = "a valid word"
+
+[[obligation]]
+id = "ch.security_admin.alter.quota.o146"
+kind = "negative_neighbour"
+required = true
+target = "<ip_address> in [ KEYED BY { <user_name> | <ip_address> | <client_key> | <client_key> , <user_name> | <client_key> ,… #2"
+note = "a string literal in place of <ip_address>"
 
 [[obligation]]
 id = "ch.security_admin.alter.quota.o039"
@@ -747,60 +782,116 @@ required = true
 target = "{ <second> | <minute> | <hour> | <day> | <week> | <month> | <quarter> | <year> } → <year>"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o054"
+id = "ch.security_admin.alter.quota.o147"
 kind = "operand_type_class"
 required = true
 target = "<second> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o055"
+id = "ch.security_admin.alter.quota.o148"
+kind = "negative_neighbour"
+required = true
+target = "<second> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
+note = "a string literal in place of <second>"
+
+[[obligation]]
+id = "ch.security_admin.alter.quota.o149"
 kind = "operand_type_class"
 required = true
 target = "<minute> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o056"
+id = "ch.security_admin.alter.quota.o150"
+kind = "negative_neighbour"
+required = true
+target = "<minute> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
+note = "a string literal in place of <minute>"
+
+[[obligation]]
+id = "ch.security_admin.alter.quota.o151"
 kind = "operand_type_class"
 required = true
 target = "<hour> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> | <quarter>…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o057"
+id = "ch.security_admin.alter.quota.o152"
+kind = "negative_neighbour"
+required = true
+target = "<hour> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> | <quarter>…"
+note = "a string literal in place of <hour>"
+
+[[obligation]]
+id = "ch.security_admin.alter.quota.o153"
 kind = "operand_type_class"
 required = true
 target = "<day> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> | <quarter> |…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o058"
+id = "ch.security_admin.alter.quota.o154"
+kind = "negative_neighbour"
+required = true
+target = "<day> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> | <quarter> |…"
+note = "a string literal in place of <day>"
+
+[[obligation]]
+id = "ch.security_admin.alter.quota.o155"
 kind = "operand_type_class"
 required = true
 target = "<week> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> | <quarter>…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o059"
+id = "ch.security_admin.alter.quota.o156"
+kind = "negative_neighbour"
+required = true
+target = "<week> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> | <quarter>…"
+note = "a string literal in place of <week>"
+
+[[obligation]]
+id = "ch.security_admin.alter.quota.o157"
 kind = "operand_type_class"
 required = true
 target = "<month> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> | <quarter>…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o060"
+id = "ch.security_admin.alter.quota.o158"
+kind = "negative_neighbour"
+required = true
+target = "<month> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> | <quarter>…"
+note = "a string literal in place of <month>"
+
+[[obligation]]
+id = "ch.security_admin.alter.quota.o159"
 kind = "operand_type_class"
 required = true
 target = "<quarter> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o061"
+id = "ch.security_admin.alter.quota.o160"
+kind = "negative_neighbour"
+required = true
+target = "<quarter> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
+note = "a string literal in place of <quarter>"
+
+[[obligation]]
+id = "ch.security_admin.alter.quota.o161"
 kind = "operand_type_class"
 required = true
 target = "<year> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> | <quarter>…"
-note = "a valid operand"
+note = "a valid word"
+
+[[obligation]]
+id = "ch.security_admin.alter.quota.o162"
+kind = "negative_neighbour"
+required = true
+target = "<year> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> | <quarter>…"
+note = "a string literal in place of <year>"
 
 [[obligation]]
 id = "ch.security_admin.alter.quota.o062"
@@ -881,67 +972,130 @@ required = true
 target = "{ <queries> | <query_selects> | <query_inserts> | <errors> | <result_rows> | <result_bytes> |… → <execution_time>"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o075"
+id = "ch.security_admin.alter.quota.o163"
 kind = "operand_type_class"
 required = true
 target = "<queries> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o076"
+id = "ch.security_admin.alter.quota.o164"
+kind = "negative_neighbour"
+required = true
+target = "<queries> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
+note = "a string literal in place of <queries>"
+
+[[obligation]]
+id = "ch.security_admin.alter.quota.o165"
 kind = "operand_type_class"
 required = true
 target = "<query_selects> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o077"
+id = "ch.security_admin.alter.quota.o166"
+kind = "negative_neighbour"
+required = true
+target = "<query_selects> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
+note = "a string literal in place of <query_selects>"
+
+[[obligation]]
+id = "ch.security_admin.alter.quota.o167"
 kind = "operand_type_class"
 required = true
 target = "<query_inserts> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o078"
+id = "ch.security_admin.alter.quota.o168"
+kind = "negative_neighbour"
+required = true
+target = "<query_inserts> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
+note = "a string literal in place of <query_inserts>"
+
+[[obligation]]
+id = "ch.security_admin.alter.quota.o169"
 kind = "operand_type_class"
 required = true
 target = "<errors> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o079"
+id = "ch.security_admin.alter.quota.o170"
+kind = "negative_neighbour"
+required = true
+target = "<errors> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
+note = "a string literal in place of <errors>"
+
+[[obligation]]
+id = "ch.security_admin.alter.quota.o171"
 kind = "operand_type_class"
 required = true
 target = "<result_rows> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o080"
+id = "ch.security_admin.alter.quota.o172"
+kind = "negative_neighbour"
+required = true
+target = "<result_rows> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
+note = "a string literal in place of <result_rows>"
+
+[[obligation]]
+id = "ch.security_admin.alter.quota.o173"
 kind = "operand_type_class"
 required = true
 target = "<result_bytes> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o081"
+id = "ch.security_admin.alter.quota.o174"
+kind = "negative_neighbour"
+required = true
+target = "<result_bytes> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
+note = "a string literal in place of <result_bytes>"
+
+[[obligation]]
+id = "ch.security_admin.alter.quota.o175"
 kind = "operand_type_class"
 required = true
 target = "<read_rows> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o082"
+id = "ch.security_admin.alter.quota.o176"
+kind = "negative_neighbour"
+required = true
+target = "<read_rows> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
+note = "a string literal in place of <read_rows>"
+
+[[obligation]]
+id = "ch.security_admin.alter.quota.o177"
 kind = "operand_type_class"
 required = true
 target = "<read_bytes> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o083"
+id = "ch.security_admin.alter.quota.o178"
+kind = "negative_neighbour"
+required = true
+target = "<read_bytes> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
+note = "a string literal in place of <read_bytes>"
+
+[[obligation]]
+id = "ch.security_admin.alter.quota.o179"
 kind = "operand_type_class"
 required = true
 target = "<execution_time> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
-note = "a valid operand"
+note = "a valid word"
+
+[[obligation]]
+id = "ch.security_admin.alter.quota.o180"
+kind = "negative_neighbour"
+required = true
+target = "<execution_time> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
+note = "a string literal in place of <execution_time>"
 
 [[obligation]]
 id = "ch.security_admin.alter.quota.o084"
@@ -1117,12 +1271,6 @@ required = true
 note = "the form without its required KEYED in [ KEYED BY { <user_name> | <ip_address> | <client_key> | <client_key> , <user_name> | <client_key> , <ip_address> } |…"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o111"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required INTERVAL in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> | <quarter> | <year> }…"
-
-[[obligation]]
 id = "ch.security_admin.alter.quota.o112"
 kind = "negative_neighbour"
 required = true
@@ -1203,12 +1351,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o125"
+id = "ch.security_admin.alter.quota.o181"
 kind = "identifier_class"
 required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.alter.quota.o126"
@@ -1219,12 +1367,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o127"
+id = "ch.security_admin.alter.quota.o182"
 kind = "identifier_class"
 required = true
 target = "<cluster_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.alter.quota.o128"
@@ -1235,28 +1383,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.quota.o129"
+id = "ch.security_admin.alter.quota.o183"
 kind = "identifier_class"
 required = true
 target = "<new_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
-
-[[obligation]]
-id = "ch.security_admin.alter.quota.o130"
-kind = "identifier_class"
-required = true
-target = "<user_name>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "ch.security_admin.alter.quota.o131"
-kind = "identifier_class"
-required = true
-target = "<user_name>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.alter.role.o001"
@@ -1291,11 +1423,11 @@ target = "<name1>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.role.o006"
+id = "ch.security_admin.alter.role.o098"
 kind = "negative_neighbour"
 required = true
 target = "<name1>"
-note = "a string literal in place of <name1>"
+note = "a numeric literal in place of <name1>"
 
 [[obligation]]
 id = "ch.security_admin.alter.role.o007"
@@ -1336,11 +1468,11 @@ target = "<new_name> in [ RENAME TO <new_name> | , <name2> [ , ... ] ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.role.o013"
+id = "ch.security_admin.alter.role.o099"
 kind = "negative_neighbour"
 required = true
 target = "<new_name> in [ RENAME TO <new_name> | , <name2> [ , ... ] ]"
-note = "a string literal in place of <new_name>"
+note = "a numeric literal in place of <new_name>"
 
 [[obligation]]
 id = "ch.security_admin.alter.role.o014"
@@ -1357,11 +1489,11 @@ target = "<name2> in [ RENAME TO <new_name> | , <name2> [ , ... ] ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.role.o016"
+id = "ch.security_admin.alter.role.o100"
 kind = "negative_neighbour"
 required = true
 target = "<name2> in [ RENAME TO <new_name> | , <name2> [ , ... ] ]"
-note = "a string literal in place of <name2>"
+note = "a numeric literal in place of <name2>"
 
 [[obligation]]
 id = "ch.security_admin.alter.role.o017"
@@ -1403,11 +1535,11 @@ target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.role.o023"
+id = "ch.security_admin.alter.role.o101"
 kind = "negative_neighbour"
 required = true
 target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
-note = "a string literal in place of <cluster_name>"
+note = "a numeric literal in place of <cluster_name>"
 
 [[obligation]]
 id = "ch.security_admin.alter.role.o024"
@@ -1485,11 +1617,11 @@ target = "<variable> in [ DROP SETTINGS <variable> [ , ... ] ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.role.o036"
+id = "ch.security_admin.alter.role.o102"
 kind = "negative_neighbour"
 required = true
 target = "<variable> in [ DROP SETTINGS <variable> [ , ... ] ]"
-note = "a string literal in place of <variable>"
+note = "a numeric literal in place of <variable>"
 
 [[obligation]]
 id = "ch.security_admin.alter.role.o037"
@@ -1549,11 +1681,11 @@ target = "<variable> in [ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.role.o046"
+id = "ch.security_admin.alter.role.o103"
 kind = "negative_neighbour"
 required = true
 target = "<variable> in [ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] […"
-note = "a string literal in place of <variable>"
+note = "a numeric literal in place of <variable>"
 
 [[obligation]]
 id = "ch.security_admin.alter.role.o047"
@@ -1818,12 +1950,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.role.o089"
+id = "ch.security_admin.alter.role.o104"
 kind = "identifier_class"
 required = true
 target = "<name1>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.alter.role.o090"
@@ -1834,12 +1966,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.role.o091"
+id = "ch.security_admin.alter.role.o105"
 kind = "identifier_class"
 required = true
 target = "<new_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.alter.role.o092"
@@ -1850,12 +1982,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.role.o093"
+id = "ch.security_admin.alter.role.o106"
 kind = "identifier_class"
 required = true
 target = "<name2>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.alter.role.o094"
@@ -1866,12 +1998,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.role.o095"
+id = "ch.security_admin.alter.role.o107"
 kind = "identifier_class"
 required = true
 target = "<cluster_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.alter.role.o096"
@@ -1882,12 +2014,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.role.o097"
+id = "ch.security_admin.alter.role.o108"
 kind = "identifier_class"
 required = true
 target = "<variable>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.alter.row-policy.o001"
@@ -1934,11 +2066,11 @@ target = "<name1>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o008"
+id = "ch.security_admin.alter.row-policy.o105"
 kind = "negative_neighbour"
 required = true
 target = "<name1>"
-note = "a string literal in place of <name1>"
+note = "a numeric literal in place of <name1>"
 
 [[obligation]]
 id = "ch.security_admin.alter.row-policy.o009"
@@ -1967,11 +2099,11 @@ target = "<cluster_name1> in [ ON CLUSTER <cluster_name1> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o013"
+id = "ch.security_admin.alter.row-policy.o106"
 kind = "negative_neighbour"
 required = true
 target = "<cluster_name1> in [ ON CLUSTER <cluster_name1> ]"
-note = "a string literal in place of <cluster_name1>"
+note = "a numeric literal in place of <cluster_name1>"
 
 [[obligation]]
 id = "ch.security_admin.alter.row-policy.o014"
@@ -2014,11 +2146,11 @@ target = "<table1>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o020"
+id = "ch.security_admin.alter.row-policy.o107"
 kind = "negative_neighbour"
 required = true
 target = "<table1>"
-note = "a string literal in place of <table1>"
+note = "a numeric literal in place of <table1>"
 
 [[obligation]]
 id = "ch.security_admin.alter.row-policy.o021"
@@ -2047,11 +2179,11 @@ target = "<new_name1> in [ RENAME TO <new_name1> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o025"
+id = "ch.security_admin.alter.row-policy.o108"
 kind = "negative_neighbour"
 required = true
 target = "<new_name1> in [ RENAME TO <new_name1> ]"
-note = "a string literal in place of <new_name1>"
+note = "a numeric literal in place of <new_name1>"
 
 [[obligation]]
 id = "ch.security_admin.alter.row-policy.o026"
@@ -2080,11 +2212,11 @@ target = "<name2> in [ , <name2> [ ON CLUSTER <cluster_name2> ] ON [ <database2>
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o030"
+id = "ch.security_admin.alter.row-policy.o109"
 kind = "negative_neighbour"
 required = true
 target = "<name2> in [ , <name2> [ ON CLUSTER <cluster_name2> ] ON [ <database2> . ] <table2> [ RENAME TO <new_name2> ] ... ]"
-note = "a string literal in place of <name2>"
+note = "a numeric literal in place of <name2>"
 
 [[obligation]]
 id = "ch.security_admin.alter.row-policy.o031"
@@ -2113,11 +2245,11 @@ target = "<cluster_name2> in [ ON CLUSTER <cluster_name2> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o035"
+id = "ch.security_admin.alter.row-policy.o110"
 kind = "negative_neighbour"
 required = true
 target = "<cluster_name2> in [ ON CLUSTER <cluster_name2> ]"
-note = "a string literal in place of <cluster_name2>"
+note = "a numeric literal in place of <cluster_name2>"
 
 [[obligation]]
 id = "ch.security_admin.alter.row-policy.o036"
@@ -2160,11 +2292,11 @@ target = "<table2> in [ , <name2> [ ON CLUSTER <cluster_name2> ] ON [ <database2
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o042"
+id = "ch.security_admin.alter.row-policy.o111"
 kind = "negative_neighbour"
 required = true
 target = "<table2> in [ , <name2> [ ON CLUSTER <cluster_name2> ] ON [ <database2> . ] <table2> [ RENAME TO <new_name2> ] ... ]"
-note = "a string literal in place of <table2>"
+note = "a numeric literal in place of <table2>"
 
 [[obligation]]
 id = "ch.security_admin.alter.row-policy.o043"
@@ -2193,11 +2325,11 @@ target = "<new_name2> in [ RENAME TO <new_name2> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o047"
+id = "ch.security_admin.alter.row-policy.o112"
 kind = "negative_neighbour"
 required = true
 target = "<new_name2> in [ RENAME TO <new_name2> ]"
-note = "a string literal in place of <new_name2>"
+note = "a numeric literal in place of <new_name2>"
 
 [[obligation]]
 id = "ch.security_admin.alter.row-policy.o048"
@@ -2462,12 +2594,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o090"
+id = "ch.security_admin.alter.row-policy.o113"
 kind = "identifier_class"
 required = true
 target = "<name1>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.alter.row-policy.o091"
@@ -2478,12 +2610,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o092"
+id = "ch.security_admin.alter.row-policy.o114"
 kind = "identifier_class"
 required = true
 target = "<cluster_name1>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.alter.row-policy.o093"
@@ -2494,12 +2626,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o094"
+id = "ch.security_admin.alter.row-policy.o115"
 kind = "identifier_class"
 required = true
 target = "<table1>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.alter.row-policy.o095"
@@ -2510,12 +2642,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o096"
+id = "ch.security_admin.alter.row-policy.o116"
 kind = "identifier_class"
 required = true
 target = "<new_name1>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.alter.row-policy.o097"
@@ -2526,12 +2658,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o098"
+id = "ch.security_admin.alter.row-policy.o117"
 kind = "identifier_class"
 required = true
 target = "<name2>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.alter.row-policy.o099"
@@ -2542,12 +2674,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o100"
+id = "ch.security_admin.alter.row-policy.o118"
 kind = "identifier_class"
 required = true
 target = "<cluster_name2>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.alter.row-policy.o101"
@@ -2558,12 +2690,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o102"
+id = "ch.security_admin.alter.row-policy.o119"
 kind = "identifier_class"
 required = true
 target = "<table2>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.alter.row-policy.o103"
@@ -2574,12 +2706,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.row-policy.o104"
+id = "ch.security_admin.alter.row-policy.o120"
 kind = "identifier_class"
 required = true
 target = "<new_name2>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.alter.settings-profile.o001"
@@ -2614,11 +2746,11 @@ target = "<name1>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o006"
+id = "ch.security_admin.alter.settings-profile.o133"
 kind = "negative_neighbour"
 required = true
 target = "<name1>"
-note = "a string literal in place of <name1>"
+note = "a numeric literal in place of <name1>"
 
 [[obligation]]
 id = "ch.security_admin.alter.settings-profile.o007"
@@ -2659,11 +2791,11 @@ target = "<new_name> in [ RENAME TO <new_name> | , <name2> [ , ... ] ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o013"
+id = "ch.security_admin.alter.settings-profile.o134"
 kind = "negative_neighbour"
 required = true
 target = "<new_name> in [ RENAME TO <new_name> | , <name2> [ , ... ] ]"
-note = "a string literal in place of <new_name>"
+note = "a numeric literal in place of <new_name>"
 
 [[obligation]]
 id = "ch.security_admin.alter.settings-profile.o014"
@@ -2680,11 +2812,11 @@ target = "<name2> in [ RENAME TO <new_name> | , <name2> [ , ... ] ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o016"
+id = "ch.security_admin.alter.settings-profile.o135"
 kind = "negative_neighbour"
 required = true
 target = "<name2> in [ RENAME TO <new_name> | , <name2> [ , ... ] ]"
-note = "a string literal in place of <name2>"
+note = "a numeric literal in place of <name2>"
 
 [[obligation]]
 id = "ch.security_admin.alter.settings-profile.o017"
@@ -2726,11 +2858,11 @@ target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o023"
+id = "ch.security_admin.alter.settings-profile.o136"
 kind = "negative_neighbour"
 required = true
 target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
-note = "a string literal in place of <cluster_name>"
+note = "a numeric literal in place of <cluster_name>"
 
 [[obligation]]
 id = "ch.security_admin.alter.settings-profile.o024"
@@ -2783,11 +2915,11 @@ target = "<variable> in [ DROP SETTINGS <variable> [ , ... ] ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o032"
+id = "ch.security_admin.alter.settings-profile.o137"
 kind = "negative_neighbour"
 required = true
 target = "<variable> in [ DROP SETTINGS <variable> [ , ... ] ]"
-note = "a string literal in place of <variable>"
+note = "a numeric literal in place of <variable>"
 
 [[obligation]]
 id = "ch.security_admin.alter.settings-profile.o033"
@@ -2872,11 +3004,11 @@ target = "<variable> in [ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o046"
+id = "ch.security_admin.alter.settings-profile.o138"
 kind = "negative_neighbour"
 required = true
 target = "<variable> in [ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] […"
-note = "a string literal in place of <variable>"
+note = "a numeric literal in place of <variable>"
 
 [[obligation]]
 id = "ch.security_admin.alter.settings-profile.o047"
@@ -3247,12 +3379,6 @@ required = true
 target = "[ , ... ] #5"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o105"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required SETTINGS"
-
-[[obligation]]
 id = "ch.security_admin.alter.settings-profile.o106"
 kind = "negative_neighbour"
 required = true
@@ -3363,12 +3489,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o124"
+id = "ch.security_admin.alter.settings-profile.o139"
 kind = "identifier_class"
 required = true
 target = "<name1>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.alter.settings-profile.o125"
@@ -3379,12 +3505,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o126"
+id = "ch.security_admin.alter.settings-profile.o140"
 kind = "identifier_class"
 required = true
 target = "<new_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.alter.settings-profile.o127"
@@ -3395,12 +3521,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o128"
+id = "ch.security_admin.alter.settings-profile.o141"
 kind = "identifier_class"
 required = true
 target = "<name2>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.alter.settings-profile.o129"
@@ -3411,12 +3537,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o130"
+id = "ch.security_admin.alter.settings-profile.o142"
 kind = "identifier_class"
 required = true
 target = "<cluster_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.alter.settings-profile.o131"
@@ -3427,12 +3553,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.settings-profile.o132"
+id = "ch.security_admin.alter.settings-profile.o143"
 kind = "identifier_class"
 required = true
 target = "<variable>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.alter.user.o001"
@@ -3467,11 +3593,11 @@ target = "<name1>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.user.o006"
+id = "ch.security_admin.alter.user.o251"
 kind = "negative_neighbour"
 required = true
 target = "<name1>"
-note = "a string literal in place of <name1>"
+note = "a numeric literal in place of <name1>"
 
 [[obligation]]
 id = "ch.security_admin.alter.user.o007"
@@ -3512,11 +3638,11 @@ target = "<new_name> in [ RENAME TO <new_name> | , <name2> [ , ... ] ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.user.o013"
+id = "ch.security_admin.alter.user.o252"
 kind = "negative_neighbour"
 required = true
 target = "<new_name> in [ RENAME TO <new_name> | , <name2> [ , ... ] ]"
-note = "a string literal in place of <new_name>"
+note = "a numeric literal in place of <new_name>"
 
 [[obligation]]
 id = "ch.security_admin.alter.user.o014"
@@ -3533,11 +3659,11 @@ target = "<name2> in [ RENAME TO <new_name> | , <name2> [ , ... ] ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.user.o016"
+id = "ch.security_admin.alter.user.o253"
 kind = "negative_neighbour"
 required = true
 target = "<name2> in [ RENAME TO <new_name> | , <name2> [ , ... ] ]"
-note = "a string literal in place of <name2>"
+note = "a numeric literal in place of <name2>"
 
 [[obligation]]
 id = "ch.security_admin.alter.user.o017"
@@ -3579,11 +3705,11 @@ target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.user.o023"
+id = "ch.security_admin.alter.user.o254"
 kind = "negative_neighbour"
 required = true
 target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
-note = "a string literal in place of <cluster_name>"
+note = "a numeric literal in place of <cluster_name>"
 
 [[obligation]]
 id = "ch.security_admin.alter.user.o024"
@@ -4308,11 +4434,11 @@ target = "<variable> in [ DROP SETTINGS <variable> [ , ... ] ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.user.o141"
+id = "ch.security_admin.alter.user.o255"
 kind = "negative_neighbour"
 required = true
 target = "<variable> in [ DROP SETTINGS <variable> [ , ... ] ]"
-note = "a string literal in place of <variable>"
+note = "a numeric literal in place of <variable>"
 
 [[obligation]]
 id = "ch.security_admin.alter.user.o142"
@@ -4391,11 +4517,11 @@ target = "<variable> in [ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.alter.user.o154"
+id = "ch.security_admin.alter.user.o256"
 kind = "negative_neighbour"
 required = true
 target = "<variable> in [ ADD | MODIFY SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] […"
-note = "a string literal in place of <variable>"
+note = "a numeric literal in place of <variable>"
 
 [[obligation]]
 id = "ch.security_admin.alter.user.o155"
@@ -4930,12 +5056,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.user.o242"
+id = "ch.security_admin.alter.user.o257"
 kind = "identifier_class"
 required = true
 target = "<name1>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.alter.user.o243"
@@ -4946,12 +5072,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.user.o244"
+id = "ch.security_admin.alter.user.o258"
 kind = "identifier_class"
 required = true
 target = "<new_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.alter.user.o245"
@@ -4962,12 +5088,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.user.o246"
+id = "ch.security_admin.alter.user.o259"
 kind = "identifier_class"
 required = true
 target = "<name2>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.alter.user.o247"
@@ -4978,12 +5104,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.user.o248"
+id = "ch.security_admin.alter.user.o260"
 kind = "identifier_class"
 required = true
 target = "<cluster_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.alter.user.o249"
@@ -4994,12 +5120,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.alter.user.o250"
+id = "ch.security_admin.alter.user.o261"
 kind = "identifier_class"
 required = true
 target = "<variable>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.check-grant.o001"
@@ -5048,11 +5174,11 @@ target = "<column_name> in [ ( <column_name> [ , ... ] ) ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.check-grant.o008"
+id = "ch.security_admin.check-grant.o047"
 kind = "negative_neighbour"
 required = true
 target = "<column_name> in [ ( <column_name> [ , ... ] ) ]"
-note = "a string literal in place of <column_name>"
+note = "a numeric literal in place of <column_name>"
 
 [[obligation]]
 id = "ch.security_admin.check-grant.o009"
@@ -5125,11 +5251,11 @@ target = "<db>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.check-grant.o020"
+id = "ch.security_admin.check-grant.o048"
 kind = "negative_neighbour"
 required = true
 target = "<db>"
-note = "a string literal in place of <db>"
+note = "a numeric literal in place of <db>"
 
 [[obligation]]
 id = "ch.security_admin.check-grant.o021"
@@ -5146,11 +5272,11 @@ target = "<table>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.check-grant.o023"
+id = "ch.security_admin.check-grant.o049"
 kind = "negative_neighbour"
 required = true
 target = "<table>"
-note = "a string literal in place of <table>"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.security_admin.check-grant.o024"
@@ -5179,11 +5305,11 @@ target = "<db> #2"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.check-grant.o028"
+id = "ch.security_admin.check-grant.o050"
 kind = "negative_neighbour"
 required = true
 target = "<db> #2"
-note = "a string literal in place of <db>"
+note = "a numeric literal in place of <db>"
 
 [[obligation]]
 id = "ch.security_admin.check-grant.o029"
@@ -5212,11 +5338,11 @@ target = "<table> #2"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.check-grant.o033"
+id = "ch.security_admin.check-grant.o051"
 kind = "negative_neighbour"
 required = true
 target = "<table> #2"
-note = "a string literal in place of <table>"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.security_admin.check-grant.o034"
@@ -5269,12 +5395,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.check-grant.o042"
+id = "ch.security_admin.check-grant.o052"
 kind = "identifier_class"
 required = true
 target = "<column_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.check-grant.o043"
@@ -5285,12 +5411,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.check-grant.o044"
+id = "ch.security_admin.check-grant.o053"
 kind = "identifier_class"
 required = true
 target = "<db>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.check-grant.o045"
@@ -5301,12 +5427,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.check-grant.o046"
+id = "ch.security_admin.check-grant.o054"
 kind = "identifier_class"
 required = true
 target = "<table>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.create.masking-policy.o001"
@@ -5353,11 +5479,11 @@ target = "<policy_name>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.masking-policy.o008"
+id = "ch.security_admin.create.masking-policy.o064"
 kind = "negative_neighbour"
 required = true
 target = "<policy_name>"
-note = "a string literal in place of <policy_name>"
+note = "a numeric literal in place of <policy_name>"
 
 [[obligation]]
 id = "ch.security_admin.create.masking-policy.o009"
@@ -5386,11 +5512,11 @@ target = "<database> in [ <database> . ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.masking-policy.o013"
+id = "ch.security_admin.create.masking-policy.o065"
 kind = "negative_neighbour"
 required = true
 target = "<database> in [ <database> . ]"
-note = "a string literal in place of <database>"
+note = "a numeric literal in place of <database>"
 
 [[obligation]]
 id = "ch.security_admin.create.masking-policy.o014"
@@ -5407,11 +5533,11 @@ target = "<table>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.masking-policy.o016"
+id = "ch.security_admin.create.masking-policy.o066"
 kind = "negative_neighbour"
 required = true
 target = "<table>"
-note = "a string literal in place of <table>"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.security_admin.create.masking-policy.o017"
@@ -5428,11 +5554,11 @@ target = "<column1>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.masking-policy.o019"
+id = "ch.security_admin.create.masking-policy.o067"
 kind = "negative_neighbour"
 required = true
 target = "<column1>"
-note = "a string literal in place of <column1>"
+note = "a numeric literal in place of <column1>"
 
 [[obligation]]
 id = "ch.security_admin.create.masking-policy.o020"
@@ -5673,12 +5799,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.create.masking-policy.o057"
+id = "ch.security_admin.create.masking-policy.o068"
 kind = "identifier_class"
 required = true
 target = "<policy_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.create.masking-policy.o058"
@@ -5689,12 +5815,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.create.masking-policy.o059"
+id = "ch.security_admin.create.masking-policy.o069"
 kind = "identifier_class"
 required = true
 target = "<database>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.create.masking-policy.o060"
@@ -5705,12 +5831,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.create.masking-policy.o061"
+id = "ch.security_admin.create.masking-policy.o070"
 kind = "identifier_class"
 required = true
 target = "<table>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.create.masking-policy.o062"
@@ -5721,12 +5847,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.create.masking-policy.o063"
+id = "ch.security_admin.create.masking-policy.o071"
 kind = "identifier_class"
 required = true
 target = "<column1>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.create.quota.o001"
@@ -5773,11 +5899,11 @@ target = "<name>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o008"
+id = "ch.security_admin.create.quota.o137"
 kind = "negative_neighbour"
 required = true
 target = "<name>"
-note = "a string literal in place of <name>"
+note = "a numeric literal in place of <name>"
 
 [[obligation]]
 id = "ch.security_admin.create.quota.o009"
@@ -5806,11 +5932,11 @@ target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o013"
+id = "ch.security_admin.create.quota.o138"
 kind = "negative_neighbour"
 required = true
 target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
-note = "a string literal in place of <cluster_name>"
+note = "a numeric literal in place of <cluster_name>"
 
 [[obligation]]
 id = "ch.security_admin.create.quota.o014"
@@ -5825,25 +5951,18 @@ required = true
 target = "[ IN <access_storage_type> ]"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o016"
-kind = "required_operand_missing"
-required = true
-target = "<access_storage_type> in [ IN <access_storage_type> ]"
-note = "omit <access_storage_type>"
-
-[[obligation]]
-id = "ch.security_admin.create.quota.o017"
+id = "ch.security_admin.create.quota.o139"
 kind = "operand_type_class"
 required = true
 target = "<access_storage_type> in [ IN <access_storage_type> ]"
-note = "a valid data_type"
+note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o018"
+id = "ch.security_admin.create.quota.o140"
 kind = "negative_neighbour"
 required = true
 target = "<access_storage_type> in [ IN <access_storage_type> ]"
-note = "a string literal in place of <access_storage_type>"
+note = "a numeric literal in place of <access_storage_type>"
 
 [[obligation]]
 id = "ch.security_admin.create.quota.o019"
@@ -5900,11 +6019,11 @@ required = true
 target = "{ <user_name> | <ip_address> | <client_key> | <client_key> , <user_name> | <client_key> ,… → <client_key> , <ip_address>"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o028"
+id = "ch.security_admin.create.quota.o141"
 kind = "operand_type_class"
 required = true
 target = "<user_name> in [ KEYED BY { <user_name> | <ip_address> | <client_key> | <client_key> , <user_name> | <client_key> ,…"
-note = "a valid identifier"
+note = "a valid word"
 
 [[obligation]]
 id = "ch.security_admin.create.quota.o029"
@@ -5914,18 +6033,32 @@ target = "<user_name> in [ KEYED BY { <user_name> | <ip_address> | <client_key> 
 note = "a string literal in place of <user_name>"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o030"
+id = "ch.security_admin.create.quota.o142"
 kind = "operand_type_class"
 required = true
 target = "<ip_address> in [ KEYED BY { <user_name> | <ip_address> | <client_key> | <client_key> , <user_name> | <client_key> ,…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o031"
+id = "ch.security_admin.create.quota.o143"
+kind = "negative_neighbour"
+required = true
+target = "<ip_address> in [ KEYED BY { <user_name> | <ip_address> | <client_key> | <client_key> , <user_name> | <client_key> ,…"
+note = "a string literal in place of <ip_address>"
+
+[[obligation]]
+id = "ch.security_admin.create.quota.o144"
 kind = "operand_type_class"
 required = true
 target = "<client_key> in [ KEYED BY { <user_name> | <ip_address> | <client_key> | <client_key> , <user_name> | <client_key> ,…"
-note = "a valid operand"
+note = "a valid word"
+
+[[obligation]]
+id = "ch.security_admin.create.quota.o145"
+kind = "negative_neighbour"
+required = true
+target = "<client_key> in [ KEYED BY { <user_name> | <ip_address> | <client_key> | <client_key> , <user_name> | <client_key> ,…"
+note = "a string literal in place of <client_key>"
 
 [[obligation]]
 id = "ch.security_admin.create.quota.o032"
@@ -5935,11 +6068,18 @@ target = "<client_key> in [ KEYED BY { <user_name> | <ip_address> | <client_key>
 note = "omit <client_key>"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o033"
+id = "ch.security_admin.create.quota.o146"
 kind = "operand_type_class"
 required = true
 target = "<client_key> in [ KEYED BY { <user_name> | <ip_address> | <client_key> | <client_key> , <user_name> | <client_key> ,… #2"
-note = "a valid operand"
+note = "a valid word"
+
+[[obligation]]
+id = "ch.security_admin.create.quota.o147"
+kind = "negative_neighbour"
+required = true
+target = "<client_key> in [ KEYED BY { <user_name> | <ip_address> | <client_key> | <client_key> , <user_name> | <client_key> ,… #2"
+note = "a string literal in place of <client_key>"
 
 [[obligation]]
 id = "ch.security_admin.create.quota.o034"
@@ -5949,11 +6089,11 @@ target = "<user_name> in [ KEYED BY { <user_name> | <ip_address> | <client_key> 
 note = "omit <user_name>"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o035"
+id = "ch.security_admin.create.quota.o148"
 kind = "operand_type_class"
 required = true
 target = "<user_name> in [ KEYED BY { <user_name> | <ip_address> | <client_key> | <client_key> , <user_name> | <client_key> ,… #2"
-note = "a valid identifier"
+note = "a valid word"
 
 [[obligation]]
 id = "ch.security_admin.create.quota.o036"
@@ -5970,11 +6110,18 @@ target = "<client_key> in [ KEYED BY { <user_name> | <ip_address> | <client_key>
 note = "omit <client_key>"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o038"
+id = "ch.security_admin.create.quota.o149"
 kind = "operand_type_class"
 required = true
 target = "<client_key> in [ KEYED BY { <user_name> | <ip_address> | <client_key> | <client_key> , <user_name> | <client_key> ,… #3"
-note = "a valid operand"
+note = "a valid word"
+
+[[obligation]]
+id = "ch.security_admin.create.quota.o150"
+kind = "negative_neighbour"
+required = true
+target = "<client_key> in [ KEYED BY { <user_name> | <ip_address> | <client_key> | <client_key> , <user_name> | <client_key> ,… #3"
+note = "a string literal in place of <client_key>"
 
 [[obligation]]
 id = "ch.security_admin.create.quota.o039"
@@ -5984,11 +6131,18 @@ target = "<ip_address> in [ KEYED BY { <user_name> | <ip_address> | <client_key>
 note = "omit <ip_address>"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o040"
+id = "ch.security_admin.create.quota.o151"
 kind = "operand_type_class"
 required = true
 target = "<ip_address> in [ KEYED BY { <user_name> | <ip_address> | <client_key> | <client_key> , <user_name> | <client_key> ,… #2"
-note = "a valid operand"
+note = "a valid word"
+
+[[obligation]]
+id = "ch.security_admin.create.quota.o152"
+kind = "negative_neighbour"
+required = true
+target = "<ip_address> in [ KEYED BY { <user_name> | <ip_address> | <client_key> | <client_key> , <user_name> | <client_key> ,… #2"
+note = "a string literal in place of <ip_address>"
 
 [[obligation]]
 id = "ch.security_admin.create.quota.o041"
@@ -6084,60 +6238,116 @@ required = true
 target = "{ <second> | <minute> | <hour> | <day> | <week> | <month> | <quarter> | <year> } → <year>"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o056"
+id = "ch.security_admin.create.quota.o153"
 kind = "operand_type_class"
 required = true
 target = "<second> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o057"
+id = "ch.security_admin.create.quota.o154"
+kind = "negative_neighbour"
+required = true
+target = "<second> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
+note = "a string literal in place of <second>"
+
+[[obligation]]
+id = "ch.security_admin.create.quota.o155"
 kind = "operand_type_class"
 required = true
 target = "<minute> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o058"
+id = "ch.security_admin.create.quota.o156"
+kind = "negative_neighbour"
+required = true
+target = "<minute> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
+note = "a string literal in place of <minute>"
+
+[[obligation]]
+id = "ch.security_admin.create.quota.o157"
 kind = "operand_type_class"
 required = true
 target = "<hour> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> | <quarter>…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o059"
+id = "ch.security_admin.create.quota.o158"
+kind = "negative_neighbour"
+required = true
+target = "<hour> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> | <quarter>…"
+note = "a string literal in place of <hour>"
+
+[[obligation]]
+id = "ch.security_admin.create.quota.o159"
 kind = "operand_type_class"
 required = true
 target = "<day> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> | <quarter> |…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o060"
+id = "ch.security_admin.create.quota.o160"
+kind = "negative_neighbour"
+required = true
+target = "<day> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> | <quarter> |…"
+note = "a string literal in place of <day>"
+
+[[obligation]]
+id = "ch.security_admin.create.quota.o161"
 kind = "operand_type_class"
 required = true
 target = "<week> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> | <quarter>…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o061"
+id = "ch.security_admin.create.quota.o162"
+kind = "negative_neighbour"
+required = true
+target = "<week> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> | <quarter>…"
+note = "a string literal in place of <week>"
+
+[[obligation]]
+id = "ch.security_admin.create.quota.o163"
 kind = "operand_type_class"
 required = true
 target = "<month> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> | <quarter>…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o062"
+id = "ch.security_admin.create.quota.o164"
+kind = "negative_neighbour"
+required = true
+target = "<month> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> | <quarter>…"
+note = "a string literal in place of <month>"
+
+[[obligation]]
+id = "ch.security_admin.create.quota.o165"
 kind = "operand_type_class"
 required = true
 target = "<quarter> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o063"
+id = "ch.security_admin.create.quota.o166"
+kind = "negative_neighbour"
+required = true
+target = "<quarter> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
+note = "a string literal in place of <quarter>"
+
+[[obligation]]
+id = "ch.security_admin.create.quota.o167"
 kind = "operand_type_class"
 required = true
 target = "<year> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> | <quarter>…"
-note = "a valid operand"
+note = "a valid word"
+
+[[obligation]]
+id = "ch.security_admin.create.quota.o168"
+kind = "negative_neighbour"
+required = true
+target = "<year> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> | <quarter>…"
+note = "a string literal in place of <year>"
 
 [[obligation]]
 id = "ch.security_admin.create.quota.o064"
@@ -6230,81 +6440,158 @@ required = true
 target = "{ <queries> | <query_selects> | <query_inserts> | <errors> | <result_rows> |… → <failed_sequential_authentications>"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o079"
+id = "ch.security_admin.create.quota.o169"
 kind = "operand_type_class"
 required = true
 target = "<queries> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o080"
+id = "ch.security_admin.create.quota.o170"
+kind = "negative_neighbour"
+required = true
+target = "<queries> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
+note = "a string literal in place of <queries>"
+
+[[obligation]]
+id = "ch.security_admin.create.quota.o171"
 kind = "operand_type_class"
 required = true
 target = "<query_selects> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o081"
+id = "ch.security_admin.create.quota.o172"
+kind = "negative_neighbour"
+required = true
+target = "<query_selects> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
+note = "a string literal in place of <query_selects>"
+
+[[obligation]]
+id = "ch.security_admin.create.quota.o173"
 kind = "operand_type_class"
 required = true
 target = "<query_inserts> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o082"
+id = "ch.security_admin.create.quota.o174"
+kind = "negative_neighbour"
+required = true
+target = "<query_inserts> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
+note = "a string literal in place of <query_inserts>"
+
+[[obligation]]
+id = "ch.security_admin.create.quota.o175"
 kind = "operand_type_class"
 required = true
 target = "<errors> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o083"
+id = "ch.security_admin.create.quota.o176"
+kind = "negative_neighbour"
+required = true
+target = "<errors> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
+note = "a string literal in place of <errors>"
+
+[[obligation]]
+id = "ch.security_admin.create.quota.o177"
 kind = "operand_type_class"
 required = true
 target = "<result_rows> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o084"
+id = "ch.security_admin.create.quota.o178"
+kind = "negative_neighbour"
+required = true
+target = "<result_rows> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
+note = "a string literal in place of <result_rows>"
+
+[[obligation]]
+id = "ch.security_admin.create.quota.o179"
 kind = "operand_type_class"
 required = true
 target = "<result_bytes> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o085"
+id = "ch.security_admin.create.quota.o180"
+kind = "negative_neighbour"
+required = true
+target = "<result_bytes> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
+note = "a string literal in place of <result_bytes>"
+
+[[obligation]]
+id = "ch.security_admin.create.quota.o181"
 kind = "operand_type_class"
 required = true
 target = "<read_rows> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o086"
+id = "ch.security_admin.create.quota.o182"
+kind = "negative_neighbour"
+required = true
+target = "<read_rows> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
+note = "a string literal in place of <read_rows>"
+
+[[obligation]]
+id = "ch.security_admin.create.quota.o183"
 kind = "operand_type_class"
 required = true
 target = "<read_bytes> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o087"
+id = "ch.security_admin.create.quota.o184"
+kind = "negative_neighbour"
+required = true
+target = "<read_bytes> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
+note = "a string literal in place of <read_bytes>"
+
+[[obligation]]
+id = "ch.security_admin.create.quota.o185"
 kind = "operand_type_class"
 required = true
 target = "<written_bytes> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o088"
+id = "ch.security_admin.create.quota.o186"
+kind = "negative_neighbour"
+required = true
+target = "<written_bytes> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
+note = "a string literal in place of <written_bytes>"
+
+[[obligation]]
+id = "ch.security_admin.create.quota.o187"
 kind = "operand_type_class"
 required = true
 target = "<execution_time> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
-note = "a valid operand"
+note = "a valid word"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o089"
+id = "ch.security_admin.create.quota.o188"
+kind = "negative_neighbour"
+required = true
+target = "<execution_time> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> |…"
+note = "a string literal in place of <execution_time>"
+
+[[obligation]]
+id = "ch.security_admin.create.quota.o189"
 kind = "operand_type_class"
 required = true
 target = "<failed_sequential_authentications> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> |…"
-note = "a valid operand"
+note = "a valid word"
+
+[[obligation]]
+id = "ch.security_admin.create.quota.o190"
+kind = "negative_neighbour"
+required = true
+target = "<failed_sequential_authentications> in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> |…"
+note = "a string literal in place of <failed_sequential_authentications>"
 
 [[obligation]]
 id = "ch.security_admin.create.quota.o090"
@@ -6486,12 +6773,6 @@ required = true
 note = "the form without its required KEYED in [ KEYED BY { <user_name> | <ip_address> | <client_key> | <client_key> , <user_name> | <client_key> , <ip_address> } |…"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o118"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required INTERVAL in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> | <quarter> | <year> }…"
-
-[[obligation]]
 id = "ch.security_admin.create.quota.o119"
 kind = "negative_neighbour"
 required = true
@@ -6572,12 +6853,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o132"
+id = "ch.security_admin.create.quota.o191"
 kind = "identifier_class"
 required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.create.quota.o133"
@@ -6588,28 +6869,28 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o134"
+id = "ch.security_admin.create.quota.o192"
 kind = "identifier_class"
 required = true
 target = "<cluster_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o135"
+id = "ch.security_admin.create.quota.o193"
 kind = "identifier_class"
 required = true
-target = "<user_name>"
+target = "<access_storage_type>"
 anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.create.quota.o136"
+id = "ch.security_admin.create.quota.o194"
 kind = "identifier_class"
 required = true
-target = "<user_name>"
+target = "<access_storage_type>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.create.role.o001"
@@ -6656,11 +6937,11 @@ target = "<name1>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.role.o008"
+id = "ch.security_admin.create.role.o071"
 kind = "negative_neighbour"
 required = true
 target = "<name1>"
-note = "a string literal in place of <name1>"
+note = "a numeric literal in place of <name1>"
 
 [[obligation]]
 id = "ch.security_admin.create.role.o009"
@@ -6689,11 +6970,11 @@ target = "<name2> in [ , <name2> [ , ... ] ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.role.o013"
+id = "ch.security_admin.create.role.o072"
 kind = "negative_neighbour"
 required = true
 target = "<name2> in [ , <name2> [ , ... ] ]"
-note = "a string literal in place of <name2>"
+note = "a numeric literal in place of <name2>"
 
 [[obligation]]
 id = "ch.security_admin.create.role.o014"
@@ -6735,11 +7016,11 @@ target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.role.o020"
+id = "ch.security_admin.create.role.o073"
 kind = "negative_neighbour"
 required = true
 target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
-note = "a string literal in place of <cluster_name>"
+note = "a numeric literal in place of <cluster_name>"
 
 [[obligation]]
 id = "ch.security_admin.create.role.o021"
@@ -6754,25 +7035,18 @@ required = true
 target = "[ IN <access_storage_type> ]"
 
 [[obligation]]
-id = "ch.security_admin.create.role.o023"
-kind = "required_operand_missing"
-required = true
-target = "<access_storage_type> in [ IN <access_storage_type> ]"
-note = "omit <access_storage_type>"
-
-[[obligation]]
-id = "ch.security_admin.create.role.o024"
+id = "ch.security_admin.create.role.o074"
 kind = "operand_type_class"
 required = true
 target = "<access_storage_type> in [ IN <access_storage_type> ]"
-note = "a valid data_type"
+note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.role.o025"
+id = "ch.security_admin.create.role.o075"
 kind = "negative_neighbour"
 required = true
 target = "<access_storage_type> in [ IN <access_storage_type> ]"
-note = "a string literal in place of <access_storage_type>"
+note = "a numeric literal in place of <access_storage_type>"
 
 [[obligation]]
 id = "ch.security_admin.create.role.o026"
@@ -6813,11 +7087,11 @@ target = "<variable> in [ SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_val
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.role.o032"
+id = "ch.security_admin.create.role.o076"
 kind = "negative_neighbour"
 required = true
 target = "<variable> in [ SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST |…"
-note = "a string literal in place of <variable>"
+note = "a numeric literal in place of <variable>"
 
 [[obligation]]
 id = "ch.security_admin.create.role.o033"
@@ -7015,12 +7289,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.create.role.o064"
+id = "ch.security_admin.create.role.o077"
 kind = "identifier_class"
 required = true
 target = "<name1>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.create.role.o065"
@@ -7031,12 +7305,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.create.role.o066"
+id = "ch.security_admin.create.role.o078"
 kind = "identifier_class"
 required = true
 target = "<name2>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.create.role.o067"
@@ -7047,12 +7321,28 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.create.role.o068"
+id = "ch.security_admin.create.role.o079"
 kind = "identifier_class"
 required = true
 target = "<cluster_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.security_admin.create.role.o080"
+kind = "identifier_class"
+required = true
+target = "<access_storage_type>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "ch.security_admin.create.role.o081"
+kind = "identifier_class"
+required = true
+target = "<access_storage_type>"
+anchor = "doc.identifiers-syntax"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.create.role.o069"
@@ -7063,12 +7353,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.create.role.o070"
+id = "ch.security_admin.create.role.o082"
 kind = "identifier_class"
 required = true
 target = "<variable>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.create.row-policy.o001"
@@ -7127,11 +7417,11 @@ target = "<policy_name1>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.row-policy.o010"
+id = "ch.security_admin.create.row-policy.o100"
 kind = "negative_neighbour"
 required = true
 target = "<policy_name1>"
-note = "a string literal in place of <policy_name1>"
+note = "a numeric literal in place of <policy_name1>"
 
 [[obligation]]
 id = "ch.security_admin.create.row-policy.o011"
@@ -7160,11 +7450,11 @@ target = "<cluster_name1> in [ ON CLUSTER <cluster_name1> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.row-policy.o015"
+id = "ch.security_admin.create.row-policy.o101"
 kind = "negative_neighbour"
 required = true
 target = "<cluster_name1> in [ ON CLUSTER <cluster_name1> ]"
-note = "a string literal in place of <cluster_name1>"
+note = "a numeric literal in place of <cluster_name1>"
 
 [[obligation]]
 id = "ch.security_admin.create.row-policy.o016"
@@ -7212,11 +7502,11 @@ target = "<table1>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.row-policy.o023"
+id = "ch.security_admin.create.row-policy.o102"
 kind = "negative_neighbour"
 required = true
 target = "<table1>"
-note = "a string literal in place of <table1>"
+note = "a numeric literal in place of <table1>"
 
 [[obligation]]
 id = "ch.security_admin.create.row-policy.o024"
@@ -7264,11 +7554,11 @@ target = "<policy_name2> in [ , <policy_name2> [ ON CLUSTER <cluster_name2> ] ON
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.row-policy.o031"
+id = "ch.security_admin.create.row-policy.o103"
 kind = "negative_neighbour"
 required = true
 target = "<policy_name2> in [ , <policy_name2> [ ON CLUSTER <cluster_name2> ] ON [ <db2> . ] <table2> | <db2> . * ... ]"
-note = "a string literal in place of <policy_name2>"
+note = "a numeric literal in place of <policy_name2>"
 
 [[obligation]]
 id = "ch.security_admin.create.row-policy.o032"
@@ -7297,11 +7587,11 @@ target = "<cluster_name2> in [ ON CLUSTER <cluster_name2> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.row-policy.o036"
+id = "ch.security_admin.create.row-policy.o104"
 kind = "negative_neighbour"
 required = true
 target = "<cluster_name2> in [ ON CLUSTER <cluster_name2> ]"
-note = "a string literal in place of <cluster_name2>"
+note = "a numeric literal in place of <cluster_name2>"
 
 [[obligation]]
 id = "ch.security_admin.create.row-policy.o037"
@@ -7344,11 +7634,11 @@ target = "<table2> in [ , <policy_name2> [ ON CLUSTER <cluster_name2> ] ON [ <db
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.row-policy.o043"
+id = "ch.security_admin.create.row-policy.o105"
 kind = "negative_neighbour"
 required = true
 target = "<table2> in [ , <policy_name2> [ ON CLUSTER <cluster_name2> ] ON [ <db2> . ] <table2> | <db2> . * ... ]"
-note = "a string literal in place of <table2>"
+note = "a numeric literal in place of <table2>"
 
 [[obligation]]
 id = "ch.security_admin.create.row-policy.o044"
@@ -7384,18 +7674,18 @@ target = "<access_storage_type> in [ IN <access_storage_type> ]"
 note = "omit <access_storage_type>"
 
 [[obligation]]
-id = "ch.security_admin.create.row-policy.o049"
+id = "ch.security_admin.create.row-policy.o106"
 kind = "operand_type_class"
 required = true
 target = "<access_storage_type> in [ IN <access_storage_type> ]"
-note = "a valid data_type"
+note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.row-policy.o050"
+id = "ch.security_admin.create.row-policy.o107"
 kind = "negative_neighbour"
 required = true
 target = "<access_storage_type> in [ IN <access_storage_type> ]"
-note = "a string literal in place of <access_storage_type>"
+note = "a numeric literal in place of <access_storage_type>"
 
 [[obligation]]
 id = "ch.security_admin.create.row-policy.o051"
@@ -7636,12 +7926,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.create.row-policy.o089"
+id = "ch.security_admin.create.row-policy.o108"
 kind = "identifier_class"
 required = true
 target = "<policy_name1>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.create.row-policy.o090"
@@ -7652,12 +7942,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.create.row-policy.o091"
+id = "ch.security_admin.create.row-policy.o109"
 kind = "identifier_class"
 required = true
 target = "<cluster_name1>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.create.row-policy.o092"
@@ -7668,12 +7958,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.create.row-policy.o093"
+id = "ch.security_admin.create.row-policy.o110"
 kind = "identifier_class"
 required = true
 target = "<table1>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.create.row-policy.o094"
@@ -7684,12 +7974,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.create.row-policy.o095"
+id = "ch.security_admin.create.row-policy.o111"
 kind = "identifier_class"
 required = true
 target = "<policy_name2>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.create.row-policy.o096"
@@ -7700,12 +7990,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.create.row-policy.o097"
+id = "ch.security_admin.create.row-policy.o112"
 kind = "identifier_class"
 required = true
 target = "<cluster_name2>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.create.row-policy.o098"
@@ -7716,12 +8006,28 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.create.row-policy.o099"
+id = "ch.security_admin.create.row-policy.o113"
 kind = "identifier_class"
 required = true
 target = "<table2>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o114"
+kind = "identifier_class"
+required = true
+target = "<access_storage_type>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "ch.security_admin.create.row-policy.o115"
+kind = "identifier_class"
+required = true
+target = "<access_storage_type>"
+anchor = "doc.identifiers-syntax"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.create.settings-profile.o001"
@@ -7768,11 +8074,11 @@ target = "<name1>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.settings-profile.o008"
+id = "ch.security_admin.create.settings-profile.o106"
 kind = "negative_neighbour"
 required = true
 target = "<name1>"
-note = "a string literal in place of <name1>"
+note = "a numeric literal in place of <name1>"
 
 [[obligation]]
 id = "ch.security_admin.create.settings-profile.o009"
@@ -7801,11 +8107,11 @@ target = "<name2> in [ , <name2> [ , ... ] ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.settings-profile.o013"
+id = "ch.security_admin.create.settings-profile.o107"
 kind = "negative_neighbour"
 required = true
 target = "<name2> in [ , <name2> [ , ... ] ]"
-note = "a string literal in place of <name2>"
+note = "a numeric literal in place of <name2>"
 
 [[obligation]]
 id = "ch.security_admin.create.settings-profile.o014"
@@ -7847,11 +8153,11 @@ target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.settings-profile.o020"
+id = "ch.security_admin.create.settings-profile.o108"
 kind = "negative_neighbour"
 required = true
 target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
-note = "a string literal in place of <cluster_name>"
+note = "a numeric literal in place of <cluster_name>"
 
 [[obligation]]
 id = "ch.security_admin.create.settings-profile.o021"
@@ -7866,25 +8172,18 @@ required = true
 target = "[ IN <access_storage_type> ]"
 
 [[obligation]]
-id = "ch.security_admin.create.settings-profile.o023"
-kind = "required_operand_missing"
-required = true
-target = "<access_storage_type> in [ IN <access_storage_type> ]"
-note = "omit <access_storage_type>"
-
-[[obligation]]
-id = "ch.security_admin.create.settings-profile.o024"
+id = "ch.security_admin.create.settings-profile.o109"
 kind = "operand_type_class"
 required = true
 target = "<access_storage_type> in [ IN <access_storage_type> ]"
-note = "a valid data_type"
+note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.settings-profile.o025"
+id = "ch.security_admin.create.settings-profile.o110"
 kind = "negative_neighbour"
 required = true
 target = "<access_storage_type> in [ IN <access_storage_type> ]"
-note = "a string literal in place of <access_storage_type>"
+note = "a numeric literal in place of <access_storage_type>"
 
 [[obligation]]
 id = "ch.security_admin.create.settings-profile.o026"
@@ -7925,11 +8224,11 @@ target = "<variable> in [ SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_val
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.settings-profile.o032"
+id = "ch.security_admin.create.settings-profile.o111"
 kind = "negative_neighbour"
 required = true
 target = "<variable> in [ SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ CONST |…"
-note = "a string literal in place of <variable>"
+note = "a numeric literal in place of <variable>"
 
 [[obligation]]
 id = "ch.security_admin.create.settings-profile.o033"
@@ -8275,12 +8574,6 @@ target = "<user2> in [ , <role2> | <user2> ... ] #2"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.security_admin.create.settings-profile.o087"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required SETTINGS"
-
-[[obligation]]
 id = "ch.security_admin.create.settings-profile.o088"
 kind = "negative_neighbour"
 required = true
@@ -8349,12 +8642,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.create.settings-profile.o099"
+id = "ch.security_admin.create.settings-profile.o112"
 kind = "identifier_class"
 required = true
 target = "<name1>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.create.settings-profile.o100"
@@ -8365,12 +8658,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.create.settings-profile.o101"
+id = "ch.security_admin.create.settings-profile.o113"
 kind = "identifier_class"
 required = true
 target = "<name2>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.create.settings-profile.o102"
@@ -8381,12 +8674,28 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.create.settings-profile.o103"
+id = "ch.security_admin.create.settings-profile.o114"
 kind = "identifier_class"
 required = true
 target = "<cluster_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o115"
+kind = "identifier_class"
+required = true
+target = "<access_storage_type>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "ch.security_admin.create.settings-profile.o116"
+kind = "identifier_class"
+required = true
+target = "<access_storage_type>"
+anchor = "doc.identifiers-syntax"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.create.settings-profile.o104"
@@ -8397,12 +8706,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.create.settings-profile.o105"
+id = "ch.security_admin.create.settings-profile.o117"
 kind = "identifier_class"
 required = true
 target = "<variable>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.create.user.o001"
@@ -8449,11 +8758,11 @@ target = "<name1>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.user.o008"
+id = "ch.security_admin.create.user.o212"
 kind = "negative_neighbour"
 required = true
 target = "<name1>"
-note = "a string literal in place of <name1>"
+note = "a numeric literal in place of <name1>"
 
 [[obligation]]
 id = "ch.security_admin.create.user.o009"
@@ -8482,11 +8791,11 @@ target = "<name2> in [ , <name2> [ , ... ] ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.user.o013"
+id = "ch.security_admin.create.user.o213"
 kind = "negative_neighbour"
 required = true
 target = "<name2> in [ , <name2> [ , ... ] ]"
-note = "a string literal in place of <name2>"
+note = "a numeric literal in place of <name2>"
 
 [[obligation]]
 id = "ch.security_admin.create.user.o014"
@@ -8528,11 +8837,11 @@ target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.user.o020"
+id = "ch.security_admin.create.user.o214"
 kind = "negative_neighbour"
 required = true
 target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
-note = "a string literal in place of <cluster_name>"
+note = "a numeric literal in place of <cluster_name>"
 
 [[obligation]]
 id = "ch.security_admin.create.user.o021"
@@ -8979,25 +9288,18 @@ required = true
 target = "[ IN <access_storage_type> ]"
 
 [[obligation]]
-id = "ch.security_admin.create.user.o094"
-kind = "required_operand_missing"
-required = true
-target = "<access_storage_type> in [ IN <access_storage_type> ]"
-note = "omit <access_storage_type>"
-
-[[obligation]]
-id = "ch.security_admin.create.user.o095"
+id = "ch.security_admin.create.user.o215"
 kind = "operand_type_class"
 required = true
 target = "<access_storage_type> in [ IN <access_storage_type> ]"
-note = "a valid data_type"
+note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.user.o096"
+id = "ch.security_admin.create.user.o216"
 kind = "negative_neighbour"
 required = true
 target = "<access_storage_type> in [ IN <access_storage_type> ]"
-note = "a string literal in place of <access_storage_type>"
+note = "a numeric literal in place of <access_storage_type>"
 
 [[obligation]]
 id = "ch.security_admin.create.user.o097"
@@ -9077,11 +9379,11 @@ target = "<database> in [ DEFAULT DATABASE <database> | NONE ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.user.o109"
+id = "ch.security_admin.create.user.o217"
 kind = "negative_neighbour"
 required = true
 target = "<database> in [ DEFAULT DATABASE <database> | NONE ]"
-note = "a string literal in place of <database>"
+note = "a numeric literal in place of <database>"
 
 [[obligation]]
 id = "ch.security_admin.create.user.o110"
@@ -9236,11 +9538,11 @@ target = "<variable> in [ SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_val
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.create.user.o134"
+id = "ch.security_admin.create.user.o218"
 kind = "negative_neighbour"
 required = true
 target = "<variable> in [ SETTINGS <variable> [ = <value> ] [ MIN [ = ] <min_value> ] [ MAX [ = ] <max_value> ] [ READONLY |…"
-note = "a string literal in place of <variable>"
+note = "a numeric literal in place of <variable>"
 
 [[obligation]]
 id = "ch.security_admin.create.user.o135"
@@ -9660,12 +9962,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.create.user.o203"
+id = "ch.security_admin.create.user.o219"
 kind = "identifier_class"
 required = true
 target = "<name1>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.create.user.o204"
@@ -9676,12 +9978,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.create.user.o205"
+id = "ch.security_admin.create.user.o220"
 kind = "identifier_class"
 required = true
 target = "<name2>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.create.user.o206"
@@ -9692,12 +9994,28 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.create.user.o207"
+id = "ch.security_admin.create.user.o221"
 kind = "identifier_class"
 required = true
 target = "<cluster_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.security_admin.create.user.o222"
+kind = "identifier_class"
+required = true
+target = "<access_storage_type>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "ch.security_admin.create.user.o223"
+kind = "identifier_class"
+required = true
+target = "<access_storage_type>"
+anchor = "doc.identifiers-syntax"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.create.user.o208"
@@ -9708,12 +10026,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.create.user.o209"
+id = "ch.security_admin.create.user.o224"
 kind = "identifier_class"
 required = true
 target = "<database>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.create.user.o210"
@@ -9724,12 +10042,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.create.user.o211"
+id = "ch.security_admin.create.user.o225"
 kind = "identifier_class"
 required = true
 target = "<variable>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.execute-as.execute-as.o001"
@@ -9918,11 +10236,11 @@ target = "<username>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.grant.cluster-on-to.o004"
+id = "ch.security_admin.grant.cluster-on-to.o010"
 kind = "negative_neighbour"
 required = true
 target = "<username>"
-note = "a string literal in place of <username>"
+note = "a numeric literal in place of <username>"
 
 [[obligation]]
 id = "ch.security_admin.grant.cluster-on-to.o005"
@@ -9951,12 +10269,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.grant.cluster-on-to.o009"
+id = "ch.security_admin.grant.cluster-on-to.o011"
 kind = "identifier_class"
 required = true
 target = "<username>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.grant.current-grants-on-on.o001"
@@ -10017,11 +10335,11 @@ target = "<column_name> in [ ( <column_name> [ , ... ] ) ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.grant.current-grants-on-on.o010"
+id = "ch.security_admin.grant.current-grants-on-on.o079"
 kind = "negative_neighbour"
 required = true
 target = "<column_name> in [ ( <column_name> [ , ... ] ) ]"
-note = "a string literal in place of <column_name>"
+note = "a numeric literal in place of <column_name>"
 
 [[obligation]]
 id = "ch.security_admin.grant.current-grants-on-on.o011"
@@ -10094,11 +10412,11 @@ target = "<db>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.grant.current-grants-on-on.o022"
+id = "ch.security_admin.grant.current-grants-on-on.o080"
 kind = "negative_neighbour"
 required = true
 target = "<db>"
-note = "a string literal in place of <db>"
+note = "a numeric literal in place of <db>"
 
 [[obligation]]
 id = "ch.security_admin.grant.current-grants-on-on.o023"
@@ -10115,11 +10433,11 @@ target = "<table>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.grant.current-grants-on-on.o025"
+id = "ch.security_admin.grant.current-grants-on-on.o081"
 kind = "negative_neighbour"
 required = true
 target = "<table>"
-note = "a string literal in place of <table>"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.security_admin.grant.current-grants-on-on.o026"
@@ -10136,11 +10454,11 @@ target = "<db> #2"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.grant.current-grants-on-on.o028"
+id = "ch.security_admin.grant.current-grants-on-on.o082"
 kind = "negative_neighbour"
 required = true
 target = "<db> #2"
-note = "a string literal in place of <db>"
+note = "a numeric literal in place of <db>"
 
 [[obligation]]
 id = "ch.security_admin.grant.current-grants-on-on.o029"
@@ -10150,11 +10468,11 @@ target = "<table> #2"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.grant.current-grants-on-on.o030"
+id = "ch.security_admin.grant.current-grants-on-on.o083"
 kind = "negative_neighbour"
 required = true
 target = "<table> #2"
-note = "a string literal in place of <table>"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.security_admin.grant.current-grants-on-on.o031"
@@ -10201,11 +10519,11 @@ target = "<db> #3"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.grant.current-grants-on-on.o038"
+id = "ch.security_admin.grant.current-grants-on-on.o084"
 kind = "negative_neighbour"
 required = true
 target = "<db> #3"
-note = "a string literal in place of <db>"
+note = "a numeric literal in place of <db>"
 
 [[obligation]]
 id = "ch.security_admin.grant.current-grants-on-on.o039"
@@ -10222,11 +10540,11 @@ target = "<table> #3"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.grant.current-grants-on-on.o041"
+id = "ch.security_admin.grant.current-grants-on-on.o085"
 kind = "negative_neighbour"
 required = true
 target = "<table> #3"
-note = "a string literal in place of <table>"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.security_admin.grant.current-grants-on-on.o042"
@@ -10243,11 +10561,11 @@ target = "<db> #4"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.grant.current-grants-on-on.o044"
+id = "ch.security_admin.grant.current-grants-on-on.o086"
 kind = "negative_neighbour"
 required = true
 target = "<db> #4"
-note = "a string literal in place of <db>"
+note = "a numeric literal in place of <db>"
 
 [[obligation]]
 id = "ch.security_admin.grant.current-grants-on-on.o045"
@@ -10257,11 +10575,11 @@ target = "<table> #4"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.grant.current-grants-on-on.o046"
+id = "ch.security_admin.grant.current-grants-on-on.o087"
 kind = "negative_neighbour"
 required = true
 target = "<table> #4"
-note = "a string literal in place of <table>"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.security_admin.grant.current-grants-on-on.o047"
@@ -10431,12 +10749,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.grant.current-grants-on-on.o074"
+id = "ch.security_admin.grant.current-grants-on-on.o088"
 kind = "identifier_class"
 required = true
 target = "<column_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.grant.current-grants-on-on.o075"
@@ -10447,12 +10765,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.grant.current-grants-on-on.o076"
+id = "ch.security_admin.grant.current-grants-on-on.o089"
 kind = "identifier_class"
 required = true
 target = "<db>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.grant.current-grants-on-on.o077"
@@ -10463,12 +10781,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.grant.current-grants-on-on.o078"
+id = "ch.security_admin.grant.current-grants-on-on.o090"
 kind = "identifier_class"
 required = true
 target = "<table>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.grant.on-to-current-user.o001"
@@ -10503,11 +10821,11 @@ target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.grant.on-to-current-user.o006"
+id = "ch.security_admin.grant.on-to-current-user.o071"
 kind = "negative_neighbour"
 required = true
 target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
-note = "a string literal in place of <cluster_name>"
+note = "a numeric literal in place of <cluster_name>"
 
 [[obligation]]
 id = "ch.security_admin.grant.on-to-current-user.o007"
@@ -10550,11 +10868,11 @@ target = "<column_name> in [ ( <column_name> [ , ... ] ) ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.grant.on-to-current-user.o013"
+id = "ch.security_admin.grant.on-to-current-user.o072"
 kind = "negative_neighbour"
 required = true
 target = "<column_name> in [ ( <column_name> [ , ... ] ) ]"
-note = "a string literal in place of <column_name>"
+note = "a numeric literal in place of <column_name>"
 
 [[obligation]]
 id = "ch.security_admin.grant.on-to-current-user.o014"
@@ -10627,11 +10945,11 @@ target = "<db>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.grant.on-to-current-user.o025"
+id = "ch.security_admin.grant.on-to-current-user.o073"
 kind = "negative_neighbour"
 required = true
 target = "<db>"
-note = "a string literal in place of <db>"
+note = "a numeric literal in place of <db>"
 
 [[obligation]]
 id = "ch.security_admin.grant.on-to-current-user.o026"
@@ -10648,11 +10966,11 @@ target = "<table>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.grant.on-to-current-user.o028"
+id = "ch.security_admin.grant.on-to-current-user.o074"
 kind = "negative_neighbour"
 required = true
 target = "<table>"
-note = "a string literal in place of <table>"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.security_admin.grant.on-to-current-user.o029"
@@ -10681,11 +10999,11 @@ target = "<db> #2"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.grant.on-to-current-user.o033"
+id = "ch.security_admin.grant.on-to-current-user.o075"
 kind = "negative_neighbour"
 required = true
 target = "<db> #2"
-note = "a string literal in place of <db>"
+note = "a numeric literal in place of <db>"
 
 [[obligation]]
 id = "ch.security_admin.grant.on-to-current-user.o034"
@@ -10714,11 +11032,11 @@ target = "<table> #2"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.grant.on-to-current-user.o038"
+id = "ch.security_admin.grant.on-to-current-user.o076"
 kind = "negative_neighbour"
 required = true
 target = "<table> #2"
-note = "a string literal in place of <table>"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.security_admin.grant.on-to-current-user.o039"
@@ -10876,12 +11194,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.grant.on-to-current-user.o064"
+id = "ch.security_admin.grant.on-to-current-user.o077"
 kind = "identifier_class"
 required = true
 target = "<cluster_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.grant.on-to-current-user.o065"
@@ -10892,12 +11210,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.grant.on-to-current-user.o066"
+id = "ch.security_admin.grant.on-to-current-user.o078"
 kind = "identifier_class"
 required = true
 target = "<column_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.grant.on-to-current-user.o067"
@@ -10908,12 +11226,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.grant.on-to-current-user.o068"
+id = "ch.security_admin.grant.on-to-current-user.o079"
 kind = "identifier_class"
 required = true
 target = "<db>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.grant.on-to-current-user.o069"
@@ -10924,12 +11242,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.grant.on-to-current-user.o070"
+id = "ch.security_admin.grant.on-to-current-user.o080"
 kind = "identifier_class"
 required = true
 target = "<table>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.grant.read-on-to.o001"
@@ -11028,11 +11346,11 @@ target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.grant.to-current-user.o006"
+id = "ch.security_admin.grant.to-current-user.o032"
 kind = "negative_neighbour"
 required = true
 target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
-note = "a string literal in place of <cluster_name>"
+note = "a numeric literal in place of <cluster_name>"
 
 [[obligation]]
 id = "ch.security_admin.grant.to-current-user.o007"
@@ -11187,12 +11505,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.grant.to-current-user.o031"
+id = "ch.security_admin.grant.to-current-user.o033"
 kind = "identifier_class"
 required = true
 target = "<cluster_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.move.o001"
@@ -11201,10 +11519,34 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.security_admin.move.o002"
+id = "ch.security_admin.move.o022"
 kind = "alternative"
 required = true
-target = "{ USER , ROLE , QUOTA , SETTINGS PROFILE , ROW POLICY } → USER , ROLE , QUOTA , SETTINGS PROFILE , ROW POLICY"
+target = "{ USER | ROLE | QUOTA | SETTINGS PROFILE | ROW POLICY } → USER"
+
+[[obligation]]
+id = "ch.security_admin.move.o023"
+kind = "alternative"
+required = true
+target = "{ USER | ROLE | QUOTA | SETTINGS PROFILE | ROW POLICY } → ROLE"
+
+[[obligation]]
+id = "ch.security_admin.move.o024"
+kind = "alternative"
+required = true
+target = "{ USER | ROLE | QUOTA | SETTINGS PROFILE | ROW POLICY } → QUOTA"
+
+[[obligation]]
+id = "ch.security_admin.move.o025"
+kind = "alternative"
+required = true
+target = "{ USER | ROLE | QUOTA | SETTINGS PROFILE | ROW POLICY } → SETTINGS PROFILE"
+
+[[obligation]]
+id = "ch.security_admin.move.o026"
+kind = "alternative"
+required = true
+target = "{ USER | ROLE | QUOTA | SETTINGS PROFILE | ROW POLICY } → ROW POLICY"
 
 [[obligation]]
 id = "ch.security_admin.move.o003"
@@ -11221,11 +11563,11 @@ target = "<name1>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.move.o005"
+id = "ch.security_admin.move.o027"
 kind = "negative_neighbour"
 required = true
 target = "<name1>"
-note = "a string literal in place of <name1>"
+note = "a numeric literal in place of <name1>"
 
 [[obligation]]
 id = "ch.security_admin.move.o006"
@@ -11248,42 +11590,18 @@ target = "<access_storage_type>"
 note = "omit <access_storage_type>"
 
 [[obligation]]
-id = "ch.security_admin.move.o009"
+id = "ch.security_admin.move.o028"
 kind = "operand_type_class"
 required = true
 target = "<access_storage_type>"
-note = "a valid data_type"
+note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.move.o010"
+id = "ch.security_admin.move.o029"
 kind = "negative_neighbour"
 required = true
 target = "<access_storage_type>"
-note = "a string literal in place of <access_storage_type>"
-
-[[obligation]]
-id = "ch.security_admin.move.o011"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required USER after MOVE"
-
-[[obligation]]
-id = "ch.security_admin.move.o012"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ROLE"
-
-[[obligation]]
-id = "ch.security_admin.move.o013"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required QUOTA"
-
-[[obligation]]
-id = "ch.security_admin.move.o014"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required SETTINGS"
+note = "a numeric literal in place of <access_storage_type>"
 
 [[obligation]]
 id = "ch.security_admin.move.o015"
@@ -11292,10 +11610,10 @@ required = true
 note = "the form without its required PROFILE"
 
 [[obligation]]
-id = "ch.security_admin.move.o016"
+id = "ch.security_admin.move.o030"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required ROW"
+note = "the form without its required ROW after MOVE"
 
 [[obligation]]
 id = "ch.security_admin.move.o017"
@@ -11304,10 +11622,10 @@ required = true
 note = "the form without its required POLICY"
 
 [[obligation]]
-id = "ch.security_admin.move.o018"
+id = "ch.security_admin.move.o031"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required { USER , ROLE , QUOTA , SETTINGS PROFILE , ROW POLICY }"
+note = "the form without its required { USER | ROLE | QUOTA | SETTINGS PROFILE | ROW POLICY }"
 
 [[obligation]]
 id = "ch.security_admin.move.o019"
@@ -11324,12 +11642,28 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.move.o021"
+id = "ch.security_admin.move.o032"
 kind = "identifier_class"
 required = true
 target = "<name1>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
+
+[[obligation]]
+id = "ch.security_admin.move.o033"
+kind = "identifier_class"
+required = true
+target = "<access_storage_type>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "ch.security_admin.move.o034"
+kind = "identifier_class"
+required = true
+target = "<access_storage_type>"
+anchor = "doc.identifiers-syntax"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.revoke.from-current-user-all-all.o001"
@@ -11364,11 +11698,11 @@ target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.revoke.from-current-user-all-all.o006"
+id = "ch.security_admin.revoke.from-current-user-all-all.o047"
 kind = "negative_neighbour"
 required = true
 target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
-note = "a string literal in place of <cluster_name>"
+note = "a numeric literal in place of <cluster_name>"
 
 [[obligation]]
 id = "ch.security_admin.revoke.from-current-user-all-all.o007"
@@ -11498,11 +11832,11 @@ target = "<user_name>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.revoke.from-current-user-all-all.o027"
+id = "ch.security_admin.revoke.from-current-user-all-all.o048"
 kind = "negative_neighbour"
 required = true
 target = "<user_name>"
-note = "a string literal in place of <user_name>"
+note = "a numeric literal in place of <user_name>"
 
 [[obligation]]
 id = "ch.security_admin.revoke.from-current-user-all-all.o028"
@@ -11512,11 +11846,11 @@ target = "<role_name>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.revoke.from-current-user-all-all.o029"
+id = "ch.security_admin.revoke.from-current-user-all-all.o049"
 kind = "negative_neighbour"
 required = true
 target = "<role_name>"
-note = "a string literal in place of <role_name>"
+note = "a numeric literal in place of <role_name>"
 
 [[obligation]]
 id = "ch.security_admin.revoke.from-current-user-all-all.o030"
@@ -11594,12 +11928,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.revoke.from-current-user-all-all.o042"
+id = "ch.security_admin.revoke.from-current-user-all-all.o050"
 kind = "identifier_class"
 required = true
 target = "<cluster_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.revoke.from-current-user-all-all.o043"
@@ -11610,12 +11944,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.revoke.from-current-user-all-all.o044"
+id = "ch.security_admin.revoke.from-current-user-all-all.o051"
 kind = "identifier_class"
 required = true
 target = "<user_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.revoke.from-current-user-all-all.o045"
@@ -11626,12 +11960,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.revoke.from-current-user-all-all.o046"
+id = "ch.security_admin.revoke.from-current-user-all-all.o052"
 kind = "identifier_class"
 required = true
 target = "<role_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.revoke.on-from-current-user-all.o001"
@@ -11666,11 +12000,11 @@ target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.revoke.on-from-current-user-all.o006"
+id = "ch.security_admin.revoke.on-from-current-user-all.o065"
 kind = "negative_neighbour"
 required = true
 target = "<cluster_name> in [ ON CLUSTER <cluster_name> ]"
-note = "a string literal in place of <cluster_name>"
+note = "a numeric literal in place of <cluster_name>"
 
 [[obligation]]
 id = "ch.security_admin.revoke.on-from-current-user-all.o007"
@@ -11713,11 +12047,11 @@ target = "<column_name> in [ ( <column_name> [ , ... ] ) ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.revoke.on-from-current-user-all.o013"
+id = "ch.security_admin.revoke.on-from-current-user-all.o066"
 kind = "negative_neighbour"
 required = true
 target = "<column_name> in [ ( <column_name> [ , ... ] ) ]"
-note = "a string literal in place of <column_name>"
+note = "a numeric literal in place of <column_name>"
 
 [[obligation]]
 id = "ch.security_admin.revoke.on-from-current-user-all.o014"
@@ -11790,11 +12124,11 @@ target = "<db>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.revoke.on-from-current-user-all.o025"
+id = "ch.security_admin.revoke.on-from-current-user-all.o067"
 kind = "negative_neighbour"
 required = true
 target = "<db>"
-note = "a string literal in place of <db>"
+note = "a numeric literal in place of <db>"
 
 [[obligation]]
 id = "ch.security_admin.revoke.on-from-current-user-all.o026"
@@ -11811,11 +12145,11 @@ target = "<table>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.revoke.on-from-current-user-all.o028"
+id = "ch.security_admin.revoke.on-from-current-user-all.o068"
 kind = "negative_neighbour"
 required = true
 target = "<table>"
-note = "a string literal in place of <table>"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.security_admin.revoke.on-from-current-user-all.o029"
@@ -11832,11 +12166,11 @@ target = "<db> #2"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.revoke.on-from-current-user-all.o031"
+id = "ch.security_admin.revoke.on-from-current-user-all.o069"
 kind = "negative_neighbour"
 required = true
 target = "<db> #2"
-note = "a string literal in place of <db>"
+note = "a numeric literal in place of <db>"
 
 [[obligation]]
 id = "ch.security_admin.revoke.on-from-current-user-all.o032"
@@ -11846,11 +12180,11 @@ target = "<table> #2"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.security_admin.revoke.on-from-current-user-all.o033"
+id = "ch.security_admin.revoke.on-from-current-user-all.o070"
 kind = "negative_neighbour"
 required = true
 target = "<table> #2"
-note = "a string literal in place of <table>"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.security_admin.revoke.on-from-current-user-all.o034"
@@ -12003,12 +12337,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.revoke.on-from-current-user-all.o058"
+id = "ch.security_admin.revoke.on-from-current-user-all.o071"
 kind = "identifier_class"
 required = true
 target = "<cluster_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.revoke.on-from-current-user-all.o059"
@@ -12019,12 +12353,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.revoke.on-from-current-user-all.o060"
+id = "ch.security_admin.revoke.on-from-current-user-all.o072"
 kind = "identifier_class"
 required = true
 target = "<column_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.revoke.on-from-current-user-all.o061"
@@ -12035,12 +12369,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.revoke.on-from-current-user-all.o062"
+id = "ch.security_admin.revoke.on-from-current-user-all.o073"
 kind = "identifier_class"
 required = true
 target = "<db>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.revoke.on-from-current-user-all.o063"
@@ -12051,12 +12385,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.security_admin.revoke.on-from-current-user-all.o064"
+id = "ch.security_admin.revoke.on-from-current-user-all.o074"
 kind = "identifier_class"
 required = true
 target = "<table>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.security_admin.set-role.default-role-none-all.o001"
@@ -12253,13 +12587,6 @@ required = true
 target = "{ DEFAULT | NONE | <role> [ , ... ] | ALL | ALL EXCEPT <role> [ , ... ] } → ALL EXCEPT <role> [ , ... ]"
 
 [[obligation]]
-id = "ch.security_admin.set-role.role-default-none-all.o007"
-kind = "required_operand_missing"
-required = true
-target = "<role>"
-note = "omit <role>"
-
-[[obligation]]
 id = "ch.security_admin.set-role.role-default-none-all.o008"
 kind = "operand_type_class"
 required = true
@@ -12307,12 +12634,6 @@ required = true
 target = "[ , ... ] #2"
 
 [[obligation]]
-id = "ch.security_admin.set-role.role-default-none-all.o015"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ROLE"
-
-[[obligation]]
 id = "ch.security_admin.set-role.role-default-none-all.o016"
 kind = "negative_neighbour"
 required = true
@@ -12323,9 +12644,3 @@ id = "ch.security_admin.set-role.role-default-none-all.o017"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required EXCEPT"
-
-[[obligation]]
-id = "ch.security_admin.set-role.role-default-none-all.o018"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required { DEFAULT | NONE | <role> [ , ... ] | ALL | ALL EXCEPT <role> [ , ... ] }"

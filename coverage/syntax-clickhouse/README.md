@@ -167,14 +167,29 @@ undocumented 204, privilege 27, not syntax 15, prose 10, example 6, unsupported 
 Cases are written under the evidence directory given by `--evidence`, not committed, as for
 Databricks. `--check` compares both with a rebuild.
 
-`limits.toml` holds the hand-written inputs: 10 `[[reading]]` rows that replace a grammar for
-derivation only (lexical forms such as literals and comments, and the escaped `\[ \]` of array
-literals and subscripts, which are SQL brackets, not optional parts), bound to the grammar's
-sha256 with a reason, and 25 `[[limit]]` rows that add a hand-written obligation with its SQL.
+`limits.toml` holds the hand-written inputs:
 
-23,956 obligations and 16,591 cases (reject 10,749, accept 5,799, observe 43): query 890/596,
-dml 357/258, ddl 4,047/2,959, transaction_session 37/24, security_admin 1,901/1,150, utility
-2,079/1,565, functions 13,822/9,447, expressions 823/592.
+- `[[reading]]` (85 rows) replaces a form's grammar for derivation only, bound to the
+  catalogue grammar's sha256, with a reason. Ten are lexical forms (literals, comments) and the
+  escaped `\[ \]` of array literals and subscripts. The others read notation the renderer would
+  take literally where the page's own examples and text say otherwise: grouping parentheses
+  around `ON`/`USING`, `host:port` as one string argument, the `*` the EXCEPT, REPLACE and
+  APPLY modifiers follow, `{name:Type}` query parameters, a pattern that belongs to every LIKE
+  alternative, PART taking a part name, statistics column lists written as prose, a combinator
+  joined to its function's name, two statements a transcription joined, and table-function
+  argument lists whose commas shifted. The catalogue keeps the page's text; only derivation
+  reads the reading.
+- `[[limit]]` (24 rows) adds a hand-written obligation with its SQL.
+- `[[suppress]]` (263 rows) withdraws a derived negative that ClickHouse's grammar reads
+  another way, each with the reason and the text: a trailing comma in a list (`f(a, )`,
+  `SELECT a, FROM t`), an empty argument list for a function or type (checked when it is built,
+  not parsed), an expression operand where the derived negative put a literal (`LIMIT 'x'`,
+  `IN 1`, type arguments), an implicit alias, or an optional keyword.
+
+`retired.toml` lists the 2,699 ids withdrawn before any review when the generator was
+corrected against the first receipts, grouped by cause; the builder never issues them again.
+
+23,635 obligations and 16,357 cases (reject 9,608, accept 6,749): query 817/522, dml 337/238, ddl 4,087/2,959, transaction_session 37/24, security_admin 1,944/1,238, utility 2,051/1,530, functions 13,626/9,335, expressions 736/511.
 
 ### Fills and contexts
 
@@ -186,22 +201,225 @@ class rules.
   (`execute_autocommit_in_throwaway_database`).
 - A placeholder the catalogue writes is filled from `FILLS`; a repeated one takes another value
   (`CH_REPEAT_FILLS`), and `FORM_FILLS` gives a statement its own names (a new table, view or
-  database for CREATE, `t2` for DROP and RENAME).
+  database for CREATE, `t2` for DROP and RENAME) and the values a form's page gives its
+  operands (a privilege, a partition expression, a UUID, an interval unit, a part name).
 - A function runs as `SELECT <call>`, an expression as `SELECT ( <expression> )`, a table
   function as `SELECT * FROM <call>`, and a data type inside
   `CAST ( NULL AS Nullable ( ... ) )`, or as a column type of `CREATE TABLE t3` for Dynamic,
-  FixedString, JSON and QBit. A clause page's
-  form runs in the statement that hosts it (`FORM_CONTEXTS`).
+  FixedString, JSON and QBit. A clause page's form runs in the statement that hosts it
+  (`FORM_CONTEXTS`), and a bare `...` after a keyword stands for one item (`ELISIONS`,
+  `FORM_ELISIONS`: `SELECT ...` is `SELECT 1`).
 - The catalogue writes every user part as a placeholder, so a bare word is a keyword or a
   case-sensitive ClickHouse name (`avg`, `lagInFrame`, `DateTime`), never an operand:
   `CH_CASED_KEYWORD` keeps lower-case and mixed-case names as written.
-
-An obligation keeps its id across rebuilds; there is no `retired.toml` yet, since no id has left
-the root.
+- Keywords are not reserved: the syntax page says a keyword is one only in its context. The
+  identifier-class obligation therefore expects `SELECT` in place of a name to be accepted both
+  unquoted and double-quoted (`KEYWORD_NOTE`).
+- ClickHouse's parser reads a string literal as a name in many places (a cluster, an access
+  entity, a storage, a part, a dictionary, a table in FROM), so a string is not lexically wrong
+  for a name. The wrong-name negative puts a numeric literal there instead (`NAME_WRONG`), which
+  no reading takes as a name.
+- `FORM_CLASSES` gives a form's operand the class its page gives it where the name would
+  mislead: the condition of KILL is an expression, the argument of `formatQuery` a string, the
+  quota's `KEYED BY` and interval units keywords, a column argument of an aggregate an
+  expression.
 
 ## Receipts
 
-Not recorded yet. `receipts/` will hold the referee runs on the pinned open-source image; the
-forms of `cloud.toml` are recorded last, on a Cloud service. `syntax_codes` in `dialect.toml` is
-`00062`, ClickHouse's `SYNTAX_ERROR` code, to be confirmed by the first receipts.
-`local_parser` is `none` until the checker has a ClickHouse local parser.
+`receipts/` holds one run of the referee, `scripts/run_clickhouse_receipts.py`, against the
+pinned open-source server (receipt format `sqlquack-syntax-receipt/2`), the run the checker
+reads; `repeats/` holds a second run of the same cases in a shuffled order, which the checker
+does not read. Compare them with
+`python -m scripts.run_clickhouse_receipts compare <receipts> <repeats>`.
+
+The referee starts `clickhouse/clickhouse-server:26.1.12.23` in a container with no network,
+checks that `SELECT version()` is `26.1.12.23` and records the image digest in every receipt
+(`engine_image_sha256`). Each case runs over HTTP in a database of its own, created for it with
+the case's setup and dropped after, so no case sees another's objects. A case has 30 s.
+
+How a phase is decided, from what the engine reports, never from the message alone:
+
+1. `SELECT formatQuery({sql:String})` parses the text without running it. On every statement
+   of the cases that ran, it accepts and refuses exactly the texts execution does.
+2. The text is executed, and its `system.query_log` row is read after `SYSTEM FLUSH LOGS`.
+3. `syntax_error` needs all three to agree: formatQuery refused the text, execution raised the
+   same code, and query_log shows no `query_kind`, so no AST existed. Codes 62
+   (`SYNTAX_ERROR`), 376 (`CANNOT_PARSE_UUID`), 628 (`OFFSET_FETCH_WITHOUT_ORDER_BY`) and 1000
+   (a parser-side `HOST IP` refusal) are raised this way, so `syntax_codes` in `dialect.toml` is
+   `["00062", "00376", "00628", "01000"]`; `engine_code` is the error code in five digits.
+4. Any later phase needs formatQuery to have parsed the text. An error query_log marks
+   `ExceptionBeforeStart` is a `semantic_error`, one marked `ExceptionWhileProcessing` a
+   `runtime_error`, and `NOT_IMPLEMENTED`, `SUPPORT_IS_DISABLED`, `UNSUPPORTED_METHOD` and
+   `UNSUPPORTED_PARAMETER` an `unsupported_feature`. A text with several statements is split
+   where formatQuery reports each one's end, and the first that fails decides.
+5. Anything else is undecided: the run reports it and writes no receipt.
+
+`phase_basis` in each receipt says which of these decided it. `engine_version` is `26.1`, which
+the checker compares with `engine_pin`.
+
+The Cloud-only forms of `cloud.toml` are not recorded on the open-source server:
+`--skip-cloud coverage/syntax-clickhouse/cloud.toml` leaves out their 137 cases, which are
+recorded later on a Cloud service, so those forms stay `MissingReceipt` until then.
+
+To record again, from the repository root, with Docker reachable as `sudo -n docker`:
+
+```sh
+E="$(scripts/evidence.sh path)/syntax/clickhouse"
+python -m scripts.build_syntax_obligations_clickhouse --evidence "$E"
+CLICKHOUSE_REFEREE_DOCKER="sudo -n docker" python -m scripts.run_clickhouse_receipts run \
+  --cases "$E"/cases/*.jsonl --out "$E/receipts" --private <private dir> \
+  --skip-cloud coverage/syntax-clickhouse/cloud.toml
+CLICKHOUSE_REFEREE_DOCKER="sudo -n docker" python -m scripts.run_clickhouse_receipts run \
+  --cases "$E"/cases/*.jsonl --out "$E/repeats" --private <private dir> --shuffle <seed> \
+  --skip-cloud coverage/syntax-clickhouse/cloud.toml
+python -m scripts.run_clickhouse_receipts compare "$E/receipts" "$E/repeats"
+python -m scripts.build_syntax_obligations_clickhouse --evidence "$E"
+```
+
+`--only` and `--select` restrict a run to some forms or cases. The last rebuild reads the
+receipts: an `observe` case takes the outcome its agreeing receipts settle, as in the other
+roots.
+
+At the pin, one session recorded both runs at once (`receipts/` in case order, `repeats/` shuffled
+with seed 20261129), each against its own container. Of the 16,357 cases, 137 are Cloud-only and
+skipped (ddl 28, functions 8, security_admin 81, utility 20). `receipts/` holds 16,219 receipts:
+syntax_error 9,830, semantic_error 4,596, accepted 1,690, unsupported_feature 72, runtime_error 31.
+One case is undecided in both runs, `ch.utility.system.kill.k564c0a9016d4` (`SYSTEM KILL`), which
+stops the server itself, so the connection closes before any reply; it has no receipt. The two
+runs differ in one case: `ch.functions.table.fuzzquery.k4d9c51ef00c3` (`SELECT * FROM fuzzQuery (
+'SELECT 1' )`, an endless table function) is a 30 s runtime_error in `receipts/` and undecided in
+`repeats/`, where the query outlived its deadline and could not be killed. That receipt is
+unstable, so `withdrawn.jsonl` withdraws it and the case counts as agreeing with nothing. No other
+receipt's phase, code or outcome differs between the runs.
+
+## Checking
+
+The root is checked with the coverage checker, which reads `dialect.toml` and parses every case
+with `crates/sqlbabel-syntax-clickhouse` (`local_parser = "clickhouse"`):
+
+```sh
+cargo build -p sqlbabel-coverage-check --bin syntax-coverage
+target/debug/syntax-coverage validate --root coverage/syntax-clickhouse --evidence "$E"
+target/debug/syntax-coverage summary --root coverage/syntax-clickhouse --evidence "$E"
+```
+
+`validate` prints `valid, 2172 forms, 16219 receipts (0 superseded or withdrawn)` and `summary`
+prints `0 of 2172 forms verified (0%), 0 excluded, 0 retired (absent from the pinned pages);
+obligations 16121/23635`, with 263 suppressed obligations outside every count. No form verifies,
+because no family review of the catalogue exists yet (`Unreviewed: 2172 forms`). By reason:
+Disagreement 359 forms (the parser contradicts a receipt), OpaqueFallback 268, UnexpectedOutcome
+90, MissingReceipt 6 (the five Cloud-only forms and `SYSTEM KILL`).
+
+### Unexpected outcomes left
+
+The 90 forms whose receipt contradicts a case's expectation are all expected accepted and refused
+as syntax. Each has one of three reasons.
+
+Documentation errors, 17 forms (57 cases): the page documents a spelling or order the server
+refuses, and the corrected spelling parses.
+
+- `ch.ddl.alter.database-comment` (4): the synopsis qualifies the database name, `[db.]name`; a database has no qualifier.
+- `ch.ddl.attach.database` (1): the synopsis puts ON CLUSTER after ENGINE; the parser takes it only before.
+- `ch.ddl.create.view.alter-table-modify-sql` (5): the synopsis has no table name: `ALTER TABLE MODIFY SQL SECURITY`.
+- `ch.ddl.drop.policy-on` (1): `<name> [,...] ON <table> [,...]`: the parser reads a name after each comma that follows a table.
+- `ch.ddl.drop.profile` (1): the synopsis puts FROM <storage> after ON CLUSTER; the parser refuses that order.
+- `ch.ddl.drop.quota` (1): the synopsis puts FROM <storage> after ON CLUSTER; the parser refuses that order.
+- `ch.ddl.drop.role` (1): the synopsis puts FROM <storage> after ON CLUSTER; the parser refuses that order.
+- `ch.ddl.drop.user` (1): the synopsis puts FROM <storage> after ON CLUSTER; the parser refuses that order.
+- `ch.expressions.type.string` (1): the page lists NATIONAL CHAR LARGE OBJECT as an alias; the parser does not read it.
+- `ch.query.select.except.except-from` (17): the page writes `SELECT col EXCEPT (cols)`; the parser reads EXCEPT after a column as the set operator, and the modifier only after `*` or COLUMNS(...).
+- `ch.query.select.into-outfile` (1): the synopsis puts APPEND after AND STDOUT; the parser refuses that order.
+- `ch.security_admin.move` (1): the synopsis gives ROW POLICY no `ON <table>`; the parser requires it.
+- `ch.utility.system.restore-database-replica` (4): the synopsis allows ON CLUSTER after the database; the parser refuses it there.
+- `ch.utility.system.start-listen` (4): the synopsis makes the protocol optional; the parser requires one.
+- `ch.utility.system.start-merges` (5): `ON VOLUME <volume_name>`: the parser requires `policy.volume`.
+- `ch.utility.system.stop-listen` (4): the synopsis makes the protocol optional; the parser requires one.
+- `ch.utility.system.stop-merges` (5): `ON VOLUME <volume_name>`: the parser requires `policy.volume`.
+
+Parser-side rules, 14 forms (45 cases): the page gives the parts independently, and the
+parser refuses some combinations or values of them, which the generator's every-option cases
+combine.
+
+- `ch.ddl.alter.column.modify-column-alter-column` (10): the parser refuses MODIFY COLUMN with nothing to modify, and AFTER/FIRST without a type, though every part is optional on the page.
+- `ch.ddl.create.table.create-temporary-table` (1): OR REPLACE and IF NOT EXISTS together, both optional on the page, are refused by the parser.
+- `ch.ddl.create.view.create-materialized-view-as` (1): TO and ENGINE together: the parser refuses both ("you can't declare both", code 62).
+- `ch.ddl.create.view.create-materialized-view-refresh` (1): the parser checks REFRESH values: OFFSET must be less than the period (code 36, raised while parsing); one fill gives both the same interval.
+- `ch.ddl.create.view.create-view-as-select` (1): OR REPLACE and IF NOT EXISTS together are refused by the parser.
+- `ch.ddl.create.view.create-view-as-select.parameterized-view` (4): a query parameter's name cannot be quoted (`{"c Q":T}`: expected substitution name).
+- `ch.ddl.create.view.create-window-view-as` (1): TO with INNER ENGINE and ENGINE together is refused by the parser.
+- `ch.query.select.join` (2): CROSS JOIN with ON, and GLOBAL INNER OUTER together, are refused by the parser.
+- `ch.query.select.offset.subscript.syntax` (1): the parser refuses OFFSET after `LIMIT n, m`.
+- `ch.query.select.order-by` (2): INTERPOLATE without WITH FILL is refused by the parser; one case also renders a list without commas.
+- `ch.query.select.select-join-on-using` (9): CROSS JOIN with ON, and a column alias list after a subquery without AS, are refused by the parser.
+- `ch.security_admin.alter.row-policy` (8): RENAME TO with more than one policy is refused by the parser.
+- `ch.utility.explain.explain` (3): TABLE OVERRIDE takes only a table function and the other kinds only a statement; the page brackets them independently.
+- `ch.utility.optimize.table` (1): DEDUPLICATE BY takes column names or matchers, not an expression.
+
+Readings and fills still wrong in the generator, 59 forms (190 cases): these need a generator
+fix and another recording session.
+
+- `ch.ddl.alter.projection.add-projection-select` (1): `GROUP BY ...` elided to nothing.
+- `ch.ddl.create.table.create-table-constraint-check` (1): the reading's `[ , ... ]` repeats an expression, not a column.
+- `ch.ddl.dictionaries.create-dictionary-array-array` (7): <key> filled with the string 'a' in a column position.
+- `ch.ddl.dictionaries.create-dictionary-id-uint64.numeric-key` (1): the page's fragment has no dictionary name.
+- `ch.ddl.dictionaries.create-dictionary-layout-layout-type` (1): the page's fragment has no dictionary name.
+- `ch.ddl.dictionaries.create-dictionary-lifetime` (1): the page's fragment has no dictionary name.
+- `ch.ddl.dictionaries.create-dictionary-primary-key` (4): `( ... )` elided to an empty list.
+- `ch.ddl.dictionaries.create-dictionary-source-source-type` (4): `( ... )` elided to an empty list.
+- `ch.ddl.dictionaries.create-dictionary-string-uint32` (1): the page's fragment has no dictionary name.
+- `ch.ddl.dictionaries.layout-complex-key-hashed` (1): CH_TOKEN splits the decimal 0.5 into `0 . 5`.
+- `ch.ddl.dictionaries.layout-complex-key-sparse-hashed` (1): CH_TOKEN splits the decimal 0.5 into `0 . 5`.
+- `ch.ddl.dictionaries.layout-hashed.hashed` (1): CH_TOKEN splits the decimal 0.5 into `0 . 5`.
+- `ch.ddl.dictionaries.layout-sparse-hashed` (1): CH_TOKEN splits the decimal 0.5 into `0 . 5`.
+- `ch.ddl.dictionaries.source-file` (1): the source's parameter names (path, format) read as placeholders.
+- `ch.ddl.dictionaries.source-file-settings` (1): the source's parameter names (path, format) read as placeholders.
+- `ch.ddl.dictionaries.source-odbc` (3): the parameter name invalidate_query read as a query placeholder.
+- `ch.ddl.rename.database-to` (1): `[ , ... ]` repeats the last name, not the `a TO b` pair.
+- `ch.ddl.rename.dictionary-to` (1): `[ , ... ]` repeats the last name, not the `a TO b` pair.
+- `ch.ddl.rename.table-to` (1): `[ , ... ]` repeats the last name, not the `a TO b` pair.
+- `ch.ddl.rename.to` (1): `[ , ... ]` repeats the last name, not the `a TO b` pair.
+- `ch.dml.insert-into.except-values` (1): the excepted column filled with a number.
+- `ch.dml.insert-into.function` (2): the table function filled as a bare name, without its arguments.
+- `ch.expressions.operator.arrow` (1): the lambda's parameter filled with a number.
+- `ch.expressions.operator.case-when-then-end` (1): the repeated `WHEN ... THEN ...` elided to nothing.
+- `ch.expressions.operator.extract-from` (1): the date part filled v1, not a unit.
+- `ch.expressions.type.map.map-subscript` (1): an expression form run in the type context.
+- `ch.expressions.type.newjson.json-typename-skip-skip` (4): the JSON path parts filled with strings.
+- `ch.expressions.type.newjson.select-from` (1): a SELECT form run in the column-type context.
+- `ch.functions.aggregate.categoricalinformationvalue` (1): the argument list's elision rendered without a comma.
+- `ch.functions.aggregate.grouparrayinsertat` (1): the argument list rendered empty.
+- `ch.functions.aggregate.parametric.windowfunnel` (1): an elided list item left a trailing comma.
+- `ch.functions.array.arrayfold` (1): `<arr2> , ... <arr_n>` rendered without a comma.
+- `ch.functions.array.reverse` (2): the call's name and parentheses dropped by the transcription.
+- `ch.functions.geo.coordinates.pointinellipses` (1): the page's Unicode subscripts (x₀, xₙ) kept as tokens.
+- `ch.functions.geo.coordinates.pointinpolygon` (1): an elided list item left a trailing comma.
+- `ch.functions.table.executable` (1): the input query filled without its parentheses.
+- `ch.functions.table.file` (1): `path::path_in_archive`, one string, read as a cast.
+- `ch.functions.tuple.tupleconcat` (1): an elided list item left a trailing comma.
+- `ch.functions.type-conversion.cast-cast-as` (1): three alternative spellings joined into one line.
+- `ch.functions.uuid.generatesnowflakeid` (1): an elided list item left a trailing comma.
+- `ch.query.select.limit.select-top-from-numbers.syntax` (1): CH_TOKEN splits the decimal 0.1 into `0 . 1`.
+- `ch.security_admin.alter.role` (5): `[ ADD | MODIFY SETTINGS ... ]` read with ADD alone.
+- `ch.security_admin.alter.settings-profile` (12): `[ ADD | MODIFY SETTINGS ... ]` read with ADD alone, and `{ role1 | user1 [, role2 | user2 ...] }` misread.
+- `ch.security_admin.alter.user` (39): `[ HOST {...} | ANY | NONE ]` read with ANY and NONE alone, the authentication list misread, and an ALTER USER with no clause, which the parser refuses.
+- `ch.security_admin.check-grant` (3): the wildcard suffix `table*` rendered with a blank, `t1 *`.
+- `ch.security_admin.create.role` (5): SETTINGS <variable> rendered without `= <value>`, which the parser requires there.
+- `ch.security_admin.create.row-policy` (7): `{ <table1> | <db1> } . *` and the second policy's list misread.
+- `ch.security_admin.create.settings-profile` (12): `{ role1 | user1 [, role2 | user2 ...] }` misread, and SETTINGS without a value.
+- `ch.security_admin.create.user` (28): `[ HOST {...} | ANY | NONE ]` read with ANY and NONE alone, and the authentication list misread.
+- `ch.security_admin.grant.on-to-current-user` (3): the wildcard suffix rendered with a blank, and the repeated privilege copied the cluster name.
+- `ch.security_admin.grant.read-on-to` (1): the source kind (S3, URL...) filled v1.
+- `ch.security_admin.grant.to-current-user` (1): the repeated role copied the cluster name.
+- `ch.security_admin.revoke.on-from-current-user-all` (2): the repeated privilege copied the cluster name.
+- `ch.utility.check-table` (5): `( 0 | 1 )` read as parentheses, not a choice.
+- `ch.utility.explain.explain-syntax-select-from` (1): the example's table aliases filled with numbers.
+- `ch.utility.system.clear-drop-format-schema` (1): `Protobuf/Files` read as a division.
+- `ch.utility.system.flush-logs` (2): the repeated log name copied the cluster name.
+- `ch.utility.system.instrument-add-function-handler` (2): the handler's arguments elided to nothing.
+- `ch.utility.system.instrument-remove` (1): the instrumentation id filled as a name, not a number.
+
+`receipt-disagreements.toml` lists every receipted case the parser contradicts, by form; it only
+shrinks, as a parser fix deletes its own entries. `baseline.json` is the `snapshot` of these
+claims, bound to the commit that last changed `catalogue/`; `make check-syntax DIALECT=clickhouse`
+diffs against it. Re-record it with
+`syntax-coverage snapshot --root coverage/syntax-clickhouse --evidence "$E" --catalogue-commit <commit>`.

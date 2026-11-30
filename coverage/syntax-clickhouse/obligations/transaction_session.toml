@@ -102,11 +102,11 @@ target = "<param_name>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.transaction_session.set.set.setting-query-parameters.o004"
+id = "ch.transaction_session.set.set.setting-query-parameters.o009"
 kind = "negative_neighbour"
 required = true
 target = "<param_name>"
-note = "a string literal in place of <param_name>"
+note = "a numeric literal in place of <param_name>"
 
 [[obligation]]
 id = "ch.transaction_session.set.set.setting-query-parameters.o005"
@@ -131,12 +131,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.transaction_session.set.set.setting-query-parameters.o008"
+id = "ch.transaction_session.set.set.setting-query-parameters.o010"
 kind = "identifier_class"
 required = true
 target = "<param_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.transaction_session.set.set.syntax.o001"
@@ -227,11 +227,11 @@ target = "<db>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.transaction_session.use.o006"
+id = "ch.transaction_session.use.o009"
 kind = "negative_neighbour"
 required = true
 target = "<db>"
-note = "a string literal in place of <db>"
+note = "a numeric literal in place of <db>"
 
 [[obligation]]
 id = "ch.transaction_session.use.o007"
@@ -242,9 +242,9 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.transaction_session.use.o008"
+id = "ch.transaction_session.use.o010"
 kind = "identifier_class"
 required = true
 target = "<db>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"

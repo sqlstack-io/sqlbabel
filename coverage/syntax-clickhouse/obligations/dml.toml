@@ -34,11 +34,11 @@ target = "<db> in [ <db> . ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.dml.alter.apply-deleted-mask.o006"
+id = "ch.dml.alter.apply-deleted-mask.o032"
 kind = "negative_neighbour"
 required = true
 target = "<db> in [ <db> . ]"
-note = "a string literal in place of <db>"
+note = "a numeric literal in place of <db>"
 
 [[obligation]]
 id = "ch.dml.alter.apply-deleted-mask.o007"
@@ -55,11 +55,11 @@ target = "<name>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.dml.alter.apply-deleted-mask.o009"
+id = "ch.dml.alter.apply-deleted-mask.o033"
 kind = "negative_neighbour"
 required = true
 target = "<name>"
-note = "a string literal in place of <name>"
+note = "a numeric literal in place of <name>"
 
 [[obligation]]
 id = "ch.dml.alter.apply-deleted-mask.o010"
@@ -88,11 +88,11 @@ target = "<cluster> in [ ON CLUSTER <cluster> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.dml.alter.apply-deleted-mask.o014"
+id = "ch.dml.alter.apply-deleted-mask.o034"
 kind = "negative_neighbour"
 required = true
 target = "<cluster> in [ ON CLUSTER <cluster> ]"
-note = "a string literal in place of <cluster>"
+note = "a numeric literal in place of <cluster>"
 
 [[obligation]]
 id = "ch.dml.alter.apply-deleted-mask.o015"
@@ -171,12 +171,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.dml.alter.apply-deleted-mask.o027"
+id = "ch.dml.alter.apply-deleted-mask.o035"
 kind = "identifier_class"
 required = true
 target = "<db>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.dml.alter.apply-deleted-mask.o028"
@@ -187,12 +187,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.dml.alter.apply-deleted-mask.o029"
+id = "ch.dml.alter.apply-deleted-mask.o036"
 kind = "identifier_class"
 required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.dml.alter.apply-deleted-mask.o030"
@@ -203,12 +203,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.dml.alter.apply-deleted-mask.o031"
+id = "ch.dml.alter.apply-deleted-mask.o037"
 kind = "identifier_class"
 required = true
 target = "<cluster>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.dml.alter.delete.o001"
@@ -243,11 +243,11 @@ target = "<db> in [ <db> . ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.dml.alter.delete.o006"
+id = "ch.dml.alter.delete.o028"
 kind = "negative_neighbour"
 required = true
 target = "<db> in [ <db> . ]"
-note = "a string literal in place of <db>"
+note = "a numeric literal in place of <db>"
 
 [[obligation]]
 id = "ch.dml.alter.delete.o007"
@@ -264,11 +264,11 @@ target = "<table>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.dml.alter.delete.o009"
+id = "ch.dml.alter.delete.o029"
 kind = "negative_neighbour"
 required = true
 target = "<table>"
-note = "a string literal in place of <table>"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.dml.alter.delete.o010"
@@ -297,11 +297,11 @@ target = "<cluster> in [ ON CLUSTER <cluster> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.dml.alter.delete.o014"
+id = "ch.dml.alter.delete.o030"
 kind = "negative_neighbour"
 required = true
 target = "<cluster> in [ ON CLUSTER <cluster> ]"
-note = "a string literal in place of <cluster>"
+note = "a numeric literal in place of <cluster>"
 
 [[obligation]]
 id = "ch.dml.alter.delete.o015"
@@ -356,12 +356,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.dml.alter.delete.o023"
+id = "ch.dml.alter.delete.o031"
 kind = "identifier_class"
 required = true
 target = "<db>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.dml.alter.delete.o024"
@@ -372,12 +372,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.dml.alter.delete.o025"
+id = "ch.dml.alter.delete.o032"
 kind = "identifier_class"
 required = true
 target = "<table>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.dml.alter.delete.o026"
@@ -388,12 +388,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.dml.alter.delete.o027"
+id = "ch.dml.alter.delete.o033"
 kind = "identifier_class"
 required = true
 target = "<cluster>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.dml.alter.update.o001"
@@ -428,11 +428,11 @@ target = "<db> in [ <db> . ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.dml.alter.update.o006"
+id = "ch.dml.alter.update.o042"
 kind = "negative_neighbour"
 required = true
 target = "<db> in [ <db> . ]"
-note = "a string literal in place of <db>"
+note = "a numeric literal in place of <db>"
 
 [[obligation]]
 id = "ch.dml.alter.update.o007"
@@ -449,11 +449,11 @@ target = "<table>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.dml.alter.update.o009"
+id = "ch.dml.alter.update.o043"
 kind = "negative_neighbour"
 required = true
 target = "<table>"
-note = "a string literal in place of <table>"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.dml.alter.update.o010"
@@ -482,11 +482,11 @@ target = "<cluster> in [ ON CLUSTER <cluster> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.dml.alter.update.o014"
+id = "ch.dml.alter.update.o044"
 kind = "negative_neighbour"
 required = true
 target = "<cluster> in [ ON CLUSTER <cluster> ]"
-note = "a string literal in place of <cluster>"
+note = "a numeric literal in place of <cluster>"
 
 [[obligation]]
 id = "ch.dml.alter.update.o015"
@@ -503,11 +503,11 @@ target = "<column1>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.dml.alter.update.o017"
+id = "ch.dml.alter.update.o045"
 kind = "negative_neighbour"
 required = true
 target = "<column1>"
-note = "a string literal in place of <column1>"
+note = "a numeric literal in place of <column1>"
 
 [[obligation]]
 id = "ch.dml.alter.update.o018"
@@ -595,12 +595,6 @@ required = true
 note = "the form without its required UPDATE"
 
 [[obligation]]
-id = "ch.dml.alter.update.o031"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required PARTITION in [ IN PARTITION <partition_id> ]"
-
-[[obligation]]
 id = "ch.dml.alter.update.o032"
 kind = "negative_neighbour"
 required = true
@@ -621,12 +615,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.dml.alter.update.o035"
+id = "ch.dml.alter.update.o046"
 kind = "identifier_class"
 required = true
 target = "<db>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.dml.alter.update.o036"
@@ -637,12 +631,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.dml.alter.update.o037"
+id = "ch.dml.alter.update.o047"
 kind = "identifier_class"
 required = true
 target = "<table>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.dml.alter.update.o038"
@@ -653,12 +647,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.dml.alter.update.o039"
+id = "ch.dml.alter.update.o048"
 kind = "identifier_class"
 required = true
 target = "<cluster>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.dml.alter.update.o040"
@@ -669,12 +663,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.dml.alter.update.o041"
+id = "ch.dml.alter.update.o049"
 kind = "identifier_class"
 required = true
 target = "<column1>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.dml.delete.o001"
@@ -709,11 +703,11 @@ target = "<db> in [ <db> . ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.dml.delete.o006"
+id = "ch.dml.delete.o032"
 kind = "negative_neighbour"
 required = true
 target = "<db> in [ <db> . ]"
-note = "a string literal in place of <db>"
+note = "a numeric literal in place of <db>"
 
 [[obligation]]
 id = "ch.dml.delete.o007"
@@ -730,11 +724,11 @@ target = "<table>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.dml.delete.o009"
+id = "ch.dml.delete.o033"
 kind = "negative_neighbour"
 required = true
 target = "<table>"
-note = "a string literal in place of <table>"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.dml.delete.o010"
@@ -763,11 +757,11 @@ target = "<cluster> in [ ON CLUSTER <cluster> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.dml.delete.o014"
+id = "ch.dml.delete.o034"
 kind = "negative_neighbour"
 required = true
 target = "<cluster> in [ ON CLUSTER <cluster> ]"
-note = "a string literal in place of <cluster>"
+note = "a numeric literal in place of <cluster>"
 
 [[obligation]]
 id = "ch.dml.delete.o015"
@@ -848,12 +842,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.dml.delete.o027"
+id = "ch.dml.delete.o035"
 kind = "identifier_class"
 required = true
 target = "<db>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.dml.delete.o028"
@@ -864,12 +858,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.dml.delete.o029"
+id = "ch.dml.delete.o036"
 kind = "identifier_class"
 required = true
 target = "<table>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.dml.delete.o030"
@@ -880,12 +874,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.dml.delete.o031"
+id = "ch.dml.delete.o037"
 kind = "identifier_class"
 required = true
 target = "<cluster>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.dml.insert-into.except-values.o001"
@@ -1020,11 +1014,11 @@ target = "<db> in [ <db> . ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.dml.insert-into.format.o006"
+id = "ch.dml.insert-into.format.o033"
 kind = "negative_neighbour"
 required = true
 target = "<db> in [ <db> . ]"
-note = "a string literal in place of <db>"
+note = "a numeric literal in place of <db>"
 
 [[obligation]]
 id = "ch.dml.insert-into.format.o007"
@@ -1041,11 +1035,11 @@ target = "<table>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.dml.insert-into.format.o009"
+id = "ch.dml.insert-into.format.o034"
 kind = "negative_neighbour"
 required = true
 target = "<table>"
-note = "a string literal in place of <table>"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.dml.insert-into.format.o010"
@@ -1088,25 +1082,11 @@ target = "<c2> in [ ( <c1> , <c2> , <c3> ) ]"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.dml.insert-into.format.o016"
-kind = "required_operand_missing"
-required = true
-target = "<c3> in [ ( <c1> , <c2> , <c3> ) ]"
-note = "omit <c3>"
-
-[[obligation]]
 id = "ch.dml.insert-into.format.o017"
 kind = "operand_type_class"
 required = true
 target = "<c3> in [ ( <c1> , <c2> , <c3> ) ]"
 note = "a valid operand"
-
-[[obligation]]
-id = "ch.dml.insert-into.format.o018"
-kind = "required_operand_missing"
-required = true
-target = "<format_name>"
-note = "omit <format_name>"
 
 [[obligation]]
 id = "ch.dml.insert-into.format.o019"
@@ -1116,18 +1096,11 @@ target = "<format_name>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.dml.insert-into.format.o020"
+id = "ch.dml.insert-into.format.o035"
 kind = "negative_neighbour"
 required = true
 target = "<format_name>"
-note = "a string literal in place of <format_name>"
-
-[[obligation]]
-id = "ch.dml.insert-into.format.o021"
-kind = "required_operand_missing"
-required = true
-target = "<data_set>"
-note = "omit <data_set>"
+note = "a numeric literal in place of <format_name>"
 
 [[obligation]]
 id = "ch.dml.insert-into.format.o022"
@@ -1169,12 +1142,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.dml.insert-into.format.o028"
+id = "ch.dml.insert-into.format.o036"
 kind = "identifier_class"
 required = true
 target = "<db>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.dml.insert-into.format.o029"
@@ -1185,12 +1158,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.dml.insert-into.format.o030"
+id = "ch.dml.insert-into.format.o037"
 kind = "identifier_class"
 required = true
 target = "<table>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.dml.insert-into.format.o031"
@@ -1201,12 +1174,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.dml.insert-into.format.o032"
+id = "ch.dml.insert-into.format.o038"
 kind = "identifier_class"
 required = true
 target = "<format_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.dml.insert-into.from-infile.o001"
@@ -1253,11 +1226,11 @@ target = "<db> in [ <db> . ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.dml.insert-into.from-infile.o008"
+id = "ch.dml.insert-into.from-infile.o046"
 kind = "negative_neighbour"
 required = true
 target = "<db> in [ <db> . ]"
-note = "a string literal in place of <db>"
+note = "a numeric literal in place of <db>"
 
 [[obligation]]
 id = "ch.dml.insert-into.from-infile.o009"
@@ -1274,11 +1247,11 @@ target = "<table>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.dml.insert-into.from-infile.o011"
+id = "ch.dml.insert-into.from-infile.o047"
 kind = "negative_neighbour"
 required = true
 target = "<table>"
-note = "a string literal in place of <table>"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.dml.insert-into.from-infile.o012"
@@ -1319,13 +1292,6 @@ kind = "operand_type_class"
 required = true
 target = "<c2> in [ ( <c1> , <c2> , <c3> ) ]"
 note = "a valid operand"
-
-[[obligation]]
-id = "ch.dml.insert-into.from-infile.o018"
-kind = "required_operand_missing"
-required = true
-target = "<c3> in [ ( <c1> , <c2> , <c3> ) ]"
-note = "omit <c3>"
 
 [[obligation]]
 id = "ch.dml.insert-into.from-infile.o019"
@@ -1375,18 +1341,18 @@ target = "<type> in [ COMPRESSION <type> ]"
 note = "omit <type>"
 
 [[obligation]]
-id = "ch.dml.insert-into.from-infile.o026"
+id = "ch.dml.insert-into.from-infile.o048"
 kind = "operand_type_class"
 required = true
 target = "<type> in [ COMPRESSION <type> ]"
-note = "a valid data_type"
+note = "a valid string_literal"
 
 [[obligation]]
-id = "ch.dml.insert-into.from-infile.o027"
+id = "ch.dml.insert-into.from-infile.o049"
 kind = "negative_neighbour"
 required = true
 target = "<type> in [ COMPRESSION <type> ]"
-note = "a string literal in place of <type>"
+note = "an unquoted identifier in place of <type>"
 
 [[obligation]]
 id = "ch.dml.insert-into.from-infile.o028"
@@ -1427,11 +1393,11 @@ target = "<format_name> in [ FORMAT <format_name> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.dml.insert-into.from-infile.o034"
+id = "ch.dml.insert-into.from-infile.o050"
 kind = "negative_neighbour"
 required = true
 target = "<format_name> in [ FORMAT <format_name> ]"
-note = "a string literal in place of <format_name>"
+note = "a numeric literal in place of <format_name>"
 
 [[obligation]]
 id = "ch.dml.insert-into.from-infile.o035"
@@ -1472,12 +1438,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.dml.insert-into.from-infile.o041"
+id = "ch.dml.insert-into.from-infile.o051"
 kind = "identifier_class"
 required = true
 target = "<db>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.dml.insert-into.from-infile.o042"
@@ -1488,12 +1454,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.dml.insert-into.from-infile.o043"
+id = "ch.dml.insert-into.from-infile.o052"
 kind = "identifier_class"
 required = true
 target = "<table>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.dml.insert-into.from-infile.o044"
@@ -1504,12 +1470,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.dml.insert-into.from-infile.o045"
+id = "ch.dml.insert-into.from-infile.o053"
 kind = "identifier_class"
 required = true
 target = "<format_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.dml.insert-into.function.o001"
@@ -1600,11 +1566,11 @@ target = "<db> in [ <db> . ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.dml.insert-into.select.o008"
+id = "ch.dml.insert-into.select.o028"
 kind = "negative_neighbour"
 required = true
 target = "<db> in [ <db> . ]"
-note = "a string literal in place of <db>"
+note = "a numeric literal in place of <db>"
 
 [[obligation]]
 id = "ch.dml.insert-into.select.o009"
@@ -1621,11 +1587,11 @@ target = "<table>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.dml.insert-into.select.o011"
+id = "ch.dml.insert-into.select.o029"
 kind = "negative_neighbour"
 required = true
 target = "<table>"
-note = "a string literal in place of <table>"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.dml.insert-into.select.o012"
@@ -1668,13 +1634,6 @@ target = "<c2> in [ ( <c1> , <c2> , <c3> ) ]"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.dml.insert-into.select.o018"
-kind = "required_operand_missing"
-required = true
-target = "<c3> in [ ( <c1> , <c2> , <c3> ) ]"
-note = "omit <c3>"
-
-[[obligation]]
 id = "ch.dml.insert-into.select.o019"
 kind = "operand_type_class"
 required = true
@@ -1714,12 +1673,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.dml.insert-into.select.o025"
+id = "ch.dml.insert-into.select.o030"
 kind = "identifier_class"
 required = true
 target = "<db>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.dml.insert-into.select.o026"
@@ -1730,12 +1689,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.dml.insert-into.select.o027"
+id = "ch.dml.insert-into.select.o031"
 kind = "identifier_class"
 required = true
 target = "<table>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.dml.insert-into.settings-format.o001"
@@ -1758,18 +1717,11 @@ target = "<table>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.dml.insert-into.settings-format.o004"
+id = "ch.dml.insert-into.settings-format.o016"
 kind = "negative_neighbour"
 required = true
 target = "<table>"
-note = "a string literal in place of <table>"
-
-[[obligation]]
-id = "ch.dml.insert-into.settings-format.o005"
-kind = "required_operand_missing"
-required = true
-target = "<format_name>"
-note = "omit <format_name>"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.dml.insert-into.settings-format.o006"
@@ -1779,18 +1731,11 @@ target = "<format_name>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.dml.insert-into.settings-format.o007"
+id = "ch.dml.insert-into.settings-format.o017"
 kind = "negative_neighbour"
 required = true
 target = "<format_name>"
-note = "a string literal in place of <format_name>"
-
-[[obligation]]
-id = "ch.dml.insert-into.settings-format.o008"
-kind = "required_operand_missing"
-required = true
-target = "<data_set>"
-note = "omit <data_set>"
+note = "a numeric literal in place of <format_name>"
 
 [[obligation]]
 id = "ch.dml.insert-into.settings-format.o009"
@@ -1820,12 +1765,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.dml.insert-into.settings-format.o013"
+id = "ch.dml.insert-into.settings-format.o018"
 kind = "identifier_class"
 required = true
 target = "<table>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.dml.insert-into.settings-format.o014"
@@ -1836,12 +1781,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.dml.insert-into.settings-format.o015"
+id = "ch.dml.insert-into.settings-format.o019"
 kind = "identifier_class"
 required = true
 target = "<format_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.dml.insert-into.values.o001"
@@ -1888,11 +1833,11 @@ target = "<db> in [ <db> . ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.dml.insert-into.values.o008"
+id = "ch.dml.insert-into.values.o046"
 kind = "negative_neighbour"
 required = true
 target = "<db> in [ <db> . ]"
-note = "a string literal in place of <db>"
+note = "a numeric literal in place of <db>"
 
 [[obligation]]
 id = "ch.dml.insert-into.values.o009"
@@ -1909,11 +1854,11 @@ target = "<table>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.dml.insert-into.values.o011"
+id = "ch.dml.insert-into.values.o047"
 kind = "negative_neighbour"
 required = true
 target = "<table>"
-note = "a string literal in place of <table>"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.dml.insert-into.values.o012"
@@ -1956,13 +1901,6 @@ target = "<c2> in [ ( <c1> , <c2> , <c3> ) ]"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.dml.insert-into.values.o018"
-kind = "required_operand_missing"
-required = true
-target = "<c3> in [ ( <c1> , <c2> , <c3> ) ]"
-note = "omit <c3>"
-
-[[obligation]]
 id = "ch.dml.insert-into.values.o019"
 kind = "operand_type_class"
 required = true
@@ -1982,25 +1920,11 @@ required = true
 target = "[ SETTINGS ... ]"
 
 [[obligation]]
-id = "ch.dml.insert-into.values.o022"
-kind = "required_operand_missing"
-required = true
-target = "<v11>"
-note = "omit <v11>"
-
-[[obligation]]
 id = "ch.dml.insert-into.values.o023"
 kind = "operand_type_class"
 required = true
 target = "<v11>"
 note = "a valid operand"
-
-[[obligation]]
-id = "ch.dml.insert-into.values.o024"
-kind = "required_operand_missing"
-required = true
-target = "<v12>"
-note = "omit <v12>"
 
 [[obligation]]
 id = "ch.dml.insert-into.values.o025"
@@ -2010,25 +1934,11 @@ target = "<v12>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.dml.insert-into.values.o026"
-kind = "required_operand_missing"
-required = true
-target = "<v13>"
-note = "omit <v13>"
-
-[[obligation]]
 id = "ch.dml.insert-into.values.o027"
 kind = "operand_type_class"
 required = true
 target = "<v13>"
 note = "a valid operand"
-
-[[obligation]]
-id = "ch.dml.insert-into.values.o028"
-kind = "required_operand_missing"
-required = true
-target = "<v21>"
-note = "omit <v21>"
 
 [[obligation]]
 id = "ch.dml.insert-into.values.o029"
@@ -2038,25 +1948,11 @@ target = "<v21>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.dml.insert-into.values.o030"
-kind = "required_operand_missing"
-required = true
-target = "<v22>"
-note = "omit <v22>"
-
-[[obligation]]
 id = "ch.dml.insert-into.values.o031"
 kind = "operand_type_class"
 required = true
 target = "<v22>"
 note = "a valid operand"
-
-[[obligation]]
-id = "ch.dml.insert-into.values.o032"
-kind = "required_operand_missing"
-required = true
-target = "<v23>"
-note = "omit <v23>"
 
 [[obligation]]
 id = "ch.dml.insert-into.values.o033"
@@ -2084,30 +1980,6 @@ required = true
 note = "the form without its required VALUES"
 
 [[obligation]]
-id = "ch.dml.insert-into.values.o037"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ("
-
-[[obligation]]
-id = "ch.dml.insert-into.values.o038"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required )"
-
-[[obligation]]
-id = "ch.dml.insert-into.values.o039"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ( #2"
-
-[[obligation]]
-id = "ch.dml.insert-into.values.o040"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ) #2"
-
-[[obligation]]
 id = "ch.dml.insert-into.values.o041"
 kind = "interaction_all_options"
 required = true
@@ -2122,12 +1994,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.dml.insert-into.values.o043"
+id = "ch.dml.insert-into.values.o048"
 kind = "identifier_class"
 required = true
 target = "<db>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.dml.insert-into.values.o044"
@@ -2138,12 +2010,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.dml.insert-into.values.o045"
+id = "ch.dml.insert-into.values.o049"
 kind = "identifier_class"
 required = true
 target = "<table>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.dml.update.o001"
@@ -2178,11 +2050,11 @@ target = "<db> in [ <db> . ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.dml.update.o006"
+id = "ch.dml.update.o041"
 kind = "negative_neighbour"
 required = true
 target = "<db> in [ <db> . ]"
-note = "a string literal in place of <db>"
+note = "a numeric literal in place of <db>"
 
 [[obligation]]
 id = "ch.dml.update.o007"
@@ -2199,11 +2071,11 @@ target = "<table>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.dml.update.o009"
+id = "ch.dml.update.o042"
 kind = "negative_neighbour"
 required = true
 target = "<table>"
-note = "a string literal in place of <table>"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.dml.update.o010"
@@ -2232,11 +2104,11 @@ target = "<cluster> in [ ON CLUSTER <cluster> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.dml.update.o014"
+id = "ch.dml.update.o043"
 kind = "negative_neighbour"
 required = true
 target = "<cluster> in [ ON CLUSTER <cluster> ]"
-note = "a string literal in place of <cluster>"
+note = "a numeric literal in place of <cluster>"
 
 [[obligation]]
 id = "ch.dml.update.o015"
@@ -2253,11 +2125,11 @@ target = "<column1>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.dml.update.o017"
+id = "ch.dml.update.o044"
 kind = "negative_neighbour"
 required = true
 target = "<column1>"
-note = "a string literal in place of <column1>"
+note = "a numeric literal in place of <column1>"
 
 [[obligation]]
 id = "ch.dml.update.o018"
@@ -2339,12 +2211,6 @@ required = true
 note = "the form without its required SET"
 
 [[obligation]]
-id = "ch.dml.update.o030"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required PARTITION in [ IN PARTITION <partition_expr> ]"
-
-[[obligation]]
 id = "ch.dml.update.o031"
 kind = "negative_neighbour"
 required = true
@@ -2365,12 +2231,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.dml.update.o034"
+id = "ch.dml.update.o045"
 kind = "identifier_class"
 required = true
 target = "<db>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.dml.update.o035"
@@ -2381,12 +2247,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.dml.update.o036"
+id = "ch.dml.update.o046"
 kind = "identifier_class"
 required = true
 target = "<table>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.dml.update.o037"
@@ -2397,12 +2263,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.dml.update.o038"
+id = "ch.dml.update.o047"
 kind = "identifier_class"
 required = true
 target = "<cluster>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.dml.update.o039"
@@ -2413,9 +2279,9 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.dml.update.o040"
+id = "ch.dml.update.o048"
 kind = "identifier_class"
 required = true
 target = "<column1>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"

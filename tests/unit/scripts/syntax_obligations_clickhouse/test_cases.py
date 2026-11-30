@@ -28,6 +28,36 @@ from tests.unit.scripts.syntax_obligations_clickhouse.helpers import built_cases
             expected_present=(("BEGIN TRANSACTION", "accept"),),
             expected_absent_prefix="BEGIN v1",
         ),
+        CaseTestCase(
+            description="a keyword in place of a name is accepted unquoted and quoted",
+            family="ddl",
+            form="ch.ddl.drop.user",
+            expected_present=(("DROP USER SELECT", "accept"), ('DROP USER "SELECT"', "accept")),
+            expected_absent_prefix="DROP USER SELECT ;",
+        ),
+        CaseTestCase(
+            description="the wrong name is a numeric literal, which ClickHouse never reads as one",
+            family="ddl",
+            form="ch.ddl.drop.user",
+            expected_present=(("DROP USER 1", "reject"), ("DROP USER t2 ON CLUSTER 1", "reject")),
+            expected_absent_prefix="DROP USER 'v1'",
+        ),
+        CaseTestCase(
+            description="a reading writes the join condition without the grouping parentheses",
+            family="query",
+            form="ch.query.select.join",
+            expected_present=(("SELECT c1 FROM v1 JOIN v1 ON c1", "accept"),),
+            expected_absent_prefix="SELECT c1 FROM v1 JOIN v1 ( ON",
+        ),
+        CaseTestCase(
+            description="a form's operand class makes the KILL condition an expression",
+            family="utility",
+            form="ch.utility.kill.query-where",
+            expected_present=(
+                ("KILL QUERY ON CLUSTER default WHERE query_id = '1' SYNC FORMAT TSV", "accept"),
+            ),
+            expected_absent_prefix="KILL QUERY WHERE SELECT",
+        ),
     ),
     ids=lambda case: case.description,
 )

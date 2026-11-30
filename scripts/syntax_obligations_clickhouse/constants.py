@@ -122,6 +122,32 @@ FILLS: dict[str, str] = {
     "index": "1",
     "length": "1",
     "num": "1",
+    "privilege": "SELECT",
+    "partition_name": "tuple ( )",
+    "partition": "tuple ( )",
+    "partition_expression": "tuple ( )",
+    "uuid": "'123e4567-e89b-12d3-a456-426614174000'",
+    "part_name": "'all_1_1_0'",
+    "window_function": "count ( )",
+    "aggregate_function": "sum",
+    "expression_to_bound_rows_withing_the_group": "UNBOUNDED PRECEDING",
+    "interval": "INTERVAL 1 DAY",
+    "host_port": "'localhost:9000'",
+    "lambda_function": "( acc , x ) -> acc + x",
+    "access_storage_type": "local_directory",
+    "connection_string": "'DefaultEndpointsProtocol=https'",
+    "storage_account_url": "'https://a1.blob.core.windows.net'",
+    "container_name": "'c1'",
+    "blobpath": "'p1'",
+    "named_collection": "nc1",
+    "option": "format",
+    "compression_codec": "CODEC ( ZSTD )",
+    "ttl_expr": "toDateTime ( 0 ) + INTERVAL 1 DAY",
+    "time_window_function": "tumble ( now ( ) , INTERVAL 1 SECOND )",
+    "source_name": "CLICKHOUSE",
+    "layout_name": "FLAT",
+    "max_val": "0",
+    "min_val": "0",
 }
 CH_REPEAT_FILLS: dict[tuple[str, str], str] = {
     ("table", "t1"): "t2",
@@ -137,8 +163,123 @@ FORM_FILLS: dict[str, dict[str, str]] = {
     "ch.ddl.create.database": {"db_name": "d3"},
     "ch.ddl.drop.": {"name": "t2", "table": "t2"},
     "ch.ddl.rename.": {"name": "t2", "table": "t2"},
+    "ch.ddl.create.view.create-materialized-view-refresh": {
+        "table_name": "v3",
+        "name": "v3",
+        "interval": "1 HOUR",
+    },
+    "ch.ddl.alter.column.": {
+        "codec": "CODEC ( ZSTD )",
+        "default_expr": "DEFAULT 1",
+        "property": "DEFAULT",
+    },
+    "ch.ddl.alter.statistics.": {"type": "tdigest"},
+    "ch.ddl.create.table.create-table-primary-key": {
+        "table_name": "t3",
+        "name1": "c3",
+        "name2": "c4",
+        "type1": "Int32",
+        "expr1": "c3",
+        "expr2": "c4",
+    },
+    "ch.ddl.create.table.create-table-as-alter": {
+        "table_name": "t3",
+        "name2": "t1",
+        "db2": "default",
+    },
+    "ch.utility.check-table": {"part_name": "'all_1_1_0'"},
+    "ch.utility.system.unfreeze": {"backup_name": "'b1'"},
+    "ch.utility.show.settings-like-ilike": {"name": "'max%'"},
+    "ch.functions.table.generate": {"structure": "'c1 Int32'"},
+    "ch.ddl.create.view.create-view-as-select.parameterized-view": {
+        "view": "v3",
+        "datatype1": "Int32",
+        "datatype2": "Int32",
+    },
+    "ch.functions.table.mysql": {"replace_query": "0"},
+    "ch.functions.date-time.date-bin": {"unit": "DAY"},
+    "ch.functions.date-time.time-bucket": {"unit": "DAY"},
+    "ch.functions.date-time.tostartofinterval": {"unit": "DAY"},
+    "ch.query.select.sample": {"k": "0.1", "m": "0.5"},
+    "ch.dml.insert-into.from-infile": {"type": "'gzip'"},
+    "ch.query.select.into-outfile": {"type": "'gzip'"},
+    "ch.utility.kill.": {
+        "where_expression_to_select_from_system.processes_query": "query_id = '1'",
+        "where_expression_to_select_from_system.mutations_query": "mutation_id = '1'",
+    },
+    "ch.functions.other.formatquery": {"query": "'SELECT 1'"},
+    "ch.functions.table.fuzzquery": {"query": "'SELECT 1'"},
+    "ch.query.select.with.as": {"subquery_expression": "( SELECT 1 )"},
+    "ch.query.select.array-join": {"left_subquery": "t1"},
 }
-FORM_ELISIONS: dict[str, dict[str, str]] = {}
+QUOTA_UNITS: tuple[str, ...] = (
+    "second",
+    "minute",
+    "hour",
+    "day",
+    "week",
+    "month",
+    "quarter",
+    "year",
+)
+QUOTA_FILLS: dict[str, str] = {
+    **{name: name for name in ("user_name", "ip_address", "client_key")},
+    **{unit: unit.upper() for unit in QUOTA_UNITS},
+    **{
+        limit: limit
+        for limit in (
+            "queries",
+            "query_selects",
+            "query_inserts",
+            "errors",
+            "result_rows",
+            "result_bytes",
+            "read_rows",
+            "read_bytes",
+            "written_bytes",
+            "execution_time",
+            "failed_sequential_authentications",
+        )
+    },
+}
+FORM_FILLS.update(
+    {"ch.security_admin.alter.quota": QUOTA_FILLS, "ch.security_admin.create.quota": QUOTA_FILLS}
+)
+ELISIONS: dict[str, str] = {
+    "SELECT": "1",
+    "SETTINGS": "max_threads = 1",
+    "FORMAT": "TSV",
+    "ORDER BY": "c1",
+    "PARTITION BY": "c1",
+    "SAMPLE BY": "c1",
+    "TTL": "now ( )",
+    "COLUMNS": "c1 Int32",
+    "IN": "( 1 , 2 )",
+}
+"""What a bare `...` after these keywords stands for in every ClickHouse form."""
+FORM_ELISIONS: dict[str, dict[str, str]] = {
+    "ch.ddl.create.view.alter-table-modify-refresh": {
+        "EVERY": "1 HOUR",
+        "AFTER": "1 HOUR",
+        "RANDOMIZE FOR": "1 MINUTE",
+        "DEPENDS ON": "t1",
+        "SETTINGS": "refresh_retries = 1",
+    },
+    "ch.ddl.alter.column.alter-table-add-drop": {
+        "ADD COLUMN": "c3 Int32",
+        "DROP COLUMN": "c2",
+        "RENAME COLUMN": "c2 TO c3",
+        "CLEAR COLUMN": "c2",
+        "COMMENT COLUMN": "c2 'x'",
+        "MODIFY COLUMN": "c2 Int64",
+        "ALTER COLUMN": "c2 TYPE Int64",
+        "MATERIALIZE COLUMN": "c2",
+    },
+    "ch.ddl.alter.setting.alter-table-modify-reset": {
+        "MODIFY SETTING": "max_threads = 1",
+        "RESET SETTING": "max_threads",
+    },
+}
 EXPRESSION_CONTEXT: tuple[str, str] = ("SELECT ( ", " )")
 VALUE_CONTEXT: tuple[str, str] = ("SELECT ", "")
 CLAUSE_CONTEXT: tuple[str, str] = ("SELECT c1 FROM t1 ", "")
@@ -182,6 +323,16 @@ FORM_CONTEXTS: dict[str, tuple[str, str]] = {
     "ch.expressions.syntax.alias": VALUE_CONTEXT,
     "ch.expressions.syntax.asterisk": ("SELECT ", " FROM t1"),
     "ch.expressions.syntax.comments": ("SELECT 1 ", ""),
+    "ch.ddl.alter.column.drop-column": ALTER_CONTEXT,
+    "ch.ddl.alter.column.rename-column-to": ALTER_CONTEXT,
+    "ch.query.select.order-by.order-by-modifiers": ("", ""),
+    "ch.query.select.offset.subscript": ("SELECT c1 FROM t1 ORDER BY c1 ", ""),
+    "ch.query.select.with.as": ("", " SELECT 1"),
+    "ch.query.select.limit.select-top-from-numbers": ("", ""),
+    "ch.query.select.with.as.common-scalar-expressions": ("", " SELECT 1"),
+    "ch.functions.table.loop.": ("", ""),
+    "ch.functions.table": ("", ""),
+    "ch.expressions.type.special-data-types.interval": EXPRESSION_CONTEXT,
 }
 FAMILY_CONTEXTS: dict[str, tuple[str, str]] = {
     **dict.fromkeys(STATEMENT_FAMILIES, ("", "")),
@@ -192,6 +343,8 @@ CH_CLASS_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"^(?:select|select_query|subquery(?:_expression)?|statement\d)$"), "query"),
     (re.compile(r"^(?:type\d*|data_type|element_type|key_type|value_type)$"), "data_type"),
     (re.compile(r"(?:^|_)(?:file_name|filename|path|url|comment|pattern)$"), "string_literal"),
+    (re.compile(r"^partition(?:_name|_expr|_expression)?$"), "expression"),
+    (re.compile(r"^access_storage_type$"), "identifier"),
     (re.compile(r"^(?:db|database|cluster|cluster_name|table\d?|view)$"), "identifier"),
 )
 
@@ -203,3 +356,72 @@ CH_TOKEN: re.Pattern[str] = re.compile(
     r"|(?P<punct>(?<=\\)[\[\]|{}]|<=>|::|->|<=|>=|==|<>|!=|\|\||(?![\[\]{}|])\S)"
     r"|(?P<bracket>[\[\]{}|]))"
 )
+
+KEYWORD_NOTE: str = (
+    "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated "
+    "as such only in their context), unquoted and double-quoted (both expected acceptance)"
+)
+NAME_WRONG: str = "a numeric literal"
+NAME_WRONG_FILL: str = "1"
+WORD_CLASS: str = "word"
+QUOTA_WORDS: dict[str, str] = {
+    name: WORD_CLASS
+    for name in (
+        "user_name",
+        "ip_address",
+        "client_key",
+        "second",
+        "minute",
+        "hour",
+        "day",
+        "week",
+        "month",
+        "quarter",
+        "year",
+        "queries",
+        "query_selects",
+        "query_inserts",
+        "errors",
+        "result_rows",
+        "result_bytes",
+        "read_rows",
+        "read_bytes",
+        "written_bytes",
+        "execution_time",
+        "failed_sequential_authentications",
+    )
+}
+FORM_CLASSES: dict[str, dict[str, str]] = {
+    "ch.security_admin.alter.quota": QUOTA_WORDS,
+    "ch.security_admin.create.quota": QUOTA_WORDS,
+    "ch.dml.insert-into.from-infile": {"type": "string_literal"},
+    "ch.query.select.into-outfile": {"type": "string_literal"},
+    "ch.utility.kill.": {
+        "where_expression_to_select_from_system.processes_query": "expression",
+        "where_expression_to_select_from_system.mutations_query": "expression",
+    },
+    "ch.functions.other.formatquery": {"query": "string_literal"},
+    "ch.functions.table.fuzzquery": {"query": "string_literal"},
+    "ch.query.select.with.as": {"subquery_expression": "operand"},
+    "ch.query.select.array-join": {"left_subquery": "operand"},
+    "ch.ddl.alter.statistics.": {"type": WORD_CLASS},
+    "ch.utility.check-table": {"part_name": "string_literal"},
+    "ch.utility.system.unfreeze": {"backup_name": "string_literal"},
+    "ch.utility.show.settings-like-ilike": {"name": "string_literal"},
+    "ch.functions.table.generate": {"structure": "string_literal"},
+    "ch.functions.table.mysql": {"replace_query": "expression"},
+    **dict.fromkeys(
+        ("ch.query.select.except.from-except-select-from", "ch.query.select.intersect"),
+        {"column1": "expression", "column2": "expression"},
+    ),
+    "ch.functions.aggregate.": {"column": "expression"},
+    "ch.functions.numeric-indexed-vector.": {"col1": "expression", "col2": "expression"},
+    "ch.functions.aggregate.parametric.sequencenextnode": {
+        "column": "expression",
+        "event_column": "expression",
+    },
+    "ch.expressions.operator.in": {"table": "expression", "db": "expression"},
+    "ch.functions.table.remote.": {"table": "expression", "db": "expression"},
+    "ch.functions.table.cluster": {"table": "expression", "db": "expression"},
+    "ch.expressions.type.aggregatefunction": {"aggregate_function_name": "expression"},
+}

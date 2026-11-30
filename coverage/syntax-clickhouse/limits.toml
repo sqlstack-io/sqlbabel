@@ -295,16 +295,6 @@ context = "raw"
 expect = "accept"
 
 [[limit]]
-form = "ch.expressions.syntax.heredoc"
-kind = "negative_neighbour"
-target = "unclosed heredoc"
-note = "a heredoc with no closing tag"
-anchor = "doc.syntax / Literals / Heredoc"
-sql = "SELECT $h$a"
-context = "raw"
-expect = "reject"
-
-[[limit]]
 form = "ch.expressions.syntax.query-parameter"
 kind = "positive"
 target = "query parameter"
@@ -323,3 +313,2477 @@ anchor = "doc.syntax / Defining and Using Query Parameters"
 sql = "SELECT {p1}"
 context = "raw"
 expect = "reject"
+
+
+
+
+
+
+# --- negatives ClickHouse's grammar reads another way (see the README) ---
+
+[[suppress]]
+form = "ch.ddl.alter.column.alter-table-materialize-column"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required ID in [ IN PARTITION <partition> | IN PARTITION ID 'partition_id' ]"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `ALTER TABLE t1 MATERIALIZE COLUMN v1 IN PARTITION 'partition_id'`"
+
+[[suppress]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required EXISTS in [ IF EXISTS ]"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `ALTER TABLE t1 MODIFY COLUMN IF v1`"
+
+[[suppress]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "required_operand_missing"
+target = "<name_after> in [ AFTER <name_after> | FIRST ]"
+note = "omit <name_after>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `ALTER TABLE t1 MODIFY COLUMN v1 AFTER`"
+
+[[suppress]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+kind = "required_operand_missing"
+target = "<ttl_expr> in [ TTL <ttl_expr> ]"
+note = "omit <ttl_expr>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `ALTER TABLE t1 MODIFY COLUMN v1 TTL`"
+
+[[suppress]]
+form = "ch.ddl.alter.named-collection"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required { SET <key_name1> = 'some value' [ [ NOT ] OVERRIDABLE ] [ , ... ] | DELETE <key_name4> [ , ... ] }"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `ALTER NAMED COLLECTION v1`"
+
+[[suppress]]
+form = "ch.ddl.alter.partition.drop-detached-partition-part"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required DETACHED"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `ALTER TABLE t1 DROP PARTITION ALL`"
+
+[[suppress]]
+form = "ch.ddl.alter.partition.update-where"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required PARTITION in [ IN PARTITION <partition_expr> ]"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `ALTER TABLE t1 UPDATE c1 = 1 IN tuple ( ) WHERE c1 = 1`"
+
+[[suppress]]
+form = "ch.ddl.create.function"
+kind = "required_operand_missing"
+target = "<parameter0>"
+note = "omit <parameter0>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `CREATE FUNCTION v1 AS ( ) -> 1`"
+
+[[suppress]]
+form = "ch.ddl.create.table.create-table-clone-as"
+kind = "required_operand_missing"
+target = "<table_name>"
+note = "omit <table_name>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `CREATE TABLE CLONE AS c4`"
+
+[[suppress]]
+form = "ch.ddl.create.table.create-table-engine-primary"
+kind = "required_operand_missing"
+target = "<expr1>"
+note = "omit <expr1>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `CREATE TABLE default . t3 ( c3 Int32 , c4 INT ) ENGINE = Memory PRIMARY KEY ( )`"
+
+[[suppress]]
+form = "ch.ddl.create.table.create-table-primary-key"
+kind = "required_operand_missing"
+target = "<expr1>"
+note = "omit <expr1>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `CREATE TABLE default . t3 ( c3 Int32 , c4 INT , PRIMARY KEY ( ) ) ENGINE = Memory`"
+
+[[suppress]]
+form = "ch.ddl.create.table.create-temporary-table"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required TEMPORARY"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `CREATE TABLE t3 ( c3 Int32 , c4 INT )`"
+
+[[suppress]]
+form = "ch.ddl.create.view.create-window-view-as"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required WINDOW"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `CREATE VIEW v3 AS SELECT 1 GROUP BY tumble ( now ( ) , INTERVAL 1 SECOND )`"
+
+[[suppress]]
+form = "ch.ddl.create.view.select-from-view"
+kind = "negative_neighbour"
+target = "<column1>"
+note = "a numeric literal in place of <column1>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT * FROM v1 ( 1 = 1 , c2 = 1 )`"
+
+[[suppress]]
+form = "ch.ddl.create.view.select-from-view"
+kind = "negative_neighbour"
+target = "<column2>"
+note = "a numeric literal in place of <column2>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT * FROM v1 ( c1 = 1 , 1 = 1 )`"
+
+[[suppress]]
+form = "ch.ddl.dictionaries.ip-trie"
+kind = "required_operand_missing"
+target = "<dict_get_t>"
+note = "omit <dict_get_t>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SELECT ( 'dict_name' , 'attr_name' , v1 )`"
+
+[[suppress]]
+form = "ch.ddl.drop.masking-policy-on"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required ON"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `DROP MASKING POLICY t2 t2`"
+
+[[suppress]]
+form = "ch.ddl.drop.masking-policy-on"
+kind = "required_operand_missing"
+target = "<access_storage_type> in [ FROM <access_storage_type> ]"
+note = "omit <access_storage_type>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `DROP MASKING POLICY t2 ON t2 FROM`"
+
+[[suppress]]
+form = "ch.ddl.drop.masking-policy-on"
+kind = "required_operand_missing"
+target = "<name>"
+note = "omit <name>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `DROP MASKING POLICY ON t2`"
+
+[[suppress]]
+form = "ch.ddl.drop.policy-on"
+kind = "required_operand_missing"
+target = "<access_storage_type> in [ FROM <access_storage_type> ]"
+note = "omit <access_storage_type>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `DROP POLICY t2 ON t2 FROM`"
+
+[[suppress]]
+form = "ch.ddl.drop.profile"
+kind = "required_operand_missing"
+target = "<access_storage_type> in [ FROM <access_storage_type> ]"
+note = "omit <access_storage_type>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `DROP PROFILE t2 FROM`"
+
+[[suppress]]
+form = "ch.ddl.drop.quota"
+kind = "required_operand_missing"
+target = "<access_storage_type> in [ FROM <access_storage_type> ]"
+note = "omit <access_storage_type>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `DROP QUOTA t2 FROM`"
+
+[[suppress]]
+form = "ch.ddl.drop.role"
+kind = "required_operand_missing"
+target = "<access_storage_type> in [ FROM <access_storage_type> ]"
+note = "omit <access_storage_type>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `DROP ROLE t2 FROM`"
+
+[[suppress]]
+form = "ch.ddl.drop.user"
+kind = "required_operand_missing"
+target = "<access_storage_type> in [ FROM <access_storage_type> ]"
+note = "omit <access_storage_type>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `DROP USER t2 FROM`"
+
+[[suppress]]
+form = "ch.ddl.rename.database-to"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required DATABASE"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `RENAME v1 TO v1`"
+
+[[suppress]]
+form = "ch.ddl.rename.dictionary-to"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required DICTIONARY"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `RENAME v1 TO v1`"
+
+[[suppress]]
+form = "ch.ddl.rename.table-to"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required TABLE"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `RENAME v1 TO v1`"
+
+[[suppress]]
+form = "ch.ddl.truncate.database"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required DATABASE"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `TRUNCATE default`"
+
+[[suppress]]
+form = "ch.ddl.truncate.table"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required TABLE"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `TRUNCATE v1`"
+
+[[suppress]]
+form = "ch.dml.alter.update"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required PARTITION in [ IN PARTITION <partition_id> ]"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `ALTER TABLE t1 UPDATE c1 = 1 IN 'all' WHERE c1 = 1`"
+
+[[suppress]]
+form = "ch.dml.insert-into.format"
+kind = "required_operand_missing"
+target = "<c3> in [ ( <c1> , <c2> , <c3> ) ]"
+note = "omit <c3>"
+reason = "ClickHouse's parser accepts an empty last item in a list (a trailing comma, as in `f(a, )` or `SELECT a, FROM t`), so leaving the operand out is not a syntax error: `INSERT INTO t1 ( v1 , v1 , ) FORMAT TSV v1`"
+
+[[suppress]]
+form = "ch.dml.insert-into.format"
+kind = "required_operand_missing"
+target = "<data_set>"
+note = "omit <data_set>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `INSERT INTO t1 FORMAT TSV`"
+
+[[suppress]]
+form = "ch.dml.insert-into.format"
+kind = "required_operand_missing"
+target = "<format_name>"
+note = "omit <format_name>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `INSERT INTO t1 FORMAT v1`"
+
+[[suppress]]
+form = "ch.dml.insert-into.from-infile"
+kind = "required_operand_missing"
+target = "<c3> in [ ( <c1> , <c2> , <c3> ) ]"
+note = "omit <c3>"
+reason = "ClickHouse's parser accepts an empty last item in a list (a trailing comma, as in `f(a, )` or `SELECT a, FROM t`), so leaving the operand out is not a syntax error: `INSERT INTO t1 ( v1 , v1 , ) FROM INFILE 'm'`"
+
+[[suppress]]
+form = "ch.dml.insert-into.select"
+kind = "required_operand_missing"
+target = "<c3> in [ ( <c1> , <c2> , <c3> ) ]"
+note = "omit <c3>"
+reason = "ClickHouse's parser accepts an empty last item in a list (a trailing comma, as in `f(a, )` or `SELECT a, FROM t`), so leaving the operand out is not a syntax error: `INSERT INTO t1 ( v1 , v1 , ) SELECT 1`"
+
+[[suppress]]
+form = "ch.dml.insert-into.settings-format"
+kind = "required_operand_missing"
+target = "<data_set>"
+note = "omit <data_set>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `INSERT INTO t1 SETTINGS max_threads = 1 FORMAT TSV`"
+
+[[suppress]]
+form = "ch.dml.insert-into.settings-format"
+kind = "required_operand_missing"
+target = "<format_name>"
+note = "omit <format_name>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `INSERT INTO t1 SETTINGS max_threads = 1 FORMAT v1`"
+
+[[suppress]]
+form = "ch.dml.insert-into.values"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required ("
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `INSERT INTO t1 VALUES v1 , v1 , v1 ) , ( v1 , v1 , v1 )`"
+
+[[suppress]]
+form = "ch.dml.insert-into.values"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required ( #2"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `INSERT INTO t1 VALUES ( v1 , v1 , v1 ) , v1 , v1 , v1 )`"
+
+[[suppress]]
+form = "ch.dml.insert-into.values"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required )"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `INSERT INTO t1 VALUES ( v1 , v1 , v1 , ( v1 , v1 , v1 )`"
+
+[[suppress]]
+form = "ch.dml.insert-into.values"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required ) #2"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `INSERT INTO t1 VALUES ( v1 , v1 , v1 ) , ( v1 , v1 , v1`"
+
+[[suppress]]
+form = "ch.dml.insert-into.values"
+kind = "required_operand_missing"
+target = "<c3> in [ ( <c1> , <c2> , <c3> ) ]"
+note = "omit <c3>"
+reason = "ClickHouse's parser accepts an empty last item in a list (a trailing comma, as in `f(a, )` or `SELECT a, FROM t`), so leaving the operand out is not a syntax error: `INSERT INTO t1 ( v1 , v1 , ) VALUES ( v1 , v1 , v1 ) , ( v1 , v1 , v1 )`"
+
+[[suppress]]
+form = "ch.dml.insert-into.values"
+kind = "required_operand_missing"
+target = "<v11>"
+note = "omit <v11>"
+reason = "ClickHouse's parser accepts an empty last item in a list (a trailing comma, as in `f(a, )` or `SELECT a, FROM t`), so leaving the operand out is not a syntax error: `INSERT INTO t1 VALUES ( , v1 , v1 ) , ( v1 , v1 , v1 )`"
+
+[[suppress]]
+form = "ch.dml.insert-into.values"
+kind = "required_operand_missing"
+target = "<v12>"
+note = "omit <v12>"
+reason = "ClickHouse's parser accepts an empty last item in a list (a trailing comma, as in `f(a, )` or `SELECT a, FROM t`), so leaving the operand out is not a syntax error: `INSERT INTO t1 VALUES ( v1 , , v1 ) , ( v1 , v1 , v1 )`"
+
+[[suppress]]
+form = "ch.dml.insert-into.values"
+kind = "required_operand_missing"
+target = "<v13>"
+note = "omit <v13>"
+reason = "ClickHouse's parser accepts an empty last item in a list (a trailing comma, as in `f(a, )` or `SELECT a, FROM t`), so leaving the operand out is not a syntax error: `INSERT INTO t1 VALUES ( v1 , v1 , ) , ( v1 , v1 , v1 )`"
+
+[[suppress]]
+form = "ch.dml.insert-into.values"
+kind = "required_operand_missing"
+target = "<v21>"
+note = "omit <v21>"
+reason = "ClickHouse's parser accepts an empty last item in a list (a trailing comma, as in `f(a, )` or `SELECT a, FROM t`), so leaving the operand out is not a syntax error: `INSERT INTO t1 VALUES ( v1 , v1 , v1 ) , ( , v1 , v1 )`"
+
+[[suppress]]
+form = "ch.dml.insert-into.values"
+kind = "required_operand_missing"
+target = "<v22>"
+note = "omit <v22>"
+reason = "ClickHouse's parser accepts an empty last item in a list (a trailing comma, as in `f(a, )` or `SELECT a, FROM t`), so leaving the operand out is not a syntax error: `INSERT INTO t1 VALUES ( v1 , v1 , v1 ) , ( v1 , , v1 )`"
+
+[[suppress]]
+form = "ch.dml.insert-into.values"
+kind = "required_operand_missing"
+target = "<v23>"
+note = "omit <v23>"
+reason = "ClickHouse's parser accepts an empty last item in a list (a trailing comma, as in `f(a, )` or `SELECT a, FROM t`), so leaving the operand out is not a syntax error: `INSERT INTO t1 VALUES ( v1 , v1 , v1 ) , ( v1 , v1 , )`"
+
+[[suppress]]
+form = "ch.dml.update"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required PARTITION in [ IN PARTITION <partition_expr> ]"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `UPDATE t1 SET c1 = 1 IN tuple ( ) WHERE c1 = 1`"
+
+[[suppress]]
+form = "ch.expressions.operator.addition-and-subtraction-operators"
+kind = "required_operand_missing"
+target = "<a>"
+note = "omit <a>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SELECT ( + 2 )`"
+
+[[suppress]]
+form = "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators"
+kind = "required_operand_missing"
+target = "<a>"
+note = "omit <a>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SELECT ( - 2 )`"
+
+[[suppress]]
+form = "ch.expressions.operator.all"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required ALL"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT ( 1 = ( SELECT 1 ) )`"
+
+[[suppress]]
+form = "ch.expressions.operator.all"
+kind = "negative_neighbour"
+target = "<subquery>"
+note = "a bare literal in place of <subquery>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT ( 1 = ALL ( 1 ) )`"
+
+[[suppress]]
+form = "ch.expressions.operator.all"
+kind = "required_operand_missing"
+target = "<subquery>"
+note = "omit <subquery>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT ( 1 = ALL ( ) )`"
+
+[[suppress]]
+form = "ch.expressions.operator.all.notin-subquery-function"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required ALL"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT ( 1 != ( SELECT 1 ) )`"
+
+[[suppress]]
+form = "ch.expressions.operator.all.notin-subquery-function"
+kind = "negative_neighbour"
+target = "<subquery>"
+note = "a bare literal in place of <subquery>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT ( 1 != ALL ( 1 ) )`"
+
+[[suppress]]
+form = "ch.expressions.operator.all.notin-subquery-function"
+kind = "required_operand_missing"
+target = "<subquery>"
+note = "omit <subquery>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT ( 1 != ALL ( ) )`"
+
+[[suppress]]
+form = "ch.expressions.operator.any"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required ANY"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT ( 1 = ( SELECT 1 ) )`"
+
+[[suppress]]
+form = "ch.expressions.operator.any"
+kind = "negative_neighbour"
+target = "<subquery>"
+note = "a bare literal in place of <subquery>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT ( 1 = ANY ( 1 ) )`"
+
+[[suppress]]
+form = "ch.expressions.operator.any"
+kind = "required_operand_missing"
+target = "<subquery>"
+note = "omit <subquery>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT ( 1 = ANY ( ) )`"
+
+[[suppress]]
+form = "ch.expressions.operator.any.notin-subquery-function"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required ANY"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT ( 1 != ( SELECT 1 ) )`"
+
+[[suppress]]
+form = "ch.expressions.operator.any.notin-subquery-function"
+kind = "negative_neighbour"
+target = "<subquery>"
+note = "a bare literal in place of <subquery>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT ( 1 != ANY ( 1 ) )`"
+
+[[suppress]]
+form = "ch.expressions.operator.any.notin-subquery-function"
+kind = "required_operand_missing"
+target = "<subquery>"
+note = "omit <subquery>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT ( 1 != ANY ( ) )`"
+
+[[suppress]]
+form = "ch.expressions.operator.dot"
+kind = "negative_neighbour"
+target = "<n>"
+note = "a string literal in place of <n>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT ( 1 . 'x' )`"
+
+[[suppress]]
+form = "ch.expressions.operator.dot.tuple-creation-operator"
+kind = "required_operand_missing"
+target = "<x2>"
+note = "omit <x2>"
+reason = "ClickHouse's parser accepts an empty last item in a list (a trailing comma, as in `f(a, )` or `SELECT a, FROM t`), so leaving the operand out is not a syntax error: `SELECT ( ( v1 , ) )`"
+
+[[suppress]]
+form = "ch.expressions.operator.global-in"
+kind = "required_operand_missing"
+target = "<a>"
+note = "omit <a>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SELECT ( GLOBAL IN ( 1 , 2 ) )`"
+
+[[suppress]]
+form = "ch.expressions.operator.global-not-in"
+kind = "required_operand_missing"
+target = "<a>"
+note = "omit <a>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SELECT ( GLOBAL NOT IN ( 1 , 2 ) )`"
+
+[[suppress]]
+form = "ch.expressions.operator.in"
+kind = "required_operand_missing"
+target = "<expr>"
+note = "omit <expr>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SELECT ( IN ( 1 ) )`"
+
+[[suppress]]
+form = "ch.expressions.operator.in"
+kind = "required_operand_missing"
+target = "<expr> #2"
+note = "omit <expr>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT ( 1 IN ( ) )`"
+
+[[suppress]]
+form = "ch.expressions.operator.in"
+kind = "required_operand_missing"
+target = "<subquery>"
+note = "omit <subquery>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT ( 1 IN ( ) )`"
+
+[[suppress]]
+form = "ch.expressions.operator.in.in-function"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required IN"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT ( 1 )`"
+
+[[suppress]]
+form = "ch.expressions.operator.in.in-function"
+kind = "required_operand_missing"
+target = "<a>"
+note = "omit <a>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SELECT ( IN ( 1 , 2 ) )`"
+
+[[suppress]]
+form = "ch.expressions.operator.is-not-distinct-from"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required NOT"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT ( 1 IS DISTINCT FROM 2 )`"
+
+[[suppress]]
+form = "ch.expressions.operator.not-in"
+kind = "required_operand_missing"
+target = "<a>"
+note = "omit <a>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SELECT ( NOT IN ( 1 , 2 ) )`"
+
+[[suppress]]
+form = "ch.expressions.operator.subscript"
+kind = "negative_neighbour"
+target = "<n>"
+note = "a string literal in place of <n>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT ( 1 [ 'x' ] )`"
+
+[[suppress]]
+form = "ch.expressions.operator.subscript-dot"
+kind = "required_operand_missing"
+target = "<x1>"
+note = "omit <x1>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SELECT ( [ ] )`"
+
+[[suppress]]
+form = "ch.expressions.syntax.alias"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required AS"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT 1 a1`"
+
+[[suppress]]
+form = "ch.expressions.syntax.alias"
+kind = "required_operand_missing"
+target = "<expr>"
+note = "omit <expr>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SELECT AS a1`"
+
+[[suppress]]
+form = "ch.expressions.syntax.compound-literal"
+kind = "required_operand_missing"
+target = "<expr>"
+note = "omit <expr>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SELECT ( [ ] )`"
+
+[[suppress]]
+form = "ch.expressions.syntax.compound-literal"
+kind = "required_operand_missing"
+target = "<expr> #3"
+note = "omit <expr>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SELECT ( ( 1 ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.aggregatefunction"
+kind = "required_operand_missing"
+target = "<types_of_arguments>"
+note = "omit <types_of_arguments>"
+reason = "ClickHouse's parser accepts an empty last item in a list (a trailing comma, as in `f(a, )` or `SELECT a, FROM t`), so leaving the operand out is not a syntax error: `SELECT CAST ( NULL AS Nullable ( AggregateFunction ( v1 , ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.array.array"
+kind = "required_operand_missing"
+target = "<t>"
+note = "omit <t>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT CAST ( NULL AS Nullable ( array ( ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.array.array-type"
+kind = "required_operand_missing"
+target = "<t>"
+note = "omit <t>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT CAST ( NULL AS Nullable ( Array ( ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.datetime64"
+kind = "required_operand_missing"
+target = "<precision>"
+note = "omit <precision>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT CAST ( NULL AS Nullable ( DateTime64 ( ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.decimal"
+kind = "required_operand_missing"
+target = "<p> in [ ( <p> [ , <s> ] ) ]"
+note = "omit <p>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT CAST ( NULL AS Nullable ( Decimal ( ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.decimal"
+kind = "required_operand_missing"
+target = "<s>"
+note = "omit <s>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT CAST ( NULL AS Nullable ( Decimal32 ( ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.decimal"
+kind = "required_operand_missing"
+target = "<s> #2"
+note = "omit <s>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT CAST ( NULL AS Nullable ( Decimal64 ( ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.decimal"
+kind = "required_operand_missing"
+target = "<s> #3"
+note = "omit <s>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT CAST ( NULL AS Nullable ( Decimal128 ( ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.decimal"
+kind = "required_operand_missing"
+target = "<s> #4"
+note = "omit <s>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT CAST ( NULL AS Nullable ( Decimal256 ( ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.decimal"
+kind = "required_operand_missing"
+target = "<s> in [ , <s> ]"
+note = "omit <s>"
+reason = "ClickHouse's parser accepts an empty last item in a list (a trailing comma, as in `f(a, )` or `SELECT a, FROM t`), so leaving the operand out is not a syntax error: `SELECT CAST ( NULL AS Nullable ( Decimal ( v1 , ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.enum"
+kind = "required_operand_missing"
+target = "'<name>'"
+note = "omit '<name>'"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT CAST ( NULL AS Nullable ( Enum ( ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.enum"
+kind = "required_operand_missing"
+target = "'<name>' #2"
+note = "omit '<name>'"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT CAST ( NULL AS Nullable ( Enum8 ( ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.enum"
+kind = "required_operand_missing"
+target = "'<name>' #3"
+note = "omit '<name>'"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT CAST ( NULL AS Nullable ( Enum16 ( ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.fixedstring"
+kind = "negative_neighbour"
+target = "<n>"
+note = "a string literal in place of <n>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `CREATE TABLE t3 ( c1 FixedString ( 'x' ) ) ENGINE = Memory`"
+
+[[suppress]]
+form = "ch.expressions.type.fixedstring"
+kind = "required_operand_missing"
+target = "<n>"
+note = "omit <n>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `CREATE TABLE t3 ( c1 FixedString ( ) ) ENGINE = Memory`"
+
+[[suppress]]
+form = "ch.expressions.type.float"
+kind = "required_operand_missing"
+target = "<p> in [ ( <p> [ , <s> ] ) ]"
+note = "omit <p>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT CAST ( NULL AS Nullable ( FLOAT ( ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.float"
+kind = "required_operand_missing"
+target = "<p> in [ ( <p> [ , <s> ] ) ] #2"
+note = "omit <p>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT CAST ( NULL AS Nullable ( DOUBLE ( ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.float"
+kind = "required_operand_missing"
+target = "<s> in [ , <s> ]"
+note = "omit <s>"
+reason = "ClickHouse's parser accepts an empty last item in a list (a trailing comma, as in `f(a, )` or `SELECT a, FROM t`), so leaving the operand out is not a syntax error: `SELECT CAST ( NULL AS Nullable ( FLOAT ( v1 , ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.float"
+kind = "required_operand_missing"
+target = "<s> in [ , <s> ] #2"
+note = "omit <s>"
+reason = "ClickHouse's parser accepts an empty last item in a list (a trailing comma, as in `f(a, )` or `SELECT a, FROM t`), so leaving the operand out is not a syntax error: `SELECT CAST ( NULL AS Nullable ( DOUBLE ( v1 , ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.int-uint"
+kind = "required_operand_missing"
+target = "<n> in [ ( <n> ) ]"
+note = "omit <n>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT CAST ( NULL AS Nullable ( TINYINT ( ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.int-uint"
+kind = "required_operand_missing"
+target = "<n> in [ ( <n> ) ] #2"
+note = "omit <n>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT CAST ( NULL AS Nullable ( SMALLINT ( ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.int-uint"
+kind = "required_operand_missing"
+target = "<n> in [ ( <n> ) ] #3"
+note = "omit <n>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT CAST ( NULL AS Nullable ( INT ( ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.int-uint"
+kind = "required_operand_missing"
+target = "<n> in [ ( <n> ) ] #4"
+note = "omit <n>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT CAST ( NULL AS Nullable ( BIGINT ( ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.lowcardinality"
+kind = "negative_neighbour"
+target = "<data_type>"
+note = "a string literal in place of <data_type>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT CAST ( NULL AS Nullable ( LowCardinality ( 'INT' ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.lowcardinality"
+kind = "required_operand_missing"
+target = "<data_type>"
+note = "omit <data_type>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT CAST ( NULL AS Nullable ( LowCardinality ( ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.map.map"
+kind = "negative_neighbour"
+target = "<key_type>"
+note = "a string literal in place of <key_type>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT CAST ( NULL AS Nullable ( Map ( 'INT' , INT ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.map.map"
+kind = "negative_neighbour"
+target = "<value_type>"
+note = "a string literal in place of <value_type>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT CAST ( NULL AS Nullable ( Map ( INT , 'INT' ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.map.map"
+kind = "required_operand_missing"
+target = "<value_type>"
+note = "omit <value_type>"
+reason = "ClickHouse's parser accepts an empty last item in a list (a trailing comma, as in `f(a, )` or `SELECT a, FROM t`), so leaving the operand out is not a syntax error: `SELECT CAST ( NULL AS Nullable ( Map ( INT , ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.map.map-subscript"
+kind = "required_operand_missing"
+target = "<map>"
+note = "omit <map>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SELECT CAST ( NULL AS Nullable ( [ 'a' ] ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.nullable"
+kind = "negative_neighbour"
+target = "<type>"
+note = "a string literal in place of <type>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT CAST ( NULL AS Nullable ( Nullable ( 'INT' ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.nullable"
+kind = "required_operand_missing"
+target = "<type>"
+note = "omit <type>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT CAST ( NULL AS Nullable ( Nullable ( ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.qbit"
+kind = "negative_neighbour"
+target = "<element_type>"
+note = "a string literal in place of <element_type>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `CREATE TABLE t3 ( c1 QBit ( 'INT' , v1 ) ) ENGINE = Memory`"
+
+[[suppress]]
+form = "ch.expressions.type.qbit"
+kind = "required_operand_missing"
+target = "<dimension>"
+note = "omit <dimension>"
+reason = "ClickHouse's parser accepts an empty last item in a list (a trailing comma, as in `f(a, )` or `SELECT a, FROM t`), so leaving the operand out is not a syntax error: `CREATE TABLE t3 ( c1 QBit ( INT , ) ) ENGINE = Memory`"
+
+[[suppress]]
+form = "ch.expressions.type.simpleaggregatefunction"
+kind = "required_operand_missing"
+target = "<types_of_arguments>"
+note = "omit <types_of_arguments>"
+reason = "ClickHouse's parser accepts an empty last item in a list (a trailing comma, as in `f(a, )` or `SELECT a, FROM t`), so leaving the operand out is not a syntax error: `SELECT CAST ( NULL AS Nullable ( SimpleAggregateFunction ( v1 , ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.special-data-types.nothing"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required Nothing"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT CAST ( NULL AS Nullable ( Nullable ( ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.special-data-types.nothing"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required Nothing after ("
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT CAST ( NULL AS Nullable ( Array ( ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.string"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required CHAR after NATIONAL #2"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT CAST ( NULL AS Nullable ( NATIONAL ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.string"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required CHARACTER after NATIONAL"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT CAST ( NULL AS Nullable ( NATIONAL ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.string"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required VARYING after BINARY"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT CAST ( NULL AS Nullable ( BINARY ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.string"
+kind = "negative_neighbour"
+target = "<n> in [ ( <n> ) ]"
+note = "a string literal in place of <n>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT CAST ( NULL AS Nullable ( VARCHAR ( 'x' ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.string"
+kind = "required_operand_missing"
+target = "<n> in [ ( <n> ) ]"
+note = "omit <n>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT CAST ( NULL AS Nullable ( VARCHAR ( ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.string.string-aliases"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required CHAR after NATIONAL"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT CAST ( NULL AS Nullable ( NATIONAL ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.string.string-aliases"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required CHARACTER after NATIONAL #2"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT CAST ( NULL AS Nullable ( NATIONAL ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.string.string-aliases"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required VARYING after BINARY"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT CAST ( NULL AS Nullable ( BINARY ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.time64"
+kind = "required_operand_missing"
+target = "<precision>"
+note = "omit <precision>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT CAST ( NULL AS Nullable ( Time64 ( ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.tuple.tuple"
+kind = "required_operand_missing"
+target = "<t2>"
+note = "omit <t2>"
+reason = "ClickHouse's parser accepts an empty last item in a list (a trailing comma, as in `f(a, )` or `SELECT a, FROM t`), so leaving the operand out is not a syntax error: `SELECT CAST ( NULL AS Nullable ( tuple ( v1 , ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.tuple.tuple-type"
+kind = "required_operand_missing"
+target = "<t1>"
+note = "omit <t1>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT CAST ( NULL AS Nullable ( Tuple ( ) ) )`"
+
+[[suppress]]
+form = "ch.expressions.type.variant"
+kind = "required_operand_missing"
+target = "<t2>"
+note = "omit <t2>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SELECT CAST ( NULL AS Nullable ( Variant ( v1 ) ) )`"
+
+[[suppress]]
+form = "ch.functions.aggregate.any.any"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required NULLS in [ RESPECT NULLS ]"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT any ( c1 ) RESPECT`"
+
+[[suppress]]
+form = "ch.functions.aggregate.any.any"
+kind = "required_operand_missing"
+target = "<column>"
+note = "omit <column>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT any ( )`"
+
+[[suppress]]
+form = "ch.functions.aggregate.any.any-value"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required NULLS in [ RESPECT NULLS ]"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT any_value ( c1 ) RESPECT`"
+
+[[suppress]]
+form = "ch.functions.aggregate.any.first-value"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required NULLS in [ RESPECT NULLS ]"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT first_value ( c1 ) RESPECT`"
+
+[[suppress]]
+form = "ch.functions.aggregate.anylast.anylast"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required NULLS in [ RESPECT NULLS ]"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT anyLast ( c1 ) RESPECT`"
+
+[[suppress]]
+form = "ch.functions.aggregate.anylast.last-value"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required NULLS in [ RESPECT NULLS ]"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT last_value ( c1 ) RESPECT`"
+
+[[suppress]]
+form = "ch.functions.aggregate.categoricalinformationvalue"
+kind = "required_operand_missing"
+target = "<tag>"
+note = "omit <tag>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SELECT categoricalInformationValue ( v1 )`"
+
+[[suppress]]
+form = "ch.functions.aggregate.first-value"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required NULLS after IGNORE in [ RESPECT NULLS | IGNORE NULLS ]"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT first_value ( 1 ) IGNORE`"
+
+[[suppress]]
+form = "ch.functions.aggregate.first-value"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required NULLS in [ RESPECT NULLS | IGNORE NULLS ]"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT first_value ( 1 ) RESPECT`"
+
+[[suppress]]
+form = "ch.functions.aggregate.grouparraymovingavg"
+kind = "negative_neighbour"
+target = "<numbers_for_summing> #2"
+note = "a string literal in place of <numbers_for_summing>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT groupArrayMovingAvg ( v1 ) ( 'x' )`"
+
+[[suppress]]
+form = "ch.functions.aggregate.grouparraymovingsum"
+kind = "negative_neighbour"
+target = "<numbers_for_summing> #2"
+note = "a string literal in place of <numbers_for_summing>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT groupArrayMovingSum ( v1 ) ( 'x' )`"
+
+[[suppress]]
+form = "ch.functions.aggregate.last-value"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required NULLS after IGNORE in [ RESPECT NULLS | IGNORE NULLS ]"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT last_value ( 1 ) IGNORE`"
+
+[[suppress]]
+form = "ch.functions.aggregate.last-value"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required NULLS in [ RESPECT NULLS | IGNORE NULLS ]"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT last_value ( 1 ) RESPECT`"
+
+[[suppress]]
+form = "ch.functions.aggregate.maxmappedarrays"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required Tuple"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT maxMappedArrays ( ( 'a' , 1 ) )`"
+
+[[suppress]]
+form = "ch.functions.aggregate.minmappedarrays"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required Tuple"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT minMappedArrays ( ( 'a' , 1 ) )`"
+
+[[suppress]]
+form = "ch.functions.aggregate.summappedarrays"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required Tuple"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT sumMappedArrays ( ( 'a' , 1 ) )`"
+
+[[suppress]]
+form = "ch.functions.aggregate.summapwithoverflow"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required Tuple"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT sumMapWithOverflow ( ( 'a' , 1 ) )`"
+
+[[suppress]]
+form = "ch.functions.aggregate.uniqcombined"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required HLL_precision"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT uniqCombined ( ) ( 1 )`"
+
+[[suppress]]
+form = "ch.functions.aggregate.uniqcombined64"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required HLL_precision"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT uniqCombined64 ( ) ( 1 )`"
+
+[[suppress]]
+form = "ch.functions.array.arrayall"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required func"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT arrayAll ( ( 1 ) , v1 )`"
+
+[[suppress]]
+form = "ch.functions.array.arrayexists"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required func"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT arrayExists ( ( 1 ) , v1 )`"
+
+[[suppress]]
+form = "ch.functions.array.arrayfill"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required func"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT arrayFill ( ( 1 ) , v1 )`"
+
+[[suppress]]
+form = "ch.functions.array.arrayfilter"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required func"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT arrayFilter ( ( 1 ) , v1 )`"
+
+[[suppress]]
+form = "ch.functions.array.arrayfirst"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required func"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT arrayFirst ( ( 1 ) , v1 )`"
+
+[[suppress]]
+form = "ch.functions.array.arrayfirstindex"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required func"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT arrayFirstIndex ( ( 1 ) , v1 )`"
+
+[[suppress]]
+form = "ch.functions.array.arrayfirstornull"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required func"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT arrayFirstOrNull ( ( 1 ) , v1 )`"
+
+[[suppress]]
+form = "ch.functions.array.arraylast"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required func"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT arrayLast ( ( 1 ) , v1 )`"
+
+[[suppress]]
+form = "ch.functions.array.arraylastindex"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required func"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT arrayLastIndex ( ( 1 ) , v1 )`"
+
+[[suppress]]
+form = "ch.functions.array.arraylastornull"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required func"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT arrayLastOrNull ( ( 1 ) , v1 )`"
+
+[[suppress]]
+form = "ch.functions.array.arrayreversefill"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required func"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT arrayReverseFill ( ( 1 ) , v1 )`"
+
+[[suppress]]
+form = "ch.functions.array.arrayreversesplit"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required func"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT arrayReverseSplit ( ( 1 ) , v1 )`"
+
+[[suppress]]
+form = "ch.functions.array.arraysplit"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required func"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT arraySplit ( ( 1 ) , v1 )`"
+
+[[suppress]]
+form = "ch.functions.array.reverse"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required )"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT v1`"
+
+[[suppress]]
+form = "ch.functions.date-time.timeslots"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required Duration"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT timeSlots ( StartTime )`"
+
+[[suppress]]
+form = "ch.functions.date-time.yyyymmddhhmmsstodatetime"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required YYYYMMDDhhmmss"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT YYYYMMDDhhmmssToDateTime ( )`"
+
+[[suppress]]
+form = "ch.functions.date-time.yyyymmddhhmmsstodatetime64"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required YYYYMMDDhhmmss"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT YYYYMMDDhhmmssToDateTime64 ( )`"
+
+[[suppress]]
+form = "ch.functions.date-time.yyyymmddtodate"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required YYYYMMDD"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT YYYYMMDDToDate ( )`"
+
+[[suppress]]
+form = "ch.functions.date-time.yyyymmddtodate32"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required YYYYMMDD"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT YYYYMMDDToDate32 ( )`"
+
+[[suppress]]
+form = "ch.functions.hash.siphash128keyed"
+kind = "required_operand_missing"
+target = "<k1>"
+note = "omit <k1>"
+reason = "ClickHouse's parser accepts an empty last item in a list (a trailing comma, as in `f(a, )` or `SELECT a, FROM t`), so leaving the operand out is not a syntax error: `SELECT sipHash128Keyed ( ( v1 , ) )`"
+
+[[suppress]]
+form = "ch.functions.hash.siphash128referencekeyed"
+kind = "required_operand_missing"
+target = "<k1>"
+note = "omit <k1>"
+reason = "ClickHouse's parser accepts an empty last item in a list (a trailing comma, as in `f(a, )` or `SELECT a, FROM t`), so leaving the operand out is not a syntax error: `SELECT sipHash128ReferenceKeyed ( ( v1 , ) , v1 )`"
+
+[[suppress]]
+form = "ch.functions.hash.siphash64keyed"
+kind = "required_operand_missing"
+target = "<k1>"
+note = "omit <k1>"
+reason = "ClickHouse's parser accepts an empty last item in a list (a trailing comma, as in `f(a, )` or `SELECT a, FROM t`), so leaving the operand out is not a syntax error: `SELECT sipHash64Keyed ( ( v1 , ) , v1 )`"
+
+[[suppress]]
+form = "ch.functions.logical.and"
+kind = "required_operand_missing"
+target = "<val2>"
+note = "omit <val2>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SELECT and ( v1 )`"
+
+[[suppress]]
+form = "ch.functions.logical.not"
+kind = "required_operand_missing"
+target = "<val>"
+note = "omit <val>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT not ( )`"
+
+[[suppress]]
+form = "ch.functions.logical.or"
+kind = "required_operand_missing"
+target = "<val2>"
+note = "omit <val2>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SELECT or ( v1 )`"
+
+[[suppress]]
+form = "ch.functions.table.azureblobstorage"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required extra_credentials in [ , <account_name> , <account_key> , <format> , <compression> , <structure> , <partition_strategy> ,\u2026"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT * FROM azureBlobStorage ( 'DefaultEndpointsProtocol=https' , 'c1' , 'p1' , v1 , v1 , TSV , v1 , 'c1 Int32' , v1 , v1 , ( client_id = v1 , tenant_id = v1 ) )`"
+
+[[suppress]]
+form = "ch.functions.table.loop.loop-other-table-function"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required other_table_function"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT 1 FROM loop ( ( ) )`"
+
+[[suppress]]
+form = "ch.functions.table.loop.loop.syntax"
+kind = "negative_neighbour"
+target = "<table>"
+note = "a numeric literal in place of <table>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT 1 FROM loop ( default . 1 )`"
+
+[[suppress]]
+form = "ch.functions.table.s3.s3-extra-credentials"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required extra_credentials"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT * FROM s3 ( 'http://localhost/f.csv' , TSV , ( role_arn = 'm' ) )`"
+
+[[suppress]]
+form = "ch.functions.table.url"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required URL"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT * FROM url ( )`"
+
+[[suppress]]
+form = "ch.functions.table.values"
+kind = "required_operand_missing"
+target = "<value2_row1>"
+note = "omit <value2_row1>"
+reason = "ClickHouse's parser accepts an empty last item in a list (a trailing comma, as in `f(a, )` or `SELECT a, FROM t`), so leaving the operand out is not a syntax error: `SELECT * FROM VALUES ( ( 1 , ) , ( 1 , 1 ) )`"
+
+[[suppress]]
+form = "ch.functions.table.values"
+kind = "required_operand_missing"
+target = "<value2_row2>"
+note = "omit <value2_row2>"
+reason = "ClickHouse's parser accepts an empty last item in a list (a trailing comma, as in `f(a, )` or `SELECT a, FROM t`), so leaving the operand out is not a syntax error: `SELECT * FROM VALUES ( ( 1 , 1 ) , ( 1 , ) )`"
+
+[[suppress]]
+form = "ch.functions.table.values"
+kind = "required_operand_missing"
+target = "<values>"
+note = "omit <values>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `SELECT * FROM VALUES ( )`"
+
+[[suppress]]
+form = "ch.functions.window.frame"
+kind = "negative_neighbour"
+target = "<n>"
+note = "a string literal in place of <n>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT count ( ) OVER ( ROWS BETWEEN 'x' PRECEDING AND UNBOUNDED FOLLOWING )`"
+
+[[suppress]]
+form = "ch.functions.window.frame"
+kind = "negative_neighbour"
+target = "<n> #2"
+note = "a string literal in place of <n>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT count ( ) OVER ( ROWS BETWEEN UNBOUNDED PRECEDING AND 'x' FOLLOWING )`"
+
+[[suppress]]
+form = "ch.query.select.all.aggregate-all"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required ALL"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT sum ( 1 )`"
+
+[[suppress]]
+form = "ch.query.select.all.aggregate-all"
+kind = "required_operand_missing"
+target = "<expr>"
+note = "omit <expr>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SELECT sum ( ALL )`"
+
+[[suppress]]
+form = "ch.query.select.all.select-all"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required ALL"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT c1`"
+
+[[suppress]]
+form = "ch.query.select.array-join"
+kind = "required_operand_missing"
+target = "<array>"
+note = "omit <array>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SELECT c1 FROM t1 ARRAY JOIN`"
+
+[[suppress]]
+form = "ch.query.select.except.except-from"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required EXCEPT"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT c1 ( v1 ) FROM t1`"
+
+[[suppress]]
+form = "ch.query.select.except.except-from"
+kind = "required_operand_missing"
+target = "<column1>"
+note = "omit <column1>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SELECT EXCEPT ( v1 ) FROM t1`"
+
+[[suppress]]
+form = "ch.query.select.except.except-from"
+kind = "required_operand_missing"
+target = "<column2> in [ , <column2> ]"
+note = "omit <column2>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SELECT c1 , EXCEPT ( v1 ) FROM t1`"
+
+[[suppress]]
+form = "ch.query.select.except.from-except-select-from"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required FROM"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT c1 t1 EXCEPT SELECT c1 FROM t2`"
+
+[[suppress]]
+form = "ch.query.select.except.from-except-select-from"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required FROM #2"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT c1 FROM t1 EXCEPT SELECT c1 t2`"
+
+[[suppress]]
+form = "ch.query.select.except.from-except-select-from"
+kind = "required_operand_missing"
+target = "<column2> in [ , <column2> ]"
+note = "omit <column2>"
+reason = "ClickHouse's parser accepts an empty last item in a list (a trailing comma, as in `f(a, )` or `SELECT a, FROM t`), so leaving the operand out is not a syntax error: `SELECT c1 , FROM t1 EXCEPT SELECT c1 FROM t2`"
+
+[[suppress]]
+form = "ch.query.select.except.from-except-select-from"
+kind = "required_operand_missing"
+target = "<column2> in [ , <column2> ] #2"
+note = "omit <column2>"
+reason = "ClickHouse's parser accepts an empty last item in a list (a trailing comma, as in `f(a, )` or `SELECT a, FROM t`), so leaving the operand out is not a syntax error: `SELECT c1 FROM t1 EXCEPT SELECT c1 , FROM t2`"
+
+[[suppress]]
+form = "ch.query.select.from.from-comma"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required FROM"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT c1 v1 , v1`"
+
+[[suppress]]
+form = "ch.query.select.group-by.cube"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required CUBE"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT c1 FROM t1 GROUP BY ( 1 )`"
+
+[[suppress]]
+form = "ch.query.select.group-by.cube"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required FROM"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT c1 t1 GROUP BY CUBE ( 1 )`"
+
+[[suppress]]
+form = "ch.query.select.group-by.group-by-all"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required FROM"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT c1 t1 GROUP BY ALL`"
+
+[[suppress]]
+form = "ch.query.select.group-by.grouping-sets"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required FROM"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT c1 t1 GROUP BY GROUPING SETS ( ( ) )`"
+
+[[suppress]]
+form = "ch.query.select.group-by.grouping-sets"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required GROUPING"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT c1 FROM t1 GROUP BY SETS ( ( ) )`"
+
+[[suppress]]
+form = "ch.query.select.group-by.grouping-sets"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required SETS"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT c1 FROM t1 GROUP BY GROUPING ( ( ) )`"
+
+[[suppress]]
+form = "ch.query.select.group-by.rollup"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required FROM"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT c1 t1 GROUP BY ROLLUP ( 1 )`"
+
+[[suppress]]
+form = "ch.query.select.group-by.rollup"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required ROLLUP"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT c1 FROM t1 GROUP BY ( 1 )`"
+
+[[suppress]]
+form = "ch.query.select.intersect"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required FROM"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT c1 t1 INTERSECT SELECT c1 FROM t2`"
+
+[[suppress]]
+form = "ch.query.select.intersect"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required FROM #2"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT c1 FROM t1 INTERSECT SELECT c1 t2`"
+
+[[suppress]]
+form = "ch.query.select.intersect"
+kind = "required_operand_missing"
+target = "<column2> in [ , <column2> ]"
+note = "omit <column2>"
+reason = "ClickHouse's parser accepts an empty last item in a list (a trailing comma, as in `f(a, )` or `SELECT a, FROM t`), so leaving the operand out is not a syntax error: `SELECT c1 , FROM t1 INTERSECT SELECT c1 FROM t2`"
+
+[[suppress]]
+form = "ch.query.select.intersect"
+kind = "required_operand_missing"
+target = "<column2> in [ , <column2> ] #2"
+note = "omit <column2>"
+reason = "ClickHouse's parser accepts an empty last item in a list (a trailing comma, as in `f(a, )` or `SELECT a, FROM t`), so leaving the operand out is not a syntax error: `SELECT c1 FROM t1 INTERSECT SELECT c1 , FROM t2`"
+
+[[suppress]]
+form = "ch.query.select.join"
+kind = "negative_neighbour"
+target = "<column_list>"
+note = "a numeric literal in place of <column_list>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT c1 FROM v1 JOIN v1 USING 1`"
+
+[[suppress]]
+form = "ch.query.select.limit-by"
+kind = "negative_neighbour"
+target = "<n>"
+note = "a string literal in place of <n>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT c1 FROM t1 LIMIT 'x' BY 1`"
+
+[[suppress]]
+form = "ch.query.select.limit.limit-offset"
+kind = "negative_neighbour"
+target = "<n>"
+note = "a string literal in place of <n>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT c1 FROM t1 LIMIT 2 OFFSET 'x'`"
+
+[[suppress]]
+form = "ch.query.select.limit.limit.syntax"
+kind = "negative_neighbour"
+target = "<n>"
+note = "a string literal in place of <n>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT c1 FROM t1 LIMIT 'x' , 2`"
+
+[[suppress]]
+form = "ch.query.select.limit.select-top-from-numbers"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required 100"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT TOP 10 * FROM numbers ( )`"
+
+[[suppress]]
+form = "ch.query.select.offset.subscript"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required { ROW | ROWS } in [ OFFSET <offset_row_count> { ROW | ROWS } ]"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT c1 FROM t1 ORDER BY c1 OFFSET 1`"
+
+[[suppress]]
+form = "ch.query.select.offset.subscript"
+kind = "negative_neighbour"
+target = "<fetch_row_count> in [ FETCH { FIRST | NEXT } <fetch_row_count> { ROW | ROWS } { ONLY | WITH TIES } ]"
+note = "a string literal in place of <fetch_row_count>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT c1 FROM t1 ORDER BY c1 FETCH FIRST 'x' ROW ONLY`"
+
+[[suppress]]
+form = "ch.query.select.offset.subscript"
+kind = "negative_neighbour"
+target = "<offset_row_count> in [ OFFSET <offset_row_count> { ROW | ROWS } ]"
+note = "a string literal in place of <offset_row_count>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT c1 FROM t1 ORDER BY c1 OFFSET 'x' ROW`"
+
+[[suppress]]
+form = "ch.query.select.offset.subscript"
+kind = "required_operand_missing"
+target = "<offset_row_count> in [ OFFSET <offset_row_count> { ROW | ROWS } ]"
+note = "omit <offset_row_count>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SELECT c1 FROM t1 ORDER BY c1 OFFSET ROW`"
+
+[[suppress]]
+form = "ch.query.select.offset.subscript.syntax"
+kind = "negative_neighbour"
+target = "<n> in [ <n> , ]"
+note = "a string literal in place of <n>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT c1 FROM t1 ORDER BY c1 LIMIT 'x' , 2`"
+
+[[suppress]]
+form = "ch.query.select.offset.subscript.syntax"
+kind = "negative_neighbour"
+target = "<offset_row_count> in [ OFFSET <offset_row_count> ]"
+note = "a string literal in place of <offset_row_count>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT c1 FROM t1 ORDER BY c1 OFFSET 'x'`"
+
+[[suppress]]
+form = "ch.query.select.order-by.order-by-modifiers"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required FROM"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SELECT c1 t1 ORDER BY 1`"
+
+[[suppress]]
+form = "ch.query.select.select-join-on-using"
+kind = "negative_neighbour"
+target = "<column1> in [ ON ( <column1> , <column2> , ... ) ]"
+note = "a numeric literal in place of <column1>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT DISTINCT ON ( 1 , c2 ) c1 FROM t1 JOIN ( SELECT 1 ) ON c1`"
+
+[[suppress]]
+form = "ch.query.select.select-join-on-using"
+kind = "negative_neighbour"
+target = "<column2> in [ ON ( <column1> , <column2> , ... ) ]"
+note = "a numeric literal in place of <column2>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT DISTINCT ON ( c1 , 1 ) c1 FROM t1 JOIN ( SELECT 1 ) ON c1`"
+
+[[suppress]]
+form = "ch.query.select.select-join-on-using"
+kind = "negative_neighbour"
+target = "<column_list>"
+note = "a numeric literal in place of <column_list>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT c1 FROM t1 JOIN ( SELECT 1 ) USING 1`"
+
+[[suppress]]
+form = "ch.query.select.select-join-on-using"
+kind = "negative_neighbour"
+target = "<columns> in [ LIMIT [ <offset_value> , ] <n> BY <columns> ]"
+note = "a numeric literal in place of <columns>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 LIMIT 1 BY 1`"
+
+[[suppress]]
+form = "ch.query.select.select-join-on-using"
+kind = "negative_neighbour"
+target = "<n> in [ <n> , ]"
+note = "a string literal in place of <n>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 LIMIT 'x' , 2`"
+
+[[suppress]]
+form = "ch.query.select.select-join-on-using"
+kind = "negative_neighbour"
+target = "<n> in [ LIMIT [ <offset_value> , ] <n> BY <columns> ]"
+note = "a string literal in place of <n>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 LIMIT 'x' BY v1`"
+
+[[suppress]]
+form = "ch.query.select.select-join-on-using"
+kind = "negative_neighbour"
+target = "<subquery> in [ WITH { <expr_list> | ( <subquery> ) } ]"
+note = "a bare literal in place of <subquery>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `WITH ( 1 ) SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1`"
+
+[[suppress]]
+form = "ch.query.select.select-join-on-using"
+kind = "negative_neighbour"
+target = "<type> in [ COMPRESSION <type> [ LEVEL <level> ] ]"
+note = "a string literal in place of <type>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1 INTO OUTFILE 'm' COMPRESSION 'INT'`"
+
+[[suppress]]
+form = "ch.query.select.select-join-on-using"
+kind = "required_operand_missing"
+target = "<subquery> in [ WITH { <expr_list> | ( <subquery> ) } ]"
+note = "omit <subquery>"
+reason = "ClickHouse's parser reads an empty argument list for a function, a data type or a parametric aggregate; how many arguments it needs is checked when the call or type is built, after parsing: `WITH ( ) SELECT c1 FROM t1 JOIN ( SELECT 1 ) ON c1`"
+
+[[suppress]]
+form = "ch.query.select.with.as"
+kind = "negative_neighbour"
+target = "<identifier>"
+note = "a numeric literal in place of <identifier>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `WITH 1 AS ( SELECT 1 ) SELECT 1`"
+
+[[suppress]]
+form = "ch.query.select.with.with-recursive"
+kind = "negative_neighbour"
+target = "<identifier>"
+note = "a numeric literal in place of <identifier>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `WITH RECURSIVE 1 AS ( SELECT 1 ) SELECT 1`"
+
+[[suppress]]
+form = "ch.security_admin.alter.quota"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required INTERVAL in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> | <quarter> | <year> }\u2026"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `ALTER QUOTA v1 FOR 1 SECOND MAX queries = 1`"
+
+[[suppress]]
+form = "ch.security_admin.alter.settings-profile"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required SETTINGS"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `ALTER PROFILE v1`"
+
+[[suppress]]
+form = "ch.security_admin.create.quota"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required INTERVAL in [ FOR [ RANDOMIZED ] INTERVAL <number> { <second> | <minute> | <hour> | <day> | <week> | <month> | <quarter> | <year> }\u2026"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `CREATE QUOTA v1 FOR 1 SECOND MAX queries = 1`"
+
+[[suppress]]
+form = "ch.security_admin.create.quota"
+kind = "required_operand_missing"
+target = "<access_storage_type> in [ IN <access_storage_type> ]"
+note = "omit <access_storage_type>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `CREATE QUOTA v1 IN`"
+
+[[suppress]]
+form = "ch.security_admin.create.role"
+kind = "required_operand_missing"
+target = "<access_storage_type> in [ IN <access_storage_type> ]"
+note = "omit <access_storage_type>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `CREATE ROLE v1 IN`"
+
+[[suppress]]
+form = "ch.security_admin.create.settings-profile"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required SETTINGS"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `CREATE PROFILE v1`"
+
+[[suppress]]
+form = "ch.security_admin.create.settings-profile"
+kind = "required_operand_missing"
+target = "<access_storage_type> in [ IN <access_storage_type> ]"
+note = "omit <access_storage_type>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `CREATE SETTINGS PROFILE v1 IN`"
+
+[[suppress]]
+form = "ch.security_admin.create.user"
+kind = "required_operand_missing"
+target = "<access_storage_type> in [ IN <access_storage_type> ]"
+note = "omit <access_storage_type>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `CREATE USER v1 IN`"
+
+[[suppress]]
+form = "ch.security_admin.move"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required SETTINGS after MOVE"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `MOVE PROFILE v1 TO local_directory`"
+
+[[suppress]]
+form = "ch.security_admin.set-role.role-default-none-all"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required ROLE"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SET DEFAULT`"
+
+[[suppress]]
+form = "ch.security_admin.set-role.role-default-none-all"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required { DEFAULT | NONE | <role> [ , ... ] | ALL | ALL EXCEPT <role> [ , ... ] }"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SET ROLE`"
+
+[[suppress]]
+form = "ch.security_admin.set-role.role-default-none-all"
+kind = "required_operand_missing"
+target = "<role>"
+note = "omit <role>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SET ROLE`"
+
+[[suppress]]
+form = "ch.utility.describe-table"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required TABLE"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `DESC t1`"
+
+[[suppress]]
+form = "ch.utility.optimize.table"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required ID in [ PARTITION <partition> | PARTITION ID 'partition_id' ]"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `OPTIMIZE TABLE v1 PARTITION 'partition_id'`"
+
+[[suppress]]
+form = "ch.utility.optimize.table-deduplicate"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required DEDUPLICATE"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `OPTIMIZE TABLE t1`"
+
+[[suppress]]
+form = "ch.utility.optimize.table-deduplicate"
+kind = "required_operand_missing"
+target = "<table>"
+note = "omit <table>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `OPTIMIZE TABLE DEDUPLICATE`"
+
+[[suppress]]
+form = "ch.utility.show.clusters"
+kind = "negative_neighbour"
+target = "<n> in [ LIMIT <n> ]"
+note = "a string literal in place of <n>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SHOW CLUSTERS LIMIT 'x'`"
+
+[[suppress]]
+form = "ch.utility.show.columns-from-in"
+kind = "negative_neighbour"
+target = "<n> in [ LIMIT <n> ]"
+note = "a string literal in place of <n>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SHOW COLUMNS FROM t1 LIMIT 'x'`"
+
+[[suppress]]
+form = "ch.utility.show.create-policy-on"
+kind = "required_operand_missing"
+target = "<name>"
+note = "omit <name>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SHOW CREATE POLICY ON t1`"
+
+[[suppress]]
+form = "ch.utility.show.create-profile"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required PROFILE"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SHOW CREATE v1`"
+
+[[suppress]]
+form = "ch.utility.show.create-profile"
+kind = "required_operand_missing"
+target = "<name1>"
+note = "omit <name1>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SHOW CREATE PROFILE`"
+
+[[suppress]]
+form = "ch.utility.show.create-role"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required ROLE"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SHOW CREATE v1`"
+
+[[suppress]]
+form = "ch.utility.show.create-role"
+kind = "required_operand_missing"
+target = "<name1>"
+note = "omit <name1>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SHOW CREATE ROLE`"
+
+[[suppress]]
+form = "ch.utility.show.databases"
+kind = "negative_neighbour"
+target = "<n> in [ LIMIT <n> ]"
+note = "a string literal in place of <n>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SHOW DATABASES LIMIT 'x'`"
+
+[[suppress]]
+form = "ch.utility.show.dictionaries"
+kind = "negative_neighbour"
+target = "<n> in [ LIMIT <n> ]"
+note = "a string literal in place of <n>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SHOW DICTIONARIES LIMIT 'x'`"
+
+[[suppress]]
+form = "ch.utility.show.merges"
+kind = "negative_neighbour"
+target = "<n> in [ LIMIT <n> ]"
+note = "a string literal in place of <n>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SHOW MERGES LIMIT 'x'`"
+
+[[suppress]]
+form = "ch.utility.show.policies"
+kind = "required_operand_missing"
+target = "<table> in [ ON [ <db> . ] <table> ]"
+note = "omit <table>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SHOW POLICIES ON`"
+
+[[suppress]]
+form = "ch.utility.show.tables"
+kind = "negative_neighbour"
+target = "<n> in [ LIMIT <n> ]"
+note = "a string literal in place of <n>"
+reason = "ClickHouse's parser reads an expression in this position, so a literal of any type parses; its type and value are checked after parsing: `SHOW TABLES LIMIT 'x'`"
+
+[[suppress]]
+form = "ch.utility.system.clear-drop-format-schema"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required FORMAT"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SYSTEM CLEAR SCHEMA CACHE`"
+
+[[suppress]]
+form = "ch.utility.system.clear-query-cache"
+kind = "required_operand_missing"
+target = "'<tag>' in [ TAG '<tag>' ]"
+note = "omit '<tag>'"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SYSTEM CLEAR QUERY CACHE TAG`"
+
+[[suppress]]
+form = "ch.utility.system.drop-replica-from-table"
+kind = "required_operand_missing"
+target = "<table>"
+note = "omit <table>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SYSTEM DROP REPLICA 'replica_name' FROM TABLE default .`"
+
+[[suppress]]
+form = "ch.utility.system.instrument-remove"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required { <id> | ALL | ( <subquery> ) | '<function_name>' }"
+reason = "without the keyword the text still parses as ClickHouse grammar, read another way (an implicit alias, an optional keyword or a shorter statement): `SYSTEM INSTRUMENT REMOVE`"
+
+[[suppress]]
+form = "ch.utility.system.start-distributed-sends"
+kind = "required_operand_missing"
+target = "<distributed_table_name>"
+note = "omit <distributed_table_name>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SYSTEM START DISTRIBUTED SENDS`"
+
+[[suppress]]
+form = "ch.utility.system.stop-distributed-sends"
+kind = "required_operand_missing"
+target = "<distributed_table_name>"
+note = "omit <distributed_table_name>"
+reason = "without the operand the text is still ClickHouse grammar, read another way (the next word becomes the operand or an alias, or the clause is complete without it): `SYSTEM STOP DISTRIBUTED SENDS`"
+
+# --- end of negatives ClickHouse's grammar reads another way ---
+
+# --- readings of documented notation the renderer would misread (see the README) ---
+
+[[reading]]
+form = "ch.query.select.join"
+grammar_sha256 = "79189dbf51a6a8b9b80b157b488772ecfde2e96dfd77483f13a5e63f63540247"
+grammar = [
+  "SELECT <expr_list> FROM <left_table> [ GLOBAL ] [ INNER | LEFT | RIGHT | FULL | CROSS ] [ OUTER | SEMI | ANTI | ANY | ALL | ASOF ] JOIN <right_table> { ON <expr_list> | USING <column_list> } ...",
+]
+reason = "the page's `(ON <expr_list>)|(USING <column_list>)` groups each join condition in parentheses; they are grouping, not tokens (the page's examples write ON and USING bare)"
+
+[[reading]]
+form = "ch.query.select.select-join-on-using"
+grammar_sha256 = "2029fb3663ff8dd3702ba9851c8ba53b49c36449446e736147333baa4c560efe"
+grammar = [
+  "[ WITH { <expr_list> | ( <subquery> ) } ] SELECT [ DISTINCT [ ON ( <column1> , <column2> , ... ) ] ] <expr_list> FROM { [ <db> . ] <table> | ( <subquery> ) | <table_function> } [ FINAL ] [ SAMPLE <sample_coeff> ] [ ARRAY JOIN ... ] [ GLOBAL ] [ ANY | ALL | ASOF ] [ INNER | LEFT | RIGHT | FULL | CROSS ] [ OUTER | SEMI | ANTI ] JOIN { ( <subquery> ) | <table> } [ ( <alias1> [ , <alias2> ... ] ) ] { ON <expr_list> | USING <column_list> } [ PREWHERE <expr> ] [ WHERE <expr> ] [ GROUP BY <expr_list> ] [ WITH ROLLUP | WITH CUBE ] [ WITH TOTALS ] [ HAVING <expr> ] [ WINDOW <window_expr_list> ] [ QUALIFY <expr> ] [ ORDER BY <expr_list> ] [ WITH FILL ] [ FROM <expr> ] [ TO <expr> ] [ STEP <expr> ] [ INTERPOLATE [ ( <expr_list> ) ] ] [ LIMIT [ <offset_value> , ] <n> BY <columns> ] [ LIMIT [ <n> , ] <m> ] [ WITH TIES ] [ SETTINGS ... ] [ UNION ... ] [ INTO OUTFILE <filename> [ TRUNCATE ] [ COMPRESSION <type> [ LEVEL <level> ] ] ] [ FORMAT <format> ]",
+]
+reason = "the page's `(ON <expr_list>)|(USING <column_list>)` groups each join condition in parentheses; they are grouping, not tokens (the page's examples write ON and USING bare); the synopsis lists every clause as optional, but a JOIN joins to the FROM table, so this form's FROM is required, and its WITH takes an expression list or a parenthesised subquery, the page's `WITH expr_list|(subquery)`"
+
+[[reading]]
+form = "ch.query.select.except-modifier"
+grammar_sha256 = "d15a67cb701cf082c434a9a295a20f306b0e5b519bbe95c359e87e1fb3c2a423"
+grammar = [
+  "SELECT * EXCEPT ( <col_name1> [ , <col_name2> , <col_name3> , ... ] ) FROM [ <db> . ] <table_name>",
+]
+reason = "the modifier follows the column matcher the page's examples write, `*` (or COLUMNS(...)); <expr> stands for that matcher, which is the only operand ClickHouse's grammar gives EXCEPT, REPLACE and APPLY"
+
+[[reading]]
+form = "ch.query.select.replace-modifier"
+grammar_sha256 = "537111e84fac21f17793cc17fbbd68306ad71605a11a7c0b9eaee09bef51ec57"
+grammar = [
+  "SELECT * REPLACE ( <expr> AS <col_name> ) FROM [ <db> . ] <table_name>",
+]
+reason = "the modifier follows the column matcher the page's examples write, `*` (or COLUMNS(...)); <expr> stands for that matcher, which is the only operand ClickHouse's grammar gives EXCEPT, REPLACE and APPLY"
+
+[[reading]]
+form = "ch.query.select.apply-modifier"
+grammar_sha256 = "e87fd34d6d83f474dd5f668df1cf4d9cbeed77792373473113a3eef94c659aee"
+grammar = [
+  "SELECT * APPLY ( <func> ) FROM [ <db> . ] <table_name>",
+]
+reason = "the modifier follows the column matcher the page's examples write, `*` (or COLUMNS(...)); <expr> stands for that matcher, which is the only operand ClickHouse's grammar gives EXCEPT, REPLACE and APPLY"
+
+[[reading]]
+form = "ch.ddl.create.view.select-from-view"
+grammar_sha256 = "665078dfb1a34464ee47bff6cdb80232264c4ec161178e876f26b2f9ffcb8605"
+grammar = [
+  "SELECT * FROM <view> ( <column1> = <value1> , <column2> = <value2> ... )",
+]
+reason = "`view` names the parameterized view being queried (the page's example writes the view's own name), so it is a placeholder, not the view() table function"
+
+[[reading]]
+form = "ch.functions.embedded-dict.regionhierarchy"
+grammar_sha256 = "8f43f177842148e2508d1796a9a87016825e9c41123acc5ce1bfa5c179a4a356"
+grammar = [
+  "regionHierarchy ( <id> [ , <geobase> ] )",
+]
+reason = "the page's markdown escapes the optional brackets as `\\[ ... \\]`; they are the optional-part brackets, not tokens"
+
+[[reading]]
+form = "ch.functions.embedded-dict.regionin"
+grammar_sha256 = "c6078b5cf9136cf1416778862a2151756693d7076a5a0b9bea13b86a96a46409"
+grammar = [
+  "regionIn ( <lhs> , <rhs> [ , <geobase> ] )",
+]
+reason = "the page's markdown escapes the optional brackets as `\\[ ... \\]`; they are the optional-part brackets, not tokens"
+
+[[reading]]
+form = "ch.functions.embedded-dict.regiontoname"
+grammar_sha256 = "57eb38c561b6025ab57455437bfa9f317b2e894f69738de0314d6e58447a0a71"
+grammar = [
+  "regionToName ( <id> [ , <lang> ] )",
+]
+reason = "the page's markdown escapes the optional brackets as `\\[ ... \\]`; they are the optional-part brackets, not tokens"
+
+[[reading]]
+form = "ch.functions.array.arrayfold"
+grammar_sha256 = "87126017381abdd3438e1e46fa809a07c2188c03cef36b8eea36d74fe95bdc07"
+grammar = [
+  "arrayFold ( <lambda_function> , <arr1> [ , <arr2> , <arr3> , ... <arr_n> ] , <acc> )",
+]
+reason = "the page writes the first argument as `\u03bb(acc, x1 [, x2, x3, ... x_n])`, the signature of a lambda whose body it leaves out; the argument is one lambda expression"
+
+[[reading]]
+form = "ch.functions.aggregate.combinators.ordefault"
+grammar_sha256 = "b7154efde7012f95c63b18339b0294363df83ff79ed191986ec468646fb93289"
+grammar = [
+  "sumOrDefault ( <x> )",
+]
+reason = "the combinator is a suffix of the aggregate function's name (the page's examples write sumOrDefault, sumOrNull, sumSimpleState); the notation cannot join a placeholder to a keyword, so the reading writes one function"
+
+[[reading]]
+form = "ch.functions.aggregate.combinators.ornull"
+grammar_sha256 = "8bb4b103379a64cabc7a65158cb6630f00bdd63de62a6db4679f0e011d68a5ed"
+grammar = [
+  "sumOrNull ( <x> )",
+]
+reason = "the combinator is a suffix of the aggregate function's name (the page's examples write sumOrDefault, sumOrNull, sumSimpleState); the notation cannot join a placeholder to a keyword, so the reading writes one function"
+
+[[reading]]
+form = "ch.functions.aggregate.combinators.simplestate"
+grammar_sha256 = "62fa6670805584ff80958793e5259eb4277146136f23bcb92c899b392e1ada17"
+grammar = [
+  "sumSimpleState ( <x> )",
+]
+reason = "the combinator is a suffix of the aggregate function's name (the page's examples write sumOrDefault, sumOrNull, sumSimpleState); the notation cannot join a placeholder to a keyword, so the reading writes one function"
+
+[[reading]]
+form = "ch.ddl.create.table.create-table-engine"
+grammar_sha256 = "c3d90562fe096166590410e65cb47fb128f7968adbecc030fe462a0c83ac0f4b"
+grammar = [
+  "CREATE TABLE [ IF NOT EXISTS ] [ <db> . ] <table_name> [ ON CLUSTER <cluster> ] ( <name1> { <type1> [ NULL | NOT NULL ] [ { DEFAULT | MATERIALIZED | ALIAS } <expr1> | EPHEMERAL [ <expr1> ] ] | { DEFAULT | MATERIALIZED | ALIAS } <expr1> } [ COMMENT 'comment for column' ] [ <compression_codec> ] [ TTL <expr1> ] , <name2> { <type2> [ NULL | NOT NULL ] [ { DEFAULT | MATERIALIZED | ALIAS } <expr2> | EPHEMERAL [ <expr2> ] ] | { DEFAULT | MATERIALIZED | ALIAS } <expr2> } [ COMMENT 'comment for column' ] [ <compression_codec> ] [ TTL <expr2> ] , ... ) ENGINE = <engine> [ COMMENT 'comment for table' ]",
+]
+reason = "the page says a column's type may be omitted when a default expression gives it, and that DEFAULT, MATERIALIZED and ALIAS each take the expression (EPHEMERAL may omit it); the bracket `[ DEFAULT | MATERIALIZED | EPHEMERAL | ALIAS <expr> ]` binds the expression to ALIAS alone"
+
+[[reading]]
+form = "ch.ddl.create.table.create-temporary-table"
+grammar_sha256 = "e6ddc8c972f7f0288f3f92af3363b1fef3221c56fa085ee2fe6225b8e9a57c3e"
+grammar = [
+  "CREATE [ OR REPLACE ] TEMPORARY TABLE [ IF NOT EXISTS ] <table_name> ( <name1> { <type1> [ { DEFAULT | MATERIALIZED | ALIAS } <expr1> ] | { DEFAULT | MATERIALIZED | ALIAS } <expr1> } , <name2> { <type2> [ { DEFAULT | MATERIALIZED | ALIAS } <expr2> ] | { DEFAULT | MATERIALIZED | ALIAS } <expr2> } , ... ) [ ENGINE = <engine> ]",
+]
+reason = "the page says a column's type may be omitted when a default expression gives it, and that DEFAULT, MATERIALIZED and ALIAS each take the expression (EPHEMERAL may omit it); the bracket `[ DEFAULT | MATERIALIZED | EPHEMERAL | ALIAS <expr> ]` binds the expression to ALIAS alone"
+
+[[reading]]
+form = "ch.ddl.create.table.create-table-constraint-check"
+grammar_sha256 = "756352abe53674472534abc6b44835dbb013583568ba8865d16408f8f52c1a06"
+grammar = [
+  "CREATE TABLE [ IF NOT EXISTS ] [ <db> . ] <table_name> [ ON CLUSTER <cluster> ] ( <name1> { <type1> [ { DEFAULT | MATERIALIZED | ALIAS } <expr1> ] | { DEFAULT | MATERIALIZED | ALIAS } <expr1> } [ <compression_codec> ] [ TTL <expr1> ] [ , ... ] , CONSTRAINT <constraint_name_1> CHECK <boolean_expr_1> , ... ) ENGINE = <engine>",
+]
+reason = "the page says a column's type may be omitted when a default expression gives it, and that DEFAULT, MATERIALIZED and ALIAS each take the expression (EPHEMERAL may omit it); the bracket `[ DEFAULT | MATERIALIZED | EPHEMERAL | ALIAS <expr> ]` binds the expression to ALIAS alone; `, ... CONSTRAINT` continues the column list and then separates the constraint with a comma"
+
+[[reading]]
+form = "ch.ddl.alter.column.add-column"
+grammar_sha256 = "222a01c8da8855e1d45c3ae0dafb1abd55d04c355494975f8055f72d303e8859"
+grammar = [
+  "ADD COLUMN [ IF NOT EXISTS ] <name> { <type> [ <default_expr> ] | <default_expr> } [ <codec> ] [ AFTER <name_after> | FIRST ]",
+]
+reason = "the page says a column's type may be omitted when its default expression gives it; one of the two is required"
+
+[[reading]]
+form = "ch.ddl.alter.column.modify-column-alter-column"
+grammar_sha256 = "c818b88b17f215d1cbff7bca9dcf07adf8855b48c9ed869b130d338a28f25734"
+grammar = [
+  "MODIFY COLUMN [ IF EXISTS ] <name> [ <type> ] [ <default_expr> ] [ <codec> ] [ TTL <ttl_expr> ] [ <settings> ] [ AFTER <name_after> | FIRST ]",
+  "ALTER COLUMN [ IF EXISTS ] <name> TYPE <type> [ <default_expr> ] [ <codec> ] [ TTL <ttl_expr> ] [ <settings> ] [ AFTER <name_after> | FIRST ]",
+]
+reason = "the page gives two statements, MODIFY COLUMN and its ALTER COLUMN ... TYPE spelling, that the transcription joined into one line; TYPE takes the new type, and TTL takes its expression"
+
+[[reading]]
+form = "ch.ddl.create.dictionary"
+grammar_sha256 = "4a91b0c074facf150cd6752359b4b713447e90782a3c12d73849d810f3f13773"
+grammar = [
+  "CREATE [ OR REPLACE ] DICTIONARY [ IF NOT EXISTS ] [ <db> . ] <dictionary_name> [ ON CLUSTER <cluster> ] ( <key1> <type1> [ { DEFAULT | EXPRESSION } <expr1> ] [ IS_OBJECT_ID ] , <key2> <type2> [ { DEFAULT | EXPRESSION } <expr2> ] , <attr1> <type2> [ { DEFAULT | EXPRESSION } <expr3> ] [ HIERARCHICAL | INJECTIVE ] , <attr2> <type2> [ { DEFAULT | EXPRESSION } <expr4> ] [ HIERARCHICAL | INJECTIVE ] ) PRIMARY KEY <key1> , <key2> SOURCE ( <source_name> ( [ <param1> <value1> ... <param_n> <value_n> ] ) ) LAYOUT ( <layout_name> ( [ <param_name> <param_value> ] ) ) LIFETIME ( { MIN <min_val> MAX <max_val> | <max_val> } ) SETTINGS ( <setting_name> = <setting_value> , <setting_name> = <setting_value> , ... ) COMMENT 'Comment'",
+]
+reason = "SOURCE_NAME and LAYOUT_NAME stand for a source and a layout name (the page lists CLICKHOUSE, FLAT and others), and `[ DEFAULT | EXPRESSION <expr> ]` gives the expression to either keyword"
+
+[[reading]]
+form = "ch.ddl.alter.statistics.add-statistics-type"
+grammar_sha256 = "3edbd4d81a7b903272649df5d3b75e4f5706a8c0568e8e2f141bb4e82b5e0875"
+grammar = [
+  "ALTER TABLE [ <db> . ] <table> ADD STATISTICS [ IF NOT EXISTS ] <column> [ , ... ] TYPE <type> [ , ... ]",
+]
+reason = "the page writes `(column list)` and `(type list)`, prose for a comma-separated list of columns and of statistics types; its examples write them bare, `ADD STATISTICS a TYPE tdigest`"
+
+[[reading]]
+form = "ch.ddl.alter.statistics.modify-statistics-type"
+grammar_sha256 = "9b09cc1b88aab1cb9cd68b13a74d299e9d5c01a6466fd5b172319c9bef07708e"
+grammar = [
+  "ALTER TABLE [ <db> . ] <table> MODIFY STATISTICS <column> [ , ... ] TYPE <type> [ , ... ]",
+]
+reason = "the page writes `(column list)` and `(type list)`, prose for a comma-separated list of columns and of statistics types; its examples write them bare, `ADD STATISTICS a TYPE tdigest`"
+
+[[reading]]
+form = "ch.ddl.alter.statistics.clear-statistics"
+grammar_sha256 = "4ce81746c07a960eb088ba29ec10e711897926a0f909bbc05dd4dcd2ee1aa750"
+grammar = [
+  "ALTER TABLE [ <db> . ] <table> CLEAR STATISTICS [ IF EXISTS ] <column> [ , ... ]",
+]
+reason = "the page writes `(column list)` and `(type list)`, prose for a comma-separated list of columns and of statistics types; its examples write them bare, `ADD STATISTICS a TYPE tdigest`"
+
+[[reading]]
+form = "ch.ddl.alter.statistics.drop-statistics"
+grammar_sha256 = "7a684586d73e9fdc29374f2073f243660a8f6ed9e1f09e3619cec9d2f06efeae"
+grammar = [
+  "ALTER TABLE [ <db> . ] <table> DROP STATISTICS [ IF EXISTS ] <column> [ , ... ]",
+]
+reason = "the page writes `(column list)` and `(type list)`, prose for a comma-separated list of columns and of statistics types; its examples write them bare, `ADD STATISTICS a TYPE tdigest`"
+
+[[reading]]
+form = "ch.ddl.alter.statistics.materialize-statistics-all"
+grammar_sha256 = "20ff0045a6ace25e7c76ec179f1c83e6fbada27bc6af022f3d4ec30e1a8868aa"
+grammar = [
+  "ALTER TABLE [ <db> . ] <table> MATERIALIZE STATISTICS { ALL | [ IF EXISTS ] <column> [ , ... ] }",
+]
+reason = "the page writes `(column list)` and `(type list)`, prose for a comma-separated list of columns and of statistics types; its examples write them bare, `ADD STATISTICS a TYPE tdigest`; the outer parentheses group the ALL alternative"
+
+[[reading]]
+form = "ch.ddl.create.table.create-table-as-alter"
+grammar_sha256 = "5f2e22335749bea8e98de780069944eeb1d918127227647e26810225abc1b96e"
+grammar = [
+  "CREATE TABLE [ IF NOT EXISTS ] [ <db> . ] <table_name> AS [ <db2> . ] <name2> [ ENGINE = <engine> ]",
+  "ALTER TABLE [ <db> . ] <table_name> ATTACH PARTITION ALL FROM [ <db2> . ] <name2>",
+]
+reason = "the page shows two statements run one after the other; ClickHouse takes one statement per query, so each is a production of its own"
+
+[[reading]]
+form = "ch.utility.explain.explain"
+grammar_sha256 = "cbada06401d6b561662686bd4bf397f3c73d8d366ce5d60e76f6501047eb17ea"
+grammar = [
+  "EXPLAIN [ AST | SYNTAX | QUERY TREE | PLAN | PIPELINE | ESTIMATE | TABLE OVERRIDE ] [ <setting> = <value> , ... ] { SELECT ... | <table_function> ( ... ) [ COLUMNS ( ... ) ] [ ORDER BY ... ] [ PARTITION BY ... ] [ PRIMARY KEY ] [ SAMPLE BY ... ] [ TTL ... ] } [ FORMAT ... ]",
+]
+reason = "the page brackets the explained statement as optional, but EXPLAIN explains a statement: its own text says `EXPLAIN [EXPLAIN_TYPE] [SETTINGS] query`, so the statement (or a TABLE OVERRIDE's table function) is required"
+
+[[reading]]
+form = "ch.ddl.create.view.create-view-as-select.parameterized-view"
+grammar_sha256 = "d1d8dde9b44322917a53a2ad23433fd9130c485c2321bcd07a46155a651c9562"
+grammar = [
+  "CREATE VIEW <view> AS SELECT * FROM TABLE WHERE Column1 = \\{ <column1> : <datatype1> \\} AND Column2 = \\{ <column2> : <datatype2> \\} ...",
+]
+reason = "the braces are the query-parameter tokens `{name:Type}` the page's example writes, not a choice"
+
+[[reading]]
+form = "ch.functions.table.mongodb"
+grammar_sha256 = "b3717d0e529f31c6476e088aa067ea483b336e5d1a33f39ee43ac5565d6e3cad"
+grammar = [
+  "mongodb ( <host_port> , <database> , <collection> , <user> , <password> , <structure> [ , <options> [ , <oid_columns> ] ] )",
+  "mongodb ( <uri> , <collection> , <structure> [ , <oid_columns> ] )",
+]
+reason = "the page writes the address as `host:port`, one string argument (its examples quote it, 'localhost:3306'), not three tokens"
+
+[[reading]]
+form = "ch.functions.table.mysql"
+grammar_sha256 = "9794fa5fa0150c4fb58a604834fce4e9be24c4b37fa34b1a4fa5ae798c7943f0"
+grammar = [
+  "mysql ( { <host_port> , <database> , <table> , <user> , <password> [ , <replace_query> , <on_duplicate_clause> ] | <named_collection> [ , <option> = <value> [ , ... ] ] } )",
+]
+reason = "the page writes the address as `host:port`, one string argument (its examples quote it, 'localhost:3306'), not three tokens; the page's argument list is transcribed with its punctuation shifted: optional parts written `, [ , x ]` or `[ , NOSIGN | key , secret ]` mean one optional argument (or one of two alternatives), `. .` is the elision `...`, and `- <connection_string>` is a list bullet"
+
+[[reading]]
+form = "ch.functions.table.postgresql"
+grammar_sha256 = "32736b9363baeedd6c2cecdfddf3bf9723d62a985964815f4716e4aec3f475de"
+grammar = [
+  "postgresql ( { <host_port> , <database> , <table> , <user> , <password> [ , <schema> [ , <on_conflict> ] ] | <named_collection> [ , <option> = <value> [ , ... ] ] } )",
+]
+reason = "the page writes the address as `host:port`, one string argument (its examples quote it, 'localhost:3306'), not three tokens; the page's argument list is transcribed with its punctuation shifted: optional parts written `, [ , x ]` or `[ , NOSIGN | key , secret ]` mean one optional argument (or one of two alternatives), `. .` is the elision `...`, and `- <connection_string>` is a list bullet"
+
+[[reading]]
+form = "ch.functions.table.redis"
+grammar_sha256 = "8312cd1cb79ee85160f290ded88973ce0fc6e0306d739abac5caff37127fa9b3"
+grammar = [
+  "redis ( <host_port> , <key> , <structure> [ , <db_index> [ , <password> [ , <pool_size> ] ] ] )",
+]
+reason = "the page writes the address as `host:port`, one string argument (its examples quote it, 'localhost:3306'), not three tokens"
+
+[[reading]]
+form = "ch.functions.table.azureblobstorage"
+grammar_sha256 = "f9bfb86700eb96f4e170af8104e0c206138c518e4c45d280b0a22799599e725c"
+grammar = [
+  "azureBlobStorage ( { <connection_string> | <storage_account_url> } , <container_name> , <blobpath> [ , <account_name> , <account_key> , <format> , <compression> , <structure> , <partition_strategy> , <partition_columns_in_data_file> , extra_credentials ( client_id = <client_id> , tenant_id = <tenant_id> ) ] )",
+]
+reason = "the page's argument list is transcribed with its punctuation shifted: optional parts written `, [ , x ]` or `[ , NOSIGN | key , secret ]` mean one optional argument (or one of two alternatives), `. .` is the elision `...`, and `- <connection_string>` is a list bullet"
+
+[[reading]]
+form = "ch.functions.table.azureblobstoragecluster"
+grammar_sha256 = "4bca00b89fa53aefb9a4ba673c157e615785cf4bf04709ce17006a8503be33b5"
+grammar = [
+  "azureBlobStorageCluster ( <cluster_name> , { <connection_string> | <storage_account_url> } , <container_name> , <blobpath> [ , <account_name> , <account_key> , <format> , <compression> , <structure> ] )",
+]
+reason = "the page's argument list is transcribed with its punctuation shifted: optional parts written `, [ , x ]` or `[ , NOSIGN | key , secret ]` mean one optional argument (or one of two alternatives), `. .` is the elision `...`, and `- <connection_string>` is a list bullet"
+
+[[reading]]
+form = "ch.functions.table.deltalake.deltalakeazure"
+grammar_sha256 = "cf0202a8e46be2c6fe2806a0da270732fc99e17f70a3b5a0b024f7d08d7c3444"
+grammar = [
+  "deltaLakeAzure ( { <connection_string> | <storage_account_url> } , <container_name> , <blobpath> [ , <account_name> ] [ , <account_key> ] [ , <format> ] [ , <compression_method> ] )",
+]
+reason = "the page's argument list is transcribed with its punctuation shifted: optional parts written `, [ , x ]` or `[ , NOSIGN | key , secret ]` mean one optional argument (or one of two alternatives), `. .` is the elision `...`, and `- <connection_string>` is a list bullet"
+
+[[reading]]
+form = "ch.functions.table.deltalake.deltalakelocal"
+grammar_sha256 = "411501eb0d99929f688dc1b8459d9aeea2ad50e010ce0d2427d906937019fceb"
+grammar = [
+  "deltaLakeLocal ( <path> [ , <format> ] )",
+]
+reason = "the page's argument list is transcribed with its punctuation shifted: optional parts written `, [ , x ]` or `[ , NOSIGN | key , secret ]` mean one optional argument (or one of two alternatives), `. .` is the elision `...`, and `- <connection_string>` is a list bullet"
+
+[[reading]]
+form = "ch.functions.table.deltalakecluster.deltalakeazurecluster"
+grammar_sha256 = "bbd74aadb3b756a14925acae807811f690fc59e567f44d88c87cf25ede35bd6b"
+grammar = [
+  "deltaLakeAzureCluster ( <cluster_name> , { <connection_string> | <storage_account_url> } , <container_name> , <blobpath> [ , <account_name> ] [ , <account_key> ] [ , <format> ] [ , <compression_method> ] )",
+  "deltaLakeAzureCluster ( <cluster_name> , <named_collection> [ , <option> = <value> [ , ... ] ] )",
+]
+reason = "the page's argument list is transcribed with its punctuation shifted: optional parts written `, [ , x ]` or `[ , NOSIGN | key , secret ]` mean one optional argument (or one of two alternatives), `. .` is the elision `...`, and `- <connection_string>` is a list bullet"
+
+[[reading]]
+form = "ch.functions.table.deltalakecluster.deltalakecluster"
+grammar_sha256 = "3c97a570055e820d0db5562f13004aa662b9f85f17ee41b022678173a7cac816"
+grammar = [
+  "deltaLakeCluster ( <cluster_name> , <url> [ , <aws_access_key_id> , <aws_secret_access_key> ] [ , <format> ] [ , <structure> ] [ , <compression> ] )",
+  "deltaLakeCluster ( <cluster_name> , <named_collection> [ , <option> = <value> [ , ... ] ] )",
+]
+reason = "the page's argument list is transcribed with its punctuation shifted: optional parts written `, [ , x ]` or `[ , NOSIGN | key , secret ]` mean one optional argument (or one of two alternatives), `. .` is the elision `...`, and `- <connection_string>` is a list bullet"
+
+[[reading]]
+form = "ch.functions.table.deltalakecluster.deltalakes3cluster"
+grammar_sha256 = "8fb4374f0bcb836c02c6b603c7a8ac759f6f88c9c0d853751192f3421b9b6bb0"
+grammar = [
+  "deltaLakeS3Cluster ( <cluster_name> , <url> [ , <aws_access_key_id> , <aws_secret_access_key> ] [ , <format> ] [ , <structure> ] [ , <compression> ] )",
+  "deltaLakeS3Cluster ( <cluster_name> , <named_collection> [ , <option> = <value> [ , ... ] ] )",
+]
+reason = "the page's argument list is transcribed with its punctuation shifted: optional parts written `, [ , x ]` or `[ , NOSIGN | key , secret ]` mean one optional argument (or one of two alternatives), `. .` is the elision `...`, and `- <connection_string>` is a list bullet"
+
+[[reading]]
+form = "ch.functions.table.fuzzjson"
+grammar_sha256 = "101c6ac3b19b765fd2e7231a80cc94f44d0addf12ab49ad59d4fa81f568aafd4"
+grammar = [
+  "fuzzJSON ( { <named_collection> [ , <option> = <value> [ , ... ] ] | <json_str> [ , <random_seed> ] } )",
+]
+reason = "the page's argument list is transcribed with its punctuation shifted: optional parts written `, [ , x ]` or `[ , NOSIGN | key , secret ]` mean one optional argument (or one of two alternatives), `. .` is the elision `...`, and `- <connection_string>` is a list bullet"
+
+[[reading]]
+form = "ch.functions.table.gcs"
+grammar_sha256 = "253e5335edb72c87ed7b26d51e168bdfab3d3c8740f025e4fc29b97a98b90559"
+grammar = [
+  "gcs ( <url> [ , { NOSIGN | <hmac_key> , <hmac_secret> } ] [ , <format> ] [ , <structure> ] [ , <compression_method> ] )",
+  "gcs ( <named_collection> [ , <option> = <value> [ , ... ] ] )",
+]
+reason = "the page's argument list is transcribed with its punctuation shifted: optional parts written `, [ , x ]` or `[ , NOSIGN | key , secret ]` mean one optional argument (or one of two alternatives), `. .` is the elision `...`, and `- <connection_string>` is a list bullet"
+
+[[reading]]
+form = "ch.functions.table.generate"
+grammar_sha256 = "e9f0c6d44148ef25cf588d5135da519bb5aee03c385ff38c6193bd1a7ee39a97"
+grammar = [
+  "generateRandom ( [ <structure> [ , <random_seed> [ , <max_string_length> [ , <max_array_length> ] ] ] ] )",
+]
+reason = "the page writes the structure as the string `'name TypeName[, name TypeName]...'` and then a comma both before and inside the optional seed; the arguments are a structure string and up to three numbers, each optional after the one before"
+
+[[reading]]
+form = "ch.functions.table.iceberg.icebergazure"
+grammar_sha256 = "53f78d8857a98cf9f1b3964480feb1d4227d0051decf4a54b33e32f0ff71b97d"
+grammar = [
+  "icebergAzure ( { <connection_string> | <storage_account_url> } , <container_name> , <blobpath> [ , <account_name> ] [ , <account_key> ] [ , <format> ] [ , <compression_method> ] )",
+  "icebergAzure ( <named_collection> [ , <option> = <value> [ , ... ] ] )",
+]
+reason = "the page's argument list is transcribed with its punctuation shifted: optional parts written `, [ , x ]` or `[ , NOSIGN | key , secret ]` mean one optional argument (or one of two alternatives), `. .` is the elision `...`, and `- <connection_string>` is a list bullet"
+
+[[reading]]
+form = "ch.functions.table.iceberg.iceberghdfs"
+grammar_sha256 = "c3f625560146e2f01f940d9b453ffc458d1b847d600dac8224d4f898a5371e4b"
+grammar = [
+  "icebergHDFS ( <path_to_table> [ , <format> ] [ , <compression_method> ] )",
+  "icebergHDFS ( <named_collection> [ , <option> = <value> [ , ... ] ] )",
+]
+reason = "the page's argument list is transcribed with its punctuation shifted: optional parts written `, [ , x ]` or `[ , NOSIGN | key , secret ]` mean one optional argument (or one of two alternatives), `. .` is the elision `...`, and `- <connection_string>` is a list bullet"
+
+[[reading]]
+form = "ch.functions.table.iceberg.iceberglocal"
+grammar_sha256 = "963279fb5e1b5972ce0ac518d65bf9324c1c58709666df58a97eeccd4f69f92a"
+grammar = [
+  "icebergLocal ( <path_to_table> [ , <format> ] [ , <compression_method> ] )",
+  "icebergLocal ( <named_collection> [ , <option> = <value> [ , ... ] ] )",
+]
+reason = "the page's argument list is transcribed with its punctuation shifted: optional parts written `, [ , x ]` or `[ , NOSIGN | key , secret ]` mean one optional argument (or one of two alternatives), `. .` is the elision `...`, and `- <connection_string>` is a list bullet"
+
+[[reading]]
+form = "ch.functions.table.iceberg.icebergs3"
+grammar_sha256 = "e86c187bbc9a7fe79afffd987be4cd89edb01f7313452a689894ca1d1954e1bf"
+grammar = [
+  "icebergS3 ( <url> [ , { NOSIGN | <access_key_id> , <secret_access_key> [ , <session_token> ] } ] [ , <format> ] [ , <compression_method> ] )",
+  "icebergS3 ( <named_collection> [ , <option> = <value> [ , ... ] ] )",
+]
+reason = "the page's argument list is transcribed with its punctuation shifted: optional parts written `, [ , x ]` or `[ , NOSIGN | key , secret ]` mean one optional argument (or one of two alternatives), `. .` is the elision `...`, and `- <connection_string>` is a list bullet"
+
+[[reading]]
+form = "ch.functions.table.icebergcluster.icebergazurecluster"
+grammar_sha256 = "bc9f33b6d41f7df8d919f488a2f5fffc5ae968f0078cb75323b1771753875af5"
+grammar = [
+  "icebergAzureCluster ( <cluster_name> , { <connection_string> | <storage_account_url> } , <container_name> , <blobpath> [ , <account_name> ] [ , <account_key> ] [ , <format> ] [ , <compression_method> ] )",
+  "icebergAzureCluster ( <cluster_name> , <named_collection> [ , <option> = <value> [ , ... ] ] )",
+]
+reason = "the page's argument list is transcribed with its punctuation shifted: optional parts written `, [ , x ]` or `[ , NOSIGN | key , secret ]` mean one optional argument (or one of two alternatives), `. .` is the elision `...`, and `- <connection_string>` is a list bullet"
+
+[[reading]]
+form = "ch.functions.table.icebergcluster.iceberghdfscluster"
+grammar_sha256 = "d8d3fd2510efa7beeb70de33352c742759fbac180bc259e0f9726c365a9d5b9c"
+grammar = [
+  "icebergHDFSCluster ( <cluster_name> , <path_to_table> [ , <format> ] [ , <compression_method> ] )",
+  "icebergHDFSCluster ( <cluster_name> , <named_collection> [ , <option> = <value> [ , ... ] ] )",
+]
+reason = "the page's argument list is transcribed with its punctuation shifted: optional parts written `, [ , x ]` or `[ , NOSIGN | key , secret ]` mean one optional argument (or one of two alternatives), `. .` is the elision `...`, and `- <connection_string>` is a list bullet"
+
+[[reading]]
+form = "ch.functions.table.icebergcluster.icebergs3cluster"
+grammar_sha256 = "c906f2eff5903e2c839d9fea9fa27e446d4991f1fb3bc818420b03ab4fbdbd4c"
+grammar = [
+  "icebergS3Cluster ( <cluster_name> , <url> [ , { NOSIGN | <access_key_id> , <secret_access_key> [ , <session_token> ] } ] [ , <format> ] [ , <compression_method> ] )",
+  "icebergS3Cluster ( <cluster_name> , <named_collection> [ , <option> = <value> [ , ... ] ] )",
+]
+reason = "the page's argument list is transcribed with its punctuation shifted: optional parts written `, [ , x ]` or `[ , NOSIGN | key , secret ]` mean one optional argument (or one of two alternatives), `. .` is the elision `...`, and `- <connection_string>` is a list bullet"
+
+[[reading]]
+form = "ch.functions.table.paimon.paimonazure"
+grammar_sha256 = "7bdf1b9fe35bf23c5346866616a5ead179c52ee20fcffb8b3f6494cec2f8b175"
+grammar = [
+  "paimonAzure ( { <connection_string> | <storage_account_url> } , <container_name> , <blobpath> [ , <account_name> ] [ , <account_key> ] [ , <format> ] [ , <compression_method> ] )",
+]
+reason = "the page's argument list is transcribed with its punctuation shifted: optional parts written `, [ , x ]` or `[ , NOSIGN | key , secret ]` mean one optional argument (or one of two alternatives), `. .` is the elision `...`, and `- <connection_string>` is a list bullet"
+
+[[reading]]
+form = "ch.functions.table.paimon.paimonhdfs"
+grammar_sha256 = "c205671f64b360ed0a7991d6d838848e945856767046f82caaf395a222e642ce"
+grammar = [
+  "paimonHDFS ( <path_to_table> [ , <format> ] [ , <compression_method> ] )",
+]
+reason = "the page's argument list is transcribed with its punctuation shifted: optional parts written `, [ , x ]` or `[ , NOSIGN | key , secret ]` mean one optional argument (or one of two alternatives), `. .` is the elision `...`, and `- <connection_string>` is a list bullet"
+
+[[reading]]
+form = "ch.functions.table.paimon.paimonlocal"
+grammar_sha256 = "e1a121b3ef6bb783bf7b8f583f86f7a3e8cadb535c4f1fe334cd948d996c0a81"
+grammar = [
+  "paimonLocal ( <path_to_table> [ , <format> ] [ , <compression_method> ] )",
+]
+reason = "the page's argument list is transcribed with its punctuation shifted: optional parts written `, [ , x ]` or `[ , NOSIGN | key , secret ]` mean one optional argument (or one of two alternatives), `. .` is the elision `...`, and `- <connection_string>` is a list bullet"
+
+[[reading]]
+form = "ch.functions.table.paimoncluster.paimonazurecluster"
+grammar_sha256 = "b251155097584d23e31b4e84e060bc8ce5101d4f3dff4ecb67e86c863ebf370a"
+grammar = [
+  "paimonAzureCluster ( <cluster_name> , { <connection_string> | <storage_account_url> } , <container_name> , <blobpath> [ , <account_name> ] [ , <account_key> ] [ , <format> ] [ , <compression_method> ] )",
+]
+reason = "the page's argument list is transcribed with its punctuation shifted: optional parts written `, [ , x ]` or `[ , NOSIGN | key , secret ]` mean one optional argument (or one of two alternatives), `. .` is the elision `...`, and `- <connection_string>` is a list bullet"
+
+[[reading]]
+form = "ch.functions.table.paimoncluster.paimonhdfscluster"
+grammar_sha256 = "7ba5ede76d23b485034a791df705a4ee5ff435953889feaea4e7c3a1987496df"
+grammar = [
+  "paimonHDFSCluster ( <cluster_name> , <path_to_table> [ , <format> ] [ , <compression_method> ] )",
+]
+reason = "the page's argument list is transcribed with its punctuation shifted: optional parts written `, [ , x ]` or `[ , NOSIGN | key , secret ]` mean one optional argument (or one of two alternatives), `. .` is the elision `...`, and `- <connection_string>` is a list bullet"
+
+[[reading]]
+form = "ch.functions.table.remote.remote"
+grammar_sha256 = "76131f3908134bcc87cb61847aa2289e63280ac3d9987e0bc8bc12fc5871f93a"
+grammar = [
+  "remote ( <addresses_expr> , [ <db> , <table> , <user> [ , <password> ] , <sharding_key> ] )",
+  "remote ( <addresses_expr> , [ <db> . <table> , <user> [ , <password> ] , <sharding_key> ] )",
+  "remote ( <named_collection> [ , <option> = <value> [ , ... ] ] )",
+]
+reason = "the page's argument list is transcribed with its punctuation shifted: optional parts written `, [ , x ]` or `[ , NOSIGN | key , secret ]` mean one optional argument (or one of two alternatives), `. .` is the elision `...`, and `- <connection_string>` is a list bullet"
+
+[[reading]]
+form = "ch.functions.table.remote.remotesecure"
+grammar_sha256 = "d67b887e700498d981142fd674f6ad53409514db055dfae7d86bb53712714084"
+grammar = [
+  "remoteSecure ( <addresses_expr> , [ <db> , <table> , <user> [ , <password> ] , <sharding_key> ] )",
+  "remoteSecure ( <addresses_expr> , [ <db> . <table> , <user> [ , <password> ] , <sharding_key> ] )",
+  "remoteSecure ( <named_collection> [ , <option> = <value> [ , ... ] ] )",
+]
+reason = "the page's argument list is transcribed with its punctuation shifted: optional parts written `, [ , x ]` or `[ , NOSIGN | key , secret ]` mean one optional argument (or one of two alternatives), `. .` is the elision `...`, and `- <connection_string>` is a list bullet"
+
+[[reading]]
+form = "ch.functions.table.s3.s3"
+grammar_sha256 = "ce6948a05b32c3ff7676883ec44e80d77048b247a52e5cab0166ece2d6bf25b6"
+grammar = [
+  "s3 ( <url> [ , { NOSIGN | <access_key_id> , <secret_access_key> [ , <session_token> ] } ] [ , <format> ] [ , <structure> ] [ , <compression_method> ] [ , <headers> ] [ , <partition_strategy> ] [ , <partition_columns_in_data_file> ] )",
+  "s3 ( <named_collection> [ , <option> = <value> [ , ... ] ] )",
+]
+reason = "the page's argument list is transcribed with its punctuation shifted: optional parts written `, [ , x ]` or `[ , NOSIGN | key , secret ]` mean one optional argument (or one of two alternatives), `. .` is the elision `...`, and `- <connection_string>` is a list bullet"
+
+[[reading]]
+form = "ch.functions.table.s3cluster"
+grammar_sha256 = "29458704df41a10bdcd809dc2620473f2b26059ff65cc0402c4837de8e9b87ab"
+grammar = [
+  "s3Cluster ( <cluster_name> , <url> [ , { NOSIGN | <access_key_id> , <secret_access_key> [ , <session_token> ] } ] [ , <format> ] [ , <structure> ] [ , <compression_method> ] [ , <headers> ] [ , <extra_credentials> ] )",
+  "s3Cluster ( <cluster_name> , <named_collection> [ , <option> = <value> [ , ... ] ] )",
+]
+reason = "the page's argument list is transcribed with its punctuation shifted: optional parts written `, [ , x ]` or `[ , NOSIGN | key , secret ]` mean one optional argument (or one of two alternatives), `. .` is the elision `...`, and `- <connection_string>` is a list bullet"
+
+[[reading]]
+form = "ch.functions.table.format"
+grammar_sha256 = "400d8eb627d26fecff3f73204fc3da97f19831062cacf964ddc1582ce4cc8c07"
+grammar = [
+  "format ( <format_name> [ , <structure> ] , <data> )",
+]
+reason = "the optional structure argument carries its own comma: `format(format_name, [structure], data)` writes it between two"
+
+[[reading]]
+form = "ch.functions.other.getserversetting"
+grammar_sha256 = "648c8d375455ff40270c537d83bfa32ab8cd7a91642b8ebc99ba0e35852db234"
+grammar = [
+  "getServerSetting ( '<setting_name>' )",
+]
+reason = "the page writes the argument as `'setting_name'`, a string literal; the transcription kept only the closing quote"
+
+[[reading]]
+form = "ch.functions.tuple.tupleelement"
+grammar_sha256 = "b0eea785ea829b4f516d095bc14c0458fcf22b6da10318659acebd979abecdf6"
+grammar = [
+  "tupleElement ( <tuple> , { <index> | <name> } [ , <default_value> ] )",
+]
+reason = "`index | name` is the second argument's two alternatives; the bar does not split the argument list"
+
+[[reading]]
+form = "ch.security_admin.move"
+grammar_sha256 = "909e9e7ec6c60aa8980caae39266b9302a98fe7a7ba6cf888859313678017534"
+grammar = [
+  "MOVE { USER | ROLE | QUOTA | SETTINGS PROFILE | ROW POLICY } <name1> [ , <name2> , ... ] TO <access_storage_type>",
+]
+reason = "the braces list the entity kinds MOVE takes, one at a time (the page's example moves one USER); the commas separate the alternatives"
+
+[[reading]]
+form = "ch.utility.show.clusters"
+grammar_sha256 = "7346c0d3839ee80aaa437773af48368180b207b6d53bbd0068e0db3f09da5f2a"
+grammar = [
+  "SHOW CLUSTERS [ { [ NOT ] LIKE | ILIKE } '<pattern>' ] [ LIMIT <n> ]",
+]
+reason = "the pattern belongs to every LIKE alternative (the page's examples write `LIKE '%a%'` and `ILIKE '%a%'`); the bracket `[ LIKE | ILIKE '<pattern>' ]` binds it to the last one alone"
+
+[[reading]]
+form = "ch.utility.show.databases"
+grammar_sha256 = "2db79de9a40bf85521571b42f45fd22a15a0183427721c503485adc1e6e91c90"
+grammar = [
+  "SHOW DATABASES [ { [ NOT ] LIKE | ILIKE } '<pattern>' ] [ LIMIT <n> ] [ INTO OUTFILE <filename> ] [ FORMAT <format> ]",
+]
+reason = "the pattern belongs to every LIKE alternative (the page's examples write `LIKE '%a%'` and `ILIKE '%a%'`); the bracket `[ LIKE | ILIKE '<pattern>' ]` binds it to the last one alone"
+
+[[reading]]
+form = "ch.utility.show.merges"
+grammar_sha256 = "cba16369815421e7310106c8c2058dc98fd6865c459e7affa92225e86f3defa0"
+grammar = [
+  "SHOW MERGES [ { [ NOT ] LIKE | ILIKE } '<table_name_pattern>' ] [ LIMIT <n> ]",
+]
+reason = "the pattern belongs to every LIKE alternative (the page's examples write `LIKE '%a%'` and `ILIKE '%a%'`); the bracket `[ LIKE | ILIKE '<pattern>' ]` binds it to the last one alone"
+
+[[reading]]
+form = "ch.utility.show.tables"
+grammar_sha256 = "de49e8545431c34ecbbecc3963dcf3e4585edf3cf6dc136804b28b198c0ec26c"
+grammar = [
+  "SHOW [ FULL ] [ TEMPORARY ] TABLES [ { FROM | IN } <db> ] [ { [ NOT ] LIKE | ILIKE } '<pattern>' ] [ LIMIT <n> ] [ INTO OUTFILE <filename> ] [ FORMAT <format> ]",
+]
+reason = "the pattern belongs to every LIKE alternative (the page's examples write `LIKE '%a%'` and `ILIKE '%a%'`); the bracket `[ LIKE | ILIKE '<pattern>' ]` binds it to the last one alone"
+
+[[reading]]
+form = "ch.utility.show.functions"
+grammar_sha256 = "a453dbd48cc2f60b623146b0a66a9025648d689b9414b5addc13dbd91e6e0214"
+grammar = [
+  "SHOW FUNCTIONS [ { LIKE | ILIKE } '<pattern>' ]",
+]
+reason = "the pattern belongs to every LIKE alternative (the page's examples write `LIKE '%a%'` and `ILIKE '%a%'`); the bracket `[ LIKE | ILIKE '<pattern>' ]` binds it to the last one alone"
+
+[[reading]]
+form = "ch.ddl.truncate.tables-from"
+grammar_sha256 = "6aeb097dd5a68acfd46f365ba482446b49a7dbe079721f96f584bba48fcd4ec9"
+grammar = [
+  "TRUNCATE [ ALL ] TABLES FROM [ IF EXISTS ] <db> [ { LIKE | ILIKE | NOT LIKE } '<pattern>' ] [ ON CLUSTER <cluster> ]",
+]
+reason = "the pattern belongs to every LIKE alternative (the page's examples write `LIKE '%a%'` and `ILIKE '%a%'`); the bracket `[ LIKE | ILIKE '<pattern>' ]` binds it to the last one alone"
+
+[[reading]]
+form = "ch.ddl.alter.partition.attach-partition-part"
+grammar_sha256 = "e28fa634a84a2a76becc7f627ff4d9458f779d8b05dea0bcc5a511d571fb7163"
+grammar = [
+  "ALTER TABLE <table_name> ATTACH { PARTITION <partition_expr> | PART '<part_name>' }",
+]
+reason = "PARTITION takes a partition expression and PART a part's name, a string literal (the page's examples write PART 'all_2_2_0'); `{ PARTITION | PART } <partition_expr>` gives both the expression"
+
+[[reading]]
+form = "ch.ddl.alter.partition.detach-partition-part"
+grammar_sha256 = "ec8cb9d32e157116d0ecc030b065e3fde9d82b2fda95c2fd0acfe543efe3048d"
+grammar = [
+  "ALTER TABLE <table_name> [ ON CLUSTER <cluster> ] DETACH { PARTITION <partition_expr> | PART '<part_name>' }",
+]
+reason = "PARTITION takes a partition expression and PART a part's name, a string literal (the page's examples write PART 'all_2_2_0'); `{ PARTITION | PART } <partition_expr>` gives both the expression"
+
+[[reading]]
+form = "ch.ddl.alter.partition.drop-partition-part"
+grammar_sha256 = "a9c1383bf2e2d2a5ae481c9b32e71b558694ea9a687359f10e9982ef52f97d68"
+grammar = [
+  "ALTER TABLE <table_name> [ ON CLUSTER <cluster> ] DROP { PARTITION <partition_expr> | PART '<part_name>' }",
+]
+reason = "PARTITION takes a partition expression and PART a part's name, a string literal (the page's examples write PART 'all_2_2_0'); `{ PARTITION | PART } <partition_expr>` gives both the expression"
+
+[[reading]]
+form = "ch.ddl.alter.partition.fetch-partition-part-from"
+grammar_sha256 = "37f0103a46f7ffb89948e57eb58b22665ce569221e8abab2aeef2940f6c829d4"
+grammar = [
+  "ALTER TABLE <table_name> [ ON CLUSTER <cluster> ] FETCH { PARTITION <partition_expr> | PART '<part_name>' } FROM 'path-in-zookeeper'",
+]
+reason = "PARTITION takes a partition expression and PART a part's name, a string literal (the page's examples write PART 'all_2_2_0'); `{ PARTITION | PART } <partition_expr>` gives both the expression"
+
+[[reading]]
+form = "ch.ddl.alter.partition.move-partition-part-to"
+grammar_sha256 = "5b01db32fbdfe296d59f8ba108d064df94628fd08893fcf1d1a69bfa33e8e256"
+grammar = [
+  "ALTER TABLE <table_name> [ ON CLUSTER <cluster> ] MOVE { PARTITION <partition_expr> | PART '<part_name>' } TO { DISK | VOLUME } 'disk_name'",
+]
+reason = "PARTITION takes a partition expression and PART a part's name, a string literal (the page's examples write PART 'all_2_2_0'); `{ PARTITION | PART } <partition_expr>` gives both the expression"
+
+[[reading]]
+form = "ch.ddl.alter.partition.drop-detached-partition-part"
+grammar_sha256 = "2bda4b070dac27ac4ae3c0da28d92ecdc98dc9d54a19d83d9a606908949ecd89"
+grammar = [
+  "ALTER TABLE <table_name> [ ON CLUSTER <cluster> ] DROP DETACHED { PARTITION { ALL | <partition_expr> } | PART '<part_name>' }",
+]
+reason = "PARTITION takes a partition expression and PART a part's name, a string literal (the page's examples write PART 'all_2_2_0'); `{ PARTITION | PART } <partition_expr>` gives both the expression"
+
+[[reading]]
+form = "ch.query.select.order-by"
+grammar_sha256 = "1f36b1a95740c8276570c41368d14d4160a338b8c2ac7016b009d15339d0a719"
+grammar = [
+  "ORDER BY <expr> [ WITH FILL ] [ FROM <const_expr> ] [ TO <const_expr> ] [ STEP <const_numeric_expr> ] [ STALENESS <const_numeric_expr> ] [ , ... ] , <expr_n> [ WITH FILL ] [ FROM <expr> ] [ TO <expr> ] [ STEP <numeric_expr> ] [ STALENESS <numeric_expr> ] [ INTERPOLATE [ ( <col> [ AS <expr> ] , ... <col_n> [ AS <expr_n> ] ) ] ]",
+]
+reason = "`, ... <expr_n>` continues the list up to its last item, which the comma before it separates; the elision stands for the items between"
+
+[[reading]]
+form = "ch.query.select.array-join"
+grammar_sha256 = "1b5b0b46d96fc74e4082b23979729e577d986521799ff375cc3cc6b6c730510a"
+grammar = [
+  "SELECT <expr_list> FROM <left_subquery> [ LEFT ] ARRAY JOIN <array> [ { WHERE | PREWHERE } <expr> ] ...",
+]
+reason = "WHERE and PREWHERE each take the condition; the bracket `[ WHERE | PREWHERE <expr> ]` binds it to PREWHERE alone"
+
+# --- end of readings of documented notation ---

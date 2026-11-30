@@ -8,13 +8,6 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.expressions.operator.addition-and-subtraction-operators.o002"
-kind = "required_operand_missing"
-required = true
-target = "<a>"
-note = "omit <a>"
-
-[[obligation]]
 id = "ch.expressions.operator.addition-and-subtraction-operators.o003"
 kind = "operand_type_class"
 required = true
@@ -40,13 +33,6 @@ id = "ch.expressions.operator.addition-and-subtraction-operators.addition-and-su
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
-
-[[obligation]]
-id = "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators.o002"
-kind = "required_operand_missing"
-required = true
-target = "<a>"
-note = "omit <a>"
 
 [[obligation]]
 id = "ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators.o003"
@@ -90,31 +76,11 @@ target = "<a>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.expressions.operator.all.o004"
-kind = "required_operand_missing"
-required = true
-target = "<subquery>"
-note = "omit <subquery>"
-
-[[obligation]]
 id = "ch.expressions.operator.all.o005"
 kind = "operand_type_class"
 required = true
 target = "<subquery>"
 note = "a valid query"
-
-[[obligation]]
-id = "ch.expressions.operator.all.o006"
-kind = "negative_neighbour"
-required = true
-target = "<subquery>"
-note = "a bare literal in place of <subquery>"
-
-[[obligation]]
-id = "ch.expressions.operator.all.o007"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ALL"
 
 [[obligation]]
 id = "ch.expressions.operator.all.o008"
@@ -159,31 +125,11 @@ target = "<a>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.expressions.operator.all.notin-subquery-function.o004"
-kind = "required_operand_missing"
-required = true
-target = "<subquery>"
-note = "omit <subquery>"
-
-[[obligation]]
 id = "ch.expressions.operator.all.notin-subquery-function.o005"
 kind = "operand_type_class"
 required = true
 target = "<subquery>"
 note = "a valid query"
-
-[[obligation]]
-id = "ch.expressions.operator.all.notin-subquery-function.o006"
-kind = "negative_neighbour"
-required = true
-target = "<subquery>"
-note = "a bare literal in place of <subquery>"
-
-[[obligation]]
-id = "ch.expressions.operator.all.notin-subquery-function.o007"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ALL"
 
 [[obligation]]
 id = "ch.expressions.operator.all.notin-subquery-function.o008"
@@ -228,31 +174,11 @@ target = "<a>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.expressions.operator.any.o004"
-kind = "required_operand_missing"
-required = true
-target = "<subquery>"
-note = "omit <subquery>"
-
-[[obligation]]
 id = "ch.expressions.operator.any.o005"
 kind = "operand_type_class"
 required = true
 target = "<subquery>"
 note = "a valid query"
-
-[[obligation]]
-id = "ch.expressions.operator.any.o006"
-kind = "negative_neighbour"
-required = true
-target = "<subquery>"
-note = "a bare literal in place of <subquery>"
-
-[[obligation]]
-id = "ch.expressions.operator.any.o007"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ANY"
 
 [[obligation]]
 id = "ch.expressions.operator.any.o008"
@@ -297,31 +223,11 @@ target = "<a>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.expressions.operator.any.notin-subquery-function.o004"
-kind = "required_operand_missing"
-required = true
-target = "<subquery>"
-note = "omit <subquery>"
-
-[[obligation]]
 id = "ch.expressions.operator.any.notin-subquery-function.o005"
 kind = "operand_type_class"
 required = true
 target = "<subquery>"
 note = "a valid query"
-
-[[obligation]]
-id = "ch.expressions.operator.any.notin-subquery-function.o006"
-kind = "negative_neighbour"
-required = true
-target = "<subquery>"
-note = "a bare literal in place of <subquery>"
-
-[[obligation]]
-id = "ch.expressions.operator.any.notin-subquery-function.o007"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ANY"
 
 [[obligation]]
 id = "ch.expressions.operator.any.notin-subquery-function.o008"
@@ -717,13 +623,6 @@ target = "<n>"
 note = "a valid integer_literal"
 
 [[obligation]]
-id = "ch.expressions.operator.dot.o006"
-kind = "negative_neighbour"
-required = true
-target = "<n>"
-note = "a string literal in place of <n>"
-
-[[obligation]]
 id = "ch.expressions.operator.dot.tuple-creation-operator.o001"
 kind = "positive"
 required = true
@@ -742,13 +641,6 @@ kind = "operand_type_class"
 required = true
 target = "<x1>"
 note = "a valid operand"
-
-[[obligation]]
-id = "ch.expressions.operator.dot.tuple-creation-operator.o004"
-kind = "required_operand_missing"
-required = true
-target = "<x2>"
-note = "omit <x2>"
 
 [[obligation]]
 id = "ch.expressions.operator.dot.tuple-creation-operator.o005"
@@ -939,13 +831,6 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.expressions.operator.global-in.o002"
-kind = "required_operand_missing"
-required = true
-target = "<a>"
-note = "omit <a>"
-
-[[obligation]]
 id = "ch.expressions.operator.global-in.o003"
 kind = "operand_type_class"
 required = true
@@ -963,13 +848,6 @@ id = "ch.expressions.operator.global-not-in.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
-
-[[obligation]]
-id = "ch.expressions.operator.global-not-in.o002"
-kind = "required_operand_missing"
-required = true
-target = "<a>"
-note = "omit <a>"
 
 [[obligation]]
 id = "ch.expressions.operator.global-not-in.o003"
@@ -1099,13 +977,6 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.expressions.operator.in.o002"
-kind = "required_operand_missing"
-required = true
-target = "<expr>"
-note = "omit <expr>"
-
-[[obligation]]
 id = "ch.expressions.operator.in.o003"
 kind = "operand_type_class"
 required = true
@@ -1155,13 +1026,6 @@ required = true
 target = "{ ( <expr> [ , ... ] ) | ( <subquery> ) | [ <db> . ] <table> } → [ <db> . ] <table>"
 
 [[obligation]]
-id = "ch.expressions.operator.in.o011"
-kind = "required_operand_missing"
-required = true
-target = "<expr> #2"
-note = "omit <expr>"
-
-[[obligation]]
 id = "ch.expressions.operator.in.o012"
 kind = "operand_type_class"
 required = true
@@ -1180,13 +1044,6 @@ id = "ch.expressions.operator.in.o014"
 kind = "option_absent"
 required = true
 target = "[ , ... ]"
-
-[[obligation]]
-id = "ch.expressions.operator.in.o015"
-kind = "required_operand_missing"
-required = true
-target = "<subquery>"
-note = "omit <subquery>"
 
 [[obligation]]
 id = "ch.expressions.operator.in.o016"
@@ -1215,32 +1072,25 @@ target = "<db> in [ <db> . ]"
 note = "omit <db>"
 
 [[obligation]]
-id = "ch.expressions.operator.in.o020"
+id = "ch.expressions.operator.in.o032"
 kind = "operand_type_class"
 required = true
 target = "<db> in [ <db> . ]"
-note = "a valid identifier"
+note = "a valid expression"
 
 [[obligation]]
-id = "ch.expressions.operator.in.o021"
-kind = "negative_neighbour"
+id = "ch.expressions.operator.in.o033"
+kind = "required_operand_missing"
 required = true
-target = "<db> in [ <db> . ]"
-note = "a string literal in place of <db>"
+target = "<table>"
+note = "omit <table>"
 
 [[obligation]]
-id = "ch.expressions.operator.in.o022"
+id = "ch.expressions.operator.in.o034"
 kind = "operand_type_class"
 required = true
 target = "<table>"
-note = "a valid identifier"
-
-[[obligation]]
-id = "ch.expressions.operator.in.o023"
-kind = "negative_neighbour"
-required = true
-target = "<table>"
-note = "a string literal in place of <table>"
+note = "a valid expression"
 
 [[obligation]]
 id = "ch.expressions.operator.in.o024"
@@ -1255,42 +1105,16 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
+id = "ch.expressions.operator.in.o035"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required { ( <expr> [ , ... ] ) | ( <subquery> ) | [ <db> . ] <table> }"
+
+[[obligation]]
 id = "ch.expressions.operator.in.o026"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
-
-[[obligation]]
-id = "ch.expressions.operator.in.o027"
-kind = "identifier_class"
-required = true
-target = "<db>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "ch.expressions.operator.in.o028"
-kind = "identifier_class"
-required = true
-target = "<db>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
-
-[[obligation]]
-id = "ch.expressions.operator.in.o029"
-kind = "identifier_class"
-required = true
-target = "<table>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "ch.expressions.operator.in.o030"
-kind = "identifier_class"
-required = true
-target = "<table>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "ch.expressions.operator.in.o031"
@@ -1309,24 +1133,11 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.expressions.operator.in.in-function.o002"
-kind = "required_operand_missing"
-required = true
-target = "<a>"
-note = "omit <a>"
-
-[[obligation]]
 id = "ch.expressions.operator.in.in-function.o003"
 kind = "operand_type_class"
 required = true
 target = "<a>"
 note = "a valid operand"
-
-[[obligation]]
-id = "ch.expressions.operator.in.in-function.o004"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required IN"
 
 [[obligation]]
 id = "ch.expressions.operator.is-not-distinct-from.o001"
@@ -1367,12 +1178,6 @@ id = "ch.expressions.operator.is-not-distinct-from.o006"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required IS"
-
-[[obligation]]
-id = "ch.expressions.operator.is-not-distinct-from.o007"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required NOT"
 
 [[obligation]]
 id = "ch.expressions.operator.is-not-distinct-from.o008"
@@ -1727,13 +1532,6 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.expressions.operator.not-in.o002"
-kind = "required_operand_missing"
-required = true
-target = "<a>"
-note = "omit <a>"
-
-[[obligation]]
 id = "ch.expressions.operator.not-in.o003"
 kind = "operand_type_class"
 required = true
@@ -1902,24 +1700,10 @@ target = "<n>"
 note = "a valid integer_literal"
 
 [[obligation]]
-id = "ch.expressions.operator.subscript.o005"
-kind = "negative_neighbour"
-required = true
-target = "<n>"
-note = "a string literal in place of <n>"
-
-[[obligation]]
 id = "ch.expressions.operator.subscript-dot.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
-
-[[obligation]]
-id = "ch.expressions.operator.subscript-dot.o002"
-kind = "required_operand_missing"
-required = true
-target = "<x1>"
-note = "omit <x1>"
 
 [[obligation]]
 id = "ch.expressions.operator.subscript-dot.o003"
@@ -1948,13 +1732,6 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.expressions.syntax.alias.o002"
-kind = "required_operand_missing"
-required = true
-target = "<expr>"
-note = "omit <expr>"
-
-[[obligation]]
 id = "ch.expressions.syntax.alias.o003"
 kind = "operand_type_class"
 required = true
@@ -1976,17 +1753,11 @@ target = "<alias>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.expressions.syntax.alias.o006"
+id = "ch.expressions.syntax.alias.o010"
 kind = "negative_neighbour"
 required = true
 target = "<alias>"
-note = "a string literal in place of <alias>"
-
-[[obligation]]
-id = "ch.expressions.syntax.alias.o007"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required AS"
+note = "a numeric literal in place of <alias>"
 
 [[obligation]]
 id = "ch.expressions.syntax.alias.o008"
@@ -1997,12 +1768,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.expressions.syntax.alias.o009"
+id = "ch.expressions.syntax.alias.o011"
 kind = "identifier_class"
 required = true
 target = "<alias>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.expressions.syntax.asterisk.o001"
@@ -2057,13 +1828,6 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.expressions.syntax.compound-literal.o002"
-kind = "required_operand_missing"
-required = true
-target = "<expr>"
-note = "omit <expr>"
-
-[[obligation]]
 id = "ch.expressions.syntax.compound-literal.o003"
 kind = "operand_type_class"
 required = true
@@ -2098,13 +1862,6 @@ target = "<expr> #2"
 note = "a valid expression"
 
 [[obligation]]
-id = "ch.expressions.syntax.compound-literal.o008"
-kind = "required_operand_missing"
-required = true
-target = "<expr> #3"
-note = "omit <expr>"
-
-[[obligation]]
 id = "ch.expressions.syntax.compound-literal.o009"
 kind = "operand_type_class"
 required = true
@@ -2137,14 +1894,6 @@ required = true
 target = "heredoc"
 anchor = "doc.syntax / Literals / Heredoc"
 note = "a $tag$ heredoc"
-
-[[obligation]]
-id = "ch.expressions.syntax.heredoc.o002"
-kind = "negative_neighbour"
-required = true
-target = "unclosed heredoc"
-anchor = "doc.syntax / Literals / Heredoc"
-note = "a heredoc with no closing tag"
 
 [[obligation]]
 id = "ch.expressions.syntax.null.o001"
@@ -2310,25 +2059,11 @@ target = "<aggregate_function_name>"
 note = "omit <aggregate_function_name>"
 
 [[obligation]]
-id = "ch.expressions.type.aggregatefunction.o003"
+id = "ch.expressions.type.aggregatefunction.o011"
 kind = "operand_type_class"
 required = true
 target = "<aggregate_function_name>"
-note = "a valid identifier"
-
-[[obligation]]
-id = "ch.expressions.type.aggregatefunction.o004"
-kind = "negative_neighbour"
-required = true
-target = "<aggregate_function_name>"
-note = "a string literal in place of <aggregate_function_name>"
-
-[[obligation]]
-id = "ch.expressions.type.aggregatefunction.o005"
-kind = "required_operand_missing"
-required = true
-target = "<types_of_arguments>"
-note = "omit <types_of_arguments>"
+note = "a valid expression"
 
 [[obligation]]
 id = "ch.expressions.type.aggregatefunction.o006"
@@ -2350,33 +2085,10 @@ required = true
 note = "the form without its required )"
 
 [[obligation]]
-id = "ch.expressions.type.aggregatefunction.o009"
-kind = "identifier_class"
-required = true
-target = "<aggregate_function_name>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "ch.expressions.type.aggregatefunction.o010"
-kind = "identifier_class"
-required = true
-target = "<aggregate_function_name>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
-
-[[obligation]]
 id = "ch.expressions.type.array.array.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
-
-[[obligation]]
-id = "ch.expressions.type.array.array.o002"
-kind = "required_operand_missing"
-required = true
-target = "<t>"
-note = "omit <t>"
 
 [[obligation]]
 id = "ch.expressions.type.array.array.o003"
@@ -2402,13 +2114,6 @@ id = "ch.expressions.type.array.array-type.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
-
-[[obligation]]
-id = "ch.expressions.type.array.array-type.o002"
-kind = "required_operand_missing"
-required = true
-target = "<t>"
-note = "omit <t>"
 
 [[obligation]]
 id = "ch.expressions.type.array.array-type.o003"
@@ -2491,13 +2196,6 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.expressions.type.datetime64.o002"
-kind = "required_operand_missing"
-required = true
-target = "<precision>"
-note = "omit <precision>"
-
-[[obligation]]
 id = "ch.expressions.type.datetime64.o003"
 kind = "operand_type_class"
 required = true
@@ -2554,13 +2252,6 @@ required = true
 target = "[ ( <p> [ , <s> ] ) ]"
 
 [[obligation]]
-id = "ch.expressions.type.decimal.o004"
-kind = "required_operand_missing"
-required = true
-target = "<p> in [ ( <p> [ , <s> ] ) ]"
-note = "omit <p>"
-
-[[obligation]]
 id = "ch.expressions.type.decimal.o005"
 kind = "operand_type_class"
 required = true
@@ -2580,25 +2271,11 @@ required = true
 target = "[ , <s> ]"
 
 [[obligation]]
-id = "ch.expressions.type.decimal.o008"
-kind = "required_operand_missing"
-required = true
-target = "<s> in [ , <s> ]"
-note = "omit <s>"
-
-[[obligation]]
 id = "ch.expressions.type.decimal.o009"
 kind = "operand_type_class"
 required = true
 target = "<s> in [ , <s> ]"
 note = "a valid operand"
-
-[[obligation]]
-id = "ch.expressions.type.decimal.o010"
-kind = "required_operand_missing"
-required = true
-target = "<s>"
-note = "omit <s>"
 
 [[obligation]]
 id = "ch.expressions.type.decimal.o011"
@@ -2608,13 +2285,6 @@ target = "<s>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.expressions.type.decimal.o012"
-kind = "required_operand_missing"
-required = true
-target = "<s> #2"
-note = "omit <s>"
-
-[[obligation]]
 id = "ch.expressions.type.decimal.o013"
 kind = "operand_type_class"
 required = true
@@ -2622,25 +2292,11 @@ target = "<s> #2"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.expressions.type.decimal.o014"
-kind = "required_operand_missing"
-required = true
-target = "<s> #3"
-note = "omit <s>"
-
-[[obligation]]
 id = "ch.expressions.type.decimal.o015"
 kind = "operand_type_class"
 required = true
 target = "<s> #3"
 note = "a valid operand"
-
-[[obligation]]
-id = "ch.expressions.type.decimal.o016"
-kind = "required_operand_missing"
-required = true
-target = "<s> #4"
-note = "omit <s>"
 
 [[obligation]]
 id = "ch.expressions.type.decimal.o017"
@@ -2688,11 +2344,11 @@ target = "<column_name>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.expressions.type.dynamic.o004"
+id = "ch.expressions.type.dynamic.o015"
 kind = "negative_neighbour"
 required = true
 target = "<column_name>"
-note = "a string literal in place of <column_name>"
+note = "a numeric literal in place of <column_name>"
 
 [[obligation]]
 id = "ch.expressions.type.dynamic.o005"
@@ -2756,25 +2412,18 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.expressions.type.dynamic.o014"
+id = "ch.expressions.type.dynamic.o016"
 kind = "identifier_class"
 required = true
 target = "<column_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.expressions.type.enum.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
-
-[[obligation]]
-id = "ch.expressions.type.enum.o002"
-kind = "required_operand_missing"
-required = true
-target = "'<name>'"
-note = "omit '<name>'"
 
 [[obligation]]
 id = "ch.expressions.type.enum.o003"
@@ -2830,13 +2479,6 @@ required = true
 target = "[ , ... ]"
 
 [[obligation]]
-id = "ch.expressions.type.enum.o011"
-kind = "required_operand_missing"
-required = true
-target = "'<name>' #2"
-note = "omit '<name>'"
-
-[[obligation]]
 id = "ch.expressions.type.enum.o012"
 kind = "operand_type_class"
 required = true
@@ -2888,13 +2530,6 @@ id = "ch.expressions.type.enum.o019"
 kind = "option_absent"
 required = true
 target = "[ , ... ] #2"
-
-[[obligation]]
-id = "ch.expressions.type.enum.o020"
-kind = "required_operand_missing"
-required = true
-target = "'<name>' #3"
-note = "omit '<name>'"
 
 [[obligation]]
 id = "ch.expressions.type.enum.o021"
@@ -2988,18 +2623,11 @@ target = "<column_name>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.expressions.type.fixedstring.o004"
+id = "ch.expressions.type.fixedstring.o013"
 kind = "negative_neighbour"
 required = true
 target = "<column_name>"
-note = "a string literal in place of <column_name>"
-
-[[obligation]]
-id = "ch.expressions.type.fixedstring.o005"
-kind = "required_operand_missing"
-required = true
-target = "<n>"
-note = "omit <n>"
+note = "a numeric literal in place of <column_name>"
 
 [[obligation]]
 id = "ch.expressions.type.fixedstring.o006"
@@ -3007,13 +2635,6 @@ kind = "operand_type_class"
 required = true
 target = "<n>"
 note = "a valid integer_literal"
-
-[[obligation]]
-id = "ch.expressions.type.fixedstring.o007"
-kind = "negative_neighbour"
-required = true
-target = "<n>"
-note = "a string literal in place of <n>"
 
 [[obligation]]
 id = "ch.expressions.type.fixedstring.o008"
@@ -3042,12 +2663,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.expressions.type.fixedstring.o012"
+id = "ch.expressions.type.fixedstring.o014"
 kind = "identifier_class"
 required = true
 target = "<column_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.expressions.type.float.o001"
@@ -3082,13 +2703,6 @@ required = true
 target = "[ ( <p> [ , <s> ] ) ]"
 
 [[obligation]]
-id = "ch.expressions.type.float.o006"
-kind = "required_operand_missing"
-required = true
-target = "<p> in [ ( <p> [ , <s> ] ) ]"
-note = "omit <p>"
-
-[[obligation]]
 id = "ch.expressions.type.float.o007"
 kind = "operand_type_class"
 required = true
@@ -3106,13 +2720,6 @@ id = "ch.expressions.type.float.o009"
 kind = "option_absent"
 required = true
 target = "[ , <s> ]"
-
-[[obligation]]
-id = "ch.expressions.type.float.o010"
-kind = "required_operand_missing"
-required = true
-target = "<s> in [ , <s> ]"
-note = "omit <s>"
 
 [[obligation]]
 id = "ch.expressions.type.float.o011"
@@ -3148,13 +2755,6 @@ required = true
 target = "[ ( <p> [ , <s> ] ) ] #2"
 
 [[obligation]]
-id = "ch.expressions.type.float.o016"
-kind = "required_operand_missing"
-required = true
-target = "<p> in [ ( <p> [ , <s> ] ) ] #2"
-note = "omit <p>"
-
-[[obligation]]
 id = "ch.expressions.type.float.o017"
 kind = "operand_type_class"
 required = true
@@ -3172,13 +2772,6 @@ id = "ch.expressions.type.float.o019"
 kind = "option_absent"
 required = true
 target = "[ , <s> ] #2"
-
-[[obligation]]
-id = "ch.expressions.type.float.o020"
-kind = "required_operand_missing"
-required = true
-target = "<s> in [ , <s> ] #2"
-note = "omit <s>"
 
 [[obligation]]
 id = "ch.expressions.type.float.o021"
@@ -3350,13 +2943,6 @@ required = true
 target = "[ ( <n> ) ]"
 
 [[obligation]]
-id = "ch.expressions.type.int-uint.o015"
-kind = "required_operand_missing"
-required = true
-target = "<n> in [ ( <n> ) ]"
-note = "omit <n>"
-
-[[obligation]]
 id = "ch.expressions.type.int-uint.o016"
 kind = "operand_type_class"
 required = true
@@ -3381,13 +2967,6 @@ id = "ch.expressions.type.int-uint.o019"
 kind = "option_absent"
 required = true
 target = "[ ( <n> ) ] #2"
-
-[[obligation]]
-id = "ch.expressions.type.int-uint.o020"
-kind = "required_operand_missing"
-required = true
-target = "<n> in [ ( <n> ) ] #2"
-note = "omit <n>"
 
 [[obligation]]
 id = "ch.expressions.type.int-uint.o021"
@@ -3416,13 +2995,6 @@ required = true
 target = "[ ( <n> ) ] #3"
 
 [[obligation]]
-id = "ch.expressions.type.int-uint.o025"
-kind = "required_operand_missing"
-required = true
-target = "<n> in [ ( <n> ) ] #3"
-note = "omit <n>"
-
-[[obligation]]
 id = "ch.expressions.type.int-uint.o026"
 kind = "operand_type_class"
 required = true
@@ -3447,13 +3019,6 @@ id = "ch.expressions.type.int-uint.o029"
 kind = "option_absent"
 required = true
 target = "[ ( <n> ) ] #4"
-
-[[obligation]]
-id = "ch.expressions.type.int-uint.o030"
-kind = "required_operand_missing"
-required = true
-target = "<n> in [ ( <n> ) ] #4"
-note = "omit <n>"
 
 [[obligation]]
 id = "ch.expressions.type.int-uint.o031"
@@ -3672,25 +3237,11 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.expressions.type.lowcardinality.o002"
-kind = "required_operand_missing"
-required = true
-target = "<data_type>"
-note = "omit <data_type>"
-
-[[obligation]]
 id = "ch.expressions.type.lowcardinality.o003"
 kind = "operand_type_class"
 required = true
 target = "<data_type>"
 note = "a valid data_type"
-
-[[obligation]]
-id = "ch.expressions.type.lowcardinality.o004"
-kind = "negative_neighbour"
-required = true
-target = "<data_type>"
-note = "a string literal in place of <data_type>"
 
 [[obligation]]
 id = "ch.expressions.type.lowcardinality.o005"
@@ -3725,32 +3276,11 @@ target = "<key_type>"
 note = "a valid data_type"
 
 [[obligation]]
-id = "ch.expressions.type.map.map.o004"
-kind = "negative_neighbour"
-required = true
-target = "<key_type>"
-note = "a string literal in place of <key_type>"
-
-[[obligation]]
-id = "ch.expressions.type.map.map.o005"
-kind = "required_operand_missing"
-required = true
-target = "<value_type>"
-note = "omit <value_type>"
-
-[[obligation]]
 id = "ch.expressions.type.map.map.o006"
 kind = "operand_type_class"
 required = true
 target = "<value_type>"
 note = "a valid data_type"
-
-[[obligation]]
-id = "ch.expressions.type.map.map.o007"
-kind = "negative_neighbour"
-required = true
-target = "<value_type>"
-note = "a string literal in place of <value_type>"
 
 [[obligation]]
 id = "ch.expressions.type.map.map.o008"
@@ -3769,13 +3299,6 @@ id = "ch.expressions.type.map.map-subscript.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
-
-[[obligation]]
-id = "ch.expressions.type.map.map-subscript.o002"
-kind = "required_operand_missing"
-required = true
-target = "<map>"
-note = "omit <map>"
 
 [[obligation]]
 id = "ch.expressions.type.map.map-subscript.o003"
@@ -3819,11 +3342,11 @@ target = "<name1>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.expressions.type.nested-data-structures.o004"
+id = "ch.expressions.type.nested-data-structures.o014"
 kind = "negative_neighbour"
 required = true
 target = "<name1>"
-note = "a string literal in place of <name1>"
+note = "a numeric literal in place of <name1>"
 
 [[obligation]]
 id = "ch.expressions.type.nested-data-structures.o005"
@@ -3880,12 +3403,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.expressions.type.nested-data-structures.o013"
+id = "ch.expressions.type.nested-data-structures.o015"
 kind = "identifier_class"
 required = true
 target = "<name1>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.expressions.type.newjson.json-typename-skip-skip.o001"
@@ -3908,11 +3431,11 @@ target = "<column_name>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o004"
+id = "ch.expressions.type.newjson.json-typename-skip-skip.o035"
 kind = "negative_neighbour"
 required = true
 target = "<column_name>"
-note = "a string literal in place of <column_name>"
+note = "a numeric literal in place of <column_name>"
 
 [[obligation]]
 id = "ch.expressions.type.newjson.json-typename-skip-skip.o005"
@@ -4112,12 +3635,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.expressions.type.newjson.json-typename-skip-skip.o034"
+id = "ch.expressions.type.newjson.json-typename-skip-skip.o036"
 kind = "identifier_class"
 required = true
 target = "<column_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.expressions.type.newjson.select-from.o001"
@@ -4362,25 +3885,11 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.expressions.type.nullable.o002"
-kind = "required_operand_missing"
-required = true
-target = "<type>"
-note = "omit <type>"
-
-[[obligation]]
 id = "ch.expressions.type.nullable.o003"
 kind = "operand_type_class"
 required = true
 target = "<type>"
 note = "a valid data_type"
-
-[[obligation]]
-id = "ch.expressions.type.nullable.o004"
-kind = "negative_neighbour"
-required = true
-target = "<type>"
-note = "a string literal in place of <type>"
 
 [[obligation]]
 id = "ch.expressions.type.nullable.o005"
@@ -4415,11 +3924,11 @@ target = "<column_name>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.expressions.type.qbit.o004"
+id = "ch.expressions.type.qbit.o015"
 kind = "negative_neighbour"
 required = true
 target = "<column_name>"
-note = "a string literal in place of <column_name>"
+note = "a numeric literal in place of <column_name>"
 
 [[obligation]]
 id = "ch.expressions.type.qbit.o005"
@@ -4434,20 +3943,6 @@ kind = "operand_type_class"
 required = true
 target = "<element_type>"
 note = "a valid data_type"
-
-[[obligation]]
-id = "ch.expressions.type.qbit.o007"
-kind = "negative_neighbour"
-required = true
-target = "<element_type>"
-note = "a string literal in place of <element_type>"
-
-[[obligation]]
-id = "ch.expressions.type.qbit.o008"
-kind = "required_operand_missing"
-required = true
-target = "<dimension>"
-note = "omit <dimension>"
 
 [[obligation]]
 id = "ch.expressions.type.qbit.o009"
@@ -4483,12 +3978,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.expressions.type.qbit.o014"
+id = "ch.expressions.type.qbit.o016"
 kind = "identifier_class"
 required = true
 target = "<column_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.expressions.type.simpleaggregatefunction.o001"
@@ -4511,18 +4006,11 @@ target = "<aggregate_function_name>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.expressions.type.simpleaggregatefunction.o004"
+id = "ch.expressions.type.simpleaggregatefunction.o011"
 kind = "negative_neighbour"
 required = true
 target = "<aggregate_function_name>"
-note = "a string literal in place of <aggregate_function_name>"
-
-[[obligation]]
-id = "ch.expressions.type.simpleaggregatefunction.o005"
-kind = "required_operand_missing"
-required = true
-target = "<types_of_arguments>"
-note = "omit <types_of_arguments>"
+note = "a numeric literal in place of <aggregate_function_name>"
 
 [[obligation]]
 id = "ch.expressions.type.simpleaggregatefunction.o006"
@@ -4552,12 +4040,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.expressions.type.simpleaggregatefunction.o010"
+id = "ch.expressions.type.simpleaggregatefunction.o012"
 kind = "identifier_class"
 required = true
 target = "<aggregate_function_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.expressions.type.special-data-types.interval.o001"
@@ -4678,22 +4166,10 @@ required = true
 note = "the form without its required ("
 
 [[obligation]]
-id = "ch.expressions.type.special-data-types.nothing.o004"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required Nothing"
-
-[[obligation]]
 id = "ch.expressions.type.special-data-types.nothing.o005"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
-
-[[obligation]]
-id = "ch.expressions.type.special-data-types.nothing.o006"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required Nothing after ("
 
 [[obligation]]
 id = "ch.expressions.type.string.o001"
@@ -4714,25 +4190,11 @@ required = true
 target = "[ ( <n> ) ]"
 
 [[obligation]]
-id = "ch.expressions.type.string.o004"
-kind = "required_operand_missing"
-required = true
-target = "<n> in [ ( <n> ) ]"
-note = "omit <n>"
-
-[[obligation]]
 id = "ch.expressions.type.string.o005"
 kind = "operand_type_class"
 required = true
 target = "<n> in [ ( <n> ) ]"
 note = "a valid integer_literal"
-
-[[obligation]]
-id = "ch.expressions.type.string.o006"
-kind = "negative_neighbour"
-required = true
-target = "<n> in [ ( <n> ) ]"
-note = "a string literal in place of <n>"
 
 [[obligation]]
 id = "ch.expressions.type.string.o007"
@@ -4984,18 +4446,6 @@ required = true
 note = "the form without its required CHAR after NATIONAL"
 
 [[obligation]]
-id = "ch.expressions.type.string.o044"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required CHARACTER after NATIONAL"
-
-[[obligation]]
-id = "ch.expressions.type.string.o045"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required CHAR after NATIONAL #2"
-
-[[obligation]]
 id = "ch.expressions.type.string.o046"
 kind = "negative_neighbour"
 required = true
@@ -5006,12 +4456,6 @@ id = "ch.expressions.type.string.o047"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required OBJECT after LARGE #3"
-
-[[obligation]]
-id = "ch.expressions.type.string.o048"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required VARYING after BINARY"
 
 [[obligation]]
 id = "ch.expressions.type.string.o049"
@@ -5252,18 +4696,6 @@ required = true
 note = "the form without its required CHAR"
 
 [[obligation]]
-id = "ch.expressions.type.string.string-aliases.o035"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required CHARACTER after NATIONAL #2"
-
-[[obligation]]
-id = "ch.expressions.type.string.string-aliases.o036"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required CHAR after NATIONAL"
-
-[[obligation]]
 id = "ch.expressions.type.string.string-aliases.o037"
 kind = "negative_neighbour"
 required = true
@@ -5276,12 +4708,6 @@ required = true
 note = "the form without its required OBJECT after LARGE #4"
 
 [[obligation]]
-id = "ch.expressions.type.string.string-aliases.o039"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required VARYING after BINARY"
-
-[[obligation]]
 id = "ch.expressions.type.time.o001"
 kind = "positive"
 required = true
@@ -5292,13 +4718,6 @@ id = "ch.expressions.type.time64.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
-
-[[obligation]]
-id = "ch.expressions.type.time64.o002"
-kind = "required_operand_missing"
-required = true
-target = "<precision>"
-note = "omit <precision>"
 
 [[obligation]]
 id = "ch.expressions.type.time64.o003"
@@ -5340,13 +4759,6 @@ target = "<t1>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.expressions.type.tuple.tuple.o004"
-kind = "required_operand_missing"
-required = true
-target = "<t2>"
-note = "omit <t2>"
-
-[[obligation]]
 id = "ch.expressions.type.tuple.tuple.o005"
 kind = "operand_type_class"
 required = true
@@ -5370,13 +4782,6 @@ id = "ch.expressions.type.tuple.tuple-type.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
-
-[[obligation]]
-id = "ch.expressions.type.tuple.tuple-type.o002"
-kind = "required_operand_missing"
-required = true
-target = "<t1>"
-note = "omit <t1>"
 
 [[obligation]]
 id = "ch.expressions.type.tuple.tuple-type.o003"
@@ -5406,11 +4811,11 @@ target = "<name1>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.expressions.type.tuple.tuple-type.o007"
+id = "ch.expressions.type.tuple.tuple-type.o015"
 kind = "negative_neighbour"
 required = true
 target = "<name1>"
-note = "a string literal in place of <name1>"
+note = "a numeric literal in place of <name1>"
 
 [[obligation]]
 id = "ch.expressions.type.tuple.tuple-type.o008"
@@ -5453,12 +4858,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.expressions.type.tuple.tuple-type.o014"
+id = "ch.expressions.type.tuple.tuple-type.o016"
 kind = "identifier_class"
 required = true
 target = "<name1>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.expressions.type.uuid.o001"
@@ -5485,13 +4890,6 @@ kind = "operand_type_class"
 required = true
 target = "<t1>"
 note = "a valid operand"
-
-[[obligation]]
-id = "ch.expressions.type.variant.o004"
-kind = "required_operand_missing"
-required = true
-target = "<t2>"
-note = "omit <t2>"
 
 [[obligation]]
 id = "ch.expressions.type.variant.o005"

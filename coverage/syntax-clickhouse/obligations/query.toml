@@ -22,13 +22,6 @@ target = "<aggregate_function>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.query.select.all.aggregate-all.o004"
-kind = "required_operand_missing"
-required = true
-target = "<expr>"
-note = "omit <expr>"
-
-[[obligation]]
 id = "ch.query.select.all.aggregate-all.o005"
 kind = "operand_type_class"
 required = true
@@ -40,12 +33,6 @@ id = "ch.query.select.all.aggregate-all.o006"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required ("
-
-[[obligation]]
-id = "ch.query.select.all.aggregate-all.o007"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ALL"
 
 [[obligation]]
 id = "ch.query.select.all.aggregate-all.o008"
@@ -100,17 +87,11 @@ target = "<table> in [ FROM <table> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.all.select-all.o008"
+id = "ch.query.select.all.select-all.o012"
 kind = "negative_neighbour"
 required = true
 target = "<table> in [ FROM <table> ]"
-note = "a string literal in place of <table>"
-
-[[obligation]]
-id = "ch.query.select.all.select-all.o009"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ALL"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.query.select.all.select-all.o010"
@@ -121,32 +102,18 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.all.select-all.o011"
+id = "ch.query.select.all.select-all.o013"
 kind = "identifier_class"
 required = true
 target = "<table>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.apply-modifier.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
-
-[[obligation]]
-id = "ch.query.select.apply-modifier.o002"
-kind = "required_operand_missing"
-required = true
-target = "<expr>"
-note = "omit <expr>"
-
-[[obligation]]
-id = "ch.query.select.apply-modifier.o003"
-kind = "operand_type_class"
-required = true
-target = "<expr>"
-note = "a valid expression"
 
 [[obligation]]
 id = "ch.query.select.apply-modifier.o004"
@@ -189,11 +156,11 @@ target = "<db> in [ <db> . ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.apply-modifier.o010"
+id = "ch.query.select.apply-modifier.o022"
 kind = "negative_neighbour"
 required = true
 target = "<db> in [ <db> . ]"
-note = "a string literal in place of <db>"
+note = "a numeric literal in place of <db>"
 
 [[obligation]]
 id = "ch.query.select.apply-modifier.o011"
@@ -210,11 +177,11 @@ target = "<table_name>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.apply-modifier.o013"
+id = "ch.query.select.apply-modifier.o023"
 kind = "negative_neighbour"
 required = true
 target = "<table_name>"
-note = "a string literal in place of <table_name>"
+note = "a numeric literal in place of <table_name>"
 
 [[obligation]]
 id = "ch.query.select.apply-modifier.o014"
@@ -249,12 +216,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.apply-modifier.o019"
+id = "ch.query.select.apply-modifier.o024"
 kind = "identifier_class"
 required = true
 target = "<db>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.apply-modifier.o020"
@@ -265,12 +232,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.apply-modifier.o021"
+id = "ch.query.select.apply-modifier.o025"
 kind = "identifier_class"
 required = true
 target = "<table_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.array-join.o001"
@@ -300,18 +267,11 @@ target = "<left_subquery>"
 note = "omit <left_subquery>"
 
 [[obligation]]
-id = "ch.query.select.array-join.o005"
+id = "ch.query.select.array-join.o022"
 kind = "operand_type_class"
 required = true
 target = "<left_subquery>"
-note = "a valid query"
-
-[[obligation]]
-id = "ch.query.select.array-join.o006"
-kind = "negative_neighbour"
-required = true
-target = "<left_subquery>"
-note = "a bare literal in place of <left_subquery>"
+note = "a valid operand"
 
 [[obligation]]
 id = "ch.query.select.array-join.o007"
@@ -326,13 +286,6 @@ required = true
 target = "[ LEFT ]"
 
 [[obligation]]
-id = "ch.query.select.array-join.o009"
-kind = "required_operand_missing"
-required = true
-target = "<array>"
-note = "omit <array>"
-
-[[obligation]]
 id = "ch.query.select.array-join.o010"
 kind = "operand_type_class"
 required = true
@@ -340,41 +293,41 @@ target = "<array>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.query.select.array-join.o011"
+id = "ch.query.select.array-join.o023"
 kind = "option_present"
 required = true
-target = "[ WHERE | PREWHERE <expr> ]"
+target = "[ { WHERE | PREWHERE } <expr> ]"
 
 [[obligation]]
-id = "ch.query.select.array-join.o012"
+id = "ch.query.select.array-join.o024"
 kind = "option_absent"
 required = true
-target = "[ WHERE | PREWHERE <expr> ]"
+target = "[ { WHERE | PREWHERE } <expr> ]"
 
 [[obligation]]
-id = "ch.query.select.array-join.o013"
+id = "ch.query.select.array-join.o025"
 kind = "alternative"
 required = true
-target = "[ WHERE | PREWHERE <expr> ] → WHERE"
+target = "{ WHERE | PREWHERE } → WHERE"
 
 [[obligation]]
-id = "ch.query.select.array-join.o014"
+id = "ch.query.select.array-join.o026"
 kind = "alternative"
 required = true
-target = "[ WHERE | PREWHERE <expr> ] → PREWHERE <expr>"
+target = "{ WHERE | PREWHERE } → PREWHERE"
 
 [[obligation]]
-id = "ch.query.select.array-join.o015"
+id = "ch.query.select.array-join.o027"
 kind = "required_operand_missing"
 required = true
-target = "<expr> in [ WHERE | PREWHERE <expr> ]"
+target = "<expr> in [ { WHERE | PREWHERE } <expr> ]"
 note = "omit <expr>"
 
 [[obligation]]
-id = "ch.query.select.array-join.o016"
+id = "ch.query.select.array-join.o028"
 kind = "operand_type_class"
 required = true
-target = "<expr> in [ WHERE | PREWHERE <expr> ]"
+target = "<expr> in [ { WHERE | PREWHERE } <expr> ]"
 note = "a valid expression"
 
 [[obligation]]
@@ -402,16 +355,6 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
-id = "ch.query.select.array-join.o021"
-kind = "nesting_depth"
-required = true
-depths = [
-  2,
-  8,
-]
-note = "query operands nested; no documented bound"
-
-[[obligation]]
 id = "ch.query.select.columns.o001"
 kind = "positive"
 required = true
@@ -436,20 +379,6 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.query.select.except-modifier.o002"
-kind = "required_operand_missing"
-required = true
-target = "<expr>"
-note = "omit <expr>"
-
-[[obligation]]
-id = "ch.query.select.except-modifier.o003"
-kind = "operand_type_class"
-required = true
-target = "<expr>"
-note = "a valid expression"
-
-[[obligation]]
 id = "ch.query.select.except-modifier.o004"
 kind = "required_operand_missing"
 required = true
@@ -464,11 +393,11 @@ target = "<col_name1>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.except-modifier.o006"
+id = "ch.query.select.except-modifier.o028"
 kind = "negative_neighbour"
 required = true
 target = "<col_name1>"
-note = "a string literal in place of <col_name1>"
+note = "a numeric literal in place of <col_name1>"
 
 [[obligation]]
 id = "ch.query.select.except-modifier.o007"
@@ -510,11 +439,11 @@ target = "<db> in [ <db> . ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.except-modifier.o013"
+id = "ch.query.select.except-modifier.o029"
 kind = "negative_neighbour"
 required = true
 target = "<db> in [ <db> . ]"
-note = "a string literal in place of <db>"
+note = "a numeric literal in place of <db>"
 
 [[obligation]]
 id = "ch.query.select.except-modifier.o014"
@@ -531,11 +460,11 @@ target = "<table_name>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.except-modifier.o016"
+id = "ch.query.select.except-modifier.o030"
 kind = "negative_neighbour"
 required = true
 target = "<table_name>"
-note = "a string literal in place of <table_name>"
+note = "a numeric literal in place of <table_name>"
 
 [[obligation]]
 id = "ch.query.select.except-modifier.o017"
@@ -576,12 +505,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.except-modifier.o023"
+id = "ch.query.select.except-modifier.o031"
 kind = "identifier_class"
 required = true
 target = "<col_name1>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.except-modifier.o024"
@@ -592,12 +521,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.except-modifier.o025"
+id = "ch.query.select.except-modifier.o032"
 kind = "identifier_class"
 required = true
 target = "<db>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.except-modifier.o026"
@@ -608,25 +537,18 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.except-modifier.o027"
+id = "ch.query.select.except-modifier.o033"
 kind = "identifier_class"
 required = true
 target = "<table_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.except.except-from.o001"
 kind = "positive"
 required = true
 note = "the documented form with every required part and no optional part"
-
-[[obligation]]
-id = "ch.query.select.except.except-from.o002"
-kind = "required_operand_missing"
-required = true
-target = "<column1>"
-note = "omit <column1>"
 
 [[obligation]]
 id = "ch.query.select.except.except-from.o003"
@@ -636,11 +558,11 @@ target = "<column1>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.except.except-from.o004"
+id = "ch.query.select.except.except-from.o040"
 kind = "negative_neighbour"
 required = true
 target = "<column1>"
-note = "a string literal in place of <column1>"
+note = "a numeric literal in place of <column1>"
 
 [[obligation]]
 id = "ch.query.select.except.except-from.o005"
@@ -655,13 +577,6 @@ required = true
 target = "[ , <column2> ]"
 
 [[obligation]]
-id = "ch.query.select.except.except-from.o007"
-kind = "required_operand_missing"
-required = true
-target = "<column2> in [ , <column2> ]"
-note = "omit <column2>"
-
-[[obligation]]
 id = "ch.query.select.except.except-from.o008"
 kind = "operand_type_class"
 required = true
@@ -669,11 +584,11 @@ target = "<column2> in [ , <column2> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.except.except-from.o009"
+id = "ch.query.select.except.except-from.o041"
 kind = "negative_neighbour"
 required = true
 target = "<column2> in [ , <column2> ]"
-note = "a string literal in place of <column2>"
+note = "a numeric literal in place of <column2>"
 
 [[obligation]]
 id = "ch.query.select.except.except-from.o010"
@@ -690,11 +605,11 @@ target = "<column3>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.except.except-from.o012"
+id = "ch.query.select.except.except-from.o042"
 kind = "negative_neighbour"
 required = true
 target = "<column3>"
-note = "a string literal in place of <column3>"
+note = "a numeric literal in place of <column3>"
 
 [[obligation]]
 id = "ch.query.select.except.except-from.o013"
@@ -723,11 +638,11 @@ target = "<column4> in [ , <column4> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.except.except-from.o017"
+id = "ch.query.select.except.except-from.o043"
 kind = "negative_neighbour"
 required = true
 target = "<column4> in [ , <column4> ]"
-note = "a string literal in place of <column4>"
+note = "a numeric literal in place of <column4>"
 
 [[obligation]]
 id = "ch.query.select.except.except-from.o018"
@@ -744,11 +659,11 @@ target = "<table1>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.except.except-from.o020"
+id = "ch.query.select.except.except-from.o044"
 kind = "negative_neighbour"
 required = true
 target = "<table1>"
-note = "a string literal in place of <table1>"
+note = "a numeric literal in place of <table1>"
 
 [[obligation]]
 id = "ch.query.select.except.except-from.o021"
@@ -775,12 +690,6 @@ kind = "operand_type_class"
 required = true
 target = "<condition> in [ WHERE <condition> ]"
 note = "a valid expression"
-
-[[obligation]]
-id = "ch.query.select.except.except-from.o025"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required EXCEPT"
 
 [[obligation]]
 id = "ch.query.select.except.except-from.o026"
@@ -815,12 +724,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.except.except-from.o031"
+id = "ch.query.select.except.except-from.o045"
 kind = "identifier_class"
 required = true
 target = "<column1>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.except.except-from.o032"
@@ -831,12 +740,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.except.except-from.o033"
+id = "ch.query.select.except.except-from.o046"
 kind = "identifier_class"
 required = true
 target = "<column2>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.except.except-from.o034"
@@ -847,12 +756,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.except.except-from.o035"
+id = "ch.query.select.except.except-from.o047"
 kind = "identifier_class"
 required = true
 target = "<column3>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.except.except-from.o036"
@@ -863,12 +772,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.except.except-from.o037"
+id = "ch.query.select.except.except-from.o048"
 kind = "identifier_class"
 required = true
 target = "<column4>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.except.except-from.o038"
@@ -879,12 +788,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.except.except-from.o039"
+id = "ch.query.select.except.except-from.o049"
 kind = "identifier_class"
 required = true
 target = "<table1>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.except.from-except-select-from.o001"
@@ -900,18 +809,11 @@ target = "<column1>"
 note = "omit <column1>"
 
 [[obligation]]
-id = "ch.query.select.except.from-except-select-from.o003"
+id = "ch.query.select.except.from-except-select-from.o045"
 kind = "operand_type_class"
 required = true
 target = "<column1>"
-note = "a valid identifier"
-
-[[obligation]]
-id = "ch.query.select.except.from-except-select-from.o004"
-kind = "negative_neighbour"
-required = true
-target = "<column1>"
-note = "a string literal in place of <column1>"
+note = "a valid expression"
 
 [[obligation]]
 id = "ch.query.select.except.from-except-select-from.o005"
@@ -926,25 +828,11 @@ required = true
 target = "[ , <column2> ]"
 
 [[obligation]]
-id = "ch.query.select.except.from-except-select-from.o007"
-kind = "required_operand_missing"
-required = true
-target = "<column2> in [ , <column2> ]"
-note = "omit <column2>"
-
-[[obligation]]
-id = "ch.query.select.except.from-except-select-from.o008"
+id = "ch.query.select.except.from-except-select-from.o046"
 kind = "operand_type_class"
 required = true
 target = "<column2> in [ , <column2> ]"
-note = "a valid identifier"
-
-[[obligation]]
-id = "ch.query.select.except.from-except-select-from.o009"
-kind = "negative_neighbour"
-required = true
-target = "<column2> in [ , <column2> ]"
-note = "a string literal in place of <column2>"
+note = "a valid expression"
 
 [[obligation]]
 id = "ch.query.select.except.from-except-select-from.o010"
@@ -961,11 +849,11 @@ target = "<table1>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.except.from-except-select-from.o012"
+id = "ch.query.select.except.from-except-select-from.o047"
 kind = "negative_neighbour"
 required = true
 target = "<table1>"
-note = "a string literal in place of <table1>"
+note = "a numeric literal in place of <table1>"
 
 [[obligation]]
 id = "ch.query.select.except.from-except-select-from.o013"
@@ -1001,18 +889,11 @@ target = "<column1> #2"
 note = "omit <column1>"
 
 [[obligation]]
-id = "ch.query.select.except.from-except-select-from.o018"
+id = "ch.query.select.except.from-except-select-from.o048"
 kind = "operand_type_class"
 required = true
 target = "<column1> #2"
-note = "a valid identifier"
-
-[[obligation]]
-id = "ch.query.select.except.from-except-select-from.o019"
-kind = "negative_neighbour"
-required = true
-target = "<column1> #2"
-note = "a string literal in place of <column1>"
+note = "a valid expression"
 
 [[obligation]]
 id = "ch.query.select.except.from-except-select-from.o020"
@@ -1027,25 +908,11 @@ required = true
 target = "[ , <column2> ] #2"
 
 [[obligation]]
-id = "ch.query.select.except.from-except-select-from.o022"
-kind = "required_operand_missing"
-required = true
-target = "<column2> in [ , <column2> ] #2"
-note = "omit <column2>"
-
-[[obligation]]
-id = "ch.query.select.except.from-except-select-from.o023"
+id = "ch.query.select.except.from-except-select-from.o049"
 kind = "operand_type_class"
 required = true
 target = "<column2> in [ , <column2> ] #2"
-note = "a valid identifier"
-
-[[obligation]]
-id = "ch.query.select.except.from-except-select-from.o024"
-kind = "negative_neighbour"
-required = true
-target = "<column2> in [ , <column2> ] #2"
-note = "a string literal in place of <column2>"
+note = "a valid expression"
 
 [[obligation]]
 id = "ch.query.select.except.from-except-select-from.o025"
@@ -1062,11 +929,11 @@ target = "<table2>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.except.from-except-select-from.o027"
+id = "ch.query.select.except.from-except-select-from.o050"
 kind = "negative_neighbour"
 required = true
 target = "<table2>"
-note = "a string literal in place of <table2>"
+note = "a numeric literal in place of <table2>"
 
 [[obligation]]
 id = "ch.query.select.except.from-except-select-from.o028"
@@ -1095,12 +962,6 @@ target = "<condition> in [ WHERE <condition> ] #2"
 note = "a valid expression"
 
 [[obligation]]
-id = "ch.query.select.except.from-except-select-from.o032"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required FROM"
-
-[[obligation]]
 id = "ch.query.select.except.from-except-select-from.o033"
 kind = "negative_neighbour"
 required = true
@@ -1113,48 +974,10 @@ required = true
 note = "the form without its required SELECT"
 
 [[obligation]]
-id = "ch.query.select.except.from-except-select-from.o035"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required FROM #2"
-
-[[obligation]]
 id = "ch.query.select.except.from-except-select-from.o036"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
-
-[[obligation]]
-id = "ch.query.select.except.from-except-select-from.o037"
-kind = "identifier_class"
-required = true
-target = "<column1>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "ch.query.select.except.from-except-select-from.o038"
-kind = "identifier_class"
-required = true
-target = "<column1>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
-
-[[obligation]]
-id = "ch.query.select.except.from-except-select-from.o039"
-kind = "identifier_class"
-required = true
-target = "<column2>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "ch.query.select.except.from-except-select-from.o040"
-kind = "identifier_class"
-required = true
-target = "<column2>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.except.from-except-select-from.o041"
@@ -1165,12 +988,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.except.from-except-select-from.o042"
+id = "ch.query.select.except.from-except-select-from.o051"
 kind = "identifier_class"
 required = true
 target = "<table1>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.except.from-except-select-from.o043"
@@ -1181,12 +1004,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.except.from-except-select-from.o044"
+id = "ch.query.select.except.from-except-select-from.o052"
 kind = "identifier_class"
 required = true
 target = "<table2>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.from.from-comma.o001"
@@ -1250,12 +1073,6 @@ required = true
 target = "[ , ... ]"
 
 [[obligation]]
-id = "ch.query.select.from.from-comma.o010"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required FROM"
-
-[[obligation]]
 id = "ch.query.select.from.from-first.o001"
 kind = "positive"
 required = true
@@ -1276,11 +1093,11 @@ target = "<table>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.from.from-first.o004"
+id = "ch.query.select.from.from-first.o010"
 kind = "negative_neighbour"
 required = true
 target = "<table>"
-note = "a string literal in place of <table>"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.query.select.from.from-first.o005"
@@ -1311,12 +1128,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.from.from-first.o009"
+id = "ch.query.select.from.from-first.o011"
 kind = "identifier_class"
 required = true
 target = "<table>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.group-by.cube.o001"
@@ -1353,11 +1170,11 @@ target = "<table>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.group-by.cube.o006"
+id = "ch.query.select.group-by.cube.o019"
 kind = "negative_neighbour"
 required = true
 target = "<table>"
-note = "a string literal in place of <table>"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.query.select.group-by.cube.o007"
@@ -1387,12 +1204,6 @@ required = true
 target = "[ , ... ]"
 
 [[obligation]]
-id = "ch.query.select.group-by.cube.o011"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required FROM"
-
-[[obligation]]
 id = "ch.query.select.group-by.cube.o012"
 kind = "negative_neighbour"
 required = true
@@ -1403,12 +1214,6 @@ id = "ch.query.select.group-by.cube.o013"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required BY"
-
-[[obligation]]
-id = "ch.query.select.group-by.cube.o014"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required CUBE"
 
 [[obligation]]
 id = "ch.query.select.group-by.cube.o015"
@@ -1431,12 +1236,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.group-by.cube.o018"
+id = "ch.query.select.group-by.cube.o020"
 kind = "identifier_class"
 required = true
 target = "<table>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.group-by.group-by-all.o001"
@@ -1473,17 +1278,11 @@ target = "<table>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.group-by.group-by-all.o006"
+id = "ch.query.select.group-by.group-by-all.o013"
 kind = "negative_neighbour"
 required = true
 target = "<table>"
-note = "a string literal in place of <table>"
-
-[[obligation]]
-id = "ch.query.select.group-by.group-by-all.o007"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required FROM"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.query.select.group-by.group-by-all.o008"
@@ -1512,12 +1311,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.group-by.group-by-all.o012"
+id = "ch.query.select.group-by.group-by-all.o014"
 kind = "identifier_class"
 required = true
 target = "<table>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.group-by.grouping-sets.o001"
@@ -1554,11 +1353,11 @@ target = "<table>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.group-by.grouping-sets.o006"
+id = "ch.query.select.group-by.grouping-sets.o026"
 kind = "negative_neighbour"
 required = true
 target = "<table>"
-note = "a string literal in place of <table>"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.query.select.group-by.grouping-sets.o007"
@@ -1606,12 +1405,6 @@ required = true
 target = "[ , ... ] #2"
 
 [[obligation]]
-id = "ch.query.select.group-by.grouping-sets.o014"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required FROM"
-
-[[obligation]]
 id = "ch.query.select.group-by.grouping-sets.o015"
 kind = "negative_neighbour"
 required = true
@@ -1622,18 +1415,6 @@ id = "ch.query.select.group-by.grouping-sets.o016"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required BY"
-
-[[obligation]]
-id = "ch.query.select.group-by.grouping-sets.o017"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required GROUPING"
-
-[[obligation]]
-id = "ch.query.select.group-by.grouping-sets.o018"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required SETS"
 
 [[obligation]]
 id = "ch.query.select.group-by.grouping-sets.o019"
@@ -1674,12 +1455,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.group-by.grouping-sets.o025"
+id = "ch.query.select.group-by.grouping-sets.o027"
 kind = "identifier_class"
 required = true
 target = "<table>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.group-by.rollup.o001"
@@ -1716,11 +1497,11 @@ target = "<table>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.group-by.rollup.o006"
+id = "ch.query.select.group-by.rollup.o019"
 kind = "negative_neighbour"
 required = true
 target = "<table>"
-note = "a string literal in place of <table>"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.query.select.group-by.rollup.o007"
@@ -1750,12 +1531,6 @@ required = true
 target = "[ , ... ]"
 
 [[obligation]]
-id = "ch.query.select.group-by.rollup.o011"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required FROM"
-
-[[obligation]]
 id = "ch.query.select.group-by.rollup.o012"
 kind = "negative_neighbour"
 required = true
@@ -1766,12 +1541,6 @@ id = "ch.query.select.group-by.rollup.o013"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required BY"
-
-[[obligation]]
-id = "ch.query.select.group-by.rollup.o014"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required ROLLUP"
 
 [[obligation]]
 id = "ch.query.select.group-by.rollup.o015"
@@ -1794,12 +1563,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.group-by.rollup.o018"
+id = "ch.query.select.group-by.rollup.o020"
 kind = "identifier_class"
 required = true
 target = "<table>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.intersect.o001"
@@ -1815,18 +1584,11 @@ target = "<column1>"
 note = "omit <column1>"
 
 [[obligation]]
-id = "ch.query.select.intersect.o003"
+id = "ch.query.select.intersect.o045"
 kind = "operand_type_class"
 required = true
 target = "<column1>"
-note = "a valid identifier"
-
-[[obligation]]
-id = "ch.query.select.intersect.o004"
-kind = "negative_neighbour"
-required = true
-target = "<column1>"
-note = "a string literal in place of <column1>"
+note = "a valid expression"
 
 [[obligation]]
 id = "ch.query.select.intersect.o005"
@@ -1841,25 +1603,11 @@ required = true
 target = "[ , <column2> ]"
 
 [[obligation]]
-id = "ch.query.select.intersect.o007"
-kind = "required_operand_missing"
-required = true
-target = "<column2> in [ , <column2> ]"
-note = "omit <column2>"
-
-[[obligation]]
-id = "ch.query.select.intersect.o008"
+id = "ch.query.select.intersect.o046"
 kind = "operand_type_class"
 required = true
 target = "<column2> in [ , <column2> ]"
-note = "a valid identifier"
-
-[[obligation]]
-id = "ch.query.select.intersect.o009"
-kind = "negative_neighbour"
-required = true
-target = "<column2> in [ , <column2> ]"
-note = "a string literal in place of <column2>"
+note = "a valid expression"
 
 [[obligation]]
 id = "ch.query.select.intersect.o010"
@@ -1876,11 +1624,11 @@ target = "<table1>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.intersect.o012"
+id = "ch.query.select.intersect.o047"
 kind = "negative_neighbour"
 required = true
 target = "<table1>"
-note = "a string literal in place of <table1>"
+note = "a numeric literal in place of <table1>"
 
 [[obligation]]
 id = "ch.query.select.intersect.o013"
@@ -1916,18 +1664,11 @@ target = "<column1> #2"
 note = "omit <column1>"
 
 [[obligation]]
-id = "ch.query.select.intersect.o018"
+id = "ch.query.select.intersect.o048"
 kind = "operand_type_class"
 required = true
 target = "<column1> #2"
-note = "a valid identifier"
-
-[[obligation]]
-id = "ch.query.select.intersect.o019"
-kind = "negative_neighbour"
-required = true
-target = "<column1> #2"
-note = "a string literal in place of <column1>"
+note = "a valid expression"
 
 [[obligation]]
 id = "ch.query.select.intersect.o020"
@@ -1942,25 +1683,11 @@ required = true
 target = "[ , <column2> ] #2"
 
 [[obligation]]
-id = "ch.query.select.intersect.o022"
-kind = "required_operand_missing"
-required = true
-target = "<column2> in [ , <column2> ] #2"
-note = "omit <column2>"
-
-[[obligation]]
-id = "ch.query.select.intersect.o023"
+id = "ch.query.select.intersect.o049"
 kind = "operand_type_class"
 required = true
 target = "<column2> in [ , <column2> ] #2"
-note = "a valid identifier"
-
-[[obligation]]
-id = "ch.query.select.intersect.o024"
-kind = "negative_neighbour"
-required = true
-target = "<column2> in [ , <column2> ] #2"
-note = "a string literal in place of <column2>"
+note = "a valid expression"
 
 [[obligation]]
 id = "ch.query.select.intersect.o025"
@@ -1977,11 +1704,11 @@ target = "<table2>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.intersect.o027"
+id = "ch.query.select.intersect.o050"
 kind = "negative_neighbour"
 required = true
 target = "<table2>"
-note = "a string literal in place of <table2>"
+note = "a numeric literal in place of <table2>"
 
 [[obligation]]
 id = "ch.query.select.intersect.o028"
@@ -2010,12 +1737,6 @@ target = "<condition> in [ WHERE <condition> ] #2"
 note = "a valid expression"
 
 [[obligation]]
-id = "ch.query.select.intersect.o032"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required FROM"
-
-[[obligation]]
 id = "ch.query.select.intersect.o033"
 kind = "negative_neighbour"
 required = true
@@ -2028,48 +1749,10 @@ required = true
 note = "the form without its required SELECT"
 
 [[obligation]]
-id = "ch.query.select.intersect.o035"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required FROM #2"
-
-[[obligation]]
 id = "ch.query.select.intersect.o036"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
-
-[[obligation]]
-id = "ch.query.select.intersect.o037"
-kind = "identifier_class"
-required = true
-target = "<column1>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "ch.query.select.intersect.o038"
-kind = "identifier_class"
-required = true
-target = "<column1>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
-
-[[obligation]]
-id = "ch.query.select.intersect.o039"
-kind = "identifier_class"
-required = true
-target = "<column2>"
-anchor = "doc.identifiers-syntax"
-note = "quoted: a double-quoted identifier with blanks and mixed case"
-
-[[obligation]]
-id = "ch.query.select.intersect.o040"
-kind = "identifier_class"
-required = true
-target = "<column2>"
-anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.intersect.o041"
@@ -2080,12 +1763,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.intersect.o042"
+id = "ch.query.select.intersect.o051"
 kind = "identifier_class"
 required = true
 target = "<table1>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.intersect.o043"
@@ -2096,12 +1779,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.intersect.o044"
+id = "ch.query.select.intersect.o052"
 kind = "identifier_class"
 required = true
 target = "<table2>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.into-outfile.o001"
@@ -2200,18 +1883,18 @@ target = "<type> in [ COMPRESSION <type> [ LEVEL <level> ] ]"
 note = "omit <type>"
 
 [[obligation]]
-id = "ch.query.select.into-outfile.o016"
+id = "ch.query.select.into-outfile.o026"
 kind = "operand_type_class"
 required = true
 target = "<type> in [ COMPRESSION <type> [ LEVEL <level> ] ]"
-note = "a valid data_type"
+note = "a valid string_literal"
 
 [[obligation]]
-id = "ch.query.select.into-outfile.o017"
+id = "ch.query.select.into-outfile.o027"
 kind = "negative_neighbour"
 required = true
 target = "<type> in [ COMPRESSION <type> [ LEVEL <level> ] ]"
-note = "a string literal in place of <type>"
+note = "an unquoted identifier in place of <type>"
 
 [[obligation]]
 id = "ch.query.select.into-outfile.o018"
@@ -2414,16 +2097,16 @@ target = "<right_table>"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.query.select.join.o025"
+id = "ch.query.select.join.o041"
 kind = "alternative"
 required = true
-target = "{ ( ON <expr_list> ) | ( USING <column_list> ) } → ( ON <expr_list> )"
+target = "{ ON <expr_list> | USING <column_list> } → ON <expr_list>"
 
 [[obligation]]
-id = "ch.query.select.join.o026"
+id = "ch.query.select.join.o042"
 kind = "alternative"
 required = true
-target = "{ ( ON <expr_list> ) | ( USING <column_list> ) } → ( USING <column_list> )"
+target = "{ ON <expr_list> | USING <column_list> } → USING <column_list>"
 
 [[obligation]]
 id = "ch.query.select.join.o027"
@@ -2454,13 +2137,6 @@ target = "<column_list>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.join.o031"
-kind = "negative_neighbour"
-required = true
-target = "<column_list>"
-note = "a string literal in place of <column_list>"
-
-[[obligation]]
 id = "ch.query.select.join.o032"
 kind = "negative_neighbour"
 required = true
@@ -2473,28 +2149,22 @@ required = true
 note = "the form without its required JOIN"
 
 [[obligation]]
-id = "ch.query.select.join.o034"
+id = "ch.query.select.join.o043"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required ON"
+note = "the form without its required ON after <right_table>"
 
 [[obligation]]
-id = "ch.query.select.join.o035"
+id = "ch.query.select.join.o044"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required )"
+note = "the form without its required USING after <right_table>"
 
 [[obligation]]
-id = "ch.query.select.join.o036"
+id = "ch.query.select.join.o045"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required USING"
-
-[[obligation]]
-id = "ch.query.select.join.o037"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required { ( ON <expr_list> ) | ( USING <column_list> ) }"
+note = "the form without its required { ON <expr_list> | USING <column_list> }"
 
 [[obligation]]
 id = "ch.query.select.join.o038"
@@ -2511,12 +2181,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.join.o040"
+id = "ch.query.select.join.o046"
 kind = "identifier_class"
 required = true
 target = "<column_list>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.join.paste-join.o001"
@@ -2586,11 +2256,11 @@ target = "<alias> in [ AS <alias> ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.join.paste-join.o011"
+id = "ch.query.select.join.paste-join.o031"
 kind = "negative_neighbour"
 required = true
 target = "<alias> in [ AS <alias> ]"
-note = "a string literal in place of <alias>"
+note = "a numeric literal in place of <alias>"
 
 [[obligation]]
 id = "ch.query.select.join.paste-join.o012"
@@ -2640,11 +2310,11 @@ target = "<alias> in [ AS <alias> ] #2"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.join.paste-join.o019"
+id = "ch.query.select.join.paste-join.o032"
 kind = "negative_neighbour"
 required = true
 target = "<alias> in [ AS <alias> ] #2"
-note = "a string literal in place of <alias>"
+note = "a numeric literal in place of <alias>"
 
 [[obligation]]
 id = "ch.query.select.join.paste-join.o020"
@@ -2703,12 +2373,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.join.paste-join.o029"
+id = "ch.query.select.join.paste-join.o033"
 kind = "identifier_class"
 required = true
 target = "<alias>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.join.paste-join.o030"
@@ -2765,13 +2435,6 @@ kind = "operand_type_class"
 required = true
 target = "<n>"
 note = "a valid integer_literal"
-
-[[obligation]]
-id = "ch.query.select.limit-by.o008"
-kind = "negative_neighbour"
-required = true
-target = "<n>"
-note = "a string literal in place of <n>"
 
 [[obligation]]
 id = "ch.query.select.limit-by.o009"
@@ -2848,13 +2511,6 @@ target = "<n>"
 note = "a valid integer_literal"
 
 [[obligation]]
-id = "ch.query.select.limit.limit-offset.o006"
-kind = "negative_neighbour"
-required = true
-target = "<n>"
-note = "a string literal in place of <n>"
-
-[[obligation]]
 id = "ch.query.select.limit.limit-offset.o007"
 kind = "negative_neighbour"
 required = true
@@ -2879,13 +2535,6 @@ kind = "operand_type_class"
 required = true
 target = "<n>"
 note = "a valid integer_literal"
-
-[[obligation]]
-id = "ch.query.select.limit.limit.syntax.o004"
-kind = "negative_neighbour"
-required = true
-target = "<n>"
-note = "a string literal in place of <n>"
 
 [[obligation]]
 id = "ch.query.select.limit.limit.syntax.o005"
@@ -2936,12 +2585,6 @@ id = "ch.query.select.limit.select-top-from-numbers.o006"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required ("
-
-[[obligation]]
-id = "ch.query.select.limit.select-top-from-numbers.o007"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required 100"
 
 [[obligation]]
 id = "ch.query.select.limit.select-top-from-numbers.o008"
@@ -3022,25 +2665,11 @@ required = true
 target = "[ OFFSET <offset_row_count> { ROW | ROWS } ]"
 
 [[obligation]]
-id = "ch.query.select.offset.subscript.o004"
-kind = "required_operand_missing"
-required = true
-target = "<offset_row_count> in [ OFFSET <offset_row_count> { ROW | ROWS } ]"
-note = "omit <offset_row_count>"
-
-[[obligation]]
 id = "ch.query.select.offset.subscript.o005"
 kind = "operand_type_class"
 required = true
 target = "<offset_row_count> in [ OFFSET <offset_row_count> { ROW | ROWS } ]"
 note = "a valid integer_literal"
-
-[[obligation]]
-id = "ch.query.select.offset.subscript.o006"
-kind = "negative_neighbour"
-required = true
-target = "<offset_row_count> in [ OFFSET <offset_row_count> { ROW | ROWS } ]"
-note = "a string literal in place of <offset_row_count>"
 
 [[obligation]]
 id = "ch.query.select.offset.subscript.o007"
@@ -3093,13 +2722,6 @@ target = "<fetch_row_count> in [ FETCH { FIRST | NEXT } <fetch_row_count> { ROW 
 note = "a valid integer_literal"
 
 [[obligation]]
-id = "ch.query.select.offset.subscript.o015"
-kind = "negative_neighbour"
-required = true
-target = "<fetch_row_count> in [ FETCH { FIRST | NEXT } <fetch_row_count> { ROW | ROWS } { ONLY | WITH TIES } ]"
-note = "a string literal in place of <fetch_row_count>"
-
-[[obligation]]
 id = "ch.query.select.offset.subscript.o016"
 kind = "alternative"
 required = true
@@ -3122,12 +2744,6 @@ id = "ch.query.select.offset.subscript.o019"
 kind = "alternative"
 required = true
 target = "{ ONLY | WITH TIES } → WITH TIES"
-
-[[obligation]]
-id = "ch.query.select.offset.subscript.o020"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required { ROW | ROWS } in [ OFFSET <offset_row_count> { ROW | ROWS } ]"
 
 [[obligation]]
 id = "ch.query.select.offset.subscript.o021"
@@ -3210,13 +2826,6 @@ target = "<n> in [ <n> , ]"
 note = "a valid integer_literal"
 
 [[obligation]]
-id = "ch.query.select.offset.subscript.syntax.o008"
-kind = "negative_neighbour"
-required = true
-target = "<n> in [ <n> , ]"
-note = "a string literal in place of <n>"
-
-[[obligation]]
 id = "ch.query.select.offset.subscript.syntax.o009"
 kind = "required_operand_missing"
 required = true
@@ -3255,13 +2864,6 @@ kind = "operand_type_class"
 required = true
 target = "<offset_row_count> in [ OFFSET <offset_row_count> ]"
 note = "a valid integer_literal"
-
-[[obligation]]
-id = "ch.query.select.offset.subscript.syntax.o015"
-kind = "negative_neighbour"
-required = true
-target = "<offset_row_count> in [ OFFSET <offset_row_count> ]"
-note = "a string literal in place of <offset_row_count>"
 
 [[obligation]]
 id = "ch.query.select.offset.subscript.syntax.o016"
@@ -3404,6 +3006,19 @@ kind = "operand_type_class"
 required = true
 target = "<const_numeric_expr> in [ STALENESS <const_numeric_expr> ]"
 note = "a valid expression"
+
+[[obligation]]
+id = "ch.query.select.order-by.o052"
+kind = "option_present"
+required = true
+target = "[ , ... ]"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "ch.query.select.order-by.o053"
+kind = "option_absent"
+required = true
+target = "[ , ... ]"
 
 [[obligation]]
 id = "ch.query.select.order-by.o022"
@@ -3633,11 +3248,11 @@ target = "<table>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.order-by.order-by-modifiers.o006"
+id = "ch.query.select.order-by.order-by-modifiers.o031"
 kind = "negative_neighbour"
 required = true
 target = "<table>"
-note = "a string literal in place of <table>"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.query.select.order-by.order-by-modifiers.o007"
@@ -3748,12 +3363,6 @@ required = true
 target = "[ , ... ]"
 
 [[obligation]]
-id = "ch.query.select.order-by.order-by-modifiers.o024"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required FROM"
-
-[[obligation]]
 id = "ch.query.select.order-by.order-by-modifiers.o025"
 kind = "negative_neighbour"
 required = true
@@ -3786,12 +3395,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.order-by.order-by-modifiers.o030"
+id = "ch.query.select.order-by.order-by-modifiers.o032"
 kind = "identifier_class"
 required = true
 target = "<table>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.replace-modifier.o001"
@@ -3814,20 +3423,6 @@ target = "<expr>"
 note = "a valid expression"
 
 [[obligation]]
-id = "ch.query.select.replace-modifier.o004"
-kind = "required_operand_missing"
-required = true
-target = "<expr> #2"
-note = "omit <expr>"
-
-[[obligation]]
-id = "ch.query.select.replace-modifier.o005"
-kind = "operand_type_class"
-required = true
-target = "<expr> #2"
-note = "a valid expression"
-
-[[obligation]]
 id = "ch.query.select.replace-modifier.o006"
 kind = "required_operand_missing"
 required = true
@@ -3842,11 +3437,11 @@ target = "<col_name>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.replace-modifier.o008"
+id = "ch.query.select.replace-modifier.o028"
 kind = "negative_neighbour"
 required = true
 target = "<col_name>"
-note = "a string literal in place of <col_name>"
+note = "a numeric literal in place of <col_name>"
 
 [[obligation]]
 id = "ch.query.select.replace-modifier.o009"
@@ -3875,11 +3470,11 @@ target = "<db> in [ <db> . ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.replace-modifier.o013"
+id = "ch.query.select.replace-modifier.o029"
 kind = "negative_neighbour"
 required = true
 target = "<db> in [ <db> . ]"
-note = "a string literal in place of <db>"
+note = "a numeric literal in place of <db>"
 
 [[obligation]]
 id = "ch.query.select.replace-modifier.o014"
@@ -3896,11 +3491,11 @@ target = "<table_name>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.replace-modifier.o016"
+id = "ch.query.select.replace-modifier.o030"
 kind = "negative_neighbour"
 required = true
 target = "<table_name>"
-note = "a string literal in place of <table_name>"
+note = "a numeric literal in place of <table_name>"
 
 [[obligation]]
 id = "ch.query.select.replace-modifier.o017"
@@ -3941,12 +3536,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.replace-modifier.o023"
+id = "ch.query.select.replace-modifier.o031"
 kind = "identifier_class"
 required = true
 target = "<col_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.replace-modifier.o024"
@@ -3957,12 +3552,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.replace-modifier.o025"
+id = "ch.query.select.replace-modifier.o032"
 kind = "identifier_class"
 required = true
 target = "<db>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.replace-modifier.o026"
@@ -3973,12 +3568,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.replace-modifier.o027"
+id = "ch.query.select.replace-modifier.o033"
 kind = "identifier_class"
 required = true
 target = "<table_name>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.sample.o001"
@@ -4015,11 +3610,11 @@ target = "<table>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.sample.o006"
+id = "ch.query.select.sample.o016"
 kind = "negative_neighbour"
 required = true
 target = "<table>"
-note = "a string literal in place of <table>"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.query.select.sample.o007"
@@ -4076,12 +3671,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.sample.o015"
+id = "ch.query.select.sample.o017"
 kind = "identifier_class"
 required = true
 target = "<table>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o001"
@@ -4090,51 +3685,42 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o002"
+id = "ch.query.select.select-join-on-using.o227"
 kind = "option_present"
 required = true
-target = "[ WITH <expr_list> ( <subquery> ) ]"
+target = "[ WITH { <expr_list> | ( <subquery> ) } ]"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o003"
+id = "ch.query.select.select-join-on-using.o228"
 kind = "option_absent"
 required = true
-target = "[ WITH <expr_list> ( <subquery> ) ]"
+target = "[ WITH { <expr_list> | ( <subquery> ) } ]"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o004"
-kind = "required_operand_missing"
+id = "ch.query.select.select-join-on-using.o229"
+kind = "alternative"
 required = true
-target = "<expr_list> in [ WITH <expr_list> ( <subquery> ) ]"
-note = "omit <expr_list>"
+target = "{ <expr_list> | ( <subquery> ) } → <expr_list>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o005"
+id = "ch.query.select.select-join-on-using.o230"
+kind = "alternative"
+required = true
+target = "{ <expr_list> | ( <subquery> ) } → ( <subquery> )"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o231"
 kind = "operand_type_class"
 required = true
-target = "<expr_list> in [ WITH <expr_list> ( <subquery> ) ]"
+target = "<expr_list> in [ WITH { <expr_list> | ( <subquery> ) } ]"
 note = "a valid expression"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o006"
-kind = "required_operand_missing"
-required = true
-target = "<subquery> in [ WITH <expr_list> ( <subquery> ) ]"
-note = "omit <subquery>"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o007"
+id = "ch.query.select.select-join-on-using.o232"
 kind = "operand_type_class"
 required = true
-target = "<subquery> in [ WITH <expr_list> ( <subquery> ) ]"
+target = "<subquery> in [ WITH { <expr_list> | ( <subquery> ) } ]"
 note = "a valid query"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o008"
-kind = "negative_neighbour"
-required = true
-target = "<subquery> in [ WITH <expr_list> ( <subquery> ) ]"
-note = "a bare literal in place of <subquery>"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o009"
@@ -4175,13 +3761,6 @@ target = "<column1> in [ ON ( <column1> , <column2> , ... ) ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o015"
-kind = "negative_neighbour"
-required = true
-target = "<column1> in [ ON ( <column1> , <column2> , ... ) ]"
-note = "a string literal in place of <column1>"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o016"
 kind = "required_operand_missing"
 required = true
@@ -4194,13 +3773,6 @@ kind = "operand_type_class"
 required = true
 target = "<column2> in [ ON ( <column1> , <column2> , ... ) ]"
 note = "a valid identifier"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o018"
-kind = "negative_neighbour"
-required = true
-target = "<column2> in [ ON ( <column1> , <column2> , ... ) ]"
-note = "a string literal in place of <column2>"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o019"
@@ -4217,34 +3789,22 @@ target = "<expr_list>"
 note = "a valid expression"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o021"
-kind = "option_present"
-required = true
-target = "[ FROM [ <db> . ] <table> | ( <subquery> ) | <table_function> ]"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o022"
-kind = "option_absent"
-required = true
-target = "[ FROM [ <db> . ] <table> | ( <subquery> ) | <table_function> ]"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o023"
+id = "ch.query.select.select-join-on-using.o233"
 kind = "alternative"
 required = true
-target = "[ FROM [ <db> . ] <table> | ( <subquery> ) | <table_function> ] → FROM [ <db> . ] <table>"
+target = "{ [ <db> . ] <table> | ( <subquery> ) | <table_function> } → [ <db> . ] <table>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o024"
+id = "ch.query.select.select-join-on-using.o234"
 kind = "alternative"
 required = true
-target = "[ FROM [ <db> . ] <table> | ( <subquery> ) | <table_function> ] → ( <subquery> )"
+target = "{ [ <db> . ] <table> | ( <subquery> ) | <table_function> } → ( <subquery> )"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o025"
+id = "ch.query.select.select-join-on-using.o235"
 kind = "alternative"
 required = true
-target = "[ FROM [ <db> . ] <table> | ( <subquery> ) | <table_function> ] → <table_function>"
+target = "{ [ <db> . ] <table> | ( <subquery> ) | <table_function> } → <table_function>"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o026"
@@ -4273,59 +3833,59 @@ target = "<db> in [ <db> . ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o030"
+id = "ch.query.select.select-join-on-using.o236"
 kind = "negative_neighbour"
 required = true
 target = "<db> in [ <db> . ]"
-note = "a string literal in place of <db>"
+note = "a numeric literal in place of <db>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o031"
+id = "ch.query.select.select-join-on-using.o237"
 kind = "required_operand_missing"
 required = true
-target = "<table> in [ FROM [ <db> . ] <table> | ( <subquery> ) | <table_function> ]"
+target = "<table>"
 note = "omit <table>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o032"
+id = "ch.query.select.select-join-on-using.o070"
 kind = "operand_type_class"
 required = true
-target = "<table> in [ FROM [ <db> . ] <table> | ( <subquery> ) | <table_function> ]"
+target = "<table>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o033"
+id = "ch.query.select.select-join-on-using.o238"
 kind = "negative_neighbour"
 required = true
-target = "<table> in [ FROM [ <db> . ] <table> | ( <subquery> ) | <table_function> ]"
-note = "a string literal in place of <table>"
+target = "<table>"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o034"
+id = "ch.query.select.select-join-on-using.o067"
 kind = "required_operand_missing"
 required = true
-target = "<subquery> in [ FROM [ <db> . ] <table> | ( <subquery> ) | <table_function> ]"
+target = "<subquery>"
 note = "omit <subquery>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o035"
+id = "ch.query.select.select-join-on-using.o068"
 kind = "operand_type_class"
 required = true
-target = "<subquery> in [ FROM [ <db> . ] <table> | ( <subquery> ) | <table_function> ]"
+target = "<subquery>"
 note = "a valid query"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o036"
+id = "ch.query.select.select-join-on-using.o069"
 kind = "negative_neighbour"
 required = true
-target = "<subquery> in [ FROM [ <db> . ] <table> | ( <subquery> ) | <table_function> ]"
+target = "<subquery>"
 note = "a bare literal in place of <subquery>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o037"
+id = "ch.query.select.select-join-on-using.o239"
 kind = "operand_type_class"
 required = true
-target = "<table_function> in [ FROM [ <db> . ] <table> | ( <subquery> ) | <table_function> ]"
+target = "<table_function>"
 note = "a valid operand"
 
 [[obligation]]
@@ -4505,39 +4065,39 @@ required = true
 target = "{ ( <subquery> ) | <table> } → <table>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o067"
+id = "ch.query.select.select-join-on-using.o240"
 kind = "required_operand_missing"
 required = true
-target = "<subquery>"
+target = "<subquery> #2"
 note = "omit <subquery>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o068"
+id = "ch.query.select.select-join-on-using.o241"
 kind = "operand_type_class"
 required = true
-target = "<subquery>"
+target = "<subquery> #2"
 note = "a valid query"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o069"
+id = "ch.query.select.select-join-on-using.o242"
 kind = "negative_neighbour"
 required = true
-target = "<subquery>"
+target = "<subquery> #2"
 note = "a bare literal in place of <subquery>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o070"
+id = "ch.query.select.select-join-on-using.o243"
 kind = "operand_type_class"
 required = true
-target = "<table>"
+target = "<table> #2"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o071"
+id = "ch.query.select.select-join-on-using.o244"
 kind = "negative_neighbour"
 required = true
-target = "<table>"
-note = "a string literal in place of <table>"
+target = "<table> #2"
+note = "a numeric literal in place of <table>"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o072"
@@ -4566,11 +4126,11 @@ target = "<alias1> in [ ( <alias1> [ , <alias2> ... ] ) ]"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o076"
+id = "ch.query.select.select-join-on-using.o245"
 kind = "negative_neighbour"
 required = true
 target = "<alias1> in [ ( <alias1> [ , <alias2> ... ] ) ]"
-note = "a string literal in place of <alias1>"
+note = "a numeric literal in place of <alias1>"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o077"
@@ -4586,16 +4146,16 @@ required = true
 target = "[ , <alias2> ... ]"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o079"
+id = "ch.query.select.select-join-on-using.o246"
 kind = "alternative"
 required = true
-target = "{ ( ON <expr_list> ) | ( USING <column_list> ) } → ( ON <expr_list> )"
+target = "{ ON <expr_list> | USING <column_list> } → ON <expr_list>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o080"
+id = "ch.query.select.select-join-on-using.o247"
 kind = "alternative"
 required = true
-target = "{ ( ON <expr_list> ) | ( USING <column_list> ) } → ( USING <column_list> )"
+target = "{ ON <expr_list> | USING <column_list> } → USING <column_list>"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o081"
@@ -4624,13 +4184,6 @@ kind = "operand_type_class"
 required = true
 target = "<column_list>"
 note = "a valid identifier"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o085"
-kind = "negative_neighbour"
-required = true
-target = "<column_list>"
-note = "a string literal in place of <column_list>"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o086"
@@ -5031,13 +4584,6 @@ target = "<n> in [ LIMIT [ <offset_value> , ] <n> BY <columns> ]"
 note = "a valid integer_literal"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o148"
-kind = "negative_neighbour"
-required = true
-target = "<n> in [ LIMIT [ <offset_value> , ] <n> BY <columns> ]"
-note = "a string literal in place of <n>"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o149"
 kind = "required_operand_missing"
 required = true
@@ -5050,13 +4596,6 @@ kind = "operand_type_class"
 required = true
 target = "<columns> in [ LIMIT [ <offset_value> , ] <n> BY <columns> ]"
 note = "a valid identifier"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o151"
-kind = "negative_neighbour"
-required = true
-target = "<columns> in [ LIMIT [ <offset_value> , ] <n> BY <columns> ]"
-note = "a string literal in place of <columns>"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o152"
@@ -5095,13 +4634,6 @@ kind = "operand_type_class"
 required = true
 target = "<n> in [ <n> , ]"
 note = "a valid integer_literal"
-
-[[obligation]]
-id = "ch.query.select.select-join-on-using.o158"
-kind = "negative_neighbour"
-required = true
-target = "<n> in [ <n> , ]"
-note = "a string literal in place of <n>"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o159"
@@ -5225,13 +4757,6 @@ target = "<type> in [ COMPRESSION <type> [ LEVEL <level> ] ]"
 note = "a valid data_type"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o178"
-kind = "negative_neighbour"
-required = true
-target = "<type> in [ COMPRESSION <type> [ LEVEL <level> ] ]"
-note = "a string literal in place of <type>"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o179"
 kind = "option_present"
 required = true
@@ -5284,16 +4809,16 @@ target = "<format> in [ FORMAT <format> ]"
 note = "a valid operand"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o187"
+id = "ch.query.select.select-join-on-using.o248"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required ( in [ WITH <expr_list> ( <subquery> ) ]"
+note = "the form without its required ) in [ WITH { <expr_list> | ( <subquery> ) } ]"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o188"
+id = "ch.query.select.select-join-on-using.o249"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required ) in [ WITH <expr_list> ( <subquery> ) ]"
+note = "the form without its required { <expr_list> | ( <subquery> ) } in [ WITH { <expr_list> | ( <subquery> ) } ]"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o189"
@@ -5314,10 +4839,22 @@ required = true
 note = "the form without its required ) in [ ON ( <column1> , <column2> , ... ) ]"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o192"
+id = "ch.query.select.select-join-on-using.o250"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required ) in [ FROM [ <db> . ] <table> | ( <subquery> ) | <table_function> ]"
+note = "the form without its required FROM"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o195"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required )"
+
+[[obligation]]
+id = "ch.query.select.select-join-on-using.o251"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required { [ <db> . ] <table> | ( <subquery> ) | <table_function> }"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o193"
@@ -5332,12 +4869,6 @@ required = true
 note = "the form without its required JOIN"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o195"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required )"
-
-[[obligation]]
 id = "ch.query.select.select-join-on-using.o196"
 kind = "negative_neighbour"
 required = true
@@ -5350,22 +4881,22 @@ required = true
 note = "the form without its required ) in [ ( <alias1> [ , <alias2> ... ] ) ]"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o198"
+id = "ch.query.select.select-join-on-using.o252"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required ON"
+note = "the form without its required ON after <table>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o199"
+id = "ch.query.select.select-join-on-using.o253"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required USING"
+note = "the form without its required USING after <table>"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o200"
+id = "ch.query.select.select-join-on-using.o254"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required { ( ON <expr_list> ) | ( USING <column_list> ) }"
+note = "the form without its required { ON <expr_list> | USING <column_list> }"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o201"
@@ -5442,12 +4973,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o213"
+id = "ch.query.select.select-join-on-using.o255"
 kind = "identifier_class"
 required = true
 target = "<column1>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o214"
@@ -5458,12 +4989,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o215"
+id = "ch.query.select.select-join-on-using.o256"
 kind = "identifier_class"
 required = true
 target = "<column2>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o216"
@@ -5474,12 +5005,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o217"
+id = "ch.query.select.select-join-on-using.o257"
 kind = "identifier_class"
 required = true
 target = "<db>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o218"
@@ -5490,12 +5021,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o219"
+id = "ch.query.select.select-join-on-using.o258"
 kind = "identifier_class"
 required = true
 target = "<table>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o220"
@@ -5506,12 +5037,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o221"
+id = "ch.query.select.select-join-on-using.o259"
 kind = "identifier_class"
 required = true
 target = "<alias1>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o222"
@@ -5522,12 +5053,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o223"
+id = "ch.query.select.select-join-on-using.o260"
 kind = "identifier_class"
 required = true
 target = "<column_list>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o224"
@@ -5538,12 +5069,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.select-join-on-using.o225"
+id = "ch.query.select.select-join-on-using.o261"
 kind = "identifier_class"
 required = true
 target = "<columns>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.select-join-on-using.o226"
@@ -5664,13 +5195,6 @@ target = "<identifier>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.with.as.o004"
-kind = "negative_neighbour"
-required = true
-target = "<identifier>"
-note = "a string literal in place of <identifier>"
-
-[[obligation]]
 id = "ch.query.select.with.as.o005"
 kind = "required_operand_missing"
 required = true
@@ -5678,18 +5202,11 @@ target = "<subquery_expression>"
 note = "omit <subquery_expression>"
 
 [[obligation]]
-id = "ch.query.select.with.as.o006"
+id = "ch.query.select.with.as.o012"
 kind = "operand_type_class"
 required = true
 target = "<subquery_expression>"
-note = "a valid query"
-
-[[obligation]]
-id = "ch.query.select.with.as.o007"
-kind = "negative_neighbour"
-required = true
-target = "<subquery_expression>"
-note = "a bare literal in place of <subquery_expression>"
+note = "a valid operand"
 
 [[obligation]]
 id = "ch.query.select.with.as.o008"
@@ -5706,22 +5223,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.with.as.o010"
+id = "ch.query.select.with.as.o013"
 kind = "identifier_class"
 required = true
 target = "<identifier>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
-
-[[obligation]]
-id = "ch.query.select.with.as.o011"
-kind = "nesting_depth"
-required = true
-depths = [
-  2,
-  8,
-]
-note = "query operands nested; no documented bound"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.with.as.common-scalar-expressions.o001"
@@ -5758,11 +5265,11 @@ target = "<identifier>"
 note = "a valid identifier"
 
 [[obligation]]
-id = "ch.query.select.with.as.common-scalar-expressions.o006"
+id = "ch.query.select.with.as.common-scalar-expressions.o010"
 kind = "negative_neighbour"
 required = true
 target = "<identifier>"
-note = "a string literal in place of <identifier>"
+note = "a numeric literal in place of <identifier>"
 
 [[obligation]]
 id = "ch.query.select.with.as.common-scalar-expressions.o007"
@@ -5779,12 +5286,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.with.as.common-scalar-expressions.o009"
+id = "ch.query.select.with.as.common-scalar-expressions.o011"
 kind = "identifier_class"
 required = true
 target = "<identifier>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.with.with-recursive.o001"
@@ -5805,13 +5312,6 @@ kind = "operand_type_class"
 required = true
 target = "<identifier>"
 note = "a valid identifier"
-
-[[obligation]]
-id = "ch.query.select.with.with-recursive.o004"
-kind = "negative_neighbour"
-required = true
-target = "<identifier>"
-note = "a string literal in place of <identifier>"
 
 [[obligation]]
 id = "ch.query.select.with.with-recursive.o005"
@@ -5856,12 +5356,6 @@ target = "<select>"
 note = "a bare literal in place of <select>"
 
 [[obligation]]
-id = "ch.query.select.with.with-recursive.o011"
-kind = "negative_neighbour"
-required = true
-note = "the form without its required RECURSIVE"
-
-[[obligation]]
 id = "ch.query.select.with.with-recursive.o012"
 kind = "negative_neighbour"
 required = true
@@ -5888,12 +5382,12 @@ anchor = "doc.identifiers-syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case"
 
 [[obligation]]
-id = "ch.query.select.with.with-recursive.o016"
+id = "ch.query.select.with.with-recursive.o018"
 kind = "identifier_class"
 required = true
 target = "<identifier>"
 anchor = "doc.identifiers-syntax"
-note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+note = "keyword: the SQL keyword SELECT, which ClickHouse does not reserve (keywords are treated as such only in their context), unquoted and double-quoted (both expected acceptance)"
 
 [[obligation]]
 id = "ch.query.select.with.with-recursive.o017"
