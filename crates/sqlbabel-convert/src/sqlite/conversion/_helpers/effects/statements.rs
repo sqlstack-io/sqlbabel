@@ -12,6 +12,7 @@ use crate::sqlite::conversion::_helpers::effects::objects::{
 use crate::sqlite::conversion::_helpers::effects::rows::{delete, insert, update};
 use crate::sqlite::conversion::_helpers::effects::sessions::{begin, commit, pragma, rollback};
 use crate::sqlite::conversion::_helpers::effects::tables::create_table;
+use crate::sqlite::conversion::_helpers::queries::query::declared_collations_read_directly;
 use crate::sqlite::conversion::_helpers::support::tree::{node_kind, refused};
 use crate::sqlite::conversion::constants::{FAILURE_MODES, MAX_TREE_DEPTH};
 
@@ -34,6 +35,14 @@ pub(crate) fn effect_statement(
     }
     let node: Value = serde_json::to_value(tree)
         .map_err(|error| refused("statement", format!("the tree does not serialise: {error}")))?;
+    let declared: Vec<String> = catalog
+        .relations
+        .iter()
+        .flat_map(|relation| &relation.columns)
+        .filter(|column| column.collation.is_some())
+        .map(|column| column.name.clone())
+        .collect();
+    declared_collations_read_directly(&node, &declared)?;
     if catalog.before_transaction.is_some() {
         may_fail_in_transaction(&node, source, catalog)?;
     }

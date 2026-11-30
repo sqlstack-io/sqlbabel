@@ -97,13 +97,6 @@ fn given_sqlite_effect_statements_when_converted_then_duckdb_runs_them_alike_or_
             expected_refusal: "",
         },
         EffectTestCase {
-            description: "a column collated other than BINARY is refused",
-            setup: &["CREATE TABLE t (a INTEGER, b TEXT COLLATE NOCASE)"],
-            statements: &[],
-            expected_statements: &[],
-            expected_refusal: "collated by NOCASE",
-        },
-        EffectTestCase {
             description: "AUTOINCREMENT is refused",
             setup: &["CREATE TABLE t (a INTEGER PRIMARY KEY AUTOINCREMENT, b TEXT)"],
             statements: &[],
@@ -274,13 +267,6 @@ fn given_sqlite_effect_statements_when_converted_then_duckdb_runs_them_alike_or_
             expected_refusal: "where a row may hold NULL",
         },
         EffectTestCase {
-            description: "ADD CHECK and DROP CONSTRAINT, which no single statement rebuilds, are refused",
-            setup: &["CREATE TABLE t (a INTEGER, b TEXT)"],
-            statements: &["ALTER TABLE t ADD CHECK (a > 0)"],
-            expected_statements: &[],
-            expected_refusal: "ADD CHECK or DROP CONSTRAINT",
-        },
-        EffectTestCase {
             description: "altering a table with an index, which DuckDB refuses, is refused",
             setup: &[
                 "CREATE TABLE t (a INTEGER, b TEXT)",
@@ -410,6 +396,105 @@ fn given_sqlite_effect_statements_when_converted_then_duckdb_runs_them_alike_or_
             ],
             expected_statements: &[],
             expected_refusal: "SET NOT NULL where a row may hold NULL",
+        },
+        EffectTestCase {
+            description: "a declared collating sequence compares its column, the left column's first and a COLLATE above both",
+            setup: &[
+                "CREATE TABLE t (a INTEGER, b TEXT COLLATE NOCASE, c TEXT COLLATE RTRIM, d TEXT)",
+            ],
+            statements: &[
+                "DELETE FROM t WHERE b = 'X'",
+                "DELETE FROM t WHERE d = b",
+                "DELETE FROM t WHERE b = d",
+                "UPDATE t SET a = 1 WHERE +c = 'p' COLLATE BINARY OR c IS 'p'",
+                "DELETE FROM t WHERE b BETWEEN 'A' AND 'X'",
+            ],
+            expected_statements: &[
+                "DELETE FROM \"t\" WHERE translate(\"b\", 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz') = 'x'",
+                "DELETE FROM \"t\" WHERE \"d\" = \"b\"",
+                "DELETE FROM \"t\" WHERE translate(\"b\", 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz') = translate(\"d\", 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')",
+                "UPDATE \"t\" SET \"a\" = 1 WHERE (\"c\" = 'p') OR (rtrim(\"c\", ' ') IS NOT DISTINCT FROM 'p')",
+                "DELETE FROM \"t\" WHERE (translate(\"b\", 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz') >= 'a') AND (translate(\"b\", 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz') <= 'x')",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a collated column read but beside a literal or column in a comparison is refused",
+            setup: &["CREATE TABLE t (a INTEGER, b TEXT COLLATE NOCASE, d TEXT)"],
+            statements: &["DELETE FROM t WHERE CAST(d AS TEXT) = b"],
+            expected_statements: &[],
+            expected_refusal: "collated column read",
+        },
+        EffectTestCase {
+            description: "a collated column read by IN, which compares under its collating sequence, is refused",
+            setup: &["CREATE TABLE t (a INTEGER, b TEXT COLLATE NOCASE)"],
+            statements: &["DELETE FROM t WHERE b IN ('X')"],
+            expected_statements: &[],
+            expected_refusal: "collated column read",
+        },
+        EffectTestCase {
+            description: "a key on a collated column, whose equal values SQLite finds by it, is refused",
+            setup: &[],
+            statements: &["CREATE TABLE t (a INTEGER, b TEXT COLLATE NOCASE UNIQUE)"],
+            expected_statements: &[],
+            expected_refusal: "key, CHECK or reference",
+        },
+        EffectTestCase {
+            description: "a unique index on a collated column is refused",
+            setup: &["CREATE TABLE t (a INTEGER, b TEXT COLLATE NOCASE)"],
+            statements: &["CREATE UNIQUE INDEX i ON t (b)"],
+            expected_statements: &[],
+            expected_refusal: "REAL or collated",
+        },
+        EffectTestCase {
+            description: "ADD CHECK raises where a row breaks it, then rebuilds the table with it",
+            setup: &[
+                "CREATE TABLE t (a INTEGER CHECK (a <> 9), b TEXT, CONSTRAINT k CHECK (b <> 'q'))",
+            ],
+            statements: &["ALTER TABLE t ADD CHECK (a > 0)"],
+            expected_statements: &[
+                "SELECT error('constraint rejected: constraint failed') FROM \"t\" WHERE NOT (\"a\" > 0); CREATE TABLE \"t__rebuilt\" (\"a\" BIGINT CHECK (\"a\" <> 9), \"b\" VARCHAR, CHECK (\"b\" <> 'q'), CHECK (\"a\" > 0)); INSERT INTO \"t__rebuilt\" SELECT * FROM \"t\"; DROP TABLE \"t\"; ALTER TABLE \"t__rebuilt\" RENAME TO \"t\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "DROP CONSTRAINT rebuilds the table without the named CHECK, a column's or the table's",
+            setup: &[
+                "CREATE TABLE t (a INTEGER CONSTRAINT p CHECK (a > 0), b TEXT, CONSTRAINT k CHECK (b <> 'q'))",
+            ],
+            statements: &[
+                "ALTER TABLE t DROP CONSTRAINT P",
+                "ALTER TABLE t DROP CONSTRAINT k",
+            ],
+            expected_statements: &[
+                "CREATE TABLE \"t__rebuilt\" (\"a\" BIGINT, \"b\" VARCHAR, CHECK (\"b\" <> 'q')); INSERT INTO \"t__rebuilt\" SELECT * FROM \"t\"; DROP TABLE \"t\"; ALTER TABLE \"t__rebuilt\" RENAME TO \"t\"",
+                "CREATE TABLE \"t__rebuilt\" (\"a\" BIGINT, \"b\" VARCHAR); INSERT INTO \"t__rebuilt\" SELECT * FROM \"t\"; DROP TABLE \"t\"; ALTER TABLE \"t__rebuilt\" RENAME TO \"t\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "DROP CONSTRAINT of a name no CHECK has is refused",
+            setup: &["CREATE TABLE t (a INTEGER, b TEXT, CONSTRAINT q UNIQUE (b))"],
+            statements: &["ALTER TABLE t DROP CONSTRAINT q"],
+            expected_statements: &[],
+            expected_refusal: "names no one CHECK",
+        },
+        EffectTestCase {
+            description: "a rebuild after an ADD CHECK that may have failed is refused",
+            setup: &["CREATE TABLE t (a INTEGER, b TEXT, CONSTRAINT k CHECK (b <> 'q'))"],
+            statements: &[
+                "ALTER TABLE t ADD CHECK (a > 0)",
+                "ALTER TABLE t DROP CONSTRAINT k",
+            ],
+            expected_statements: &[],
+            expected_refusal: "may have failed",
+        },
+        EffectTestCase {
+            description: "ADD CHECK inside a transaction, which DuckDB aborts where it raises, is refused",
+            setup: &["CREATE TABLE t (a INTEGER, b TEXT)"],
+            statements: &["BEGIN", "ALTER TABLE t ADD CHECK (a > 0)"],
+            expected_statements: &[],
+            expected_refusal: "inside a transaction",
         },
     ];
     for test_case in test_cases {

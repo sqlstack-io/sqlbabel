@@ -14,7 +14,7 @@ use crate::sqlite::conversion::constants::{
     GLOB_KIND, INTEGER_ARITHMETIC_RULE, INTEGER_OVERFLOW_DIVERGENCE, LEFT_SHIFT_KIND, MODULO_KIND,
     REAL_ARITHMETIC_RULE, SHIFT_WIDTH, TEXT_RULE,
 };
-use crate::sqlite::conversion::models::{Emitted, Literal, StorageClass};
+use crate::sqlite::conversion::models::{Collation, Emitted, Literal, StorageClass};
 
 /// The values of two expressions row by row, a literal's one value beside every row; `None` when either is unknown.
 fn paired<'a>(
@@ -373,9 +373,18 @@ fn constant(result: bool, operands: [&Emitted; 2]) -> String {
     }
 }
 
+/// The collating sequence SQLite compares `left` and `right` by: one named by `COLLATE`, else one a column declares, the left operand's first.
+fn applied_collation(left: &Emitted, right: &Emitted) -> Collation {
+    left.collation
+        .or(right.collation)
+        .or(left.declared)
+        .or(right.declared)
+        .unwrap_or_default()
+}
+
 /// The DuckDB condition `left op right` as SQLite compares the two values: by storage class first, numbers exactly, text by its collating sequence.
 fn compared(op: &str, left: &Emitted, right: &Emitted, kind: &str) -> Result<String, Refusal> {
-    let collation = left.collation.or(right.collation).unwrap_or_default();
+    let collation = applied_collation(left, right);
     let (left, right) = (compared_operand(left), compared_operand(right));
     if left.class == StorageClass::Null || right.class == StorageClass::Null {
         return match left.values.is_some() && right.values.is_some() {
@@ -442,7 +451,7 @@ pub(crate) fn is(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let _rule = site.log.rule(COMPARISON_RULE);
-    let collation = left.collation.or(right.collation).unwrap_or_default();
+    let collation = applied_collation(left, right);
     let (left, right) = (compared_operand(left), compared_operand(right));
     let not = if negated { " NOT" } else { "" };
     let sql = match (left.class, right.class) {
@@ -492,7 +501,10 @@ pub(crate) fn between(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
     let high = expression(field(between, "high"), site)?;
     let _rule = site.log.rule(COMPARISON_RULE);
     let plain = [&value, &low, &high].iter().all(|operand| {
-        operand.class == value.class && operand.collation.is_none() && !operand.boolean
+        operand.class == value.class
+            && operand.collation.is_none()
+            && operand.declared.unwrap_or_default() == Collation::Binary
+            && !operand.boolean
     }) && value.class != StorageClass::Null;
     let not = if flag(between, "not") { " NOT" } else { "" };
     let sql = match plain {

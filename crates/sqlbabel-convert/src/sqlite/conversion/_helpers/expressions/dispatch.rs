@@ -18,7 +18,8 @@ use crate::sqlite::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, outside, refused, understood,
 };
 use crate::sqlite::conversion::_helpers::support::values::{
-    literal_emitted, literal_sql, literal_value, reads_alike, real_text, single, writes_alike,
+    literal_emitted, literal_sql, literal_value, reads_alike, real_text, single, text_sql,
+    writes_alike,
 };
 use crate::sqlite::conversion::constants::{
     ASCII_LOWER, ASCII_UPPER, CAST_RULE, COLUMN_RULE, INTEGER_REAL_LIMIT, JSON_ARROW_KIND,
@@ -717,8 +718,15 @@ pub(crate) fn collation_named(name: &str) -> Result<Collation, Refusal> {
     }
 }
 
-/// Text as `collation` compares it: unchanged, its ASCII capitals folded, or its trailing spaces removed.
+/// Text as `collation` compares it: unchanged, its ASCII capitals folded, or its trailing spaces removed; a constant is folded to the text it compares as.
 pub(crate) fn collated(value: &Emitted, collation: Collation) -> String {
+    if let (true, Some([Literal::Text(text)])) = (value.constant, value.known().as_deref()) {
+        return match collation {
+            Collation::Binary => value.sql.clone(),
+            Collation::NoCase => text_sql(&text.to_ascii_lowercase()),
+            Collation::Rtrim => text_sql(text.trim_end_matches(' ')),
+        };
+    }
     match collation {
         Collation::Binary => value.sql.clone(),
         Collation::NoCase => match value.known().is_some_and(|values| {

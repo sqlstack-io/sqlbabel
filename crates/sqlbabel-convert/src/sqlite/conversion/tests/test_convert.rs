@@ -128,7 +128,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_sql
             description: "NOCASE folds only ASCII capitals, as lower does for ASCII text",
             fixture: FIXTURE,
             query: "SELECT s COLLATE NOCASE = 'b' AS r FROM input",
-            expected_select: "SELECT CAST(lower(\"s\") = lower('b') AS BIGINT) AS \"r\"",
+            expected_select: "SELECT CAST(lower(\"s\") = 'b' AS BIGINT) AS \"r\"",
             expected_classes: &[StorageClass::Integer],
         },
         ConvertTestCase {

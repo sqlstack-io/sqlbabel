@@ -79,6 +79,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (FUNCTION_RULE, &[OVERFLOW]),
     (AGGREGATE_RULE, &[OVERFLOW, INVALID_ARGUMENT]),
     (CONSTRAINT_RULE, &[CONSTRAINT_VIOLATION]),
+    (JSON_ARGUMENT_RULE, &[INVALID_ARGUMENT]),
 ];
 /// The rule writing rows or an index to a table its constraints or unique index hold, both engines refusing a statement that breaks one.
 pub const CONSTRAINT_RULE: &str = "sqlite.constraint";
@@ -212,6 +213,8 @@ pub const JSON_FUNCTIONS: &[&str] = &[
 ];
 /// The rule writing a JSON function, the `->` and `->>` operators and `json_each` and `json_tree`.
 pub const JSON_RULE: &str = "sqlite.json";
+/// The rule raising for a JSON function's argument SQLite rejects: a `json_object` label that is not text, a `json_array_insert` path to an object's member.
+pub const JSON_ARGUMENT_RULE: &str = "sqlite.json_argument";
 /// SQLite's JSON aggregates, which `is_aggregate` routes to the aggregate rule.
 pub const JSON_AGGREGATES: &[&str] = &["json_group_array", "json_group_object"];
 /// The JSON table functions a `FROM` reads.
@@ -242,6 +245,12 @@ pub const JSON_LOWER_TYPES: &[&str] = &["OBJECT", "ARRAY", "NULL"];
 pub const JSON_FIXED_REALS: (f64, f64) = (1e-6, 1e21);
 /// The arguments of one label and value of `json_object`, or one path and value of `json_set`.
 pub const JSON_PAIR: usize = 2;
+/// The arguments of `json_array_insert` converted: the document, one path and one value.
+pub const ARRAY_INSERT_ARGUMENTS: usize = 3;
+/// What SQLite raises for `json_array_insert` at a member of an object: the path names no array element.
+pub const ARRAY_ELEMENT_ERROR: &str = "not an array element";
+/// What SQLite raises for a `json_object` label that is not text, NULL included.
+pub const JSON_LABEL_ERROR: &str = "json_object() labels must be TEXT";
 /// The JSON integer `-0`, which DuckDB reads as 0 and SQLite keeps as written.
 pub const NEGATIVE_ZERO_INTEGER: &str = "-0";
 /// The `json_each` and `json_tree` columns SQLite numbers by its binary layout, which no rule computes.
@@ -359,8 +368,10 @@ pub const DEFINITION_RULE: &str = "sqlite.definition";
 pub const WRITE_RULE: &str = "sqlite.write";
 /// The name an upsert's `DO UPDATE` reads the row it would have inserted by.
 pub const EXCLUDED_TABLE: &str = "excluded";
-/// The only collating sequence a table column may name: SQLite's bytewise default, which DuckDB's text compares by.
-pub const BINARY_COLLATION: &str = "binary";
+/// What `ADD CHECK` names the table it rebuilds before renaming it to the altered one's name.
+pub const REBUILT_SUFFIX: &str = "__rebuilt";
+/// The error `ADD CHECK` raises where a row breaks the condition, before the table changes: SQLite's bare `constraint failed`.
+pub const CHECK_REJECTED_ERROR: &str = "constraint rejected: constraint failed";
 
 /// The most characters a double's text has in SQLite or DuckDB, so bounds taking nothing from any text this long take nothing from a real's.
 pub const REAL_TEXT_LENGTH: i64 = 32;

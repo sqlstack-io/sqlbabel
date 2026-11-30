@@ -34,12 +34,13 @@ struct ResultColumns<'a> {
     distinct: bool,
 }
 
-/// Where a node sits for the collating sequences it names: its parent's kind, whether the parent compares values, and whether a node above the parent does.
+/// Where a node sits for the collating sequences it names: its parent's kind, whether the parent compares values, whether a node above the parent does, and the names of the columns that declare one.
 #[derive(Clone, Copy, Default)]
 struct CollationSite<'a> {
     parent: Option<&'a str>,
     parent_compares: bool,
     compared_above: bool,
+    declared: &'a [String],
 }
 
 /// A query's DuckDB SQL, its result columns with what conversion knows of them, whether each names a collating sequence, and its rows when known.
@@ -800,6 +801,9 @@ fn collations_read_directly(node: &Value, at: CollationSite<'_>) -> Result<(), R
             "no rule converts a COLLATE SQLite carries past the comparison reading it, into another expression, comparison, DISTINCT or ORDER BY".to_owned(),
         ));
     }
+    if !at.declared.is_empty() {
+        declared_read_directly(kind, payload, direct, at)?;
+    }
     let compares = COMPARING_KINDS.contains(&kind)
         || matches!(kind, "in" | COLLATION_KIND)
         || (kind == CASE_KIND
@@ -819,6 +823,81 @@ fn collations_read_directly(node: &Value, at: CollationSite<'_>) -> Result<(), R
             parent: Some(kind),
             parent_compares: compares,
             compared_above: at.compared_above || at.parent_compares,
+            declared: at.declared,
+        },
+    )
+}
+
+/// Refuses a column named in `at.declared` read anywhere but as a direct operand of a comparison no other comparison reads, beside operands that are literals, columns or named a collating sequence by `COLLATE`, and `*` outside a call, which would carry such a column on unnamed: SQLite applies a column's declared collating sequence wherever it compares, sorts or groups the column, and the conversion applies it only in a comparison whose other operands' collating sequences it knows.
+fn declared_read_directly(
+    kind: &str,
+    payload: &Value,
+    direct: bool,
+    at: CollationSite<'_>,
+) -> Result<(), Refusal> {
+    let declared = |node: Option<(&str, &Value)>| -> Result<bool, Refusal> {
+        Ok(match node {
+            Some(("column", column)) => {
+                let name = identifier(column.get("name").unwrap_or(&Value::Null))?;
+                at.declared
+                    .iter()
+                    .any(|declared| declared.eq_ignore_ascii_case(&name))
+            }
+            _ => false,
+        })
+    };
+    let read = match kind {
+        "star" => at.parent != Some(FUNCTION_KIND),
+        "column" if !direct || at.compared_above => declared(Some((kind, payload)))?,
+        _ if COMPARING_KINDS.contains(&kind) => {
+            let operands: Vec<&Value> = payload
+                .as_object()
+                .into_iter()
+                .flat_map(|fields| fields.values())
+                .filter(|operand| node_kind(operand).is_some())
+                .collect();
+            let mut any = false;
+            for operand in &operands {
+                any |= declared(bare_operand(operand))?;
+            }
+            any && !operands.iter().all(|operand| {
+                matches!(
+                    bare_operand(operand),
+                    Some(("column" | "literal" | "null" | COLLATION_KIND, _))
+                )
+            })
+        }
+        _ => false,
+    };
+    match read {
+        true => Err(refused(
+            "column_collation",
+            "no rule converts a collated column read but as an operand of a comparison no other comparison reads, beside literals or columns, its collating sequence applying wherever SQLite sorts, groups or compares it".to_owned(),
+        )),
+        false => Ok(()),
+    }
+}
+
+/// The node beneath the parentheses and unary `+` around `node`, which pass a column's collating sequence on.
+fn bare_operand(node: &Value) -> Option<(&str, &Value)> {
+    match node_kind(node) {
+        Some((kind, payload)) if TRANSPARENT_KINDS.contains(&kind) => {
+            bare_operand(payload.get("this").unwrap_or(&Value::Null))
+        }
+        found => found,
+    }
+}
+
+/// Refuses a statement of an effect case reading a column named in `declared`, whose collating sequence its table declares, but as [`declared_read_directly`] allows.
+pub(crate) fn declared_collations_read_directly(
+    statement: &Value,
+    declared: &[String],
+) -> Result<(), Refusal> {
+    collations_within(
+        statement,
+        CollationSite {
+            declared,
+            ..CollationSite::default()
         },
     )
 }

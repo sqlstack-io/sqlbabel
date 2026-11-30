@@ -1,5 +1,7 @@
 //! SQLite's JSON functions, the `->` and `->>` operators and `json_each` and `json_tree` to DuckDB, each over plain JSON both engines read and write alike.
 
+use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::sqlite::conversion::_helpers::expressions::dispatch::{nullable, text_value};
@@ -11,7 +13,8 @@ use crate::sqlite::conversion::_helpers::support::values::{
     literal_emitted, real_text, single, text_sql,
 };
 use crate::sqlite::conversion::constants::{
-    JSON_ARROW_KIND, JSON_DOUBLE_ARROW_KIND, JSON_FIXED_REALS, JSON_LAYOUT_COLUMNS,
+    ARRAY_ELEMENT_ERROR, ARRAY_INSERT_ARGUMENTS, JSON_ARGUMENT_RULE, JSON_ARROW_KIND,
+    JSON_DOUBLE_ARROW_KIND, JSON_FIXED_REALS, JSON_LABEL_ERROR, JSON_LAYOUT_COLUMNS,
     JSON_LOWER_TYPES, JSON_PAIR, JSON_RULE, JSON_TYPE_NAMES, LENIENT_JSON_WORDS, LETTERED_CONTROLS,
     MAX_JSON_DEPTH, MAX_JSON_INDEX_DIGITS, NEGATIVE_ZERO_INTEGER,
 };
@@ -766,8 +769,13 @@ fn json_value(name: &str, value: &Emitted) -> Result<JsonValue, Refusal> {
     }
 }
 
-/// A label of `json_object` or `json_group_object`: text written as a JSON string, as SQLite writes it whatever its subtype; NULL only where `nulls` allows, as `json_group_object` leaves its row out.
-fn json_label(name: &str, label: &Emitted, nulls: bool) -> Result<Piece, Refusal> {
+/// A label of `json_object` or `json_group_object`: text written as a JSON string, as SQLite writes it whatever its subtype; a NULL label raises as SQLite raises, unless `nulls` allows it, as `json_group_object` leaves its row out.
+fn json_label(
+    name: &str,
+    label: &Emitted,
+    nulls: bool,
+    log: &ProvenanceLog,
+) -> Result<Piece, Refusal> {
     let texts = match (&label.json, label.class) {
         (None, StorageClass::Text) if !label.boolean => known_texts(label),
         (None, StorageClass::Null) => Some(vec![None]),
@@ -779,9 +787,7 @@ fn json_label(name: &str, label: &Emitted, nulls: bool) -> Result<Piece, Refusal
             "no rule converts a label other than text whose every value conversion knows",
         )
     })?;
-    if !nulls && texts.iter().any(Option::is_none) {
-        return Err(outside(name, "a NULL label, which SQLite raises for"));
-    }
+    let null_label = !nulls && texts.iter().any(Option::is_none);
     if texts
         .iter()
         .flatten()
@@ -792,8 +798,14 @@ fn json_label(name: &str, label: &Emitted, nulls: bool) -> Result<Piece, Refusal
             "no rule writes a label holding NUL or a control character SQLite and DuckDB escape with differently cased letters",
         ));
     }
-    Ok(match (label.constant, texts.as_slice()) {
-        (true, [Some(text)]) => Piece::Known(json_string(text).unwrap_or_default()),
+    let raised = format!("error('{ARGUMENT_REJECTED}: {JSON_LABEL_ERROR}')");
+    if null_label && !(label.constant && matches!(texts.as_slice(), [Some(_)])) {
+        drop(log.rule(JSON_ARGUMENT_RULE));
+    }
+    Ok(match (label.constant, texts.as_slice(), null_label) {
+        (true, [Some(text)], _) => Piece::Known(json_string(text).unwrap_or_default()),
+        (_, [None], true) => Piece::Sql(format!("CAST({raised} AS VARCHAR)")),
+        (_, _, true) => Piece::Sql(format!("coalesce(to_json({}), {raised})", label.sql)),
         _ => Piece::Sql(format!("to_json({})", label.sql)),
     })
 }
@@ -843,8 +855,9 @@ pub(crate) fn json_member(
     name: &str,
     label: &Emitted,
     value: &Emitted,
+    log: &ProvenanceLog,
 ) -> Result<(String, bool), Refusal> {
-    let label = json_label(name, label, true)?;
+    let label = json_label(name, label, true, log)?;
     let value = json_value(name, value)?;
     let (sql, _) = concatenated(vec![label, Piece::Known(":".to_owned()), value.text]);
     Ok((sql, value.plain))
@@ -885,7 +898,8 @@ pub(crate) fn json_call(name: &str, args: &[Emitted], site: Site<'_>) -> Result<
             pieces.push(Piece::Known("]".to_owned()));
             Ok(built(pieces, plain))
         }
-        "json_object" => object(name, args),
+        "json_object" => object(name, args, site.log),
+        "json_array_insert" => array_insert(name, args, site.log),
         "json_quote" => {
             let value = json_value(name, &arity(name, args, &[1])?[0])?;
             Ok(built(vec![value.text], value.plain))
@@ -932,7 +946,7 @@ fn json(name: &str, document: &Emitted) -> Result<Emitted, Refusal> {
 }
 
 /// `json_object(label, value, ...)`: each label a JSON string, each value as JSON functions write it.
-fn object(name: &str, args: &[Emitted]) -> Result<Emitted, Refusal> {
+fn object(name: &str, args: &[Emitted], log: &ProvenanceLog) -> Result<Emitted, Refusal> {
     if !args.len().is_multiple_of(2) {
         return Err(outside(
             name,
@@ -946,7 +960,7 @@ fn object(name: &str, args: &[Emitted]) -> Result<Emitted, Refusal> {
         if index > 0 {
             pieces.push(Piece::Known(",".to_owned()));
         }
-        let label = json_label(name, &pair[0], false)?;
+        let label = json_label(name, &pair[0], false, log)?;
         plain &= match &label {
             Piece::Known(text) => !labels.contains(text),
             Piece::Sql(_) => args.len() == JSON_PAIR,
@@ -960,6 +974,172 @@ fn object(name: &str, args: &[Emitted]) -> Result<Emitted, Refusal> {
     }
     pieces.push(Piece::Known("}".to_owned()));
     Ok(built(pieces, plain))
+}
+
+/// What `json_array_insert` does in one row, as SQLite decides it from the document and the path.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Insertion {
+    /// The document is NULL: NULL.
+    NullDocument,
+    /// The path is NULL, or a member of an array: the document minified.
+    Ignored,
+    /// The path is a member of an object, which SQLite raises for.
+    Raised,
+    /// The path is a top-level index past the array's end, or the document is no array: the document minified.
+    PastEnd,
+    /// The value goes in before the top-level element at this index, or after the last.
+    Inserted,
+}
+
+/// What `json_array_insert` does with `document` at `steps`, or `None` where no rule says: the root, or a path of more than one step.
+fn insertion(document: Option<&Node>, steps: Option<&[Step]>) -> Option<Insertion> {
+    let Some(document) = document else {
+        return Some(Insertion::NullDocument);
+    };
+    let Some(steps) = steps else {
+        return Some(Insertion::Ignored);
+    };
+    match (document, steps) {
+        (Node::Object(_), [Step::Key(_)]) => Some(Insertion::Raised),
+        (_, [Step::Key(_)]) => Some(Insertion::Ignored),
+        (Node::Array(items), [Step::Index(index)]) if *index <= items.len() => {
+            Some(Insertion::Inserted)
+        }
+        (_, [Step::Index(_)]) => Some(Insertion::PastEnd),
+        _ => None,
+    }
+}
+
+/// The minified result of inserting the JSON text `value` into the constant `node` at its one path, `None` where it raises or cannot be written.
+fn folded_insertion(
+    node: &Node,
+    kind: Insertion,
+    (steps, value): (&[Option<Vec<Step>>], &str),
+) -> Option<String> {
+    match (kind, node, steps) {
+        (Insertion::Inserted, Node::Array(items), [Some(path)]) => {
+            let [Step::Index(index)] = path.as_slice() else {
+                return None;
+            };
+            let mut texts: Vec<String> = items.iter().map(minified).collect::<Option<_>>()?;
+            texts.insert(*index, value.to_owned());
+            Some(format!("[{}]", texts.join(",")))
+        }
+        (Insertion::Ignored | Insertion::PastEnd, _, _) => minified(node),
+        _ => None,
+    }
+}
+
+/// `json_array_insert(json, path, value)`: the value inserted before the top-level element the path names, or after the last; a member of an object raises, as SQLite raises; a member of an array, a NULL path or an index past the end leaves the document minified.
+fn array_insert(name: &str, args: &[Emitted], log: &ProvenanceLog) -> Result<Emitted, Refusal> {
+    let [document, path, value] = arity(name, args, &[ARRAY_INSERT_ARGUMENTS])? else {
+        return Err(outside(
+            name,
+            "no rule converts more than one path and value",
+        ));
+    };
+    let Documents::Known(known) = documents(name, document)? else {
+        return Err(outside(
+            name,
+            "no rule reads documents conversion does not know",
+        ));
+    };
+    if known.iter().all(Option::is_none) {
+        return Ok(literal_emitted(None));
+    }
+    let steps = paths(name, path)?;
+    let rows = row_count(&[known.len(), steps.len()])
+        .ok_or_else(|| outside(name, "no rule pairs the documents with the paths"))?;
+    let rows: Vec<(Option<&Node>, Insertion)> = (0..rows)
+        .map(|row| {
+            let node = nth(&known, row).as_ref();
+            insertion(node, nth(&steps, row).as_deref()).map(|kind| (node, kind))
+        })
+        .collect::<Option<_>>()
+        .ok_or_else(|| outside(name, "no rule inserts at the root or below the top level"))?;
+    let inserted = json_value(name, value)?;
+    if let ([(Some(node), kind)], true, true, Piece::Known(text)) = (
+        rows.as_slice(),
+        document.constant || document.json.is_some(),
+        path.constant,
+        &inserted.text,
+    ) && let Some(folded) = folded_insertion(node, *kind, (steps.as_slice(), text))
+    {
+        return Ok(json_known(folded));
+    }
+    let has = |kind: Insertion| rows.iter().any(|(_, row)| *row == kind);
+    let (d, p) = (&document.sql, &path.sql);
+    let unchanged = format!("json({d})");
+    let member = format!("NOT ends_with({p}, ']')");
+    let mut whens: Vec<String> = Vec::new();
+    if has(Insertion::Raised) {
+        let mut condition: Vec<String> = Vec::new();
+        if rows
+            .iter()
+            .any(|(node, _)| node.is_some_and(|node| !matches!(node, Node::Object(_))))
+        {
+            condition.push(format!("json_type({d}) = 'OBJECT'"));
+        } else if has(Insertion::NullDocument) {
+            condition.push(format!("{d} IS NOT NULL"));
+        }
+        if rows
+            .iter()
+            .any(|(node, kind)| matches!(node, Some(Node::Object(_))) && *kind != Insertion::Raised)
+        {
+            condition.push(member.clone());
+        }
+        let raised = format!("error('{ARGUMENT_REJECTED}: {ARRAY_ELEMENT_ERROR}')");
+        drop(log.rule(JSON_ARGUMENT_RULE));
+        match condition.is_empty() {
+            true => {
+                return Ok(json_emitted(
+                    format!("CAST({raised} AS VARCHAR)"),
+                    true,
+                    None,
+                ));
+            }
+            false => whens.push(format!("WHEN {} THEN {raised}", condition.join(" AND "))),
+        }
+    }
+    let indexed = has(Insertion::Inserted) || has(Insertion::PastEnd);
+    if has(Insertion::Ignored) && indexed {
+        whens.push(format!("WHEN {p} IS NULL OR {member} THEN {unchanged}"));
+    }
+    let list = format!("CAST(CAST({d} AS JSON[]) AS VARCHAR[])");
+    let (index, next) = match (path.constant, steps.as_slice()) {
+        (true, [Some(steps)]) => match steps.as_slice() {
+            [Step::Index(index)] => (index.to_string(), (index + 1).to_string()),
+            _ => (String::new(), String::new()),
+        },
+        _ => {
+            let index = format!("CAST(regexp_extract({p}, '[0-9]+') AS BIGINT)");
+            (index.clone(), format!("{index} + 1"))
+        }
+    };
+    if has(Insertion::PastEnd) {
+        let past = format!("{index} > len({list})");
+        let arrays_alone = rows
+            .iter()
+            .all(|(node, _)| node.is_none_or(|node| matches!(node, Node::Array(_))));
+        whens.push(match arrays_alone {
+            true => format!("WHEN {past} THEN {unchanged}"),
+            false => format!("WHEN json_type({d}) <> 'ARRAY' OR {past} THEN {unchanged}"),
+        });
+    }
+    let otherwise = match has(Insertion::Inserted) {
+        true => {
+            let (element, _) = concatenated(vec![inserted.text]);
+            format!(
+                "('[' || array_to_string({list}[1:{index}] || [{element}] || {list}[{next}:], ',') || ']')"
+            )
+        }
+        false => unchanged,
+    };
+    let sql = match whens.is_empty() {
+        true => otherwise,
+        false => format!("CASE {} ELSE {otherwise} END", whens.join(" ")),
+    };
+    Ok(json_emitted(sql, inserted.plain, None))
 }
 
 /// `json_extract(json, path, ...)`: one path's SQL value, or several paths' values as a JSON array.

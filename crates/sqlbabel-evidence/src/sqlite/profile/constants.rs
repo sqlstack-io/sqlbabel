@@ -42,11 +42,21 @@ pub const MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
         "input to percentile_disc() is not numeric",
         ErrorKind::InvalidArgument,
     ),
+    (
+        "json_object() labels must be TEXT",
+        ErrorKind::InvalidArgument,
+    ),
 ];
+/// The starts of `SQLITE_ERROR` messages that name the argument after them, and the kind each is: `json_array_insert` at a member of an object names its path.
+pub const MESSAGE_START_KINDS: &[(&str, ErrorKind)] =
+    &[("not an array element: ", ErrorKind::InvalidArgument)];
 /// The kind of `SQLITE_TOOBIG`: a string or blob beyond the build's length limit.
 pub const TOOBIG_KIND: ErrorKind = ErrorKind::InvalidArgument;
 /// The extended result codes of the constraints a constraint violation names, SQLite's `SQLITE_CONSTRAINT_PRIMARYKEY`, `_UNIQUE`, `_NOTNULL` and `_CHECK`; another constraint's code, such as a foreign key's, has no kind.
 pub const CONSTRAINT_CODES: [i64; 4] = [1555, 2067, 1299, 275];
+/// SQLite's bare `SQLITE_CONSTRAINT`, which `ALTER TABLE ... ADD CHECK` raises with `CONSTRAINT_FAILED` where a row breaks the condition.
+pub const SQLITE_CONSTRAINT: i64 = 19;
+pub const CONSTRAINT_FAILED: &str = "constraint failed";
 /// The SQLite query reading the case's tables and views in both schemas, as kind, schema and name; SQLite's own `sqlite_` tables are not the case's.
 pub const TABLES_PROBE_SQL: &str = "SELECT type AS kind, 'main' AS schema_name, name FROM main.sqlite_schema \
      WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite!_%' ESCAPE '!' \

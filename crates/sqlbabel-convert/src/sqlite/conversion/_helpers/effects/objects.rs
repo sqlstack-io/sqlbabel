@@ -4,16 +4,21 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::sqlite::conversion::_helpers::effects::catalog::{Catalog, Column, Index, Relation};
+use crate::sqlite::conversion::_helpers::effects::catalog::{
+    Catalog, Check, Column, Index, Relation,
+};
 use crate::sqlite::conversion::_helpers::effects::storage::column_affinity;
-use crate::sqlite::conversion::_helpers::effects::tables::{folded_default, named, named_table};
+use crate::sqlite::conversion::_helpers::effects::tables::{
+    check_sql, folded_default, named, named_table, table_check,
+};
 use crate::sqlite::conversion::_helpers::queries::query::query;
 use crate::sqlite::conversion::_helpers::queries::relations::derived;
+use crate::sqlite::conversion::_helpers::support::scope::Site;
 use crate::sqlite::conversion::_helpers::support::tree::{
     Payload, field, flag, identifier, list, node_kind, quoted, refused, understood,
 };
-use crate::sqlite::conversion::_helpers::support::values::literal_sql;
-use crate::sqlite::conversion::constants::DEFINITION_RULE;
+use crate::sqlite::conversion::_helpers::support::values::{literal_sql, text_sql};
+use crate::sqlite::conversion::constants::{CHECK_REJECTED_ERROR, DEFINITION_RULE, REBUILT_SUFFIX};
 use crate::sqlite::conversion::models::StorageClass;
 
 /// `CREATE [TEMP] VIEW [IF NOT EXISTS] name [(columns)] AS query`; a view in main reading a temporary relation, which SQLite refuses, is refused.
@@ -173,11 +178,13 @@ pub(crate) fn create_index(
                 format!("`{column_name}` is no column of `{table_name}`"),
             ));
         };
-        if column.generated || (unique && column.affinity == StorageClass::Real) {
+        if column.generated
+            || (unique && (column.affinity == StorageClass::Real || column.collation.is_some()))
+        {
             return Err(refused(
                 "create_index",
                 format!(
-                    "no rule converts an index on `{column_name}`, a generated column or a REAL one whose equal values the engines may tell apart differently"
+                    "no rule converts an index on `{column_name}`, a generated column or a REAL or collated one whose equal values the engines may tell apart differently"
                 ),
             ));
         }
@@ -322,7 +329,7 @@ pub(crate) fn drop_index(
     Ok(format!("DROP INDEX{guard} {}", quoted(&name)))
 }
 
-/// `ALTER TABLE name` with one action: `ADD [COLUMN]`, `DROP [COLUMN]`, `RENAME [COLUMN]`, `RENAME TO`, `ALTER [COLUMN] ... SET NOT NULL` or `DROP NOT NULL`. A table a view reads is refused, as SQLite rewrites the view and DuckDB does not, and so is one with an index, which DuckDB will not alter; `ADD CHECK` and `DROP CONSTRAINT`, which DuckDB lacks and no single statement rebuilds, are refused.
+/// `ALTER TABLE name` with one action: `ADD [COLUMN]`, `DROP [COLUMN]`, `RENAME [COLUMN]`, `RENAME TO`, `ALTER [COLUMN] ... SET NOT NULL` or `DROP NOT NULL`, or `ADD CHECK` and `DROP CONSTRAINT`, which rebuild the table. A table a view reads is refused, as SQLite rewrites the view and DuckDB does not, and so is one with an index, which DuckDB will not alter.
 pub(crate) fn alter_table(
     payload: &Value,
     source: &str,
@@ -347,16 +354,6 @@ pub(crate) fn alter_table(
             "the action is no single node".to_owned(),
         ));
     };
-    if let Some(action) = match kind {
-        "AddConstraint" => Some("add_check"),
-        "DropConstraint" => Some("drop_constraint"),
-        _ => None,
-    } {
-        return Err(refused(
-            action,
-            "no rule converts ADD CHECK or DROP CONSTRAINT: DuckDB lacks them, and no single statement rebuilds the table keeping its rows, indexes and constraints".to_owned(),
-        ));
-    }
     catalog.unviewed(&relation.name, "alter_table")?;
     if !catalog.indexes_on(&relation.name).is_empty() {
         return Err(refused(
@@ -366,6 +363,9 @@ pub(crate) fn alter_table(
                 relation.name
             ),
         ));
+    }
+    if let "AddConstraint" | "DropConstraint" = kind {
+        return rebuilt(kind, action, &relation, (catalog, source), log);
     }
     let _rule = log.rule(DEFINITION_RULE);
     let table = quoted(&relation.name);
@@ -493,9 +493,107 @@ pub(crate) fn alter_table(
         }
     };
     if let Some(stored) = catalog.relation_mut(&relation.name) {
-        *stored = changed;
+        *stored = Relation {
+            definition: None,
+            ..changed
+        };
     }
     Ok(sql)
+}
+
+/// `ADD [CONSTRAINT name] CHECK (condition)` and `DROP CONSTRAINT name` of a CHECK, which DuckDB lacks: the table rebuilt from its definition with the CHECK added or dropped, its rows copied. `ADD CHECK` first raises where a row breaks the condition, before anything changes, as SQLite does; whether it did is unknown, so the table's definition is too after it. A temporary table, one with a generated or collated column or without a definition, and a name naming no one CHECK, which SQLite refuses with errors of its own, are refused.
+fn rebuilt(
+    kind: &str,
+    action: &Value,
+    relation: &Relation,
+    (catalog, source): (&mut Catalog, &str),
+    log: &ProvenanceLog,
+) -> Result<String, Refusal> {
+    let rebuilt_name = format!("{}{REBUILT_SUFFIX}", relation.name);
+    let definition = relation.definition.clone().filter(|_| {
+        !relation.temporary
+            && !relation.generates()
+            && relation
+                .columns
+                .iter()
+                .all(|column| column.collation.is_none())
+            && !catalog.taken(&rebuilt_name)
+    });
+    let Some(mut definition) = definition else {
+        return Err(refused(
+            "alter_table",
+            format!(
+                "no rule rebuilds `{}`: a temporary table, one with a generated or collated column, or one whose definition a query, another ALTER TABLE or an ADD CHECK that may have failed gave",
+                relation.name
+            ),
+        ));
+    };
+    let _rule = log.rule(DEFINITION_RULE);
+    let table = quoted(&relation.name);
+    let mut statements: Vec<String> = Vec::new();
+    let settled = match (kind, node_kind(action)) {
+        ("AddConstraint", Some(("Check", check))) => {
+            let (name, condition) = table_check(check)?;
+            let scope = catalog.row_scope(relation, &relation.name, source);
+            let sql = check_sql(condition, Site { log, scope: &scope })?;
+            catalog.constrained("alter_table", log)?;
+            statements.push(format!(
+                "SELECT error({}) FROM {table} WHERE NOT ({sql})",
+                text_sql(CHECK_REJECTED_ERROR)
+            ));
+            definition.checks.push(Check {
+                name,
+                column: None,
+                sql,
+            });
+            false
+        }
+        ("DropConstraint", _) => {
+            let action = understood(action, "alter_table", &["name", "if_exists"])?;
+            let name = identifier(field(action, "name"))?;
+            let named: Vec<usize> = definition
+                .checks
+                .iter()
+                .enumerate()
+                .filter(|(_, check)| {
+                    check
+                        .name
+                        .as_ref()
+                        .is_some_and(|named| named.eq_ignore_ascii_case(&name))
+                })
+                .map(|(index, _)| index)
+                .collect();
+            let [at] = named.as_slice() else {
+                return Err(refused(
+                    "alter_table",
+                    format!(
+                        "`{name}` names no one CHECK of `{}`; SQLite refuses dropping another constraint or an unknown one with errors of its own",
+                        relation.name
+                    ),
+                ));
+            };
+            definition.checks.remove(*at);
+            true
+        }
+        _ => {
+            return Err(refused(
+                "alter_table",
+                "no rule converts adding a constraint other than CHECK".to_owned(),
+            ));
+        }
+    };
+    let rebuilt = quoted(&rebuilt_name);
+    statements.extend([
+        format!("CREATE TABLE {rebuilt} {}", definition.body()),
+        format!("INSERT INTO {rebuilt} SELECT * FROM {table}"),
+        format!("DROP TABLE {table}"),
+        format!("ALTER TABLE {rebuilt} RENAME TO {table}"),
+    ]);
+    if let Some(stored) = catalog.relation_mut(&relation.name) {
+        stored.checked = !definition.checks.is_empty() || !settled;
+        stored.definition = settled.then_some(definition);
+    }
+    Ok(statements.join("; "))
 }
 
 /// The column of `relation` an action names.
