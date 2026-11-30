@@ -1,7 +1,10 @@
 use std::path::Path;
 
+use arrow::datatypes::DataType;
+
 use crate::cases::models::LoadedCase;
 use crate::results::models::SessionDefaults;
+use crate::verify::_helpers::session::SessionCheck;
 use crate::verify::models::Conversion;
 use crate::verify::types::CaseConverter;
 
@@ -177,4 +180,57 @@ pub(crate) struct MembersQueryTestCase {
     pub(crate) description: &'static str,
     pub(crate) sql: &'static str,
     pub(crate) expected_lists: Result<usize, &'static str>,
+}
+
+/// One column of a clock case's result on both sides, the readings, and whether it is shown.
+pub(crate) struct ClockTestCase {
+    pub(crate) description: &'static str,
+    /// The PostgreSQL type, the Arrow type, and the column's precision.
+    pub(crate) column: (&'static str, DataType, Option<u8>),
+    /// The recorded value and the recording's readings.
+    pub(crate) recorded: (Option<i64>, (i64, i64)),
+    /// The replayed value and the replay's readings.
+    pub(crate) replayed: (Option<i64>, (i64, i64)),
+    /// A fragment of the problem, or `None` when the result is shown.
+    pub(crate) expected_problem: Option<&'static str>,
+}
+
+/// A clock case whose timestamp lies between its readings, checked without something its bound needs.
+pub(crate) struct ClockBoundTestCase {
+    pub(crate) description: &'static str,
+    /// Whether the recording kept its clock readings.
+    pub(crate) recorded_readings: bool,
+    /// The replayed count beside the timestamp; the recording's is 1.
+    pub(crate) replayed_count: i64,
+    /// The session zone of the replay.
+    pub(crate) zone: &'static str,
+    /// A fragment of the problem, or `None` when the result is shown.
+    pub(crate) expected_problem: Option<&'static str>,
+}
+
+/// A result whose only column reads the clock, replayed with `replayed` between readings at noon and ten microseconds later.
+pub(crate) struct SingleClockColumnTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) replayed: i64,
+    /// A fragment of the problem, or `None` when the result is shown.
+    pub(crate) expected_problem: Option<&'static str>,
+}
+
+/// A clock column, then 64-bit floats `x`, allowed one unit in the last place, and `y`, allowed none, replayed as these values against 0.1 and 0.2.
+pub(crate) struct FloatClockTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) x: f64,
+    pub(crate) y: f64,
+    pub(crate) expected_shown: bool,
+}
+
+/// A case's clock bound and the zone its profile names, the zone its result reports, and the session check.
+pub(crate) struct ClockSessionTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) clock: bool,
+    /// The `TIMEZONE` the profile names, and whether it pins it rather than sets it.
+    pub(crate) zone: (Option<&'static str>, bool),
+    /// The `TIMEZONE` the result reports, or `None` for a result recorded before pinning, which reports no parameters.
+    pub(crate) reported: Option<&'static str>,
+    pub(crate) expected_check: SessionCheck,
 }

@@ -3,10 +3,8 @@
 use duckdb::Connection;
 use sqlbabel_compare::values::models::ResultSet;
 
+use crate::replay::constants::CLOCK_READING_SQL;
 use crate::replay::models::{ClockedReplay, ReplaySettings};
-
-/// DuckDB's clock in microseconds since 1970-01-01 00:00:00 UTC: `now()` is the start of the statement's own transaction, and each statement here commits alone.
-const CLOCK_READING_SQL: &str = "SELECT epoch_us(now())";
 
 /// `setup`, a clock reading, `sql`, then another reading, in a new single-threaded in-memory database with `settings`, or the error.
 pub fn replay_reading_clock(

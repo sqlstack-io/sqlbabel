@@ -18,6 +18,7 @@ use sqlbabel_compare::values::models::ResultSet;
 
 use crate::cases::main::effect_parts::effect_parts;
 use crate::cases::models::{CaseRole, LoadedCase};
+use crate::clock::main::clock_problem::clock_problem;
 use crate::constants::MICROSECOND_RESULTS_DIR;
 use crate::dialects::main::evidence_profile::evidence_profile;
 use crate::replay::main::members_query::members_query;
@@ -31,7 +32,6 @@ use crate::results::models::{
     EffectReceipt, LoadedReceipt, RecordedFailure, RecordedOutcome, SessionDefaults,
     StatementOutcome, StatementResult, StoredResult,
 };
-use crate::verify::_helpers::clock_check::clock_problem;
 use crate::verify::_helpers::compile_errors::rejected_at_compile_time;
 use crate::verify::_helpers::compile_errors::undeclared_compile_error;
 use crate::verify::_helpers::error_check::error_check;

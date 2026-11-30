@@ -1,3 +1,5 @@
+use crate::results::models::ClockReadings;
+
 /// One effect journal import: how many statement outcomes the journal line holds, and what importing it wrote.
 pub(crate) struct EffectImportTestCase {
     pub(crate) description: &'static str,
@@ -9,4 +11,22 @@ pub(crate) struct EffectImportTestCase {
     pub(crate) expected_pending: usize,
     /// Whether the receipt reads back with the case's part hashes.
     pub(crate) expected_receipt: bool,
+}
+
+/// A column's type text, and the fractional-second digits a clock bound reads in it.
+pub(crate) struct ClockPrecisionTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) type_text: &'static str,
+    pub(crate) expected_precision: Option<u8>,
+}
+
+/// A journal line's clock readings answering a case with or without a clock bound, and what importing reads from them.
+pub(crate) struct ClockReadingsTestCase {
+    pub(crate) description: &'static str,
+    /// Whether the pending case has a clock bound.
+    pub(crate) clock: bool,
+    /// The readings before and after the query in the journal line, if it has them.
+    pub(crate) readings: Option<(i64, i64)>,
+    /// The readings with the line's column precisions, or why the line holds none a result can keep.
+    pub(crate) expected_readings: Result<Option<ClockReadings>, &'static str>,
 }

@@ -94,7 +94,10 @@ pub(crate) fn imported(
 }
 
 /// A clock case's readings, with each column's fractional-second digits as its type text writes them; `None` for any other case, and an error where a clock case lacks its readings or another case has some.
-fn clock_readings(case: &PendingCase, row: &JournalRow) -> Result<Option<ClockReadings>, String> {
+pub(crate) fn clock_readings(
+    case: &PendingCase,
+    row: &JournalRow,
+) -> Result<Option<ClockReadings>, String> {
     match (case.clock, row.clock) {
         (None, None) => Ok(None),
         (Some(_), Some(clock)) if clock.before_micros <= clock.after_micros => {
@@ -113,7 +116,7 @@ fn clock_readings(case: &PendingCase, row: &JournalRow) -> Result<Option<ClockRe
 }
 
 /// The fractional-second digits of a time or timestamp column, from its type text such as `timestamp(3) with time zone`, six when it names none; `None` for any other column.
-fn clock_precision(column: &JournalColumn) -> Option<u8> {
+pub(crate) fn clock_precision(column: &JournalColumn) -> Option<u8> {
     let text = column.type_text.as_str();
     if !CLOCK_TYPE_STARTS
         .iter()
@@ -121,12 +124,13 @@ fn clock_precision(column: &JournalColumn) -> Option<u8> {
     {
         return None;
     }
-    match text.split_once('(') {
+    match text.split_once('(').map(|(_, rest)| rest.split_once(')')) {
         None => Some(MICROSECOND_DIGITS),
-        Some((_, rest)) => rest
-            .split_once(')')
-            .and_then(|(digits, _)| digits.parse::<u8>().ok())
-            .filter(|digits| *digits <= MICROSECOND_DIGITS),
+        Some(Some((digits, _))) => match digits.as_bytes() {
+            [digit @ b'0'..=b'9'] if digit - b'0' <= MICROSECOND_DIGITS => Some(digit - b'0'),
+            _ => None,
+        },
+        Some(None) => None,
     }
 }
 
