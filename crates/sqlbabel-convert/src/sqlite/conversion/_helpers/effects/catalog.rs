@@ -123,6 +123,11 @@ impl Relation {
     pub(crate) fn generates(&self) -> bool {
         self.columns.iter().any(|column| column.generated)
     }
+
+    /// Whether a column of the relation declares a collating sequence.
+    pub(crate) fn collates(&self) -> bool {
+        self.columns.iter().any(|column| column.collation.is_some())
+    }
 }
 
 /// A CHECK constraint of a table: the name `CONSTRAINT` gives it, the column it is declared on, and its condition as DuckDB SQL.

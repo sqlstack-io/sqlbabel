@@ -10,7 +10,7 @@ use crate::results::main::diff_results::diff_results;
 use crate::results::models::{ObligationState, ResultState, ResultsBaseline, StatementOutcome};
 use crate::results::tests::helpers::{
     CITED_IFF, COUNT_IF_CASE, DIVERGED, DIVERGENCE, LINKS, citing, copy_folder, count_if_cases,
-    declared, declared_signoff, iff_obligation, measure_declared, measure_linked,
+    declared, declared_signoff, declared_state, iff_obligation, measure_linked,
     measure_obligations, obligation, statement, tree,
 };
 use crate::results::tests::test_types::{
@@ -766,28 +766,32 @@ fn given_declared_refusals_when_measuring_then_only_signed_raises_of_the_named_d
             statements: diverged(),
             declared: declared(DIVERGENCE, &[DIVERGED]),
             review: declared_signoff(DIVERGENCE, &[DIVERGED]),
-            expected: Ok(ResultState::MatchingWithDeclaredRefusals),
+            expected_state: Some((ResultState::MatchingWithDeclaredRefusals, 0, 1)),
+            expected_problem: "",
         },
         DeclaredRefusalTestCase {
             description: "no declared refusals at all: the raise refuses the form, as before",
             statements: diverged(),
             declared: String::new(),
             review: String::new(),
-            expected: Ok(ResultState::Refused),
+            expected_state: Some((ResultState::Refused, 0, 0)),
+            expected_problem: "",
         },
         DeclaredRefusalTestCase {
             description: "a group no reviewer signed: the form stays refused",
             statements: diverged(),
             declared: declared(DIVERGENCE, &[DIVERGED]),
             review: String::new(),
-            expected: Ok(ResultState::Refused),
+            expected_state: Some((ResultState::Refused, 0, 0)),
+            expected_problem: "",
         },
         DeclaredRefusalTestCase {
             description: "a sign-off of another statement list: stale, so the form stays refused",
             statements: diverged(),
             declared: declared(DIVERGENCE, &[DIVERGED]),
             review: declared_signoff(DIVERGENCE, &[DIVERGED, other]),
-            expected: Ok(ResultState::Refused),
+            expected_state: Some((ResultState::Refused, 0, 0)),
+            expected_problem: "",
         },
         DeclaredRefusalTestCase {
             description: "a second raise the group does not list: the form stays refused",
@@ -797,7 +801,8 @@ fn given_declared_refusals_when_measuring_then_only_signed_raises_of_the_named_d
             ],
             declared: declared(DIVERGENCE, &[DIVERGED]),
             review: declared_signoff(DIVERGENCE, &[DIVERGED]),
-            expected: Ok(ResultState::Refused),
+            expected_state: Some((ResultState::Refused, 0, 0)),
+            expected_problem: "",
         },
         DeclaredRefusalTestCase {
             description: "a listed statement beside one that differs: the form differs",
@@ -807,7 +812,8 @@ fn given_declared_refusals_when_measuring_then_only_signed_raises_of_the_named_d
             ],
             declared: declared(DIVERGENCE, &[DIVERGED]),
             review: declared_signoff(DIVERGENCE, &[DIVERGED]),
-            expected: Ok(ResultState::Differs),
+            expected_state: Some((ResultState::Differs, 0, 0)),
+            expected_problem: "",
         },
         DeclaredRefusalTestCase {
             description: "the listed statement raised another divergence",
@@ -818,71 +824,53 @@ fn given_declared_refusals_when_measuring_then_only_signed_raises_of_the_named_d
             )],
             declared: declared(DIVERGENCE, &[DIVERGED]),
             review: declared_signoff(DIVERGENCE, &[DIVERGED]),
-            expected: Err("guard alone raised"),
+            expected_state: None,
+            expected_problem: "guard alone raised",
         },
         DeclaredRefusalTestCase {
             description: "the listed statement was refused at convert time, not raised on DuckDB",
             statements: vec![(DIVERGED, StatementOutcome::Refused, code())],
             declared: declared(DIVERGENCE, &[DIVERGED]),
             review: declared_signoff(DIVERGENCE, &[DIVERGED]),
-            expected: Err("guard alone raised"),
+            expected_state: None,
+            expected_problem: "guard alone raised",
         },
         DeclaredRefusalTestCase {
             description: "the listed statement is not recorded",
             statements: Vec::new(),
             declared: declared(DIVERGENCE, &[DIVERGED]),
             review: declared_signoff(DIVERGENCE, &[DIVERGED]),
-            expected: Err("guard alone raised"),
+            expected_state: None,
+            expected_problem: "guard alone raised",
         },
         DeclaredRefusalTestCase {
             description: "a statement listed twice",
             statements: diverged(),
             declared: declared(DIVERGENCE, &[DIVERGED, DIVERGED]),
             review: String::new(),
-            expected: Err("is also in overflow"),
+            expected_state: None,
+            expected_problem: "is also in overflow",
         },
     ];
     for test_case in test_cases {
-        let mut statements = vec![statement(
-            COUNT_IF_CASE,
-            StatementOutcome::Matching,
-            &["fn:COUNT_IF"],
-        )];
-        for (reference, outcome, codes) in &test_case.statements {
-            let mut extra = statement(reference, *outcome, &["fn:COUNT_IF"]);
-            extra.codes.clone_from(codes);
-            statements.push(extra);
-        }
-        let measured = measure_declared(statements, (&test_case.declared, &test_case.review));
-        match (measured, test_case.expected) {
-            (Ok(report), Ok(expected)) => {
-                let form = report
-                    .form_results
-                    .iter()
-                    .find(|form| form.id == "sf.functions.count-if")
-                    .expect("form");
-                let declared_state = expected == ResultState::MatchingWithDeclaredRefusals;
-                assert_eq!(
-                    (
-                        form.state,
-                        report.forms.matching,
-                        report.forms.matching_with_declared_refusals
-                    ),
-                    (expected, 0, usize::from(declared_state)),
-                    "{}",
-                    test_case.description
-                );
-            }
-            (Err(problems), Err(fragment)) => assert!(
-                problems.iter().any(|problem| problem.contains(fragment)),
-                "{}: {problems:?}",
-                test_case.description
-            ),
-            (measured, expected) => panic!(
-                "{}: measured {:?}, expected {expected:?}",
-                test_case.description,
-                measured.map(|report| report.forms)
-            ),
-        }
+        let measured = declared_state(
+            &test_case.statements,
+            (&test_case.declared, &test_case.review),
+        );
+
+        assert_eq!(
+            measured.as_ref().ok().copied(),
+            test_case.expected_state,
+            "{}: {measured:?}",
+            test_case.description
+        );
+        assert!(
+            measured
+                .err()
+                .unwrap_or_default()
+                .contains(test_case.expected_problem),
+            "{}",
+            test_case.description
+        );
     }
 }

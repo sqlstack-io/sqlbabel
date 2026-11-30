@@ -54,3 +54,29 @@ pub(crate) struct EffectImportTestCase {
     /// Whether the receipt reads back with the case's part hashes.
     pub(crate) expected_receipt: bool,
 }
+
+/// Two cases running one query with different bound values, and what importing a line answering the first writes.
+pub(crate) struct BoundImportTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    /// The two cases' bindings, each a TOML inline array.
+    pub(crate) bindings: (&'static str, &'static str),
+    pub(crate) expected_import: BoundImport,
+}
+
+/// How two bound cases compare, and which receipts importing a line answering the first writes.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct BoundImport {
+    pub(crate) same_sql: bool,
+    pub(crate) same_hash: bool,
+    pub(crate) imported_rows: usize,
+    pub(crate) answered_recorded: bool,
+    pub(crate) other_recorded: bool,
+}
+
+/// A case file's text with bindings the recorder cannot bind, and a fragment of the problem naming the case.
+pub(crate) struct BindingLoadTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) case: String,
+    pub(crate) expected_problem: &'static str,
+}

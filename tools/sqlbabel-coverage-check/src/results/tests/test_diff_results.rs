@@ -1,7 +1,7 @@
 use crate::results::main::diff_results::diff_results;
-use crate::results::models::{ResultState, ResultsBaseline, StatementOutcome};
-use crate::results::tests::helpers::baseline;
-use crate::results::tests::test_types::DiffTestCase;
+use crate::results::models::{ResultState, StatementOutcome};
+use crate::results::tests::helpers::{baseline, form_state_diff};
+use crate::results::tests::test_types::{DiffTestCase, FormStateDiffTestCase};
 
 #[test]
 fn given_a_changed_statement_when_diffing_then_only_drops_from_matching_and_new_differs_regress() {
@@ -82,46 +82,39 @@ fn given_a_changed_statement_when_diffing_then_only_drops_from_matching_and_new_
 #[test]
 fn given_a_form_matching_with_declared_refusals_when_diffing_then_leaving_it_for_anything_but_matching_regresses()
  {
-    use ResultState::{Matching, MatchingWithDeclaredRefusals, Refused};
     let test_cases = [
-        (
-            Matching,
-            MatchingWithDeclaredRefusals,
-            true,
-            "matching to matching only with declared refusals",
-        ),
-        (
-            MatchingWithDeclaredRefusals,
-            Refused,
-            true,
-            "declared refusals no longer signed off",
-        ),
-        (
-            MatchingWithDeclaredRefusals,
-            Matching,
-            false,
-            "declared refusals that now match",
-        ),
-        (
-            Refused,
-            MatchingWithDeclaredRefusals,
-            false,
-            "a refused form whose raises are signed off",
-        ),
+        FormStateDiffTestCase {
+            description: "matching to matching only with declared refusals",
+            base: ResultState::Matching,
+            head: ResultState::MatchingWithDeclaredRefusals,
+            expected_regression: true,
+        },
+        FormStateDiffTestCase {
+            description: "declared refusals no longer signed off",
+            base: ResultState::MatchingWithDeclaredRefusals,
+            head: ResultState::Refused,
+            expected_regression: true,
+        },
+        FormStateDiffTestCase {
+            description: "declared refusals that now match",
+            base: ResultState::MatchingWithDeclaredRefusals,
+            head: ResultState::Matching,
+            expected_regression: false,
+        },
+        FormStateDiffTestCase {
+            description: "a refused form whose raises are signed off",
+            base: ResultState::Refused,
+            head: ResultState::MatchingWithDeclaredRefusals,
+            expected_regression: false,
+        },
     ];
-    for (base, head, expected_regression, description) in test_cases {
-        let forms = |state: ResultState| ResultsBaseline {
-            forms: [("sf.functions.count-if".to_owned(), state)].into(),
-            ..ResultsBaseline::default()
-        };
-        let diff = diff_results(&forms(base), &forms(head));
+
+    for test_case in test_cases {
         assert_eq!(
-            (
-                !diff.regressions.is_empty(),
-                diff.regressions.len() + diff.changes.len()
-            ),
-            (expected_regression, 1),
-            "{description}"
+            form_state_diff(test_case.base, test_case.head),
+            (test_case.expected_regression, 1),
+            "{}",
+            test_case.description
         );
     }
 }

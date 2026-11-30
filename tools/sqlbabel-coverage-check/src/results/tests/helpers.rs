@@ -10,6 +10,7 @@ use crate::results::constants::{
     CALL, CALL_PREFIXES, EFFECT_RESULTS_DIR, FUNCTION_PREFIX, MICROSECOND_RECEIPT_DIRS,
     PROBE_PHASES, STATEMENTS_FORMAT,
 };
+use crate::results::main::diff_results::diff_results;
 use crate::results::main::effect_receipt_problems::effect_receipt_problems;
 use crate::results::main::load_results_files::load_results_files;
 use crate::results::main::measure_results::measure_results;
@@ -296,6 +297,51 @@ pub(crate) fn declared_signoff(divergence: &str, statements: &[&str]) -> String 
             "{divergence}\n{DECLARED_REASON}\n{}",
             statements.join("\n")
         ))
+    )
+}
+
+/// COUNT_IF's state and the matching and matching-with-declared-refusals form counts, measured with its cited matching case and each of `extra`'s references, outcomes and codes, or the problems joined by lines.
+pub(crate) fn declared_state(
+    extra: &[(&str, StatementOutcome, Vec<String>)],
+    files: (&str, &str),
+) -> Result<(ResultState, usize, usize), String> {
+    let statements = std::iter::once(statement(
+        COUNT_IF_CASE,
+        StatementOutcome::Matching,
+        &["fn:COUNT_IF"],
+    ))
+    .chain(
+        extra
+            .iter()
+            .map(|(reference, outcome, codes)| RecordedStatement {
+                codes: codes.clone(),
+                ..statement(reference, *outcome, &["fn:COUNT_IF"])
+            }),
+    )
+    .collect();
+    let report = measure_declared(statements, files).map_err(|problems| problems.join("\n"))?;
+    let form = report
+        .form_results
+        .iter()
+        .find(|form| form.id == "sf.functions.count-if")
+        .expect("COUNT_IF's form is measured");
+    Ok((
+        form.state,
+        report.forms.matching,
+        report.forms.matching_with_declared_refusals,
+    ))
+}
+
+/// Whether a form going from `base` to `head` regresses, and how many changes the diff reports in all.
+pub(crate) fn form_state_diff(base: ResultState, head: ResultState) -> (bool, usize) {
+    let forms = |state: ResultState| ResultsBaseline {
+        forms: [("sf.functions.count-if".to_owned(), state)].into(),
+        ..ResultsBaseline::default()
+    };
+    let diff = diff_results(&forms(base), &forms(head));
+    (
+        !diff.regressions.is_empty(),
+        diff.regressions.len() + diff.changes.len(),
     )
 }
 

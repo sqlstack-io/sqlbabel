@@ -9,7 +9,7 @@ use sqlbabel_evidence::cases::models::LoadedCase;
 use sqlbabel_evidence::verify::models::Conversion;
 use sqlbabel_evidence::verify::types::CaseConverter;
 
-use crate::analysis::_helpers::sqlite_conversion::bound_execution;
+use crate::analysis::main::bound_execution::bound_execution;
 use crate::analysis::models::PipelineConverter;
 use crate::statements::constants::SQL_SIZES_FORMAT;
 

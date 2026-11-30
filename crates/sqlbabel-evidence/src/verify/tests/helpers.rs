@@ -651,15 +651,20 @@ fn done_outcome(
     statement: &str,
     returned: Option<ProbeRows>,
 ) -> StatementOutcome {
-    if let Some(rows) = returned {
-        return StatementOutcome {
-            outcome: StatementResult::Done,
-            affected_rows: Some(rows.row_count),
-            command: statement.split_whitespace().next().map(str::to_owned),
-            error: None,
-            returned: Some(rows),
-        };
+    let Some(rows) = returned else {
+        return counted_outcome(outcome, statement);
+    };
+    StatementOutcome {
+        outcome: StatementResult::Done,
+        affected_rows: Some(rows.row_count),
+        command: statement.split_whitespace().next().map(str::to_owned),
+        error: None,
+        returned: Some(rows),
     }
+}
+
+/// The stand-in receipt's outcome of a statement DuckDB completed without returning rows: its count, or none for an `ALTER TABLE`.
+fn counted_outcome(outcome: &ReplayedStatement, statement: &str) -> StatementOutcome {
     let ReplayedStatement::Counted(count) = outcome else {
         assert_eq!(
             outcome,

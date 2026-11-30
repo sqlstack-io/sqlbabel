@@ -991,6 +991,17 @@ enum Insertion {
     Inserted,
 }
 
+/// Row `row`'s document, and what `json_array_insert` does with it at its path.
+fn row_insertion<'a>(
+    known: &'a [Option<Node>],
+    steps: &[Option<Vec<Step>>],
+    row: usize,
+) -> Option<(Option<&'a Node>, Insertion)> {
+    let node = nth(known, row).as_ref();
+    let kind = insertion(node, nth(steps, row).as_deref())?;
+    Some((node, kind))
+}
+
 /// What `json_array_insert` does with `document` at `steps`, or `None` where no rule says: the root, or a path of more than one step.
 fn insertion(document: Option<&Node>, steps: Option<&[Step]>) -> Option<Insertion> {
     let Some(document) = document else {
@@ -1051,10 +1062,7 @@ fn array_insert(name: &str, args: &[Emitted], log: &ProvenanceLog) -> Result<Emi
     let rows = row_count(&[known.len(), steps.len()])
         .ok_or_else(|| outside(name, "no rule pairs the documents with the paths"))?;
     let rows: Vec<(Option<&Node>, Insertion)> = (0..rows)
-        .map(|row| {
-            let node = nth(&known, row).as_ref();
-            insertion(node, nth(&steps, row).as_deref()).map(|kind| (node, kind))
-        })
+        .map(|row| row_insertion(&known, &steps, row))
         .collect::<Option<_>>()
         .ok_or_else(|| outside(name, "no rule inserts at the root or below the top level"))?;
     let inserted = json_value(name, value)?;

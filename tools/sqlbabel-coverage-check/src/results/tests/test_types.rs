@@ -9,7 +9,18 @@ pub(crate) struct DeclaredRefusalTestCase {
     pub(crate) statements: Vec<(&'static str, StatementOutcome, Vec<String>)>,
     pub(crate) declared: String,
     pub(crate) review: String,
-    pub(crate) expected: Result<ResultState, &'static str>,
+    /// COUNT_IF's state with the matching and matching-with-declared-refusals form counts, `None` when measuring fails.
+    pub(crate) expected_state: Option<(ResultState, usize, usize)>,
+    /// A fragment of the problem measuring reports, empty when it measures.
+    pub(crate) expected_problem: &'static str,
+}
+
+/// A form's state in the base and head baselines, and whether the change regresses.
+pub(crate) struct FormStateDiffTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) base: ResultState,
+    pub(crate) head: ResultState,
+    pub(crate) expected_regression: bool,
 }
 
 /// The outcomes of the statements calling COUNT_IF, and the state its form must take.

@@ -442,23 +442,15 @@ fn column_def<'a>(
             .unwrap_or_default();
         ignoring |= conflict_ignores(modifiers, kind)?;
     }
-    let names: Vec<(u64, String)> = list(def, "constraint_names")
+    let names = list(def, "constraint_names")
         .iter()
-        .filter_map(|named| match named.as_array().map(Vec::as_slice) {
-            Some([index, name]) => Some((index.as_u64()?, identifier(name).ok()?)),
-            _ => None,
-        })
-        .collect();
+        .map(constraint_name)
+        .collect::<Result<Vec<_>, _>>()?;
     let mut check_names = order
         .iter()
         .enumerate()
         .filter(|(_, kind)| kind.as_str() == Some("Check"))
-        .map(|(index, _)| {
-            names
-                .iter()
-                .find(|(named, _)| usize::try_from(*named).ok() == Some(index))
-                .map(|(_, name)| name.clone())
-        });
+        .map(|(index, _)| named_constraint(&names, index));
     let mut checks: Vec<(Option<String>, &Value)> = Vec::new();
     let mut generated: Option<&Value> = None;
     let mut foreign = false;
@@ -651,4 +643,28 @@ fn holds_kind(value: &Value, kind: &str) -> bool {
     holds(value, &|node: &Value| {
         node_kind(node).is_some_and(|(found, _)| found == kind)
     })
+}
+
+/// A `CONSTRAINT name` of a column: the index of the constraint it names, and the name.
+fn constraint_name(named: &Value) -> Result<(usize, String), Refusal> {
+    let unnamed = || {
+        refused(
+            "column_def",
+            "a constraint name belongs to no constraint".to_owned(),
+        )
+    };
+    let Some([index, name]) = named.as_array().map(Vec::as_slice) else {
+        return Err(unnamed());
+    };
+    let index = index.as_u64().ok_or_else(unnamed)?;
+    let index = usize::try_from(index).map_err(|_| unnamed())?;
+    Ok((index, identifier(name)?))
+}
+
+/// The name `CONSTRAINT` gives the column's constraint at `index`, if any.
+fn named_constraint(names: &[(usize, String)], index: usize) -> Option<String> {
+    names
+        .iter()
+        .find(|(named, _)| *named == index)
+        .map(|(_, name)| name.clone())
 }

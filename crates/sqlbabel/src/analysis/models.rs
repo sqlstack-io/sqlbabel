@@ -34,11 +34,12 @@ use crate::analysis::_helpers::postgres_conversion::{
 };
 use crate::analysis::_helpers::snowflake_source_types::snowflake_source_types;
 use crate::analysis::_helpers::sqlite_conversion::{
-    bound_execution, sqlite_conversion, sqlite_effect_conversion, sqlite_source_types,
+    sqlite_conversion, sqlite_effect_conversion, sqlite_source_types,
 };
 use crate::analysis::constants::{
     CASE_SETUP_UNREPLAYED, PYTHON_RUNTIME_MISSING, STATEMENT_REFUSAL,
 };
+use crate::analysis::main::bound_execution::bound_execution;
 use crate::analysis::main::override_macros::override_macros;
 use crate::analysis::main::refused_construct::refused_construct;
 use crate::analysis::main::with_helpers::with_helpers;

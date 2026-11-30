@@ -366,7 +366,7 @@ pub(crate) fn alter_table(
         ));
     }
     if let "AddConstraint" | "DropConstraint" = kind {
-        return rebuilt(kind, action, &relation, (catalog, source), log);
+        return rebuilt((kind, action), &relation, (catalog, source), log);
     }
     let _rule = log.rule(DEFINITION_RULE);
     let table = quoted(&relation.name);
@@ -504,8 +504,7 @@ pub(crate) fn alter_table(
 
 /// `ADD [CONSTRAINT name] CHECK (condition)` and `DROP CONSTRAINT name` of a CHECK, which DuckDB lacks: the table rebuilt from its definition with the CHECK added or dropped, its rows copied. `ADD CHECK` first raises where a row breaks the condition, before anything changes, as SQLite does; whether it did is unknown, so the table's definition is too after it. A temporary table, one with a generated or collated column or without a definition, and a name naming no one CHECK, which SQLite refuses with errors of its own, are refused.
 fn rebuilt(
-    kind: &str,
-    action: &Value,
+    (kind, action): (&str, &Value),
     relation: &Relation,
     (catalog, source): (&mut Catalog, &str),
     log: &ProvenanceLog,
@@ -514,10 +513,7 @@ fn rebuilt(
     let definition = relation.definition.clone().filter(|_| {
         !relation.temporary
             && !relation.generates()
-            && relation
-                .columns
-                .iter()
-                .all(|column| column.collation.is_none())
+            && !relation.collates()
             && !catalog.taken(&rebuilt_name)
     });
     let Some(mut definition) = definition else {

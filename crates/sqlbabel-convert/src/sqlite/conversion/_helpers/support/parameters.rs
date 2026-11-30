@@ -24,20 +24,28 @@ struct Numbering {
     anonymous: Option<u32>,
 }
 
-/// Rewrites every marker in `node` as a bound parameter numbered for DuckDB, and returns the DuckDB literal of each `$n` in order; a marker bound to no value refuses, as does a binding naming no marker.
+impl Numbering {
+    /// The number of the parameter `marker` names, if the statement names it.
+    fn number(&self, marker: &str) -> Option<u32> {
+        self.markers
+            .iter()
+            .find(|(_, markers)| markers.contains(marker))
+            .map(|(number, _)| *number)
+    }
+}
+
+/// `node` with every marker rewritten as a bound parameter numbered for DuckDB, and the DuckDB literal of each `$n` in order; a marker bound to no value refuses, as does a binding naming no marker.
 pub(crate) fn bind_parameters(
-    node: &mut Value,
+    node: Value,
     source: &str,
     bindings: &[(String, String)],
     log: &ProvenanceLog,
-) -> Result<Vec<String>, Refusal> {
+) -> Result<(Value, Vec<String>), Refusal> {
     let numbering = numbering(source)?;
-    if let Some((marker, _)) = bindings.iter().find(|(marker, _)| {
-        !numbering
-            .markers
-            .values()
-            .any(|markers| markers.contains(marker))
-    }) {
+    if let Some((marker, _)) = bindings
+        .iter()
+        .find(|(marker, _)| numbering.number(marker).is_none())
+    {
         return Err(refused(
             "parameter",
             format!("a value is bound to {marker}, which the statement does not name"),
@@ -80,8 +88,7 @@ pub(crate) fn bind_parameters(
             (u32::try_from(values.len()).unwrap_or(u32::MAX), class),
         );
     }
-    rewrite(node, &numbering, &numbers)?;
-    Ok(values)
+    Ok((rewrite(node, &numbering, &numbers)?, values))
 }
 
 /// SQLite's parameter numbers, assigned in token order: `?` takes the next number, `?N` the number N, and a name its first use's next number.
@@ -187,16 +194,18 @@ fn bound_value(value: &str, log: &ProvenanceLog) -> Result<(StorageClass, String
     })
 }
 
-/// Replaces each marker node under `node` with its bound parameter.
+/// `node` with each marker node under it replaced by its bound parameter.
 fn rewrite(
-    node: &mut Value,
+    node: Value,
     numbering: &Numbering,
     numbers: &BTreeMap<u32, (u32, StorageClass)>,
-) -> Result<(), Refusal> {
-    let marker = match node_kind(node) {
+) -> Result<Value, Refusal> {
+    let marker = match node_kind(&node) {
         Some(("placeholder", payload)) => {
             Some(match payload.get("index").and_then(Value::as_u64) {
-                Some(index) => u32::try_from(index).ok(),
+                Some(index) => Some(u32::try_from(index).map_err(|_| {
+                    refused("placeholder", format!("?{index} is no parameter number"))
+                })?),
                 None => numbering.anonymous,
             })
         }
@@ -216,14 +225,7 @@ fn rewrite(
                 .get("name")
                 .and_then(Value::as_str)
                 .unwrap_or_default();
-            let marker = format!("{sigil}{name}");
-            Some(
-                numbering
-                    .markers
-                    .iter()
-                    .find(|(_, markers)| markers.contains(&marker))
-                    .map(|(number, _)| *number),
-            )
+            Some(numbering.number(&format!("{sigil}{name}")))
         }
         _ => None,
     };
@@ -234,16 +236,21 @@ fn rewrite(
                 "a marker in the tree is not one the statement's text numbers".to_owned(),
             ));
         };
-        *node = json!({ BOUND_PARAMETER_KIND: { "number": duckdb, "class": class } });
-        return Ok(());
+        return Ok(json!({ BOUND_PARAMETER_KIND: { "number": duckdb, "class": class } }));
     }
-    match node {
-        Value::Array(items) => items
-            .iter_mut()
-            .try_for_each(|item| rewrite(item, numbering, numbers)),
-        Value::Object(fields) => fields
-            .values_mut()
-            .try_for_each(|item| rewrite(item, numbering, numbers)),
-        _ => Ok(()),
-    }
+    Ok(match node {
+        Value::Array(items) => Value::Array(
+            items
+                .into_iter()
+                .map(|item| rewrite(item, numbering, numbers))
+                .collect::<Result<_, _>>()?,
+        ),
+        Value::Object(fields) => Value::Object(
+            fields
+                .into_iter()
+                .map(|(key, item)| Ok((key, rewrite(item, numbering, numbers)?)))
+                .collect::<Result<_, Refusal>>()?,
+        ),
+        other => other,
+    })
 }

@@ -3,14 +3,16 @@
 use std::collections::BTreeMap;
 
 use sqlbabel_blocks::layout::main::checked_layout::checked_layout;
-use sqlbabel_convert::sqlite::analysis::main::analyze::analyze_bound;
+use sqlbabel_convert::sqlite::analysis::main::analyze_bound::analyze_bound;
 use sqlbabel_convert::sqlite::analysis::main::analyze_effect::analyze_effect;
 use sqlbabel_convert::sqlite::conversion::models::{Converted, EffectProbe};
 use sqlbabel_evidence::cases::models::LoadedCase;
 use sqlbabel_evidence::verify::models::{Conversion, EffectConversion};
 use sqlbabel_format::FormatDialect;
 
-use crate::analysis::constants::{CASE_SETUP_UNREPLAYED, SQLITE_CASE_EXTRAS, STATEMENT_REFUSAL};
+use crate::analysis::constants::{
+    BOUND_EXECUTE, BOUND_STATEMENT, CASE_SETUP_UNREPLAYED, SQLITE_CASE_EXTRAS, STATEMENT_REFUSAL,
+};
 use crate::analysis::main::refused_construct::refused_construct;
 
 /// The SQLite storage class names of the result columns of the case converted, `None` when it refuses.
@@ -28,15 +30,6 @@ fn column_type_names(converted: &Converted) -> Vec<String> {
         .iter()
         .map(|(_, class)| class.name().to_owned())
         .collect()
-}
-
-/// The prepared statement a case binding parameters replays, and how its execution starts.
-const BOUND_STATEMENT: &str = "bound";
-const BOUND_EXECUTE: &str = "EXECUTE bound(";
-
-/// Whether `sql` executes a bound case's prepared statement with its typed literals: one line the formatter does not read, laid out as itself.
-pub(crate) fn bound_execution(sql: &str) -> bool {
-    sql.starts_with(BOUND_EXECUTE) && sql.ends_with(')') && !sql.contains('\n')
 }
 
 /// The case's bindings as the converter reads them: each marker with its literal.

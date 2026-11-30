@@ -28,10 +28,10 @@ pub(crate) fn convert_statement(
             ),
         });
     }
-    let mut node = serde_json::to_value(tree)
+    let node = serde_json::to_value(tree)
         .map_err(|error| refused("statement", format!("the tree does not serialise: {error}")))?;
     let log = ProvenanceLog::default();
-    let parameters = bind_parameters(&mut node, source, bindings, &log)?;
+    let (node, parameters) = bind_parameters(node, source, bindings, &log)?;
     let (sql, columns) = statement(&node, source, &log)?;
     check_printed(&sql, (&|_| None, &|_| None)).map_err(|failure| {
         refused(
