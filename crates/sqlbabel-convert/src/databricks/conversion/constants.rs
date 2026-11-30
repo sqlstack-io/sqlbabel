@@ -327,6 +327,36 @@ pub const SHA2_DEFAULT_BITS: &str = "0";
 pub const SHA2_MISSING_BITS: &str = "224, 384, 512";
 /// The error SHA2 raises for a digest length DuckDB has no function for.
 pub const DIGEST_ERROR: &str = "the SHA2 digest length has no DuckDB function";
+/// The SHA-256 block HMAC pads its key to, in bytes; a longer key is hashed first.
+pub const HMAC_BLOCK: u8 = 64;
+/// The bytes HMAC XORs into the padded key for its inner and its outer hash.
+pub const HMAC_PADS: (u8, u8) = (0x36, 0x5C);
+/// The error HMAC raises for an empty key, which Databricks rejects.
+pub const HMAC_EMPTY_KEY_ERROR: &str = "HMAC needs a key of at least one byte";
+/// The seed Databricks starts HASH and XXHASH64 from.
+pub const HASH_SEED: u64 = 42;
+/// The reflected CRC-32 polynomial.
+pub const CRC32_POLYNOMIAL: u64 = 0xEDB8_8320;
+/// 2^32 - 1, CRC32's start and final XOR.
+pub const CRC32_ALL_ONES: u64 = 0xFFFF_FFFF;
+/// Murmur3_x86_32's two block multipliers and the constant its hash adds after each block.
+pub const MURMUR3_BLOCK: (u64, u64, u64) = (0xCC9E_2D51, 0x1B87_3593, 0xE654_6B64);
+/// Murmur3_x86_32's two finishing multipliers.
+pub const MURMUR3_FINISH: (u64, u64) = (0x85EB_CA6B, 0xC2B2_AE35);
+/// xxHash64's five primes.
+pub const XXHASH64_PRIMES: [u64; 5] = [
+    0x9E37_79B1_85EB_CA87,
+    0xC2B2_AE3D_27D4_EB4F,
+    0x1656_67B1_9E37_79F9,
+    0x85EB_CA77_C2B2_AE63,
+    0x27D4_EB2F_1656_67C5,
+];
+/// What sign-extends a byte of 128 or more to a 32-bit word, as Spark reads the bytes past a hash's last word.
+pub const SIGN_EXTENSION: u64 = 0xFFFF_FF00;
+/// The sign bit of a 32-bit word.
+pub const INT_SIGN: u64 = 1 << 31;
+/// The sign bit of a 64-bit word.
+pub const BIGINT_SIGN: u64 = 1 << 63;
 /// An aggregate DuckDB computes the same way, its result cast to the type Databricks gives it.
 pub const AGGREGATE_RULE: &str = "rule.databricks.aggregate";
 /// A date or timestamp function: a field such as DAY or HOUR, or date arithmetic in whole days.
@@ -1035,6 +1065,10 @@ pub const UNSIGNED_SPAN: &str = "18446744073709551616";
 pub const SIGN_BIT: &str = "9223372036854775808";
 /// The lambda parameter of a running total, such as CONV's value as it reads each digit.
 pub const LAMBDA_TOTAL: &str = "total";
+/// The lambda parameter of a hash as it reads each byte or word.
+pub const LAMBDA_HASHED: &str = "hashed";
+/// The lambda parameter of xxHash64's four accumulators.
+pub const LAMBDA_LANES: &str = "lanes";
 /// Java's `Math.E` as a DuckDB DOUBLE: its shortest decimal text, which reads back as the same DOUBLE.
 pub const EULER: &str = "CAST('2.718281828459045' AS DOUBLE)";
 /// The largest argument FACTORIAL takes; it returns NULL above it, as 21! exceeds BIGINT.
