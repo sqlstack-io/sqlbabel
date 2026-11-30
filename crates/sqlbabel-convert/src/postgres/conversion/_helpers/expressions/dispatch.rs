@@ -21,6 +21,7 @@ use crate::postgres::conversion::_helpers::expressions::operators::{
     unknown_test,
 };
 use crate::postgres::conversion::_helpers::expressions::patterns::{like, similar};
+use crate::postgres::conversion::_helpers::expressions::spellings::plain_spelling;
 use crate::postgres::conversion::_helpers::expressions::strings::{collate, text_concat};
 use crate::postgres::conversion::_helpers::expressions::windows::window;
 use crate::postgres::conversion::_helpers::functions::aggregates::{aggregate, ordered_set};
@@ -37,6 +38,9 @@ use crate::postgres::conversion::models::{Emitted, PostgresType};
 
 /// `node` as DuckDB SQL with its PostgreSQL type, or the refusal of the first unhandled part.
 pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    if let Some(plain) = plain_spelling(node, site.scope)? {
+        return expression(&plain, site);
+    }
     let Some((kind, payload)) = node_kind(node) else {
         return Err(refused(
             "expression",
