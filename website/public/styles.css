@@ -1950,7 +1950,7 @@ footer a {
 .pgl-split {
 	display: grid;
 	flex: 1;
-	grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 	min-height: 0;
 }
 
@@ -2106,7 +2106,6 @@ footer a {
 	padding: 18px;
 	color: var(--muted-foreground);
 	font-size: 11px;
-	animation: pgl-in 0.25s ease-out;
 }
 
 .pgl-none b {
@@ -2114,14 +2113,15 @@ footer a {
 	font-size: 12.5px;
 }
 
-.pgl-out .pgl-code {
-	animation: pgl-in 0.25s ease-out;
+/* Output fades out when a new file opens and back in when its stage finishes. */
+.pgl-out,
+.pgl-pbody {
+	transition: opacity 0.3s ease;
 }
 
-@keyframes pgl-in {
-	from {
-		opacity: 0;
-	}
+.pgl-out.is-clear,
+.pgl-pbody.is-clear {
+	opacity: 0;
 }
 
 /* Results and Problems. */
@@ -2180,10 +2180,6 @@ footer a {
 	flex: 1;
 	min-height: 0;
 	overflow: hidden;
-}
-
-.pgl-pbody > * {
-	animation: pgl-in 0.25s ease-out;
 }
 
 .pgl-diag {
@@ -2308,11 +2304,14 @@ footer a {
 	height: 150px;
 }
 
+.pgl-win.is-compact .pgl-diag {
+	white-space: pre-wrap;
+}
+
 @media (prefers-reduced-motion: reduce) {
-	.pgl-none,
-	.pgl-out .pgl-code,
-	.pgl-pbody > * {
-		animation: none;
+	.pgl-out,
+	.pgl-pbody {
+		transition: none;
 	}
 }
 

@@ -43,7 +43,7 @@
 			sql: "SELECT customer_id,\n       SUM(total) AS revenue,\n       IFF(COUNT(*) > 1, 'repeat', 'new') AS segment\nFROM orders\nWHERE status = 'shipped'\nGROUP BY customer_id\nORDER BY revenue DESC",
 			out: code(
 				sql(
-					'SELECT\n    "ORDERS"."CUSTOMER_ID" AS "CUSTOMER_ID",\n    CAST(sum("ORDERS"."TOTAL") AS DECIMAL(24, 2)) AS "REVENUE",\n    (\n        CASE\n            WHEN (CAST(count(*) AS DECIMAL(18, 0)) > CAST(1 AS DECIMAL(1, 0)))\n            THEN CAST(\'repeat\' AS VARCHAR)\n            ELSE CAST(\'new\' AS VARCHAR)\n        END\n    ) AS "SEGMENT"\nFROM "ORDERS"\n…'
+					'SELECT\n    "ORDERS"."CUSTOMER_ID" AS "CUSTOMER_ID",\n    CAST(sum("ORDERS"."TOTAL") AS DECIMAL(24, 2)) AS …\n    (\n        CASE\n            WHEN (CAST(count(*) AS DECIMAL(18, 0)) > …\n            THEN CAST(\'repeat\' AS VARCHAR)\n            ELSE CAST(\'new\' AS VARCHAR)\n        END\n    ) AS "SEGMENT"\nFROM "ORDERS"\n…'
 				),
 				12,
 			),
@@ -152,24 +152,28 @@
 		editor.innerHTML = text;
 		editor.classList.remove('is-marked');
 		gut.innerHTML = lines(Math.max(12, sc.sql.split('\n').length));
-		q('[data-out]').innerHTML = '';
+		// The last run's output fades out rather than vanishing; each step fades its own part back in.
+		q('[data-out]').classList.add('is-clear');
+		q('[data-panel]').classList.add('is-clear');
 		q('[data-kind]').textContent = '';
-		q('[data-panel]').innerHTML = '';
 		for (var i = 0; i < 4; i += 1) setStage(i, 'wait', '');
 		setStatus('', 'Running…', sc.pos);
 	}
 
-	// Finish the first `n` stages of a scene; the last one shows its output.
+	// Finish stage `n` of a scene, drawing only what that stage changes: Translate fills the DuckDB
+	// pane, and Run fills the panel below and the status bar.
 	function finish(name, n) {
 		var sc = SCENES[name];
-		for (var i = 0; i < n; i += 1) setStage(i, sc.stages[i][0], sc.stages[i][1]);
-		if (n >= 3) {
+		setStage(n - 1, sc.stages[n - 1][0], sc.stages[n - 1][1]);
+		if (n === 3) {
 			q('[data-out]').innerHTML = sc.out;
+			q('[data-out]').classList.remove('is-clear');
 			q('[data-kind]').textContent = sc.kind;
 			editor.classList.toggle('is-marked', !!sc.mark);
 		}
-		if (n >= 4) {
+		if (n === 4) {
 			q('[data-panel]').innerHTML = sc.panel;
+			q('[data-panel]').classList.remove('is-clear');
 			root.querySelectorAll('[data-tab]').forEach(function (t) {
 				t.classList.toggle('is-on', t.dataset.tab === sc.tab);
 			});
@@ -191,7 +195,7 @@
 
 	var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 	open('runs');
-	finish('runs', 4);
+	for (var n = 1; n <= 4; n += 1) finish('runs', n);
 	move(W + 40, H - 60, 0);
 	if (reduced) return;
 
