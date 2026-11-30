@@ -165,9 +165,27 @@ fn given_a_journal_line_when_importing_then_only_case_outcomes_are_recorded_once
             expected_outcome: pending("SQLSTATE unknown"),
         },
         OutcomeTestCase {
-            description: "a raised user error is not a case outcome",
+            description: "an error the case raises itself is its outcome, though its SQLSTATE class is not",
             fields: failed("[USER_RAISED_EXCEPTION] x SQLSTATE: P0001"),
-            expected_outcome: pending("SQLSTATE P0001"),
+            expected_outcome: Outcome {
+                sqlstate: Some("P0001".to_owned()),
+                pending_reason: None,
+                already_recorded: 1,
+            },
+        },
+        OutcomeTestCase {
+            description: "a subclass of a recordable error class is the case's outcome",
+            fields: failed("[COLLECTION_SIZE_LIMIT_EXCEEDED.PARAMETER] too many. SQLSTATE: 54000"),
+            expected_outcome: Outcome {
+                sqlstate: Some("54000".to_owned()),
+                pending_reason: None,
+                already_recorded: 1,
+            },
+        },
+        OutcomeTestCase {
+            description: "another error of a class no case outcome has stays pending",
+            fields: failed("[FEATURE_NOT_ENABLED] off. SQLSTATE: 56038"),
+            expected_outcome: pending("SQLSTATE 56038"),
         },
         OutcomeTestCase {
             description: "a truncated result is not recorded",

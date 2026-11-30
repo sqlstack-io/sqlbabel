@@ -147,6 +147,19 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {
+        name: "mode_ties",
+        title: "MODE raises an error when several values tie as the most frequent",
+        differs: "Without its deterministic flag, Databricks returns one of the tying values, \
+                  which it does not define, and DuckDB may see the rows in another order.",
+        details: Some(
+            "NULL values are skipped. With the flag TRUE, both return the least of them.",
+        ),
+        fine_when: "One value is the most frequent, or the flag is TRUE.",
+        wrong_when: "Several values tie as the most frequent: DuckDB raises an error where \
+                     Databricks returns a value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
         name: "to_binary_odd_hex",
         title: "TO_BINARY and TRY_TO_BINARY raise an error for an odd count of hex digits",
         differs: "Databricks reads an odd count of hex digits in a way no rule knows: 'abc' gives \

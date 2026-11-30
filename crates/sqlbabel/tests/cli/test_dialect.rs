@@ -121,9 +121,69 @@ fn given_a_databricks_string_column_where_a_number_is_wanted_when_running_then_d
             expected_value: "Double(0.12345678901234568)",
         },
         ChainValueTestCase {
+            description: "AVG of text reads it as DOUBLE and divides the exact sum by the count",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('1' AS STRING)), (CAST('2.5' AS STRING)), (CAST(NULL AS STRING)) AS input(s)) SELECT avg(s) AS r FROM input",
+            expected_value: "Double(1.75)",
+        },
+        ChainValueTestCase {
+            description: "MEAN of DOUBLE values whose sum no order changes is that sum over the count",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(-2.5 AS DOUBLE)), (CAST(0.0 AS DOUBLE)), (CAST(1e-300 AS DOUBLE)) AS input(d)) SELECT mean(d) AS r FROM input",
+            expected_value: "Double(-0.8333333333333334)",
+        },
+        ChainValueTestCase {
+            description: "?:: to INT reads a whole number and gives NULL for text no number reads and for a number outside INT",
+            sql: "WITH input AS (SELECT * FROM VALUES (1, CAST('12' AS STRING)), (2, CAST('x' AS STRING)), (3, CAST('3000000000' AS STRING)) AS input(o, s)) SELECT s?::INT AS r FROM input ORDER BY o",
+            expected_value: "Int(12), Null, Null",
+        },
+        ChainValueTestCase {
+            description: "DATE - DATE is the days between them, an INTERVAL DAY that a DATE plus it undoes, across a leap day",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(DATE'2024-03-01' AS DATE), CAST(DATE'2024-02-27' AS DATE)) AS input(a, b)) SELECT b + (a - b) AS r FROM input",
+            expected_value: "Date32(19783)",
+        },
+        ChainValueTestCase {
+            description: "MODE with the flag TRUE picks the least of the values tying as the most frequent, skipping NULLs",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('b' AS STRING)), (CAST('a' AS STRING)), (CAST('b' AS STRING)), (CAST('a' AS STRING)), (CAST(NULL AS STRING)), (CAST(NULL AS STRING)), (CAST(NULL AS STRING)) AS input(s)) SELECT mode(s, true) AS r FROM input",
+            expected_value: "Text(\"a\")",
+        },
+        ChainValueTestCase {
+            description: "TIME_TRUNC to MINUTE cuts the seconds and fractions of the last time of day",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(TIME'23:59:59.999999' AS TIME)) AS input(t)) SELECT time_trunc('MINUTE', t) AS r FROM input",
+            expected_value: "Time64(Microsecond, 86340000000)",
+        },
+        ChainValueTestCase {
             description: "+ beside an integer reads the text as BIGINT",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST('3' AS STRING)) AS input(s)) SELECT s + 1 AS r FROM input",
             expected_value: "BigInt(4)",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            databricks_column(test_case.sql).as_deref(),
+            Ok(test_case.expected_value),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_ip_functions_over_columns_named_like_their_lambda_parameters_when_running_then_duckdb_reads_the_columns()
+ {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "IP_AS_BINARY of a column ip of a relation ip reads the column, not the lambda's address",
+            sql: "WITH ip AS (SELECT * FROM VALUES (CAST('10.0.0.1' AS STRING)) AS ip(ip)) SELECT hex(ip_as_binary(ip)) AS r FROM ip",
+            expected_value: "Text(\"0A000001\")",
+        },
+        ChainValueTestCase {
+            description: "IP_HOST of a column ip_a reads the column inside the address reading",
+            sql: "WITH ip_a AS (SELECT * FROM VALUES (CAST('10.0.0.1' AS STRING)) AS ip_a(ip_a)) SELECT ip_host(ip_a) AS r FROM ip_a",
+            expected_value: "Text(\"10.0.0.1\")",
+        },
+        ChainValueTestCase {
+            description: "IP_CIDR_CONTAINS of an address column ip_b reads the column, not the block",
+            sql: "WITH ip_h AS (SELECT * FROM VALUES (CAST('10.0.0.0/8' AS STRING), CAST('11.0.0.1' AS STRING)) AS ip_h(ip_h, ip_b)) SELECT ip_cidr_contains(ip_h, ip_b) AS r FROM ip_h",
+            expected_value: "Boolean(false)",
         },
     ];
     for test_case in test_cases {
@@ -169,6 +229,41 @@ fn given_a_databricks_string_column_no_number_reads_when_running_then_duckdb_rai
             description: "SUM of DOUBLE values whose total depends on the order of addition raises",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST(0.1 AS DOUBLE)), (CAST(0.2 AS DOUBLE)), (CAST(0.3 AS DOUBLE)) AS input(d)) SELECT try_sum(d) AS r FROM input",
             expected_mention: "a FLOAT sum whose value depends on the order of addition",
+        },
+        RunErrorTestCase {
+            description: "TRY_AVG raises where Databricks's cast of the text to DOUBLE rejects it, as the cast is outside the TRY",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('x' AS STRING)) AS input(s)) SELECT try_avg(s) AS r FROM input",
+            expected_mention: "the text cast to DOUBLE holds no number",
+        },
+        RunErrorTestCase {
+            description: "AVG of DOUBLE values whose total depends on the order of addition raises",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(0.1 AS DOUBLE)), (CAST(0.2 AS DOUBLE)), (CAST(0.3 AS DOUBLE)) AS input(d)) SELECT avg(d) AS r FROM input",
+            expected_mention: "a FLOAT sum whose value depends on the order of addition",
+        },
+        RunErrorTestCase {
+            description: "MODE without its flag raises where two values tie as the most frequent",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(3 AS INT)), (CAST(1 AS INT)), (CAST(3 AS INT)), (CAST(1 AS INT)) AS input(x)) SELECT mode(x) AS r FROM input",
+            expected_mention: "several values tying as the most frequent",
+        },
+        RunErrorTestCase {
+            description: "TIME_TRUNC rejects a unit it does not name",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(TIME'12:34:56' AS TIME)) AS input(t)) SELECT time_trunc('DAY', t) AS r FROM input",
+            expected_mention: "argument rejected: the unit is none of",
+        },
+        RunErrorTestCase {
+            description: "IP_CIDR of a block with a second slash raises rather than reading the text before it",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('10.1.2.3/8/9' AS STRING)) AS input(s)) SELECT ip_cidr(s) AS r FROM input",
+            expected_mention: "no recording shows how Databricks reads this IP address or CIDR block",
+        },
+        RunErrorTestCase {
+            description: "TRY_IP_HOST of an address ending in a newline raises rather than giving NULL, as Databricks's trimming is unrecorded",
+            sql: "WITH input AS (SELECT * FROM VALUES (CONCAT('1.2.3.4', CHAR(10))) AS input(s)) SELECT try_ip_host(s) AS r FROM input",
+            expected_mention: "no recording shows how Databricks reads this IP address or CIDR block",
+        },
+        RunErrorTestCase {
+            description: "SEQUENCE of BIGINT bounds further apart than BIGINT holds raises",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(-9000000000000000000 AS BIGINT), CAST(9000000000000000000 AS BIGINT)) AS input(a, b)) SELECT sequence(a, b, b) AS r FROM input",
+            expected_mention: "no recording shows SEQUENCE of bounds further apart than BIGINT holds",
         },
         RunErrorTestCase {
             description: "SUM raises where Databricks's cast of the text to DOUBLE rejects it",

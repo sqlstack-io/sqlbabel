@@ -58,6 +58,16 @@ fn given_duckdb_message_when_classifying_then_tag_or_fragment_gives_kind() {
             expected_failure: untagged(ErrorKind::JsonParse),
         },
         DuckdbMessageTestCase {
+            description: "an error the query raises on purpose is user raised, whatever its message quotes",
+            message: "Invalid Input Error: raised by the query: Overflow sqlbabel:100046".to_owned(),
+            expected_failure: untagged(ErrorKind::UserRaised),
+        },
+        DuckdbMessageTestCase {
+            description: "another error quoting the user-raised words keeps its own kind",
+            message: "Binder Error: column \"raised by the query: x\" not found".to_owned(),
+            expected_failure: untagged(ErrorKind::Compilation),
+        },
+        DuckdbMessageTestCase {
             description: "text that is not a number",
             message: "Conversion Error: Could not convert string 'x' to INT32".to_owned(),
             expected_failure: untagged(ErrorKind::NumberText),

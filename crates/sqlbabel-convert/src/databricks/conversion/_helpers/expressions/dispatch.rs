@@ -7,7 +7,7 @@ use crate::databricks::conversion::_helpers::expressions::bitwise::{
     bitwise, bitwise_not, concat_operator, plus, shift, truth_test,
 };
 use crate::databricks::conversion::_helpers::expressions::literals::{
-    boolean, cast, literal, negated, null,
+    boolean, cast, literal, negated, null, try_cast,
 };
 use crate::databricks::conversion::_helpers::expressions::operators::{
     arithmetic, between, case, comparison, division, in_list, logical, not, null_test,
@@ -15,6 +15,7 @@ use crate::databricks::conversion::_helpers::expressions::operators::{
 use crate::databricks::conversion::_helpers::expressions::patterns::{like, trim};
 use crate::databricks::conversion::_helpers::expressions::windows::window;
 use crate::databricks::conversion::_helpers::functions::calls::{call, within_group};
+use crate::databricks::conversion::_helpers::functions::dates::extract;
 use crate::databricks::conversion::_helpers::functions::indexes::subscripted;
 use crate::databricks::conversion::_helpers::functions::intervals::interval_literal;
 use crate::databricks::conversion::_helpers::support::scope::Site;
@@ -40,6 +41,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "boolean" => boolean(payload, site),
         "null" => Ok(null(site)),
         "cast" => cast(payload, site),
+        "try_cast" => try_cast(payload, site),
         "interval" => interval_literal(payload, site),
         "paren" => {
             let paren = understood(payload, "paren", &["this"])?;
@@ -74,6 +76,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "is_true" | "is_false" => truth_test(kind, payload, site),
         "function" | "aggregate_function" => call(kind, payload, site.order_free(free)),
         "within_group" => within_group(payload, site),
+        "extract" => extract(payload, site),
         "window_function" => window(payload, site),
         "subscript" => subscript(payload, site),
         _ => Err(refused(kind, format!("no rule converts {kind}"))),

@@ -1,12 +1,17 @@
 //! Functions DuckDB names or bounds differently, rewritten to give Databricks's results exactly.
 
+use sqlbabel_diagnostics::failures::constants::USER_RAISED;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::databricks::conversion::_helpers::expressions::literals::{quoted_text, typed};
+use crate::databricks::conversion::_helpers::expressions::literals::{
+    cast_value, quoted_text, typed,
+};
 use crate::databricks::conversion::_helpers::expressions::operators::{
     as_type, common_type, comparable,
 };
-use crate::databricks::conversion::_helpers::functions::arrays::array_rewrite;
+use crate::databricks::conversion::_helpers::functions::arrays::{
+    array_length_rewrite, array_rewrite,
+};
 use crate::databricks::conversion::_helpers::functions::dates::{date_plus_days, date_rewrite};
 use crate::databricks::conversion::_helpers::functions::encodings::encoding_rewrite;
 use crate::databricks::conversion::_helpers::functions::formats::{
@@ -16,6 +21,7 @@ use crate::databricks::conversion::_helpers::functions::indexes::index_rewrite;
 use crate::databricks::conversion::_helpers::functions::intervals::{
     interval_product, interval_quotient, interval_rewrite,
 };
+use crate::databricks::conversion::_helpers::functions::ips::ip_rewrite;
 use crate::databricks::conversion::_helpers::functions::jsons::json_rewrite;
 use crate::databricks::conversion::_helpers::functions::maps::map_rewrite;
 use crate::databricks::conversion::_helpers::functions::maths::math_rewrite;
@@ -31,8 +37,9 @@ use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{outside_function, refused_function};
 use crate::databricks::conversion::_helpers::support::typing::{recorded_rejection, wider_integer};
 use crate::databricks::conversion::constants::{
-    COLUMN_PATTERN, DATE_FUNCTION_RULE, DIGEST_ERROR, FLOAT_ELEMENT_FUNCTIONS, FLOAT_ELEMENTS,
-    FUNCTION_DIVERGENCES, INDEX_RULE, INT_COUNT_ERROR, MAP_RULE, NUMBER_FUNCTION_RULE, REGEX_RULE,
+    ARRAY_LENGTH_RULE, ASSERTION_MESSAGE, COLUMN_PATTERN, DATE_FUNCTION_RULE, DIGEST_ERROR,
+    FLOAT_ELEMENT_FUNCTIONS, FLOAT_ELEMENTS, FUNCTION_DIVERGENCES, INDEX_RULE, INT_COUNT_ERROR,
+    IP_RULE, MAP_RULE, NULL_TYPED_FUNCTIONS, NUMBER_FUNCTION_RULE, RAISE_RULE, REGEX_RULE,
     REWRITE_RULE, SHA2_DEFAULT_BITS, SHA2_MISSING_BITS, SHA2_SHA256_BITS, STRING_FUNCTION_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
@@ -45,7 +52,7 @@ type Family = fn(&str) -> Option<Rewrite>;
 
 /// The rule and rewrite of the function `name`, `None` when no rewrite handles it.
 pub(crate) fn rewrite(name: &str) -> Option<(&'static str, Rewrite)> {
-    let families: [(&str, Family); 17] = [
+    let families: [(&str, Family); 20] = [
         (REWRITE_RULE, own_rewrite),
         (REWRITE_RULE, array_rewrite),
         (DATE_FUNCTION_RULE, date_rewrite),
@@ -63,6 +70,9 @@ pub(crate) fn rewrite(name: &str) -> Option<(&'static str, Rewrite)> {
         (NUMBER_FUNCTION_RULE, vector_rewrite),
         (INDEX_RULE, index_rewrite),
         (MAP_RULE, map_rewrite),
+        (ARRAY_LENGTH_RULE, array_length_rewrite),
+        (RAISE_RULE, raise_rewrite),
+        (IP_RULE, ip_rewrite),
     ];
     for (rule, family) in families {
         if let Some(rewrite) = family(name) {
@@ -106,7 +116,7 @@ pub(crate) fn applied(
     let untyped = values
         .iter()
         .any(|value| value.data_type == DatabricksType::Null);
-    if untyped && rule != REWRITE_RULE {
+    if untyped && rule != REWRITE_RULE && !NULL_TYPED_FUNCTIONS.contains(&name) {
         return Err(refused_function(
             name,
             format!("no rule types {name} of a bare NULL"),
@@ -379,4 +389,60 @@ fn known(data_type: DatabricksType) -> Option<DatabricksType> {
         DatabricksType::Null => None,
         data_type => Some(data_type),
     }
+}
+
+/// The rewrites of the functions that raise the query's own error: `RAISE_ERROR` and `ASSERT_TRUE`.
+pub(crate) fn raise_rewrite(name: &str) -> Option<Rewrite> {
+    let rewrite: Rewrite = match name {
+        "RAISE_ERROR" => raise_error,
+        "ASSERT_TRUE" => assert_true,
+        _ => return None,
+    };
+    Some(rewrite)
+}
+
+/// `value` as the text of a raised message, cast to STRING as Databricks casts it, and `null` for NULL.
+fn raised_text(value: &Emitted) -> Option<String> {
+    let text = match value.data_type {
+        DatabricksType::String => value.sql.clone(),
+        _ => cast_value(value, DatabricksType::String)?.sql,
+    };
+    Some(format!("coalesce({text}, 'null')"))
+}
+
+/// DuckDB's `error()` raising `message`, a SQL text expression, as the query's own error.
+fn user_raised(message: &str) -> String {
+    format!(
+        "error({} || {message})",
+        quoted_text(&format!("{USER_RAISED}: "))
+    )
+}
+
+/// `RAISE_ERROR(x)`: raises `x` cast to STRING, `null` for NULL, as the query's own error.
+fn raise_error(values: &[Emitted]) -> Option<Emitted> {
+    let [message] = values else { return None };
+    Some(typed(
+        user_raised(&raised_text(message)?),
+        DatabricksType::Null,
+    ))
+}
+
+/// `ASSERT_TRUE(c[, m])`: NULL when `c` is true; raises `m`, or a message naming the assertion, when `c` is false or NULL.
+fn assert_true(values: &[Emitted]) -> Option<Emitted> {
+    let (condition, message) = match values {
+        [condition] => (condition, quoted_text(ASSERTION_MESSAGE)),
+        [condition, message] => (condition, raised_text(message)?),
+        _ => return None,
+    };
+    if condition.data_type != DatabricksType::Boolean {
+        return None;
+    }
+    Some(typed(
+        format!(
+            "(CASE WHEN {} THEN NULL ELSE {} END)",
+            condition.sql,
+            user_raised(&message)
+        ),
+        DatabricksType::Null,
+    ))
 }

@@ -4,7 +4,9 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
-use crate::databricks::conversion::_helpers::expressions::texts::{as_number, read_text};
+use crate::databricks::conversion::_helpers::expressions::texts::{
+    as_number, read_text, text_column, try_read_text,
+};
 use crate::databricks::conversion::_helpers::functions::dates::from_epoch;
 use crate::databricks::conversion::_helpers::functions::intervals::interval_cast;
 use crate::databricks::conversion::_helpers::functions::rewrites::small_integer;
@@ -110,6 +112,31 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
                 "no rule shows DuckDB casts {} to {} as Databricks does",
                 source.sql,
                 target.duckdb_name()
+            ),
+        )
+    })
+}
+
+/// `TRY_CAST(x AS T)` or `x ?:: T`: a value of `T` itself, or a STRING column read as an integer type with NULL where the cast fails.
+pub(crate) fn try_cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let cast = understood(payload, "try_cast", &["this", "to"])?;
+    let target = databricks_type(field(cast, "to"))?;
+    let source = expression(field(cast, "this"), site)?;
+    let _rule = site.log.rule(CAST_RULE);
+    if source.data_type == target {
+        return Ok(source);
+    }
+    let read = match text_column(&source) {
+        true => try_read_text(&source, target),
+        false => None,
+    };
+    read.ok_or_else(|| {
+        refused(
+            "try_cast",
+            format!(
+                "no rule shows DuckDB try-casts {} to {} as Databricks does",
+                source.data_type.name(),
+                target.name()
             ),
         )
     })

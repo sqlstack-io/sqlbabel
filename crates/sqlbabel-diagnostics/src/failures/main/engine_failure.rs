@@ -2,12 +2,18 @@
 
 use crate::failures::constants::{
     CONSTRAINT_ERROR_PREFIX, DUCKDB_MESSAGE_KINDS, ERROR_TAG_PREFIX, RAISE_ID_MARKER,
-    SNOWFLAKE_ERRORS,
+    SNOWFLAKE_ERRORS, USER_RAISED_PREFIX,
 };
 use crate::failures::models::{DuckdbFailure, ErrorKind};
 
 /// A building block's tagged Snowflake error when the message has one, else DuckDB's own kind.
 pub fn engine_failure(message: &str) -> Option<DuckdbFailure> {
+    if message.starts_with(USER_RAISED_PREFIX) {
+        return Some(DuckdbFailure {
+            kind: ErrorKind::UserRaised,
+            snowflake: None,
+        });
+    }
     if let Some((_, tagged)) = message.split_once(ERROR_TAG_PREFIX) {
         let errno = tagged
             .split([':', RAISE_ID_MARKER])

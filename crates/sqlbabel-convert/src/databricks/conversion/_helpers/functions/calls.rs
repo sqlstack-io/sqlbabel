@@ -7,7 +7,9 @@ use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
-use crate::databricks::conversion::_helpers::expressions::literals::{cast_value, typed};
+use crate::databricks::conversion::_helpers::expressions::literals::{
+    cast_value, quoted_text, typed,
+};
 use crate::databricks::conversion::_helpers::expressions::operators::{
     as_type, common_type, conditional, membership,
 };
@@ -22,8 +24,8 @@ use crate::databricks::conversion::_helpers::functions::rewrites::{applied, rewr
 use crate::databricks::conversion::_helpers::functions::units::unit_call;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
-    constant_text, field, flag, identifier_parts, list, node_kind, outside, outside_function,
-    refused, refused_function, understood,
+    Payload, constant_text, field, flag, identifier_parts, list, node_kind, outside,
+    outside_function, refused, refused_function, understood,
 };
 use crate::databricks::conversion::_helpers::support::typing::rejected_cast;
 use crate::databricks::conversion::constants::{
@@ -32,10 +34,11 @@ use crate::databricks::conversion::constants::{
     DECODE_CHARSET_ARGUMENTS, DOUBLE_EXACT_DIGITS, DOUBLE_EXACT_INTEGERS, EXACT_FRACTION_STEPS,
     FLOAT_ELEMENTS, IDENTIFIER_NAME, IN_LIST_RULE, INEXACT_SUM_ERROR, LAMBDA_ELEMENT,
     LAMBDA_FUNCTIONS, MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS,
-    MIN_LIST_ARGUMENTS, NANOS_TIMESTAMP_ERROR, ORDER_FREE_READERS, ORDERED_PICKS,
-    ORDERING_FUNCTIONS, PERCENTILE_NAME, PICK_COUNT_EMPTY_ERROR, PICK_ORDER, PICK_ORDER_ERROR,
-    PICK_TIES, PICK_TIES_ERROR, RANGE_NAME, SAME_FUNCTION_RULE, SAME_FUNCTIONS, UNIT_ARGUMENTS,
-    UNIT_FUNCTIONS, UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
+    MIN_LIST_ARGUMENTS, MODE_TIES, MODE_TIES_ERROR, NANOS_TIMESTAMP_ERROR, ORDER_FREE_READERS,
+    ORDERED_PICKS, ORDERING_FUNCTIONS, PERCENTILE_NAME, PICK_COUNT_EMPTY_ERROR, PICK_ORDER,
+    PICK_ORDER_ERROR, PICK_TIES, PICK_TIES_ERROR, RANGE_NAME, SAME_FUNCTION_RULE, SAME_FUNCTIONS,
+    STRING_AGG_FUNCTION, UNIT_ARGUMENTS, UNIT_FUNCTIONS, UNWINDOWED_COUNTER_ERROR,
+    WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal, Signature};
 
@@ -182,6 +185,7 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         "REGR_COUNT" => pair_count(args, site),
         PERCENTILE_NAME => percentile(args, site),
         "MAX_BY" | "MIN_BY" => picked_by(&name, args, site),
+        "MODE" => mode(args, site),
         "TYPEOF" => type_of(&name, args, site),
         "DECODE" if args.len() != DECODE_CHARSET_ARGUMENTS => Err(refused_function(
             &name,
@@ -347,7 +351,9 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
         None => value,
     };
     let value = match name {
-        "SUM" | "TRY_SUM" | "MEDIAN" => as_number(value, DatabricksType::Double),
+        "SUM" | "TRY_SUM" | "MEDIAN" | "AVG" | "MEAN" | "TRY_AVG" => {
+            as_number(value, DatabricksType::Double)
+        }
         _ => value,
     };
     let function = AGGREGATES
@@ -417,6 +423,18 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
             Some(typed(
                 format!(
                     "CAST(quantile_cont(CAST({} AS DOUBLE), 0.5) AS DOUBLE)",
+                    value.sql
+                ),
+                T::Double,
+            ))
+        }
+        ("AVG" | "MEAN" | "TRY_AVG", T::Double | T::Float) if !distinct && over.is_none() => {
+            site.log.divergence(FLOAT_SUM_ORDER, &format!("fn:{name}"));
+            let x = as_type(&value, T::Double);
+            Some(typed(
+                format!(
+                    "({} / CAST(count({}) AS DOUBLE))",
+                    exact_float_sum(&x, "", "", site.log),
                     value.sql
                 ),
                 T::Double,
@@ -731,6 +749,67 @@ fn picked_by(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refu
     ))
 }
 
+/// `MODE(x [, deterministic])` of a value with an exact order: the most frequent non-NULL value, NULL with none; the least of the most frequent with the flag TRUE, raising for a tie without it.
+fn mode(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let refusal = |reason: String| refused_function("MODE", reason);
+    if !site.aggregates {
+        return Err(refusal(
+            "no rule converts MODE where an aggregate cannot appear".to_owned(),
+        ));
+    }
+    let values = arguments(args, site.without_aggregates())?;
+    let _rule = site.log.rule(AGGREGATE_RULE);
+    let (value, least) = match values.as_slice() {
+        [value] => (value, false),
+        [value, flag] if flag.data_type == DatabricksType::Boolean => match flag.sql.as_str() {
+            "TRUE" => (value, true),
+            "FALSE" => (value, false),
+            _ => return Err(refusal("only MODE of a constant flag converts".to_owned())),
+        },
+        _ => {
+            return Err(refusal(
+                "only MODE of a value and an optional BOOLEAN flag converts".to_owned(),
+            ));
+        }
+    };
+    let exact = value.data_type.is_integral()
+        || matches!(
+            value.data_type,
+            DatabricksType::String
+                | DatabricksType::Date
+                | DatabricksType::Decimal { .. }
+                | DatabricksType::Boolean
+        );
+    if !exact {
+        return Err(refusal(format!(
+            "no rule converts MODE of {}",
+            value.data_type.name()
+        )));
+    }
+    let (e, name) = (LAMBDA_ELEMENT, value.data_type.duckdb_name());
+    let most = format!(
+        "list_filter({e}, lambda r: r['value'] = list_max(list_transform({e}, lambda s: s['value'])))"
+    );
+    let picked = match least {
+        true => format!("list_min(list_transform({most}, lambda r: r['key']))"),
+        false => {
+            site.log.divergence(MODE_TIES, "fn:MODE");
+            format!(
+                "CASE WHEN len({most}) > 1 THEN CAST({} AS {name}) ELSE {most}[1]['key'] END",
+                raised(MODE_TIES_ERROR)
+            )
+        }
+    };
+    Ok(typed(
+        format!(
+            "list_transform([map_entries(histogram({}))], lambda {e}: \
+             CASE WHEN {e} IS NULL OR len({e}) = 0 THEN CAST(NULL AS {name}) ELSE {picked} END)[1]",
+            value.sql
+        ),
+        value.data_type,
+    ))
+}
+
 /// `REGR_COUNT(y, x)` of numbers, a STRING column read as DOUBLE: the rows where neither is NULL, as BIGINT.
 fn pair_count(args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let refusal = |reason: &str| refused_function("REGR_COUNT", reason.to_owned());
@@ -940,12 +1019,16 @@ pub(crate) fn within_group(payload: &Value, site: Site<'_>) -> Result<Emitted, R
     let function = match name.as_str() {
         "PERCENTILE_CONT" => "percentile_cont",
         "PERCENTILE_DISC" => "percentile_disc",
+        "LISTAGG" | "STRING_AGG" => STRING_AGG_FUNCTION,
         _ => return Err(refusal(&format!("no rule converts {name} WITHIN GROUP"))),
     };
     if !site.aggregates {
         return Err(refusal(&format!(
             "no rule converts {name} where an aggregate cannot appear"
         )));
+    }
+    if function == STRING_AGG_FUNCTION {
+        return string_within_group(&name, call, within, site);
     }
     if !matches!(field(call, "set_quantifier").as_str(), None | Some("none")) {
         return Err(refusal(&format!(
@@ -995,5 +1078,77 @@ pub(crate) fn within_group(payload: &Value, site: Site<'_>) -> Result<Emitted, R
             value.sql
         ),
         DatabricksType::Double,
+    ))
+}
+
+/// `LISTAGG` or `STRING_AGG(x[, d]) WITHIN GROUP (ORDER BY x [DESC])` of a STRING with a literal delimiter, ordered by the aggregated value itself so that ties cannot reorder the text: NULLs skipped, NULL without a value, no delimiter written as `''`.
+fn string_within_group(
+    name: &str,
+    call: &Payload,
+    within: &Payload,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let refusal = |reason: String| refused(WITHIN_GROUP_KIND, reason);
+    let distinct = match field(call, "set_quantifier").as_str() {
+        None | Some("none" | "all") => "",
+        Some("distinct") => "DISTINCT ",
+        Some(other) => {
+            return Err(refusal(format!(
+                "no rule reads the set quantifier `{other}` of {name}"
+            )));
+        }
+    };
+    let (value, delimiter) = match (list(call, "args"), flag(call, "from_separator")) {
+        ([value], false) => (value, String::new()),
+        ([value, delimiter], false) => match constant_text(delimiter) {
+            Some(delimiter) => (value, delimiter),
+            None => {
+                return Err(refusal(format!(
+                    "only {name} of a literal delimiter converts"
+                )));
+            }
+        },
+        _ => {
+            return Err(refusal(format!(
+                "only {name} of a value and an optional delimiter converts"
+            )));
+        }
+    };
+    let [ordered] = list(within, "order_by") else {
+        return Err(refusal(format!("only {name} of one order key converts")));
+    };
+    let ordered = match node_kind(ordered) {
+        Some(("ordered", payload)) => payload,
+        _ => ordered,
+    };
+    let Some(ordered) = ordered.as_object() else {
+        return Err(refusal(format!("no rule reads the order key of {name}")));
+    };
+    let inner = site.without_aggregates();
+    let value = expression(value, inner)?;
+    let key = expression(field(ordered, "this"), inner)?;
+    if value.data_type != DatabricksType::String {
+        return Err(refusal(format!(
+            "no rule converts {name} of {}",
+            value.data_type.name()
+        )));
+    }
+    if key.sql != value.sql {
+        return Err(refusal(format!(
+            "only {name} ordered by its own value converts: ties in another key leave the order of the text to the engine"
+        )));
+    }
+    let _rule = site.log.rule(AGGREGATE_RULE);
+    let direction = match flag(ordered, "desc") {
+        true => " DESC",
+        false => "",
+    };
+    Ok(typed(
+        format!(
+            "string_agg({distinct}{x}, {} ORDER BY {x}{direction})",
+            quoted_text(&delimiter),
+            x = value.sql,
+        ),
+        DatabricksType::String,
     ))
 }

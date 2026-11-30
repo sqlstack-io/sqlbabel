@@ -14,6 +14,10 @@ pub const RAISE_ID_DIGITS: usize = 12;
 pub const TAG_END: &str = ": ";
 /// What starts the message of an error converted SQL raises for an argument the source function rejects.
 pub const ARGUMENT_REJECTED: &str = "argument rejected";
+/// What starts the message of an error converted SQL raises on purpose, where the source query raises its own message.
+pub const USER_RAISED: &str = "raised by the query";
+/// How DuckDB's `error()` reports a message converted SQL raises on purpose; read only as a prefix, since the user's message that follows may hold any fragment below, and only `error()` writes it first.
+pub const USER_RAISED_PREFIX: &str = "Invalid Input Error: raised by the query: ";
 /// What starts the message of an error converted SQL raises for text the source reads as no number.
 pub const TEXT_NOT_A_NUMBER: &str = "text rejected as a number";
 /// What starts the message of an error converted SQL raises where the source refuses rows a constraint breaks, before DuckDB's own constraint would see them.
