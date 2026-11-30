@@ -48,6 +48,7 @@ fn case(inputs: &[(&str, &[&str])]) -> LoadedCase {
         row_sources: Vec::new(),
         source_dialect: Default::default(),
         effect: None,
+        bindings: Vec::new(),
     }
 }
 

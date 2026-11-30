@@ -10,6 +10,7 @@ use crate::cases::models::{CaseDefinition, Spelling, StateProbe};
 use crate::dialects::types::EvidenceProfile;
 use crate::errors::EvidenceError;
 use crate::results::models::{RecordedFailure, ResultMetadata};
+use crate::sqlite::profile::_helpers::bindings::binding_problems;
 use crate::sqlite::profile::_helpers::cells::classed_result;
 use crate::sqlite::profile::_helpers::effect_scope::effect_scope_problems;
 use crate::sqlite::profile::_helpers::failures::sqlite_kind;
@@ -27,6 +28,10 @@ impl EvidenceProfile for SqliteEvidence {
 
     fn effect_problems(&self, label: &str, case: &CaseDefinition) -> Vec<String> {
         effect_scope_problems(label, case)
+    }
+
+    fn binding_problems(&self, label: &str, case: &CaseDefinition) -> Vec<String> {
+        binding_problems(label, case)
     }
 
     fn probe_sql(&self, probe: &StateProbe) -> Result<String, String> {

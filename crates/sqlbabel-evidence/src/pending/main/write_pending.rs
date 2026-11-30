@@ -41,6 +41,7 @@ pub fn write_pending(
             setup_sql: case.setup_sql.clone(),
             setup: case.setup.clone(),
             effect: pending_effect(case)?,
+            bindings: case.bindings.clone(),
         };
         let name = format!("{}.json", case.hash);
         let text = serde_json::to_string_pretty(&pending)

@@ -6,3 +6,5 @@ mod test_claims;
 mod test_effect_import;
 #[path = "tests/test_types.rs"]
 mod test_types;
+#[path = "tests/test_bindings.rs"]
+mod test_bindings;

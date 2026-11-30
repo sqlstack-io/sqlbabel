@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use sqlbabel_policy::policy::models::SessionValue;
 
-use crate::cases::models::EffectParts;
+use crate::cases::models::{CaseBinding, EffectParts};
 
 /// One case for the recorder to run, written as `<hash>.json`.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
@@ -46,6 +46,9 @@ pub struct PendingCase {
     /// An effect case's statements, its probes in the source engine's SQL, and the hashes its receipt names.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub effect: Option<PendingEffect>,
+    /// The values the recorder binds to the SQL's parameter markers, each by marker.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub bindings: Vec<CaseBinding>,
 }
 
 /// What the recorder runs for an effect case after its setup: each probe, each statement, then each probe again.

@@ -581,12 +581,30 @@ schema; any other `{{...}}`, or a placeholder in a case without setup, is reject
   error, not an outcome.
 - Replay: verify does not replay setup on DuckDB yet, so every setup case refuses.
 
+### Bound parameters
+
+A SQLite query case may bind its parameter markers, as `binding = [{ marker = "?1", value = "5" }]`:
+each marker `?N`, `:name`, `@name` or `$name`, each value one SQLite literal or `NULL`. Loading
+rejects bindings on any other warehouse, on expression, equivalence and effect cases, a marker
+bound twice and a value that is not one literal.
+
+- Recording: the pending file carries the bindings; the recorder binds each value in its own
+  storage class through `sqlite3_bind_*`, `?N` by number and a name by `sqlite3_bind_parameter_index`,
+  and echoes them on the journal line, which then answers only a case with the same bindings.
+- Conversion: each marker becomes DuckDB's `$n`, numbered in the order of SQLite's parameter
+  numbers, and has its value's storage class; DuckDB types a parameter by the value bound to it. A
+  marker bound to no value, a value bound to no marker, and a statement with more than one `?`
+  refuse.
+- Replay: verify prepares the converted SQL as `bound` and runs `EXECUTE bound(...)` with each
+  value as a typed DuckDB literal.
+
 ### Hashes
 
 The case hash is the SHA-256 of the canonical JSON of the evidence format version, the source
 dialect, the session profile's Snowflake parameters and the expanded source SQL, plus any
 `setup_sql`: the function statements, then the `setup` statements with their placeholders
-unsubstituted (omitted when both are empty, so existing hashes hold). The `ALTER SESSION` a
+unsubstituted (omitted when both are empty, so existing hashes hold), and any bindings (omitted
+when there are none). The `ALTER SESSION` a
 setup runs is hashed this way too, not through the session profile. Descriptions,
 tags and file locations are not hashed. Any edit that can change the result changes the hash, so
 it becomes a new case with a new result.

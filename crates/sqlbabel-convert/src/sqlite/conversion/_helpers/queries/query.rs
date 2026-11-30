@@ -828,7 +828,7 @@ fn collations_read_directly(node: &Value, at: CollationSite<'_>) -> Result<(), R
     )
 }
 
-/// Refuses a column named in `at.declared` read anywhere but as a direct operand of a comparison no other comparison reads, beside operands that are literals, columns or named a collating sequence by `COLLATE`, and `*` outside a call, which would carry such a column on unnamed: SQLite applies a column's declared collating sequence wherever it compares, sorts or groups the column, and the conversion applies it only in a comparison whose other operands' collating sequences it knows.
+/// Refuses a column named in `at.declared` read anywhere but under a `COLLATE`, whose collating sequence replaces the column's, or as a direct operand of a comparison no other comparison reads, beside operands that are literals, columns or named a collating sequence by `COLLATE`, and `*` outside a call, which would carry such a column on unnamed: SQLite applies a column's declared collating sequence wherever it compares, sorts or groups the column, and the conversion applies it only in a comparison whose other operands' collating sequences it knows.
 fn declared_read_directly(
     kind: &str,
     payload: &Value,
@@ -848,6 +848,7 @@ fn declared_read_directly(
     };
     let read = match kind {
         "star" => at.parent != Some(FUNCTION_KIND),
+        "column" if at.parent == Some(COLLATION_KIND) => false,
         "column" if !direct || at.compared_above => declared(Some((kind, payload)))?,
         _ if COMPARING_KINDS.contains(&kind) => {
             let operands: Vec<&Value> = payload

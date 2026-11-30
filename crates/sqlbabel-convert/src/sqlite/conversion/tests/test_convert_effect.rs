@@ -429,7 +429,7 @@ fn given_sqlite_effect_statements_when_converted_then_duckdb_runs_them_alike_or_
             expected_refusal: "SET NOT NULL where a row may hold NULL",
         },
         EffectTestCase {
-            description: "a declared collating sequence compares its column, the left column's first and a COLLATE above both",
+            description: "a declared collating sequence compares its column, the left column's first, and a COLLATE above both or on the column itself",
             setup: &[
                 "CREATE TABLE t (a INTEGER, b TEXT COLLATE NOCASE, c TEXT COLLATE RTRIM, d TEXT)",
             ],
@@ -439,6 +439,7 @@ fn given_sqlite_effect_statements_when_converted_then_duckdb_runs_them_alike_or_
                 "DELETE FROM t WHERE b = d",
                 "UPDATE t SET a = 1 WHERE +c = 'p' COLLATE BINARY OR c IS 'p'",
                 "DELETE FROM t WHERE b BETWEEN 'A' AND 'X'",
+                "DELETE FROM t WHERE b COLLATE BINARY = 'X'",
             ],
             expected_statements: &[
                 "DELETE FROM \"t\" WHERE translate(\"b\", 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz') = 'x'",
@@ -446,6 +447,7 @@ fn given_sqlite_effect_statements_when_converted_then_duckdb_runs_them_alike_or_
                 "DELETE FROM \"t\" WHERE translate(\"b\", 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz') = translate(\"d\", 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')",
                 "UPDATE \"t\" SET \"a\" = 1 WHERE (\"c\" = 'p') OR (rtrim(\"c\", ' ') IS NOT DISTINCT FROM 'p')",
                 "DELETE FROM \"t\" WHERE (translate(\"b\", 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz') >= 'a') AND (translate(\"b\", 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz') <= 'x')",
+                "DELETE FROM \"t\" WHERE \"b\" = 'X'",
             ],
             expected_refusal: "",
         },

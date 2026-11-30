@@ -2,6 +2,8 @@
 
 use serde::Deserialize;
 
+use crate::cases::models::CaseBinding;
+
 /// One statement of a SQLite recording journal, as the engine answered it.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -31,6 +33,9 @@ pub struct JournalRow {
     /// For an effect case whose setup and probes succeeded: each statement's outcome and each probe's rows before and after them.
     #[serde(default)]
     pub effect: Option<JournalEffect>,
+    /// The values the recorder bound to the statement's parameter markers, as the pending case gave them; it answers only a case with exactly these.
+    #[serde(default)]
+    pub bindings: Vec<CaseBinding>,
 }
 
 /// What an effect case's statements did and the state its probes read, as the engine answered.

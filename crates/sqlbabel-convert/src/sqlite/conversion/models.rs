@@ -56,6 +56,8 @@ pub struct Converted {
     pub columns: Vec<(String, StorageClass)>,
     /// What the conversion relied on.
     pub provenance: Provenance,
+    /// The typed DuckDB literal of the value bound to each `$n`, in order; empty when the statement names no parameter.
+    pub parameters: Vec<String>,
 }
 
 /// How a text value compares: the collating sequence SQLite applies to it.

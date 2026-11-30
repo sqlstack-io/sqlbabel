@@ -34,7 +34,7 @@ use crate::analysis::_helpers::postgres_conversion::{
 };
 use crate::analysis::_helpers::snowflake_source_types::snowflake_source_types;
 use crate::analysis::_helpers::sqlite_conversion::{
-    sqlite_conversion, sqlite_effect_conversion, sqlite_source_types,
+    bound_execution, sqlite_conversion, sqlite_effect_conversion, sqlite_source_types,
 };
 use crate::analysis::constants::{
     CASE_SETUP_UNREPLAYED, PYTHON_RUNTIME_MISSING, STATEMENT_REFUSAL,
@@ -233,6 +233,9 @@ impl CaseConverter for PipelineConverter {
     }
 
     fn laid_out(&self, sql: &str) -> Result<String, String> {
+        if bound_execution(sql) {
+            return Ok(sql.to_owned());
+        }
         checked_layout(sql, FormatDialect::DuckDB)
     }
 }

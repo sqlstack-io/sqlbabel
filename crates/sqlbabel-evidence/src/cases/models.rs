@@ -83,6 +83,19 @@ pub struct CaseDefinition {
     /// The statements an effect case runs and the state it reads, in place of `expression` or `query`; hashed.
     #[serde(default)]
     pub effect: Option<CaseEffect>,
+    /// The values the query's parameter markers are bound to, the recorder binding each; hashed when present.
+    #[serde(default, rename = "binding")]
+    pub bindings: Vec<CaseBinding>,
+}
+
+/// One bound parameter: a marker the query names and the value bound to it.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CaseBinding {
+    /// The marker as the query spells it, such as `:a`, `@a` or `$a`, or `?N` for the parameter numbered N.
+    pub marker: String,
+    /// The value, a source-dialect literal such as `5`, `-2.5`, `'a'`, `x'01'` or `NULL`.
+    pub value: String,
 }
 
 /// What an effect case runs after its setup and how it reads the state before and after.
@@ -294,6 +307,8 @@ pub struct LoadedCase {
     pub source_dialect: sqlbabel_policy::policy::models::EvidenceDialect,
     /// An effect case's statements and probes; `source_sql` then holds its statements, separated by `;` and a line break.
     pub effect: Option<CaseEffect>,
+    /// The values bound to the query's parameter markers.
+    pub bindings: Vec<CaseBinding>,
 }
 
 /// One input column of a loaded case and its cells, source-dialect literals in row order.
@@ -355,4 +370,7 @@ pub struct HashedContent<'a> {
     /// An effect case's statements and probes; absent for every other case, so older hashes hold.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub effect: Option<&'a CaseEffect>,
+    /// The values bound to parameter markers; absent when there are none, so older hashes hold.
+    #[serde(skip_serializing_if = "<[CaseBinding]>::is_empty")]
+    pub bindings: &'a [CaseBinding],
 }

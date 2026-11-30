@@ -8,7 +8,7 @@ use crate::sqlite::journal::_helpers::effects::write_effect;
 use crate::sqlite::journal::_helpers::outcomes::{create_new, imported, pending_by_sql};
 use crate::sqlite::journal::models::{ImportSummary, JournalRow, RowImport};
 
-/// Writes the result of every pending case a statement in `journals` answers, matched by its SQL; an effect case's SQL is its statements alone, which cases with other setups share, so it takes only the line naming it.
+/// Writes the result of every pending case a statement in `journals` answers, matched by its SQL and bound values; an effect case's SQL is its statements alone, which cases with other setups share, so it takes only the line naming it.
 pub fn import_sqlite_journal(
     journals: &[PathBuf],
     (pending, results): (&Path, &Path),
@@ -34,7 +34,8 @@ pub fn import_sqlite_journal(
             };
             let answered = answered
                 .iter()
-                .filter(|case| case.effect.is_none() || case.case_reference == row.key);
+                .filter(|case| case.effect.is_none() || case.case_reference == row.key)
+                .filter(|case| case.bindings == row.bindings);
             for case in answered {
                 match import_row((case, &row), (results, engine_version))? {
                     RowImport::Rows => summary.rows += 1,

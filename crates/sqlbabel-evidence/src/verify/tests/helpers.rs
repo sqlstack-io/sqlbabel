@@ -511,6 +511,7 @@ pub(crate) fn compile_error_judgement_for(
         row_sources: Vec::new(),
         source_dialect: Default::default(),
         effect: None,
+        bindings: Vec::new(),
     };
     let recorded = RecordedFailure {
         errno: Some(1003),

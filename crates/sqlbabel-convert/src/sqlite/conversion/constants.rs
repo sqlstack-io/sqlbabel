@@ -215,6 +215,10 @@ pub const JSON_FUNCTIONS: &[&str] = &[
 pub const JSON_RULE: &str = "sqlite.json";
 /// The rule raising for a JSON function's argument SQLite rejects: a `json_object` label that is not text, a `json_array_insert` path to an object's member.
 pub const JSON_ARGUMENT_RULE: &str = "sqlite.json_argument";
+/// The rule writing a parameter marker bound to a value as DuckDB's `$n`, numbered in the order of SQLite's parameter numbers.
+pub const PARAMETER_RULE: &str = "sqlite.parameter";
+/// The node kind a bound marker becomes before conversion: its DuckDB number and the storage class of its value.
+pub const BOUND_PARAMETER_KIND: &str = "bound_parameter";
 /// SQLite's JSON aggregates, which `is_aggregate` routes to the aggregate rule.
 pub const JSON_AGGREGATES: &[&str] = &["json_group_array", "json_group_object"];
 /// The JSON table functions a `FROM` reads.

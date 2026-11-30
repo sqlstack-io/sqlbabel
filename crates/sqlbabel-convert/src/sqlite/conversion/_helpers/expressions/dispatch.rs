@@ -22,8 +22,8 @@ use crate::sqlite::conversion::_helpers::support::values::{
     writes_alike,
 };
 use crate::sqlite::conversion::constants::{
-    ASCII_LOWER, ASCII_UPPER, CAST_RULE, COLUMN_RULE, INTEGER_REAL_LIMIT, JSON_ARROW_KIND,
-    JSON_DOUBLE_ARROW_KIND, LITERAL_RULE, LOGIC_RULE, NULL_SAFE_NEQ_KIND, NUMBER_TEXT_RULE,
+    ASCII_LOWER, ASCII_UPPER, BOUND_PARAMETER_KIND, CAST_RULE, COLUMN_RULE, INTEGER_REAL_LIMIT, JSON_ARROW_KIND,
+    JSON_DOUBLE_ARROW_KIND, LITERAL_RULE, LOGIC_RULE, NULL_SAFE_NEQ_KIND, NUMBER_TEXT_RULE, PARAMETER_RULE,
     TEXT_RULE, WHOLE_REAL_LIMIT,
 };
 use crate::sqlite::conversion::models::{Collation, Emitted, Literal, StorageClass};
@@ -111,8 +111,32 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "function" => call(payload, site),
         "aggregate_function" => aggregate_node(payload, site),
         "window_function" => window(payload, site),
+        BOUND_PARAMETER_KIND => bound_parameter(payload, site),
         _ => Err(refused(kind, format!("no rule converts {kind}"))),
     }
+}
+
+/// A marker bound to a value: DuckDB's `$n`, of the storage class of the value bound, which DuckDB types the parameter by.
+fn bound_parameter(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let payload = understood(payload, BOUND_PARAMETER_KIND, &["number", "class"])?;
+    let class = match field(payload, "class").as_str() {
+        Some("integer") => StorageClass::Integer,
+        Some("real") => StorageClass::Real,
+        Some("text") => StorageClass::Text,
+        Some("blob") => StorageClass::Blob,
+        Some("null") => StorageClass::Null,
+        _ => {
+            return Err(refused(
+                "parameter",
+                "the bound value has no storage class".to_owned(),
+            ));
+        }
+    };
+    let Some(number) = field(payload, "number").as_u64() else {
+        return Err(refused("parameter", "the parameter has no number".to_owned()));
+    };
+    let _rule = site.log.rule(PARAMETER_RULE);
+    Ok(Emitted::of(format!("${number}"), class))
 }
 
 /// The `this` operand of a one-operand node.

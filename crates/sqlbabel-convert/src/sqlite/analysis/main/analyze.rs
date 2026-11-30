@@ -11,8 +11,13 @@ use sqlbabel_syntax::tokens::models::SourceLines;
 use crate::sqlite::conversion::main::_convert_statement::convert_statement;
 use crate::sqlite::conversion::models::Converted;
 
-/// The DuckDB conversion of `sql`, which must be one SQLite statement the parser reads whole.
+/// The DuckDB conversion of `sql`, which must be one SQLite statement the parser reads whole and name no parameter.
 pub fn analyze(sql: &str) -> Result<Converted, Refusal> {
+    analyze_bound(sql, &[])
+}
+
+/// The DuckDB conversion of `sql`, which must be one SQLite statement the parser reads whole, each parameter marker it names bound in `bindings` to a literal, by its name or as `?N`; the literal's storage class is the parameter's.
+pub fn analyze_bound(sql: &str, bindings: &[(String, String)]) -> Result<Converted, Refusal> {
     let parsed = parse(sql).map_err(|error| {
         refuse_unparsed(
             &ParseFailure {
@@ -29,7 +34,7 @@ pub fn analyze(sql: &str) -> Result<Converted, Refusal> {
         ));
     }
     match parsed.statements.as_slice() {
-        [statement] => convert_statement(statement, sql),
+        [statement] => convert_statement(statement, sql, bindings),
         statements => Err(missing(
             statement_construct(),
             format!("a conversion reads one statement, not {}", statements.len()),
