@@ -258,13 +258,13 @@ referee-pending:
 # The static gate, the first step of `gate`, and the Python API's tests.
 check-ci: rust-lint python-check python-runtime-copy fensu syntax-coverage website-figures website-examples depth-probe instruction-counts corpus-verdicts evidence-pin-check clutter-guard engine-free bundled-extensions dialect-builds generated-cases syntax-obligations syntax-cases dialect-cases dialect-validate referee-cases translation-files python-api distribution-notices replay-scope ## The static gate CI runs.
 
-# Each distribution ships the licence and third-party notices; its copies must match the root files.
 # The evidence crate compiles in a copy of the package's Python runtime, so the crate's packages and the
 # sqlbabel-cli source distribution carry it; replays must run exactly what the package ships.
 python-runtime-copy:
 	@diff -r --exclude=__pycache__ python/src/sqlbabel/python_runtime crates/sqlbabel-evidence/src/replay/python/python_runtime \
 	  || { echo "crates/sqlbabel-evidence/src/replay/python/python_runtime differs from python/src/sqlbabel/python_runtime; copy it again"; exit 1; }
 
+# Each distribution ships the licence and third-party notices; its copies must match the root files.
 distribution-notices:
 	@for dir in python crates/sqlbabel; do \
 	  for file in LICENSE THIRD_PARTY_NOTICES; do \
