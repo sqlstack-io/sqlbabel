@@ -504,6 +504,8 @@ reason = "MATCH_RECOGNIZE matches a regular expression of row patterns over orde
 forms = [
   "db.functions.classifier",
   "db.functions.match-number",
+  "db.functions.match-recognize-next",
+  "db.functions.match-recognize-prev",
   "db.query.select-match-recognize",
   "db.query.select-match-recognize-define",
   "db.query.select-match-recognize-measures",
