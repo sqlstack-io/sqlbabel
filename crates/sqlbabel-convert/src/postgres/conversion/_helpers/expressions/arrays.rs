@@ -6,7 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::postgres::conversion::_helpers::expressions::bitstrings::{guarded, rejected};
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::literals::typed;
-use crate::postgres::conversion::_helpers::expressions::operators::coerced;
+use crate::postgres::conversion::_helpers::expressions::operators::{coerced, common_type};
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     field, list, outside, outside_function, outside_syntax, refused, refused_function, understood,
@@ -440,6 +440,7 @@ pub(crate) fn constructor(payload: &Value, site: Site<'_>) -> Result<Emitted, Re
             PostgresType::Text
         }
         _ => {
+            common_type("array_func", &items)?;
             return Err(refused(
                 "array_func",
                 "no rule types this array's elements as PostgreSQL does".to_owned(),
