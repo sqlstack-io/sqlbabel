@@ -103,6 +103,9 @@ pub struct StatementOutcome {
     /// The error a raised statement raised.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<RecordedFailure>,
+    /// The rows a done statement returned, in their Arrow file `<hash>.s<index>.arrow`, where the case records them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub returned: Option<ProbeRows>,
 }
 
 /// Whether an effect statement completed.
@@ -180,6 +183,8 @@ pub struct LoadedReceipt {
     pub receipt: EffectReceipt,
     /// Each probe's rows, before and after, in the receipt's order.
     pub probes: Vec<(RecordedResult, RecordedResult)>,
+    /// The rows each statement returned, where the receipt records them, in statement order.
+    pub returned: Vec<Option<RecordedResult>>,
 }
 
 /// A loaded, integrity-checked result.

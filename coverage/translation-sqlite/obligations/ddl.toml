@@ -26,6 +26,17 @@ cases = ["cases/translation/ddl/alter-table-stmt.add-check.toml#e002"]
 required = true
 
 [[obligation]]
+id = "sl.ddl.alter-table-stmt.add-check.t003"
+form = "sl.ddl.alter-table-stmt.add-check"
+kind = "effect"
+target = "no input"
+note = "ADD CHECK that an existing row breaks fails and leaves the table as it was."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-stmt.add-check.toml#e003"]
+required = true
+
+[[obligation]]
 id = "sl.ddl.alter-table-stmt.add-column.t001"
 form = "sl.ddl.alter-table-stmt.add-column"
 kind = "effect"
@@ -89,6 +100,17 @@ note = "DROP CONSTRAINT then lets a row the check refused in."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/alter-table-stmt.drop-constraint.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.alter-table-stmt.drop-constraint.t002"
+form = "sl.ddl.alter-table-stmt.drop-constraint"
+kind = "effect"
+target = "no input"
+note = "DROP CONSTRAINT removes a named column CHECK, named in another case."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-stmt.drop-constraint.toml#e002"]
 required = true
 
 [[obligation]]
@@ -188,6 +210,50 @@ note = "a NOCASE column matches text in any case."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
 reading = "the statements and probes written by hand from the statement's page"
 cases = ["cases/translation/ddl/column-constraint.collate.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.column-constraint.collate.t002"
+form = "sl.ddl.column-constraint.collate"
+kind = "effect"
+target = "no input"
+note = "an explicit COLLATE BINARY overrides the column's NOCASE."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/column-constraint.collate.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.column-constraint.collate.t003"
+form = "sl.ddl.column-constraint.collate"
+kind = "effect"
+target = "no input"
+note = "comparing two collated columns uses the left column's collation: NOCASE."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/column-constraint.collate.toml#e003"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.column-constraint.collate.t004"
+form = "sl.ddl.column-constraint.collate"
+kind = "effect"
+target = "no input"
+note = "the same columns the other way round use the left column's collation: RTRIM."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/column-constraint.collate.toml#e004"]
+required = true
+
+[[obligation]]
+id = "sl.ddl.column-constraint.collate.t005"
+form = "sl.ddl.column-constraint.collate"
+kind = "effect"
+target = "no input"
+note = "a RTRIM column matches text with trailing spaces."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/column-constraint.collate.toml#e005"]
 required = true
 
 [[obligation]]

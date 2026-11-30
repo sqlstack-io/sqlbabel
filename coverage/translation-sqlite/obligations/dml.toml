@@ -136,6 +136,61 @@ cases = ["cases/translation/dml/qualified-table-name.toml#e002"]
 required = true
 
 [[obligation]]
+id = "sl.dml.returning-clause.t001"
+form = "sl.dml.returning-clause"
+kind = "effect"
+target = "no input"
+note = "INSERT RETURNING * returns every column of each inserted row."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/returning-clause.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.dml.returning-clause.t002"
+form = "sl.dml.returning-clause"
+kind = "effect"
+target = "no input"
+note = "UPDATE RETURNING a column and an aliased column returns the new values of the updated rows."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/returning-clause.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.dml.returning-clause.t003"
+form = "sl.dml.returning-clause"
+kind = "effect"
+target = "no input"
+note = "DELETE RETURNING one column returns the deleted rows' values."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/returning-clause.toml#e003"]
+required = true
+
+[[obligation]]
+id = "sl.dml.returning-clause.t004"
+form = "sl.dml.returning-clause"
+kind = "effect"
+target = "no input"
+note = "UPDATE RETURNING an aliased expression computes it over each new row."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/returning-clause.toml#e004"]
+required = true
+
+[[obligation]]
+id = "sl.dml.returning-clause.t005"
+form = "sl.dml.returning-clause"
+kind = "effect"
+target = "no input"
+note = "A DELETE matching no row returns no rows."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/returning-clause.toml#e005"]
+required = true
+
+[[obligation]]
 id = "sl.dml.update-stmt.t001"
 form = "sl.dml.update-stmt"
 kind = "effect"

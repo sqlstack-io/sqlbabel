@@ -14,7 +14,7 @@ use crate::sqlite::conversion::constants::{
     GLOB_KIND, INTEGER_ARITHMETIC_RULE, INTEGER_OVERFLOW_DIVERGENCE, LEFT_SHIFT_KIND, MODULO_KIND,
     REAL_ARITHMETIC_RULE, SHIFT_WIDTH, TEXT_RULE,
 };
-use crate::sqlite::conversion::models::{Emitted, Literal, StorageClass};
+use crate::sqlite::conversion::models::{Collation, Emitted, Literal, StorageClass};
 
 /// The values of two expressions row by row, a literal's one value beside every row; `None` when either is unknown.
 fn paired<'a>(
@@ -151,6 +151,32 @@ fn integer_results(
     (values, overflow)
 }
 
+/// When every row's known integers leave 64 bits, or one of them is NULL, and at least one row has both, the doubles SQLite's `fp_math` gives each row: `(double)a op (double)b`; `None` otherwise, as for `%`, which SQLite never computes in doubles.
+fn every_row_overflows(
+    kind: &str,
+    pairs: &[(Option<&Literal>, Option<&Literal>)],
+) -> Option<Vec<Option<Literal>>> {
+    if kind == MODULO_KIND {
+        return None;
+    }
+    let mut overflowed = false;
+    let mut reals: Vec<Option<Literal>> = Vec::new();
+    for pair in pairs {
+        match pair {
+            (Some(Literal::Integer(a)), Some(Literal::Integer(b))) => {
+                if !checked_integer(kind, *a, *b).1 {
+                    return None;
+                }
+                overflowed = true;
+                reals.push(integer_literal_result(kind, *a, *b));
+            }
+            (None, _) | (_, None) => reals.push(None),
+            _ => return None,
+        }
+    }
+    overflowed.then_some(reals)
+}
+
 /// Integer arithmetic: `//` truncates as SQLite's division does, a zero divisor gives NULL, and a result past 64 bits relies on the overflow divergence.
 fn integer_arithmetic(
     kind: &str,
@@ -161,6 +187,20 @@ fn integer_arithmetic(
     let _rule = site.log.rule(INTEGER_ARITHMETIC_RULE);
     if let (Some(Literal::Integer(a)), Some(Literal::Integer(b))) = (single(left), single(right)) {
         return Ok(literal_emitted(integer_literal_result(kind, *a, *b)));
+    }
+    if let Some(reals) = paired(left, right).and_then(|pairs| every_row_overflows(kind, &pairs)) {
+        let operand = |value: &Emitted| format!("CAST({} AS DOUBLE)", value.sql);
+        let operator = match kind {
+            "add" => "+",
+            "sub" => "-",
+            "mul" => "*",
+            _ => "/",
+        };
+        return Ok(Emitted::of(
+            format!("({} {operator} {})", operand(left), operand(right)),
+            StorageClass::Real,
+        )
+        .with_values(reals));
     }
     let (values, overflow): (Option<Vec<Option<Literal>>>, bool) = match paired(left, right) {
         Some(pairs) => {
@@ -373,9 +413,18 @@ fn constant(result: bool, operands: [&Emitted; 2]) -> String {
     }
 }
 
+/// The collating sequence SQLite compares `left` and `right` by: one named by `COLLATE`, else one a column declares, the left operand's first.
+fn applied_collation(left: &Emitted, right: &Emitted) -> Collation {
+    left.collation
+        .or(right.collation)
+        .or(left.declared)
+        .or(right.declared)
+        .unwrap_or_default()
+}
+
 /// The DuckDB condition `left op right` as SQLite compares the two values: by storage class first, numbers exactly, text by its collating sequence.
 fn compared(op: &str, left: &Emitted, right: &Emitted, kind: &str) -> Result<String, Refusal> {
-    let collation = left.collation.or(right.collation).unwrap_or_default();
+    let collation = applied_collation(left, right);
     let (left, right) = (compared_operand(left), compared_operand(right));
     if left.class == StorageClass::Null || right.class == StorageClass::Null {
         return match left.values.is_some() && right.values.is_some() {
@@ -442,7 +491,7 @@ pub(crate) fn is(
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let _rule = site.log.rule(COMPARISON_RULE);
-    let collation = left.collation.or(right.collation).unwrap_or_default();
+    let collation = applied_collation(left, right);
     let (left, right) = (compared_operand(left), compared_operand(right));
     let not = if negated { " NOT" } else { "" };
     let sql = match (left.class, right.class) {
@@ -492,7 +541,10 @@ pub(crate) fn between(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
     let high = expression(field(between, "high"), site)?;
     let _rule = site.log.rule(COMPARISON_RULE);
     let plain = [&value, &low, &high].iter().all(|operand| {
-        operand.class == value.class && operand.collation.is_none() && !operand.boolean
+        operand.class == value.class
+            && operand.collation.is_none()
+            && operand.declared.unwrap_or_default() == Collation::Binary
+            && !operand.boolean
     }) && value.class != StorageClass::Null;
     let not = if flag(between, "not") { " NOT" } else { "" };
     let sql = match plain {

@@ -15,6 +15,16 @@ pub trait EvidenceProfile: std::fmt::Debug + Sync {
         None
     }
 
+    /// Why a case's parameter bindings cannot be recorded as written; a profile whose recorder binds no parameters refuses every binding.
+    fn binding_problems(&self, label: &str, case: &CaseDefinition) -> Vec<String> {
+        match case.bindings.is_empty() {
+            true => Vec::new(),
+            false => vec![format!(
+                "{label}: this warehouse's recorder binds no parameters"
+            )],
+        }
+    }
+
     /// Why an effect case could reach outside the scope it runs in, read with the warehouse's own parser; a profile that does not check effect cases refuses every one.
     fn effect_problems(&self, label: &str, case: &CaseDefinition) -> Vec<String> {
         match case.effect {

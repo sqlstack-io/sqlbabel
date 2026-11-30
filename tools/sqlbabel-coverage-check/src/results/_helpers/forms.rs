@@ -6,8 +6,23 @@ use crate::results::models::{
     FormResult, FormTally, RecordedStatement, ResultState, StatementOutcome, StatementTally,
 };
 
-/// A form's state: listed, differs, refused, then matching only with every obligation met.
+/// A form's state: listed, differs, refused, then matching only with every obligation met; `declared` says some statement of a signed-off declared-refusal group was set aside from `outcomes`, which turns a match into `MatchingWithDeclaredRefusals`.
 pub(crate) fn form_state(
+    listed: bool,
+    (outcomes, declared): (&[StatementOutcome], bool),
+    obligations_met: Option<bool>,
+) -> ResultState {
+    let state = undeclared_state(listed, outcomes, obligations_met);
+    match state {
+        ResultState::Matching | ResultState::MatchingWithinUlps if declared => {
+            ResultState::MatchingWithDeclaredRefusals
+        }
+        state => state,
+    }
+}
+
+/// A form's state from `outcomes` alone.
+fn undeclared_state(
     listed: bool,
     outcomes: &[StatementOutcome],
     obligations_met: Option<bool>,
@@ -39,11 +54,16 @@ pub(crate) fn form_state(
 pub(crate) fn form_result(
     (id, family): (&str, &str),
     listed: bool,
-    linked: &[&RecordedStatement],
+    (linked, accepted): (&[&RecordedStatement], &BTreeSet<&str>),
     (unmet_obligations, declared): (Vec<String>, bool),
 ) -> FormResult {
     let outcomes: Vec<StatementOutcome> =
         linked.iter().map(|statement| statement.outcome).collect();
+    let counted: Vec<StatementOutcome> = linked
+        .iter()
+        .filter(|statement| !accepted.contains(statement.reference.as_str()))
+        .map(|statement| statement.outcome)
+        .collect();
     let codes: BTreeSet<String> = linked
         .iter()
         .filter(|statement| statement.outcome.refused())
@@ -54,7 +74,7 @@ pub(crate) fn form_result(
         family: family.to_owned(),
         state: form_state(
             listed,
-            &outcomes,
+            (&counted, counted.len() < outcomes.len()),
             declared.then_some(unmet_obligations.is_empty()),
         ),
         statements: linked.len(),
@@ -73,6 +93,7 @@ pub(crate) fn tally<'a>(forms: impl Iterator<Item = &'a FormResult>) -> FormTall
             ResultState::NotTranslatable => &mut tally.not_translatable,
             ResultState::Matching => &mut tally.matching,
             ResultState::MatchingWithinUlps => &mut tally.matching_within_ulps,
+            ResultState::MatchingWithDeclaredRefusals => &mut tally.matching_with_declared_refusals,
             ResultState::SyntaxOnly => &mut tally.syntax_only,
             ResultState::Refused => &mut tally.refused,
             ResultState::UnmetObligations => &mut tally.unmet_obligations,

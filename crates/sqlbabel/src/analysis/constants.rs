@@ -129,3 +129,9 @@ pub const AGGREGATE_OR_WINDOW_NAMES: &[&str] = &[
     "VAR_POP",
     "VAR_SAMP",
 ];
+
+/// The prepared statement a SQLite case binding parameters replays.
+pub const BOUND_STATEMENT: &str = "bound";
+
+/// How the execution of a bound case's prepared statement starts.
+pub const BOUND_EXECUTE: &str = "EXECUTE bound(";

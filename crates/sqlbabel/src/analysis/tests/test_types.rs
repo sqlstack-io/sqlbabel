@@ -282,3 +282,25 @@ pub(crate) struct SourceTypesTestCase {
     pub(crate) case_file: &'static str,
     pub(crate) expected_types: Option<Vec<&'static str>>,
 }
+
+pub(crate) struct SqliteOverflowTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) rows: &'static str,
+    pub(crate) operation: &'static str,
+    /// DuckDB's value, or the kind of error it raises, such as `Out of Range Error`.
+    pub(crate) expected_value: Result<duckdb::types::Value, &'static str>,
+}
+
+pub(crate) struct BoundReplayTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) case_file: &'static str,
+    pub(crate) expected_row: (i64, String, Vec<u8>),
+    pub(crate) expected_source_types: Option<Vec<String>>,
+}
+
+pub(crate) struct OwnLayoutTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    /// `Some(true)` when verify takes the line as its own layout, `None` when it fails it.
+    pub(crate) expected_own_layout: Option<bool>,
+}

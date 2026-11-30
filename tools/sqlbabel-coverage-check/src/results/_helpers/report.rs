@@ -3,13 +3,16 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::formats::models::SyntaxCoverage;
-use crate::results::_helpers::files::{cited_forms, group_sha256, signed, subjects};
+use crate::results::_helpers::files::{
+    cited_forms, declared_sha256, group_sha256, signed, subjects,
+};
 use crate::results::_helpers::forms::{family_tallies, form_result, statement_tally};
 use crate::results::_helpers::links::{FunctionIndex, link_statement};
 use crate::results::_helpers::obligations::uncited_cases;
 use crate::results::_helpers::worklist::worklist;
 use crate::results::constants::{
-    NOT_TRANSLATABLE_SUBJECT, OBLIGATION_CASES_PREFIX, QUERY_FAMILIES,
+    DECLARED_REFUSAL_SUBJECT, DIVERGENCE_CODE_PREFIX, NOT_TRANSLATABLE_SUBJECT,
+    OBLIGATION_CASES_PREFIX, QUERY_FAMILIES,
 };
 use crate::results::models::{
     FormResult, ObligationKind, ObligationState, ObligationTally, RecordedStatement, ResultState,
@@ -30,6 +33,45 @@ fn listed_forms(files: &ResultsFiles) -> BTreeSet<&str> {
         }
     }
     listed
+}
+
+/// The statements of every signed-off declared-refusal group, each of which must have raised its group's divergence where the source returned rows; or a problem for each that did not.
+fn accepted_statements<'a>(
+    files: &'a ResultsFiles,
+    statements: &[RecordedStatement],
+) -> Result<BTreeSet<&'a str>, Vec<String>> {
+    let outcomes: BTreeMap<&str, &RecordedStatement> = statements
+        .iter()
+        .map(|statement| (statement.reference.as_str(), statement))
+        .collect();
+    let mut accepted: BTreeSet<&str> = BTreeSet::new();
+    let mut problems: Vec<String> = Vec::new();
+    for group in &files.declared_refusals.groups {
+        let subject = format!("{DECLARED_REFUSAL_SUBJECT}{}", group.id);
+        if !signed(&files.review, &subject, &declared_sha256(group)) {
+            continue;
+        }
+        let code = format!("{DIVERGENCE_CODE_PREFIX}{}", group.divergence);
+        for reference in &group.statements {
+            let raised = outcomes.get(reference.as_str()).is_some_and(|statement| {
+                statement.outcome == StatementOutcome::DeclaredDivergence
+                    && statement.codes == [code.clone()]
+            });
+            match raised {
+                true => {
+                    accepted.insert(reference);
+                }
+                false => problems.push(format!(
+                    "declared-refusal {}: {reference} is no recorded statement whose {} guard alone raised",
+                    group.id, group.divergence
+                )),
+            }
+        }
+    }
+    match problems.is_empty() {
+        true => Ok(accepted),
+        false => Err(problems),
+    }
 }
 
 /// The problem naming an unmapped construct and the statements using it.
@@ -145,6 +187,7 @@ pub(crate) fn form_results(
         }
     }
     let listed = listed_forms(files);
+    let accepted = accepted_statements(files, statements)?;
     let mut problems: Vec<String> = Vec::new();
     let mut results: Vec<FormResult> = Vec::new();
     for (id, family) in catalogued_forms(coverage, None) {
@@ -171,7 +214,7 @@ pub(crate) fn form_results(
         results.push(form_result(
             (id, family),
             is_listed,
-            statements,
+            (statements, &accepted),
             (unmet_here, declared.contains(id)),
         ));
     }

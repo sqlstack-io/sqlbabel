@@ -21,8 +21,13 @@ only what differs.
   column has the one class its non-NULL cells have (INTEGER, REAL, TEXT or BLOB), and a column whose
   cells have several classes is MIXED, which no DuckDB type equals, so conversion refuses it.
   Integer `+`, `-`, `*` and `/` that leave 64 bits give a REAL in SQLite and an error in DuckDB;
-  cases that reach it declare the `integer_overflow_real` divergence, and the measure counts them
-  as refused for the forms they link to.
+  operands conversion knows on every row, all leaving 64 bits, compute in doubles as SQLite does;
+  otherwise the plain operator relies on the `integer_overflow_real` divergence, and DuckDB raises
+  rather than return a value. No case in the evidence reaches the divergence, so this measure has no
+  `declared-refusals.toml`.
+- Bound parameters: a case binding its markers (`binding = [...]`, see `docs/architecture.md`)
+  records SQLite's rows with each value bound through `sqlite3_bind_*`; verify replays the
+  conversion as a prepared statement executed with the same values.
 - `form-links.toml`: how operators, clauses, casts, lexical spellings and the query shell link to
   forms. Function calls link by name. Spelling keys follow SQLite's own tokenizer: `==` and `!=`,
   `ISNULL`, `NOTNULL` and postfix `NOT NULL`, the three ways to quote a name, and each kind of

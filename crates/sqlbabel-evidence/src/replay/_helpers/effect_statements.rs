@@ -21,11 +21,17 @@ pub(crate) fn read_probes(
         .collect()
 }
 
-/// What `statement` did: its affected rows, no count, rows, or DuckDB's error.
-pub(crate) fn run_statement(connection: &Connection, statement: &str) -> ReplayedStatement {
+/// What `statement` did: its affected rows, no count, rows, or DuckDB's error; and the rows themselves where it returned rows.
+pub(crate) fn run_statement(
+    connection: &Connection,
+    statement: &str,
+) -> (ReplayedStatement, Option<ResultSet>) {
     match query(connection, statement) {
-        Ok(result) => reported(&result),
-        Err(error) => ReplayedStatement::Raised(error),
+        Ok(result) => match reported(&result) {
+            ReplayedStatement::Rows => (ReplayedStatement::Rows, Some(result)),
+            outcome => (outcome, None),
+        },
+        Err(error) => (ReplayedStatement::Raised(error), None),
     }
 }
 

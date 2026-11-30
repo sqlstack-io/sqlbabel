@@ -46,8 +46,18 @@ fn percent(part: usize, whole: usize) -> String {
     format!("{}.{}%", tenths / TENTHS, tenths % TENTHS)
 }
 
+/// The clause naming forms matching once signed-off declared refusals are set aside, empty when none do.
+fn declared_clause(count: usize) -> String {
+    match count {
+        0 => String::new(),
+        count => format!(
+            ", {count} more matching apart from signed-off declared refusals, where DuckDB raises"
+        ),
+    }
+}
+
 fn tally_line(name: &str, tally: &FormTally) -> String {
-    format!(
+    let line = format!(
         "{name}: {} of {} translatable forms match ({}), {} more within 1 unit in the last place; {} \
          syntax only, {} refused, {} with unmet obligations, {} with none declared, {} differ, {} \
          unmeasured; {} of {} catalogued forms not translatable",
@@ -63,7 +73,8 @@ fn tally_line(name: &str, tally: &FormTally) -> String {
         tally.unmeasured,
         tally.not_translatable,
         tally.catalogued,
-    )
+    );
+    line + &declared_clause(tally.matching_with_declared_refusals)
 }
 
 fn report_lines(report: &ResultsReport) -> Vec<String> {
@@ -81,7 +92,7 @@ fn report_lines(report: &ResultsReport) -> Vec<String> {
             report.forms.refused,
             report.forms.differs,
             report.forms.unmeasured,
-        ),
+        ) + &declared_clause(report.forms.matching_with_declared_refusals),
         format!(
             "statements (our recorded statements, not a sample of real-world SQL): {} of \
              {} return rows matching the recordings ({}), {} more within 1 unit in the last place; {} \

@@ -1,9 +1,15 @@
+use duckdb::types::Value;
+
 use crate::analysis::tests::helpers::{
-    converts_identically, raise_places, raised_places, shop_row_count,
+    converts_identically, raise_places, raised_places, shop_row_count, sqlite_arithmetic_value,
 };
 use crate::analysis::tests::test_types::{
     RaisePlacesTestCase, RaisedPlacesTestCase, ReformattedTestCase, RowCountTestCase,
+    SqliteOverflowTestCase,
 };
+
+/// The kind of error DuckDB raises when an integer leaves 64 bits.
+const OUT_OF_RANGE: &str = "Out of Range Error";
 
 #[test]
 fn given_a_guarded_expression_repeated_in_a_grouped_query_when_converted_then_it_runs() {
@@ -130,6 +136,53 @@ fn given_sql_reformatted_when_converted_then_the_output_is_byte_identical() {
         assert_eq!(
             converts_identically(test_case.texts),
             test_case.expected_identical,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_sqlite_integer_arithmetic_leaving_64_bits_when_converted_and_run_then_duckdb_returns_sqlites_real_or_raises_rather_than_returning_a_wrong_value()
+ {
+    let test_cases = [
+        SqliteOverflowTestCase {
+            description: "an addition within 64 bits returns its sum",
+            rows: "(9223372036854775806, 1)",
+            operation: "a + b",
+            expected_value: Ok(Value::BigInt(i64::MAX)),
+        },
+        SqliteOverflowTestCase {
+            description: "an addition every row of which leaves 64 bits returns SQLite's real",
+            rows: "(9223372036854775807, 1)",
+            operation: "a + b",
+            expected_value: Ok(Value::Double(2_f64.powi(63))),
+        },
+        SqliteOverflowTestCase {
+            description: "the smallest integer divided by -1 returns SQLite's real",
+            rows: "(-9223372036854775808, -1)",
+            operation: "a / b",
+            expected_value: Ok(Value::Double(2_f64.powi(63))),
+        },
+        SqliteOverflowTestCase {
+            description: "an addition leaving 64 bits on one row of several raises rather than \
+                          return a wrong value",
+            rows: "(9223372036854775807, 1), (1, 1)",
+            operation: "a + b",
+            expected_value: Err(OUT_OF_RANGE),
+        },
+        SqliteOverflowTestCase {
+            description: "a multiplication leaving 64 bits on one row of several raises",
+            rows: "(9223372036854775807, 2), (1, 2)",
+            operation: "a * b",
+            expected_value: Err(OUT_OF_RANGE),
+        },
+    ];
+
+    for test_case in test_cases {
+        assert_eq!(
+            sqlite_arithmetic_value(test_case.rows, test_case.operation),
+            test_case.expected_value.map_err(str::to_owned),
             "{}",
             test_case.description
         );

@@ -7,6 +7,19 @@
 # NOTNULL and postfix NOT NULL, the three ways to quote a name, and each kind of numeric literal. A
 # reviewer reads this file in full before a figure is published.
 
+# A bound parameter marker: ?, ?NNN, :name, @name or $name, as the parameters page lists them.
+[[link]]
+constructs = ["node:placeholder"]
+forms = ["sl.expressions.expr.bind-parameter", "sl.expressions.expr.parameters"]
+
+[[link]]
+constructs = ["node:parameter"]
+forms = ["sl.expressions.expr.bind-parameter", "sl.expressions.expr.parameters"]
+
+[[no_form]]
+constructs = ["spelling:bind_variable", "spelling:session_variable"]
+reason = "The shared tree spells a :name or @name marker as a bind variable and a $name marker as a session variable; in SQLite each is a named parameter, which links by node:parameter."
+
 # The query shell every case runs in: one SELECT statement from the input fixture, a statement list of one.
 [[link]]
 constructs = ["node:select"]
@@ -492,24 +505,14 @@ forms = ["sl.query.table-or-subquery.table-function"]
 # Forms every statement's grammar holds, which no construct key tells apart: each counts only for
 # the cases its own required obligations cite.
 [[cited_forms]]
-forms = ["sl.query.table-or-subquery.table", "sl.query.ordering-term", "sl.query.select.join-keywords-any-order", "sl.expressions.aggregate-function-invocation", "sl.expressions.function-arguments"]
+forms = ["sl.ddl.alter-table-stmt.add-check", "sl.ddl.alter-table-stmt.drop-constraint", "sl.ddl.column-constraint.collate", "sl.dml.returning-clause", "sl.expressions.aggregate-function-invocation", "sl.expressions.function-arguments", "sl.query.ordering-term", "sl.query.select.join-keywords-any-order", "sl.query.table-or-subquery.table"]
 reason = "A table name, an ordering term, the join keywords, an aggregate call and its arguments are part of nearly every query's grammar, so a construct key would credit them for any statement."
 
-# A column's COLLATE constraint other than BINARY, which conversion refuses: SQLite applies it wherever the
-# column is compared, sorted or grouped. The key names only that refusal; no statement tree carries it.
-[[link]]
+# A column's COLLATE constraint other than BINARY read anywhere but as a comparison operand, which
+# conversion refuses: SQLite applies the collation wherever the column is sorted or grouped too.
+[[no_form]]
 constructs = ["node:column_collation"]
-forms = ["sl.ddl.column-constraint.collate"]
-
-# ADD CHECK and DROP CONSTRAINT, which conversion refuses: DuckDB has neither, and no single statement
-# rebuilds the table. The keys name only those refusals.
-[[link]]
-constructs = ["node:add_check"]
-forms = ["sl.ddl.alter-table-stmt.add-check"]
-
-[[link]]
-constructs = ["node:drop_constraint"]
-forms = ["sl.ddl.alter-table-stmt.drop-constraint"]
+reason = "The key names only that refusal, which no statement tree carries; the COLLATE constraint's form counts through the effect cases its obligations cite, under [[cited_forms]]."
 
 # The statement forms of the effect cases: each statement kind's tree node (node:insert, node:alter_table
 # and so on) is shared by several documented forms, so each form counts only for the effect cases its own

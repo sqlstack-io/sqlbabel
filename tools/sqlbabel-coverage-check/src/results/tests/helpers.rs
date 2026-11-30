@@ -10,6 +10,7 @@ use crate::results::constants::{
     CALL, CALL_PREFIXES, EFFECT_RESULTS_DIR, FUNCTION_PREFIX, MICROSECOND_RECEIPT_DIRS,
     PROBE_PHASES, STATEMENTS_FORMAT,
 };
+use crate::results::main::diff_results::diff_results;
 use crate::results::main::effect_receipt_problems::effect_receipt_problems;
 use crate::results::main::load_results_files::load_results_files;
 use crate::results::main::measure_results::measure_results;
@@ -267,6 +268,112 @@ pub(crate) fn measure_linked(
     )
 }
 
+/// The statement under COUNT_IF's form whose declared divergence raised.
+pub(crate) const DIVERGED: &str = "translation/functions/count-if.toml#t068";
+/// The divergence the fixture's declared refusals name.
+pub(crate) const DIVERGENCE: &str = "integer_overflow_real";
+/// The reason of the fixture's declared-refusal group.
+const DECLARED_REASON: &str = "DuckDB raises where SQLite returns a real";
+
+/// The declared-refusal group `overflow` naming `divergence` and listing `statements`.
+pub(crate) fn declared(divergence: &str, statements: &[&str]) -> String {
+    let listed: Vec<String> = statements
+        .iter()
+        .map(|reference| format!("\"{reference}\""))
+        .collect();
+    format!(
+        "[[declared]]\nid = \"overflow\"\ndivergence = \"{divergence}\"\nreason = \"{DECLARED_REASON}\"\n\
+         statements = [{}]\n",
+        listed.join(", ")
+    )
+}
+
+/// A reviewer's sign-off of the group `declared(divergence, statements)` writes.
+pub(crate) fn declared_signoff(divergence: &str, statements: &[&str]) -> String {
+    format!(
+        "[[signoff]]\nsubject = \"declared-refusal:overflow\"\nsha256 = \"{}\"\nscope = \"full\"\n\
+         reviewed_utc = \"2026-11-30T10:00:00Z\"\n",
+        sha256(&format!(
+            "{divergence}\n{DECLARED_REASON}\n{}",
+            statements.join("\n")
+        ))
+    )
+}
+
+/// COUNT_IF's state and the matching and matching-with-declared-refusals form counts, measured with its cited matching case and each of `extra`'s references, outcomes and codes, or the problems joined by lines.
+pub(crate) fn declared_state(
+    extra: &[(&str, StatementOutcome, Vec<String>)],
+    files: (&str, &str),
+) -> Result<(ResultState, usize, usize), String> {
+    let statements = std::iter::once(statement(
+        COUNT_IF_CASE,
+        StatementOutcome::Matching,
+        &["fn:COUNT_IF"],
+    ))
+    .chain(
+        extra
+            .iter()
+            .map(|(reference, outcome, codes)| RecordedStatement {
+                codes: codes.clone(),
+                ..statement(reference, *outcome, &["fn:COUNT_IF"])
+            }),
+    )
+    .collect();
+    let report = measure_declared(statements, files).map_err(|problems| problems.join("\n"))?;
+    let form = report
+        .form_results
+        .iter()
+        .find(|form| form.id == "sf.functions.count-if")
+        .expect("COUNT_IF's form is measured");
+    Ok((
+        form.state,
+        report.forms.matching,
+        report.forms.matching_with_declared_refusals,
+    ))
+}
+
+/// Whether a form going from `base` to `head` regresses, and how many changes the diff reports in all.
+pub(crate) fn form_state_diff(base: ResultState, head: ResultState) -> (bool, usize) {
+    let forms = |state: ResultState| ResultsBaseline {
+        forms: [("sf.functions.count-if".to_owned(), state)].into(),
+        ..ResultsBaseline::default()
+    };
+    let diff = diff_results(&forms(base), &forms(head));
+    (
+        !diff.regressions.is_empty(),
+        diff.regressions.len() + diff.changes.len(),
+    )
+}
+
+/// The measure of `statements` with COUNT_IF's one obligation met by its cited case, and the given declared refusals and sign-offs.
+pub(crate) fn measure_declared(
+    statements: Vec<RecordedStatement>,
+    (declared, review): (&str, &str),
+) -> Result<ResultsReport, Vec<String>> {
+    let directory = tempfile::tempdir().expect("directory");
+    let root = tree(directory.path());
+    let translation = directory.path().join("translation");
+    write(&translation, "form-links.toml", LINKS);
+    write(
+        &translation,
+        "obligations/functions.toml",
+        &obligation(1, &citing(COUNT_IF_CASE)),
+    );
+    write(&translation, "declared-refusals.toml", declared);
+    write(&translation, "reviews/results.toml", review);
+    count_if_cases(directory.path());
+    let coverage = load_coverage(&root, None).expect("coverage loads");
+    let files = load_results_files((&translation, &directory.path().join("cases")), &coverage)?;
+    measure_results(
+        &coverage,
+        &files,
+        &StatementsFile {
+            format: STATEMENTS_FORMAT.to_owned(),
+            statements,
+        },
+    )
+}
+
 /// Copies the files of the folder `name` under `from` to the same folder under `to`.
 pub(crate) fn copy_folder(name: &str, from: &Path, to: &Path) {
     std::fs::create_dir_all(to.join(name)).expect("folder");
@@ -389,6 +496,28 @@ pub(crate) fn probes_restated(_: &Path, receipt: &mut serde_json::Value) {
 
 pub(crate) fn probe_dropped(_: &Path, receipt: &mut serde_json::Value) {
     receipt["probes"] = serde_json::json!([]);
+}
+
+/// Records the rows the statement returned in their own file, as the receipt names them.
+pub(crate) fn returned_kept(results: &Path, receipt: &mut serde_json::Value) {
+    std::fs::write(
+        results.join(format!("{EFFECT_HASH}.s0.arrow")),
+        "returned rows",
+    )
+    .expect("returned rows written");
+    receipt["outcomes"][0]["returned"] = serde_json::json!({
+        "columns": [], "row_count": 1, "arrow_sha256": content_sha256(b"returned rows")
+    });
+}
+
+/// Names returned rows whose file holds other rows.
+pub(crate) fn returned_file_changed(results: &Path, receipt: &mut serde_json::Value) {
+    returned_kept(results, receipt);
+    std::fs::write(
+        results.join(format!("{EFFECT_HASH}.s0.arrow")),
+        "other rows",
+    )
+    .expect("returned rows rewritten");
 }
 
 pub(crate) fn probe_file_changed(results: &Path, _: &mut serde_json::Value) {
