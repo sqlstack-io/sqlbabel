@@ -31,8 +31,8 @@ use crate::postgres::conversion::_helpers::support::tree::{
 };
 use crate::postgres::conversion::constants::{
     AGGREGATE_NAMES, ARGUMENT_CONSTRUCT, CAST_FUNCTIONS, CAST_RULE, GREGORIAN_TO_UNIX_MICROS,
-    NUMBER_FUNCTION_RULE, SAME_FUNCTION_RULE, SEQUENCE_RULE, TYPE_OF_RULE, UUID_VARIANT_DIGIT,
-    UUID_VERSION_DIGIT, WINDOW_ONLY_FUNCTIONS,
+    NUMBER_FUNCTION_RULE, NUMBER_ONLY_FUNCTIONS, RECORD_FUNCTIONS, SAME_FUNCTION_RULE,
+    SEQUENCE_RULE, TYPE_OF_RULE, UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT, WINDOW_ONLY_FUNCTIONS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -158,6 +158,12 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
         "num_nulls" | "num_nonnulls" => null_count(&name, args, site),
         "pg_typeof" => type_of(args, site),
         "nextval" | "currval" => sequence_value(&name, args, site),
+        name if RECORD_FUNCTIONS.contains(&name) => Err(outside_function(
+            name,
+            format!(
+                "PostgreSQL determines the row type of {name} only from a column definition list in FROM"
+            ),
+        )),
         "mod" => match args {
             [left, right] => divide("mod", left.clone(), right.clone(), site),
             _ => Err(refused_function(
@@ -245,7 +251,7 @@ fn number_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitt
                 ),
             ));
         }
-        (_, [value]) if !number(value) => {
+        (_, [value]) if !number(value) && NUMBER_ONLY_FUNCTIONS.contains(&name) => {
             return Err(outside_function(
                 name,
                 format!("no rule converts {name} of {}", value.data_type.name()),
