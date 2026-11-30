@@ -1317,6 +1317,8 @@ pub const TYPE_KIND: &str = "TYPE";
 pub const SCHEMA_KIND: &str = "SCHEMA";
 /// The one setting an effect case sets on DuckDB, as the parser folds it.
 pub const TIME_ZONE_SETTING: &str = "timezone";
+/// The column `SHOW TimeZone` returns, named as PostgreSQL names the setting, which DuckDB's `current_setting` reads under the same name.
+pub const TIME_ZONE_COLUMN: &str = "TimeZone";
 /// A probe of catalogue facts, named when its kind has no DuckDB reading.
 pub const CATALOGUE_PROBE: &str = "catalogue";
 /// The probe of the case's schemas, tables and views.
