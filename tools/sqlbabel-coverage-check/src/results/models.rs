@@ -143,6 +143,25 @@ pub struct LinksFile {
     pub no_forms: Vec<NoForm>,
     #[serde(default)]
     pub cited_forms: Vec<CitedForms>,
+    #[serde(default, rename = "uncredited")]
+    pub uncredited: Vec<UncreditedCases>,
+}
+
+/// Recorded cases that count neither for nor against any form, for a reason the checker knows.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UncreditedCases {
+    /// Statement references, `translation/<family>/<file>.toml#<case id>`.
+    pub cases: Vec<String>,
+    pub reason: UncreditedReason,
+}
+
+/// Why a case may go uncredited; a new reason needs a change to the checker.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UncreditedReason {
+    /// The recorded result depends on a row order the source engine leaves unspecified.
+    UnspecifiedRowOrder,
 }
 
 /// A statement using every one of `constructs` exercises each of `forms`.
@@ -314,6 +333,8 @@ pub enum ObligationState {
     Held,
     /// Not required: a documented alternative no case can measure, with its reason.
     Unmeasured,
+    /// Required, and every cited case is uncredited; an obligation of its form and kind with credited cases stands in for it.
+    Uncredited,
 }
 
 /// Obligation counts by state.
@@ -324,6 +345,8 @@ pub struct ObligationTally {
     pub unmet: usize,
     pub held: usize,
     pub unmeasured: usize,
+    #[serde(skip_serializing_if = "crate::results::_helpers::uncredited::is_none")]
+    pub uncredited: usize,
 }
 
 /// The loaded link and list files, checked against the catalogue.
@@ -482,6 +505,9 @@ pub struct ResultsReport {
     pub uncited_cases: Vec<String>,
     /// The obligation ids withdrawn in `retired-obligations.toml`.
     pub retired_obligations: BTreeSet<String>,
+    /// Each case the links file leaves uncredited, with its reason.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub uncredited_cases: BTreeMap<String, UncreditedReason>,
 }
 
 /// `results-baseline.json`: every statement's outcome and every form's state.

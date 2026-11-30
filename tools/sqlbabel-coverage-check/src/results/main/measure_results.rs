@@ -4,10 +4,11 @@ use crate::formats::models::SyntaxCoverage;
 use crate::results::_helpers::links::function_index;
 use crate::results::_helpers::obligations::obligation_states;
 use crate::results::_helpers::report::{assemble, form_results, link_all};
+use crate::results::_helpers::uncredited::record_problems;
 use crate::results::constants::STATEMENTS_FORMAT;
 use crate::results::models::{ResultsFiles, ResultsReport, StatementsFile};
 
-/// The report, or every problem: a wrong format, unmapped constructs, or a listed form matching.
+/// The report, or every problem: a wrong format, an uncredited case not diverging as listed, unmapped constructs, or a listed form matching.
 pub fn measure_results(
     coverage: &SyntaxCoverage,
     files: &ResultsFiles,
@@ -20,6 +21,10 @@ pub fn measure_results(
         )]);
     }
     let statements = statements.statements.as_slice();
+    let uncredited = record_problems(&files.links, statements);
+    if !uncredited.is_empty() {
+        return Err(uncredited);
+    }
     let functions = function_index(coverage, &files.argument_types);
     let links = link_all(statements, &functions, files)?;
     let states = obligation_states(&files.obligations, statements, &files.links)?;
