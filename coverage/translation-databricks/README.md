@@ -17,6 +17,10 @@ file lists only what differs.
 - `not-translatable.toml`: forms with no meaningful DuckDB translation, in groups, each with its
   reason. A group leaves the denominator only once `reviews/results.toml` signs off its reason and
   forms by SHA-256.
+- `declared-refusals.toml`: the statements a loud divergence makes DuckDB raise on where Databricks
+  returned rows, one group per divergence. A group sets its statements aside from its forms' state
+  only once `reviews/results.toml` signs it off as `declared-refusal:<id>`; until then those forms
+  stay `refused`.
 - `obligations/functions.toml`: one obligation per generated type-combination, NULL-argument and
   error-parity case of a live catalogue form, written from the cases' tags by
   `scripts/build_translation_obligations_databricks.py`; `make translation-files` fails when the
