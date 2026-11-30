@@ -11,7 +11,7 @@ license = "Apache-2.0 AND MIT"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES"]
 dynamic = ["version"]
 # The `sqlbabel` command, as a native executable built from the same sources.
-dependencies = ["sqlbabel-cli==0.39.0"]  # x-release-please-version
+dependencies = ["sqlbabel-cli==0.40.0"]  # x-release-please-version
 
 [tool.maturin]
 manifest-path = "../crates/sqlbabel-python/Cargo.toml"
