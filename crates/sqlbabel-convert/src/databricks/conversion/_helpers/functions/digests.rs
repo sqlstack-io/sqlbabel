@@ -75,7 +75,7 @@ fn crc32(values: &[Emitted]) -> Option<Emitted> {
     ))
 }
 
-/// `HASH(...)` as INT: Spark's Murmur3_x86_32 of each argument's bytes, each hash the seed of the next and a NULL passing it on.
+/// `HASH(...)` as INT: Spark's Murmur3_x86_32 of each argument's bytes, each hash the seed of the next and a NULL passing it on; Spark reads each byte past the last whole word as a signed word of its own.
 fn murmur3(values: &[Emitted]) -> Option<Emitted> {
     let (c1, c2, mix, f1, f2) = (
         MURMUR3_BLOCK.0,
@@ -99,7 +99,6 @@ fn murmur3(values: &[Emitted]) -> Option<Emitted> {
         .map(|byte| format!("({element}[4 * {slot} + {}] << {})", byte + 1, 8 * byte))
         .collect::<Vec<_>>()
         .join(" | ");
-    // Spark reads each byte past the last whole word as a signed word of its own.
     let tail_byte = format!(
         "(CASE WHEN {element}[{slot} + 1] >= 128 THEN {element}[{slot} + 1] + {SIGN_EXTENSION} ELSE {element}[{slot} + 1] END)"
     );

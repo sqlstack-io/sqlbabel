@@ -334,6 +334,26 @@ fn given_a_query_clause_no_rule_reads_as_databricks_does_when_converted_then_it_
             query: "SELECT s, count(*) AS n FROM input GROUP BY s, x1 GROUPING SETS (s)",
             expected_reason: "a GROUP BY key outside its GROUPING SETS",
         },
+        RefuseTestCase {
+            description: "a RANGE frame with a literal offset over a STRING key, even of 0",
+            query: "SELECT sum(x1) OVER (ORDER BY s RANGE BETWEEN 0 PRECEDING AND CURRENT ROW) AS r FROM input",
+            expected_reason: "over a frame other than",
+        },
+        RefuseTestCase {
+            description: "a RANGE frame with a literal offset over two keys",
+            query: "SELECT count(x1) OVER (ORDER BY x1, ordinal RANGE BETWEEN 1 PRECEDING AND CURRENT ROW) AS r FROM input",
+            expected_reason: "over a frame other than",
+        },
+        RefuseTestCase {
+            description: "ORDER BY under a collation other than UTF8_BINARY or UTF8_LCASE",
+            query: "SELECT s FROM input ORDER BY s COLLATE UNICODE_CI",
+            expected_reason: "no rule orders by the collation UNICODE_CI",
+        },
+        RefuseTestCase {
+            description: "ORDER BY an INT under a collation",
+            query: "SELECT x1 FROM input ORDER BY x1 COLLATE UTF8_LCASE",
+            expected_reason: "no rule orders a INT under a collation",
+        },
     ];
     for test_case in test_cases {
         let reason = analyze(&format!("{FIXTURE}{}", test_case.query))
@@ -350,6 +370,25 @@ fn given_a_query_clause_no_rule_reads_as_databricks_does_when_converted_then_it_
 #[test]
 fn given_grouping_filtering_or_paging_clauses_when_converted_then_duckdb_reads_the_same_rows() {
     let test_cases = [
+        ConvertTestCase {
+            description: "ORDER BY under UTF8_LCASE orders by the lower case Spark gives each code point, and UTF8_BINARY by the string",
+            query: "SELECT s FROM input ORDER BY s COLLATE utf8_lcase DESC, lower(s) COLLATE UTF8_BINARY",
+            expected_sql: &[
+                "ORDER BY (CASE WHEN regexp_matches(replace(replace(\"s\", '\u{130}', 'i\u{307}'), '\u{3c2}', '\u{3c3}'), ",
+                "ELSE lower(replace(replace(\"s\", '\u{130}', 'i\u{307}'), '\u{3c2}', '\u{3c3}')) END) DESC NULLS LAST, (CASE WHEN regexp_matches(\"s\", ",
+            ],
+            expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "a RANGE frame with offsets over one integer key keeps them, descending too",
+            query: "SELECT count(x1) OVER (ORDER BY x1 RANGE BETWEEN 1 PRECEDING AND 1 FOLLOWING) AS r, \
+                    first_value(x1) OVER (ORDER BY x1 DESC RANGE BETWEEN 2 PRECEDING AND CURRENT ROW) AS f FROM input",
+            expected_sql: &[
+                "count(\"x1\") OVER (ORDER BY \"x1\" ASC NULLS FIRST RANGE BETWEEN 1 PRECEDING AND 1 FOLLOWING) AS \"r\"",
+                "first_value(\"x1\") OVER (ORDER BY \"x1\" DESC NULLS LAST RANGE BETWEEN 2 PRECEDING AND CURRENT ROW) AS \"f\"",
+            ],
+            expected_types: &[DatabricksType::BigInt, DatabricksType::Int],
+        },
         ConvertTestCase {
             description: "OFFSET skips rows after the ORDER BY and LIMIT",
             query: "SELECT x1 AS r FROM input ORDER BY ordinal LIMIT 1 OFFSET 1",

@@ -13,10 +13,11 @@ use crate::databricks::conversion::_helpers::support::tree::{
     refused_function, understood,
 };
 use crate::databricks::conversion::constants::{
-    AGGREGATES, COUNTER_DIFF_NAME, COUNTER_TYPES, CUME_DIST_NAME, CURRENT_ROW, FRACTION_WINDOWS,
-    FRAME_KIND, FUNCTION_KIND, INTEGER_WINDOWS, MAX_WINDOW_COUNT, NAMED_AGGREGATES, NTH_VALUE_NAME,
-    NTILE_NAME, OFFSET_WINDOWS, PREVIOUS_ROWS, QUERY_BLOCK_FIELD, RANGE_FRAME, RANK_WINDOWS,
-    ROWS_FRAME, SELECT_LIST_FIELD, WINDOW_CLAUSE_FIELD, WINDOW_NAME_FIELD, WINDOW_RULE,
+    AGGREGATES, COLUMN_KIND, COUNTER_DIFF_NAME, COUNTER_TYPES, CUME_DIST_NAME, CURRENT_ROW,
+    FRACTION_WINDOWS, FRAME_KIND, FUNCTION_KIND, INTEGER_WINDOWS, LITERAL_KIND, MAX_WINDOW_COUNT,
+    NAMED_AGGREGATES, NTH_VALUE_NAME, NTILE_NAME, OFFSET_WINDOWS, PREVIOUS_ROWS, QUERY_BLOCK_FIELD,
+    RANGE_FRAME, RANK_WINDOWS, ROWS_FRAME, SELECT_LIST_FIELD, WINDOW_CLAUSE_FIELD,
+    WINDOW_NAME_FIELD, WINDOW_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -91,6 +92,7 @@ pub(crate) fn window(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal
         None => format!("OVER ({keys})"),
     };
     let value = |node: &Value| expression(node, inner);
+    let integer_key = integer_key(window.over, inner)?;
     match (name, window.args) {
         (_, []) if INTEGER_WINDOWS.contains(&name) => Ok(typed(
             format!(
@@ -196,7 +198,7 @@ pub(crate) fn window(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal
                 },
                 _ => return Err(arity(name, window.args)),
             };
-            let frame = written_frame(frame, name)?;
+            let frame = written_frame(frame, name, integer_key)?;
             Ok(Emitted {
                 sql: format!(
                     "{}({}{}) {}",
@@ -212,7 +214,7 @@ pub(crate) fn window(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal
         ("NTH_VALUE", [input, position]) => {
             let input = valued(value(input)?, name)?;
             let position = positive(&value(position)?, name)?;
-            let frame = written_frame(frame, name)?;
+            let frame = written_frame(frame, name, integer_key)?;
             Ok(Emitted {
                 sql: format!(
                     "nth_value({}, {position}{}) {}",
@@ -252,7 +254,10 @@ fn aggregate_window(
                 ),
             ));
         }
-        (false, frame) => format!(" OVER ({keys} {})", written_frame(frame, name)?),
+        (false, frame) => format!(
+            " OVER ({keys} {})",
+            written_frame(frame, name, integer_key(window.over, site)?)?
+        ),
     };
     let aggregating = Site {
         aggregates: true,
@@ -352,7 +357,7 @@ pub(crate) fn spelled(node: &Value, scope: &Scope) -> Result<Option<String>, Ref
 
 /// The name Databricks gives an unaliased integer literal, its digits, or call of one of NAMED_AGGREGATES on a column, such as `sum(x2)`; `None` for anything else.
 pub(crate) fn spelled_item(node: &Value, scope: &Scope) -> Result<Option<String>, Refusal> {
-    if node_kind(node).is_some_and(|(kind, _)| kind == "literal") {
+    if node_kind(node).is_some_and(|(kind, _)| kind == LITERAL_KIND) {
         return spelled_part(node, scope);
     }
     let Some(call) = node_kind(node)
@@ -371,7 +376,7 @@ pub(crate) fn spelled_item(node: &Value, scope: &Scope) -> Result<Option<String>
         NAMED_AGGREGATES.contains(&name.as_str()) && plain,
         list(call, "args"),
     ) {
-        (true, [column]) if node_kind(column).is_some_and(|(kind, _)| kind == "column") => {
+        (true, [column]) if node_kind(column).is_some_and(|(kind, _)| kind == COLUMN_KIND) => {
             Ok(spelled_part(column, scope)?
                 .map(|column| format!("{}({column})", name.to_ascii_lowercase())))
         }
@@ -674,8 +679,24 @@ fn ignoring(ignore_nulls: bool) -> &'static str {
     }
 }
 
-/// The frame written out: Databricks's default over an ordered window, or a written ROWS or RANGE frame.
-fn written_frame(frame: Option<&Value>, name: &str) -> Result<String, Refusal> {
+/// Whether the window orders by a lone key of an integer type, the only key a RANGE frame's offsets are converted over.
+fn integer_key(over: &serde_json::Map<String, Value>, site: Site<'_>) -> Result<bool, Refusal> {
+    let [ordered] = list(over, "order_by") else {
+        return Ok(false);
+    };
+    let ordered = understood(ordered, "ordered", &["this", "desc", "nulls_first"])?;
+    let key = expression(field(ordered, "this"), site)?;
+    Ok(matches!(
+        key.data_type,
+        DatabricksType::TinyInt
+            | DatabricksType::SmallInt
+            | DatabricksType::Int
+            | DatabricksType::BigInt
+    ))
+}
+
+/// The frame written out: Databricks's default over an ordered window, or a written ROWS or RANGE frame, offsets in RANGE only over a lone integer key.
+fn written_frame(frame: Option<&Value>, name: &str, integer_key: bool) -> Result<String, Refusal> {
     let Some(frame) = frame else {
         return Ok(format!(
             "{RANGE_FRAME} BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW"
@@ -686,7 +707,7 @@ fn written_frame(frame: Option<&Value>, name: &str) -> Result<String, Refusal> {
             FRAME_KIND,
             format!(
                 "no rule converts {name} over a frame other than ROWS with literal bounds or RANGE \
-                 without offsets, from no later than it ends"
+                 without offsets or over one integer key, from no later than it ends"
             ),
         )
     };
@@ -708,7 +729,7 @@ fn written_frame(frame: Option<&Value>, name: &str) -> Result<String, Refusal> {
     if start.place > end.place
         || start.place == i128::MAX
         || end.place == -i128::MAX
-        || (kind == RANGE_FRAME && (offset(&start) || offset(&end)))
+        || (kind == RANGE_FRAME && !integer_key && (offset(&start) || offset(&end)))
     {
         return Err(unsupported());
     }

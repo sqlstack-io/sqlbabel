@@ -489,10 +489,21 @@ pub const RANGE_NAME: &str = "RANGE";
 pub const PIVOT_RULE: &str = "rule.databricks.pivot";
 /// The node kind of a column reference.
 pub const COLUMN_KIND: &str = "column";
+/// The node kind of a literal.
+pub const LITERAL_KIND: &str = "literal";
 /// The clause naming a column or table by a string, `IDENTIFIER('...')`.
 pub const IDENTIFIER_NAME: &str = "IDENTIFIER";
 /// The word `LIMIT ALL` reads as a variable, keeping every row.
 pub const ALL_KEYWORD: &str = "ALL";
+/// The node kind of `x COLLATE name`.
+pub const COLLATION_KIND: &str = "collation";
+/// The collation comparing strings byte by byte, the default.
+pub const BINARY_COLLATION: &str = "UTF8_BINARY";
+/// The collation comparing strings by their lower case, one code point at a time.
+pub const LOWER_CASE_COLLATION: &str = "UTF8_LCASE";
+/// The code points UTF8_LCASE lowers otherwise than the simple case mapping DuckDB's `lower` applies: capital I with dot above to `i` and a combining dot, and final sigma to sigma.
+pub const LOWER_CASE_EXCEPTIONS: &[(&str, &str)] =
+    &[("\u{130}", "i\u{307}"), ("\u{3c2}", "\u{3c3}")];
 /// The start of the name a LATERAL VIEW without a table alias is read by, which no qualifier can name.
 pub const LATERAL_VIEW_NAME: &str = "__lateral_view_";
 /// The name Databricks gives a FROM subquery written without an alias.
@@ -868,6 +879,8 @@ pub const FRAME_KIND: &str = "frame";
 
 /// The spelling a TIME literal's refusal names, which links to the TIME literal form.
 pub const TIME_LITERAL_SPELLING: &str = "time_literal";
+/// The length of a TIME literal of two-digit hours and minutes without seconds, `HH:MM`, which Databricks reads at zero seconds.
+pub const HOURS_MINUTES_LENGTH: usize = 5;
 /// The most significant bits a FLOAT holds.
 pub const FLOAT_MANTISSA_BITS: u32 = 24;
 /// The most significant bits a DOUBLE holds.

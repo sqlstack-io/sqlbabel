@@ -47,25 +47,26 @@ pub(crate) fn unit_call(name: &str, args: &[Value], site: Site<'_>) -> Result<Em
 }
 
 /// The rejection of `name(unit, a, b)` whose unit is a datetime unit keyword written as a bare name, which Databricks reads as a column it cannot resolve; `None` for any other first argument.
-pub(crate) fn bare_unit_rejection(name: &str, args: &[Value]) -> Option<Refusal> {
-    let first = args.first()?;
-    let word = match node_kind(first)? {
-        ("var", _) => unit_word(first)?,
-        ("column", column) => {
-            let column = column.as_object()?;
-            if !field(column, "table").is_null() {
-                return None;
-            }
-            identifier(field(column, "name")).ok()?.to_ascii_uppercase()
+pub(crate) fn bare_unit_rejection(name: &str, args: &[Value]) -> Result<Option<Refusal>, Refusal> {
+    let word = match args
+        .first()
+        .and_then(|first| node_kind(first).map(|kind| (first, kind)))
+    {
+        Some((first, ("var", _))) => unit_word(first),
+        Some((_, ("column", Value::Object(column)))) if field(column, "table").is_null() => {
+            Some(identifier(field(column, "name"))?.to_ascii_uppercase())
         }
-        _ => return None,
+        _ => None,
     };
-    (unit_micros(&word).is_some() || unit_months(&word).is_some()).then(|| {
+    let Some(word) = word else {
+        return Ok(None);
+    };
+    Ok((unit_micros(&word).is_some() || unit_months(&word).is_some()).then(|| {
         outside_function(
             name,
             format!("Databricks reads the unit {word} written as a name in {name} as a column, and rejects it unresolved"),
         )
-    })
+    }))
 }
 
 /// The unit keyword a unit argument names, as the parser reads it.

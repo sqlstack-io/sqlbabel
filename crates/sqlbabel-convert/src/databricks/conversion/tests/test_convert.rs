@@ -6,7 +6,6 @@ use crate::databricks::conversion::models::{DatabricksType, Element, IntervalFie
 
 use crate::databricks::conversion::tests::test_types::{
     ColumnDivergenceTestCase, ConvertTestCase, DivergenceTestCase, RefuseTestCase,
-    RefusedConstructTestCase,
 };
 
 const FIXTURE: &str = "WITH input AS (SELECT * FROM VALUES (1, CAST(-7 AS INT), CAST('a' AS STRING)), \
@@ -1251,6 +1250,12 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             ],
         },
         ConvertTestCase {
+            description: "a TIME literal of hours and minutes reads as zero seconds",
+            query: "SELECT TIME'23:59' AS r FROM input",
+            expected_sql: &["TIME '23:59:00' AS \"r\""],
+            expected_types: &[DatabricksType::Time],
+        },
+        ConvertTestCase {
             description: "OVER a name the WINDOW clause defines takes its definition in every window function",
             query: "SELECT sum(x1) OVER w AS r, count(x1) OVER w AS c FROM input WINDOW w AS (ORDER BY ordinal)",
             expected_sql: &[
@@ -1504,11 +1509,6 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             expected_reason: "AVG as a window function",
         },
         RefuseTestCase {
-            description: "a RANGE frame with a literal offset, even of 0",
-            query: "SELECT sum(x1) OVER (ORDER BY ordinal RANGE BETWEEN 0 PRECEDING AND CURRENT ROW) AS r FROM input",
-            expected_reason: "over a frame other than",
-        },
-        RefuseTestCase {
             description: "a window in QUALIFY ordered by a SELECT alias, which no recording shows Databricks resolving",
             query: "SELECT x1 AS y FROM input QUALIFY row_number() OVER (ORDER BY y) = 1",
             expected_reason: "`y` names no column",
@@ -1622,6 +1622,11 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             description: "a TIME literal of 24:00:00, which only DuckDB reads",
             query: "SELECT TIME'24:00:00' AS r FROM input",
             expected_reason: "no rule reads the time literal `24:00:00`",
+        },
+        RefuseTestCase {
+            description: "a TIME literal of one-digit hours without seconds, which no recording shows Databricks reading",
+            query: "SELECT TIME'1:30' AS r FROM input",
+            expected_reason: "no rule reads the time literal `1:30`",
         },
         RefuseTestCase {
             description: "a cast to TIME(3), which DuckDB's TIME does not round to",
@@ -1860,35 +1865,6 @@ fn given_a_last_place_function_in_one_result_column_when_converted_then_only_tha
                 .iter()
                 .map(|(id, columns)| (*id, columns.to_vec()))
                 .collect::<Vec<_>>(),
-            "{}",
-            test_case.description
-        );
-    }
-}
-
-#[test]
-fn given_a_cast_to_a_type_no_rule_maps_when_refused_then_its_key_names_the_cast_as_statements_do() {
-    let test_cases = [
-        RefusedConstructTestCase {
-            description: "a cast to a MAP of DOUBLE keys is cast:MAP, the key a statement using it carries",
-            query: "SELECT CAST(NULL AS MAP<DOUBLE, INT>) AS r FROM input",
-            expected_key: "cast:MAP",
-        },
-        RefusedConstructTestCase {
-            description: "a STRUCT cast is cast:OBJECT, as the classifier names STRUCT",
-            query: "SELECT CAST(NULL AS STRUCT<a: INT>) AS r FROM input",
-            expected_key: "cast:OBJECT",
-        },
-    ];
-    for test_case in test_cases {
-        let refusal =
-            analyze(&format!("{FIXTURE}{}", test_case.query)).expect_err(test_case.description);
-        assert_eq!(
-            refusal
-                .construct
-                .map(|construct| construct.key())
-                .as_deref(),
-            Some(test_case.expected_key),
             "{}",
             test_case.description
         );
