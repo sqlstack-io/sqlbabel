@@ -98,6 +98,7 @@ pub(crate) fn block(
         log,
     )?;
     scope.tables = readable;
+    scope.top = top;
     let groups = group_keys(field(select, "group_by"), &scope)?;
     let aggregated = groups.is_some()
         || !field(select, "having").is_null()
@@ -496,6 +497,7 @@ pub(crate) fn values_rows(
         match common_type("values", &cells) {
             _ if text => columns.push((column.clone(), PostgresType::Text)),
             Ok(data_type) if !untyped => columns.push((column.clone(), data_type)),
+            Err(rejection) if !untyped => return Err(rejection),
             _ => {
                 return Err(refused(
                     "values",

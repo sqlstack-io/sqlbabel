@@ -32,6 +32,8 @@ pub(crate) struct Scope {
     pub(crate) row: Vec<(String, Emitted)>,
     /// For a block reading joined relations, the names of its merged `USING` columns, which only a bare name reads.
     pub(crate) merged: Vec<String>,
+    /// Whether the block is the statement's own, with no enclosing query whose columns a name could read.
+    pub(crate) top: bool,
 }
 
 impl Scope {
