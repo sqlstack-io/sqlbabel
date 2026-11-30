@@ -1,0 +1,11 @@
+# Statements a declared divergence makes DuckDB raise on where PostgreSQL returned rows, each raise
+# the converted SQL's loud failure in place of a wrong value. A group sets its statements aside from
+# its forms' state once a reviewer signs it off in reviews/results.toml.
+
+[[declared]]
+id = "empty-bit-string"
+divergence = "empty_bit_string"
+reason = "DuckDB holds no empty bit string. PostgreSQL reads empty text cast to bit varying as a bit string of zero bits; DuckDB's BIT holds at least one bit, so the converted SQL raises rather than return another value."
+statements = [
+  "translation/expressions/datatype.bit-varying.toml#t002_boundary_1",
+]
