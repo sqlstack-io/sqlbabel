@@ -3,7 +3,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Debug;
 
-use crate::results::models::{ObligationState, ResultState, ResultsDiff, StatementOutcome};
+use crate::results::models::{
+    ObligationState, ResultState, ResultsBaseline, ResultsDiff, StatementOutcome,
+};
 
 /// Whether a change from the old value or none to the new or none regresses.
 pub(crate) type Regresses<T> = fn(Option<T>, Option<T>) -> bool;
@@ -18,6 +20,25 @@ pub(crate) fn statement_regresses(
     let lost_exactness = base == Some(StatementOutcome::Matching)
         && head == Some(StatementOutcome::MatchingWithinUlps);
     (was_matching && !head.is_some_and(StatementOutcome::matches)) || lost_exactness || differs
+}
+
+/// The statements leaving matching for exactly their signed declared-refusal group's raise, as the head records it.
+pub(crate) fn declared_moves<'a>(
+    base: &ResultsBaseline,
+    head: &'a ResultsBaseline,
+) -> BTreeSet<&'a str> {
+    head.declared_refusals
+        .iter()
+        .filter(|key| {
+            head.statements.get(*key) == Some(&StatementOutcome::DeclaredDivergence)
+                && base
+                    .statements
+                    .get(*key)
+                    .copied()
+                    .is_some_and(StatementOutcome::matches)
+        })
+        .map(String::as_str)
+        .collect()
 }
 
 /// A form drops out of matching, newly differs, or leaves matching with declared refusals for anything but matching.

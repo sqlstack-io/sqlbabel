@@ -1,7 +1,11 @@
 use crate::results::main::diff_results::diff_results;
-use crate::results::models::{ResultState, StatementOutcome};
-use crate::results::tests::helpers::{baseline, form_state_diff};
-use crate::results::tests::test_types::{DiffTestCase, FormStateDiffTestCase};
+use crate::results::models::{ResultState, ResultsBaseline, StatementOutcome};
+use crate::results::tests::helpers::{
+    DIVERGED, DIVERGENCE, baseline, declared, declared_diff, declared_signoff, form_state_diff,
+};
+use crate::results::tests::test_types::{
+    DeclaredDiffTestCase, DeclaredListingTestCase, DiffTestCase, FormStateDiffTestCase,
+};
 
 #[test]
 fn given_a_changed_statement_when_diffing_then_only_drops_from_matching_and_new_differs_regress() {
@@ -114,6 +118,102 @@ fn given_a_form_matching_with_declared_refusals_when_diffing_then_leaving_it_for
             form_state_diff(test_case.base, test_case.head),
             (test_case.expected_regression, 1),
             "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_statement_leaving_matching_when_diffing_then_only_its_signed_groups_exact_raise_is_declared()
+ {
+    let code = || vec![format!("divergence:{DIVERGENCE}")];
+    let raised = || (StatementOutcome::DeclaredDivergence, code());
+    let test_cases = [
+        DeclaredDiffTestCase {
+            description: "a signed group lists it and it raises exactly that divergence",
+            head: raised(),
+            declared: declared(DIVERGENCE, &[DIVERGED]),
+            review: declared_signoff(DIVERGENCE, &[DIVERGED]),
+            expected_declared: true,
+        },
+        DeclaredDiffTestCase {
+            description: "no group lists the raise",
+            head: raised(),
+            declared: String::new(),
+            review: String::new(),
+            expected_declared: false,
+        },
+        DeclaredDiffTestCase {
+            description: "the group lists it but no reviewer signed",
+            head: raised(),
+            declared: declared(DIVERGENCE, &[DIVERGED]),
+            review: String::new(),
+            expected_declared: false,
+        },
+        DeclaredDiffTestCase {
+            description: "the sign-off is of other group content, so it no longer verifies",
+            head: raised(),
+            declared: declared(DIVERGENCE, &[DIVERGED]),
+            review: declared_signoff("another_divergence", &[DIVERGED]),
+            expected_declared: false,
+        },
+        DeclaredDiffTestCase {
+            description: "an unlisted refusal at convert time",
+            head: (StatementOutcome::Refused, Vec::new()),
+            declared: String::new(),
+            review: String::new(),
+            expected_declared: false,
+        },
+    ];
+    for test_case in test_cases {
+        let diff = declared_diff(test_case.head, (&test_case.declared, &test_case.review))
+            .expect(test_case.description);
+        let statement = |lines: &[String]| {
+            lines
+                .iter()
+                .filter(|line| line.starts_with(&format!("statement {DIVERGED}:")))
+                .count()
+        };
+
+        assert_eq!(
+            (statement(&diff.declared), statement(&diff.regressions)),
+            match test_case.expected_declared {
+                true => (1, 0),
+                false => (0, 1),
+            },
+            "{}: {diff:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_head_listing_a_statement_as_declared_when_diffing_then_only_its_raise_is_filed_as_declared()
+ {
+    let test_cases = [
+        DeclaredListingTestCase {
+            description: "it raised its declared divergence",
+            head: StatementOutcome::DeclaredDivergence,
+            expected_counts: (0, 1),
+        },
+        DeclaredListingTestCase {
+            description: "it was refused at convert time instead",
+            head: StatementOutcome::Refused,
+            expected_counts: (1, 0),
+        },
+    ];
+    for test_case in test_cases {
+        let head = ResultsBaseline {
+            declared_refusals: ["f.toml#c".to_owned()].into(),
+            ..baseline(Some(test_case.head))
+        };
+
+        let diff = diff_results(&baseline(Some(StatementOutcome::Matching)), &head);
+
+        assert_eq!(
+            (diff.regressions.len(), diff.declared.len()),
+            test_case.expected_counts,
+            "{}: {diff:?}",
             test_case.description
         );
     }
