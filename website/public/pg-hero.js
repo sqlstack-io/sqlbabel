@@ -74,7 +74,7 @@
 			],
 			tab: 'problems',
 			panel:
-				'<pre class="pgl-diag"><b class="warn">error[SBL0008]</b>: HASH gives a different value in DuckDB\n --&gt; query.sql:2:8\n  |\n2 |        HASH(customer_id) AS bucket\n  |        <b class="bad">^^^^^^^^^^^^^^^^^</b> DuckDB computes its own hash, never Snowflake\'s\n  <i>= help:</i> allow it with hash = true under [allow] in sqlbabel.toml</pre>',
+				'<pre class="pgl-diag"><b class="warn">error[SBL0008]</b>: HASH gives a different value in DuckDB\n --&gt; query.sql:2:8\n  |\n2 |        HASH(customer_id) AS bucket\n  |        <b class="warn">^^^^^^^^^^^^^^^^^</b> DuckDB computes its own hash, never Snowflake\'s\n  <i>= help:</i> allow it with hash = true under [allow] in sqlbabel.toml</pre>',
 			status: ['warn', '! Not translated · SBL0008'],
 			pos: 'Ln 2, Col 8',
 		},

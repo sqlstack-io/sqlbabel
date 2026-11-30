@@ -165,11 +165,13 @@ export function highlight(text, offset = 0, info = bracketInfo(Array.from(text))
 
 // The Run stage's table: `names` as the header and `columns` (one array of text or null per name)
 // read by position, so two columns of the same name keep their own values.
-export function resultTable(names, columns) {
+// `types`, when given, names each column's Snowflake type under its name.
+export function resultTable(names, columns, types) {
 	const rows = columns[0]?.length ?? 0;
 	const cell = (value) => (value === null ? '<span class="dim">NULL</span>' : escape(String(value)));
 	const body = Array.from({ length: rows }, (_, row) => `<tr>${columns.map((column) => `<td>${cell(column[row])}</td>`).join('')}</tr>`);
-	const head = names.map((name) => `<th>${escape(name)}</th>`).join('');
+	const type = (index) => (types?.[index] ? `<span class="ty" title="Snowflake type">${escape(types[index])}</span>` : '');
+	const head = names.map((name, index) => `<th>${escape(name)}${type(index)}</th>`).join('');
 	return { html: `<div class="pg-rows"><table><thead><tr>${head}</tr></thead><tbody>${body.join('')}</tbody></table></div>`, rows };
 }
 

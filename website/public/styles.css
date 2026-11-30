@@ -1214,6 +1214,41 @@ footer a {
 	text-decoration-color: var(--warning);
 }
 
+/* A line with an underline: its number in the underline's colour, with a dot beside it. */
+.pg-marks .ln.has-error::before {
+	color: var(--error);
+}
+
+.pg-marks .ln.has-warn::before {
+	color: var(--warning);
+}
+
+.pg-marks .ln.has-error::after,
+.pg-marks .ln.has-warn::after {
+	content: '';
+	position: absolute;
+	top: calc(0.85em - 3px);
+	left: -50px;
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--error);
+}
+
+.pg-marks .ln.has-warn::after {
+	background: var(--warning);
+}
+
+/* A problem that points into the SQL opens it in the editor. */
+#pg-problems .terminal.jump {
+	cursor: pointer;
+}
+
+#pg-problems .terminal.jump:hover,
+#pg-problems .terminal.jump:focus-visible {
+	background: color-mix(in srgb, var(--foreground) 4%, var(--code-bg));
+}
+
 .pg-window .kw {
 	color: var(--syn-keyword);
 }
@@ -1707,6 +1742,12 @@ footer a {
 	background: var(--background);
 	color: var(--muted-foreground);
 	font-weight: 500;
+}
+
+.pg-rows th .ty {
+	margin-left: 8px;
+	color: var(--faint);
+	font-weight: 400;
 }
 
 /* The status bar: how the run went, in the result's colour. */
@@ -2436,6 +2477,15 @@ footer a {
 @media (max-width: 620px) {
 	.hero {
 		padding: 48px 0 56px;
+	}
+
+	/* On a phone the mark would only push the window down; the header's logo carries it. */
+	.babel-mark {
+		display: none;
+	}
+
+	.hero-visual {
+		padding-top: 0;
 	}
 }
 
