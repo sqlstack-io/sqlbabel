@@ -35,8 +35,9 @@ export function rendered(diagnostic, chars) {
 }
 
 // The editor's underline layer as HTML: every span marked; overlapping spans keep the first.
-// `chars` is the SQL split into Unicode characters, the unit the engine's spans count.
-export function underlined(chars, items) {
+// `chars` is the SQL split into Unicode characters, the unit the engine's spans count; `paint`
+// turns each run of plain text into HTML, such as `highlight` for syntax colours.
+export function underlined(chars, items, paint = escape) {
 	const sorted = items.filter((item) => item.span).sort((a, b) => a.span.start - b.span.start);
 	let html = '';
 	let at = 0;
@@ -47,17 +48,40 @@ export function underlined(chars, items) {
 		if (end === start) {
 			// A span at the very end, such as a missing token: underline the last character.
 			if (start === 0) return;
-			html += escape(chars.slice(at, start - 1).join(''));
-			html += `<mark data-i="${index}" class="${item.kind}">${escape(chars[start - 1])}</mark>`;
+			html += paint(chars.slice(at, start - 1).join(''));
+			html += `<mark data-i="${index}" class="${item.kind}">${paint(chars[start - 1])}</mark>`;
 			at = start;
 			return;
 		}
-		html += escape(chars.slice(at, start).join(''));
-		html += `<mark data-i="${index}" class="${item.kind}">${escape(chars.slice(start, end).join(''))}</mark>`;
+		html += paint(chars.slice(at, start).join(''));
+		html += `<mark data-i="${index}" class="${item.kind}">${paint(chars.slice(start, end).join(''))}</mark>`;
 		at = end;
 	});
-	html += escape(chars.slice(at).join('')) + '\n';
+	html += paint(chars.slice(at).join('')) + '\n';
 	return { html, items: sorted };
+}
+
+// SQL as HTML with syntax colours: keywords, strings, numbers, comments and function names.
+const KEYWORDS = new Set(
+	('select from where group by order having limit offset as and or not in is null case when then else end join left right ' +
+		'inner outer full cross on using union all distinct with asc desc nulls first last cast try_cast over partition qualify ' +
+		'within between like ilike exists true false interval create or replace macro table values insert into lateral rows range ' +
+		'unbounded preceding following current row filter except intersect pivot unpivot any some at time zone date timestamp ' +
+		'decimal varchar integer bigint double boolean struct list').split(' '),
+);
+const TOKEN = /(--[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|('(?:[^']|'')*'?)|("(?:[^"]|"")*"?)|([A-Za-z_][A-Za-z0-9_$]*)|(\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
+export function highlight(text) {
+	let html = '';
+	let at = 0;
+	for (const match of text.matchAll(TOKEN)) {
+		const [token, comment, string, , word, number] = match;
+		html += escape(text.slice(at, match.index));
+		at = match.index + token.length;
+		const call = word && /^\s*\(/.test(text.slice(at));
+		const kind = comment ? 'cm' : string ? 'str' : number ? 'num' : word && KEYWORDS.has(word.toLowerCase()) ? 'kw' : word && call ? 'fn' : '';
+		html += kind ? `<span class="${kind}">${escape(token)}</span>` : escape(token);
+	}
+	return html + escape(text.slice(at));
 }
 
 // The Run stage's table: `names` as the header and `columns` (one array of text or null per name)

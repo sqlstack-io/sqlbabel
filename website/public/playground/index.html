@@ -67,71 +67,85 @@
 		<main>
 			<div class="wrap playground-head">
 				<h1>Playground</h1>
-				<p>
-					Type Snowflake SQL. SQLBabel parses it, checks it, translates it to DuckDB SQL and runs it in DuckDB, all in
-					your browser. Each stage passes or fails on its own, so you can see which step stopped and where.
-				</p>
+				<p>Type Snowflake SQL. SQLBabel parses, checks and translates it, then runs it in DuckDB in your browser.</p>
 			</div>
-			<div class="wrap pg-examples" id="pg-examples" role="group" aria-label="Examples"></div>
 			<div class="wrap playground">
-				<div class="pg-inputs">
-					<label class="pg-label" for="pg-sql"><span>Snowflake SQL</span></label>
-					<div class="pg-editor">
-						<div class="pg-marks" id="pg-marks" aria-hidden="true"></div>
-						<textarea id="pg-sql" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+				<div class="pg-window">
+					<ol class="pg-rail" aria-label="Stages" aria-live="polite">
+						<li class="pg-stage" id="stage-parse"><span class="pg-status">…</span><div><h2>Parse as Snowflake</h2><span class="pg-sub"></span></div></li>
+						<li class="pg-stage" id="stage-checks"><span class="pg-status">…</span><div><h2>Snowflake checks</h2><span class="pg-sub"></span></div></li>
+						<li class="pg-stage" id="stage-translate"><span class="pg-status">…</span><div><h2>Translate to DuckDB</h2><span class="pg-sub"></span></div></li>
+						<li class="pg-stage" id="stage-run"><span class="pg-status">…</span><div><h2>Run in DuckDB</h2><span class="pg-sub"></span></div></li>
+					</ol>
+					<div class="pg-ide">
+						<nav class="pg-files" aria-label="Files">
+							<p>Examples</p>
+							<div id="pg-examples" class="pg-file-group"></div>
+							<p>Project</p>
+							<div class="pg-file-group">
+								<button class="pg-file" type="button" data-view="sources">sources.yml</button>
+								<button class="pg-file" type="button" data-view="rows">fixtures.sql</button>
+								<button class="pg-file" type="button" data-view="config" id="pg-config-file">sqlbabel.toml</button>
+							</div>
+						</nav>
+						<div class="pg-main">
+							<div class="pg-split">
+								<section class="pg-pane" aria-label="Input">
+									<header class="pg-phead"><b id="pg-file-name">query.sql</b><span id="pg-file-kind">Snowflake</span></header>
+									<div class="pg-view pg-editor" data-view="sql">
+										<div class="pg-gutter" id="pg-gutter" aria-hidden="true"></div>
+										<div class="pg-text">
+											<div class="pg-marks" id="pg-marks" aria-hidden="true"></div>
+											<textarea id="pg-sql" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-label="Snowflake SQL"></textarea>
+										</div>
+									</div>
+									<div class="pg-view" data-view="sources" hidden>
+										<textarea class="pg-small" id="pg-sources" spellcheck="false" wrap="off" aria-label="Source file (YAML)"></textarea>
+										<p class="pg-note">Each table's columns and Snowflake types, as a <a href="/docs/project/">project</a>'s <code>sources/*.yml</code> file declares them. Unquoted names are upper case.</p>
+									</div>
+									<div class="pg-view" data-view="rows" hidden>
+										<textarea class="pg-small" id="pg-rows" spellcheck="false" wrap="off" aria-label="Fixture rows as DuckDB SQL"></textarea>
+										<p class="pg-note">DuckDB SQL run after the sources' tables are created, before the translated query.</p>
+									</div>
+									<div class="pg-view pg-config" data-view="config" hidden>
+										<pre class="terminal pg-toml" id="pg-toml" aria-label="sqlbabel.toml for these settings"></pre>
+										<p class="pg-note">The <a href="/docs/policy/">sqlbabel.toml</a> these settings make. Change the settings below to change it.</p>
+										<h3>Session</h3>
+										<p class="pg-zone"><label for="pg-zone">Time zone</label> <input id="pg-zone" spellcheck="false" autocomplete="off" value="UTC" /></p>
+										<textarea class="pg-small pg-short" id="pg-session" spellcheck="false" aria-label="Other session parameters" placeholder="QUOTED_IDENTIFIERS_IGNORE_CASE=TRUE"></textarea>
+										<p class="pg-note">Other Snowflake session parameters, one <code>NAME=VALUE</code> per line, as for <code>--session</code>.</p>
+										<h3>Known differences</h3>
+										<p class="pg-note">Where DuckDB can differ from Snowflake. Tick one to allow it; each change from the default becomes a line under <code>[allow]</code>.</p>
+										<p class="pg-note"><label class="pg-toggle"><input type="checkbox" role="switch" id="pg-strict" /> Strict mode</label> Refuses every known difference, whatever <code>[allow]</code> says, as <code>--strict</code> does.</p>
+										<div class="pg-allow-list" id="pg-allow-list" role="group" aria-label="Known differences to allow"></div>
+									</div>
+								</section>
+								<section class="pg-pane" aria-label="DuckDB SQL">
+									<header class="pg-phead"><b>DuckDB SQL</b><span id="pg-out-kind"></span></header>
+									<div class="pg-out" id="pg-out"></div>
+								</section>
+							</div>
+							<div class="pg-panel">
+								<div class="pg-tabs" role="tablist" aria-label="Output">
+									<button type="button" role="tab" id="tab-results" aria-controls="pg-results" aria-selected="true">Results</button>
+									<button type="button" role="tab" id="tab-problems" aria-controls="pg-problems" aria-selected="false">Problems <em id="pg-problem-count" hidden></em></button>
+									<span class="pg-meta" id="pg-meta"></span>
+								</div>
+								<div class="pg-tabpanel" id="pg-results" role="tabpanel" aria-labelledby="tab-results">
+									<div class="pg-body" data-stage="run"></div>
+								</div>
+								<div class="pg-tabpanel" id="pg-problems" role="tabpanel" aria-labelledby="tab-problems" hidden>
+									<div class="pg-body" data-stage="parse"></div>
+									<div class="pg-body" data-stage="checks"></div>
+									<div class="pg-body" data-stage="translate"></div>
+									<p class="pg-empty" id="pg-no-problems">No problems.</p>
+								</div>
+							</div>
+						</div>
 					</div>
-					<p class="pg-note">Hover an underline for its diagnostic.</p>
-					<details open>
-						<summary>Sources: the tables your SQL reads</summary>
-						<textarea class="pg-small" id="pg-sources" spellcheck="false" aria-label="Source file (YAML)"></textarea>
-						<p class="pg-note">Each table's columns and Snowflake types, as a <a href="/docs/project/">project</a>'s <code>sources/*.yml</code> file declares them. Unquoted names are upper case.</p>
-					</details>
-					<details>
-						<summary>Fixture rows for DuckDB</summary>
-						<textarea class="pg-small" id="pg-rows" spellcheck="false" aria-label="Fixture rows as DuckDB SQL"></textarea>
-						<p class="pg-note">DuckDB SQL run after the sources' tables are created, before the translated query.</p>
-					</details>
-					<details id="pg-allow-panel">
-						<summary>Known differences and strict mode</summary>
-						<p class="pg-note">Where DuckDB can differ from Snowflake. Tick one to allow it; each change from the default becomes a line under <code>[allow]</code>.</p>
-						<div class="pg-allow-list" id="pg-allow-list" role="group" aria-label="Known differences to allow"></div>
-						<p class="pg-note"><label class="pg-toggle"><input type="checkbox" role="switch" id="pg-strict" /> Strict mode</label> Refuses every known difference, whatever <code>[allow]</code> says, as <code>--strict</code> does.</p>
-					</details>
-					<details>
-						<summary>Session</summary>
-						<p class="pg-zone"><label for="pg-zone">Session time zone</label> <input id="pg-zone" spellcheck="false" autocomplete="off" value="UTC" /></p>
-						<details class="pg-advanced">
-							<summary>Other session parameters</summary>
-							<textarea class="pg-small pg-short" id="pg-session" spellcheck="false" aria-label="Other session parameters" placeholder="QUOTED_IDENTIFIERS_IGNORE_CASE=TRUE"></textarea>
-							<p class="pg-note">Snowflake session parameters, one <code>NAME=VALUE</code> per line, as for <code>--session</code>.</p>
-						</details>
-					</details>
-					<details>
-						<summary>sqlbabel.toml</summary>
-						<pre class="terminal pg-toml" id="pg-toml" aria-label="sqlbabel.toml for these settings"></pre>
-						<p class="pg-note">The <a href="/docs/policy/">sqlbabel.toml</a> these choices make. Read-only: change the choices above.</p>
-					</details>
+					<div class="pg-statusbar" id="pg-statusbar"><span class="pg-verdict" id="pg-verdict"></span><span class="pg-route">Snowflake → DuckDB</span><em id="pg-pos">Ln 1, Col 1</em></div>
 				</div>
-				<div class="pg-stages" aria-live="polite">
-					<p class="pg-verdict" id="pg-verdict" hidden></p>
-					<section class="pg-stage" id="stage-parse">
-						<header><span class="pg-num">1</span><h2>Parse as Snowflake</h2><span class="pg-sub"></span><span class="pg-status">…</span></header>
-						<div class="pg-body"></div>
-					</section>
-					<section class="pg-stage" id="stage-checks">
-						<header><span class="pg-num">2</span><h2>Snowflake checks</h2><span class="pg-sub"></span><span class="pg-status">…</span></header>
-						<div class="pg-body"></div>
-					</section>
-					<section class="pg-stage" id="stage-translate">
-						<header><span class="pg-num">3</span><h2>Translate to DuckDB</h2><span class="pg-sub"></span><span class="pg-status">…</span></header>
-						<div class="pg-body"></div>
-					</section>
-					<section class="pg-stage" id="stage-run">
-						<header><span class="pg-num">4</span><h2>Run in DuckDB-WASM</h2><span class="pg-sub"></span><span class="pg-status">…</span></header>
-						<div class="pg-body"></div>
-						<p class="pg-note pg-stage-note">Runs DuckDB-WASM in your browser, a preview build. SQLBabel's checks rest on native DuckDB 2.0; this run is a demonstration, not that check.</p>
-					</section>
-				</div>
+				<p class="pg-footnote">Runs a preview build of DuckDB-WASM in your browser. SQLBabel's checks rest on native DuckDB 2.0; this run is a demonstration, not that check. Hover an underline for its diagnostic.</p>
 			</div>
 			<div class="pg-tip" id="pg-tip" hidden></div>
 		</main>

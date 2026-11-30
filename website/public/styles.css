@@ -820,14 +820,9 @@ footer a {
 	}
 }
 
-/* Playground: an editor with underlined spans, and one card per stage. */
-.playground {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-	gap: 24px;
-	padding-block: 40px 72px;
-}
-
+/* Playground: an editor window. The stages run along the top, the examples and project files down
+   the side, the Snowflake SQL beside its DuckDB translation, and Results and Problems below. The
+   status bar takes the colour of the result; the brand yellow stays out of the editor. */
 .playground-head {
 	padding-top: 48px;
 }
@@ -844,202 +839,443 @@ footer a {
 	color: var(--muted-foreground);
 }
 
-.pg-label {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
+.playground {
+	padding-block: 28px 72px;
+}
+
+.pg-window {
+	--pg-select: color-mix(in srgb, var(--foreground) 7%, transparent);
+	overflow: hidden;
+	border: 1px solid var(--inner-line);
+	border-radius: 6px;
+	background: var(--background);
+	box-shadow: 0 40px 90px -40px rgb(0 0 0 / 0.35);
+}
+
+.pg-sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+/* The stage rail: a circle per stage, joined by a line that stays green while the stages pass. */
+.pg-rail {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
 	gap: 12px;
-	margin: 0 0 8px;
-	color: var(--muted-foreground);
-	font-size: 13px;
-	font-weight: 500;
+	margin: 0;
+	padding: 14px 18px;
+	border-bottom: 1px solid var(--inner-line);
+	list-style: none;
 }
 
-/* Example chips above the editor, in groups by what SQLBabel does with them. */
-.pg-examples {
+.pg-stage {
+	position: relative;
+	z-index: 0;
 	display: flex;
-	flex-wrap: wrap;
-	gap: 16px 32px;
-	padding-top: 28px;
+	align-items: flex-start;
+	gap: 10px;
+	min-width: 0;
 }
 
-.pg-group-head {
-	margin: 0 0 8px;
-	color: var(--muted-foreground);
+.pg-stage:not(:last-child)::after {
+	content: '';
+	position: absolute;
+	z-index: -1;
+	top: 12px;
+	left: 26px;
+	width: calc(100% + 12px - 26px);
+	height: 2px;
+	background: var(--inner-line);
+}
+
+.pg-stage[data-status='pass']:not(:last-child)::after {
+	background: color-mix(in srgb, var(--success) 45%, transparent);
+}
+
+.pg-stage > div {
+	min-width: 0;
+	padding-right: 10px;
+	background: var(--background);
+}
+
+.pg-stage h2 {
+	margin: 0;
+	padding-top: 3px;
 	font-size: 13px;
-}
-
-.pg-group-head strong {
-	color: var(--foreground);
 	font-weight: 600;
 }
 
-.pg-group-head span::before {
-	content: '· ';
+.pg-stage .pg-sub {
+	display: block;
+	overflow: hidden;
+	color: var(--muted-foreground);
+	font-size: 11.5px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
-.pg-chips {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
+.pg-stage[data-status='waiting'] h2,
+.pg-stage[data-status='skipped'] h2,
+.pg-stage[data-status='skipped'] .pg-sub {
+	color: var(--faint);
 }
 
-.pg-chip {
-	display: inline-flex;
-	flex-direction: column;
-	align-items: flex-start;
+.pg-stage[data-status='fail'] .pg-sub {
+	color: var(--error);
+}
+
+.pg-stage[data-status='refused'] .pg-sub {
+	color: var(--warning);
+}
+
+.pg-status {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 26px;
+	height: 26px;
+	border: 2px solid var(--inner-line);
+	border-radius: 50%;
+	background: var(--background);
+	color: var(--faint);
+	font: 700 12px var(--font-sans);
+}
+
+.pg-status i {
+	font-style: normal;
+}
+
+.pg-status.pass {
+	border-color: var(--success);
+	color: var(--success);
+}
+
+.pg-status.fail {
+	border-color: var(--error);
+	color: var(--error);
+	box-shadow: 0 0 0 4px color-mix(in srgb, var(--error) 16%, transparent);
+}
+
+.pg-status.refused {
+	border-color: var(--warning);
+	color: var(--warning);
+	box-shadow: 0 0 0 4px color-mix(in srgb, var(--warning) 18%, transparent);
+}
+
+.pg-status.loading,
+.pg-status.running {
+	border-top-color: var(--muted-foreground);
+	animation: pg-spin 0.9s linear infinite;
+}
+
+@keyframes pg-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.pg-status.loading,
+	.pg-status.running {
+		animation: none;
+	}
+}
+
+/* The sidebar of files beside the editor. */
+.pg-ide {
+	display: grid;
+	grid-template-columns: 236px minmax(0, 1fr);
+}
+
+.pg-files {
+	padding: 14px 10px;
+	border-right: 1px solid var(--inner-line);
+}
+
+.pg-files p {
+	margin: 4px 6px 8px;
+	color: var(--faint);
+	font-size: 10px;
+	font-weight: 600;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+}
+
+.pg-files p:not(:first-child) {
+	margin-top: 18px;
+}
+
+.pg-file-group {
+	display: grid;
 	gap: 2px;
-	padding: 7px 12px;
-	border: 1px solid var(--inner-line);
+}
+
+.pg-file {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	padding: 5px 6px;
+	border: 0;
 	border-radius: var(--radius);
-	background: var(--panel);
-	color: var(--foreground);
-	font: inherit;
+	background: none;
+	color: var(--muted-foreground);
+	font: 12.5px var(--font-mono);
 	text-align: left;
+	white-space: nowrap;
 	cursor: pointer;
 }
 
-.pg-chip:hover {
-	border-color: var(--faint);
+.pg-file:hover {
+	color: var(--foreground);
 }
 
-.pg-chip:focus-visible {
+.pg-file:focus-visible {
 	outline: 2px solid var(--primary);
-	outline-offset: 2px;
+	outline-offset: -2px;
 }
 
-.pg-chip[aria-pressed='true'] {
-	border-color: var(--primary);
-	background: var(--accent-soft);
-	box-shadow: inset 0 0 0 1px var(--primary);
+.pg-file[aria-pressed='true'] {
+	background: var(--pg-select);
+	box-shadow: inset 2px 0 var(--foreground);
+	color: var(--foreground);
 }
 
-.pg-chip-name {
-	font-size: 14px;
-	font-weight: 550;
-}
-
-.pg-chip-stop {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	color: var(--muted-foreground);
-	font-size: 12px;
-}
-
-.pg-chip-stop::before {
-	content: '';
+.pg-file i {
+	flex: none;
 	width: 7px;
 	height: 7px;
 	border-radius: 50%;
 	background: var(--error);
 }
 
-.pg-chip[data-stops='none'] .pg-chip-stop::before {
+.pg-file[data-stops='none'] i {
 	background: var(--success);
 }
 
-.pg-chip[data-stops='translate'] .pg-chip-stop::before {
+.pg-file[data-stops='translate'] i {
 	background: var(--warning);
 }
 
-.pg-editor {
-	position: relative;
-	border: 1px solid var(--inner-line);
+/* The Snowflake SQL beside its DuckDB translation. */
+.pg-main {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.pg-split {
+	display: grid;
+	grid-template-columns: minmax(0, 11fr) minmax(0, 13fr);
+	height: 380px;
+}
+
+.pg-pane {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+	padding: 0;
+	border-top: 0;
+}
+
+.pg-pane + .pg-pane {
+	border-left: 1px solid var(--inner-line);
+}
+
+.pg-phead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	min-height: 38px;
+	padding: 0 14px;
+	border-bottom: 1px solid var(--inner-line);
+}
+
+.pg-phead b {
+	overflow: hidden;
+	font: 500 12.5px var(--font-mono);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.pg-phead span {
+	flex: none;
+	color: var(--muted-foreground);
+	font-size: 12px;
+}
+
+.pg-view {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
 	background: var(--code-bg);
 }
 
+.pg-view[hidden] {
+	display: none;
+}
+
+.pg-gutter {
+	flex: none;
+	width: 44px;
+	padding: 16px 12px 40px 0;
+	overflow: hidden;
+	color: var(--faint);
+	font: 12.5px/1.7 var(--font-mono);
+	text-align: right;
+	user-select: none;
+}
+
+.pg-gutter span {
+	display: block;
+}
+
+.pg-editor {
+	display: flex;
+	overflow: hidden;
+}
+
+.pg-text {
+	position: relative;
+	flex: 1;
+	min-width: 0;
+}
+
+/* The textarea's own text is transparent; the layer under it draws the same text with syntax
+   colours and underlines, so the caret and selection stay the textarea's. */
 .pg-editor textarea,
-.pg-editor .pg-marks,
-.pg-small {
+.pg-editor .pg-marks {
+	position: absolute;
+	top: 0;
+	left: 0;
 	margin: 0;
-	padding: 16px 18px;
+	padding: 16px 18px 16px 8px;
 	border: 0;
-	font-family: var(--font-mono);
-	font-size: 13px;
-	line-height: 1.65;
+	font: 12.5px/1.7 var(--font-mono);
 	tab-size: 4;
-	white-space: pre-wrap;
-	overflow-wrap: anywhere;
+	white-space: pre;
 }
 
 .pg-editor textarea {
-	position: relative;
-	display: block;
 	width: 100%;
-	min-height: 260px;
-	resize: vertical;
+	height: 100%;
+	resize: none;
+	overflow: auto;
 	background: transparent;
-	color: var(--code-fg);
+	color: transparent;
+	-webkit-text-fill-color: transparent;
 	caret-color: var(--foreground);
 	outline: none;
 }
 
+.pg-editor textarea::selection {
+	background: color-mix(in srgb, var(--muted-foreground) 35%, transparent);
+}
+
 .pg-editor .pg-marks {
-	position: absolute;
-	inset: 0;
 	overflow: hidden;
-	color: transparent;
+	color: var(--code-fg);
 	pointer-events: none;
 }
 
 .pg-marks mark {
 	position: relative;
-	background: rgba(244, 112, 137, 0.12);
-	color: transparent;
+	background: color-mix(in srgb, var(--error) 14%, transparent);
+	color: inherit;
 	text-decoration: underline wavy var(--error);
 	text-decoration-skip-ink: none;
-	text-underline-offset: 3px;
+	text-underline-offset: 4px;
 }
 
 .pg-marks mark.warn {
-	background: rgba(240, 194, 103, 0.12);
+	background: color-mix(in srgb, var(--warning) 14%, transparent);
 	text-decoration-color: var(--warning);
 }
 
-.pg-tip {
-	position: fixed;
-	z-index: 50;
-	max-width: 460px;
-	padding: 10px 12px;
-	border: 1px solid var(--inner-line);
-	border-radius: var(--radius);
-	background: var(--panel);
-	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-	color: var(--code-fg);
-	font-family: var(--font-mono);
-	font-size: 12px;
-	line-height: 1.55;
-	white-space: pre-wrap;
-	pointer-events: none;
+.pg-window .kw {
+	color: var(--syn-keyword);
 }
 
-.pg-tip[hidden] {
-	display: none;
+.pg-window .str {
+	color: var(--syn-string);
+}
+
+.pg-window .num {
+	color: var(--syn-number);
+}
+
+.pg-window .cm {
+	color: var(--syn-comment);
+}
+
+.pg-window .fn {
+	color: var(--syn-function);
+}
+
+/* The project files: the sources and fixture rows are editable; sqlbabel.toml follows the settings. */
+.pg-view[data-view='sources']:not([hidden]),
+.pg-view[data-view='rows']:not([hidden]) {
+	display: flex;
+	flex-direction: column;
 }
 
 .pg-small {
 	display: block;
 	width: 100%;
-	min-height: 120px;
-	border: 1px solid var(--inner-line);
+	margin: 0;
+	padding: 16px 18px;
+	border: 0;
 	background: var(--code-bg);
 	color: var(--code-fg);
-	resize: vertical;
+	font: 12px/1.65 var(--font-mono);
+	tab-size: 4;
+	white-space: pre;
+	resize: none;
 	outline: none;
-	font-size: 12px;
 }
 
-.pg-inputs details {
-	margin-top: 16px;
+.pg-view .pg-small {
+	flex: 1;
+	min-height: 0;
 }
 
-.pg-inputs summary {
-	cursor: pointer;
-	color: var(--muted-foreground);
+.pg-view:not(.pg-config) > .pg-note {
+	margin: 0;
+	padding: 10px 18px;
+	border-top: 1px solid var(--inner-line);
+	background: var(--background);
+}
+
+.pg-config {
+	padding: 0 18px 18px;
+	background: var(--background);
+}
+
+.pg-config h3 {
+	margin: 20px 0 0;
 	font-size: 13px;
-	font-weight: 500;
-	margin-bottom: 8px;
+	font-weight: 600;
+}
+
+.pg-config .pg-toml {
+	margin: 0 -18px;
+	padding: 16px 18px;
+	border-left: 0;
+	border-bottom: 1px solid var(--inner-line);
+	white-space: pre;
+}
+
+.pg-config .pg-small.pg-short {
+	min-height: 56px;
+	margin-top: 10px;
+	border: 1px solid var(--inner-line);
+	resize: vertical;
 }
 
 .pg-note {
@@ -1051,6 +1287,10 @@ footer a {
 .pg-note label {
 	margin-right: 16px;
 	cursor: pointer;
+}
+
+.pg-toggle {
+	color: var(--foreground);
 }
 
 .pg-toggle input {
@@ -1091,17 +1331,9 @@ footer a {
 	outline-offset: 2px;
 }
 
-.pg-toggle {
-	color: var(--foreground);
-}
-
 .pg-zone {
-	margin: 8px 0 0;
+	margin: 10px 0 0;
 	font-size: 13px;
-}
-
-.pg-advanced {
-	margin-top: 8px;
 }
 
 .pg-zone input {
@@ -1117,14 +1349,12 @@ footer a {
 .pg-allow-list {
 	display: grid;
 	gap: 4px;
-	max-height: 240px;
-	margin-top: 8px;
+	margin-top: 10px;
 	padding: 8px 10px;
 	border: 1px solid var(--inner-line);
 	border-radius: var(--radius);
-	overflow-y: auto;
-	font-size: 12px;
 	color: var(--muted-foreground);
+	font-size: 12px;
 }
 
 .pg-allow-list label {
@@ -1140,140 +1370,80 @@ footer a {
 	opacity: 0.5;
 }
 
-.pg-toml {
+/* The DuckDB SQL pane. */
+.pg-out {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	background: var(--code-bg);
+}
+
+.pg-code {
+	display: flex;
+	min-width: max-content;
+}
+
+.pg-code .pg-gutter {
+	padding-bottom: 16px;
+}
+
+.pg-code pre {
 	margin: 0;
+	padding: 16px 18px 16px 8px;
+	color: var(--code-fg);
+	font: 12.5px/1.7 var(--font-mono);
 	white-space: pre;
 }
 
-.pg-small.pg-short {
-	min-height: 56px;
-	margin-top: 12px;
+.pg-code + .pg-code {
+	border-top: 1px dashed var(--inner-line);
 }
 
-.pg-link {
-	padding: 0;
-	border: 0;
-	background: none;
-	color: var(--primary);
-	font: inherit;
-	text-decoration: underline;
-	cursor: pointer;
-}
-
-.pg-stages {
-	display: grid;
-	gap: 12px;
-	align-content: start;
-}
-
-.pg-stage {
-	padding: 0;
-	border: 1px solid var(--inner-line);
-	background: var(--panel);
-	/* A grid item: lets the translated SQL scroll inside the stage instead of widening the page. */
-	min-width: 0;
-}
-
-.pg-stage header {
+.pg-empty-out {
 	display: flex;
-	align-items: center;
-	gap: 10px;
-	padding: 12px 16px;
-}
-
-.pg-stage h2 {
-	margin: 0;
-	font-size: 14px;
-	font-weight: 600;
-}
-
-.pg-stage .pg-num {
-	color: var(--faint);
-	font-family: var(--font-mono);
-	font-size: 12px;
-}
-
-.pg-stage .pg-sub {
-	margin-left: auto;
+	flex-direction: column;
+	justify-content: center;
+	gap: 6px;
+	height: 100%;
+	padding: 24px;
 	color: var(--muted-foreground);
-	font-size: 12px;
+	font-size: 13.5px;
 }
 
-/* A note under a stage's body, inside the panel, in the same grey as the stage subtitles. */
-.pg-stage .pg-stage-note {
-	margin: 0;
-	padding: 0 16px 12px;
-	color: var(--muted-foreground);
-	line-height: 1.5;
+.pg-empty-out b {
+	color: var(--foreground);
+	font-size: 15px;
 }
 
-.pg-status {
-	padding: 2px 8px;
-	border-radius: var(--radius);
-	font-family: var(--font-mono);
-	font-size: 11px;
-	font-weight: 600;
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
-	background: var(--inner-line);
-	color: var(--muted-foreground);
-}
-
-.pg-status.pass {
-	background: rgba(84, 207, 142, 0.14);
-	color: var(--success);
-}
-
-.pg-status.fail {
-	background: rgba(244, 112, 137, 0.14);
-	color: var(--error);
-}
-
-.pg-status.refused {
-	background: rgba(226, 165, 74, 0.16);
+.pg-window:has(#stage-translate[data-status='refused']) .pg-empty-out b {
 	color: var(--warning);
 }
 
-.pg-progress {
-	height: 6px;
-	margin: 4px 16px 14px;
-	border-radius: 3px;
-	background: var(--inner-line);
-	overflow: hidden;
+.pg-helpers {
+	border-bottom: 1px solid var(--inner-line);
+	background: var(--background);
 }
 
-.pg-progress span {
-	display: block;
-	width: 0;
-	height: 100%;
-	background: var(--primary);
-	transition: width 0.2s ease-out;
-}
-
-.pg-verdict {
-	margin: 0;
-	padding: 10px 14px;
-	border: 1px solid rgba(226, 165, 74, 0.35);
-	border-left: 3px solid var(--warning);
-	border-radius: var(--radius);
-	background: rgba(226, 165, 74, 0.08);
-	color: var(--foreground);
+.pg-helpers summary {
+	padding: 10px 16px;
+	color: var(--muted-foreground);
 	font-size: 13px;
+	font-weight: 500;
+	cursor: pointer;
 }
 
-.pg-verdict[hidden] {
-	display: none;
-}
-
-.pg-hint code {
-	display: inline;
+.pg-helpers .terminal {
+	max-height: 240px;
+	border-left: 0;
+	border-top: 1px solid var(--inner-line);
+	color: var(--muted-foreground);
 }
 
 .pg-conversion-note {
-	margin: 10px 0 0;
-	padding: 8px 10px;
-	border-left: 2px solid var(--primary);
-	background: var(--accent-soft);
+	margin: 0;
+	padding: 10px 16px;
+	border-top: 1px solid var(--inner-line);
+	background: var(--background);
 	color: var(--muted-foreground);
 	font-size: 13px;
 }
@@ -1282,14 +1452,132 @@ footer a {
 	display: inline;
 }
 
+/* Results and Problems, under the editor. */
+.pg-panel {
+	display: flex;
+	flex-direction: column;
+	height: 230px;
+	border-top: 1px solid var(--inner-line);
+}
+
+.pg-tabs {
+	display: flex;
+	align-items: stretch;
+	border-bottom: 1px solid var(--inner-line);
+}
+
+.pg-tabs [role='tab'] {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 9px 16px;
+	border: 0;
+	border-right: 1px solid var(--inner-line);
+	background: none;
+	color: var(--muted-foreground);
+	font: inherit;
+	font-size: 12.5px;
+	cursor: pointer;
+}
+
+.pg-tabs [role='tab']:focus-visible {
+	outline: 2px solid var(--primary);
+	outline-offset: -2px;
+}
+
+.pg-tabs [aria-selected='true'] {
+	box-shadow: inset 0 -2px var(--foreground);
+	color: var(--foreground);
+}
+
+.pg-tabs em {
+	padding: 0 5px;
+	border-radius: 8px;
+	background: var(--error);
+	color: var(--background);
+	font: 600 10px var(--font-sans);
+}
+
+.pg-tabs em.warn {
+	background: var(--warning);
+}
+
+.pg-tabs em[hidden] {
+	display: none;
+}
+
+.pg-meta {
+	align-self: center;
+	margin-left: auto;
+	padding: 0 14px;
+	color: var(--muted-foreground);
+	font-size: 12px;
+}
+
+.pg-tabpanel {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+}
+
+.pg-tabpanel[hidden] {
+	display: none;
+}
+
+.pg-empty {
+	margin: 0;
+	padding: 14px 16px;
+	color: var(--faint);
+	font-size: 13px;
+}
+
+.pg-empty[hidden] {
+	display: none;
+}
+
+.pg-body:empty {
+	display: none;
+}
+
+.pg-body .terminal {
+	padding: 14px 18px;
+	border-left: 0;
+	border-bottom: 1px dashed var(--inner-line);
+	background: transparent;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.terminal .warn {
+	color: var(--warning);
+}
+
+.pg-body button {
+	margin: 12px 18px;
+}
+
+.pg-link {
+	padding: 4px 10px;
+	border: 1px solid var(--inner-line);
+	border-radius: var(--radius);
+	background: none;
+	color: var(--foreground);
+	font: inherit;
+	font-size: 12.5px;
+	cursor: pointer;
+}
+
+.pg-link:hover {
+	border-color: var(--faint);
+}
+
 .pg-hint {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: baseline;
 	gap: 4px 12px;
 	margin: 0;
-	/* The stage has no padding; its header and terminals inset 16px, and so does a hint. */
-	padding: 12px 16px;
+	padding: 12px 18px;
 	color: var(--foreground);
 	font-size: 13px;
 	line-height: 1.5;
@@ -1299,66 +1587,28 @@ footer a {
 	padding-top: 0;
 }
 
-/* A hint's button is an inline link on the hint's line, not a block button with its own row. */
+.pg-hint code {
+	display: inline;
+}
+
 .pg-body .pg-hint button {
 	margin: 0;
 }
 
-.terminal .warn {
-	color: var(--warning);
+.pg-progress {
+	height: 6px;
+	margin: 18px;
+	border-radius: 3px;
+	background: var(--inner-line);
+	overflow: hidden;
 }
 
-.pg-body:empty {
-	display: none;
-}
-
-.pg-body .terminal {
-	border-left: 0;
-	border-top: 1px solid var(--inner-line);
-	padding: 14px 16px;
-	white-space: pre-wrap;
-	overflow-wrap: anywhere;
-}
-
-.pg-body .terminal.sql {
-	white-space: pre;
-	overflow-wrap: normal;
-	overflow-x: auto;
-}
-
-.pg-body .terminal + .terminal {
-	border-top-style: dashed;
-}
-
-.pg-helpers {
-	border-top: 1px solid var(--inner-line);
-}
-
-.pg-helpers summary {
-	padding: 10px 16px;
-	cursor: pointer;
-	color: var(--muted-foreground);
-	font-size: 13px;
-	font-weight: 500;
-}
-
-.pg-helpers .terminal {
-	max-height: 240px;
-	color: var(--muted-foreground);
-}
-
-.pg-helpers + .terminal {
-	border-top-style: dashed;
-}
-
-.pg-body button {
-	margin: 12px 16px;
-}
-
-.pg-rows {
-	max-height: 280px;
-	overflow: auto;
-	border-top: 1px solid var(--inner-line);
+.pg-progress span {
+	display: block;
+	width: 0;
+	height: 100%;
+	background: var(--muted-foreground);
+	transition: width 0.2s ease-out;
 }
 
 .pg-rows table {
@@ -1370,7 +1620,7 @@ footer a {
 
 .pg-rows th,
 .pg-rows td {
-	padding: 6px 12px;
+	padding: 7px 16px;
 	border-bottom: 1px solid var(--inner-line);
 	text-align: left;
 	white-space: nowrap;
@@ -1379,20 +1629,144 @@ footer a {
 .pg-rows th {
 	position: sticky;
 	top: 0;
-	background: var(--panel);
+	background: var(--background);
 	color: var(--muted-foreground);
 	font-weight: 500;
 }
 
-@media (max-width: 900px) {
-	.playground {
-		grid-template-columns: minmax(0, 1fr);
-	}
+/* The status bar: how the run went, in the result's colour. */
+.pg-statusbar {
+	display: flex;
+	align-items: center;
+	gap: 20px;
+	padding: 7px 14px;
+	border-top: 1px solid var(--inner-line);
+	background: var(--panel);
+	color: var(--muted-foreground);
+	font: 12px var(--font-mono);
 }
 
-@media (max-width: 620px) {
-	.pg-examples {
-		flex-direction: column;
+.pg-verdict {
+	font-weight: 600;
+}
+
+.pg-verdict:empty {
+	display: none;
+}
+
+.pg-statusbar.ok {
+	background: color-mix(in srgb, var(--success) 13%, var(--background));
+}
+
+.pg-statusbar.ok .pg-verdict {
+	color: var(--success);
+}
+
+.pg-statusbar.warn {
+	background: color-mix(in srgb, var(--warning) 13%, var(--background));
+}
+
+.pg-statusbar.warn .pg-verdict {
+	color: var(--warning);
+}
+
+.pg-statusbar.bad {
+	background: color-mix(in srgb, var(--error) 12%, var(--background));
+}
+
+.pg-statusbar.bad .pg-verdict {
+	color: var(--error);
+}
+
+.pg-statusbar em {
+	margin-left: auto;
+	font-style: normal;
+}
+
+.pg-footnote {
+	margin: 12px 0 0;
+	color: var(--faint);
+	font-size: 12px;
+}
+
+.pg-tip {
+	position: fixed;
+	z-index: 50;
+	max-width: 460px;
+	padding: 10px 12px;
+	border: 1px solid var(--inner-line);
+	border-radius: var(--radius);
+	background: var(--panel);
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+	color: var(--code-fg);
+	font-family: var(--font-mono);
+	font-size: 12px;
+	line-height: 1.55;
+	white-space: pre-wrap;
+	pointer-events: none;
+}
+
+.pg-tip[hidden] {
+	display: none;
+}
+
+/* A narrow screen: the files become a row above the editor, and the panes stack. */
+@media (max-width: 900px) {
+	.pg-ide {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.pg-files {
+		display: flex;
+		gap: 2px;
+		padding: 8px;
+		border-right: 0;
+		border-bottom: 1px solid var(--inner-line);
+		overflow-x: auto;
+	}
+
+	.pg-files p {
+		display: none;
+	}
+
+	.pg-file-group {
+		display: flex;
+	}
+
+	.pg-file {
+		width: auto;
+	}
+
+	.pg-split {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: 280px 260px;
+		height: auto;
+	}
+
+	.pg-pane + .pg-pane {
+		border-left: 0;
+		border-top: 1px solid var(--inner-line);
+	}
+
+	.pg-rail {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 12px 10px;
+		padding: 12px 14px;
+	}
+
+	.pg-stage::after {
+		display: none;
+	}
+
+	.pg-route,
+	.pg-meta {
+		display: none;
+	}
+
+	.pg-panel {
+		height: auto;
+		min-height: 150px;
+		max-height: 320px;
 	}
 }
 
@@ -1435,7 +1809,9 @@ footer a {
 
 .pgl-win {
 	position: relative;
-	height: 520px;
+	display: flex;
+	flex-direction: column;
+	height: 484px;
 	overflow: hidden;
 	border: 1px solid var(--inner-line);
 	border-radius: 6px;
@@ -1453,6 +1829,7 @@ footer a {
 
 .pgl-chrome {
 	display: flex;
+	flex: none;
 	align-items: center;
 	gap: 6px;
 	height: 26px;
@@ -1473,237 +1850,360 @@ footer a {
 	margin-left: 8px;
 }
 
-.pgl-page {
-	display: flex;
-	flex-direction: column;
-	gap: 12px;
-	height: calc(100% - 26px);
-	padding: 14px 16px 16px;
+/* The stage rail, as on the playground. */
+.pgl-rail {
+	display: grid;
+	flex: none;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 8px;
+	margin: 0;
+	padding: 10px 12px;
+	border-bottom: 1px solid var(--inner-line);
+	list-style: none;
 }
 
-.pgl-chips {
+.pgl-rail li {
+	position: relative;
+	z-index: 0;
 	display: flex;
-	gap: 6px;
+	align-items: flex-start;
+	gap: 7px;
+	min-width: 0;
 }
 
-.pgl-chip {
-	display: flex;
-	flex-direction: column;
-	gap: 2px;
-	padding: 5px 9px;
-	border: 1px solid var(--inner-line);
-	border-radius: 2px;
-	background: var(--panel);
-	transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.12s ease;
+.pgl-rail li:not(:last-child)::after {
+	content: '';
+	position: absolute;
+	z-index: -1;
+	top: 9px;
+	left: 20px;
+	width: calc(100% + 8px - 20px);
+	height: 2px;
+	background: var(--inner-line);
+	transition: background 0.3s;
 }
 
-.pgl-chip b {
-	font-weight: 550;
+.pgl-rail li[data-state='pass']:not(:last-child)::after {
+	background: color-mix(in srgb, var(--success) 45%, transparent);
 }
 
-.pgl-chip small {
-	display: flex;
-	align-items: center;
-	gap: 5px;
+.pgl-rail li > span {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 20px;
+	height: 20px;
+	border: 2px solid var(--inner-line);
+	border-radius: 50%;
+	background: var(--background);
+	color: var(--faint);
+	font: 700 10px var(--font-sans);
+	transition: border-color 0.25s, color 0.25s, box-shadow 0.25s;
+}
+
+.pgl-rail li > div {
+	min-width: 0;
+	padding-right: 6px;
+	background: var(--background);
+}
+
+.pgl-rail b {
+	display: block;
+	padding-top: 2px;
+	font-size: 11px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.pgl-rail small {
+	display: block;
+	min-height: 13px;
+	overflow: hidden;
 	color: var(--muted-foreground);
 	font-size: 9.5px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
-.pgl-chip small::before {
-	content: '';
-	width: 5px;
-	height: 5px;
-	border-radius: 50%;
-	background: var(--error);
+.pgl-rail [data-state='pass'] > span {
+	border-color: var(--success);
+	color: var(--success);
 }
 
-.pgl-chip small.ok::before {
-	background: var(--success);
+.pgl-rail [data-state='no'] > span {
+	border-color: var(--warning);
+	color: var(--warning);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--warning) 18%, transparent);
 }
 
-.pgl-chip small.warn::before {
-	background: var(--warning);
+.pgl-rail [data-state='no'] small {
+	color: var(--warning);
 }
 
-.pgl-chip.is-on {
-	border-color: var(--primary);
-	background: var(--accent-soft);
-	box-shadow: inset 0 0 0 1px var(--primary);
+.pgl-rail [data-state='skip'] b,
+.pgl-rail [data-state='skip'] small,
+.pgl-rail [data-state='wait'] b {
+	color: var(--faint);
 }
 
-.pgl-chip.is-pressed {
-	transform: scale(0.96);
-}
-
-.pgl-cols {
+/* The Snowflake SQL beside its translation. */
+.pgl-split {
 	display: grid;
 	flex: 1;
-	grid-template-columns: 250px minmax(0, 1fr);
-	gap: 12px;
+	grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
 	min-height: 0;
 }
 
-.pgl-label {
-	margin: 0 0 5px;
+.pgl-pane {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+}
+
+.pgl-pane + .pgl-pane {
+	border-left: 1px solid var(--inner-line);
+}
+
+.pgl-tabs,
+.pgl-phead {
+	display: flex;
+	flex: none;
+	align-items: stretch;
+	height: 28px;
+	overflow: hidden;
+	border-bottom: 1px solid var(--inner-line);
+	font: 10px var(--font-mono);
+}
+
+.pgl-file {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 0 10px;
+	border-right: 1px solid var(--inner-line);
 	color: var(--muted-foreground);
-	font-size: 10px;
+	white-space: nowrap;
+	transition: background 0.15s;
+}
+
+.pgl-file i {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+}
+
+.pgl-file i.ok {
+	background: var(--success);
+}
+
+.pgl-file i.warn {
+	background: var(--warning);
+}
+
+.pgl-file i.bad {
+	background: var(--error);
+}
+
+.pgl-file.is-on {
+	background: var(--code-bg);
+	box-shadow: inset 0 -2px var(--foreground);
+	color: var(--foreground);
+}
+
+.pgl-file.is-pressed {
+	background: color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+
+.pgl-phead {
+	align-items: center;
+	justify-content: space-between;
+	padding: 0 12px;
+}
+
+.pgl-phead b {
 	font-weight: 500;
 }
 
-.pgl-editor,
-.pgl-sql,
-.pgl-diag {
+.pgl-phead span {
+	color: var(--muted-foreground);
+	font: 10px var(--font-sans);
+}
+
+.pgl-code {
+	display: flex;
+	flex: 1;
+	min-height: 0;
+	overflow: hidden;
+	background: var(--code-bg);
+}
+
+.pgl-gut {
+	flex: none;
+	width: 30px;
+	padding: 10px 8px 0 0;
+	color: var(--faint);
+	font: 10px/1.6 var(--font-mono);
+	text-align: right;
+}
+
+.pgl-gut span {
+	display: block;
+}
+
+.pgl-code pre {
 	margin: 0;
-	font: 9.5px/1.6 var(--font-mono);
+	padding: 10px 10px 0 4px;
+	color: var(--code-fg);
+	font: 10px/1.6 var(--font-mono);
 	white-space: pre;
 }
 
-.pgl-editor {
-	min-height: 150px;
-	padding: 10px 11px;
-	overflow: hidden;
-	border: 1px solid var(--inner-line);
-	background: var(--code-bg);
-	color: var(--code-fg);
-	animation: pgl-in 0.3s ease;
-}
-
-.pgl-editor b,
-.pgl-sql b {
+.pgl-code b {
 	color: var(--syn-keyword);
 	font-weight: 400;
 }
 
-.pgl-editor .s,
-.pgl-sql .s {
+.pgl-code .s {
 	color: var(--syn-string);
 	font-style: normal;
 }
 
-.pgl-editor em,
-.pgl-sql em {
+.pgl-code em {
 	color: var(--syn-number);
 	font-style: normal;
+}
+
+.pgl-code u {
+	color: var(--syn-function);
+	text-decoration: none;
 }
 
 .pgl-editor mark {
 	background: none;
 	color: inherit;
-	text-decoration: none;
-	transition: background-color 0.3s ease;
 }
 
 .pgl-editor.is-marked mark {
-	background: rgba(244, 112, 137, 0.14);
-	text-decoration: underline wavy var(--error);
+	background: color-mix(in srgb, var(--warning) 14%, transparent);
+	text-decoration: underline wavy var(--warning);
 	text-decoration-skip-ink: none;
 	text-underline-offset: 3px;
 }
 
-.pgl-hint {
-	margin: 5px 0 0;
-	color: var(--faint);
-	font-size: 9.5px;
-}
-
-.pgl-stages {
+.pgl-out {
 	display: flex;
-	flex-direction: column;
-	gap: 6px;
-	min-width: 0;
-	overflow: hidden;
-}
-
-.pgl-stage {
-	flex: none;
-	border: 1px solid var(--inner-line);
-	border-radius: 2px;
-	background: var(--panel);
-}
-
-.pgl-shead {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	height: 28px;
-	padding: 0 9px;
-}
-
-.pgl-shead i {
-	color: var(--faint);
-	font: normal 9px var(--font-mono);
-}
-
-.pgl-shead b {
-	font-weight: 600;
-}
-
-.pgl-shead small {
-	margin-left: auto;
-	color: var(--muted-foreground);
-	font-size: 9.5px;
-}
-
-.pgl-badge {
-	min-width: 34px;
-	padding: 1px 5px;
-	border-radius: 2px;
-	font: 600 8.5px var(--font-mono);
-	letter-spacing: 0.04em;
-	text-align: center;
-	transition: opacity 0.2s ease;
-}
-
-.pgl-stage[data-state='wait'] .pgl-badge {
-	opacity: 0;
-}
-
-.pgl-stage[data-state='pass'] .pgl-badge {
-	background: color-mix(in srgb, var(--success) 14%, transparent);
-	color: var(--success);
-}
-
-.pgl-stage[data-state='no'] .pgl-badge {
-	background: color-mix(in srgb, var(--warning) 16%, transparent);
-	color: var(--warning);
-}
-
-.pgl-stage[data-state='skip'] .pgl-badge {
-	background: var(--inner-line);
-	color: var(--muted-foreground);
-}
-
-.pgl-body {
-	display: none;
-	padding: 8px 10px 10px;
-	overflow: hidden;
-	border-top: 1px solid var(--inner-line);
+	flex: 1;
+	min-height: 0;
 	background: var(--code-bg);
 }
 
-.pgl-stage[data-state='pass'] .pgl-body:not(:empty),
-.pgl-stage[data-state='no'] .pgl-body:not(:empty) {
-	display: block;
-	animation: pgl-in 0.35s ease both;
+.pgl-none {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 4px;
+	padding: 18px;
+	color: var(--muted-foreground);
+	font-size: 11px;
+	animation: pgl-in 0.25s ease-out;
+}
+
+.pgl-none b {
+	color: var(--warning);
+	font-size: 12.5px;
+}
+
+.pgl-out .pgl-code {
+	animation: pgl-in 0.25s ease-out;
 }
 
 @keyframes pgl-in {
 	from {
 		opacity: 0;
-		transform: translateY(3px);
 	}
 }
 
-.pgl-sql,
-.pgl-diag {
+/* Results and Problems. */
+.pgl-panel {
+	display: flex;
+	flex: none;
+	flex-direction: column;
+	height: 136px;
+	border-top: 1px solid var(--inner-line);
+}
+
+.pgl-ptabs {
+	display: flex;
+	flex: none;
+	align-items: stretch;
+	height: 26px;
+	border-bottom: 1px solid var(--inner-line);
+	font-size: 10.5px;
+}
+
+.pgl-ptabs span {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	padding: 0 12px;
+	border-right: 1px solid var(--inner-line);
+	color: var(--muted-foreground);
+}
+
+.pgl-ptabs span.is-on {
+	box-shadow: inset 0 -2px var(--foreground);
+	color: var(--foreground);
+}
+
+.pgl-ptabs em {
+	padding: 0 4px;
+	border-radius: 7px;
+	background: var(--warning);
+	color: var(--background);
+	font: 600 9px var(--font-sans);
+}
+
+.pgl-ptabs em[hidden] {
+	display: none;
+}
+
+.pgl-ptabs small {
+	align-self: center;
+	margin-left: auto;
+	padding: 0 12px;
+	color: var(--muted-foreground);
+	font-size: 10px;
+}
+
+.pgl-pbody {
+	flex: 1;
+	min-height: 0;
 	overflow: hidden;
+}
+
+.pgl-pbody > * {
+	animation: pgl-in 0.25s ease-out;
+}
+
+.pgl-diag {
+	margin: 0;
+	padding: 10px 12px;
 	color: var(--code-fg);
-	text-overflow: ellipsis;
+	font: 9.5px/1.6 var(--font-mono);
+	white-space: pre;
+}
+
+.pgl-diag b {
+	font-weight: 400;
+}
+
+.pgl-diag .warn {
+	color: var(--warning);
 }
 
 .pgl-diag .bad {
 	color: var(--error);
-	font-weight: 400;
 }
 
 .pgl-diag i {
@@ -1711,25 +2211,59 @@ footer a {
 	font-style: normal;
 }
 
-.pgl-allow {
-	display: inline-block;
-	margin-top: 8px;
-	padding: 3px 8px;
-	border: 1px solid var(--inner-line);
-	border-radius: 2px;
-	background: var(--panel);
-	font-size: 10px;
-}
-
 .pgl-rows {
 	display: grid;
-	grid-template-columns: repeat(3, max-content);
-	gap: 3px 28px;
-	font: 9.5px var(--font-mono);
+	grid-template-columns: 1.2fr 1fr 1fr;
+	font: 10px var(--font-mono);
+}
+
+.pgl-rows span {
+	padding: 7px 12px;
+	border-bottom: 1px solid var(--inner-line);
 }
 
 .pgl-rows span:nth-child(-n + 3) {
 	color: var(--muted-foreground);
+}
+
+/* The status bar, in the colour of the result. */
+.pgl-status {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 14px;
+	height: 24px;
+	padding: 0 12px;
+	border-top: 1px solid var(--inner-line);
+	background: var(--panel);
+	color: var(--muted-foreground);
+	font: 9.5px var(--font-mono);
+	transition: background 0.3s;
+}
+
+.pgl-status span:first-child {
+	font-weight: 600;
+}
+
+.pgl-status.ok {
+	background: color-mix(in srgb, var(--success) 13%, var(--background));
+}
+
+.pgl-status.ok span:first-child {
+	color: var(--success);
+}
+
+.pgl-status.warn {
+	background: color-mix(in srgb, var(--warning) 13%, var(--background));
+}
+
+.pgl-status.warn span:first-child {
+	color: var(--warning);
+}
+
+.pgl-status em {
+	margin-left: auto;
+	font-style: normal;
 }
 
 .pgl-cursor {
@@ -1748,24 +2282,38 @@ footer a {
 	pointer-events: none;
 }
 
-/* The compact window for phones: the editor above the stages. */
-.pgl-win.is-compact .pgl-cols {
-	grid-template-columns: minmax(0, 1fr);
-	grid-template-rows: auto minmax(0, 1fr);
+/* The compact window for phones: the rail in two rows and the panes stacked. */
+.pgl-win.is-compact .pgl-rail {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	row-gap: 10px;
 }
 
-.pgl-win.is-compact .pgl-wide,
-.pgl-win.is-compact .pgl-hint,
-.pgl-win.is-compact .pgl-shead small {
+.pgl-win.is-compact .pgl-rail li::after,
+.pgl-win.is-compact .pgl-ptabs small,
+.pgl-win.is-compact .pgl-route {
 	display: none;
 }
 
-.pgl-win.is-compact .pgl-editor {
-	min-height: 0;
+.pgl-win.is-compact .pgl-split {
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
 }
 
-.pgl-win.is-compact .pgl-shead .pgl-badge {
-	margin-left: auto;
+.pgl-win.is-compact .pgl-pane + .pgl-pane {
+	border-left: 0;
+	border-top: 1px solid var(--inner-line);
+}
+
+.pgl-win.is-compact .pgl-panel {
+	height: 150px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.pgl-none,
+	.pgl-out .pgl-code,
+	.pgl-pbody > * {
+		animation: none;
+	}
 }
 
 @media (max-width: 1060px) {

@@ -5,7 +5,7 @@
 import { DUCKDB_DIR, DUCKDB_EXTENSIONS, DUCKDB_WASM_BYTES } from './duckdb-version.js';
 import { ENGINE_DIR, ENGINE_WASM_BYTES } from './engine-version.js';
 import { EXAMPLE_GROUPS, EXAMPLES, ROWS, SOURCES, stopLabel } from './examples.js';
-import { escape, previewLimit, rendered, resultTable, underlined } from './spans.js';
+import { escape, highlight, previewLimit, rendered, resultTable, underlined } from './spans.js';
 
 const here = (path) => new URL(path, import.meta.url).href;
 const ENGINE_WASM = here(`${ENGINE_DIR}sqlbabel_wasm_bg.wasm`);
@@ -67,7 +67,10 @@ cached(ENGINE_WASM, (received) => progress('parse', `loading the engine… ${per
 		return WebAssembly.compileStreaming(response).catch(async () => WebAssembly.compile(await copy.arrayBuffer()));
 	})
 	.then((module) => worker.postMessage({ module }))
-	.catch((error) => setStage('parse', 'fail', terminal(`<span class="bad">The engine did not load:</span> ${escape(String(error.message ?? error))}`), ''));
+	.catch((error) => {
+		setStage('parse', 'fail', terminal(`<span class="bad">The engine did not load:</span> ${escape(String(error.message ?? error))}`), '');
+		selectTab('problems');
+	});
 function engine(op, fields) {
 	const id = ++nextId;
 	return new Promise((resolve) => {
@@ -82,7 +85,7 @@ function progress(id, text) {
 	if (progressText[id] === undefined) {
 		requestAnimationFrame(() => {
 			const stage = $(`#stage-${id}`);
-			if (stage.querySelector('.pg-status').classList.contains('loading')) stage.querySelector('.pg-sub').textContent = progressText[id];
+			if (stage.dataset.status === 'loading') stage.querySelector('.pg-sub').textContent = progressText[id];
 			if (id === 'run') renderDuckDBProgress();
 			delete progressText[id];
 		});
@@ -99,6 +102,8 @@ const strictBox = $('#pg-strict');
 const zoneBox = $('#pg-zone');
 const allowList = $('#pg-allow-list');
 const tomlBox = $('#pg-toml');
+const gutter = $('#pg-gutter');
+const out = $('#pg-out');
 
 // Every known difference, with whether the defaults allow it, from the engine; `allowed` holds each
 // one the reader has ticked or unticked.
@@ -152,28 +157,97 @@ function choicesSummary() {
 
 // The engine reads the session from the config's [project.session], as `sqlbabel convert` does.
 const settings = () => JSON.stringify({ config: configText(), strict: strictBox.checked });
-const verdict = $('#pg-verdict');
 const marks = $('#pg-marks');
 const tip = $('#pg-tip');
 
-// `label` overrides the pill's text, which is otherwise the status.
+// Each stage is a step on the rail above the editor; its output goes below it: the run's rows under
+// Results, and every diagnostic under Problems. `label` names the status for screen readers and the
+// status bar, and is otherwise the status itself.
+const ICONS = { pass: '✓', fail: '✕', refused: '!', skipped: '–' };
+const STAGES = ['parse', 'checks', 'translate', 'run'];
 function setStage(id, status, body, sub, label) {
 	const stage = $(`#stage-${id}`);
+	stage.dataset.status = status;
+	stage.dataset.label = label ?? status;
 	const pill = stage.querySelector('.pg-status');
 	pill.className = `pg-status ${status}`;
-	pill.textContent = label ?? status;
-	stage.querySelector('.pg-body').innerHTML = body ?? '';
+	pill.innerHTML = `<i aria-hidden="true">${ICONS[status] ?? ''}</i><span class="pg-sr">${escape(label ?? status)}</span>`;
+	$(`.pg-body[data-stage="${id}"]`).innerHTML = body ?? '';
+	// A stage that stopped the run names the code that stopped it.
+	const first = STAGES.slice(0, STAGES.indexOf(id)).every((earlier) => $(`#stage-${earlier}`).dataset.status === 'pass');
+	if (status === 'fail' && id !== 'run') sub = first && stageCode[id] ? `${stageCode[id]} · stopped here` : '';
 	if (sub !== undefined) stage.querySelector('.pg-sub').textContent = sub;
+	renderStatus();
 }
+
+// The first diagnostic code of each stage that stopped, for the status bar.
+const stageCode = {};
+const STAGE_NAMES = { parse: 'Parse', checks: 'Check', translate: 'Translate', run: 'Run' };
+
+// The status bar says how the run went, in the colour of the result; the count on the Problems tab
+// counts the diagnostics.
+function renderStatus() {
+	const status = Object.fromEntries(STAGES.map((id) => [id, $(`#stage-${id}`).dataset.status]));
+	const stop = STAGES.find((id) => status[id] !== 'pass');
+	const code = stageCode[stop] ? ` · ${stageCode[stop]}` : '';
+	let tone = '';
+	let text = '';
+	if (!stop) [tone, text] = ['ok', '✓ Translated and ran'];
+	else if (status[stop] === 'loading' || status[stop] === 'running') text = stop === 'run' ? 'Running in DuckDB…' : 'Loading the engine…';
+	else if (stop === 'run' && status.run === 'skipped') [tone, text] = ['ok', '✓ Translated'];
+	else if (stop === 'run' && status.run === 'refused') [tone, text] = ['warn', '! Translated, not run here'];
+	else if (stop === 'run') [tone, text] = ['bad', '✕ DuckDB raised an error'];
+	else if (status[stop] === 'refused') [tone, text] = ['warn', `! Not translated${code}`];
+	else if (status[stop] === 'fail') [tone, text] = ['bad', `✕ Stopped at ${STAGE_NAMES[stop]}${code}`];
+	else if (status[stop] === 'skipped' && $('.pg-body[data-stage="parse"]').innerHTML) [tone, text] = ['bad', '✕ Stopped before Parse'];
+	$('#pg-statusbar').className = `pg-statusbar ${tone}`;
+	$('#pg-verdict').textContent = text;
+	const problems = $('#pg-problems').querySelectorAll('.terminal').length;
+	const count = $('#pg-problem-count');
+	count.textContent = problems;
+	count.hidden = !problems;
+	count.className = status.translate === 'refused' ? 'warn' : '';
+	$('#pg-no-problems').hidden = problems > 0;
+}
+
+function selectTab(name) {
+	for (const tab of document.querySelectorAll('.pg-tabs [role=tab]')) {
+		const on = tab.id === `tab-${name}`;
+		tab.setAttribute('aria-selected', String(on));
+		$(`#${tab.getAttribute('aria-controls')}`).hidden = !on;
+	}
+}
+
+// The DuckDB SQL pane: the translation with line numbers, or why there is none.
+function showOutput(html, kind) {
+	out.innerHTML = html;
+	$('#pg-out-kind').textContent = kind ?? '';
+}
+const numbered = (sql) =>
+	`<div class="pg-code"><div class="pg-gutter" aria-hidden="true">${sql.split('\n').map((_, i) => `<span>${i + 1}</span>`).join('')}</div>` +
+	`<pre>${highlight(sql)}</pre></div>`;
+const emptyOutput = (title, ...lines) =>
+	`<div class="pg-empty-out"><b>${title}</b>${lines.map((line) => `<span>${line}</span>`).join('')}</div>`;
 
 const terminal = (html) => `<pre class="terminal">${html}</pre>`;
 
 // Underlines every span in the editor; overlapping spans keep the first.
 function underline(chars, items) {
-	const { html, items: kept } = underlined(chars, items);
+	const { html, items: kept } = underlined(chars, items, highlight);
 	marks.innerHTML = html;
 	marks.items = kept;
+	gutter.innerHTML = chars.join('').split('\n').map((_, i) => `<span>${i + 1}</span>`).join('');
+	syncEditor();
+}
+
+// The coloured layer and the line numbers follow the textarea's scroll, and the layer covers only
+// the textarea's text area, not its scroll bars.
+function syncEditor() {
+	marks.style.width = `${sqlBox.clientWidth}px`;
+	marks.style.height = `${sqlBox.clientHeight}px`;
 	marks.scrollTop = sqlBox.scrollTop;
+	marks.scrollLeft = sqlBox.scrollLeft;
+	gutter.scrollTop = sqlBox.scrollTop;
 }
 
 let latest = null;
@@ -203,17 +277,20 @@ async function run() {
 	const chars = Array.from(sql);
 	const report = JSON.parse(reply.result);
 	latest = null;
-	verdict.hidden = true;
+	for (const id of STAGES) delete stageCode[id];
 	if (report.sources_error || report.settings_error) {
 		underline(chars, []);
 		const what = report.sources_error ? 'The sources are not valid' : 'The sqlbabel.toml or session is not valid';
 		setStage('parse', 'skipped', terminal(`<span class="bad">${what}:</span> ${escape(report.sources_error ?? report.settings_error)}`));
 		for (const id of ['checks', 'translate', 'run']) setStage(id, 'skipped');
+		showOutput(emptyOutput('Not translated', escape(what) + '. See Problems below.'));
+		selectTab('problems');
 		return;
 	}
 	if (report.empty) {
 		underline(chars, []);
-		for (const id of ['parse', 'checks', 'translate', 'run']) setStage(id, 'skipped');
+		for (const id of STAGES) setStage(id, 'skipped');
+		showOutput(emptyOutput('Nothing to translate', 'Type Snowflake SQL on the left, or open an example.'));
 		return;
 	}
 	const spans = [];
@@ -225,6 +302,9 @@ async function run() {
 	const warnings = (report.warnings ?? []).map((w) => terminal(`<span class="warn">warning:</span> ${escape(w)}`)).join('');
 	const parse = report.parse;
 	add(parse.diagnostics, 'error');
+	stageCode.parse = parse.diagnostics?.[0]?.code;
+	stageCode.checks = report.checks.diagnostics?.[0]?.code ?? report.checks.findings?.[0]?.code;
+	stageCode.translate = report.translate.diagnostics?.[0]?.code;
 	setStage(
 		'parse',
 		parse.status,
@@ -252,23 +332,22 @@ async function run() {
 	const tone = (html) => (refused ? html.replace('class="bad"', 'class="warn"') : html);
 	for (const diagnostic of translate.diagnostics ?? [])
 		spans.push({ kind: refused ? 'warn' : 'error', span: diagnostic.span, text: tone(rendered(diagnostic, chars)) });
-	let body = '';
+	let problems = '';
 	if (translate.status !== 'skipped') {
 		// Translated SQL keeps its line layout and scrolls sideways; diagnostics still wrap.
-		body = (translate.statements ?? [])
-			.map((s) => helperMacros(s.setup ?? []) + `<pre class="terminal sql">${escape(s.sql)}</pre>`)
-			.join('');
-		body = unknownRelationHints(translate.diagnostics) + body + conversionNotes(translate);
-		body += (translate.diagnostics ?? []).map((d) => terminal(tone(rendered(d, chars)))).join('');
-		body += allowButtons(translate.diagnostics);
-	}
+		const sql = (translate.statements ?? []).map((s) => helperMacros(s.setup ?? []) + numbered(s.sql)).join('');
+		const reason = escape(translate.diagnostics?.[0]?.message ?? 'no supported conversion');
+		if (sql) showOutput(sql + conversionNotes(translate), 'translated · read-only');
+		else if (refused) showOutput(emptyOutput('Not translated', `${reason}.`, 'Valid Snowflake SQL that SQLBabel declines to translate. See Problems below.'));
+		else showOutput(emptyOutput('Not translated', 'See Problems below.'));
+		problems = unknownRelationHints(translate.diagnostics);
+		problems += (translate.diagnostics ?? []).map((d) => terminal(tone(rendered(d, chars)))).join('');
+		problems += allowButtons(translate.diagnostics);
+	} else showOutput(emptyOutput('Not translated', `${STAGE_NAMES[parse.status === 'pass' ? 'checks' : 'parse']} stopped first. See Problems below.`));
 	const policy = translate.status === 'skipped' ? '' : choicesSummary();
-	if (refused) {
-		const reason = translate.diagnostics?.[0]?.message ?? 'no supported conversion';
-		verdict.innerHTML = `<strong>Valid Snowflake SQL, not translated:</strong> ${escape(reason)}`;
-		verdict.hidden = false;
-		setStage('translate', 'refused', body, policy, 'not translated');
-	} else setStage('translate', translate.status, body, policy);
+	if (refused) setStage('translate', 'refused', problems, `${stageCode.translate} · not translated`, 'not translated');
+	else setStage('translate', translate.status, problems, translate.status === 'pass' ? policy : '');
+	selectTab(translate.status === 'pass' ? 'results' : 'problems');
 	underline(chars, spans);
 	shown = { chars, spans };
 
@@ -280,8 +359,8 @@ async function run() {
 		if (duckdb) execute();
 		else showDuckDBLoading();
 	} else if (translate.status === 'pass') {
-		setStage('run', 'skipped', terminal('<span class="dim">Runs one statement at a time.</span>'));
-	} else setStage('run', 'skipped', '', refused ? 'nothing was translated' : '');
+		setStage('run', 'skipped', '<p class="pg-empty">The playground runs one statement at a time.</p>', 'one statement at a time');
+	} else setStage('run', 'skipped', '<p class="pg-empty">Nothing ran: the SQL was not translated.</p>', 'skipped');
 }
 
 // A button to allow each refused known difference, once each; strict mode refuses them whatever
@@ -297,7 +376,7 @@ function allowButtons(diagnostics) {
 function allowDifference(name) {
 	allowed.set(name, true);
 	renderChoices();
-	$('#pg-allow-panel').open = true;
+	showView('config');
 	// The list scrolls on its own; bring the newly ticked row into it without moving the page.
 	const row = allowList.querySelector(`[data-difference="${name}"]`)?.parentElement;
 	if (row) allowList.scrollTop = row.offsetTop - allowList.offsetTop - allowList.clientHeight / 2;
@@ -362,7 +441,7 @@ function addRelation(name) {
 	const before = sourcesBox.value.trimEnd();
 	const head = `${before ? `${before}\n` : 'sources:\n'}  - name: ${sourceName(name)}\n    columns:\n      - name: `;
 	sourcesBox.value = `${head}${STUB_COLUMN[0]}\n        type: ${STUB_COLUMN[1]}\n`;
-	sourcesBox.closest('details').open = true;
+	showView('sources');
 	sourcesBox.focus();
 	sourcesBox.setSelectionRange(head.length, head.length + STUB_COLUMN[0].length);
 	schedule();
@@ -444,7 +523,7 @@ function showDuckDBLoading() {
 }
 
 function renderDuckDBProgress() {
-	const bar = $('#stage-run .pg-progress span');
+	const bar = $('.pg-body[data-stage="run"] .pg-progress span');
 	if (!bar) return;
 	const done = percent(duckdbReceived, DUCKDB_WASM_BYTES);
 	bar.style.width = `${done}%`;
@@ -481,7 +560,8 @@ async function execute() {
 			if (ticket !== running) return;
 			const columns = fields.map((_, index) => Array.from(result.getChildAt(index).toArray()));
 			const { html: table, rows } = resultTable(own.length === fields.length ? own : fields, columns);
-			setStage('run', 'pass', table, `${rows} row${rows === 1 ? '' : 's'} · ${elapsed.toFixed(0)} ms · DuckDB ${duckdb.version}`);
+			setStage('run', 'pass', table, `${rows} row${rows === 1 ? '' : 's'} · ${elapsed.toFixed(0)} ms`);
+			$('#pg-meta').textContent = `DuckDB ${duckdb.version} in your browser`;
 		} finally {
 			await conn.close();
 		}
@@ -562,39 +642,70 @@ allowList.addEventListener('change', (event) => {
 	schedule();
 });
 rowsBox.addEventListener('input', () => latest && duckdb && schedule());
-sqlBox.addEventListener('scroll', () => (marks.scrollTop = sqlBox.scrollTop));
+sqlBox.addEventListener('scroll', syncEditor);
+new ResizeObserver(syncEditor).observe(sqlBox);
+
+// The cursor's line and column, in the status bar.
+function showPosition() {
+	const before = sqlBox.value.slice(0, sqlBox.selectionStart).split('\n');
+	$('#pg-pos').textContent = `Ln ${before.length}, Col ${Array.from(before.at(-1)).length + 1}`;
+}
+for (const type of ['keyup', 'click', 'input', 'select']) sqlBox.addEventListener(type, showPosition);
+
+$('.pg-tabs').addEventListener('click', (event) => {
+	const tab = event.target.closest('[role=tab]');
+	if (tab) selectTab(tab.id.slice('tab-'.length));
+});
+
+// The left pane shows the SQL, or one of the project's files: the sources, the fixture rows, or the
+// sqlbabel.toml with the settings that make it.
+const VIEWS = { sources: ['sources.yml', 'YAML'], rows: ['fixtures.sql', 'DuckDB SQL'], config: ['sqlbabel.toml', 'TOML · from the settings below'] };
+function showView(view) {
+	for (const pane of document.querySelectorAll('.pg-view')) pane.hidden = pane.dataset.view !== view;
+	for (const file of document.querySelectorAll('.pg-files [data-view]')) file.setAttribute('aria-pressed', String(file.dataset.view === view));
+	const [name, kind] = VIEWS[view] ?? [activeExample ? fileName(examples.find((example) => example.key === activeExample)) : 'query.sql', 'Snowflake'];
+	$('#pg-file-name').textContent = name;
+	$('#pg-file-kind').textContent = kind;
+	if (view === 'sql') {
+		setActiveExample(activeExample);
+		syncEditor();
+	} else for (const chip of examplesBox.querySelectorAll('.pg-file')) chip.setAttribute('aria-pressed', 'false');
+}
+document.querySelector('.pg-files').addEventListener('click', (event) => {
+	const view = event.target.closest('[data-view]')?.dataset.view;
+	if (view) showView(view);
+});
 
 // The example chips: one click loads an example and runs it, and the link names it
 // (`?example=<slug>`) so it can be shared.
 const examples = EXAMPLE_GROUPS.flatMap((group) => group.examples);
 const examplesBox = $('#pg-examples');
-examplesBox.innerHTML = EXAMPLE_GROUPS.map(
-	(group) =>
-		`<div class="pg-group"><p class="pg-group-head"><strong>${escape(group.title)}</strong> <span>${escape(group.tagline)}</span></p>` +
-		'<div class="pg-chips">' +
-		group.examples
-			.map(
-				(example) =>
-					`<button class="pg-chip" type="button" aria-pressed="false" data-example="${example.key}" data-stops="${example.stops ?? 'none'}">` +
-					`<span class="pg-chip-name">${escape(example.name)}</span><span class="pg-chip-stop">${escape(stopLabel(example.stops))}</span></button>`,
-			)
-			.join('') +
-		'</div></div>',
-).join('');
+// Each example is a file in the sidebar, its dot coloured by where its run stops.
+const fileName = (example) => `${example.slug.replaceAll('-', '_')}.sql`;
+examplesBox.innerHTML = examples
+	.map(
+		(example) =>
+			`<button class="pg-file" type="button" aria-pressed="false" data-example="${example.key}" data-stops="${example.stops ?? 'none'}" title="${escape(example.name)}: ${escape(stopLabel(example.stops))}">` +
+			`<i aria-hidden="true"></i>${escape(fileName(example))}</button>`,
+	)
+	.join('');
 
 let activeExample = null;
 function setActiveExample(key) {
 	activeExample = key;
-	for (const chip of examplesBox.querySelectorAll('.pg-chip')) chip.setAttribute('aria-pressed', String(chip.dataset.example === key));
+	for (const chip of examplesBox.querySelectorAll('.pg-file')) chip.setAttribute('aria-pressed', String(chip.dataset.example === key));
+	$('#pg-file-name').textContent = key ? fileName(examples.find((example) => example.key === key)) : 'query.sql';
 }
 
 function loadExample(key) {
 	sqlBox.value = EXAMPLES[key];
 	setActiveExample(key);
+	showView('sql');
+	sqlBox.scrollTop = sqlBox.scrollLeft = 0;
 }
 
 examplesBox.addEventListener('click', (event) => {
-	const key = event.target.closest('.pg-chip')?.dataset.example;
+	const key = event.target.closest('.pg-file')?.dataset.example;
 	if (!key) return;
 	loadExample(key);
 	const url = new URL(location.href);
@@ -631,7 +742,10 @@ else {
 }
 sourcesBox.value = SOURCES;
 rowsBox.value = ROWS;
+for (const id of STAGES) setStage(id, 'waiting', '', '');
 setStage('parse', 'loading', '', 'loading the engine…', 'loading');
+showOutput(emptyOutput('Loading the engine…', 'SQLBabel runs in your browser, compiled to WebAssembly.'));
+showPosition();
 await engineReady;
 differences = JSON.parse((await engine('differences', {})).result);
 renderChoices();
