@@ -8,7 +8,9 @@ use crate::postgres::conversion::_helpers::expressions::literals::{
 };
 use crate::postgres::conversion::_helpers::expressions::operators::coerced;
 use crate::postgres::conversion::_helpers::support::scope::Site;
-use crate::postgres::conversion::_helpers::support::tree::{outside_function, outside_syntax};
+use crate::postgres::conversion::_helpers::support::tree::{
+    outside_function, outside_syntax, refused_function,
+};
 use crate::postgres::conversion::constants::{
     CLOCK_FIELD_DIGITS, CLOCK_MAX_FIELDS, CLOCK_MIN_FIELDS, CLOCK_UNITS, DATE_FIELD_ERROR,
     DATE_RANGE, DATE_RANGE_ERROR, DATE_TEXT_LENGTH, DATETIME_RULE, DATETIME_STAR, DAYS_PER_MONTH,
@@ -727,61 +729,154 @@ fn justify(name: &str, interval: &Emitted) -> String {
     )
 }
 
-/// `make_interval(years, months, weeks, days, hours, mins, secs)` with PostgreSQL's zero defaults, raising on a field beyond its interval.
+/// `make_interval(years, months, weeks, days, hours, mins, secs)` with PostgreSQL's zero defaults, raising as PostgreSQL does on a field beyond its interval: `years * 12` and then `+ months` in 32 bits, the same for weeks and days, and `secs` finite and in microseconds, with the hours and minutes, in 64 bits. A field left out or the literal 0 drops out, and a check on literals alone is made here, so a plain call reads plainly; the hours and minutes alone always fit 64 bits.
 fn make_interval(args: &[Emitted]) -> Result<Emitted, Refusal> {
-    if args.is_empty() {
-        return Ok(typed(
-            "INTERVAL '0 seconds'".to_owned(),
-            PostgresType::Interval,
+    if args.len() > MAKE_INTERVAL_FIELDS {
+        return Err(outside_function(
+            "make_interval",
+            "make_interval takes at most seven arguments".to_owned(),
         ));
     }
-    let mut fields: Vec<String> = Vec::new();
+    // Each field given and not the literal 0: its SQL, and its value when a literal, the seconds as whole microseconds.
+    let mut fields: [Term; MAKE_INTERVAL_FIELDS] = Default::default();
+    let mut present = Vec::new();
     for (index, arg) in args.iter().enumerate() {
         let (target, name) = interval_field(index);
-        fields.push(format!(
-            "CAST({} AS {name})",
-            coerced(arg, target, "make_interval")?
+        let sql = format!("CAST({} AS {name})", coerced(arg, target, "make_interval")?);
+        let value = match index {
+            SECONDS_FIELD => number_literal::<f64>(arg.literal.as_ref())
+                .map(|secs| (secs * MICROS_PER_SECOND as f64).round_ties_even())
+                .filter(|micros| {
+                    (-9.223_372_036_854_775_808e18..9.223_372_036_854_775_808e18).contains(micros)
+                })
+                .map(|micros| micros as i128),
+            _ => literal_integer(arg).map(i128::from),
+        };
+        if value.is_none() {
+            present.push(format!("{} IS NOT NULL", arg.sql));
+        }
+        if value != Some(0) {
+            fields[index] = Some((sql, value));
+        }
+    }
+    let [years, months, weeks, days, hours, mins, secs] = fields;
+    let scaled = |field: Term, by: i64| {
+        field.map(|(sql, value)| (format!("{sql} * {by}"), value.map(|v| v * i128::from(by))))
+    };
+    // The seconds in microseconds as the interval holds them, and as the check reads them: a NaN or an infinity there is NULL, failing the check, as DuckDB's AND may read it before the test for one.
+    let micros_of = |cast: &str| {
+        secs.as_ref().map(|(sql, value)| {
+            (
+                format!("{cast}(round_even({sql} * {MICROS_PER_SECOND}, 0) AS BIGINT)"),
+                *value,
+            )
+        })
+    };
+    let (secs_micros, secs_wide) = (micros_of("CAST"), micros_of("TRY_CAST"));
+    let int32 = (i128::from(i32::MIN), i128::from(i32::MAX));
+    let int64 = (i128::from(i64::MIN), i128::from(i64::MAX));
+    let (years, weeks) = (scaled(years, 12), scaled(weeks, 7));
+    let (hours, mins) = (
+        scaled(hours, MICROS_PER_HOUR),
+        scaled(mins, MICROS_PER_MINUTE),
+    );
+    let mut checks = Vec::new();
+    if years.is_some() {
+        checks.extend(in_range(&[&years], int32));
+        if months.is_some() {
+            checks.extend(in_range(&[&years, &months], int32));
+        }
+    }
+    if weeks.is_some() {
+        checks.extend(in_range(&[&weeks], int32));
+        if days.is_some() {
+            checks.extend(in_range(&[&weeks, &days], int32));
+        }
+    }
+    if let Some((sql, None)) = &secs {
+        let micros = format!("round_even({sql} * {MICROS_PER_SECOND}, 0)");
+        checks.push(format!(
+            "NOT isinf({sql}) AND NOT isnan({sql}) AND {micros} >= -9223372036854775808 AND {micros} < 9223372036854775808"
         ));
     }
-    for index in fields.len()..MAKE_INTERVAL_FIELDS {
-        fields.push(format!("CAST(0 AS {})", interval_field(index).1));
+    if secs.is_some() && (hours.is_some() || mins.is_some()) {
+        checks.extend(in_range(&[&hours, &mins, &secs_wide], int64));
     }
-    let [years, months, weeks, days, hours, mins, secs] =
-        <[String; 7]>::try_from(fields).map_err(|_| {
-            outside_function(
-                "make_interval",
-                "make_interval takes at most seven arguments".to_owned(),
-            )
-        })?;
-    let fits32 = |x: &str| format!("{x} BETWEEN -2147483648 AND 2147483647");
-    let micros = format!("round_even({secs} * {MICROS_PER_SECOND}, 0)");
-    let time = format!("{hours} * {MICROS_PER_HOUR} + {mins} * {MICROS_PER_MINUTE}");
-    let valid = [
-        format!("NOT isinf({secs}) AND NOT isnan({secs})"),
-        fits32(&format!("{years} * 12")),
-        fits32(&format!("{years} * 12 + {months}")),
-        fits32(&format!("{weeks} * 7")),
-        fits32(&format!("{weeks} * 7 + {days}")),
-        format!("{micros} >= -9223372036854775808 AND {micros} < 9223372036854775808"),
-        format!("CAST({time} AS HUGEINT) + CAST({micros} AS HUGEINT) BETWEEN -9223372036854775808 AND 9223372036854775807"),
+    let parts: Vec<String> = [
+        summed(&[&years, &months]).map(|sql| format!("to_months(CAST({sql} AS INTEGER))")),
+        summed(&[&weeks, &days]).map(|sql| format!("to_days(CAST({sql} AS INTEGER))")),
+        summed(&[&hours, &mins, &secs_micros])
+            .map(|sql| format!("to_microseconds(CAST({sql} AS BIGINT))")),
     ]
-    .join(" AND ");
-    let present = args
-        .iter()
-        .map(|arg| format!("{} IS NOT NULL", arg.sql))
-        .collect::<Vec<_>>()
-        .join(" AND ");
-    Ok(typed(
-        format!(
-            "(CASE WHEN {valid} THEN {} WHEN {present} THEN CAST(error('{INTERVAL_RANGE_ERROR}') AS INTERVAL) END)",
-            interval_of(
-                &format!("{years} * 12 + {months}"),
-                &format!("{weeks} * 7 + {days}"),
-                &format!("{time} + CAST({micros} AS BIGINT)")
-            )
+    .into_iter()
+    .flatten()
+    .collect();
+    let interval = match parts.is_empty() {
+        true => "INTERVAL '0 seconds'".to_owned(),
+        false => parts.join(" + "),
+    };
+    let error = format!("CAST(error('{INTERVAL_RANGE_ERROR}') AS INTERVAL)");
+    let sql = match (checks.is_empty(), present.is_empty()) {
+        (true, _) => interval,
+        _ if checks.iter().any(|check| check == "FALSE") => match present.is_empty() {
+            true => error,
+            false => format!("(CASE WHEN {} THEN {error} END)", present.join(" AND ")),
+        },
+        (false, true) => format!(
+            "(CASE WHEN {} THEN {interval} ELSE {error} END)",
+            checks.join(" AND ")
         ),
-        PostgresType::Interval,
-    ))
+        (false, false) => format!(
+            "(CASE WHEN {} THEN {interval} WHEN {} THEN {error} END)",
+            checks.join(" AND "),
+            present.join(" AND ")
+        ),
+    };
+    Ok(typed(sql, PostgresType::Interval))
+}
+
+/// A term of a sum `make_interval` builds: its SQL and its value when a literal, `None` when it is 0.
+type Term = Option<(String, Option<i128>)>;
+
+/// The sum of `terms`, its literals folded, `None` when it is 0.
+fn summed(terms: &[&Term]) -> Option<String> {
+    let terms: Vec<&(String, Option<i128>)> =
+        terms.iter().filter_map(|term| term.as_ref()).collect();
+    let literal: i128 = terms.iter().filter_map(|(_, value)| *value).sum();
+    let mut sql: Vec<String> = terms
+        .iter()
+        .filter(|(_, value)| value.is_none())
+        .map(|(sql, _)| sql.clone())
+        .collect();
+    if literal != 0 {
+        sql.push(literal.to_string());
+    }
+    match sql.is_empty() {
+        true => None,
+        false => Some(sql.join(" + ")),
+    }
+}
+
+/// The check that `terms` sum within `bounds`, in 128 bits so the sum cannot overflow first: `None` when every term is a literal and they do, `FALSE` when they do not.
+fn in_range(terms: &[&Term], bounds: (i128, i128)) -> Option<String> {
+    let terms: Vec<&(String, Option<i128>)> =
+        terms.iter().filter_map(|term| term.as_ref()).collect();
+    let literal: Option<i128> = terms.iter().map(|(_, value)| *value).sum();
+    if let Some(total) = literal {
+        return match (bounds.0..=bounds.1).contains(&total) {
+            true => None,
+            false => Some("FALSE".to_owned()),
+        };
+    }
+    let sum = terms
+        .iter()
+        .map(|(sql, value)| match value {
+            Some(value) => format!("CAST({value} AS HUGEINT)"),
+            None => format!("CAST({sql} AS HUGEINT)"),
+        })
+        .collect::<Vec<_>>()
+        .join(" + ");
+    Some(format!("{sum} BETWEEN {} AND {}", bounds.0, bounds.1))
 }
 
 /// The date `sql` raising where PostgreSQL holds no such date; `base` infinite keeps an infinite result.
@@ -893,6 +988,10 @@ pub(crate) fn datetime_function(
                     matches!(name, "make_timestamptz"),
                 )
             }
+            [_, _, _, _, _, _, _] if name == "make_timestamptz" => Err(refused_function(
+                name,
+                "no rule reads make_timestamptz's time zone as PostgreSQL does".to_owned(),
+            )),
             _ => wrong(),
         }),
         "date_add" | "date_subtract" => Some(match args {
