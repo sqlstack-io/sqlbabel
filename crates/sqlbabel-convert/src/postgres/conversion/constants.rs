@@ -424,7 +424,7 @@ pub const REGEX_ARITY: &[(&str, usize)] = &[
     ("regexp_split_to_table", 3),
     ("string_to_array", 3),
     ("string_to_table", 3),
-    ("substring", 2),
+    ("substring", 3),
 ];
 /// The set-returning forms of [`REGEX_FUNCTIONS`]' lists, and the list each unnests.
 pub const SPLIT_SETS: &[(&str, &str)] = &[
@@ -432,6 +432,8 @@ pub const SPLIT_SETS: &[(&str, &str)] = &[
     ("regexp_split_to_table", "regexp_split_to_array"),
     ("string_to_table", "string_to_array"),
 ];
+/// The error `substring(x SIMILAR p ESCAPE e)` raises after the rejected-argument fragment for an escape of more than one character.
+pub const INVALID_ESCAPE_ERROR: &str = "invalid escape string";
 /// The anchors a pattern splitting text may not hold: RE2 splits at an empty match where `^` or `$` stands, which PostgreSQL skips.
 pub const SPLIT_ANCHORS: &[char] = &['^', '$'];
 /// [`PATTERN_OPERATOR_TEST`] with [`SPLIT_ANCHORS`], as an RE2 test of a splitting pattern a column holds.
