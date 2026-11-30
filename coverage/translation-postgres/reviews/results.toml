@@ -1,5 +1,6 @@
 # Sign-offs of the result-matching measure's link map and not-translatable groups. The link map
-# in form-links.toml and the function links are unreviewed; the eight not-translatable groups are signed.
+# in form-links.toml and the function links are unreviewed; the eight not-translatable groups and the
+# declared-refusal group are signed.
 
 [[signoff]]
 subject = "not-translatable:catalogue-and-server-state"
@@ -48,3 +49,9 @@ subject = "not-translatable:xml"
 sha256 = "9a30b00bafddf5cf43154475c660f40b73b39fb64c16ddeca3aa1336aefdefea"
 scope = "full"
 reviewed_utc = "2026-11-30T10:05:08Z"
+
+[[signoff]]
+subject = "declared-refusal:empty-bit-string"
+sha256 = "bfde0165ead5d8e6a7a62bf4e360af7f6de41c9c6543c435dfee1457503b77d8"
+scope = "full"
+reviewed_utc = "2026-11-30T16:30:00Z"
