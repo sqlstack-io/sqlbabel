@@ -16,8 +16,9 @@ use crate::postgres::conversion::_helpers::support::tree::{
 use crate::postgres::conversion::constants::{
     ARE_DIRECTOR, ASCII_LOWER, ASCII_UPPER, DOT_MATCHES_NEWLINE, ILIKE_KIND,
     PATTERN_OPERATOR_CHARACTERS, PATTERN_OPERATOR_TEST, PATTERN_RULE, PREFIX_OPERATOR, REGEX_ARITY,
-    REGEX_FUNCTIONS, REGEX_GROUP_OPTIONS, SUBSTRING_FUNCTION, UNMATCHED_REGEX_CHARACTERS,
-    UNMATCHED_REGEX_TEST, UNREAD_PATTERN_ERROR, UNREAD_REPLACEMENT_ERROR,
+    REGEX_FUNCTIONS, REGEX_GROUP_OPTIONS, SPLIT_ANCHORS, SPLIT_PATTERN_TEST, SUBSTRING_FUNCTION,
+    UNMATCHED_REGEX_CHARACTERS, UNMATCHED_REGEX_TEST, UNREAD_PATTERN_ERROR,
+    UNREAD_REPLACEMENT_ERROR,
 };
 use crate::postgres::conversion::models::{Emitted, PostgresType};
 
@@ -28,6 +29,8 @@ enum Reading {
     Test,
     /// An extraction: only text, `.`, `^` and `$`, so every match at a position has one length and RE2 and ARE pick the same one.
     Extract,
+    /// A split: an extraction's text without `^` or `$`, whose empty matches RE2 splits at and ARE does not.
+    Split,
 }
 
 /// Whether a literal pattern holds what no rule reads for `reading`.
@@ -40,6 +43,9 @@ fn unread(pattern: &str, reading: Reading) -> bool {
                 || quantified_anchor(pattern)
         }
         Reading::Extract => pattern.contains(PATTERN_OPERATOR_CHARACTERS),
+        Reading::Split => {
+            pattern.contains(PATTERN_OPERATOR_CHARACTERS) || pattern.contains(SPLIT_ANCHORS)
+        }
     }
 }
 
@@ -56,6 +62,7 @@ fn unread_test(reading: Reading) -> &'static str {
     match reading {
         Reading::Test => UNMATCHED_REGEX_TEST,
         Reading::Extract => PATTERN_OPERATOR_TEST,
+        Reading::Split => SPLIT_PATTERN_TEST,
     }
 }
 
@@ -330,14 +337,14 @@ pub(crate) fn pattern_function(
         return None;
     }
     let _rule = site.log.rule(PATTERN_RULE);
-    Some(pattern_call(name, args))
+    Some(pattern_call(name, name, args))
 }
 
-/// One regular expression function.
-fn pattern_call(name: &str, args: &[Emitted]) -> Result<Emitted, Refusal> {
+/// One regular expression or splitting function, `name` as written and `function` the scalar it computes as.
+fn pattern_call(name: &str, function: &str, args: &[Emitted]) -> Result<Emitted, Refusal> {
     let within = REGEX_ARITY
         .iter()
-        .any(|(function, most)| *function == name && (2..=*most).contains(&args.len()));
+        .any(|(known, most)| *known == name && (2..=*most).contains(&args.len()));
     if !args.iter().all(matchable) {
         let taken = args.iter().take(2).all(is_text_like)
             && args
@@ -349,7 +356,7 @@ fn pattern_call(name: &str, args: &[Emitted]) -> Result<Emitted, Refusal> {
         });
     }
     let sqls: Vec<String> = args.iter().map(text_sql).collect();
-    match (name, args) {
+    match (function, args) {
         ("regexp_like", [_, pattern]) => {
             let (p, test) = regex(name, pattern, (Reading::Test, "", false))?;
             Ok(typed(
@@ -445,9 +452,72 @@ fn pattern_call(name: &str, args: &[Emitted]) -> Result<Emitted, Refusal> {
                 PostgresType::Text,
             ))
         }
+        ("regexp_match" | "regexp_split_to_array", [_, _])
+            if args
+                .iter()
+                .any(|value| value.data_type == PostgresType::Null) =>
+        {
+            Ok(typed(
+                "CAST(NULL AS VARCHAR[])".to_owned(),
+                PostgresType::TextArray,
+            ))
+        }
+        ("regexp_match", [_, pattern]) => {
+            let (p, test) = regex(name, pattern, (Reading::Extract, "", false))?;
+            let x = &sqls[0];
+            Ok(typed(
+                read_only(
+                    args,
+                    test,
+                    &format!(
+                        "(CASE WHEN regexp_matches({x}, {p}) THEN [regexp_extract({x}, {p})] END)"
+                    ),
+                    "VARCHAR[]",
+                ),
+                PostgresType::TextArray,
+            ))
+        }
+        ("regexp_split_to_array", [_, pattern]) => {
+            let (p, test) = regex(name, pattern, (Reading::Split, "", false))?;
+            let checks: Vec<(String, String)> = test
+                .into_iter()
+                .map(|test| (test, quoted_text(UNREAD_PATTERN_ERROR)))
+                .collect();
+            Ok(typed(
+                guarded(
+                    args,
+                    &checks,
+                    &format!("string_split_regex({}, {p})", sqls[0]),
+                    "VARCHAR[]",
+                ),
+                PostgresType::TextArray,
+            ))
+        }
+        ("string_to_array", [_, delimiter]) => Ok(typed(
+            string_to_array(&sqls[0], delimiter, &sqls[1]),
+            PostgresType::TextArray,
+        )),
         _ if within => Err(untaken(name)),
         _ => Err(wrong(name, args)),
     }
+}
+
+/// `string_to_array(x, d)`: no elements for empty text, its characters for a NULL delimiter, the whole text for an empty one; the branch chosen now for a literal delimiter.
+fn string_to_array(x: &str, delimiter: &Emitted, d: &str) -> String {
+    let empty = "CAST([] AS VARCHAR[])";
+    let split = match literal_text(delimiter) {
+        Some("") => format!("[{x}]"),
+        Some(_) => format!("string_split({x}, {d})"),
+        None => format!(
+            "CASE WHEN {d} IS NULL THEN string_split({x}, '') WHEN {d} = '' THEN [{x}] ELSE string_split({x}, {d}) END"
+        ),
+    };
+    format!("(CASE WHEN {x} IS NULL THEN NULL WHEN {x} = '' THEN {empty} ELSE {split} END)")
+}
+
+/// The list a set-returning split or match call unnests, `name` its set form: `regexp_matches`, `regexp_split_to_table` or `string_to_table`.
+pub(crate) fn split_list(name: &str, list: &str, args: &[Emitted]) -> Result<Emitted, Refusal> {
+    pattern_call(name, list, args)
 }
 
 /// The refusal of a regular expression call PostgreSQL takes and no rule converts: one with `character(n)`, flags, a start or an occurrence.
