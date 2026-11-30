@@ -513,6 +513,12 @@ forms = ["db.expressions.window-functions-frame"]
 constructs = ["node:match_recognize"]
 forms = ["db.query.select-match-recognize", "db.query.select-match-recognize-define", "db.query.select-match-recognize-measures", "db.query.select-match-recognize-pattern"]
 
+# FIRST, LAST, NEXT and PREV of a row-pattern variable are calls only MATCH_RECOGNIZE makes; elsewhere
+# FIRST and LAST are the aggregates.
+[[within]]
+constructs = ["node:match_recognize"]
+forms = ["db.functions.match-recognize-first", "db.functions.match-recognize-last", "db.functions.match-recognize-next", "db.functions.match-recognize-prev"]
+
 # A window with a written frame.
 [[link]]
 constructs = ["spelling:window_frame"]

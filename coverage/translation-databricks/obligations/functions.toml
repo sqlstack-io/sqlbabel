@@ -1,7 +1,8 @@
 # Translation obligations of family functions: per form, the generated cases' type
 # combinations, NULL arguments and error parity, and the effect cases, each met by its
-# one case. Written by scripts/build_translation_obligations_databricks.py from the
-# published cases' tags; boundary cases are uncited. See README.md.
+# one case, or a set-aside type combination with a loud divergence by the form's other
+# cases of its types. Written by scripts/build_translation_obligations_databricks.py from
+# the published cases' tags; boundary cases are uncited. See README.md.
 
 [[obligation]]
 id = "db.functions.abs.t001"
@@ -1086,10 +1087,10 @@ id = "db.functions.array-agg.t002"
 form = "db.functions.array-agg"
 kind = "type_combination"
 target = "INT"
-note = "array-agg with arguments of type INT."
+note = "array-agg with arguments of type INT. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/array-agg.toml#t001_types_1"]
+cases = ["cases/translation/functions/array-agg.types.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -1097,10 +1098,10 @@ id = "db.functions.array-agg.t003"
 form = "db.functions.array-agg"
 kind = "type_combination"
 target = "STRING"
-note = "array-agg with arguments of type STRING."
+note = "array-agg with arguments of type STRING. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/array-agg.toml#t002_types_2"]
+cases = ["cases/translation/functions/array-agg.types.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -1123,6 +1124,28 @@ note = "array-agg with a STRING value where the page documents INT."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/array-agg.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.array-agg.t006"
+form = "db.functions.array-agg"
+kind = "type_combination"
+target = "STRING"
+note = "array_agg of STRING values: one value repeated, so no row order changes the result. Hand-written for the type-combination recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array-agg.types.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.array-agg.t007"
+form = "db.functions.array-agg"
+kind = "type_combination"
+target = "INT"
+note = "array_agg of INT values: one value repeated, so no row order changes the result. Hand-written for the type-combination recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/array-agg.types.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -2967,10 +2990,10 @@ id = "db.functions.avg.t004"
 form = "db.functions.avg"
 kind = "type_combination"
 target = "BIGINT"
-note = "avg of BIGINT values past 2^53. Hand-written for the phase-2 recording."
+note = "avg of BIGINT values past 2^53. Hand-written for the phase-2 recording. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/avg.p2b.hand.toml#p001"]
+cases = ["cases/translation/functions/avg.types.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -3037,6 +3060,17 @@ note = "avg with a STRING value where the page documents INT."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/avg.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.avg.t011"
+form = "db.functions.avg"
+kind = "type_combination"
+target = "BIGINT"
+note = "avg of BIGINT values: small integers, so every order of addition is exact. Hand-written for the type-combination recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/avg.types.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -5475,10 +5509,10 @@ id = "db.functions.collect-list.t005"
 form = "db.functions.collect-list"
 kind = "type_combination"
 target = "INT"
-note = "collect-list with arguments of type INT."
+note = "collect-list with arguments of type INT. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/collect-list.toml#t001_types_1"]
+cases = ["cases/translation/functions/collect-list.pcr.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -5486,10 +5520,10 @@ id = "db.functions.collect-list.t006"
 form = "db.functions.collect-list"
 kind = "type_combination"
 target = "STRING"
-note = "collect-list with arguments of type STRING."
+note = "collect-list with arguments of type STRING. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/collect-list.toml#t002_types_2"]
+cases = ["cases/translation/functions/collect-list.types.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -5512,6 +5546,17 @@ note = "collect-list with a STRING value where the page documents INT."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/collect-list.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.collect-list.t009"
+form = "db.functions.collect-list"
+kind = "type_combination"
+target = "STRING"
+note = "collect_list of STRING values: one value repeated, so no row order changes the result. Hand-written for the type-combination recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/collect-list.types.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -9490,10 +9535,10 @@ id = "db.functions.first.t001"
 form = "db.functions.first"
 kind = "type_combination"
 target = "INT"
-note = "first with arguments of type INT."
+note = "first with arguments of type INT. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/first.toml#t001_types_1"]
+cases = ["cases/translation/functions/first.types.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -9501,10 +9546,10 @@ id = "db.functions.first.t002"
 form = "db.functions.first"
 kind = "type_combination"
 target = "STRING"
-note = "first with arguments of type STRING."
+note = "first with arguments of type STRING. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/first.toml#t002_types_2"]
+cases = ["cases/translation/functions/first.types.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -9530,6 +9575,28 @@ cases = ["cases/translation/functions/first.toml#t006_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "db.functions.first.t005"
+form = "db.functions.first"
+kind = "type_combination"
+target = "INT"
+note = "first of INT values: one value repeated, so no row order changes the result. Hand-written for the type-combination recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/first.types.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.first.t006"
+form = "db.functions.first"
+kind = "type_combination"
+target = "STRING"
+note = "first of STRING values: one value repeated, so no row order changes the result. Hand-written for the type-combination recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/first.types.hand.toml#p002"]
+required = true
+
+[[obligation]]
 id = "db.functions.first-value.t001"
 form = "db.functions.first-value"
 kind = "type_combination"
@@ -9545,10 +9612,10 @@ id = "db.functions.first-value.t002"
 form = "db.functions.first-value"
 kind = "type_combination"
 target = "INT"
-note = "first-value with arguments of type INT."
+note = "first-value with arguments of type INT. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/first-value.toml#t001_types_1"]
+cases = ["cases/translation/functions/first-value.types.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -9556,10 +9623,10 @@ id = "db.functions.first-value.t003"
 form = "db.functions.first-value"
 kind = "type_combination"
 target = "STRING"
-note = "first-value with arguments of type STRING."
+note = "first-value with arguments of type STRING. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/first-value.toml#t002_types_2"]
+cases = ["cases/translation/functions/first-value.types.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -9582,6 +9649,28 @@ note = "first-value with a STRING value where the page documents INT."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/first-value.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.first-value.t006"
+form = "db.functions.first-value"
+kind = "type_combination"
+target = "STRING"
+note = "first_value of STRING values: one value repeated, so no row order changes the result. Hand-written for the type-combination recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/first-value.types.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.first-value.t007"
+form = "db.functions.first-value"
+kind = "type_combination"
+target = "INT"
+note = "first_value of INT values: one value repeated, so no row order changes the result. Hand-written for the type-combination recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/first-value.types.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -18048,10 +18137,10 @@ id = "db.functions.last.t001"
 form = "db.functions.last"
 kind = "type_combination"
 target = "INT"
-note = "last with arguments of type INT."
+note = "last with arguments of type INT. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/last.toml#t001_types_1"]
+cases = ["cases/translation/functions/last.types.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -18059,10 +18148,10 @@ id = "db.functions.last.t002"
 form = "db.functions.last"
 kind = "type_combination"
 target = "STRING"
-note = "last with arguments of type STRING."
+note = "last with arguments of type STRING. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/last.toml#t002_types_2"]
+cases = ["cases/translation/functions/last.types.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -18085,6 +18174,28 @@ note = "last with a STRING value where the page documents INT."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/last.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.last.t005"
+form = "db.functions.last"
+kind = "type_combination"
+target = "INT"
+note = "last of INT values: one value repeated, so no row order changes the result. Hand-written for the type-combination recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/last.types.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.last.t006"
+form = "db.functions.last"
+kind = "type_combination"
+target = "STRING"
+note = "last of STRING values: one value repeated, so no row order changes the result. Hand-written for the type-combination recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/last.types.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -18147,10 +18258,10 @@ id = "db.functions.last-value.t003"
 form = "db.functions.last-value"
 kind = "type_combination"
 target = "INT"
-note = "last-value with arguments of type INT."
+note = "last-value with arguments of type INT. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/last-value.toml#t001_types_1"]
+cases = ["cases/translation/functions/last-value.types.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -18158,10 +18269,10 @@ id = "db.functions.last-value.t004"
 form = "db.functions.last-value"
 kind = "type_combination"
 target = "STRING"
-note = "last-value with arguments of type STRING."
+note = "last-value with arguments of type STRING. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/last-value.toml#t002_types_2"]
+cases = ["cases/translation/functions/last-value.types.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -18184,6 +18295,28 @@ note = "last-value with a STRING value where the page documents INT."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/last-value.toml#t006_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.last-value.t007"
+form = "db.functions.last-value"
+kind = "type_combination"
+target = "STRING"
+note = "last_value of STRING values: one value repeated, so no row order changes the result. Hand-written for the type-combination recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/last-value.types.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.last-value.t008"
+form = "db.functions.last-value"
+kind = "type_combination"
+target = "INT"
+note = "last_value of INT values: one value repeated, so no row order changes the result. Hand-written for the type-combination recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/last-value.types.hand.toml#p002"]
 required = true
 
 [[obligation]]
@@ -26430,10 +26563,10 @@ id = "db.functions.rlike.t001"
 form = "db.functions.rlike"
 kind = "type_combination"
 target = "STRING, STRING"
-note = "rlike where Java and RE2 may differ: dot and newline, dollar before a final newline, \\s, inline flags. Hand-written for the phase-2 recording."
+note = "rlike where Java and RE2 may differ: dot and newline, dollar before a final newline, \\s, inline flags. Hand-written for the phase-2 recording. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/rlike.p2.hand.toml#p001"]
+cases = ["cases/translation/functions/rlike.types.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -26441,10 +26574,10 @@ id = "db.functions.rlike.t002"
 form = "db.functions.rlike"
 kind = "type_combination"
 target = "STRING, STRING"
-note = "rlike where Java and RE2 may differ: dot and newline, dollar before a final newline, \\s, inline flags. Hand-written for the phase-2 recording."
+note = "rlike where Java and RE2 may differ: dot and newline, dollar before a final newline, \\s, inline flags. Hand-written for the phase-2 recording. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/rlike.p2.hand.toml#p002"]
+cases = ["cases/translation/functions/rlike.types.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -26452,10 +26585,10 @@ id = "db.functions.rlike.t003"
 form = "db.functions.rlike"
 kind = "type_combination"
 target = "STRING, STRING"
-note = "rlike where Java and RE2 may differ: dot and newline, dollar before a final newline, \\s, inline flags. Hand-written for the phase-2 recording."
+note = "rlike where Java and RE2 may differ: dot and newline, dollar before a final newline, \\s, inline flags. Hand-written for the phase-2 recording. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/rlike.p2.hand.toml#p003"]
+cases = ["cases/translation/functions/rlike.types.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -26463,10 +26596,10 @@ id = "db.functions.rlike.t004"
 form = "db.functions.rlike"
 kind = "type_combination"
 target = "STRING, STRING"
-note = "rlike where Java and RE2 may differ: dot and newline, dollar before a final newline, \\s, inline flags. Hand-written for the phase-2 recording."
+note = "rlike where Java and RE2 may differ: dot and newline, dollar before a final newline, \\s, inline flags. Hand-written for the phase-2 recording. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/rlike.p2.hand.toml#p004"]
+cases = ["cases/translation/functions/rlike.types.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -26522,6 +26655,17 @@ note = "rlike with a ARRAY<INT> value where the page documents STRING."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/rlike.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.rlike.t010"
+form = "db.functions.rlike"
+kind = "type_combination"
+target = "STRING, STRING"
+note = "rlike called as a function, each pattern plain text with no metacharacter, so Java and RE2 read it alike. Hand-written for the type-combination recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/rlike.types.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -36165,10 +36309,10 @@ id = "db.functions.sum.t001"
 form = "db.functions.sum"
 kind = "type_combination"
 target = "DOUBLE"
-note = "sum of DOUBLE values: whole multiples of one power of two, then values whose total depends on the order of addition. Hand-written for the phase-2 recording."
+note = "sum of DOUBLE values: whole multiples of one power of two, then values whose total depends on the order of addition. Hand-written for the phase-2 recording. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/sum.pa.hand.toml#p001"]
+cases = ["cases/translation/functions/sum.types.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -36176,10 +36320,10 @@ id = "db.functions.sum.t002"
 form = "db.functions.sum"
 kind = "type_combination"
 target = "DOUBLE"
-note = "sum of DOUBLE values: whole multiples of one power of two, then values whose total depends on the order of addition. Hand-written for the phase-2 recording."
+note = "sum of DOUBLE values: whole multiples of one power of two, then values whose total depends on the order of addition. Hand-written for the phase-2 recording. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/sum.pa.hand.toml#p002"]
+cases = ["cases/translation/functions/sum.types.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -36187,10 +36331,10 @@ id = "db.functions.sum.t003"
 form = "db.functions.sum"
 kind = "type_combination"
 target = "DOUBLE"
-note = "sum of DOUBLE values: whole multiples of one power of two, then values whose total depends on the order of addition. Hand-written for the phase-2 recording."
+note = "sum of DOUBLE values: whole multiples of one power of two, then values whose total depends on the order of addition. Hand-written for the phase-2 recording. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/sum.pa.hand.toml#p003"]
+cases = ["cases/translation/functions/sum.types.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -36257,6 +36401,17 @@ note = "sum with a STRING value where the page documents INT."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/sum.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.sum.t010"
+form = "db.functions.sum"
+kind = "type_combination"
+target = "DOUBLE"
+note = "sum of DOUBLE values: whole multiples of one power of two, so every order of addition is exact. Hand-written for the type-combination recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/sum.types.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -37881,10 +38036,10 @@ id = "db.functions.to-binary.t003"
 form = "db.functions.to-binary"
 kind = "type_combination"
 target = "STRING"
-note = "to_binary of a non-ASCII character after an invalid one, a lone non-ASCII character and odd-length hex. Hand-written for the phase-2 recording."
+note = "to_binary of a non-ASCII character after an invalid one, a lone non-ASCII character and odd-length hex. Hand-written for the phase-2 recording. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/to-binary.pc.hand.toml#p003"]
+cases = ["cases/translation/functions/to-binary.pc.hand.toml#p001", "cases/translation/functions/to-binary.pc.hand.toml#p002", "cases/translation/functions/to-binary.pc.hand.toml#p004", "cases/translation/functions/to-binary.toml#t001_types_1"]
 required = true
 
 [[obligation]]
@@ -41005,10 +41160,10 @@ id = "db.functions.try-sum.t001"
 form = "db.functions.try-sum"
 kind = "type_combination"
 target = "DOUBLE"
-note = "try_sum of DOUBLE values: whole multiples of one power of two, then values whose total depends on the order of addition. Hand-written for the phase-2 recording."
+note = "try_sum of DOUBLE values: whole multiples of one power of two, then values whose total depends on the order of addition. Hand-written for the phase-2 recording. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/try-sum.pa.hand.toml#p001"]
+cases = ["cases/translation/functions/try-sum.types.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -41016,10 +41171,10 @@ id = "db.functions.try-sum.t002"
 form = "db.functions.try-sum"
 kind = "type_combination"
 target = "DOUBLE"
-note = "try_sum of DOUBLE values: whole multiples of one power of two, then values whose total depends on the order of addition. Hand-written for the phase-2 recording."
+note = "try_sum of DOUBLE values: whole multiples of one power of two, then values whose total depends on the order of addition. Hand-written for the phase-2 recording. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/try-sum.pa.hand.toml#p002"]
+cases = ["cases/translation/functions/try-sum.types.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -41027,10 +41182,10 @@ id = "db.functions.try-sum.t003"
 form = "db.functions.try-sum"
 kind = "type_combination"
 target = "DOUBLE"
-note = "try_sum of DOUBLE values: whole multiples of one power of two, then values whose total depends on the order of addition. Hand-written for the phase-2 recording."
+note = "try_sum of DOUBLE values: whole multiples of one power of two, then values whose total depends on the order of addition. Hand-written for the phase-2 recording. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/try-sum.pa.hand.toml#p003"]
+cases = ["cases/translation/functions/try-sum.types.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -41097,6 +41252,17 @@ note = "try-sum with a STRING value where the page documents INT."
 catches = "a value returned where Databricks rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/try-sum.toml#t008_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "db.functions.try-sum.t010"
+form = "db.functions.try-sum"
+kind = "type_combination"
+target = "DOUBLE"
+note = "try_sum of DOUBLE values: whole multiples of one power of two, so every order of addition is exact. Hand-written for the type-combination recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/try-sum.types.hand.toml#p001"]
 required = true
 
 [[obligation]]
@@ -43271,10 +43437,10 @@ id = "db.functions.url-decode.t002"
 form = "db.functions.url-decode"
 kind = "type_combination"
 target = "STRING"
-note = "url_decode of an invalid escape, a non-UTF-8 byte and a plus. Hand-written for the phase-2 recording."
+note = "url_decode of an invalid escape, a non-UTF-8 byte and a plus. Hand-written for the phase-2 recording. Its own case is set aside by a declared loud divergence; the form's cases running the same query over the same types that no declared group sets aside stand in."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
-cases = ["cases/translation/functions/url-decode.pb.hand.toml#p002"]
+cases = ["cases/translation/functions/url-decode.pb.hand.toml#p001", "cases/translation/functions/url-decode.pb.hand.toml#p003", "cases/translation/functions/url-decode.toml#t001_types_1"]
 required = true
 
 [[obligation]]

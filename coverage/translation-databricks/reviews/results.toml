@@ -147,6 +147,6 @@ reviewed_utc = "2026-11-30T16:27:56Z"
 
 [[signoff]]
 subject = "not-translatable:row-pattern-matching"
-sha256 = "298da68122f0eabced829d9b3e0638a6cc8f4e00a2da0988e8d94385476fb2d1"
+sha256 = "0adb51addd04ccfc251584ec65fd3c5d8d0b657b36d8fac02d6825d10be96e23"
 scope = "full"
-reviewed_utc = "2026-11-30T16:27:56Z"
+reviewed_utc = "2026-11-30T19:38:12Z"
