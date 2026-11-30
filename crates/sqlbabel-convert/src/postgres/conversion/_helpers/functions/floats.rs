@@ -8,10 +8,12 @@ use crate::postgres::conversion::_helpers::expressions::operators::{check_condit
 use crate::postgres::conversion::_helpers::functions::maths::as_double;
 use crate::postgres::conversion::_helpers::support::tree::{outside_function, refused_function};
 use crate::postgres::conversion::constants::{
-    ACOS_HALF_BITS, ASIN_HALF_BITS, ATAN_ONE_BITS, COMPLEX_POWER_ERROR, FLOAT_FUNCTIONS,
-    FLOAT_OVERFLOW_ERROR, FLOAT_UNDERFLOW_ERROR, INPUT_RANGE_ERROR, LOG_NEGATIVE_ERROR,
-    LOG_ZERO_ERROR, MAX_UNCHECKED_EXP, MAX_UNCHECKED_GAMMA, NUMERIC_OVERLOADS,
-    ONE_MINUS_COS_60_BITS, RADIANS_PER_DEGREE, SIN_30_BITS, ZERO_POWER_ERROR,
+    ACOS_HALF_BITS, ARC_COSINE_DEGREES_FUNCTION, ARCSINE_SWITCH, ASIN_HALF_BITS, ATAN_ONE_BITS,
+    COMPLEX_POWER_ERROR, COSINE_SWITCH_DEGREES, DOUBLE_ZERO, FLOAT_FUNCTIONS, FLOAT_OVERFLOW_ERROR,
+    FLOAT_UNDERFLOW_ERROR, HALF_TURN, INPUT_RANGE_ERROR, LOG_NEGATIVE_ERROR, LOG_ZERO_ERROR,
+    MAX_UNCHECKED_EXP, MAX_UNCHECKED_GAMMA, NATURAL_LOG_FUNCTION, NUMERIC_OVERLOADS,
+    ONE_MINUS_COS_60_BITS, QUARTER_TURN, RADIANS_PER_DEGREE_BITS, SIN_30_BITS, SINE_SWITCH_DEGREES,
+    THREE_QUARTER_TURN, UNIT_BOUND, ZERO_POWER_ERROR,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -113,7 +115,7 @@ fn one_argument(name: &str, x: &Emitted, c: Option<f64>) -> Option<Emitted> {
     let unit = || {
         part(
             c,
-            |value| value.abs() > 1.0,
+            |value| value.abs() > UNIT_BOUND,
             format!("abs({sql}) > 1 AND NOT isnan({sql})"),
         )
     };
@@ -131,7 +133,7 @@ fn one_argument(name: &str, x: &Emitted, c: Option<f64>) -> Option<Emitted> {
         "sin" | "cos" | "tan" | "cot" => checked(range(infinite()), call(name)),
         "asin" | "acos" | "atanh" => checked(range(unit()), call(name)),
         "acosh" => checked(
-            range(part(c, |value| value < 1.0, format!("{sql} < 1"))),
+            range(part(c, |value| value < UNIT_BOUND, format!("{sql} < 1"))),
             call(name),
         ),
         "atan" | "sinh" | "cosh" | "tanh" | "asinh" | "cbrt" => {
@@ -141,15 +143,26 @@ fn one_argument(name: &str, x: &Emitted, c: Option<f64>) -> Option<Emitted> {
         "ln" | "log" | "log10" => checked(
             vec![
                 (
-                    check_conditions(vec![part(c, |value| value == 0.0, format!("{sql} = 0"))]),
+                    check_conditions(vec![part(
+                        c,
+                        |value| value == DOUBLE_ZERO,
+                        format!("{sql} = 0"),
+                    )]),
                     rejected(LOG_ZERO_ERROR),
                 ),
                 (
-                    check_conditions(vec![part(c, |value| value < 0.0, format!("{sql} < 0"))]),
+                    check_conditions(vec![part(
+                        c,
+                        |value| value < DOUBLE_ZERO,
+                        format!("{sql} < 0"),
+                    )]),
                     rejected(LOG_NEGATIVE_ERROR),
                 ),
             ],
-            call(if name == "ln" { "ln" } else { "log10" }),
+            call(match name {
+                NATURAL_LOG_FUNCTION => NATURAL_LOG_FUNCTION,
+                _ => "log10",
+            }),
         ),
         "exp" if unchecked(-MAX_UNCHECKED_EXP, MAX_UNCHECKED_EXP) => {
             typed(call(name), PostgresType::Double)
@@ -238,14 +251,14 @@ fn two_arguments(
                 vec![
                     (
                         check_conditions(vec![
-                            part(cx, |value| value == 0.0, format!("{a} = 0")),
-                            part(cy, |value| value < 0.0, format!("{b} < 0")),
+                            part(cx, |value| value == DOUBLE_ZERO, format!("{a} = 0")),
+                            part(cy, |value| value < DOUBLE_ZERO, format!("{b} < 0")),
                         ]),
                         rejected(ZERO_POWER_ERROR),
                     ),
                     (
                         check_conditions(vec![
-                            part(cx, |value| value < 0.0, format!("{a} < 0")),
+                            part(cx, |value| value < DOUBLE_ZERO, format!("{a} < 0")),
                             part(
                                 cy,
                                 |value| !value.is_nan() && value != value.floor(),
@@ -289,7 +302,7 @@ fn bits_constant(bits: u64) -> String {
 fn sine_quadrant(a: &str, known: Option<f64>) -> String {
     let (low, high) = (sine_to_30(a), cosine_to_60(&format!("(90 - {a})")));
     match known {
-        Some(angle) if angle <= 30.0 => low,
+        Some(angle) if angle <= SINE_SWITCH_DEGREES => low,
         Some(_) => high,
         None => format!("CASE WHEN {a} <= 30 THEN {low} ELSE {high} END"),
     }
@@ -299,7 +312,7 @@ fn sine_quadrant(a: &str, known: Option<f64>) -> String {
 fn cosine_quadrant(a: &str, known: Option<f64>) -> String {
     let (low, high) = (cosine_to_60(a), sine_to_30(&format!("(90 - {a})")));
     match known {
-        Some(angle) if angle <= 60.0 => low,
+        Some(angle) if angle <= COSINE_SWITCH_DEGREES => low,
         Some(_) => high,
         None => format!("CASE WHEN {a} <= 60 THEN {low} ELSE {high} END"),
     }
@@ -307,10 +320,7 @@ fn cosine_quadrant(a: &str, known: Option<f64>) -> String {
 
 /// PostgreSQL's `sind_0_to_30(x)`.
 fn sine_to_30(x: &str) -> String {
-    let radians = RADIANS_PER_DEGREE
-        .parse::<f64>()
-        .unwrap_or_default()
-        .to_bits();
+    let radians = RADIANS_PER_DEGREE_BITS;
     format!(
         "sin({x} * {}) / {} / 2",
         bits_constant(radians),
@@ -320,10 +330,7 @@ fn sine_to_30(x: &str) -> String {
 
 /// PostgreSQL's `cosd_0_to_60(x)`.
 fn cosine_to_60(x: &str) -> String {
-    let radians = RADIANS_PER_DEGREE
-        .parse::<f64>()
-        .unwrap_or_default()
-        .to_bits();
+    let radians = RADIANS_PER_DEGREE_BITS;
     format!(
         "1 - (1 - cos({x} * {})) / {} / 2",
         bits_constant(radians),
@@ -357,15 +364,18 @@ fn reduced_degrees(name: &str, x: &Emitted, c: Option<f64>) -> Emitted {
             let r = value % 360.0;
             let a = r.abs();
             let angle = match a {
-                a if a > 270.0 => 360.0 - a,
-                a if a > 180.0 => a - 180.0,
-                a if a > 90.0 => 180.0 - a,
+                a if a > THREE_QUARTER_TURN => 360.0 - a,
+                a if a > HALF_TURN => a - HALF_TURN,
+                a if a > QUARTER_TURN => HALF_TURN - a,
                 a => a,
             };
             let negative = match name {
-                "sind" => r.is_sign_negative() != (a > 180.0),
-                "cosd" => a > 90.0 && a < 270.0,
-                _ => r.is_sign_negative() != ((a > 90.0 && a <= 180.0) || a >= 270.0),
+                "sind" => r.is_sign_negative() != (a > HALF_TURN),
+                "cosd" => a > QUARTER_TURN && a < THREE_QUARTER_TURN,
+                _ => {
+                    r.is_sign_negative()
+                        != ((a > QUARTER_TURN && a <= HALF_TURN) || a >= THREE_QUARTER_TURN)
+                }
             };
             let quadrant = body(&double_constant(angle).sql, Some(angle));
             zeroed(match negative {
@@ -412,7 +422,7 @@ fn arcsine_quadrant(v: &str, known: Option<f64>, complement: bool) -> String {
         ),
     };
     match known {
-        Some(value) if value <= 0.5 => low,
+        Some(value) if value <= ARCSINE_SWITCH => low,
         Some(_) => high,
         None => format!("CASE WHEN {v} <= 0.5 THEN {low} ELSE {high} END"),
     }
@@ -420,7 +430,7 @@ fn arcsine_quadrant(v: &str, known: Option<f64>, complement: bool) -> String {
 
 /// `asind` or `acosd` as PostgreSQL computes it: raising outside -1 to 1, a negative value through its positive; the branch chosen now for a constant.
 fn inverse_degrees(name: &str, x: &Emitted, c: Option<f64>) -> Emitted {
-    let complement = name == "acosd";
+    let complement = name == ARC_COSINE_DEGREES_FUNCTION;
     let branches = |v: &str, negated: &str, known: Option<f64>| {
         let positive = arcsine_quadrant(v, known, complement);
         let negative = arcsine_quadrant(negated, known.map(|value| -value), false);
@@ -429,14 +439,14 @@ fn inverse_degrees(name: &str, x: &Emitted, c: Option<f64>) -> Emitted {
             false => format!("-({negative})"),
         };
         match known {
-            Some(value) if value >= 0.0 => positive,
+            Some(value) if value >= DOUBLE_ZERO => positive,
             Some(_) => negative,
             None => format!("CASE WHEN {v} >= 0 THEN {positive} ELSE {negative} END"),
         }
     };
     let result = match c {
         Some(value) if value.is_nan() => return double_constant(value),
-        Some(value) if value.abs() <= 1.0 => branches(
+        Some(value) if value.abs() <= UNIT_BOUND => branches(
             &double_constant(value).sql,
             &double_constant(-value).sql,
             Some(value),
@@ -450,7 +460,7 @@ fn inverse_degrees(name: &str, x: &Emitted, c: Option<f64>) -> Emitted {
     };
     let outside = part(
         c,
-        |value| value.abs() > 1.0,
+        |value| value.abs() > UNIT_BOUND,
         format!("abs({sql}) > 1 AND NOT isnan({sql})", sql = x.sql),
     );
     checked(

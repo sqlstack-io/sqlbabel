@@ -939,6 +939,26 @@ pub const UUID_VARIANT_DIGIT: usize = 20;
 pub const GREGORIAN_TO_UNIX_MICROS: i64 = 12_219_292_800_000_000;
 /// PostgreSQL's `RADIANS_PER_DEGREE`, as the DOUBLE literal it rounds to.
 pub const RADIANS_PER_DEGREE: &str = "1.7453292519943295e-2";
+/// The bits of [`RADIANS_PER_DEGREE`].
+pub const RADIANS_PER_DEGREE_BITS: u64 = 0x3F91_DF46_A252_9D39;
+/// The largest angle PostgreSQL's degree sine computes with `sin` rather than `cos` of its complement.
+pub const SINE_SWITCH_DEGREES: f64 = 30.0;
+/// The largest angle PostgreSQL's degree cosine computes with `cos` rather than `sin` of its complement.
+pub const COSINE_SWITCH_DEGREES: f64 = 60.0;
+/// The largest value PostgreSQL's degree arcsine computes with `asin` rather than `acos`.
+pub const ARCSINE_SWITCH: f64 = 0.5;
+/// A quarter turn in degrees, the end of the first quadrant.
+pub const QUARTER_TURN: f64 = 90.0;
+/// A half turn in degrees.
+pub const HALF_TURN: f64 = 180.0;
+/// Three quarter turns in degrees.
+pub const THREE_QUARTER_TURN: f64 = 270.0;
+/// The bound of the domain of `asin`, `acos` and `atanh`, and the least value `acosh` takes.
+pub const UNIT_BOUND: f64 = 1.0;
+/// The function of the natural logarithm; `log` and `log10` both compute the common one.
+pub const NATURAL_LOG_FUNCTION: &str = "ln";
+/// The degree arc cosine, the complement of the degree arc sine.
+pub const ARC_COSINE_DEGREES_FUNCTION: &str = "acosd";
 /// The bits of `sin(30 * RADIANS_PER_DEGREE)`, which PostgreSQL's degree functions compute once with glibc and divide by.
 pub const SIN_30_BITS: u64 = 0x3FDF_FFFF_FFFF_FFFF;
 /// The bits of `1 - cos(60 * RADIANS_PER_DEGREE)`, as [`SIN_30_BITS`].
