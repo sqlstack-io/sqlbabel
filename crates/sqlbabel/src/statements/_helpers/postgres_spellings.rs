@@ -221,6 +221,28 @@ const AGGREGATES: &[&str] = &[
     "xmlagg",
 ];
 
+/// Words that end a join's own clause before any `ON` of it: another join or condition, or the query's next clause.
+const JOIN_ENDS: &[&str] = &[
+    "using",
+    "join",
+    "where",
+    "group",
+    "having",
+    "window",
+    "order",
+    "limit",
+    "offset",
+    "fetch",
+    "union",
+    "intersect",
+    "except",
+];
+
+/// Words after which `a.b` names a relation, a type or a target rather than a column.
+const NOT_COLUMN_BEFORE: &[&str] = &[
+    "from", "join", "only", "lateral", "table", "into", "update", "as",
+];
+
 /// The spelling keys of PostgreSQL `sql`: how its literals, numbers, comments, operators, keywords and cast targets are written, and its typed operators over `inputs`.
 pub(crate) fn postgres_token_spellings(sql: &str, inputs: &[CaseInput]) -> BTreeSet<String> {
     let tokens: Vec<Token> = scan(sql)
@@ -800,23 +822,6 @@ fn call_shapes(tokens: &[Token]) -> Vec<&'static str> {
     keys
 }
 
-/// Words that end a join's own clause before any `ON` of it: another join or condition, or the query's next clause.
-const JOIN_ENDS: &[&str] = &[
-    "using",
-    "join",
-    "where",
-    "group",
-    "having",
-    "window",
-    "order",
-    "limit",
-    "offset",
-    "fetch",
-    "union",
-    "intersect",
-    "except",
-];
-
 /// The key of a join with an `ON` condition, which the tree keys like a join `USING` columns: the first `ON` at a `JOIN`'s own level, outside parentheses, before another join or clause.
 fn join_on(tokens: &[Token]) -> Option<&'static str> {
     let joins = tokens
@@ -860,11 +865,6 @@ fn query_commands(tokens: &[Token]) -> Vec<&'static str> {
         .collect()
 }
 
-/// Words after which `a.b` names a relation, a type or a target rather than a column.
-const NOT_COLUMN_BEFORE: &[&str] = &[
-    "from", "join", "only", "lateral", "table", "into", "update", "as",
-];
-
 /// The key of a column qualified by its relation, `relation.column`: two names joined by a dot, not part of a longer dotted name or a call, and not where a relation, type or target is named.
 fn qualified_column(tokens: &[Token]) -> Option<&'static str> {
     let name = |token: &Token| word(token).is_some() || token.kind == TokenKind::QuotedIdent;
@@ -891,7 +891,7 @@ fn qualified_column(tokens: &[Token]) -> Option<&'static str> {
         .then_some("qualified_column")
 }
 
-/// The keys of how calls name their arguments: every argument named with `=>` or `:=`, or positional arguments before named ones.
+/// The keys of how calls name their arguments: every argument named with `=>` or `:=`, or positional arguments before named ones, read from the separator after each argument's first token.
 fn argument_notations(tokens: &[Token]) -> Vec<&'static str> {
     let mut keys: Vec<&'static str> = Vec::new();
     let calls = (1..tokens.len()).filter(|open| {
@@ -901,7 +901,6 @@ fn argument_notations(tokens: &[Token]) -> Vec<&'static str> {
         let Some(close) = closing(tokens, open) else {
             continue;
         };
-        // The separator after each argument's first token, `None` for a positional argument.
         let mut separators: Vec<Option<TokenKind>> = Vec::new();
         let (mut depth, mut start): (usize, usize) = (0, open + 1);
         for position in open + 1..=close {

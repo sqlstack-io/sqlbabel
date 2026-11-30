@@ -15,16 +15,17 @@ use crate::postgres::conversion::constants::{
     CLOCK_FIELD_DIGITS, CLOCK_MAX_FIELDS, CLOCK_MIN_FIELDS, CLOCK_UNITS, DATE_FIELD_ERROR,
     DATE_RANGE, DATE_RANGE_ERROR, DATE_TEXT_LENGTH, DATETIME_RULE, DATETIME_STAR, DAYS_PER_MONTH,
     DIVISION_ERROR, DUCKDB_LAST_EPOCH_SECONDS, DUCKDB_LAST_YEAR, EPOCH_SECONDS_RANGE,
-    EPOCH_SIDE_YEARS, HOURS_PER_DAY, INFINITE_AGE_ERROR, INTERVAL_AFTER_NEGATIVE,
+    EPOCH_SIDE_YEARS, HOURS_PER_DAY, I64_MIN_FLOAT, INFINITE_AGE_ERROR, INTERVAL_AFTER_NEGATIVE,
     INTERVAL_MINUS_ONE, INTERVAL_RANGE_ERROR, INTERVAL_TEXT_ERROR, INTERVAL_UNITS, INTERVAL_WORDS,
-    ISO_INTERVAL_TEXT, LAST_YEAR_BC, MAKE_INTERVAL_FIELDS, MICROS_PER_DAY, MICROS_PER_HOUR,
-    MICROS_PER_MINUTE, MICROS_PER_SECOND, MICROSECOND_DIGITS, MIN_TIMESTAMP_MICROS,
-    MINUTES_PER_HOUR, MONTH_STRIDE_ERROR, NAN_TIMESTAMP_ERROR, ORIGIN_RANGE_ERROR, PLAIN_DATE_TEXT,
-    PLAIN_INTERVAL_TEXT, PLAIN_TIME_TEXT, PLAIN_TIMESTAMP_TEXT, PLAIN_TIMESTAMPTZ_TEXT,
-    POSTGRES_EPOCH_SECONDS, POSTGRES_EPOCH_TEXT, SECONDS_FIELD, SECONDS_PER_DAY,
-    SECONDS_PER_MINUTE, STRIDE_ERROR, TIME_FIELD_ERROR, TIMESTAMP_RANGE_ERROR, TIMESTAMP_SPAN_DAYS,
-    TIMESTAMP_SPAN_MONTHS, UNREAD_DATETIME_ERROR, UNREAD_DAYS_ERROR, UNREAD_STAMP_ERROR,
-    UNREAD_ZONE_ERROR, UTC_ZONE, ZONE_NAME_TEXT,
+    ISO_INTERVAL_TEXT, LAST_YEAR_BC, MAKE_INTERVAL_FIELDS, MAKE_TIMESTAMPTZ,
+    MAX_TIMESTAMP_PRECISION, MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MINUTE, MICROS_PER_SECOND,
+    MICROSECOND_DIGITS, MIN_TIMESTAMP_MICROS, MINUTES_PER_HOUR, MONTH_STRIDE_ERROR,
+    NAN_TIMESTAMP_ERROR, NEVER_IN_RANGE, ORIGIN_RANGE_ERROR, PLAIN_DATE_TEXT, PLAIN_INTERVAL_TEXT,
+    PLAIN_TIME_TEXT, PLAIN_TIMESTAMP_TEXT, PLAIN_TIMESTAMPTZ_TEXT, POSTGRES_EPOCH_SECONDS,
+    POSTGRES_EPOCH_TEXT, SECONDS_FIELD, SECONDS_PER_DAY, SECONDS_PER_MINUTE, STRIDE_ERROR,
+    TIME_FIELD_ERROR, TIMESTAMP_RANGE_ERROR, TIMESTAMP_SPAN_DAYS, TIMESTAMP_SPAN_MONTHS,
+    UNREAD_DATETIME_ERROR, UNREAD_DAYS_ERROR, UNREAD_STAMP_ERROR, UNREAD_ZONE_ERROR, UTC_ZONE,
+    YEAR_DIGITS, ZONE_NAME_TEXT,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType, Scaling};
 
@@ -730,7 +731,7 @@ fn justify(name: &str, interval: &Emitted) -> String {
     )
 }
 
-/// `make_interval(years, months, weeks, days, hours, mins, secs)` with PostgreSQL's zero defaults, raising as PostgreSQL does on a field beyond its interval: `years * 12` and then `+ months` in 32 bits, the same for weeks and days, and `secs` finite and in microseconds, with the hours and minutes, in 64 bits. A field left out or the literal 0 drops out, and a check on literals alone is made here, so a plain call reads plainly; the hours and minutes alone always fit 64 bits.
+/// `make_interval(years, months, weeks, days, hours, mins, secs)` with PostgreSQL's zero defaults, raising as PostgreSQL does on a field beyond its interval: `years * 12` and then `+ months` in 32 bits, the same for weeks and days, and `secs` finite and in microseconds, with the hours and minutes, in 64 bits. A field left out or the literal 0 drops out, and a check on literals alone is made here, so a plain call reads plainly; the hours and minutes alone always fit 64 bits. The check reads the seconds with TRY_CAST, so a NaN or an infinity there is NULL and fails it, as DuckDB's AND may read it before the test for one.
 fn make_interval(args: &[Emitted]) -> Result<Emitted, Refusal> {
     if args.len() > MAKE_INTERVAL_FIELDS {
         return Err(outside_function(
@@ -738,17 +739,13 @@ fn make_interval(args: &[Emitted]) -> Result<Emitted, Refusal> {
             "make_interval takes at most seven arguments".to_owned(),
         ));
     }
-    // Each field given and not the literal 0: its SQL, and its value when a literal, the seconds as whole microseconds.
     let mut fields: [Term; MAKE_INTERVAL_FIELDS] = Default::default();
-    let mut present = Vec::new();
+    let mut present: Vec<String> = Vec::new();
     for (index, arg) in args.iter().enumerate() {
         let (target, name) = interval_field(index);
         let sql = format!("CAST({} AS {name})", coerced(arg, target, "make_interval")?);
         let value = match index {
-            SECONDS_FIELD => number_literal::<f64>(arg.literal.as_ref())
-                .map(|secs| (secs * MICROS_PER_SECOND as f64).round_ties_even())
-                .filter(|micros| (I64_MIN_FLOAT..-I64_MIN_FLOAT).contains(micros))
-                .map(|micros| micros as i128),
+            SECONDS_FIELD => literal_micros(arg),
             _ => literal_integer(arg).map(i128::from),
         };
         if value.is_none() {
@@ -759,10 +756,6 @@ fn make_interval(args: &[Emitted]) -> Result<Emitted, Refusal> {
         }
     }
     let [years, months, weeks, days, hours, mins, secs] = fields;
-    let scaled = |field: Term, by: i64| {
-        field.map(|(sql, value)| (format!("{sql} * {by}"), value.map(|v| v * i128::from(by))))
-    };
-    // The seconds in microseconds as the interval holds them, and as the check reads them: a NaN or an infinity there is NULL, failing the check, as DuckDB's AND may read it before the test for one.
     let micros_of = |cast: &str| {
         secs.as_ref().map(|(sql, value)| {
             (
@@ -779,7 +772,7 @@ fn make_interval(args: &[Emitted]) -> Result<Emitted, Refusal> {
         scaled(hours, MICROS_PER_HOUR),
         scaled(mins, MICROS_PER_MINUTE),
     );
-    let mut checks = Vec::new();
+    let mut checks: Vec<String> = Vec::new();
     if years.is_some() {
         checks.extend(in_range(&[&years], int32));
         if months.is_some() {
@@ -817,7 +810,7 @@ fn make_interval(args: &[Emitted]) -> Result<Emitted, Refusal> {
     let error = format!("CAST(error('{INTERVAL_RANGE_ERROR}') AS INTERVAL)");
     let sql = match (checks.is_empty(), present.is_empty()) {
         (true, _) => interval,
-        _ if checks.iter().any(|check| check == "FALSE") => match present.is_empty() {
+        _ if checks.iter().any(|check| check == NEVER_IN_RANGE) => match present.is_empty() {
             true => error,
             false => format!("(CASE WHEN {} THEN {error} END)", present.join(" AND ")),
         },
@@ -833,9 +826,6 @@ fn make_interval(args: &[Emitted]) -> Result<Emitted, Refusal> {
     };
     Ok(typed(sql, PostgresType::Interval))
 }
-
-/// The least 64-bit integer, -2^63, which a double holds exactly; PostgreSQL's `FLOAT8_FITS_IN_INT64` takes a double from it up to its negation.
-const I64_MIN_FLOAT: f64 = i64::MIN as f64;
 
 /// A term of a sum `make_interval` builds: its SQL and its value when a literal, `None` when it is 0.
 type Term = Option<(String, Option<i128>)>;
@@ -867,7 +857,7 @@ fn in_range(terms: &[&Term], bounds: (i128, i128)) -> Option<String> {
     if let Some(total) = literal {
         return match (bounds.0..=bounds.1).contains(&total) {
             true => None,
-            false => Some("FALSE".to_owned()),
+            false => Some(NEVER_IN_RANGE.to_owned()),
         };
     }
     let sum = terms
@@ -1041,12 +1031,8 @@ pub(crate) fn rounded_clock_value(
         _ => PostgresType::Timestamp,
     };
     let digits = match args {
-        [
-            Emitted {
-                literal: Some(Literal::Number(digits)),
-                ..
-            },
-        ] => digits.parse::<u32>().ok().filter(|digits| *digits <= 6),
+        [arg] => number_literal::<u32>(arg.literal.as_ref())
+            .filter(|digits| *digits <= MAX_TIMESTAMP_PRECISION),
         _ => None,
     };
     let Some(digits) = digits else {
@@ -1101,13 +1087,15 @@ pub(crate) fn epoch_side(literal: Option<&Literal>, sql: &str) -> Option<bool> {
     };
     let text = text.trim();
     let digits = text.bytes().take_while(u8::is_ascii_digit).count();
-    if digits < 4
+    if digits < YEAR_DIGITS
         || text.as_bytes().get(digits) != Some(&b'-')
         || text.to_ascii_uppercase().contains("BC")
     {
         return None;
     }
-    let year: u32 = text[..digits].parse().ok()?;
+    let Ok(year) = text[..digits].parse::<u32>() else {
+        return None;
+    };
     let (before, after) = EPOCH_SIDE_YEARS;
     match year {
         year if year >= after => Some(true),
@@ -1195,7 +1183,7 @@ pub(crate) fn datetime_function(
                     matches!(name, "make_timestamptz"),
                 )
             }
-            [_, _, _, _, _, _, _] if name == "make_timestamptz" => Err(refused_function(
+            [_, _, _, _, _, _, _] if name == MAKE_TIMESTAMPTZ => Err(refused_function(
                 name,
                 "no rule reads make_timestamptz's time zone as PostgreSQL does".to_owned(),
             )),
@@ -1369,5 +1357,23 @@ fn make_timestamp(
             all_present(&[year, month, day, hour, minute, second])
         ),
         to,
+    ))
+}
+
+/// The seconds literal `arg` of `make_interval` in whole microseconds, rounded half to even as PostgreSQL does, `None` for any other argument and for one beyond 64 bits.
+fn literal_micros(arg: &Emitted) -> Option<i128> {
+    let secs = number_literal::<f64>(arg.literal.as_ref())?;
+    let micros = (secs * MICROS_PER_SECOND as f64).round_ties_even();
+    (I64_MIN_FLOAT..-I64_MIN_FLOAT)
+        .contains(&micros)
+        .then_some(micros as i128)
+}
+
+/// The term `field` multiplied by `by`, its SQL and its literal value both.
+fn scaled(field: Term, by: i64) -> Term {
+    let (sql, value) = field?;
+    Some((
+        format!("{sql} * {by}"),
+        value.map(|value| value * i128::from(by)),
     ))
 }

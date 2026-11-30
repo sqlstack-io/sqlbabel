@@ -11,7 +11,7 @@ use crate::postgres::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, quoted, refused, understood,
 };
 use crate::postgres::conversion::constants::{
-    SESSION_RULE, TIME_ZONE_COLUMN, TIME_ZONE_SETTING, UTC_ZONE,
+    RESET_ALL, SESSION_RULE, TIME_ZONE_COLUMN, TIME_ZONE_SETTING, UTC_ZONE,
 };
 
 /// One utility statement: BEGIN, START TRANSACTION, COMMIT, ROLLBACK, SET, RESET or SHOW of the time zone, or DEALLOCATE.
@@ -59,7 +59,7 @@ fn show(name: &Value) -> Result<String, Refusal> {
 /// `SET TimeZone = 'Area/Place'`, or `RESET TimeZone` as a SET of the UTC zone the PostgreSQL profile pins as the server's default, which PostgreSQL returns to where DuckDB's RESET would read the machine's own zone; other settings change how PostgreSQL writes values, which DuckDB has no setting for.
 fn setting(operand: &Value) -> Result<String, Refusal> {
     let (verb, rest) = keyword_tuple(operand)?;
-    if verb == "RESET ALL" {
+    if verb == RESET_ALL {
         return Err(refused(
             "set",
             "no rule converts RESET ALL, which returns every setting to its default, settings DuckDB has no counterpart of".to_owned(),

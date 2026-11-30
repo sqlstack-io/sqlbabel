@@ -16,7 +16,7 @@ use crate::postgres::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
 };
 use crate::postgres::conversion::_helpers::support::typing::{CastTarget, cast_target};
-use crate::postgres::conversion::constants::{DML_RULE, PREPARED_RULE};
+use crate::postgres::conversion::constants::{DML_RULE, MERGE_INSERT_HEAD, PREPARED_RULE};
 use crate::postgres::conversion::models::{Emitted, PostgresType};
 
 /// `INSERT INTO table [(columns)] VALUES ... | query`, each value stored as written.
@@ -378,7 +378,7 @@ fn merge_action(
         Some(("var", var)) => var.get("this").and_then(Value::as_str).map(str::to_owned),
         _ => None,
     };
-    let inserts = head == "WHEN NOT MATCHED";
+    let inserts = head == MERGE_INSERT_HEAD;
     let items: Vec<Value> = match node_kind(then) {
         Some(("tuple", tuple)) => {
             list(understood(tuple, "tuple", &["expressions"])?, "expressions").to_vec()
