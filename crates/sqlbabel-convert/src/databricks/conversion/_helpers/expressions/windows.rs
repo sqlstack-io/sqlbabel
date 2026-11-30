@@ -1,6 +1,7 @@
 //! Window functions over an ordered window, with Databricks's null ordering and frames written out.
 
 use serde_json::Value;
+use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
@@ -15,9 +16,9 @@ use crate::databricks::conversion::_helpers::support::tree::{
 use crate::databricks::conversion::constants::{
     AGGREGATES, COLUMN_KIND, COUNTER_DIFF_NAME, COUNTER_TYPES, CUME_DIST_NAME, CURRENT_ROW,
     FRACTION_WINDOWS, FRAME_KIND, FUNCTION_KIND, INTEGER_WINDOWS, LITERAL_KIND, MAX_WINDOW_COUNT,
-    NAMED_AGGREGATES, NTH_VALUE_NAME, NTILE_NAME, OFFSET_WINDOWS, PREVIOUS_ROWS, QUERY_BLOCK_FIELD,
-    RANGE_FRAME, RANK_WINDOWS, ROWS_FRAME, SELECT_LIST_FIELD, WINDOW_CLAUSE_FIELD,
-    WINDOW_NAME_FIELD, WINDOW_RULE,
+    NAMED_AGGREGATES, NEGATIVE_COUNTER_ERROR, NTH_VALUE_NAME, NTILE_NAME, OFFSET_WINDOWS,
+    PREVIOUS_ROWS, QUERY_BLOCK_FIELD, RANGE_FRAME, RANK_WINDOWS, ROWS_FRAME, SELECT_LIST_FIELD,
+    WINDOW_CLAUSE_FIELD, WINDOW_NAME_FIELD, WINDOW_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -166,8 +167,12 @@ pub(crate) fn window(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal
             );
             Ok(Emitted {
                 sql: format!(
-                    "CASE WHEN {value} >= {previous} THEN {value} - {previous} END",
-                    value = input.sql
+                    "CASE WHEN {value} < 0 THEN {raise} WHEN {value} >= {previous} THEN {value} - {previous} END",
+                    value = input.sql,
+                    raise = format!(
+                        "CAST(error('{ARGUMENT_REJECTED}: {NEGATIVE_COUNTER_ERROR}') AS {})",
+                        input.data_type.duckdb_name()
+                    )
                 ),
                 literal: None,
                 ..input

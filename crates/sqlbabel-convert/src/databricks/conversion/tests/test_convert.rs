@@ -1357,6 +1357,16 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             expected_reason: "CONV",
         },
         RefuseTestCase {
+            description: "a DOUBLE number for CONV, which Java writes as 9.999999999999999E22 for 1e23",
+            query: "SELECT conv(CAST(x1 AS DOUBLE), 10, 36) AS r FROM input",
+            expected_reason: "CONV",
+        },
+        RefuseTestCase {
+            description: "FORMAT_NUMBER of a DOUBLE, whose digits Databricks takes from Java's text",
+            query: "SELECT format_number(CAST(x1 AS DOUBLE), 2) AS r FROM input",
+            expected_reason: "FORMAT_NUMBER",
+        },
+        RefuseTestCase {
             description: "TO_CHAR of text, which Databricks formats as a number",
             query: "SELECT to_char(s, 'yyyy') AS r FROM input",
             expected_reason: "TO_CHAR",
