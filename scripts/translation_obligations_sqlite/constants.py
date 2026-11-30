@@ -18,12 +18,21 @@ KINDS: dict[str, tuple[str, str]] = {
         "null_argument",
         "a NULL argument returning a value, or raising where SQLite returns NULL",
     ),
+    "effect": (
+        "effect",
+        "a statement dropped or run otherwise: another outcome, affected-row count, "
+        "error kind or state",
+    ),
 }
 READING: str = "the storage classes the generator gave the arguments the page names"
+READINGS: dict[str, str] = {
+    "effect": "the statements and probes written by hand from the statement's page",
+}
 NO_INPUT: str = "no input"
 HEADER: str = (
     "# Translation obligations of family {family}: per form, the generated cases' storage-class\n"
-    "# combinations and NULL arguments, each met by its one case. Written by\n"
+    "# combinations and NULL arguments, and the effect cases, each met by its one case. "
+    "Written by\n"
     "# scripts/build_translation_obligations_sqlite.py from the published cases' tags;\n"
     "# boundary cases are uncited. See README.md.\n"
 )

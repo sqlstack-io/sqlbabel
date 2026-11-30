@@ -96,3 +96,23 @@ note = "re-bound: set_quantifier rename, diff-checked. Not re-read: scripts/chec
 
 [review.definitions]
 "sl.query.table-or-subquery.table-function" = "432e782c2956900b479f86a709bdf6b8f9150d9276a0332e3717074763e49e47"
+
+[[review]]
+id = "sl-query-003"
+family = "query"
+parser_tree = "0209eb02853c9e01d847ad4f2ac3d697ce7a034f"
+reviewed_utc = "2026-11-29T21:58:56Z"
+verdict = "approved"
+forms = [
+  "sl.query.compound-select-stmt",
+  "sl.query.with-clause",
+]
+note = "Read against the pinned SQLite 3.54.1 documentation and parse.y, the obligations, the cases with their receipts and repeat, and the parse trees of the strict parser; every case was re-run independently on the pinned engine and every scored case agrees with its receipt. Every negative case the engine rejects as syntax is rejected by the parser too, and the trees carry each clause the text writes: each compound operator with ALL, the CTE list with RECURSIVE and [NOT] MATERIALIZED, ORDER BY, and LIMIT with OFFSET; LIMIT a, b parses to LIMIT b OFFSET a, as in the approved select forms."
+
+[review.fingerprints]
+"sl.query.compound-select-stmt" = "469fdaffdc06a75a327fff6ebf2854cda7a5927a6cad1a3c7cf4072fb3d53808"
+"sl.query.with-clause" = "e591b9acdf3932693dc3b1e06c9c31a298f2ada4c78dbf11473620d160fb7b26"
+
+[review.definitions]
+"sl.query.compound-select-stmt" = "b254904bcdec6431d8877bedd57f58b5980745a20afaec0a6892bbdc3b8b5d22"
+"sl.query.with-clause" = "c522ec974e3a9a8370c99d930f720ec8cf15a7701f18156db725adf41a5f404a"

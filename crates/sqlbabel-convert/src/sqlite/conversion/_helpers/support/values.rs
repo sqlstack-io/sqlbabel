@@ -3,8 +3,8 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::sqlite::conversion::_helpers::numbers::{number_text, real_sql};
-use crate::sqlite::conversion::_helpers::tree::{field, refused, understood};
+use crate::sqlite::conversion::_helpers::support::numbers::{number_text, real_sql};
+use crate::sqlite::conversion::_helpers::support::tree::{field, refused, understood};
 use crate::sqlite::conversion::constants::{
     DOUBLE_ZERO, READ_REAL_DIGITS, ROUND_UP_DIGIT, ROUNDED_DIGITS_CARRY, SQLITE_REAL_DIGITS,
     TRIMMABLE_ZEROS,

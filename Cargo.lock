@@ -1477,6 +1477,7 @@ dependencies = [
  "sqlbabel-policy",
  "sqlbabel-syntax",
  "sqlbabel-syntax-postgres",
+ "sqlbabel-syntax-sqlite",
  "tempfile",
  "toml",
  "walkdir",

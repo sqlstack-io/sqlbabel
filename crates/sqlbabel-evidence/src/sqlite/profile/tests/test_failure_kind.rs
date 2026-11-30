@@ -41,9 +41,39 @@ fn given_a_recorded_sqlite_error_when_read_then_its_code_and_message_name_the_ki
             expected_kind: Some(ErrorKind::InvalidArgument),
         },
         FailureKindTestCase {
-            description: "a constraint error has no kind",
+            description: "the bare constraint code, which names no constraint, has no kind",
             code: 19,
             message: "integer overflow",
+            expected_kind: None,
+        },
+        FailureKindTestCase {
+            description: "a repeated UNIQUE value is a constraint violation",
+            code: 2067,
+            message: "UNIQUE constraint failed: t.b",
+            expected_kind: Some(ErrorKind::ConstraintViolation),
+        },
+        FailureKindTestCase {
+            description: "a repeated PRIMARY KEY is a constraint violation",
+            code: 1555,
+            message: "UNIQUE constraint failed: t.a",
+            expected_kind: Some(ErrorKind::ConstraintViolation),
+        },
+        FailureKindTestCase {
+            description: "a NULL in a NOT NULL column is a constraint violation",
+            code: 1299,
+            message: "NOT NULL constraint failed: t.a",
+            expected_kind: Some(ErrorKind::ConstraintViolation),
+        },
+        FailureKindTestCase {
+            description: "a row a CHECK refuses is a constraint violation",
+            code: 275,
+            message: "CHECK constraint failed: a > 0",
+            expected_kind: Some(ErrorKind::ConstraintViolation),
+        },
+        FailureKindTestCase {
+            description: "a foreign key violation, which conversion refuses to enforce, has no kind",
+            code: 787,
+            message: "FOREIGN KEY constraint failed",
             expected_kind: None,
         },
     ];

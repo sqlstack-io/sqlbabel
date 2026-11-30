@@ -188,3 +188,23 @@ note = "re-bound: set_quantifier rename, diff-checked. Not re-read: scripts/chec
 "sl.expressions.over-clause" = "79206d05611519db7fcc2800c9d98100fb9a17ed006cf755639a351f1c526d39"
 "sl.expressions.simple-function-invocation" = "7dd4ba952cfdcb967afe22304caae693c6e70576e509f4461dc837a116928127"
 "sl.expressions.window-function-invocation" = "d44c4af709d52f40941e3daca3edd582ba9b3071bca58db851105250850b436d"
+
+[[review]]
+id = "sl-expressions-004"
+family = "expressions"
+parser_tree = "0209eb02853c9e01d847ad4f2ac3d697ce7a034f"
+reviewed_utc = "2026-11-29T21:58:56Z"
+verdict = "approved"
+forms = [
+  "sl.expressions.frame-spec",
+  "sl.expressions.keywords.quoted-names",
+]
+note = "Read against the pinned SQLite 3.54.1 documentation and parse.y, the obligations, the cases with their receipts and repeat, and the parse trees of the strict parser; every case was re-run independently on the pinned engine and every scored case agrees with its receipt. Every negative case the engine rejects as syntax is rejected by the parser too, and the trees carry each clause the text writes: the frame kind, both bounds, and EXCLUDE; keywords quoted with double quotes, brackets, grave accents or single quotes each parse to the same quoted name."
+
+[review.fingerprints]
+"sl.expressions.frame-spec" = "4fc0779269da4c41284dfe129e7eb2f17b53530eca8c23f4634c0a6f8867fc7b"
+"sl.expressions.keywords.quoted-names" = "6351856881ccec0e272dd52fddc726232c2172e55ffad296bfca92d360dea718"
+
+[review.definitions]
+"sl.expressions.frame-spec" = "ed8b95fb0ff41c519952ff62f8e2fc3d8cd660b1911f56531b3238a17a636535"
+"sl.expressions.keywords.quoted-names" = "8fd14882627e948010f99a8e33180296481bd6b0d387c4a15e22edfb242e205f"
