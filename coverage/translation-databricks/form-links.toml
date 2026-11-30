@@ -863,6 +863,14 @@ reason = "A column definition and its type are part of CREATE TABLE and ALTER TA
 constructs = ["node:when", "node:whens"]
 reason = "The WHEN clauses are part of the MERGE form, which links by node:merge."
 
+[[no_form]]
+constructs = ["node:partitioned_by_property", "node:cluster_by_columns_property", "node:properties", "node:file_format_property"]
+reason = "A CREATE TABLE clause is part of the CREATE TABLE form; PARTITIONED BY, CLUSTER BY and TBLPROPERTIES, which have forms of their own, link by their statement keys, and USING DELTA is part of CREATE TABLE USING."
+
+[[no_form]]
+constructs = ["node:declare_item", "node:default_keyword", "node:identifier", "node:property"]
+reason = "A declared variable, DEFAULT in a value's place, a declared or created name and the TRANSACTION or WORK keyword after COMMIT or ROLLBACK are part of the DECLARE, INSERT, UPDATE, SET VARIABLE and transaction forms that take them, which link by their node or statement keys."
+
 # Grammar forms no construct key tells apart: each counts only for the cases its own required obligations cite.
 [[cited_forms]]
 forms = [
