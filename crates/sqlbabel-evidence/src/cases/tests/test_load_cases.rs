@@ -409,6 +409,18 @@ fn given_an_effect_case_when_loading_then_its_shape_and_its_postgresql_scope_are
             expected_problem: Some("calls `pg_terminate_backend`"),
         },
         LoadTestCase {
+            description: "setseed and random may be called, since they touch only the session's own generator",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t SELECT setseed(0.5) IS NULL\", \"INSERT INTO t SELECT random()\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a function that changes the session's settings is still no function an effect case may call",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t SELECT set_config('search_path', 'x', false)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("calls `set_config`, which no effect case may call"),
+        },
+        LoadTestCase {
             description: "a large-object function is no function an effect case may call",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t SELECT lo_import('/etc/passwd')\"]\nstate = [{ table = \"t\" }]",
