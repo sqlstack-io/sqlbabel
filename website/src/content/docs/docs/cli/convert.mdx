@@ -105,6 +105,32 @@ error[SBL0002]: SQLBabel can't convert TABLE yet
 sqlbabel convert: refused, 1 refusal
 ```
 
+## Binding SQLite parameters
+
+With `--dialect sqlite`, a parameter marker (`?`, `?N`, `:name`, `@name` or `$name`) converts only
+with a value bound to it: `--bind MARKER=LITERAL`, repeatable, where the value is one SQLite
+literal, a number (signed or not), a `'string'`, an `x'blob'` or `NULL`. Bind a `?` by the
+number SQLite gives it: `?1` when it is the statement's first marker. The value is written in place of
+the marker, cast to the type of its SQLite storage class, so the converted SQL runs as it is but
+only for those values: its result types follow the values bound, as SQLite's do. Convert again for
+other values.
+
+A marker with no value, a value no statement names, and a value that is not one literal are
+refused.
+
+{/* example: no-inputs */}
+```console
+$ echo "SELECT ? + 1 AS r" | sqlbabel convert --dialect sqlite --bind '?1=41'
+SELECT CAST(41 AS BIGINT) + 1 AS "r"
+sqlbabel convert: done, converted
+$ echo "SELECT ? + 1 AS r" | sqlbabel convert --dialect sqlite
+error[SBL0002]: SQLBabel can't convert PARAMETER yet
+ --> <stdin>
+  |
+  = note: the parameter ?1 has no bound value; pass --bind ?1=LITERAL (bindings= in Python)
+sqlbabel convert: refused, 1 refusal
+```
+
 ## Refusals
 
 A refused statement prints its refusals instead, each as a coded diagnostic, and `convert` exits 1.
@@ -133,6 +159,7 @@ SQL that does not parse, or that Snowflake rejects, is refused with the same cod
 | `--session NAME=VALUE` | A Snowflake session parameter of your session, replacing the project's. Repeatable. See [Sessions](/docs/sessions/). |
 | `--overrides <path>` | [Replacements](/docs/policy/#replace): a `FUNCTION()` file, or a directory of them, each with `replaces` and `dialect duckdb`. Replaces the project's `overrides/` folder. |
 | `--verified-override NAME=SHA256` | An override verified for the body with that hash, as `convert --json` reports. |
+| `--bind MARKER=LITERAL` | A SQLite parameter's value, written in place of its marker. Repeatable; `--dialect sqlite` only. See [Binding SQLite parameters](#binding-sqlite-parameters). |
 | `--compact` | Print each statement on one line instead, in the JSON report too. |
 | `--no-bind-check` | Skip DuckDB's parse and bind of the converted SQL, often the larger part of the conversion time, for callers that run the SQL and handle DuckDB's errors. The check only catches SQLBabel bugs, converted SQL that DuckDB cannot bind; without it, such SQL is reported as converted and fails when run. The other checks and refusals are unchanged. |
 | `--max-call-depth <n>` | Refuse function calls nested more than `n` deep, as for [`check`](/docs/cli/check/#options). Default `256`, at most `512`. `run`, `function` and `census` take it too. |

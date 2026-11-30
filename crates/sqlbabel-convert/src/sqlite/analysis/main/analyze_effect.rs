@@ -12,15 +12,16 @@ use sqlbabel_syntax::tokens::models::SourceLines;
 use crate::sqlite::conversion::main::_convert_effect::convert_effect;
 use crate::sqlite::conversion::models::{ConvertedEffect, EffectProbe};
 
-/// The DuckDB setup, statements and probes of an effect case: `setup` and `statements` each one SQLite statement, run in order.
+/// The DuckDB setup, statements and probes of an effect case: `setup` and `statements` each one SQLite statement, run in order, each parameter marker written as the literal `bindings` bind it to; each binding must name a marker of some statement.
 pub fn analyze_effect(
     (setup, statements): (&[String], &[String]),
     probes: &[EffectProbe],
+    bindings: &[(String, String)],
 ) -> Result<ConvertedEffect, Refusal> {
     let read = |sources: &[String]| -> Result<Vec<(Expression, String)>, Refusal> {
         sources.iter().map(|sql| sourced(sql)).collect()
     };
-    convert_effect((&read(setup)?, &read(statements)?), probes)
+    convert_effect((&read(setup)?, &read(statements)?), probes, bindings)
 }
 
 /// The one statement `sql` holds, with its text.

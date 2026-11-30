@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from sqlbabel import ConvertOptions, Span
 
@@ -57,6 +58,16 @@ class CommandLineTestCase:
     arguments: tuple[str, ...]
     options: ConvertOptions
     expected_converted: bool
+
+
+@dataclass(frozen=True)
+class BoundSqliteTestCase:
+    description: str
+    #: Each SQLite statement of the script, with the values sqlite3 binds to it.
+    statements: tuple[tuple[str, tuple[Any, ...] | dict[str, Any]], ...]
+    bindings: dict[str, str]
+    #: The rows the last statement returns, as SQLite returns them.
+    expected_rows: list[tuple[Any, ...]]
 
 
 @dataclass(frozen=True)

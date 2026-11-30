@@ -64,3 +64,13 @@ impl BoundConversion {
         )
     }
 }
+
+/// A script's SQLite statements and the values bound to their markers, and the DuckDB statements they convert to, or the refusal's reason.
+pub(crate) struct ScriptBindingTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) statements: &'static [&'static str],
+    pub(crate) bindings: &'static [(&'static str, &'static str)],
+    pub(crate) expected_statements: &'static [&'static str],
+    /// Empty when the script converts.
+    pub(crate) expected_refusal: &'static str,
+}

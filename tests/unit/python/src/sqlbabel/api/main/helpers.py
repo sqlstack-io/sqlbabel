@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import sqlite3
 import subprocess
 from operator import attrgetter
 from pathlib import Path
@@ -45,6 +46,24 @@ def command_report(sql: str, arguments: tuple[str, ...], directory: Path) -> dic
         check=False,
     )
     return json.loads(completed.stdout)
+
+
+def sqlite_rows(statements: tuple[tuple[str, Any], ...]) -> list[tuple[Any, ...]]:
+    """The rows SQLite returns from the last of `statements`, each run with its bound values."""
+    connection: sqlite3.Connection = sqlite3.connect(":memory:")
+    rows: list[tuple[Any, ...]] = []
+    for statement, values in statements:
+        rows = connection.execute(statement, values).fetchall()
+    connection.close()
+    return rows
+
+
+def typed(rows: list[tuple[Any, ...]]) -> list[tuple[tuple[str, Any], ...]]:
+    """Each value of `rows` with its Python type, so `True` and `1` differ."""
+    typed_rows: list[tuple[tuple[str, Any], ...]] = []
+    for row in rows:
+        typed_rows.append(tuple((type(value).__name__, value) for value in row))
+    return typed_rows
 
 
 def positions(result: CheckResult) -> tuple[tuple[int, int], ...]:

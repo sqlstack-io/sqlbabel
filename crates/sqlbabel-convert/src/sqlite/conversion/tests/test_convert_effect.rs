@@ -550,7 +550,7 @@ fn given_sqlite_effect_statements_when_converted_then_duckdb_runs_them_alike_or_
             .iter()
             .map(|sql| (*sql).to_owned())
             .collect();
-        let converted = analyze_effect((&setup, &statements), &[]);
+        let converted = analyze_effect((&setup, &statements), &[], &[]);
         let converted_statements: Vec<String> = converted
             .as_ref()
             .map_or_else(|_| Vec::new(), |converted| converted.statements.clone());

@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 from pathlib import Path
 
+import duckdb
 import pytest
 
 import sqlbabel
@@ -12,6 +13,7 @@ from sqlbabel import Conversion, ConvertOptions, Diagnostic
 from tests.unit.python.src.sqlbabel.api.main._test_types import (
     AllowTestCase,
     BindCheckTestCase,
+    BoundSqliteTestCase,
     CommandLineTestCase,
     ConfiguredAllowTestCase,
     DeepChainTestCase,
@@ -23,6 +25,8 @@ from tests.unit.python.src.sqlbabel.api.main.helpers import (
     SCHEMA,
     command_report,
     source_project,
+    sqlite_rows,
+    typed,
 )
 
 CONFIG: str = str(Path(__file__).resolve().parents[7] / "sqlbabel.toml")
@@ -109,6 +113,52 @@ DATED: str = "SELECT CURRENT_DATE() AS d"
             arguments=("--no-config", "--dialect", "databricks"),
             options=ConvertOptions(no_config=True, dialect="databricks"),
             expected_converted=True,
+        ),
+        CommandLineTestCase(
+            description="a SQLite query with its parameter bound",
+            sql="SELECT ? + 1 AS r",
+            arguments=("--no-config", "--dialect", "sqlite", "--bind", "?1=41"),
+            options=ConvertOptions(no_config=True, dialect="sqlite", bindings={"?1": "41"}),
+            expected_converted=True,
+        ),
+        CommandLineTestCase(
+            description="a SQLite parameter no value is bound to",
+            sql="SELECT ? + 1 AS r",
+            arguments=("--no-config", "--dialect", "sqlite"),
+            options=ConvertOptions(no_config=True, dialect="sqlite"),
+            expected_converted=False,
+        ),
+        CommandLineTestCase(
+            description="a SQLite value bound to no marker",
+            sql="SELECT ?1 AS r",
+            arguments=("--no-config", "--dialect", "sqlite", "--bind", "?1=1", "--bind", ":z=2"),
+            options=ConvertOptions(
+                no_config=True, dialect="sqlite", bindings={"?1": "1", ":z": "2"}
+            ),
+            expected_converted=False,
+        ),
+        CommandLineTestCase(
+            description="a SQLite name and the ?N SQLite gives it, bound by the name",
+            sql="SELECT :x AS r, ?1 AS s",
+            arguments=("--no-config", "--dialect", "sqlite", "--bind", ":x=5"),
+            options=ConvertOptions(no_config=True, dialect="sqlite", bindings={":x": "5"}),
+            expected_converted=True,
+        ),
+        CommandLineTestCase(
+            description="a SQLite name bound only as ?N, which --bind does not read as the name",
+            sql="SELECT :x AS r",
+            arguments=("--no-config", "--dialect", "sqlite", "--bind", "?1=5"),
+            options=ConvertOptions(no_config=True, dialect="sqlite", bindings={"?1": "5"}),
+            expected_converted=False,
+        ),
+        CommandLineTestCase(
+            description="a SQLite value that is a literal and then a statement",
+            sql="SELECT ?1 AS r",
+            arguments=("--no-config", "--dialect", "sqlite", "--bind", "?1=1; DROP TABLE t"),
+            options=ConvertOptions(
+                no_config=True, dialect="sqlite", bindings={"?1": "1; DROP TABLE t"}
+            ),
+            expected_converted=False,
         ),
         CommandLineTestCase(
             description="a Databricks query no Databricks rule proves",
@@ -248,6 +298,12 @@ def test_given_a_refusal_when_converting_then_the_diagnostic_is_typed(
             sql="SELECT 1",
             options=ConvertOptions(no_config=True, schema={"ORDERS": "order_id"}),
             expected_message="the schema option is not a schema",
+        ),
+        FailureTestCase(
+            description="a bound value with a dialect other than SQLite",
+            sql="SELECT 1 AS r",
+            options=ConvertOptions(no_config=True, dialect="postgres", bindings={"?1": "1"}),
+            expected_message="--bind takes --dialect sqlite",
         ),
         FailureTestCase(
             description="a Snowflake option with the Databricks dialect",
@@ -424,3 +480,51 @@ def test_given_a_configuration_when_the_caller_allows_over_it_then_the_caller_wi
     )
 
     assert tuple(found.help for found in conversion.diagnostics) == test_case.expected_helps
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        BoundSqliteTestCase(
+            description="a ? query, its text value bound",
+            statements=(("SELECT ? || 'b' AS r, typeof(?1) AS t", ("a",)),),
+            bindings={"?1": "'a'"},
+            expected_rows=[("ab", "text")],
+        ),
+        BoundSqliteTestCase(
+            description="?N in an INSERT, then an UPDATE ... RETURNING, an integer and a real bound",
+            statements=(
+                ("CREATE TABLE t(a INTEGER, b REAL)", ()),
+                ("INSERT INTO t VALUES (?1, ?2)", (7, 2.5)),
+                ("UPDATE t SET a = a / 2 + ?1 WHERE b = ?2 RETURNING a, b", (7, 2.5)),
+            ),
+            bindings={"?1": "7", "?2": "2.5"},
+            expected_rows=[(10, 2.5)],
+        ),
+        BoundSqliteTestCase(
+            description=":name in an INSERT ... RETURNING, a negative integer and NULL bound",
+            statements=(
+                ("CREATE TABLE t(a INTEGER, b TEXT)", ()),
+                (
+                    "INSERT INTO t VALUES (:a, :b) RETURNING a * 2 AS c, b IS NULL AS n",
+                    {"a": -3, "b": None},
+                ),
+            ),
+            bindings={":a": "-3", ":b": "NULL"},
+            expected_rows=[(-6, 1)],
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_sqlite_with_bound_parameters_when_converted_then_duckdb_returns_sqlites_rows(
+    test_case: BoundSqliteTestCase,
+) -> None:
+    script: str = ";\n".join(statement for statement, _ in test_case.statements)
+    conversion: Conversion = sqlbabel.convert(
+        sql=script,
+        options=ConvertOptions(no_config=True, dialect="sqlite", bindings=test_case.bindings),
+    )
+    assert conversion.converted, conversion.rendered
+    connection: duckdb.DuckDBPyConnection = duckdb.connect()
+    assert typed(sqlite_rows(test_case.statements)) == typed(test_case.expected_rows)
+    assert typed(connection.execute(conversion.sql).fetchall()) == typed(test_case.expected_rows)

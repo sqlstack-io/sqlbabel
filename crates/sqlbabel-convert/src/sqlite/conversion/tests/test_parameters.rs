@@ -1,8 +1,11 @@
 //! Binding parameter markers: SQLite's numbering, each value's storage class, and the refusals.
 
+use crate::sqlite::analysis::main::analyze_effect::analyze_effect;
 use crate::sqlite::conversion::models::StorageClass;
 use crate::sqlite::conversion::tests::helpers::bound_conversion;
-use crate::sqlite::conversion::tests::test_types::{BoundConversion, ParameterTestCase};
+use crate::sqlite::conversion::tests::test_types::{
+    BoundConversion, ParameterTestCase, ScriptBindingTestCase,
+};
 
 #[test]
 fn given_bound_markers_when_converted_then_each_is_a_duckdb_parameter_typed_by_its_value_or_refused_naming_it()
@@ -67,7 +70,7 @@ fn given_bound_markers_when_converted_then_each_is_a_duckdb_parameter_typed_by_i
             sql: "SELECT :a AS r",
             bindings: &[],
             expected_conversion: Err(
-                "the parameter :a is bound to no value, which would give its storage class",
+                "the parameter :a has no bound value; pass --bind :a=LITERAL (bindings= in Python)",
             ),
         },
         ParameterTestCase {
@@ -91,10 +94,48 @@ fn given_bound_markers_when_converted_then_each_is_a_duckdb_parameter_typed_by_i
             ),
         },
         ParameterTestCase {
+            description: "for PREPARE, ?N binds a name SQLite numbers N, as sqlite3_bind does",
+            sql: "SELECT :x AS r",
+            bindings: &[("?1", "5")],
+            expected_conversion: Ok(BoundConversion {
+                sql: "SELECT $1 AS \"r\"",
+                values: &["CAST(5 AS BIGINT)"],
+                classes: &[StorageClass::Integer],
+            }),
+        },
+        ParameterTestCase {
             description: "a value that is no literal",
             sql: "SELECT ?1 AS r",
             bindings: &[("?1", "abs(-1)")],
             expected_conversion: Err("the bound value abs(-1) is no single literal"),
+        },
+        ParameterTestCase {
+            description: "a literal followed by another statement",
+            sql: "SELECT ?1 AS r",
+            bindings: &[("?1", "1; DROP TABLE t")],
+            expected_conversion: Err("the bound value 1; DROP TABLE t is no single literal"),
+        },
+        ParameterTestCase {
+            description: "a sign before an expression that folds to a constant",
+            sql: "SELECT ?1 AS r",
+            bindings: &[("?1", "-abs(-1)")],
+            expected_conversion: Err("the bound value -abs(-1) is no single literal"),
+        },
+        ParameterTestCase {
+            description: "a sign before a string",
+            sql: "SELECT ?1 AS r",
+            bindings: &[("?1", "-'1'")],
+            expected_conversion: Err("the bound value -'1' is no single literal"),
+        },
+        ParameterTestCase {
+            description: "a signed number is one literal",
+            sql: "SELECT ?1 AS r",
+            bindings: &[("?1", "+ 3")],
+            expected_conversion: Ok(BoundConversion {
+                sql: "SELECT $1 AS \"r\"",
+                values: &["CAST(3 AS BIGINT)"],
+                classes: &[StorageClass::Integer],
+            }),
         },
     ];
     for test_case in test_cases {
@@ -105,6 +146,104 @@ fn given_bound_markers_when_converted_then_each_is_a_duckdb_parameter_typed_by_i
                 .map(BoundConversion::owned)
                 .map_err(str::to_owned),
             "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_script_with_bound_markers_when_converted_then_each_marker_is_its_literal_or_the_script_is_refused()
+ {
+    let test_cases = [
+        ScriptBindingTestCase {
+            description: "each statement takes the values its markers name, a name in every statement naming it",
+            statements: &[
+                "CREATE TABLE t(a INTEGER, b TEXT)",
+                "INSERT INTO t VALUES (?1, :b)",
+                "UPDATE t SET a = a + ?2 WHERE b = :b RETURNING a",
+            ],
+            bindings: &[("?1", "1"), (":b", "'x'"), ("?2", "5")],
+            expected_statements: &[
+                "CREATE TABLE \"t\" (\"a\" BIGINT, \"b\" VARCHAR)",
+                "INSERT INTO \"t\" VALUES (CAST(1 AS BIGINT), CAST('x' AS VARCHAR))",
+                "UPDATE \"t\" SET \"a\" = \"a\" + CAST(5 AS BIGINT) WHERE \"b\" = CAST('x' AS VARCHAR) RETURNING \"a\"",
+            ],
+            expected_refusal: "",
+        },
+        ScriptBindingTestCase {
+            description: "?N binds no name another statement numbers N",
+            statements: &[
+                "CREATE TABLE t(a INTEGER)",
+                "INSERT INTO t VALUES (:x)",
+                "UPDATE t SET a = a + ?1 RETURNING a",
+            ],
+            bindings: &[("?1", "5")],
+            expected_statements: &[],
+            expected_refusal: "the parameter :x has no bound value; pass --bind :x=LITERAL (bindings= in Python)",
+        },
+        ScriptBindingTestCase {
+            description: "a value no statement names",
+            statements: &["CREATE TABLE t(a INTEGER)", "INSERT INTO t VALUES (?1)"],
+            bindings: &[("?1", "1"), (":z", "2")],
+            expected_statements: &[],
+            expected_refusal: "a value is bound to :z, which no statement names",
+        },
+        ScriptBindingTestCase {
+            description: "a view naming a parameter, which SQLite refuses",
+            statements: &[
+                "CREATE TABLE t(a INTEGER)",
+                "CREATE VIEW v AS SELECT ?1 AS b",
+            ],
+            bindings: &[("?1", "1")],
+            expected_statements: &[],
+            expected_refusal: "parameters are not allowed in views",
+        },
+        ScriptBindingTestCase {
+            description: "a view naming a parameter no value is bound to is refused as a view, not for the value",
+            statements: &[
+                "CREATE TABLE t(a INTEGER)",
+                "CREATE VIEW v AS SELECT a FROM t WHERE a = :x",
+            ],
+            bindings: &[],
+            expected_statements: &[],
+            expected_refusal: "parameters are not allowed in views",
+        },
+    ];
+    for test_case in test_cases {
+        let statements: Vec<String> = test_case
+            .statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let bindings: Vec<(String, String)> = test_case
+            .bindings
+            .iter()
+            .map(|(marker, value)| ((*marker).to_owned(), (*value).to_owned()))
+            .collect();
+        let converted = analyze_effect((&[], &statements), &[], &bindings);
+        let converted_statements: Vec<String> = converted
+            .as_ref()
+            .map_or_else(|_| Vec::new(), |converted| converted.statements.clone());
+        let reason: String = converted
+            .as_ref()
+            .map_or_else(|refusal| refusal.reason.clone(), |_| String::new());
+        let expected_statements: Vec<String> = test_case
+            .expected_statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        assert_eq!(
+            (
+                converted_statements,
+                reason.contains(test_case.expected_refusal),
+                reason.is_empty()
+            ),
+            (
+                expected_statements,
+                true,
+                test_case.expected_refusal.is_empty()
+            ),
+            "{}: {reason}",
             test_case.description
         );
     }

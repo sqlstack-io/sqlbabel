@@ -1002,6 +1002,7 @@ fn everyday_arguments(root: &std::path::Path, no_config: bool) -> ConvertArgumen
         overrides: None,
         verified_overrides: Vec::new(),
         session: Vec::new(),
+        bindings: Vec::new(),
         compact: true,
         no_bind_check: false,
         verbose: false,

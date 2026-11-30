@@ -39,6 +39,7 @@ pub(crate) fn convert_json(sql: &str, request: &str, path: &str) -> PyResult<Str
         overrides: request.overrides,
         verified_overrides: pairs(request.verified_overrides),
         session: pairs(request.session),
+        bindings: pairs(request.bindings),
         compact: request.compact,
         no_bind_check: request.no_bind_check,
         verbose: false,

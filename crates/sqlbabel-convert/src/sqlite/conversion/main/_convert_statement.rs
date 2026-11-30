@@ -11,11 +11,11 @@ use crate::sqlite::conversion::_helpers::support::tree::refused;
 use crate::sqlite::conversion::constants::MAX_TREE_DEPTH;
 use crate::sqlite::conversion::models::Converted;
 
-/// Converts a statement that defines every relation it reads, `source` its SQLite text, each parameter marker bound to one of `bindings`' literals; DuckDB must parse and bind the result.
+/// Converts a statement that defines every relation it reads, `source` its SQLite text, each parameter marker bound to one of `bindings`' literals, written in place of its `$n` where `inline`; DuckDB must parse and bind the result.
 pub(crate) fn convert_statement(
     tree: &Expression,
     source: &str,
-    bindings: &[(String, String)],
+    bound: (&[(String, String)], bool),
 ) -> Result<Converted, Refusal> {
     let depth = tree.tree_depth();
     if depth > MAX_TREE_DEPTH {
@@ -31,7 +31,7 @@ pub(crate) fn convert_statement(
     let node = serde_json::to_value(tree)
         .map_err(|error| refused("statement", format!("the tree does not serialise: {error}")))?;
     let log = ProvenanceLog::default();
-    let (node, parameters) = bind_parameters(node, source, bindings, &log)?;
+    let (node, parameters) = bind_parameters(node, source, bound, &log)?;
     let (sql, columns) = statement(&node, source, &log)?;
     check_printed(&sql, (&|_| None, &|_| None)).map_err(|failure| {
         refused(

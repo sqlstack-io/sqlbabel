@@ -1,4 +1,4 @@
-//! Bound parameters: SQLite's numbering of a statement's markers, each marker bound to a literal whose storage class it then has, written as DuckDB's `$n`.
+//! Bound parameters: SQLite's numbering of a statement's markers, each marker bound to a literal whose storage class it then has, written as DuckDB's `$n` or as the literal itself.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -7,7 +7,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_parse::sqlite::parse::main::parse::parse;
 use sqlbabel_parse::sqlite::scan;
-use sqlbabel_parse::sqlite::scan::models::TokenKind;
+use sqlbabel_parse::sqlite::scan::models::{Token, TokenKind};
 
 use crate::sqlite::conversion::_helpers::expressions::dispatch::expression;
 use crate::sqlite::conversion::_helpers::support::scope::{Scope, Site};
@@ -16,12 +16,17 @@ use crate::sqlite::conversion::_helpers::support::values::{literal_sql, single};
 use crate::sqlite::conversion::constants::BOUND_PARAMETER_KIND;
 use crate::sqlite::conversion::models::StorageClass;
 
+/// A parameter bound: its DuckDB number, the storage class of its value, and its literal where that is written in place of `$n`.
+type Bound = (u32, StorageClass, Option<String>);
+
 /// The parameters SQLite numbers in a statement: each number with the markers that name it.
 struct Numbering {
     /// Each parameter number, with its named markers and `?N` for its number.
     markers: BTreeMap<u32, BTreeSet<String>>,
     /// The number of the statement's one `?`, if it has one.
     anonymous: Option<u32>,
+    /// The numbers a `?` or `?N` marker names, rather than only a name.
+    positional: BTreeSet<u32>,
 }
 
 impl Numbering {
@@ -32,26 +37,36 @@ impl Numbering {
             .find(|(_, markers)| markers.contains(marker))
             .map(|(number, _)| *number)
     }
+
+    /// Whether the statement names `marker`; where `strict`, `?N` names only a `?` or `?N` marker, not the name SQLite also numbers N.
+    fn names(&self, marker: &str, strict: bool) -> bool {
+        match self.number(marker) {
+            Some(number) => {
+                !(strict && marker.starts_with('?')) || self.positional.contains(&number)
+            }
+            None => false,
+        }
+    }
 }
 
-/// `node` with every marker rewritten as a bound parameter numbered for DuckDB, and the DuckDB literal of each `$n` in order; a marker bound to no value refuses, as does a binding naming no marker.
+/// `node` with every marker rewritten as a bound parameter numbered for DuckDB, and the DuckDB literal of each `$n` in order; `inline` writes each literal in place of its `$n` and returns none, and binds a named marker by its name only. A marker bound to no value refuses, as does a binding naming no marker.
 pub(crate) fn bind_parameters(
     node: Value,
     source: &str,
-    bindings: &[(String, String)],
+    (bindings, inline): (&[(String, String)], bool),
     log: &ProvenanceLog,
 ) -> Result<(Value, Vec<String>), Refusal> {
     let numbering = numbering(source)?;
     if let Some((marker, _)) = bindings
         .iter()
-        .find(|(marker, _)| numbering.number(marker).is_none())
+        .find(|(marker, _)| !numbering.names(marker, inline))
     {
         return Err(refused(
             "parameter",
             format!("a value is bound to {marker}, which the statement does not name"),
         ));
     }
-    let mut numbers: BTreeMap<u32, (u32, StorageClass)> = BTreeMap::new();
+    let mut numbers: BTreeMap<u32, Bound> = BTreeMap::new();
     let mut values: Vec<String> = Vec::new();
     for (number, markers) in &numbering.markers {
         let bound: Vec<&String> = bindings
@@ -70,7 +85,7 @@ pub(crate) fn bind_parameters(
                 return Err(refused(
                     "parameter",
                     format!(
-                        "the parameter {named} is bound to no value, which would give its storage class"
+                        "the parameter {named} has no bound value; pass --bind {named}=LITERAL (bindings= in Python)"
                     ),
                 ));
             }
@@ -82,13 +97,38 @@ pub(crate) fn bind_parameters(
             }
         };
         let (class, sql) = bound_value(value, log)?;
-        values.push(sql);
+        values.push(sql.clone());
         numbers.insert(
             *number,
-            (u32::try_from(values.len()).unwrap_or(u32::MAX), class),
+            (
+                u32::try_from(values.len()).unwrap_or(u32::MAX),
+                class,
+                inline.then_some(sql),
+            ),
         );
     }
-    Ok((rewrite(node, &numbering, &numbers)?, values))
+    let node = rewrite(node, &numbering, &numbers)?;
+    Ok((node, if inline { Vec::new() } else { values }))
+}
+
+/// Those of `bindings` whose marker the statement `source` names, for a script whose statements share them.
+pub(crate) fn named_bindings(
+    source: &str,
+    bindings: &[(String, String)],
+) -> Result<Vec<(String, String)>, Refusal> {
+    let numbering = numbering(source)?;
+    Ok(bindings
+        .iter()
+        .filter(|(marker, _)| numbering.names(marker, true))
+        .cloned()
+        .collect())
+}
+
+/// Whether the statement `source` holds a parameter marker.
+pub(crate) fn has_markers(source: &str) -> bool {
+    scan(source)
+        .iter()
+        .any(|token| token.kind == TokenKind::Variable)
 }
 
 /// SQLite's parameter numbers, assigned in token order: `?` takes the next number, `?N` the number N, and a name its first use's next number.
@@ -96,6 +136,7 @@ fn numbering(source: &str) -> Result<Numbering, Refusal> {
     let mut numbering = Numbering {
         markers: BTreeMap::new(),
         anonymous: None,
+        positional: BTreeSet::new(),
     };
     let mut names: BTreeMap<String, u32> = BTreeMap::new();
     let mut last: u32 = 0;
@@ -138,6 +179,9 @@ fn numbering(source: &str) -> Result<Numbering, Refusal> {
                 }
             },
         };
+        if text.starts_with('?') {
+            numbering.positional.insert(number);
+        }
         numbering
             .markers
             .entry(number)
@@ -155,6 +199,9 @@ fn bound_value(value: &str, log: &ProvenanceLog) -> Result<(StorageClass, String
             format!("the bound value {value} is no single literal"),
         )
     };
+    if !literal(&scan(value)) {
+        return Err(not_literal());
+    }
     let parsed = parse(&format!("SELECT {value}")).map_err(|_| not_literal())?;
     let [statement] = parsed.statements.as_slice() else {
         return Err(not_literal());
@@ -194,11 +241,25 @@ fn bound_value(value: &str, log: &ProvenanceLog) -> Result<(StorageClass, String
     })
 }
 
-/// `node` with each marker node under it replaced by its bound parameter.
+/// Whether `tokens` are one string, blob or number, a number optionally signed, or `NULL`.
+fn literal(tokens: &[Token]) -> bool {
+    match tokens {
+        [sign, number] if matches!(sign.kind, TokenKind::Op("MINUS" | "PLUS")) => {
+            matches!(number.kind, TokenKind::Number(_))
+        }
+        [token] => matches!(
+            token.kind,
+            TokenKind::String | TokenKind::Blob | TokenKind::Number(_) | TokenKind::Keyword("NULL")
+        ),
+        _ => false,
+    }
+}
+
+/// `node` with each marker node under it replaced by its bound parameter, which carries its literal where that is written in place.
 fn rewrite(
     node: Value,
     numbering: &Numbering,
-    numbers: &BTreeMap<u32, (u32, StorageClass)>,
+    numbers: &BTreeMap<u32, Bound>,
 ) -> Result<Value, Refusal> {
     let marker = match node_kind(&node) {
         Some(("placeholder", payload)) => {
@@ -230,13 +291,15 @@ fn rewrite(
         _ => None,
     };
     if let Some(number) = marker {
-        let Some((duckdb, class)) = number.and_then(|number| numbers.get(&number)) else {
+        let Some((duckdb, class, value)) = number.and_then(|number| numbers.get(&number)) else {
             return Err(refused(
                 "parameter",
                 "a marker in the tree is not one the statement's text numbers".to_owned(),
             ));
         };
-        return Ok(json!({ BOUND_PARAMETER_KIND: { "number": duckdb, "class": class } }));
+        return Ok(
+            json!({ BOUND_PARAMETER_KIND: { "number": duckdb, "class": class, "value": value } }),
+        );
     }
     Ok(match node {
         Value::Array(items) => Value::Array(
