@@ -159,12 +159,27 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         details: Some(
             "The converted SQL returns the value where every row of the group gives the same \
              one. NULLs count as a value unless the second argument is TRUE, which skips them. \
-             FIRST, FIRST_VALUE, LAST, LAST_VALUE and ANY_VALUE without OVER are affected.",
+             FIRST, FIRST_VALUE, LAST and LAST_VALUE without OVER are affected. MIN_BY, MAX_BY \
+             or ARRAY_SORT of the collected values picks a value deterministically instead.",
         ),
         fine_when: "Every row of each group gives the same value.",
         wrong_when: "A group gives several values: DuckDB raises an error where Databricks \
                      returns a value, never a different value.",
         failure: DivergenceFailure::Loud,
+    },
+    KnownDifference {
+        name: "any_value_choice",
+        title: "ANY_VALUE can return another of the group's values",
+        differs: "ANY_VALUE returns any value of the group, and Databricks and DuckDB may choose \
+                  different ones.",
+        details: Some(
+            "NULLs count as a value unless the second argument is TRUE, which skips them. \
+             ANY_VALUE without OVER is affected.",
+        ),
+        fine_when: "Any value of the group will do, as ANY_VALUE promises.",
+        wrong_when: "A query relies on which value ANY_VALUE picks: DuckDB can return another of \
+                     the group's values, never a value outside the group.",
+        failure: DivergenceFailure::Member,
     },
     KnownDifference {
         name: "max_by_ties",

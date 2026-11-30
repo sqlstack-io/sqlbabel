@@ -9,9 +9,10 @@ use crate::databricks::conversion::_helpers::support::tree::{
     digits_value, flag, list, node_kind, outside, refused, understood,
 };
 use crate::databricks::conversion::constants::{
-    AGGREGATE_CALL_KIND, AGGREGATES, CALENDAR_EQUALITY, COLUMN_KIND, FLOAT_ELEMENTS, FUNCTION_KIND,
-    GROUPING_SET_FUNCTIONS, GROUPING_SETS, HIVE_GROUPING_SETS_KIND, MAX_CUBE_COLUMNS,
-    ORDERED_PICKS, OWN_AGGREGATES, TUPLE_KIND, UNGROUPED_SKIPS, WITHIN_GROUP_KIND,
+    AGGREGATE_CALL_KIND, AGGREGATES, ANY_VALUE_NAME, CALENDAR_EQUALITY, COLUMN_KIND,
+    FLOAT_ELEMENTS, FUNCTION_KIND, GROUPING_SET_FUNCTIONS, GROUPING_SETS, HIVE_GROUPING_SETS_KIND,
+    MAX_CUBE_COLUMNS, ORDERED_PICKS, OWN_AGGREGATES, TUPLE_KIND, UNGROUPED_SKIPS,
+    WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -160,6 +161,7 @@ fn aggregate_name(call: &Value) -> bool {
         .to_ascii_uppercase();
     AGGREGATES.iter().any(|(aggregate, _)| *aggregate == name)
         || ORDERED_PICKS.contains(&name.as_str())
+        || name == ANY_VALUE_NAME
         || OWN_AGGREGATES.contains(&name.as_str())
 }
 
