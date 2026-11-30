@@ -32,14 +32,11 @@ pub const NULL_TEST_RULE: &str = "rule.databricks.null_test";
 pub const BETWEEN_RULE: &str = "rule.databricks.between";
 /// Why NOT IN a subquery refuses: a filter's top-level NOT IN is a null-aware anti join, three-valued, while elsewhere IN a subquery is two-valued, and no recording shows which a negation gets.
 pub const IN_SUBQUERY_NEGATED: &str = "no rule converts NOT IN a subquery, which Databricks answers null-aware in a filter and as a plain existence test elsewhere";
-/// The most places FORMAT_NUMBER writes; past them no recording shows what Databricks returns.
-pub const FORMAT_NUMBER_MAX_PLACES: u32 = 100;
-/// What FORMAT_NUMBER raises for more places than FORMAT_NUMBER_MAX_PLACES.
+/// The most fraction digits Java's DecimalFormat writes for an integer, as FORMAT_NUMBER does past them.
+pub const JAVA_FRACTION_DIGITS: u32 = 340;
+/// What FORMAT_NUMBER of a DECIMAL raises for more places than [`JAVA_FRACTION_DIGITS`], which no recording shows.
 pub const FORMAT_NUMBER_PLACES_UNREAD: &str =
-    "no recording shows FORMAT_NUMBER of more than 100 places";
-/// What FORMAT_NUMBER of a DOUBLE raises where Java's digits for it are not its exact value, or for NaN and infinity, which no recording shows.
-pub const FORMAT_NUMBER_UNREAD: &str =
-    "no recording shows how Databricks writes this DOUBLE with FORMAT_NUMBER";
+    "no recording shows FORMAT_NUMBER of a DECIMAL with more than 340 places";
 /// `[NOT] IN` a list of values of one type family.
 pub const IN_LIST_RULE: &str = "rule.databricks.in_list";
 /// A searched `CASE` whose branches share one type.
@@ -1039,6 +1036,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (SAME_FUNCTION_RULE, &[OVERFLOW]),
     (DIVISION_RULE, &[DIVISION, OVERFLOW]),
     (AGGREGATE_RULE, &[OVERFLOW, ARGUMENT]),
+    (WINDOW_RULE, &[ARGUMENT]),
     (
         DATE_FUNCTION_RULE,
         &[OVERFLOW, ARGUMENT, DATE_TEXT, TIMESTAMP_TEXT, TIME_TEXT],
@@ -1074,6 +1072,8 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
 pub const BITMAP_BITS: u16 = 32768;
 /// What BITMAP_CONSTRUCT_AGG raises, after the argument-rejected fragment, for a bit position outside a bitmap.
 pub const BITMAP_POSITION_ERROR: &str = "the bit position is outside the bitmap";
+/// What COUNTER_DIFF raises for a negative counter value, which Databricks rejects.
+pub const NEGATIVE_COUNTER_ERROR: &str = "the counter value is negative";
 /// The largest BIGINT, where Java's cast of a larger DOUBLE saturates.
 pub const BIGINT_MAX: &str = "9223372036854775807";
 /// The smallest BIGINT, where Java's cast of a smaller DOUBLE saturates.

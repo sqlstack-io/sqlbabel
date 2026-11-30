@@ -7,10 +7,10 @@ use crate::databricks::conversion::_helpers::expressions::literals::{
 };
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
 use crate::databricks::conversion::constants::{
-    DATE_PATTERN_LETTERS, DEFAULT_DECIMAL, FORMAT_NUMBER_MAX_PLACES, FORMAT_NUMBER_PLACES_UNREAD,
-    FORMAT_NUMBER_UNREAD, JAVA_ASCII_WHITESPACE, LAMBDA_ELEMENT, MAX_DECIMAL_PRECISION,
-    NUMBER_FORMAT_MISMATCH_ERROR, NUMBER_FORMAT_OVERFLOW_ERROR, TIME_EPOCH_DATE,
-    TIME_PATTERN_LETTERS, UNFORMATTED_YEAR_ERROR, UNREAD_NUMBER_TEXT_ERROR, ZERO_FORMAT_ERROR,
+    DATE_PATTERN_LETTERS, DEFAULT_DECIMAL, FORMAT_NUMBER_PLACES_UNREAD, JAVA_ASCII_WHITESPACE,
+    JAVA_FRACTION_DIGITS, LAMBDA_ELEMENT, MAX_DECIMAL_PRECISION, NUMBER_FORMAT_MISMATCH_ERROR,
+    NUMBER_FORMAT_OVERFLOW_ERROR, TIME_EPOCH_DATE, TIME_PATTERN_LETTERS, UNFORMATTED_YEAR_ERROR,
+    UNREAD_NUMBER_TEXT_ERROR, ZERO_FORMAT_ERROR,
 };
 use crate::databricks::conversion::models::{
     DatabricksType, DigitRun, Emitted, Literal, NumberFormat,
@@ -37,7 +37,7 @@ pub(crate) fn number_format_rewrite(name: &str) -> Option<Rewrite> {
     Some(rewrite)
 }
 
-/// `FORMAT_NUMBER(x, d)` of an integer, DECIMAL or DOUBLE and an INT count of places: grouped by commas with `d` places rounded half to even, NULL for a negative `d`. A DOUBLE prints its exact value, which Java writes only where its shortest digits hold it: within 15 significant digits, or a whole number its shortest digits name exactly; elsewhere it raises.
+/// `FORMAT_NUMBER(x, d)` of an integer or DECIMAL and an INT count of places: grouped by commas with `d` places rounded half to even, NULL for a negative `d`; an integer writes at most 340 places, as Java's DecimalFormat does for a `long`. A DOUBLE is left out: Databricks writes the digits of Java's `Double.toString`, which for some values, such as 1e23 as 9.999999999999999E22, are not the shortest digits DuckDB writes.
 fn format_number(values: &[Emitted]) -> Option<Emitted> {
     let [value, places] = values else {
         return None;
@@ -48,7 +48,7 @@ fn format_number(values: &[Emitted]) -> Option<Emitted> {
     let (x, d) = (&value.sql, &places.sql);
     let text = match value.data_type {
         data_type if data_type.is_integral() => format!(
-            "format('{{:,}}', {x}) || CASE WHEN {d} > 0 THEN '.' || repeat('0', {d}) ELSE '' END"
+            "format('{{:,}}', {x}) || CASE WHEN {d} > 0 THEN '.' || repeat('0', least({d}, {JAVA_FRACTION_DIGITS})) ELSE '' END"
         ),
         DatabricksType::Decimal { scale, .. } => {
             let ten = |k: &str| format!("CAST('1' || repeat('0', {k}) AS HUGEINT)");
@@ -69,26 +69,14 @@ fn format_number(values: &[Emitted]) -> Option<Emitted> {
                 _ => format!("CASE WHEN {d} > {scale} THEN repeat('0', {d} - {scale}) ELSE '' END"),
             };
             format!(
-                "(CASE WHEN {x} < 0 THEN '-' ELSE '' END) || format('{{:,}}', {rounded} // {unit}) || {fraction} || {padding}"
-            )
-        }
-        DatabricksType::Double => {
-            let held = format!(
-                "(abs({x}) < pow(10, 15 - {d}) OR ({x} = trunc({x}) AND abs({x}) < 1e37 \
-                 AND CAST({x} AS HUGEINT) = CAST(CAST({x} AS VARCHAR) AS DECIMAL(38, 0))))"
-            );
-            format!(
-                "CASE WHEN isfinite({x}) AND {held} THEN format('{{:,.{{}}f}}', {x}, {d}) \
-                 ELSE CAST(error('{FORMAT_NUMBER_UNREAD}') AS VARCHAR) END"
+                "CASE WHEN {d} > {JAVA_FRACTION_DIGITS} THEN CAST(error('{FORMAT_NUMBER_PLACES_UNREAD}') AS VARCHAR) \
+                 ELSE (CASE WHEN {x} < 0 THEN '-' ELSE '' END) || format('{{:,}}', {rounded} // {unit}) || {fraction} || {padding} END"
             )
         }
         _ => return None,
     };
     Some(typed(
-        format!(
-            "(CASE WHEN {x} IS NULL OR {d} IS NULL OR {d} < 0 THEN NULL \
-             WHEN {d} > {FORMAT_NUMBER_MAX_PLACES} THEN CAST(error('{FORMAT_NUMBER_PLACES_UNREAD}') AS VARCHAR) ELSE {text} END)"
-        ),
+        format!("(CASE WHEN {x} IS NULL OR {d} IS NULL OR {d} < 0 THEN NULL ELSE {text} END)"),
         DatabricksType::String,
     ))
 }
