@@ -977,3 +977,5 @@ pub const SESSION_QUERY: &str = "SELECT 'timezone' AS name, CASE current_setting
      ELSE current_setting('TimeZone') END AS value";
 /// The column constraint naming a table's primary key, which a table declares at most once.
 pub const PRIMARY_KEY: &str = "PRIMARY KEY";
+/// The construct a function call's argument is recorded under in its shape; it opens no rule, so it records no shape of its own.
+pub const ARGUMENT_CONSTRUCT: &str = "argument";

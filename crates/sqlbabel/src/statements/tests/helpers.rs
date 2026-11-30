@@ -19,5 +19,6 @@ pub(crate) fn statement(reference: &str, outcome: Outcome, code: &str, key: &str
         constructs: Vec::new(),
         microsecond_receipt: None,
         effect: None,
+        calls: Vec::new(),
     }
 }

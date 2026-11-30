@@ -20,7 +20,7 @@ pub fn measure_results(
         )]);
     }
     let statements = statements.statements.as_slice();
-    let functions = function_index(coverage);
+    let functions = function_index(coverage, &files.argument_types);
     let links = link_all(statements, &functions, files)?;
     let states = obligation_states(&files.obligations, statements, &files.links)?;
     let results = form_results(coverage, files, (statements, &links), &states)?;

@@ -34,6 +34,17 @@ pub struct RecordedStatement {
     /// An effect case's parts and counts, which its receipt must repeat; absent for a query statement, which credits no effect form.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub effect: Option<EffectCitation>,
+    /// The function calls conversion recorded with their arguments' type families; absent where the converter records none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub calls: Vec<RecordedCall>,
+}
+
+/// One function call a statement makes: its upper-case name and its arguments' type families, in order.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecordedCall {
+    pub name: String,
+    pub arguments: Vec<String>,
 }
 
 /// What an effect statement's receipt must name: the SHA-256 of each part of its case, and how many statements and probes the case has.
@@ -328,6 +339,24 @@ pub struct ResultsFiles {
     pub obligations: Vec<TranslationObligation>,
     /// The ids `retired-obligations.toml` withdraws.
     pub retired: BTreeSet<String>,
+    /// Each form `argument-types.toml` lists, with the type families its first argument takes; empty without the file.
+    pub argument_types: BTreeMap<String, BTreeSet<String>>,
+}
+
+/// `argument-types.toml`: for function names several forms share, the type families each form's first argument takes, so a typed call links only to its own forms.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArgumentTypesFile {
+    #[serde(default, rename = "form")]
+    pub forms: Vec<ArgumentTypes>,
+}
+
+/// One form and the type families of its first argument, as the dialect's converter names them.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArgumentTypes {
+    pub id: String,
+    pub first: Vec<String>,
 }
 
 /// A form's state over the recorded statements linked to it.
