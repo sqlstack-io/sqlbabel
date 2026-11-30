@@ -176,10 +176,10 @@ pub const EFFECT_SETTINGS: &[&str] = &[
 pub const SETTING_VERBS: &[&str] = &["SET", "RESET"];
 /// The alterations that reach outside the case's objects: owners, tablespaces and other schemas.
 pub const OUTSIDE_ALTERATIONS: &[&str] = &["OWNER TO", "SET TABLESPACE", "SET SCHEMA"];
-/// The functions an effect case may call, by name: the sequence functions and built-ins that read only their arguments; any other may run SQL text or reach objects by a name in a string.
+/// The functions an effect case may call, by name: the sequence functions, built-ins that read only their arguments, and `setseed` and `random`, which touch only the session's own generator; any other may run SQL text or reach objects by a name in a string.
 pub const EFFECT_FUNCTIONS: &[&str] = &[
     "nextval", "currval", "abs", "lower", "upper", "length", "concat", "substr", "round", "trunc",
-    "mod",
+    "mod", "setseed", "random",
 ];
 /// The sequence functions, whose first argument names a sequence in a string.
 pub const SEQUENCE_FUNCTIONS: &[&str] = &["nextval", "currval"];
