@@ -1,5 +1,5 @@
 # Sign-offs of the result-matching measure's link map and not-translatable groups. The link map
-# in form-links.toml and the function links are unreviewed; the nine not-translatable groups and the
+# in form-links.toml and the function links are unreviewed; the thirteen not-translatable groups and the
 # declared-refusal group are signed.
 
 [[signoff]]
@@ -61,3 +61,27 @@ subject = "declared-refusal:empty-bit-string"
 sha256 = "bfde0165ead5d8e6a7a62bf4e360af7f6de41c9c6543c435dfee1457503b77d8"
 scope = "full"
 reviewed_utc = "2026-11-30T16:30:00Z"
+
+[[signoff]]
+subject = "not-translatable:procedures"
+sha256 = "8ff07a94518d780abf19a370441d586a436466d65c736f661d75cb4951df0512"
+scope = "full"
+reviewed_utc = "2026-11-30T22:10:18Z"
+
+[[signoff]]
+subject = "not-translatable:user-defined-aggregates"
+sha256 = "4148a1a4a0f5c9eac36092c897d17b772e26982c06ca81297482871f2bb5278c"
+scope = "full"
+reviewed_utc = "2026-11-30T22:10:18Z"
+
+[[signoff]]
+subject = "not-translatable:user-defined-casts"
+sha256 = "6fecbcc22a2d537d09d50691efb31de4254789a749a40714fea85db7091a8c84"
+scope = "full"
+reviewed_utc = "2026-11-30T22:10:18Z"
+
+[[signoff]]
+subject = "not-translatable:user-defined-operators"
+sha256 = "846e4a5acad55a448987ce7061afe07f4bf7f0e7794c1a5fe54045d9e5d77e78"
+scope = "full"
+reviewed_utc = "2026-11-30T22:10:18Z"

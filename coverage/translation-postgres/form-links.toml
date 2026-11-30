@@ -1286,6 +1286,46 @@ constructs = ["spelling:stmt_drop_type"]
 forms = ["pg.ddl.drop-type"]
 
 [[link]]
+constructs = ["spelling:stmt_create_function"]
+forms = ["pg.ddl.create-function"]
+
+[[link]]
+constructs = ["spelling:stmt_create_function_return"]
+forms = ["pg.ddl.create-function.sql-body-return"]
+
+[[link]]
+constructs = ["spelling:stmt_create_function_atomic"]
+forms = ["pg.ddl.create-function.sql-body-atomic"]
+
+[[link]]
+constructs = ["spelling:stmt_drop_function"]
+forms = ["pg.ddl.drop-function"]
+
+[[link]]
+constructs = ["spelling:stmt_drop_routine"]
+forms = ["pg.ddl.drop-routine"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_function_rename_to"]
+forms = ["pg.ddl.alter-function.rename-to"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_routine_rename_to"]
+forms = ["pg.ddl.alter-routine.rename-to"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_function_set_schema"]
+forms = ["pg.ddl.alter-function.set-schema"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_routine_set_schema"]
+forms = ["pg.ddl.alter-routine.set-schema"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_function_null_input"]
+forms = ["pg.ddl.alter-function.called-on-null-input"]
+
+[[link]]
 constructs = ["spelling:stmt_alter_table_rename_to"]
 forms = ["pg.ddl.alter-table.rename-to"]
 
@@ -1394,8 +1434,12 @@ constructs = ["spelling:stmt_alter_table_add_generated"]
 forms = ["pg.ddl.alter-table.alter-add-generated-as"]
 
 [[no_form]]
-constructs = ["node:create_table", "node:create_object", "node:alter_object", "node:drop_object", "node:utility_statement"]
-reason = "One statement node covers several documented forms: CREATE TABLE with columns, AS or OF, the kinds of object CREATE, ALTER and DROP name, and every transaction, session and utility statement. They link by the reader's statement keys (spelling:stmt_*)."
+constructs = ["node:create_table", "node:create_object", "node:alter_object", "node:drop_object", "node:utility_statement", "node:create_function", "node:return_stmt"]
+reason = "One statement node covers several documented forms: CREATE TABLE with columns, AS or OF, the kinds of object CREATE, ALTER and DROP name, CREATE FUNCTION with a string, RETURN or BEGIN ATOMIC body, and every transaction, session and utility statement. They link by the reader's statement keys (spelling:stmt_*)."
+
+[[no_form]]
+constructs = ["fn:ADD2", "fn:C1", "fn:C2", "fn:CAT", "fn:F", "fn:G", "fn:R1", "fn:S1", "fn:SAME", "fn:SC.F", "fn:SC2.F", "fn:SEVEN"]
+reason = "Calls of the SQL functions the function cases create, by the names those cases give them; no built-in has these names. A call checks the CREATE FUNCTION, ALTER or DROP its case links by statement key (spelling:stmt_*). A case calling a function by another name fails the measure until it is listed here."
 
 [[no_form]]
 constructs = ["node:column_def", "node:data_type"]
