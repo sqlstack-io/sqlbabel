@@ -1,0 +1,565 @@
+//! The tables and views an effect case creates, alters, comments on and drops, as DuckDB defines them.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::databricks::conversion::_helpers::effects::catalog::{
+    Catalog, Column, Relation, object_name, plain_name, stored, value,
+};
+use crate::databricks::conversion::_helpers::effects::properties::{Features, properties};
+use crate::databricks::conversion::_helpers::queries::query::defined_query;
+use crate::databricks::conversion::_helpers::support::tree::{
+    field, flag, identifier, list, node_kind, quoted, refused, string_literal, understood,
+};
+use crate::databricks::conversion::_helpers::support::typing::databricks_type;
+use crate::databricks::conversion::constants::{
+    DDL_RULE, INERT_STATEMENT, NULL_KIND, TABLE_COMMENT_KIND,
+};
+use crate::databricks::conversion::models::DatabricksType;
+
+/// `CREATE [OR REPLACE] TABLE [IF NOT EXISTS] name (columns) | LIKE source | AS query`, with only properties that change nothing DuckDB stores.
+pub(crate) fn create_table(
+    payload: &Value,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let create = understood(
+        payload,
+        "create_table",
+        &[
+            "name",
+            "columns",
+            "constraints",
+            "properties",
+            "or_replace",
+            "if_not_exists",
+            "as_select",
+        ],
+    )?;
+    let _rule = log.rule(DDL_RULE);
+    catalog.outside_transaction("create_table")?;
+    let name = object_name(field(create, "name"))?;
+    let (replace, if_not_exists) = (flag(create, "or_replace"), flag(create, "if_not_exists"));
+    let mut constraints: Vec<&Value> = list(create, "constraints").iter().collect();
+    let like = constraints
+        .iter()
+        .position(|constraint| constraint.get("Like").is_some())
+        .map(|at| constraints.remove(at));
+    let features = properties(list(create, "properties"))?;
+    if replace && features.catalog_managed {
+        return Err(refused(
+            "create_table",
+            "Databricks turns catalog commits on only in a plain CREATE TABLE".to_owned(),
+        ));
+    }
+    match catalog.relation(&name) {
+        Ok(existing) if existing.view => {
+            return Err(refused(
+                "create_table",
+                format!("`{name}` names a view, which Databricks does not replace with a table"),
+            ));
+        }
+        Ok(_) if if_not_exists => return Ok(INERT_STATEMENT.to_owned()),
+        Ok(_) if replace => catalog.unviewed("create_table", None)?,
+        Ok(_) => {
+            return Err(refused(
+                "create_table",
+                format!("`{name}` exists, and Databricks raises an error DuckDB words otherwise"),
+            ));
+        }
+        Err(_) => {}
+    }
+    let head = format!(
+        "CREATE {}TABLE {}{}",
+        if replace { "OR REPLACE " } else { "" },
+        if if_not_exists { "IF NOT EXISTS " } else { "" },
+        quoted(&name)
+    );
+    let mut primary_key: Option<(String, Vec<String>)> = None;
+    let (sql, columns) = match (like, field(create, "as_select")) {
+        (Some(like), Value::Null) if list(create, "columns").is_empty() => {
+            let source = object_name(like.pointer("/Like/source").unwrap_or(&Value::Null))?;
+            let source = catalog.table(&source, "create_table")?;
+            if source
+                .columns
+                .iter()
+                .any(|column| column.not_null || column.default.is_some())
+                || !source.layout.is_empty()
+            {
+                return Err(refused(
+                    "create_table",
+                    "no rule shows which of the source's constraints, defaults and layout LIKE copies"
+                        .to_owned(),
+                ));
+            }
+            let columns = source.columns.clone();
+            (format!("{head} ({})", column_list(&columns)), columns)
+        }
+        (None, Value::Null) => {
+            let columns = defined_columns(create, &features, (catalog, log))?;
+            primary_key = primary_keys(&constraints, &columns)?;
+            (format!("{head} ({})", column_list(&columns)), columns)
+        }
+        (None, query) if list(create, "columns").is_empty() && constraints.is_empty() => {
+            let (sql, read) = defined_query(query, log, &catalog.readable())?;
+            let columns: Vec<Column> = read
+                .into_iter()
+                .map(|(name, data_type)| Column {
+                    name,
+                    data_type,
+                    not_null: false,
+                    default: None,
+                })
+                .collect();
+            (format!("{head} AS {sql}"), columns)
+        }
+        _ => {
+            return Err(refused(
+                "create_table",
+                "no rule converts a table defined by both columns and a query or source".to_owned(),
+            ));
+        }
+    };
+    let layout = features.layout(&columns)?;
+    for column in &columns {
+        plain_name(&column.name, "column")?;
+    }
+    catalog.relations.retain(|relation| relation.name != name);
+    catalog.relations.push(Relation {
+        name,
+        columns,
+        view: false,
+        defaults: features.defaults,
+        catalog_managed: features.catalog_managed,
+        column_mapping: features.column_mapping,
+        primary_key,
+        layout,
+    });
+    Ok(sql)
+}
+
+/// The columns a `CREATE TABLE` lists, each default stored as its column's type; a default needs the table's column defaults feature, as Databricks requires.
+fn defined_columns(
+    create: &serde_json::Map<String, Value>,
+    features: &Features,
+    (catalog, log): (&Catalog, &ProvenanceLog),
+) -> Result<Vec<Column>, Refusal> {
+    let mut columns: Vec<Column> = Vec::new();
+    for column in list(create, "columns") {
+        columns.push(column_definition(
+            column,
+            features.defaults,
+            (catalog, log),
+        )?);
+    }
+    if columns.is_empty() {
+        return Err(refused(
+            "create_table",
+            "no rule converts a table without columns".to_owned(),
+        ));
+    }
+    Ok(columns)
+}
+
+/// One column definition: a name, a type, `NOT NULL`, a default where `defaults` allows one and a comment, which no probe reads.
+pub(crate) fn column_definition(
+    node: &Value,
+    defaults: bool,
+    (catalog, log): (&Catalog, &ProvenanceLog),
+) -> Result<Column, Refusal> {
+    let column = understood(
+        node,
+        "column_def",
+        &["name", "data_type", "nullable", "default", "comment"],
+    )?;
+    let name = plain_name(&identifier(field(column, "name"))?, "column")?;
+    let data_type = stored_type(field(column, "data_type"))?;
+    let default = match field(column, "default") {
+        Value::Null => None,
+        _ if !defaults => {
+            return Err(refused(
+                "column_def",
+                "a column default needs the table's allowColumnDefaults feature, without which Databricks rejects it"
+                    .to_owned(),
+            ));
+        }
+        node => Some(stored(&value(node, (catalog, log))?, data_type)?),
+    };
+    Ok(Column {
+        name,
+        data_type,
+        not_null: field(column, "nullable") == &Value::Bool(false),
+        default,
+    })
+}
+
+/// A column's type, one whose values both engines store and probes read alike.
+fn stored_type(node: &Value) -> Result<DatabricksType, Refusal> {
+    use DatabricksType as T;
+    let data_type = databricks_type(node)?;
+    match data_type {
+        T::Boolean
+        | T::TinyInt
+        | T::SmallInt
+        | T::Int
+        | T::BigInt
+        | T::Double
+        | T::Decimal { .. }
+        | T::String
+        | T::Date => Ok(data_type),
+        other => Err(refused(
+            "column_def",
+            format!(
+                "no rule stores a {} column as Databricks does",
+                other.name()
+            ),
+        )),
+    }
+}
+
+/// The name and columns of a table's one `CONSTRAINT name PRIMARY KEY (columns)`: Databricks keeps it as information only, never enforced, so DuckDB is not told; each key column must exist and be `NOT NULL`, as Databricks requires.
+fn primary_keys(
+    constraints: &[&Value],
+    columns: &[Column],
+) -> Result<Option<(String, Vec<String>)>, Refusal> {
+    let mut named: Option<(String, Vec<String>)> = None;
+    for constraint in constraints {
+        let Some(key) = constraint.get("PrimaryKey") else {
+            return Err(refused(
+                "create_table",
+                "no rule converts a constraint other than an informational PRIMARY KEY".to_owned(),
+            ));
+        };
+        if named.is_some() {
+            return Err(refused(
+                "create_table",
+                "a table has one primary key, and Databricks rejects a second".to_owned(),
+            ));
+        }
+        named = Some(key_columns(key, columns)?);
+    }
+    Ok(named)
+}
+
+/// The name and columns of an informational `CONSTRAINT name PRIMARY KEY`, its columns each existing and `NOT NULL`; a key without a name is refused, as Databricks names it.
+pub(crate) fn key_columns(
+    key: &Value,
+    columns: &[Column],
+) -> Result<(String, Vec<String>), Refusal> {
+    let key = understood(
+        key,
+        "primary_key",
+        &["columns", "name", "has_constraint_keyword", "modifiers"],
+    )?;
+    if list(key, "columns").is_empty() {
+        return Err(refused(
+            "primary_key",
+            "the primary key names no columns".to_owned(),
+        ));
+    }
+    let mut keyed: Vec<String> = Vec::new();
+    for named in list(key, "columns") {
+        let named = identifier(named)?;
+        let found = columns
+            .iter()
+            .find(|column| column.name.eq_ignore_ascii_case(&named));
+        match found {
+            Some(column) if column.not_null => keyed.push(column.name.clone()),
+            _ => {
+                return Err(refused(
+                    "primary_key",
+                    format!(
+                        "`{named}` is no NOT NULL column, which a Databricks primary key needs"
+                    ),
+                ));
+            }
+        }
+    }
+    match field(key, "name") {
+        Value::Null => Err(refused(
+            "primary_key",
+            "no rule converts a primary key without a name, which Databricks names itself"
+                .to_owned(),
+        )),
+        name => Ok((plain_name(&identifier(name)?, "primary_key")?, keyed)),
+    }
+}
+
+/// The DuckDB column list of `columns`, with each `NOT NULL` and default.
+pub(crate) fn column_list(columns: &[Column]) -> String {
+    let written: Vec<String> = columns.iter().map(column_sql).collect();
+    written.join(", ")
+}
+
+/// One column as DuckDB defines it.
+pub(crate) fn column_sql(column: &Column) -> String {
+    let mut sql = format!(
+        "{} {}",
+        quoted(&column.name),
+        column.data_type.duckdb_name()
+    );
+    if column.not_null {
+        sql.push_str(" NOT NULL");
+    }
+    if let Some(default) = &column.default {
+        sql.push_str(&format!(" DEFAULT {default}"));
+    }
+    sql
+}
+
+/// `CREATE [OR REPLACE] VIEW name [(columns)] AS query`.
+pub(crate) fn create_view(
+    payload: &Value,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let create = understood(
+        payload,
+        "create_view",
+        &[
+            "name",
+            "columns",
+            "query",
+            "or_replace",
+            "security_sql_style",
+        ],
+    )?;
+    let _rule = log.rule(DDL_RULE);
+    catalog.outside_transaction("create_view")?;
+    let name = object_name(field(create, "name"))?;
+    let replace = flag(create, "or_replace");
+    match catalog.relation(&name) {
+        Ok(existing) if !existing.view => {
+            return Err(refused(
+                "create_view",
+                format!("`{name}` names a table, which Databricks does not replace with a view"),
+            ));
+        }
+        Ok(_) if replace => {}
+        Ok(_) => {
+            return Err(refused(
+                "create_view",
+                format!("`{name}` exists, and Databricks raises an error DuckDB words otherwise"),
+            ));
+        }
+        Err(_) => {}
+    }
+    let (sql, mut columns) = view_query(field(create, "query"), &name, (catalog, log))?;
+    let renamed: Vec<String> = list(create, "columns")
+        .iter()
+        .map(|column| {
+            let column = understood(column, "view_column", &["name", "comment"])?;
+            plain_name(&identifier(field(column, "name"))?, "column")
+        })
+        .collect::<Result<_, _>>()?;
+    let names = match renamed.len() {
+        0 => String::new(),
+        count if count == columns.len() => {
+            for (column, name) in columns.iter_mut().zip(&renamed) {
+                column.name.clone_from(name);
+            }
+            let quoted_names: Vec<String> = renamed.iter().map(|name| quoted(name)).collect();
+            format!(" ({})", quoted_names.join(", "))
+        }
+        _ => {
+            return Err(refused(
+                "create_view",
+                "the view names another number of columns than its query returns".to_owned(),
+            ));
+        }
+    };
+    catalog.relations.retain(|relation| relation.name != name);
+    catalog.relations.push(Relation {
+        name: name.clone(),
+        columns,
+        view: true,
+        ..Relation::default()
+    });
+    Ok(format!(
+        "CREATE {}VIEW {}{names} AS {sql}",
+        if replace { "OR REPLACE " } else { "" },
+        quoted(&name)
+    ))
+}
+
+/// A view's query as DuckDB SQL and its columns; a view reading itself is refused.
+fn view_query(
+    query: &Value,
+    name: &str,
+    (catalog, log): (&Catalog, &ProvenanceLog),
+) -> Result<(String, Vec<Column>), Refusal> {
+    let readable: Vec<_> = catalog
+        .readable()
+        .into_iter()
+        .filter(|(relation, _)| !relation.eq_ignore_ascii_case(name))
+        .collect();
+    let (sql, read) = defined_query(query, log, &readable)?;
+    let columns = read
+        .into_iter()
+        .map(|(name, data_type)| Column {
+            name,
+            data_type,
+            not_null: false,
+            default: None,
+        })
+        .collect::<Vec<_>>();
+    for column in &columns {
+        plain_name(&column.name, "column")?;
+    }
+    Ok((sql, columns))
+}
+
+/// `ALTER VIEW name RENAME TO other | AS query`.
+pub(crate) fn alter_view(
+    payload: &Value,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let alter = understood(payload, "alter_view", &["name", "actions"])?;
+    let _rule = log.rule(DDL_RULE);
+    catalog.outside_transaction("alter_view")?;
+    let name = object_name(field(alter, "name"))?;
+    if !catalog.relation(&name)?.view {
+        return Err(refused(
+            "alter_view",
+            format!("`{name}` is a table, which ALTER VIEW does not change"),
+        ));
+    }
+    let [action] = list(alter, "actions") else {
+        return Err(refused(
+            "alter_view",
+            "no rule converts ALTER VIEW with other than one action".to_owned(),
+        ));
+    };
+    match (action.get("Rename"), action.get("AsSelect")) {
+        (Some(rename), None) => {
+            let target = plain_name(
+                &identifier(field(understood(rename, "rename", &["name"])?, "name"))?,
+                "alter_view",
+            )?;
+            if catalog.defines(&target) {
+                return Err(refused(
+                    "alter_view",
+                    format!(
+                        "`{target}` exists, and Databricks raises an error DuckDB words otherwise"
+                    ),
+                ));
+            }
+            catalog.unviewed("alter_view", Some(&name))?;
+            catalog.relation_mut(&name)?.name.clone_from(&target);
+            Ok(format!(
+                "ALTER VIEW {} RENAME TO {}",
+                quoted(&name),
+                quoted(&target)
+            ))
+        }
+        (None, Some(query)) => {
+            catalog.unviewed("alter_view", Some(&name))?;
+            let (sql, columns) = view_query(query, &name, (catalog, log))?;
+            catalog.relation_mut(&name)?.columns = columns;
+            Ok(format!("CREATE OR REPLACE VIEW {} AS {sql}", quoted(&name)))
+        }
+        _ => Err(refused(
+            "alter_view",
+            "no rule converts this ALTER VIEW action".to_owned(),
+        )),
+    }
+}
+
+/// `DROP TABLE [IF EXISTS] name`.
+pub(crate) fn drop_table(
+    payload: &Value,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let drop = understood(payload, "drop_table", &["names", "if_exists"])?;
+    let _rule = log.rule(DDL_RULE);
+    catalog.outside_transaction("drop_table")?;
+    let [name] = list(drop, "names") else {
+        return Err(refused(
+            "drop_table",
+            "no rule converts DROP TABLE of other than one table".to_owned(),
+        ));
+    };
+    dropped(
+        &object_name(name)?,
+        (flag(drop, "if_exists"), false),
+        (catalog, log),
+    )
+}
+
+/// `DROP VIEW [IF EXISTS] name`.
+pub(crate) fn drop_view(
+    payload: &Value,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let drop = understood(payload, "drop_view", &["name", "if_exists"])?;
+    let _rule = log.rule(DDL_RULE);
+    catalog.outside_transaction("drop_view")?;
+    dropped(
+        &object_name(field(drop, "name"))?,
+        (flag(drop, "if_exists"), true),
+        (catalog, log),
+    )
+}
+
+/// Drops table or view `name`, or nothing when it does not exist and `IF EXISTS` says so; a table a view may read is refused.
+fn dropped(
+    name: &str,
+    (if_exists, view): (bool, bool),
+    (catalog, _): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let kind = if view { "VIEW" } else { "TABLE" };
+    match catalog.relation(name) {
+        Err(_) if if_exists => Ok(format!("DROP {kind} IF EXISTS {}", quoted(name))),
+        Err(refusal) => Err(refusal),
+        Ok(relation) if relation.view != view => Err(refused(
+            "drop",
+            format!(
+                "`{name}` is no {}, so Databricks raises an error DuckDB words otherwise",
+                kind.to_ascii_lowercase()
+            ),
+        )),
+        Ok(_) => {
+            if !view {
+                catalog.unviewed("drop_table", None)?;
+            }
+            catalog
+                .relations
+                .retain(|relation| !relation.name.eq_ignore_ascii_case(name));
+            Ok(format!(
+                "DROP {kind} {}{}",
+                if if_exists { "IF EXISTS " } else { "" },
+                quoted(name)
+            ))
+        }
+    }
+}
+
+/// `COMMENT ON TABLE name IS 'text' | NULL`, which the tables probe reads.
+pub(crate) fn comment(
+    payload: &Value,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let comment = understood(payload, "comment", &["this", "kind", "expression"])?;
+    let _rule = log.rule(DDL_RULE);
+    catalog.outside_transaction("comment")?;
+    if field(comment, "kind").as_str() != Some(TABLE_COMMENT_KIND) {
+        return Err(refused(
+            "comment",
+            "no rule converts a comment on anything but a table".to_owned(),
+        ));
+    }
+    let name = object_name(field(comment, "this"))?;
+    catalog.table(&name, "comment")?;
+    let text = match field(comment, "expression") {
+        node if node_kind(node).is_some_and(|(kind, _)| kind == NULL_KIND) => "NULL".to_owned(),
+        node => match string_literal(node) {
+            Some(text) => format!("'{}'", text.replace('\'', "''")),
+            None => {
+                return Err(refused(
+                    "comment",
+                    "no rule converts a comment that is no string literal".to_owned(),
+                ));
+            }
+        },
+    };
+    Ok(format!("COMMENT ON TABLE {} IS {text}", quoted(&name)))
+}

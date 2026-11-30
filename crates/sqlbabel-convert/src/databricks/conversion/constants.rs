@@ -773,6 +773,15 @@ pub const CONCAT_NAME: &str = "CONCAT";
 pub const VOID_NAME: &str = "VOID";
 /// The text values both engines read as DOUBLE's special values.
 pub const SPECIAL_DOUBLE_TEXTS: &[&str] = &["NaN", "Infinity", "-Infinity"];
+
+/// Node kinds whose columns an ungrouped-column check cannot place: windows, lambdas and subqueries.
+pub const UNGROUPED_SKIPS: &[&str] = &[WINDOW_KIND, LAMBDA_KIND, "subquery", "select"];
+
+/// The node kind of a window frame, which a frame's refusal names.
+pub const FRAME_KIND: &str = "frame";
+
+/// The spelling a TIME literal's refusal names, which links to the TIME literal form.
+pub const TIME_LITERAL_SPELLING: &str = "time_literal";
 /// The most significant bits a FLOAT holds.
 pub const FLOAT_MANTISSA_BITS: u32 = 24;
 /// The most significant bits a DOUBLE holds.
@@ -1212,3 +1221,65 @@ pub const QUERY_BLOCK_FIELD: &str = "select";
 /// Why `COUNTER_DIFF` without `OVER` is a rejection: Databricks reads it only as a window function.
 pub const UNWINDOWED_COUNTER_ERROR: &str =
     "COUNTER_DIFF is a window function, so Databricks rejects it without OVER";
+/// The rule converting an effect case's tables and views.
+pub const DDL_RULE: &str = "rule.databricks.ddl";
+/// The rule converting the rows an effect case inserts, updates, merges and deletes.
+pub const DML_RULE: &str = "rule.databricks.dml";
+/// The rule converting an effect case's transactions, time zone and session variables.
+pub const SESSION_RULE: &str = "rule.databricks.session";
+/// The probe reading the tables and views of the case's schema.
+pub const TABLES_PROBE: &str = "tables";
+/// The probe reading session settings.
+pub const SESSION_PROBE: &str = "session";
+/// The one setting a session probe reads.
+pub const TIME_ZONE_SETTING: &str = "timezone";
+/// DuckDB's tables and views with their comments, as the Databricks tables probe reads them.
+pub const TABLES_QUERY: &str = "SELECT CASE table_type WHEN 'VIEW' THEN 'view' ELSE 'table' END AS kind, \
+     table_name AS name, TABLE_COMMENT AS comment FROM information_schema.tables \
+     WHERE table_schema = current_schema() ORDER BY 1, 2";
+/// The zone a Databricks warehouse session starts in, which its probe reads as `Etc/UTC` and an explicit `SET TIME ZONE 'UTC'` as `UTC`.
+pub const SESSION_START: &str = "SET TimeZone = 'Etc/UTC'";
+/// DuckDB's time zone, as the Databricks session probe reads it.
+pub const SESSION_QUERY: &str = "SELECT 'timezone' AS name, current_setting('TimeZone') AS value";
+/// What a statement converts to when nothing a probe or a later statement reads changes on DuckDB: it reports no count.
+pub const INERT_STATEMENT: &str = "CHECKPOINT";
+/// The longest table, view or variable name an effect case defines.
+pub const MAX_EFFECT_NAME_BYTES: usize = 63;
+/// The table format every effect case's tables use, Databricks's default.
+pub const DELTA_FORMAT: &str = "DELTA";
+/// The table property that lets a table's columns have defaults.
+pub const COLUMN_DEFAULTS_PROPERTY: &str = "delta.feature.allowColumnDefaults";
+/// The table property that commits a table through the catalog, which transactions need.
+pub const CATALOG_MANAGED_PROPERTY: &str = "delta.feature.catalogManaged";
+/// The table property that names columns by name in the files, which dropping and renaming columns need.
+pub const COLUMN_MAPPING_PROPERTY: &str = "delta.columnMapping.mode";
+/// The value of a feature property that turns the feature on.
+pub const FEATURE_SUPPORTED: &str = "supported";
+/// The column mapping mode that lets columns be dropped and renamed.
+pub const COLUMN_MAPPING_NAME: &str = "name";
+/// The prefixes of the property keys Databricks reserves; a key without one is the user's own, which changes nothing.
+pub const RESERVED_PROPERTY_PREFIXES: &[&str] = &[
+    "delta.", "spark.", "option.", "external", "location", "owner", "provider", "comment",
+];
+/// The spellings of the time zone setting in `SET`.
+pub const TIME_ZONE_NAMES: &[&str] = &["TIME ZONE", "TIMEZONE"];
+/// The zone both engines name alike besides `Area/Place` names.
+pub const UTC_ZONE: &str = "UTC";
+/// The node of the keyword `DEFAULT` written in a value's place.
+pub const DEFAULT_KEYWORD_KIND: &str = "default_keyword";
+/// The node of a bare keyword, such as `DEFAULT` or `DELETE`.
+pub const KEYWORD_KIND: &str = "var";
+/// The keyword `DEFAULT`.
+pub const DEFAULT_KEYWORD: &str = "DEFAULT";
+/// The MERGE action `DELETE`.
+pub const DELETE_KEYWORD: &str = "DELETE";
+/// The MERGE action `INSERT`.
+pub const INSERT_KEYWORD: &str = "INSERT";
+/// The node of `*`.
+pub const STAR_KIND: &str = "star";
+/// The node of `NULL`.
+pub const NULL_KIND: &str = "null";
+/// What a `COMMENT ON` names when it comments on a table.
+pub const TABLE_COMMENT_KIND: &str = "TABLE";
+/// The name of the one-row relation a `SET VAR (...) = (query)` reads each variable's column from.
+pub const QUERY_ROW_NAME: &str = "sqlbabel_set_row";

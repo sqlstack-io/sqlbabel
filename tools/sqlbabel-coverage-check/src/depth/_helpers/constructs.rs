@@ -31,6 +31,7 @@ fn constructed_type(parser: LocalParser, depth: usize) -> Option<String> {
         LocalParser::Postgres
         | LocalParser::SqlServer
         | LocalParser::Sqlite
+        | LocalParser::ClickHouse
         | LocalParser::None => None,
     }
 }
@@ -47,6 +48,7 @@ fn mixed_type(parser: LocalParser, depth: usize) -> Option<String> {
         | LocalParser::Databricks
         | LocalParser::SqlServer
         | LocalParser::Sqlite
+        | LocalParser::ClickHouse
         | LocalParser::None => return None,
     };
     Some(format!(

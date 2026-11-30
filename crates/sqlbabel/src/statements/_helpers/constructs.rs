@@ -17,6 +17,7 @@ use sqlbabel_policy::policy::models::EvidenceDialect;
 use sqlbabel_syntax::tokens::models::SourceLines;
 use sqlbabel_syntax::{Expression, ExpressionWalk};
 
+use crate::statements::_helpers::databricks_effect_spellings::databricks_effect_spellings;
 use crate::statements::_helpers::postgres_effect_spellings::postgres_effect_spellings;
 use crate::statements::_helpers::postgres_spellings::postgres_token_spellings;
 use crate::statements::_helpers::spellings::{
@@ -76,6 +77,9 @@ pub(crate) fn constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Result<Ve
     };
     for statement in &statements {
         keys.extend(tree_spellings(statement, case.source_dialect));
+        if case.source_dialect == EvidenceDialect::Databricks && case.effect.is_some() {
+            keys.extend(databricks_effect_spellings(statement));
+        }
         for occurrence in classify(statement, &lines, cast_type_name) {
             let key = project_key(occurrence.construct.key(), own);
             keys.insert(match case.source_dialect {

@@ -27,9 +27,12 @@ forms = ["db.query.select"]
 constructs = ["node:table"]
 forms = ["db.query.select-table-reference"]
 
+# Every case orders its rows, so a statement matching only within ULPs counts neither for nor against
+# ORDER BY; any other ORDER BY statement still does. Its own obligations show what it must do.
 [[link]]
 constructs = ["clause:order_by"]
 forms = ["db.query.select-orderby"]
+except_within_ulps = true
 
 [[link]]
 constructs = ["clause:group_by"]
@@ -127,6 +130,10 @@ forms = ["db.query.select-join"]
 [[link]]
 constructs = ["clause:lateral_view"]
 forms = ["db.query.select-lateral-view"]
+
+[[link]]
+constructs = ["node:lateral"]
+forms = ["db.query.select-table-reference"]
 
 [[link]]
 constructs = ["spelling:table_function"]
@@ -388,6 +395,15 @@ forms = ["db.functions.rlike"]
 constructs = ["fn:RLIKE", "spelling:regexp"]
 forms = ["db.functions.regexp"]
 
+# RLIKE and LIST_FILES called with positional arguments, a shape their grammar does not write.
+[[link]]
+constructs = ["fn:RLIKE", "call:RLIKE"]
+forms = ["db.functions.rlike"]
+
+[[link]]
+constructs = ["fn:LIST_FILES", "call:LIST_FILES"]
+forms = ["db.functions.list-files"]
+
 [[link]]
 constructs = ["node:concat"]
 forms = ["db.functions.pipepipesign"]
@@ -482,6 +498,11 @@ forms = ["db.functions.bracketsign"]
 [[link]]
 constructs = ["node:window_function"]
 forms = ["db.expressions.window-functions"]
+
+# A frame no rule converts is refused as the frame, whichever function it is written for.
+[[link]]
+constructs = ["node:frame"]
+forms = ["db.expressions.window-functions-frame"]
 
 # Ranking functions, and FIRST_VALUE and LAST_VALUE over a window, whose forms' grammar has no OVER
 # and so cannot link by call shape.
@@ -624,6 +645,15 @@ forms = ["db.expressions.null-type"]
 constructs = ["cast:VARIANT"]
 forms = ["db.expressions.variant-type"]
 
+# A refusal of a GEOMETRY or GEOGRAPHY value names its cast, so it counts only against its type.
+[[link]]
+constructs = ["cast:GEOMETRY"]
+forms = ["db.expressions.geometry-type"]
+
+[[link]]
+constructs = ["cast:GEOGRAPHY"]
+forms = ["db.expressions.geography-type"]
+
 # Literals.
 # The typed literals DATE '...', TIME '...' and TIMESTAMP '...'; TIMESTAMP_NTZ '...' and TIMESTAMP_LTZ '...' read as casts.
 [[link]]
@@ -632,6 +662,11 @@ forms = ["db.expressions.date-type.date"]
 
 [[link]]
 constructs = ["spelling:time_literal"]
+forms = ["db.expressions.time-type.time.literals"]
+
+# A TIME literal no rule reads is refused as this spelling.
+[[link]]
+constructs = ["syntax:time_literal"]
 forms = ["db.expressions.time-type.time.literals"]
 
 [[link]]
@@ -661,6 +696,188 @@ reason = "A datetime unit keyword such as DAY or HOUR belongs to the grammar of 
 [[no_form]]
 constructs = ["spelling:trim_from"]
 reason = "TRIM ( FROM <str> ) leaves out both the trim option and the characters, which Spark's trim grammar admits but no documented TRIM form writes, so it names no form."
+
+# Effect cases: statements that change state, linked by their statement node or, where one node covers
+# several documented forms, by the reader's statement keys (spelling:stmt_*), which effect cases alone carry.
+[[link]]
+constructs = ["node:update"]
+forms = ["db.dml.update"]
+
+[[link]]
+constructs = ["node:delete"]
+forms = ["db.dml.delete-from"]
+
+[[link]]
+constructs = ["node:merge"]
+forms = ["db.dml.merge-into"]
+
+[[link]]
+constructs = ["node:truncate"]
+forms = ["db.ddl.truncate-table"]
+
+[[link]]
+constructs = ["node:create_view"]
+forms = ["db.ddl.create-view.view-as"]
+
+[[link]]
+constructs = ["node:alter_view"]
+forms = ["db.ddl.alter-view"]
+
+[[link]]
+constructs = ["node:drop_table"]
+forms = ["db.ddl.drop-table.table"]
+
+[[link]]
+constructs = ["node:drop_view"]
+forms = ["db.ddl.drop-view"]
+
+[[link]]
+constructs = ["node:comment"]
+forms = ["db.ddl.comment"]
+
+[[link]]
+constructs = ["node:declare"]
+forms = ["db.transaction_session.declare-variable"]
+
+[[link]]
+constructs = ["spelling:stmt_create_table"]
+forms = ["db.ddl.create-table-using"]
+
+[[link]]
+constructs = ["spelling:stmt_create_table_like"]
+forms = ["db.ddl.create-table-like"]
+
+[[link]]
+constructs = ["spelling:stmt_table_constraint"]
+forms = ["db.ddl.create-table-constraint.foreign-key-references"]
+
+[[link]]
+constructs = ["spelling:stmt_partitioned_by"]
+forms = ["db.ddl.partition"]
+
+[[link]]
+constructs = ["spelling:stmt_cluster_by"]
+forms = ["db.ddl.cluster-by"]
+
+[[link]]
+constructs = ["spelling:stmt_tblproperties"]
+forms = ["db.ddl.tblproperties.tblproperties"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_add_column"]
+forms = ["db.ddl.alter-table", "db.ddl.alter-table-manage-column.alter-table-add-column"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_drop_column"]
+forms = ["db.ddl.alter-table", "db.ddl.alter-table-manage-column.alter-table-add-column"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_add_columns"]
+forms = ["db.ddl.alter-table", "db.ddl.alter-table-manage-column.add"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_drop_columns"]
+forms = ["db.ddl.alter-table", "db.ddl.alter-table-manage-column.drop"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_rename_column"]
+forms = ["db.ddl.alter-table", "db.ddl.alter-table-manage-column.alter-table-add-column", "db.ddl.alter-table-manage-column.rename-column-to-to"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_alter_column"]
+forms = ["db.ddl.alter-table", "db.ddl.alter-table-manage-column.alter-table-add-column", "db.ddl.alter-table-manage-column.alter-change-comment-first"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_change_column"]
+forms = ["db.ddl.alter-table-manage-column.alter-change-comment-first"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_rename_to"]
+forms = ["db.ddl.alter-table"]
+
+[[link]]
+constructs = ["spelling:stmt_set_tblproperties"]
+forms = ["db.ddl.alter-table", "db.ddl.tblproperties.set-tblproperties"]
+
+[[link]]
+constructs = ["spelling:stmt_unset_tblproperties"]
+forms = ["db.ddl.alter-table", "db.ddl.tblproperties.unset-tblproperties"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_add_constraint"]
+forms = ["db.ddl.alter-table", "db.ddl.alter-table-add-constraint"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_drop_constraint"]
+forms = ["db.ddl.alter-table", "db.ddl.alter-table-drop-constraint"]
+
+[[link]]
+constructs = ["spelling:stmt_insert_into"]
+forms = ["db.dml.insert-into.into"]
+
+[[link]]
+constructs = ["spelling:stmt_insert_by_name"]
+forms = ["db.dml.insert-into.into"]
+
+[[link]]
+constructs = ["spelling:stmt_insert_overwrite"]
+forms = ["db.dml.insert-into.overwrite-into"]
+
+[[link]]
+constructs = ["spelling:stmt_insert_values_default"]
+forms = ["db.dml.insert-into.values-default"]
+
+[[link]]
+constructs = ["spelling:stmt_begin"]
+forms = ["db.transaction_session.begin"]
+
+[[link]]
+constructs = ["spelling:stmt_commit"]
+forms = ["db.transaction_session.commit"]
+
+[[link]]
+constructs = ["spelling:stmt_rollback"]
+forms = ["db.transaction_session.rollback"]
+
+[[link]]
+constructs = ["spelling:stmt_drop_variable"]
+forms = ["db.transaction_session.drop-variable"]
+
+[[link]]
+constructs = ["spelling:stmt_set_variable"]
+forms = ["db.transaction_session.set-variable.set-default"]
+
+[[link]]
+constructs = ["spelling:stmt_set_variable_query"]
+forms = ["db.transaction_session.set-variable.set"]
+
+[[link]]
+constructs = ["spelling:stmt_set_time_zone"]
+forms = ["db.transaction_session.conf-mgmt-set-timezone"]
+
+[[link]]
+constructs = ["spelling:stmt_set_timezone"]
+forms = ["db.transaction_session.timezone"]
+
+[[no_form]]
+constructs = ["node:create_table", "node:alter_table", "node:insert", "node:utility_statement", "node:set_statement"]
+reason = "One statement node covers several documented forms: CREATE TABLE with or without LIKE and its clauses, each ALTER TABLE action, each INSERT spelling, the transaction statements and DROP TEMPORARY VARIABLE, and SET of a variable or the time zone. They link by the reader's statement keys (spelling:stmt_*)."
+
+[[no_form]]
+constructs = ["node:column_def", "node:data_type"]
+reason = "A column definition and its type are part of CREATE TABLE and ALTER TABLE ... ADD COLUMN, which link by their statement keys."
+
+[[no_form]]
+constructs = ["node:when", "node:whens"]
+reason = "The WHEN clauses are part of the MERGE form, which links by node:merge."
+
+[[no_form]]
+constructs = ["node:partitioned_by_property", "node:cluster_by_columns_property", "node:properties", "node:file_format_property"]
+reason = "A CREATE TABLE clause is part of the CREATE TABLE form; PARTITIONED BY, CLUSTER BY and TBLPROPERTIES, which have forms of their own, link by their statement keys, and USING DELTA is part of CREATE TABLE USING."
+
+[[no_form]]
+constructs = ["node:declare_item", "node:default_keyword", "node:identifier", "node:property"]
+reason = "A declared variable, DEFAULT in a value's place, a declared or created name and the TRANSACTION or WORK keyword after COMMIT or ROLLBACK are part of the DECLARE, INSERT, UPDATE, SET VARIABLE and transaction forms that take them, which link by their node or statement keys."
 
 # Grammar forms no construct key tells apart: each counts only for the cases its own required obligations cite.
 [[cited_forms]]

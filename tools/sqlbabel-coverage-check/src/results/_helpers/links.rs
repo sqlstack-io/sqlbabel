@@ -8,7 +8,7 @@ use crate::results::constants::{
     CALL, CALL_BARE, CALL_NAMED, CALL_OVER, CALL_PREFIXES, FUNCTION_PREFIX, FUNCTIONS_FAMILY,
     STATEMENT_REFUSAL,
 };
-use crate::results::models::{LinksFile, RecordedStatement};
+use crate::results::models::{LinksFile, RecordedStatement, StatementOutcome};
 
 /// A function form a call links to, and the call-shape key prefix its syntax needs.
 pub(crate) type FunctionForm = (String, &'static str);
@@ -129,10 +129,10 @@ pub(crate) fn function_index(coverage: &SyntaxCoverage) -> FunctionIndex {
     }
 }
 
-/// The forms `construct` links to in a statement using `used`, and whether anything accounts for it.
+/// The forms `construct` links to in a statement using `used`, and whether anything accounts for it; a statement matching only `within_ulps` skips links that except it.
 fn construct_forms(
     construct: &str,
-    used: &BTreeSet<&str>,
+    (used, within_ulps): (&BTreeSet<&str>, bool),
     functions: &FunctionIndex,
     links: &LinksFile,
 ) -> (BTreeSet<String>, bool) {
@@ -153,6 +153,9 @@ fn construct_forms(
             continue;
         }
         accounted = true;
+        if within_ulps && link.except_within_ulps {
+            continue;
+        }
         if link
             .constructs
             .iter()
@@ -174,6 +177,7 @@ pub(crate) fn link_statement(
     links: &LinksFile,
 ) -> StatementLinks {
     let used: BTreeSet<&str> = statement.constructs.iter().map(String::as_str).collect();
+    let within_ulps = statement.outcome == StatementOutcome::MatchingWithinUlps;
     let mut forms: BTreeSet<String> = BTreeSet::new();
     let mut unaccounted: Vec<String> = Vec::new();
     for construct in &statement.constructs {
@@ -183,7 +187,8 @@ pub(crate) fn link_statement(
         {
             continue;
         }
-        let (linked, accounted) = construct_forms(construct, &used, functions, links);
+        let (linked, accounted) =
+            construct_forms(construct, (&used, within_ulps), functions, links);
         forms.extend(linked);
         if !accounted {
             unaccounted.push(construct.clone());
@@ -195,7 +200,7 @@ pub(crate) fn link_statement(
     for key in &statement.refused {
         let mut met_with_refused = used.clone();
         met_with_refused.insert(key.as_str());
-        named.extend(construct_forms(key, &met_with_refused, functions, links).0);
+        named.extend(construct_forms(key, (&met_with_refused, within_ulps), functions, links).0);
     }
     let whole_refusal = whole || named.is_empty();
     let refused_forms: BTreeSet<String> = match whole_refusal {

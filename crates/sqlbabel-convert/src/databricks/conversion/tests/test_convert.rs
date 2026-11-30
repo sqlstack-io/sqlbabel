@@ -1404,11 +1404,6 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             expected_reason: "VOID result column",
         },
         RefuseTestCase {
-            description: "ORDER BY a position",
-            query: "SELECT x1 AS r FROM input ORDER BY 1",
-            expected_reason: "position",
-        },
-        RefuseTestCase {
             description: "a string compared with a DOUBLE, whose reading of the text no rule shows",
             query: "SELECT s = CAST(x1 AS DOUBLE) AS r FROM input",
             expected_reason: "compares",

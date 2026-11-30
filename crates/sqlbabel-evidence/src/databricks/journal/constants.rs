@@ -14,3 +14,5 @@ pub const SQLSTATE_MARKER: &str = "SQLSTATE: ";
 pub const SQLSTATE_LENGTH: usize = 5;
 /// The length of a SQLSTATE's class.
 pub const SQLSTATE_CLASS_LENGTH: usize = 2;
+/// What starts the key the recording tool gives a pending case, before its reference.
+pub const PENDING_KEY_START: &str = "p:";
