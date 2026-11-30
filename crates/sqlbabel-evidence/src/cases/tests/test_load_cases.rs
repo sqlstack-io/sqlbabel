@@ -517,6 +517,12 @@ fn given_an_effect_case_when_loading_then_its_shape_and_its_postgresql_scope_are
             expected_problem: Some("discards all session state"),
         },
         LoadTestCase {
+            description: "DISCARD ALL in a function body is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE FUNCTION f() RETURNS void LANGUAGE sql AS 'DISCARD ALL'\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("has a function body statement that discards all session state"),
+        },
+        LoadTestCase {
             description: "the setup is checked too",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\nsetup = [\"CREATE EXTENSION hstore\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
