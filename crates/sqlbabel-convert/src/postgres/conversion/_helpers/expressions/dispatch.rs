@@ -171,8 +171,8 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let input = match &qualifier {
         Some(qualifier) if joined => match site.scope.qualified(qualifier, &name) {
             None => {
-                return Err(refused(
-                    "column",
+                return Err(unread(
+                    site,
                     format!("`{qualifier}.{name}` names no relation the query reads"),
                 ));
             }
@@ -183,8 +183,8 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
             }),
         },
         Some(qualifier) if site.scope.relation.as_deref() != Some(qualifier.as_str()) => {
-            return Err(refused(
-                "column",
+            return Err(unread(
+                site,
                 format!("`{qualifier}.{name}` names no relation the query reads"),
             ));
         }
@@ -248,9 +248,17 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
             )),
             _ => Ok(input),
         },
-        (None, None) => Err(refused(
-            "column",
+        (None, None) => Err(unread(
+            site,
             format!("`{name}` names no column the query reads"),
         )),
+    }
+}
+
+/// A column the block cannot read: PostgreSQL rejects it in the statement's own block, while a subquery's may read an enclosing query, which no rule does.
+fn unread(site: Site<'_>, reason: String) -> Refusal {
+    match site.scope.top {
+        true => outside("column", reason),
+        false => refused("column", reason),
     }
 }
