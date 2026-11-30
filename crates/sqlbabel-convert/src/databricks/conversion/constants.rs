@@ -501,6 +501,8 @@ pub const NAMED_ARGUMENT_KIND: &str = "named_argument";
 pub const SEARCH_MODE_NAME: &str = "mode";
 /// The SEARCH mode that matches the pattern anywhere in a value, the default.
 pub const SUBSTRING_MODE: &str = "substring";
+/// The most whole-number digits a DECIMAL may have for every value to fit BIGINT.
+pub const BIGINT_WHOLE_DIGITS: u8 = 18;
 /// The node kind of `x COLLATE name`.
 pub const COLLATION_KIND: &str = "collation";
 /// The collation comparing strings byte by byte, the default.

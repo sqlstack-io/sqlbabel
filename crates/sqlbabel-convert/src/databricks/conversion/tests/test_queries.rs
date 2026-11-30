@@ -230,6 +230,11 @@ fn given_a_query_clause_no_rule_reads_as_databricks_does_when_converted_then_it_
             expected_reason: "no rule converts a literal in group_by",
         },
         RefuseTestCase {
+            description: "a DECIMAL cast to BIGINT whose whole part BIGINT may not hold",
+            query: "SELECT CAST(CAST(x1 AS DECIMAL(20, 1)) AS BIGINT) AS r FROM input",
+            expected_reason: "no rule shows DuckDB casts",
+        },
+        RefuseTestCase {
             description: "GROUP BY a position past the outputs, which Databricks rejects",
             query: "SELECT s, count(*) AS n FROM input GROUP BY 3",
             expected_reason: "position 3 is outside the 2 columns the query returns",
@@ -607,6 +612,12 @@ fn given_grouping_filtering_or_paging_clauses_when_converted_then_duckdb_reads_t
                 "FROM (SELECT \"x1\" AS \"x1\" FROM \"input\") AS \"__auto_generated_subquery_name\" WHERE",
             ],
             expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "a DECIMAL cast to BIGINT truncates toward zero where DuckDB would round",
+            query: "SELECT CAST(CAST(x1 AS DECIMAL(10, 2)) AS BIGINT) AS r FROM input",
+            expected_sql: &["CAST(trunc(CAST(\"x1\" AS DECIMAL(10, 2))) AS BIGINT)"],
+            expected_types: &[DatabricksType::BigInt],
         },
         ConvertTestCase {
             description: "a pipeline starting TABLE a relation reads every column of it",
