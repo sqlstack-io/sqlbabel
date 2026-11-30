@@ -86,7 +86,7 @@ fn given_search_outside_substring_mode_or_a_constant_pattern_when_converted_then
         RefuseTestCase {
             description: "an array, whose strings Databricks searches",
             query: "SELECT search(array(s), 'a') AS r FROM input",
-            expected_reason: "of an array or map",
+            expected_reason: "of an array, map or struct",
         },
         RefuseTestCase {
             description: "a pattern alone",

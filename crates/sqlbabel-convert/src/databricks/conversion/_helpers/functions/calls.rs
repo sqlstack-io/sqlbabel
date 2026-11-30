@@ -475,7 +475,7 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
         }
         ("COUNT", _) => Some(typed(call, T::BigInt)),
         (_, T::Null) => None,
-        ("MIN" | "MAX", T::Array(_) | T::Map(..) | T::CalendarInterval) => None,
+        ("MIN" | "MAX", T::Array(_) | T::Map(..) | T::Struct(_) | T::CalendarInterval) => None,
         ("MIN" | "MAX", data_type) => Some(typed(call, data_type)),
         (_, data_type) if data_type.is_ansi_interval() => match (distinct, over) {
             (false, None) => interval_aggregate(name, &value.sql, data_type),

@@ -4,7 +4,7 @@ use serde::Serialize;
 use sqlbabel_diagnostics::provenance::models::Provenance;
 
 /// A Databricks SQL type a converted value is known to have.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum DatabricksType {
     /// `BOOLEAN`.
@@ -62,10 +62,21 @@ pub enum DatabricksType {
     Array(Element),
     /// `MAP<K, V>` of scalar key and value types, its entries in insertion order.
     Map(Element, Element),
+    /// `STRUCT<name: T, ...>`, its fields in declared order; each distinct shape is interned once.
+    Struct(&'static [StructField]),
+}
+
+/// One field of a `STRUCT` type.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
+pub struct StructField {
+    /// The field name, as Databricks keeps it.
+    pub name: &'static str,
+    /// The field type.
+    pub data_type: DatabricksType,
 }
 
 /// A field of an interval qualifier, widest first.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum IntervalField {
     /// `YEAR`.
@@ -119,7 +130,7 @@ impl IntervalField {
 }
 
 /// The element types an array conversion handles; FLOAT and DOUBLE ones are never compared.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum Element {
     /// `BOOLEAN`.
@@ -208,6 +219,19 @@ impl DatabricksType {
                 key.scalar().duckdb_name(),
                 value.scalar().duckdb_name()
             ),
+            Self::Struct(fields) => {
+                let fields: Vec<String> = fields
+                    .iter()
+                    .map(|field| {
+                        format!(
+                            "\"{}\" {}",
+                            field.name.replace('"', "\"\""),
+                            field.data_type.duckdb_name()
+                        )
+                    })
+                    .collect();
+                format!("STRUCT({})", fields.join(", "))
+            }
         }
     }
 
@@ -241,6 +265,13 @@ impl DatabricksType {
             Self::Array(element) => format!("ARRAY<{}>", element.scalar().name()),
             Self::Map(key, value) => {
                 format!("MAP<{}, {}>", key.scalar().name(), value.scalar().name())
+            }
+            Self::Struct(fields) => {
+                let fields: Vec<String> = fields
+                    .iter()
+                    .map(|field| format!("{}: {}", field.name, field.data_type.name()))
+                    .collect();
+                format!("STRUCT<{}>", fields.join(", "))
             }
         }
     }
@@ -283,9 +314,9 @@ impl DatabricksType {
         )
     }
 
-    /// Whether the type is an array or a map, which Databricks neither compares nor orders here.
+    /// Whether the type is an array, a map or a struct, which no rule compares or orders here.
     pub fn is_nested(self) -> bool {
-        matches!(self, Self::Array(_) | Self::Map(..))
+        matches!(self, Self::Array(_) | Self::Map(..) | Self::Struct(_))
     }
 
     /// Whether the type is a number: an integer, a float or a decimal.
