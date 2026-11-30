@@ -45,6 +45,7 @@ pub(crate) fn python_replay(
     std::fs::write(&script, PYTHON_REPLAY_SOURCE).map_err(failed)?;
     std::fs::write(&request, body.to_string()).map_err(failed)?;
     let output = Command::new(&python.interpreter)
+        .env_remove("PYTHONSAFEPATH")
         .arg(&script)
         .arg(&request)
         .stdin(Stdio::null())

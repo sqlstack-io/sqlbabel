@@ -67,13 +67,6 @@ rule = "FPRSL106"
 path = "crates/sqlbabel-policy/src/databricks/constants.rs"
 reason = "compiles in crates/sqlbabel-policy/policy-databricks.toml, which sits at the crate root beside policy.toml for the evidence commands"
 
-# Replays run the Python runtime the package ships, not a copy of it, so the evidence crate compiles
-# in python/src/sqlbabel/python_runtime/, outside the crate. The workspace is never packaged.
-[[targets.rust.rule_exceptions]]
-rule = "FPRSL106"
-path = "crates/sqlbabel-evidence/src/replay/constants.rs"
-reason = "compiles in python/src/sqlbabel/python_runtime/, the runtime the package ships, so replays run exactly that code"
-
 # Format, lint, fingerprint and evidence take a dialect at run time, so each keeps one registry that maps
 # a dialect value to its src/<dialect>/ profile, with every line behind that dialect's feature.
 [targets.rust.rule_options.XSQ007]
