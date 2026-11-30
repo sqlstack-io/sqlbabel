@@ -210,7 +210,7 @@ pub(crate) fn target_type_name(target: CastTarget) -> &'static str {
             PostgresType::Text => "text",
             PostgresType::Varchar => "var_char",
             PostgresType::RegType => "regtype",
-            PostgresType::Bytea | PostgresType::Name => "custom",
+            PostgresType::Bytea | PostgresType::Name | PostgresType::Void => "custom",
             PostgresType::Bpchar { .. } => "char",
             PostgresType::IntegerArray | PostgresType::TextArray => "array",
             PostgresType::Json | PostgresType::JsonText => "json",

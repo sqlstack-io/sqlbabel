@@ -20,10 +20,11 @@ use crate::postgres::conversion::_helpers::support::typing::{
     CastTarget, as_numeric, covering_numeric, wider_integer,
 };
 use crate::postgres::conversion::constants::{
-    ARITHMETIC_RULE, BETWEEN_RULE, BOOLEAN_RULE, CASE_RULE, COMPARISON_RULE, DIVISION_ERROR,
-    DIVISION_RULE, DIVISION_SYMBOL, DOUBLE_EXACT_DIGITS, DOUBLE_ZERO, FLOAT_ARITHMETIC_RULE,
-    FLOAT_OVERFLOW_ERROR, FLOAT_UNDERFLOW_ERROR, IN_LIST_RULE, MAX_DECIMAL_PRECISION,
-    MIN_LISTED_CONSTANTS, MODULO_KIND, NARROW_PRODUCT_DIGITS, NULL_TEST_RULE,
+    ARITHMETIC_RULE, BETWEEN_RULE, BOOLEAN_RULE, CASE_RULE, COMPARISON_RULE, DATETIME_OPERATORS,
+    DIVISION_ERROR, DIVISION_RULE, DIVISION_SYMBOL, DOUBLE_EXACT_DIGITS, DOUBLE_ZERO,
+    FLOAT_ARITHMETIC_RULE, FLOAT_OVERFLOW_ERROR, FLOAT_UNDERFLOW_ERROR, IN_LIST_RULE,
+    MAX_DECIMAL_PRECISION, MIN_LISTED_CONSTANTS, MODULO_KIND, NARROW_PRODUCT_DIGITS,
+    NULL_TEST_RULE,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -338,14 +339,19 @@ fn numeric_operands(kind: &str, left: &Emitted, right: &Emitted) -> Result<Postg
             kind,
             "no rule types an operation on a bare NULL as PostgreSQL does".to_owned(),
         )),
-        (left, right) if !number(left) || !number(right) => Err(outside(
-            kind,
-            format!(
-                "PostgreSQL has no {kind} of {} and {}",
-                left.data_type.name(),
-                right.data_type.name()
-            ),
-        )),
+        (left, right) if !number(left) || !number(right) => {
+            let (left, right) = (left.data_type.name(), right.data_type.name());
+            match DATETIME_OPERATORS.contains(&(kind, left.as_str(), right.as_str())) {
+                true => Err(refused(
+                    kind,
+                    format!("no rule converts the {kind} of {left} and {right}"),
+                )),
+                false => Err(outside(
+                    kind,
+                    format!("PostgreSQL has no {kind} of {left} and {right}"),
+                )),
+            }
+        }
         _ if (left.data_type == PostgresType::Real) != (right.data_type == PostgresType::Real) => {
             Ok(PostgresType::Double)
         }
@@ -790,6 +796,15 @@ pub(crate) fn json_compared(kind: &str, values: &[&Emitted]) -> Result<(), Refus
         return Err(outside(
             kind,
             "PostgreSQL has no comparison for json".to_owned(),
+        ));
+    }
+    if values
+        .iter()
+        .any(|value| value.data_type == PostgresType::Void)
+    {
+        return Err(outside(
+            kind,
+            "PostgreSQL has no comparison for void".to_owned(),
         ));
     }
     if ordering

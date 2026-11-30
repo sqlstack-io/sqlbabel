@@ -35,8 +35,8 @@ use crate::postgres::conversion::_helpers::support::tree::{
 use crate::postgres::conversion::constants::{
     AGGREGATE_NAMES, ARGUMENT_CONSTRUCT, CAST_FUNCTIONS, CAST_RULE, CLIENT_ENCODING,
     GREGORIAN_TO_UNIX_MICROS, NUMBER_FUNCTION_RULE, NUMBER_ONLY_FUNCTIONS, RANDOM_BOUNDS_ERROR,
-    RECORD_FUNCTIONS, SAME_FUNCTION_RULE, SEQUENCE_RULE, TYPE_OF_RULE, UUID_VARIANT_DIGIT,
-    UUID_VERSION_DIGIT, WINDOW_ONLY_FUNCTIONS,
+    RECORD_FUNCTIONS, SAME_FUNCTION_RULE, SEED_RANGE_ERROR, SEQUENCE_RULE, TYPE_OF_RULE,
+    UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT, WINDOW_ONLY_FUNCTIONS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -170,6 +170,7 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
         "pg_typeof" => type_of(args, site),
         "nextval" | "currval" => sequence_value(&name, args, site),
         "random" => random(args, site),
+        "pg_sleep" | "pg_sleep_for" | "pg_sleep_until" | "setseed" => void_call(&name, args, site),
         "pg_client_encoding" if args.is_empty() => {
             let _rule = site.log.rule(SAME_FUNCTION_RULE);
             Ok(typed(format!("'{CLIENT_ENCODING}'"), PostgresType::Name))
@@ -189,6 +190,112 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
         },
         _ => number_function(&name, args, site),
     }
+}
+
+/// `pg_sleep`, `pg_sleep_for`, `pg_sleep_until` and `setseed`, which return `void`: DuckDB's `pg_sleep` or `setseed` runs, and the value is PostgreSQL's empty text, NULL for a NULL argument. A sleep of no finite positive length returns at once, as in PostgreSQL; a seed outside [-1, 1] raises PostgreSQL's error, checked at run time unless it is a literal.
+fn void_call(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    use PostgresType as T;
+    let wrong = || {
+        Err(outside_function(
+            name,
+            format!(
+                "PostgreSQL has no {name} of {}",
+                args.iter()
+                    .map(|value| value.data_type.name())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        ))
+    };
+    let number = |value: &Emitted| {
+        value.data_type.is_float() || value.data_type.is_exact() || value.data_type == T::Null
+    };
+    let [value] = args else {
+        return wrong();
+    };
+    let digits = match &value.literal {
+        Some(Literal::Number(digits)) => Some(digits.as_str()),
+        _ => None,
+    };
+    let mut check: Option<String> = None;
+    let call = match name {
+        "setseed" if number(value) => {
+            let _rule = site.log.rule(NUMBER_FUNCTION_RULE);
+            let seed = match digits {
+                Some(digits) => match digits.parse::<f64>() {
+                    Ok(seed) if (-1.0..=1.0).contains(&seed) => digits.to_owned(),
+                    _ => {
+                        return Ok(typed(
+                            format!("CAST(error({}) AS VARCHAR)", rejected(SEED_RANGE_ERROR)),
+                            T::Void,
+                        ));
+                    }
+                },
+                None => {
+                    let seed = coerced(value, T::Double, name)?;
+                    check = Some(format!("NOT ({seed} >= -1 AND {seed} <= 1)"));
+                    seed
+                }
+            };
+            format!("setseed({seed})")
+        }
+        "pg_sleep" if number(value) => {
+            let _rule = site.log.rule(SAME_FUNCTION_RULE);
+            match (digits, value.data_type.is_float()) {
+                (Some(digits), _) => format!("pg_sleep({digits})"),
+                (None, false) => format!("pg_sleep({})", coerced(value, T::Double, name)?),
+                (None, true) => {
+                    let s = &value.sql;
+                    format!("pg_sleep(CASE WHEN {s} > 0 AND isfinite({s}) THEN {s} END)")
+                }
+            }
+        }
+        "pg_sleep_for" if matches!(value.data_type, T::Interval | T::Null) => {
+            let _rule = site.log.rule(SAME_FUNCTION_RULE);
+            format!("pg_sleep(epoch({}))", value.sql)
+        }
+        "pg_sleep_until" if matches!(value.data_type, T::Timestamptz | T::Null) => {
+            let _rule = site.log.rule(SAME_FUNCTION_RULE);
+            format!("pg_sleep(epoch({}) - epoch(now()))", value.sql)
+        }
+        _ if value.data_type == T::Text && matches!(value.literal, Some(Literal::Text(_))) => {
+            return Err(refused_function(
+                name,
+                format!("no rule reads a string as the argument of {name}"),
+            ));
+        }
+        _ => return wrong(),
+    };
+    if value.data_type == T::Null {
+        return Ok(typed("CAST(NULL AS VARCHAR)".to_owned(), T::Void));
+    }
+    let present = match digits.is_some() || typed_constant(&value.sql) {
+        true => String::new(),
+        false => format!("{} IS NOT NULL AND ", value.sql),
+    };
+    let raise = check
+        .map(|check| {
+            format!(
+                "WHEN {check} THEN CAST(error({}) AS VARCHAR) ",
+                rejected(SEED_RANGE_ERROR)
+            )
+        })
+        .unwrap_or_default();
+    Ok(typed(
+        format!("(CASE {raise}WHEN {present}{call} IS NULL THEN '' END)"),
+        T::Void,
+    ))
+}
+
+/// Whether `sql` is a typed constant as the literal rules write one, such as `INTERVAL '00:00:01'`, which is never NULL.
+fn typed_constant(sql: &str) -> bool {
+    sql.split_once(" '").is_some_and(|(name, rest)| {
+        !name.is_empty()
+            && name.bytes().all(|byte| byte.is_ascii_uppercase())
+            && rest
+                .strip_suffix('\'')
+                .is_some_and(|text| !text.contains('\''))
+    })
 }
 
 /// `random()`, uniform over [0, 1) as DuckDB's is, and `random(min, max)` of integers, uniform over [min, max] and raising PostgreSQL's error for reversed bounds, checked at run time unless both are literals. The values are DuckDB's own, never PostgreSQL's sequence.

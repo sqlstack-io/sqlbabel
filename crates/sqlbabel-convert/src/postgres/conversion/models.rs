@@ -72,6 +72,8 @@ pub enum PostgresType {
     JsonText,
     /// `jsonb` as DuckDB's JSON of its parts: keys in PostgreSQL's order without duplicates, integers of up to 18 digits, strings as for `json`, and no space between tokens, which PostgreSQL's text adds.
     Jsonb,
+    /// `void`, what `pg_sleep` and `setseed` return: PostgreSQL writes it as empty text and has no comparison for it.
+    Void,
     /// The type of a bare `NULL`, which PostgreSQL resolves from its context.
     Null,
 }
@@ -102,7 +104,7 @@ impl PostgresType {
             Self::IntegerArray => "INTEGER[]".to_owned(),
             Self::TextArray => "VARCHAR[]".to_owned(),
             Self::Json | Self::Jsonb => "JSON".to_owned(),
-            Self::JsonText => "VARCHAR".to_owned(),
+            Self::JsonText | Self::Void => "VARCHAR".to_owned(),
             Self::Null => "\"NULL\"".to_owned(),
         }
     }
@@ -148,6 +150,7 @@ impl PostgresType {
                     None => name.to_owned(),
                 }
             }
+            Self::Void => "VOID".to_owned(),
             Self::Null => "UNKNOWN".to_owned(),
         }
     }
@@ -179,6 +182,7 @@ impl PostgresType {
             Self::TextArray => "text[]",
             Self::Json | Self::JsonText => "json",
             Self::Jsonb => "jsonb",
+            Self::Void => "void",
             Self::Null => "unknown",
             Self::Text => return None,
         })

@@ -329,6 +329,8 @@ pub const ARRAY_FUNCTIONS: &[&str] = &[
 ];
 /// PostgreSQL's error when `trim_array` is asked to trim more elements than the array has, or fewer than none; the count follows.
 pub const TRIM_ARRAY_ERROR: &str = "number of elements to trim must be between 0 and ";
+/// The error `setseed` raises after the rejected-argument fragment for a seed outside [-1, 1], as PostgreSQL's message reads without the seed.
+pub const SEED_RANGE_ERROR: &str = "setseed parameter is out of allowed range [-1,1]";
 /// PostgreSQL's error when `random(min, max)` has bounds the wrong way round.
 pub const RANDOM_BOUNDS_ERROR: &str = "lower bound must be less than or equal to upper bound";
 /// The client encoding DuckDB reads and writes text in, which it documents as UTF-8, named as PostgreSQL names it.
@@ -843,6 +845,9 @@ pub const UNREAD_UNIT_ERROR: &str = "no rule reads this unit as PostgreSQL reads
 /// The guard `extract` of a rising field raises for an infinite timestamp, whose numeric infinity DuckDB's DECIMAL cannot hold.
 pub const INFINITE_FIELD_ERROR: &str =
     "no rule holds the numeric infinity extract gives an infinite timestamp";
+/// The guard `age` raises for an infinite date or timestamp, whose infinite interval DuckDB cannot hold.
+pub const INFINITE_AGE_ERROR: &str =
+    "no rule holds the infinite interval age gives an infinite timestamp";
 /// The error a `date_bin` stride of no length raises after the rejected-argument fragment, as PostgreSQL's message reads.
 pub const STRIDE_ERROR: &str = "stride must be greater than zero";
 /// The error a `date_bin` stride with months raises, which PostgreSQL does not bin into.
@@ -1338,3 +1343,46 @@ pub const SESSION_QUERY: &str = "SELECT 'timezone' AS name, CASE current_setting
 pub const PRIMARY_KEY: &str = "PRIMARY KEY";
 /// The construct a function call's argument is recorded under in its shape; it opens no rule, so it records no shape of its own.
 pub const ARGUMENT_CONSTRUCT: &str = "argument";
+/// The `+` and `-` of date and time operands PostgreSQL 18 resolves, as `(kind, left, right)` by the recording's type names, implicit casts included; any other pair of them it rejects.
+pub const DATETIME_OPERATORS: &[(&str, &str, &str)] = &[
+    ("sub", "DATE", "DATE"),
+    ("sub", "DATE", "TIMESTAMP"),
+    ("sub", "DATE", "TIMESTAMPTZ"),
+    ("add", "DATE", "TIME"),
+    ("sub", "DATE", "TIME"),
+    ("add", "DATE", "INTERVAL"),
+    ("sub", "DATE", "INTERVAL"),
+    ("add", "DATE", "INT4"),
+    ("sub", "DATE", "INT4"),
+    ("add", "DATE", "INT2"),
+    ("sub", "DATE", "INT2"),
+    ("sub", "TIMESTAMP", "DATE"),
+    ("sub", "TIMESTAMP", "TIMESTAMP"),
+    ("sub", "TIMESTAMP", "TIMESTAMPTZ"),
+    ("add", "TIMESTAMP", "TIME"),
+    ("sub", "TIMESTAMP", "TIME"),
+    ("add", "TIMESTAMP", "INTERVAL"),
+    ("sub", "TIMESTAMP", "INTERVAL"),
+    ("sub", "TIMESTAMPTZ", "DATE"),
+    ("sub", "TIMESTAMPTZ", "TIMESTAMP"),
+    ("sub", "TIMESTAMPTZ", "TIMESTAMPTZ"),
+    ("add", "TIMESTAMPTZ", "TIME"),
+    ("sub", "TIMESTAMPTZ", "TIME"),
+    ("add", "TIMESTAMPTZ", "INTERVAL"),
+    ("sub", "TIMESTAMPTZ", "INTERVAL"),
+    ("add", "TIME", "DATE"),
+    ("add", "TIME", "TIMESTAMP"),
+    ("add", "TIME", "TIMESTAMPTZ"),
+    ("sub", "TIME", "TIME"),
+    ("add", "TIME", "INTERVAL"),
+    ("sub", "TIME", "INTERVAL"),
+    ("add", "INTERVAL", "DATE"),
+    ("add", "INTERVAL", "TIMESTAMP"),
+    ("add", "INTERVAL", "TIMESTAMPTZ"),
+    ("add", "INTERVAL", "TIME"),
+    ("sub", "INTERVAL", "TIME"),
+    ("add", "INTERVAL", "INTERVAL"),
+    ("sub", "INTERVAL", "INTERVAL"),
+    ("add", "INT4", "DATE"),
+    ("add", "INT2", "DATE"),
+];
