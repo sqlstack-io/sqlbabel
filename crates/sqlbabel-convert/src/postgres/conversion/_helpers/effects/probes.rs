@@ -5,12 +5,12 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::postgres::conversion::_helpers::effects::catalog::written_name;
 use crate::postgres::conversion::_helpers::support::tree::refused;
 use crate::postgres::conversion::constants::{
-    CATALOGUE_PROBE, INDEXES_PROBE, MAX_NAME_BYTES, SEQUENCES_PROBE, SESSION_PROBE, SESSION_QUERY,
-    TABLES_PROBE, TABLES_QUERY, TIME_ZONE_SETTING,
+    CATALOGUE_PROBE, COMMENTS_PROBE, DEFAULT_SCHEMAS, INDEXES_PROBE, MAX_NAME_BYTES,
+    SEQUENCES_PROBE, SESSION_PROBE, SESSION_QUERY, TABLES_PROBE, TABLES_QUERY, TIME_ZONE_SETTING,
 };
 use crate::postgres::conversion::models::EffectProbe;
 
-/// The DuckDB query reading `probe`: a table's rows, or the case's tables, named sequences, named indexes or the time zone.
+/// The DuckDB query reading `probe`: a table's rows, or the case's tables, named sequences, named indexes, a relation's comments or the time zone.
 pub(crate) fn duckdb_probe(probe: &EffectProbe) -> Result<String, Refusal> {
     match (probe.catalogue.as_deref(), probe.table.as_deref()) {
         (None, Some(table)) if table.split('.').all(plain_name) => Ok(format!(
@@ -28,6 +28,27 @@ pub(crate) fn duckdb_probe(probe: &EffectProbe) -> Result<String, Refusal> {
              WHERE index_name IN ({}) ORDER BY ALL",
             named(probe)?
         )),
+        (Some(COMMENTS_PROBE), Some(table)) if table.split('.').all(plain_name) => {
+            let (schema, name) = table.rsplit_once('.').unwrap_or((DEFAULT_SCHEMAS.0, table));
+            let schema = match schema == DEFAULT_SCHEMAS.0 {
+                true => DEFAULT_SCHEMAS.1,
+                false => schema,
+            };
+            let owner = |column: &str| {
+                format!(
+                    "database_name = current_database() AND schema_name = '{schema}' \
+                     AND {column} = '{name}' AND comment IS NOT NULL"
+                )
+            };
+            Ok(format!(
+                "SELECT '' AS name, comment FROM duckdb_tables() WHERE {} \
+                 UNION ALL SELECT '', comment FROM duckdb_views() WHERE {} \
+                 UNION ALL SELECT column_name, comment FROM duckdb_columns() WHERE {} ORDER BY ALL",
+                owner("table_name"),
+                owner("view_name"),
+                owner("table_name"),
+            ))
+        }
         (Some(SESSION_PROBE), None) if probe.names == [TIME_ZONE_SETTING] => {
             Ok(SESSION_QUERY.to_owned())
         }

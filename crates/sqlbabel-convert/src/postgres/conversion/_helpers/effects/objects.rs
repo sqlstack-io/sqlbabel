@@ -9,13 +9,14 @@ use crate::postgres::conversion::_helpers::effects::catalog::{
     written_name, written_object,
 };
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
+use crate::postgres::conversion::_helpers::expressions::literals::quoted_text;
 use crate::postgres::conversion::_helpers::queries::query::block;
 use crate::postgres::conversion::_helpers::support::scope::{Columns, Scope};
 use crate::postgres::conversion::_helpers::support::tree::{
-    digits_value, field, flag, identifier, list, node_kind, quoted, refused, understood,
+    digits_value, field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
 };
 use crate::postgres::conversion::constants::{
-    BTREE_METHOD, DDL_RULE, DROPPED_KINDS, PRIMARY_KEY, SERIAL_RULE, WIDENED_TYPES,
+    BTREE_METHOD, DDL_RULE, DROPPED_KINDS, PRIMARY_KEY, PUBLIC_SCHEMA, SERIAL_RULE, WIDENED_TYPES,
 };
 use crate::postgres::conversion::models::PostgresType;
 
@@ -622,5 +623,97 @@ fn listed_name(node: &Value) -> Result<String, Refusal> {
             "drop_object",
             format!("no rule reads the name `{name}` in a DROP list"),
         )),
+    }
+}
+
+/// `COMMENT ON TABLE, VIEW or COLUMN ... IS text`, on a relation the case defined; PostgreSQL removes the comment for an empty text, as DuckDB does only for `NULL`.
+pub(crate) fn comment(
+    payload: &Value,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let comment = understood(payload, "comment", &["this", "kind", "expression"])?;
+    let _rule = log.rule(DDL_RULE);
+    let kind = field(comment, "kind").as_str().unwrap_or_default();
+    let mut parts = dotted(field(comment, "this"))?;
+    let column = match kind {
+        "COLUMN" => parts.pop(),
+        "TABLE" | "VIEW" => None,
+        kind => {
+            return Err(refused(
+                "comment",
+                format!("no rule converts COMMENT ON {kind}"),
+            ));
+        }
+    };
+    let name = match parts.as_slice() {
+        [name] => name.clone(),
+        [schema, name] if schema == PUBLIC_SCHEMA => name.clone(),
+        [schema, name] => format!("{schema}.{name}"),
+        _ => {
+            return Err(refused(
+                "comment",
+                "no rule converts a comment on an object of another database".to_owned(),
+            ));
+        }
+    };
+    let relation = catalog.relation(&name)?;
+    if column.is_none() && relation.view != (kind == "VIEW") {
+        return Err(outside(
+            "comment",
+            format!(
+                "PostgreSQL refuses COMMENT ON {kind} for `{name}`, which is no {}",
+                kind.to_ascii_lowercase()
+            ),
+        ));
+    }
+    let target = match &column {
+        Some(column)
+            if relation
+                .columns
+                .iter()
+                .any(|(defined, _)| defined == column) =>
+        {
+            format!("{}.{}", written_name(&name), quoted(column))
+        }
+        Some(column) => {
+            return Err(outside(
+                "comment",
+                format!("`{name}` has no column `{column}`, which PostgreSQL refuses"),
+            ));
+        }
+        None => written_name(&name),
+    };
+    let text = match node_kind(field(comment, "expression")) {
+        None | Some(("null", _)) => "NULL".to_owned(),
+        Some(("literal", literal))
+            if literal.get("literal_type").and_then(Value::as_str) == Some("string") =>
+        {
+            match literal.get("value").and_then(Value::as_str) {
+                Some("") => "NULL".to_owned(),
+                Some(text) => quoted_text(text),
+                None => return Err(refused("comment", "the comment has no text".to_owned())),
+            }
+        }
+        _ => {
+            return Err(refused(
+                "comment",
+                "no rule converts a comment other than a string or NULL".to_owned(),
+            ));
+        }
+    };
+    Ok(format!("COMMENT ON {kind} {target} IS {text}"))
+}
+
+/// The parts of a dotted name, `schema.table.column` as written.
+fn dotted(node: &Value) -> Result<Vec<String>, Refusal> {
+    match node_kind(node) {
+        Some(("identifier", name)) => Ok(vec![identifier(name)?]),
+        Some(("dot", dot)) => {
+            let dot = understood(dot, "dot", &["this", "field"])?;
+            let mut parts = dotted(field(dot, "this"))?;
+            parts.push(identifier(field(dot, "field"))?);
+            Ok(parts)
+        }
+        _ => Err(refused("comment", "the comment names no object".to_owned())),
     }
 }

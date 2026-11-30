@@ -1266,6 +1266,10 @@ constructs = ["spelling:stmt_drop_view"]
 forms = ["pg.ddl.drop-view"]
 
 [[link]]
+constructs = ["node:comment"]
+forms = ["pg.ddl.comment"]
+
+[[link]]
 constructs = ["spelling:stmt_drop_index"]
 forms = ["pg.ddl.drop-index"]
 
