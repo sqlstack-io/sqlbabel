@@ -113,6 +113,16 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             expected_types: &[PostgresType::Double, PostgresType::Double],
         },
         ConvertTestCase {
+            description: "div scales both arguments to whole numbers at the wider scale, a literal folded",
+            query: "SELECT div(x1, 0.5) AS r FROM input",
+            expected_sql: &["((CAST(\"x1\" AS HUGEINT) * 10) // 5) AS DECIMAL(11, 0))"],
+            expected_types: &[PostgresType::Numeric {
+                precision: 11,
+                scale: 0,
+                declared: false,
+            }],
+        },
+        ConvertTestCase {
             description: "gcd of numeric literals folds at the wider scale",
             query: "SELECT gcd(7, 2.5) AS r FROM input",
             expected_sql: &["CAST(0.5 AS DECIMAL(38, 1)) AS \"r\""],
@@ -401,11 +411,23 @@ fn given_an_unconverted_function_or_empty_bit_string_when_converted_then_the_ref
 #[test]
 fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_then_it_lacks_a_rule()
 {
-    let test_cases = [CategoryTestCase {
-        description: "factorial of a double, outside its rewrite and never recorded as a rejection",
-        query: "SELECT factorial(d) AS r FROM input",
-        expected_category: RefusalCategory::MissingRule,
-    }];
+    let test_cases = [
+        CategoryTestCase {
+            description: "factorial of a double, outside its rewrite and never recorded as a rejection",
+            query: "SELECT factorial(d) AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "unary minus of text, which PostgreSQL has no operator for",
+            query: "SELECT - s AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "unary minus of a string literal, for which PostgreSQL finds no one operator",
+            query: "SELECT - '5' AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+    ];
     for test_case in test_cases {
         let refusal =
             analyze(&format!("{FIXTURE}{}", test_case.query)).expect_err(test_case.description);

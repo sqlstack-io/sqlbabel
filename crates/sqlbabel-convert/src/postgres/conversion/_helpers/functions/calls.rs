@@ -23,7 +23,7 @@ use crate::postgres::conversion::_helpers::expressions::strings::string_function
 use crate::postgres::conversion::_helpers::functions::aggregates::aggregate;
 use crate::postgres::conversion::_helpers::functions::floats::float_function;
 use crate::postgres::conversion::_helpers::functions::maths::{
-    degrees, factorial, gcd_lcm, radians, rounding, sign, sqrt,
+    degrees, div, factorial, gcd_lcm, radians, rounding, sign, sqrt,
 };
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
@@ -233,7 +233,7 @@ fn number_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitt
     };
     let converted = match (name, args) {
         ("pi", []) => Some(double_constant(std::f64::consts::PI)),
-        ("gcd" | "lcm", [_, _]) if !args.iter().all(number) => {
+        ("gcd" | "lcm" | "div", [_, _]) if !args.iter().all(number) => {
             return Err(outside_function(
                 name,
                 format!(
@@ -257,6 +257,7 @@ fn number_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitt
         ("ceil" | "ceiling" | "floor" | "trunc" | "round", [value]) => rounding(name, value),
         ("sign", [value]) => sign(value),
         ("gcd" | "lcm", [left, right]) => gcd_lcm(name, left, right),
+        ("div", [left, right]) => div(left, right),
         ("factorial", [value]) => factorial(value),
         _ => {
             return Err(refused_function(
