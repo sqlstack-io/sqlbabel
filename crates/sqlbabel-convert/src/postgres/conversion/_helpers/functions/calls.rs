@@ -20,6 +20,7 @@ use crate::postgres::conversion::_helpers::expressions::operators::{
 use crate::postgres::conversion::_helpers::expressions::patterns::pattern_function;
 use crate::postgres::conversion::_helpers::expressions::strings::string_function;
 use crate::postgres::conversion::_helpers::functions::aggregates::aggregate;
+use crate::postgres::conversion::_helpers::functions::floats::float_function;
 use crate::postgres::conversion::_helpers::functions::maths::{
     degrees, factorial, gcd_lcm, radians, rounding, sign, sqrt,
 };
@@ -210,6 +211,9 @@ fn same_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted
 /// A number function whose result DuckDB computes exactly as PostgreSQL does.
 fn number_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let _rule = site.log.rule(NUMBER_FUNCTION_RULE);
+    if let Some(converted) = float_function(name, args) {
+        return converted;
+    }
     let number = |value: &Emitted| {
         value.data_type.is_exact()
             || value.data_type.is_float()

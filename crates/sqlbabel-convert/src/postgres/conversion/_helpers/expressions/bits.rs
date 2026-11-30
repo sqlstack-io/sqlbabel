@@ -12,12 +12,15 @@ use crate::postgres::conversion::_helpers::expressions::json::{json_contains, js
 use crate::postgres::conversion::_helpers::expressions::literals::typed;
 use crate::postgres::conversion::_helpers::expressions::operators::coerced;
 use crate::postgres::conversion::_helpers::expressions::patterns::regex_operator;
+use crate::postgres::conversion::_helpers::functions::floats::float_function;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     field, identifier, node_kind, outside, refused, understood,
 };
 use crate::postgres::conversion::_helpers::support::typing::wider_integer;
-use crate::postgres::conversion::constants::{BITWISE_RULE, PATTERN_OPERATORS};
+use crate::postgres::conversion::constants::{
+    BITWISE_RULE, NUMBER_FUNCTION_RULE, PATTERN_OPERATORS,
+};
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
 /// A named operator, `x <op> y`, such as `&`, `|` or `#`.
@@ -55,6 +58,14 @@ pub(crate) fn operator(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
                     &kind,
                     format!("PostgreSQL has no {name} of {}", left.data_type.name()),
                 ))
+            });
+        }
+        "^" => {
+            let left = expression(field(operator, "this"), site)?;
+            let right = expression(field(operator, "expression"), site)?;
+            let _rule = site.log.rule(NUMBER_FUNCTION_RULE);
+            return float_function("power", &[left, right]).unwrap_or_else(|| {
+                Err(refused(&kind, "no rule converts the ^ operator".to_owned()))
             });
         }
         "&&" | "@>" | "<@" => {
