@@ -259,6 +259,13 @@ pub const WHOLE_AGGREGATES: &[&str] = &[
     "MEDIAN",
     "COLLECT_LIST",
     "ARRAY_AGG",
+    "VAR_SAMP",
+    "VARIANCE",
+    "VAR_POP",
+    "STDDEV_SAMP",
+    "STDDEV",
+    "STD",
+    "STDDEV_POP",
 ];
 /// The divergence of COLLECT_LIST and ARRAY_AGG, whose element order neither engine defines.
 pub const COLLECT_ORDER: &str = "collect_list_order";
@@ -1304,7 +1311,26 @@ pub const AGGREGATES: &[(&str, &str)] = &[
     ("BITMAP_OR_AGG", "bit_or"),
     ("BITMAP_AND_AGG", "bit_and"),
     ("BITMAP_CONSTRUCT_AGG", "bitstring_agg"),
+    ("VAR_SAMP", "var_samp"),
+    ("VARIANCE", "var_samp"),
+    ("VAR_POP", "var_pop"),
+    ("STDDEV_SAMP", "stddev_samp"),
+    ("STDDEV", "stddev_samp"),
+    ("STD", "stddev_samp"),
+    ("STDDEV_POP", "stddev_pop"),
 ];
+/// The aggregates Spark computes from the running count, mean and second central moment of its DOUBLE inputs.
+pub const MOMENT_AGGREGATES: &[&str] = &[
+    "VAR_SAMP",
+    "VARIANCE",
+    "VAR_POP",
+    "STDDEV_SAMP",
+    "STDDEV",
+    "STD",
+    "STDDEV_POP",
+];
+/// The divergence of the moment aggregates, whose last bit depends on the order rows arrive.
+pub const MOMENT_ORDER: &str = "central_moment_order";
 
 /// The functions named after a type, which cast their one argument to it.
 pub const CAST_FUNCTIONS: &[(&str, DatabricksType)] = &[

@@ -81,6 +81,22 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Value,
     },
     KnownDifference {
+        name: "central_moment_order",
+        title: "Variances and standard deviations can differ from Databricks in the last bit",
+        differs: "Databricks updates a running mean and second moment row by row in the order rows \
+                  arrive, which DuckDB does not share. The converted SQL repeats Databricks's \
+                  arithmetic exactly, so another order of the same rows can change the result's last \
+                  digits, by more where the values share a large mean and vary little.",
+        details: Some(
+            "VAR_SAMP, VARIANCE, VAR_POP, STDDEV_SAMP, STDDEV, STD and STDDEV_POP of integers, \
+             DECIMAL, FLOAT, DOUBLE and text read as DOUBLE are affected, without DISTINCT or \
+             OVER.",
+        ),
+        fine_when: "The values vary widely next to their mean, and the result is compared or shown to fewer than 15 significant digits.",
+        wrong_when: "An exact comparison or the last digits of the DOUBLE matter, or the values share a large mean and vary little: DuckDB can return another value than Databricks's, with no error.",
+        failure: DivergenceFailure::Value,
+    },
+    KnownDifference {
         name: "float_sum_order",
         title: "Sums of DOUBLE values raise an error unless every order gives the same total",
         differs: "Databricks adds DOUBLE values in an order DuckDB does not share, so totals can \

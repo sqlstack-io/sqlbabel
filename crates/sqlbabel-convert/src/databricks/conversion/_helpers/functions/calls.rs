@@ -35,12 +35,13 @@ use crate::databricks::conversion::constants::{
     CAST_FUNCTIONS, CAST_RULE, COALESCE_NAME, COLLECT_ORDER, COLLECT_ORDER_ERROR, CONCAT_RULE,
     COUNT_NAME, COUNTER_DIFF_NAME, DECODE_CHARSET_ARGUMENTS, DOUBLE_EXACT_DIGITS,
     DOUBLE_EXACT_INTEGERS, EXACT_FRACTION_STEPS, FLOAT_ELEMENTS, IDENTIFIER_NAME, IN_LIST_RULE,
-    INEXACT_SUM_ERROR, LAMBDA_ELEMENT, LAMBDA_FUNCTIONS, MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR,
-    MIN_IN_ARGUMENTS, MIN_LIST_ARGUMENTS, MODE_TIES, MODE_TIES_ERROR, NANOS_TIMESTAMP_ERROR,
-    ORDER_FREE_READERS, ORDERED_PICKS, ORDERING_FUNCTIONS, PERCENTILE_NAME, PICK_COUNT_EMPTY_ERROR,
-    PICK_ORDER, PICK_ORDER_ERROR, PICK_TIES, PICK_TIES_ERROR, RANGE_NAME, SAME_FUNCTION_RULE,
-    SAME_FUNCTIONS, STRING_AGG_FUNCTION, TIME_DIFF_NAME, UNIT_ARGUMENTS, UNIT_FUNCTIONS,
-    UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
+    INEXACT_SUM_ERROR, LAMBDA_ELEMENT, LAMBDA_FUNCTIONS, LAMBDA_INDEX, LAMBDA_TOTAL,
+    MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS, MIN_LIST_ARGUMENTS, MODE_TIES,
+    MODE_TIES_ERROR, MOMENT_AGGREGATES, MOMENT_ORDER, NANOS_TIMESTAMP_ERROR, ORDER_FREE_READERS,
+    ORDERED_PICKS, ORDERING_FUNCTIONS, PERCENTILE_NAME, PICK_COUNT_EMPTY_ERROR, PICK_ORDER,
+    PICK_ORDER_ERROR, PICK_TIES, PICK_TIES_ERROR, RANGE_NAME, SAME_FUNCTION_RULE, SAME_FUNCTIONS,
+    STRING_AGG_FUNCTION, TIME_DIFF_NAME, UNIT_ARGUMENTS, UNIT_FUNCTIONS, UNWINDOWED_COUNTER_ERROR,
+    WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal, Signature};
 
@@ -428,6 +429,7 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
         "SUM" | "TRY_SUM" | "MEDIAN" | "AVG" | "MEAN" | "TRY_AVG" => {
             as_number(value, DatabricksType::Double)
         }
+        name if MOMENT_AGGREGATES.contains(&name) => as_number(value, DatabricksType::Double),
         _ => value,
     };
     let function = AGGREGATES
@@ -570,6 +572,20 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
         ("BITMAP_OR_AGG" | "BITMAP_AND_AGG", T::Binary) if over.is_none() => {
             Some(bitmap_aggregate(function, &value.sql))
         }
+        (name, data_type)
+            if MOMENT_AGGREGATES.contains(&name)
+                && !distinct
+                && over.is_none()
+                && match data_type {
+                    T::Decimal { precision, .. } => usize::from(precision) <= DOUBLE_EXACT_DIGITS,
+                    data_type => {
+                        data_type.is_integral() || matches!(data_type, T::Double | T::Float)
+                    }
+                } =>
+        {
+            site.log.divergence(MOMENT_ORDER, &format!("fn:{name}"));
+            Some(moment(name, &as_type(&value, T::Double)))
+        }
         ("BITMAP_CONSTRUCT_AGG", data_type)
             if data_type.is_integral() && over.is_none() && !distinct =>
         {
@@ -590,6 +606,33 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
             ),
         )
     })
+}
+
+/// VAR_SAMP, VAR_POP, STDDEV_SAMP or STDDEV_POP of the DOUBLE `x` as Spark's CentralMomentAgg computes it: the count, mean and second central moment updated row by row with Spark's own arithmetic, in the order DuckDB collects the rows; NULL over no rows, and over one row for the sample forms.
+fn moment(name: &str, x: &str) -> Emitted {
+    let (s, e, t) = (LAMBDA_TOTAL, LAMBDA_ELEMENT, LAMBDA_INDEX);
+    let n = format!("({s}[1] + CAST(1 AS DOUBLE))");
+    let delta = format!("({e} - {s}[2])");
+    let moments = format!(
+        "list_reduce(list({x}) FILTER (WHERE {x} IS NOT NULL), lambda {s}, {e}: \
+         [{n}, {s}[2] + {delta} / {n}, {s}[3] + {delta} * ({delta} - {delta} / {n})], \
+         CAST([0, 0, 0] AS DOUBLE[]))"
+    );
+    let (divisor, fewest) = match name {
+        "VAR_POP" | "STDDEV_POP" => (format!("{t}[1]"), 0),
+        _ => (format!("({t}[1] - CAST(1 AS DOUBLE))"), 1),
+    };
+    let variance = format!("{t}[3] / {divisor}");
+    let value = match name {
+        "VAR_SAMP" | "VARIANCE" | "VAR_POP" => variance,
+        _ => format!("sqrt({variance})"),
+    };
+    typed(
+        format!(
+            "list_transform([{moments}], lambda {t}: CASE WHEN {t}[1] <= {fewest} THEN NULL ELSE {value} END)[1]"
+        ),
+        DatabricksType::Double,
+    )
 }
 
 /// `BITMAP_OR_AGG` or `BITMAP_AND_AGG` as DuckDB's `bit_or` or `bit_and` of each BINARY zero-padded or cut to 32768 bits, NULLs skipped; all zero bits, or all one bits for AND, when none remain.

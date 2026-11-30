@@ -305,6 +305,22 @@ failure = "value"
 float64_ulps = 1
 reason = "LN (line 783, case class Log) and one-argument LOG (line 1666, case class Logarithm) compute as java.lang.StrictMath.log, within 1 ulp; DuckDB's ln has largest known errors of 0.520 ulp in GNU libc 2.44, 0.508 in Apple and 0.577 in MSVC (Table 3, log). The two results can differ in their last bit; which libm Photon uses is undocumented."
 
+# The moment aggregates follow Spark's CentralMomentAgg (updateExpressions, momentOrder 2): the
+# count, mean and second central moment are updated row by row in DOUBLE, and partial states of
+# partitions merge in no fixed order. The converted SQL repeats that arithmetic exactly, so only the
+# order rows arrive in can change the result: in its last bits for well-spread values, and further
+# where the values share a large mean and vary little. Each function's own rows show the last-bit case
+# for itself: VAR_SAMP over the six orders of (-1, 5, 27), VAR_POP of (5, 3, -42), STDDEV_SAMP of
+# (21, -33, -13) and STDDEV_POP of (3, -32, 19) each give two results one unit in the last place
+# apart. No ulp tolerance: every recorded case must match exactly.
+
+[divergences.central_moment_order]
+constructs = ["fn:VAR_SAMP", "fn:VARIANCE", "fn:VAR_POP", "fn:STDDEV_SAMP", "fn:STDDEV", "fn:STD", "fn:STDDEV_POP"]
+replay = "warn"
+default = "allow"
+failure = "value"
+reason = "VAR_SAMP, VAR_POP, STDDEV_SAMP and STDDEV_POP, and their aliases VARIANCE, STDDEV and STD, update a running count, mean and second central moment row by row in DOUBLE, as Spark's CentralMomentAgg does, merging partitions in no fixed order. The converted SQL repeats that arithmetic exactly in the order DuckDB collects the rows; another order can change the result's last digits, and more where the values share a large mean and vary little, with no error."
+
 # Order-dependent sums share Snowflake's mechanism: the converted SQL sums only where every order of
 # addition gives the exact total and raises otherwise. Spark's Sum starts each partial from 0.0 and
 # adds doubles with no overflow check (Sum.scala, updateExpressions), so the exact, two-value and

@@ -36,6 +36,18 @@ fn given_an_order_dependent_aggregate_when_converted_then_duckdb_orders_or_raise
             expected_sql: &["(CASE WHEN count(DISTINCT \"s\") <= 1 THEN min(\"s\") ELSE"],
             expected_types: &[DatabricksType::String],
         },
+        ConvertTestCase {
+            description: "VAR_SAMP and STDDEV_POP update Spark's count, mean and second moment row by row, NULL over too few rows",
+            query: "SELECT var_samp(x1) AS v, stddev_pop(s) AS d FROM input",
+            expected_sql: &[
+                "list_reduce(list(CAST(\"x1\" AS DOUBLE)) FILTER (WHERE CAST(\"x1\" AS DOUBLE) IS NOT NULL), lambda total, element: \
+                 [(total[1] + CAST(1 AS DOUBLE)), total[2] + (element - total[2]) / (total[1] + CAST(1 AS DOUBLE)), \
+                 total[3] + (element - total[2]) * ((element - total[2]) - (element - total[2]) / (total[1] + CAST(1 AS DOUBLE)))]",
+                "lambda slot: CASE WHEN slot[1] <= 1 THEN NULL ELSE slot[3] / (slot[1] - CAST(1 AS DOUBLE)) END)[1] AS \"v\"",
+                "lambda slot: CASE WHEN slot[1] <= 0 THEN NULL ELSE sqrt(slot[3] / slot[1]) END)[1] AS \"d\"",
+            ],
+            expected_types: &[DatabricksType::Double, DatabricksType::Double],
+        },
     ];
     for test_case in test_cases {
         let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
@@ -69,6 +81,16 @@ fn given_an_order_dependent_aggregate_no_rule_orders_when_converted_then_it_is_r
             description: "LISTAGG of an INT, which Databricks casts to text",
             query: "SELECT listagg(x1, ',') WITHIN GROUP (ORDER BY x1) AS r FROM input",
             expected_reason: "LISTAGG of INT",
+        },
+        RefuseTestCase {
+            description: "VAR_SAMP with DISTINCT, whose order of distinct values no recording shows",
+            query: "SELECT var_samp(DISTINCT x1) AS r FROM input",
+            expected_reason: "no rule converts VAR_SAMP of INT with DISTINCT",
+        },
+        RefuseTestCase {
+            description: "STDDEV over a window, which no rule converts",
+            query: "SELECT stddev(x1) OVER (ORDER BY ordinal) AS r FROM input",
+            expected_reason: "as a window function",
         },
     ];
     for test_case in test_cases {

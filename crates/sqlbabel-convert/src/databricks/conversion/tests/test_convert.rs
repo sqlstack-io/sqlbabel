@@ -1753,6 +1753,11 @@ fn given_a_function_with_a_known_difference_when_converted_then_it_relies_on_tha
             expected_divergences: &["float_sum_order"],
         },
         DivergenceTestCase {
+            description: "the moment aggregates share one divergence on row order",
+            query: "SELECT var_pop(x1) AS a, std(x1) AS b FROM input",
+            expected_divergences: &["central_moment_order"],
+        },
+        DivergenceTestCase {
             description: "URL_DECODE and TRY_URL_DECODE share one divergence",
             query: "SELECT url_decode(s) AS a, try_url_decode(s) AS b FROM input",
             expected_divergences: &["url_decode_invalid_utf8"],
