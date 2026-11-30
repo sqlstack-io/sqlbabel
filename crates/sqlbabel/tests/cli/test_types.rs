@@ -110,6 +110,14 @@ pub(crate) struct ConvertTestCase {
     pub(crate) expected_outcome: ConvertOutcome,
 }
 
+pub(crate) struct ScriptTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) dialect: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_stdout: &'static str,
+    pub(crate) expected_mention: &'static str,
+}
+
 pub(crate) struct ConvertedRunTestCase {
     pub(crate) description: &'static str,
     pub(crate) sql: &'static str,
