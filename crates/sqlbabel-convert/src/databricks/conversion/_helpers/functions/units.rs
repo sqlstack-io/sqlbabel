@@ -13,10 +13,10 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::_helpers::support::typing::recorded_rejection;
 use crate::databricks::conversion::constants::{
-    DATE_FUNCTION_RULE, MONTH_UNITS, TIME_UNITS, UNIT_ADD_NAMES, UNIT_DAY_ALIAS, UNIT_RANGE_ERROR,
-    UNIT_SPAN_MICROS, UNIT_SPAN_MONTHS, UNIT_YEARS,
+    DATE_FUNCTION_RULE, MONTH_UNITS, TIME_DIFF_UNIT_MICROS, TIME_UNITS, UNIT_ADD_NAMES,
+    UNIT_DAY_ALIAS, UNIT_RANGE_ERROR, UNIT_SPAN_MICROS, UNIT_SPAN_MONTHS, UNIT_YEARS,
 };
-use crate::databricks::conversion::models::{DatabricksType, Emitted};
+use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
 /// `name(unit, a, b)` for a datetime unit keyword, or the refusal of another unit or argument types.
 pub(crate) fn unit_call(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
@@ -137,6 +137,27 @@ fn added(unit: &str, values: &[Emitted]) -> Option<Emitted> {
             DatabricksType::Timestamp,
         ),
     })
+}
+
+/// `TIME_DIFF(unit, a, b)` of TIMEs for a literal unit of at most an hour, matched ignoring case: whole units of `b - a` toward zero.
+pub(crate) fn time_difference(values: &[Emitted]) -> Option<Emitted> {
+    let [unit, start, end] = values else {
+        return None;
+    };
+    let Some(Literal::Text(unit)) = &unit.literal else {
+        return None;
+    };
+    let micros = unit_micros(&unit.to_ascii_uppercase())
+        .filter(|micros| *micros <= TIME_DIFF_UNIT_MICROS)?;
+    let time = |value: &Emitted| value.data_type == DatabricksType::Time;
+    if !time(start) || !time(end) {
+        return None;
+    }
+    let whole = format!("(epoch_us({}) - epoch_us({}))", end.sql, start.sql);
+    Some(typed(
+        format!("CAST({} AS BIGINT)", toward_zero(&whole, micros)),
+        DatabricksType::BigInt,
+    ))
 }
 
 /// `whole` over `size` toward zero, as Java's long division truncates.

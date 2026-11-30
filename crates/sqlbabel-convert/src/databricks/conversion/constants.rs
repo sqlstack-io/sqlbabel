@@ -1306,6 +1306,8 @@ pub const TIME_UNITS: [(&str, i64); 7] = [
     ("DAY", 86_400_000_000),
     ("WEEK", 604_800_000_000),
 ];
+/// The microseconds of TIME_DIFF's largest unit, an hour; a TIME spans less than a day.
+pub const TIME_DIFF_UNIT_MICROS: i64 = 3_600_000_000;
 /// The datetime units counted in months, with the months each holds.
 pub const MONTH_UNITS: [(&str, i64); 3] = [("MONTH", 1), ("QUARTER", 3), ("YEAR", 12)];
 /// The unit TIMESTAMPADD reads as DAY and TIMESTAMPDIFF rejects.
