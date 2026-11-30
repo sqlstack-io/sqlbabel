@@ -303,12 +303,12 @@ target/debug/syntax-coverage validate --root coverage/syntax-clickhouse --eviden
 target/debug/syntax-coverage summary --root coverage/syntax-clickhouse --evidence "$E"
 ```
 
-`validate` prints `valid, 2172 forms, 16219 receipts (0 superseded or withdrawn)` and `summary`
+`validate` prints `valid, 2172 forms, 16218 receipts (1 superseded or withdrawn)` and `summary`
 prints `0 of 2172 forms verified (0%), 0 excluded, 0 retired (absent from the pinned pages);
-obligations 16121/23635`, with 263 suppressed obligations outside every count. No form verifies,
+obligations 16118/23635`, with 263 suppressed obligations outside every count. No form verifies,
 because no family review of the catalogue exists yet (`Unreviewed: 2172 forms`). By reason:
 Disagreement 359 forms (the parser contradicts a receipt), OpaqueFallback 268, UnexpectedOutcome
-90, MissingReceipt 6 (the five Cloud-only forms and `SYSTEM KILL`).
+90, MissingReceipt 7 (the five Cloud-only forms, `SYSTEM KILL` and the withdrawn fuzzQuery case).
 
 ### Unexpected outcomes left
 
