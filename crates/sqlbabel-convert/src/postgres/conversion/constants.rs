@@ -193,6 +193,30 @@ pub const BIT_STRING_RULE: &str = "rule.postgres.bit_string";
 pub const SAME_FUNCTION_RULE: &str = "rule.postgres.same_function";
 /// A number function such as SIGN, CEIL or ROUND, typed and rounded as PostgreSQL types and rounds it.
 pub const NUMBER_FUNCTION_RULE: &str = "rule.postgres.number_function";
+/// The one-argument number functions PostgreSQL defines only over numbers, and `trunc` also over macaddr, which conversion holds no value of, so it rejects their other arguments.
+pub const NUMBER_ONLY_FUNCTIONS: &[&str] = &[
+    "degrees",
+    "radians",
+    "sqrt",
+    "|/",
+    "ceil",
+    "ceiling",
+    "floor",
+    "round",
+    "sign",
+    "factorial",
+    "scale",
+    "min_scale",
+    "trim_scale",
+    "trunc",
+];
+/// The JSON functions returning `record`, whose row type PostgreSQL determines only from a column definition list in FROM, so it rejects them anywhere else.
+pub const RECORD_FUNCTIONS: &[&str] = &[
+    "json_to_record",
+    "json_to_recordset",
+    "jsonb_to_record",
+    "jsonb_to_recordset",
+];
 /// `pg_typeof(x)`, folded to the name of the type conversion tracks for `x`.
 pub const TYPE_OF_RULE: &str = "rule.postgres.type_of";
 /// A string function DuckDB computes as PostgreSQL does in the C collation, case changing ASCII letters only.

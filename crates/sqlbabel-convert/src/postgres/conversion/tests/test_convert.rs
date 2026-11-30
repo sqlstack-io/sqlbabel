@@ -433,6 +433,36 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
             query: "SELECT - '5' AS r FROM input",
             expected_category: RefusalCategory::TypeCondition,
         },
+        CategoryTestCase {
+            description: "to_ascii of text, which PostgreSQL has and no rule converts",
+            query: "SELECT to_ascii(s) AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "trunc of text, which PostgreSQL has no overload for",
+            query: "SELECT trunc(s) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "generate_series of numerics in a select list, which PostgreSQL has and no rule converts",
+            query: "SELECT generate_series(1.5, 3.5) AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "generate_series of text and an integer, which PostgreSQL has no overload for",
+            query: "SELECT generate_series(s, x1) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "percentile_cont of an interval, which PostgreSQL has and no rule converts",
+            query: "SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY interval '1 day') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "json_to_record in a select list, whose row type PostgreSQL cannot determine there",
+            query: "SELECT json_to_record(CAST('{\"a\": 1}' AS json)) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
     ];
     for test_case in test_cases {
         let refusal =
