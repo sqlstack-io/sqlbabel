@@ -82,6 +82,26 @@ fn try_text_as_bigint(text: &Emitted) -> Emitted {
     )
 }
 
+/// A STRING column read as the integer `target` under TRY evaluation, as `TRY_CAST` reads it: as [`try_text_as_bigint`] reads it, a whole number outside `target` NULL; `None` for another target.
+pub(crate) fn try_read_text(value: &Emitted, target: DatabricksType) -> Option<Emitted> {
+    let bits = match target {
+        DatabricksType::TinyInt => 7,
+        DatabricksType::SmallInt => 15,
+        DatabricksType::Int => 31,
+        DatabricksType::BigInt => return Some(try_text_as_bigint(value)),
+        _ => return None,
+    };
+    let (read, name) = (try_text_as_bigint(value).sql, target.duckdb_name());
+    let (low, high) = (-(1_i64 << bits), (1_i64 << bits) - 1);
+    Some(typed(
+        format!(
+            "list_transform([{read}], lambda n: CASE WHEN n BETWEEN {low} AND {high} \
+             THEN CAST(n AS {name}) ELSE CAST(NULL AS {name}) END)[1]"
+        ),
+        target,
+    ))
+}
+
 /// Whether `value` is a STRING column, which Databricks casts where a number is wanted; a literal is left to the rules that fold it.
 pub(crate) fn text_column(value: &Emitted) -> bool {
     value.data_type == DatabricksType::String && value.literal.is_none()

@@ -113,6 +113,23 @@ pub const SUBSTRING_INDEX_COUNT_ERROR: &str =
 pub const URL_INVALID_ERROR: &str = "the url is invalid";
 /// What PARSE_URL raises for a URL outside the shapes a rule reads, or a query key holding a regular-expression character.
 pub const URL_SHAPE_ERROR: &str = "no recording shows how Databricks reads this URL or query key";
+/// What the IP functions raise after the rejected-argument fragment for text or bytes no reading takes as an address or block, as INVALID_IP_ADDRESS, INVALID_CIDR_BLOCK and INVALID_IP_ADDRESS_OR_CIDR_BLOCK.
+pub const IP_INVALID_ERROR: &str = "the value is no IP address or CIDR block";
+/// What the IP functions raise for a shape no recording shows Databricks reading: octets with leading zeros or fewer than four, an embedded IPv4 address, a zone, padding, a prefix other than a plain decimal in range, or an IPv4-mapped or IPv4-compatible address written out.
+pub const IP_SHAPE_ERROR: &str =
+    "no recording shows how Databricks reads this IP address or CIDR block";
+/// The characters an address or block may hold; text holding any other is no address.
+pub const IP_ADDRESS_CHARACTERS: &str = "[0-9A-Fa-f:.%/]+";
+/// An IPv4 address of four decimal octets without leading zeros.
+pub const IPV4_ADDRESS: &str = r"(0|[1-9][0-9]{0,2})(\.(0|[1-9][0-9]{0,2})){3}";
+/// Text an IP function reads that starts or ends with whitespace or a control character, whose trimming no recording shows.
+pub const IP_PADDING: &str = r"^[\s\pZ\pC]|[\s\pZ\pC]$";
+/// Text of whitespace and control characters only, which no reading takes as an address.
+pub const IP_BLANK: &str = r"[\s\pZ\pC]*";
+/// One IPv6 group of up to four hexadecimal digits.
+pub const IP_GROUP: &str = "[0-9A-Fa-f]{1,4}";
+/// A CIDR prefix length: a decimal without leading zeros.
+pub const IP_PREFIX: &str = "0|[1-9][0-9]{0,2}";
 /// Text java.net.URI rejects in any URL: a space, a character it never allows, a control character, a malformed escape, or a second `#`.
 pub const URL_INVALID_TEXT: &str =
     r##"[ "<>\\^`{|}\x00-\x1f\x7f]|%(?:[^0-9A-Fa-f]|[0-9A-Fa-f][^0-9A-Fa-f]|[0-9A-Fa-f]?$)|#.*#"##;
@@ -239,8 +256,15 @@ pub const PICK_TIES_ERROR: &str = "max_by_ties: MAX_BY or MIN_BY over rows of se
 /// What MAX_BY or MIN_BY with a count raises over no ordering value, which no recording shows.
 pub const PICK_COUNT_EMPTY_ERROR: &str =
     "no recording shows what MAX_BY or MIN_BY with a count returns over no ordering value";
+/// DuckDB's aggregate that LISTAGG and STRING_AGG within a group convert to.
+pub const STRING_AGG_FUNCTION: &str = "string_agg";
+/// The divergence of MODE without its deterministic flag, which breaks a tie in an order neither engine defines.
+pub const MODE_TIES: &str = "mode_ties";
+/// What MODE without its deterministic flag raises where several values are the most frequent.
+pub const MODE_TIES_ERROR: &str =
+    "mode_ties: MODE without its deterministic flag over several values tying as the most frequent";
 /// The aggregates a rule of their own converts by name rather than through [`AGGREGATES`].
-pub const OWN_AGGREGATES: &[&str] = &["REGR_COUNT", PERCENTILE_NAME, "MAX_BY", "MIN_BY"];
+pub const OWN_AGGREGATES: &[&str] = &["REGR_COUNT", PERCENTILE_NAME, "MAX_BY", "MIN_BY", "MODE"];
 /// The divergence of FIRST and LAST as aggregates, whose row order neither engine defines.
 pub const PICK_ORDER: &str = "first_last_order";
 /// What FIRST or LAST raises where the rows of a group give several values.
@@ -312,6 +336,14 @@ pub const FUNCTION_DIVERGENCES: [(&str, &str); 12] = [
 pub const COLUMN_PATTERN: &str = "regex_column_pattern";
 /// A map function, raising where Databricks rejects a NULL or repeated key.
 pub const MAP_RULE: &str = "rule.databricks.map";
+/// Functions whose rewrite types a bare NULL argument itself, as the common type of its other arguments: the `map(...)` constructor, whose NULL keys raise and whose NULL values take the other values' type.
+pub const NULL_TYPED_FUNCTIONS: [&str; 1] = ["MAP"];
+/// SEQUENCE of integer bounds and ARRAY_REPEAT, raising where Databricks rejects the step or the length.
+pub const ARRAY_LENGTH_RULE: &str = "rule.databricks.array_length";
+/// The IP address functions, rejecting text no reading takes as an address or block.
+pub const IP_RULE: &str = "rule.databricks.ip";
+/// RAISE_ERROR and ASSERT_TRUE, raising the query's own message with DuckDB's `error()`.
+pub const RAISE_RULE: &str = "rule.databricks.raise";
 /// What a raise for a NULL map key says after the rejected-argument fragment.
 pub const MAP_NULL_KEY_ERROR: &str = "a map key is NULL";
 /// What a raise for a map key given twice says after the rejected-argument fragment.
@@ -353,6 +385,8 @@ pub const MIN_LIST_ARGUMENTS: usize = 2;
 pub const MIN_IN_ARGUMENTS: usize = 2;
 /// The node kind of an ordered-set aggregate's `WITHIN GROUP (ORDER BY ...)`.
 pub const WITHIN_GROUP_KIND: &str = "within_group";
+/// The node kind of `EXTRACT(field FROM x)`.
+pub const EXTRACT_KIND: &str = "extract";
 /// The node kind of a call the parser keeps by name.
 pub const FUNCTION_KIND: &str = "function";
 /// The node kind of an aggregate call with a FILTER clause.
@@ -810,6 +844,17 @@ pub const LAMBDA_FUNCTIONS: &[&str] = &[
 ];
 /// The parameter name of the lambdas array rewrites emit.
 pub const LAMBDA_ELEMENT: &str = "element";
+/// What SEQUENCE raises for bounds further apart than BIGINT holds, where Databricks's 64-bit length arithmetic overflows and no recording shows the result.
+pub const SEQUENCE_SPAN_ERROR: &str =
+    "no recording shows SEQUENCE of bounds further apart than BIGINT holds";
+/// What SEQUENCE raises for a step of 0 between different bounds, or a step away from the stop, as ILLEGAL_SEQUENCE_BOUNDARIES.
+pub const SEQUENCE_STEP_ERROR: &str = "the step does not reach the stop of the sequence";
+/// What ASSERT_TRUE without a message raises; Databricks names the assertion in its own SQL spelling, which no rule writes.
+pub const ASSERTION_MESSAGE: &str = "the assertion is not true";
+/// What SEQUENCE and ARRAY_REPEAT raise for more elements than an array holds, as COLLECTION_SIZE_LIMIT_EXCEEDED.
+pub const ARRAY_LENGTH_ERROR: &str = "the array would hold more elements than an array holds";
+/// The most elements a Databricks array holds: Spark's MAX_ROUNDED_ARRAY_LENGTH, Int.MaxValue - 15.
+pub const ARRAY_LENGTH_LIMIT: i64 = 2_147_483_632;
 /// The lambda parameter of an element's 1-based place, such as ARRAY_DISTINCT's.
 pub const LAMBDA_INDEX: &str = "slot";
 /// The parameter name of the text joined so far in the lambdas that join array elements.
@@ -910,6 +955,11 @@ const ARGUMENT: FailureMode = FailureMode {
     kind: ErrorKind::InvalidArgument,
     snowflake: &[],
 };
+/// An error the query raises on purpose with its own message.
+const USER_RAISED_FAILURE: FailureMode = FailureMode {
+    kind: ErrorKind::UserRaised,
+    snowflake: &[],
+};
 /// How each rule's DuckDB SQL may fail as Databricks does; Databricks errors carry no Snowflake code.
 pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (ARITHMETIC_RULE, &[OVERFLOW]),
@@ -931,6 +981,9 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (NUMBER_FUNCTION_RULE, &[OVERFLOW, DIVISION, ARGUMENT]),
     (INDEX_RULE, &[ARGUMENT]),
     (MAP_RULE, &[ARGUMENT]),
+    (ARRAY_LENGTH_RULE, &[ARGUMENT]),
+    (RAISE_RULE, &[USER_RAISED_FAILURE]),
+    (IP_RULE, &[ARGUMENT]),
     (
         CAST_RULE,
         &[
@@ -1016,6 +1069,19 @@ pub const DATE_PART_FIELDS: &[(&[&str], &str, bool)] = &[
 ];
 /// DATE_PART's spellings of SECOND, whose value keeps its microseconds as DECIMAL(8,6).
 pub const DATE_PART_SECONDS: &[&str] = &["SECOND", "S", "SEC", "SECONDS", "SECS"];
+/// The units `TIME_TRUNC` names, each with the microseconds it truncates to.
+pub const TIME_TRUNC_UNITS: &[(&str, i64)] = &[
+    ("HOUR", 3_600_000_000),
+    ("MINUTE", 60_000_000),
+    ("SECOND", 1_000_000),
+    ("MILLISECOND", 1_000),
+    ("MICROSECOND", 1),
+];
+/// What `TIME_TRUNC` raises for a unit it does not name, as Databricks's `INVALID_PARAMETER_VALUE.TIME_UNIT`.
+pub const TIME_UNIT_ERROR: &str =
+    "the unit is none of 'HOUR', 'MINUTE', 'SECOND', 'MILLISECOND' and 'MICROSECOND'";
+/// What `TIME_TRUNC` raises for a unit written in another case or with spaces, whose reading no recording shows.
+pub const TIME_UNIT_SPELLING_ERROR: &str = "no recording shows how Databricks reads a TIME_TRUNC unit written in another case or with spaces";
 /// The units DATE_TRUNC takes, by DuckDB's date part.
 pub const TIMESTAMP_TRUNC_UNITS: &[(&str, &[&str])] = &[
     ("year", &["YEAR", "YYYY", "YY"]),

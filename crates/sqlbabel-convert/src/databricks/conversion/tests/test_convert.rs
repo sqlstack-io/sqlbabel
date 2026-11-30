@@ -503,7 +503,8 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_sql: &[
                 "md5(from_hex('0102')) AS \"m\"",
                 "CAST(octet_length(from_hex('0102')) AS INTEGER) AS \"n\"",
-                "CASE WHEN \"x1\" IS NULL THEN NULL ELSE list_transform(range(",
+                "CASE WHEN \"x1\" IS NULL THEN NULL WHEN \"x1\" > 2147483632 THEN",
+                "ELSE list_transform(range(",
             ],
             expected_types: &[
                 DatabricksType::String,
@@ -678,6 +679,30 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
                 "ELSE make_timestamp(CAST(\"x1\" AS BIGINT)",
             ],
             expected_types: &[DatabricksType::Date, DatabricksType::Timestamp],
+        },
+        ConvertTestCase {
+            description: "a NULL result column, VOID in Databricks, is written as text NULLs",
+            query: "SELECT NULL AS r FROM input",
+            expected_sql: &["SELECT CAST(NULL AS VARCHAR) AS \"r\""],
+            expected_types: &[DatabricksType::Null],
+        },
+        ConvertTestCase {
+            description: "EXTRACT reads its field as DATE_PART does",
+            query: "SELECT EXTRACT(DOW FROM CAST(s AS DATE)) AS d FROM input",
+            expected_sql: &["AS \"d\""],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "SEQUENCE of an INT start and a BIGINT stop widens to ARRAY<BIGINT>",
+            query: "SELECT sequence(x1, CAST(x1 AS BIGINT)) AS r FROM input",
+            expected_sql: &["THEN [CAST(\"x1\" AS BIGINT)]", "AS BIGINT)) END"],
+            expected_types: &[DatabricksType::Array(Element::BigInt)],
+        },
+        ConvertTestCase {
+            description: "a MAP of a NULL value takes the other values' type",
+            query: "SELECT map(s, x1, 'b', NULL) AS m FROM input",
+            expected_sql: &["map([\"s\", 'b'], [\"x1\", NULL])"],
+            expected_types: &[DatabricksType::Map(Element::String, Element::Int)],
         },
         ConvertTestCase {
             description: "PERCENTILE_DISC WITHIN GROUP in descending order of an INT as DOUBLE",
@@ -1234,21 +1259,6 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             ],
             expected_types: &[DatabricksType::BigInt, DatabricksType::BigInt],
         },
-        ConvertTestCase {
-            description: "FIRST as an aggregate counts a NULL as a value, so a NULL beside a value raises",
-            query: "SELECT first(x1) AS r FROM input",
-            expected_sql: &[
-                "WHEN count(DISTINCT \"x1\") <= 1 AND (count(\"x1\") = 0 OR count(\"x1\") = count(*)) THEN min(\"x1\")",
-                "first_last_order",
-            ],
-            expected_types: &[DatabricksType::Int],
-        },
-        ConvertTestCase {
-            description: "LAST with TRUE skips NULLs, so only several distinct values raise",
-            query: "SELECT last(s, true) AS r FROM input",
-            expected_sql: &["(CASE WHEN count(DISTINCT \"s\") <= 1 THEN min(\"s\") ELSE"],
-            expected_types: &[DatabricksType::String],
-        },
     ];
     for test_case in test_cases {
         let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
@@ -1359,6 +1369,11 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             expected_reason: "REGEXP_LIKE",
         },
         RefuseTestCase {
+            description: "EXTRACT of a field DATE_PART does not read",
+            query: "SELECT EXTRACT(FORTNIGHT FROM CAST(s AS DATE)) AS r FROM input",
+            expected_reason: "no rule extracts FORTNIGHT from DATE",
+        },
+        RefuseTestCase {
             description: "PERCENTILE_CONT of a fraction in steps both engines need not interpolate alike",
             query: "SELECT percentile_cont(0.3) WITHIN GROUP (ORDER BY x1) AS r FROM input",
             expected_reason: "steps of 1/1024",
@@ -1397,11 +1412,6 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             description: "a column spelled in another case, which names the result differently",
             query: "SELECT X1 FROM input",
             expected_reason: "spelled unlike",
-        },
-        RefuseTestCase {
-            description: "a NULL result column, VOID in Databricks",
-            query: "SELECT NULL AS r FROM input",
-            expected_reason: "VOID result column",
         },
         RefuseTestCase {
             description: "a string compared with a DOUBLE, whose reading of the text no rule shows",

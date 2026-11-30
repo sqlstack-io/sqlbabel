@@ -16,3 +16,11 @@ pub const SQLSTATE_LENGTH: usize = 5;
 pub const SQLSTATE_CLASS_LENGTH: usize = 2;
 /// What starts the key the recording tool gives a pending case, before its reference.
 pub const PENDING_KEY_START: &str = "p:";
+/// Databricks error classes whose SQLSTATE class is otherwise no case outcome but which the case itself raises: RAISE_ERROR and ASSERT_TRUE, an array longer than an array holds, and a map built with a repeated key.
+pub const RECORDABLE_ERROR_CLASSES: &[&str] = &[
+    "USER_RAISED_EXCEPTION",
+    "COLLECTION_SIZE_LIMIT_EXCEEDED",
+    "DUPLICATED_MAP_KEY",
+];
+/// What opens a Databricks error class at the start of its message.
+pub const ERROR_CLASS_OPEN: char = '[';

@@ -1,3 +1,5 @@
+#[path = "tests/test_aggregates.rs"]
+mod test_aggregates;
 #[path = "tests/test_categories.rs"]
 mod test_categories;
 #[path = "tests/test_convert.rs"]
@@ -6,6 +8,8 @@ mod test_convert;
 mod test_convert_effect;
 #[path = "tests/test_queries.rs"]
 mod test_queries;
+#[path = "tests/test_raises.rs"]
+mod test_raises;
 #[path = "tests/test_types.rs"]
 mod test_types;
 #[path = "tests/test_vectors.rs"]

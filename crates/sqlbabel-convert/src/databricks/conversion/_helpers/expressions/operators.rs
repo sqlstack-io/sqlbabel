@@ -9,7 +9,7 @@ use crate::databricks::conversion::_helpers::expressions::literals::{cast_value,
 use crate::databricks::conversion::_helpers::expressions::texts::beside_integer;
 use crate::databricks::conversion::_helpers::functions::dates::{date_plus_days, rejected_days};
 use crate::databricks::conversion::_helpers::functions::intervals::{
-    date_plus_interval, interval_product, interval_quotient,
+    date_difference, date_plus_interval, interval_product, interval_quotient,
 };
 use crate::databricks::conversion::_helpers::functions::numbers::{
     decimal_arithmetic, decimal_quotient, quotient, remainder,
@@ -33,6 +33,7 @@ pub(crate) fn arithmetic(kind: &str, payload: &Value, site: Site<'_>) -> Result<
     let interval = match kind {
         "mul" => interval_product(&left, &right, false),
         "add" => date_plus_interval(&left, &right),
+        "sub" => date_difference(&left, &right),
         _ => None,
     };
     if let Some(interval) = interval {

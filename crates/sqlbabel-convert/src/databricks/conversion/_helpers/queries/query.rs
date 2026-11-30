@@ -425,7 +425,7 @@ fn set_operation(
     Ok((sql, columns))
 }
 
-/// A result column as Databricks returns it: an array as a JSON list of each element's text, an interval as its text.
+/// A result column as Databricks returns it: an array as a JSON list of each element's text, an interval as its text, VOID as text NULLs.
 fn rendered(emitted: &Emitted) -> String {
     if let Some(text) = interval_text(emitted) {
         return text;
@@ -442,6 +442,7 @@ fn rendered(emitted: &Emitted) -> String {
             emitted.sql
         ),
         DatabricksType::Map(key, value) => map_text(&emitted.sql, key, value),
+        DatabricksType::Null => format!("CAST({} AS VARCHAR)", emitted.sql),
         _ => emitted.sql.clone(),
     }
 }
@@ -1034,7 +1035,6 @@ fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Ref
         }
     };
     let untyped = named.iter().find(|(_, emitted)| match emitted.data_type {
-        DatabricksType::Null => true,
         DatabricksType::Array(element) => !RENDERED_ELEMENTS.contains(&element),
         DatabricksType::Map(Element::Null, Element::Null) => false,
         DatabricksType::Map(key, value) => {

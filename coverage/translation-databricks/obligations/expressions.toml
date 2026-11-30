@@ -81,6 +81,17 @@ cases = ["cases/translation/expressions/boolean-type.true-false.pe.hand.toml#p00
 required = true
 
 [[obligation]]
+id = "db.expressions.collation.order-by-collate-utf8-lcase.t001"
+form = "db.expressions.collation.order-by-collate-utf8-lcase"
+kind = "type_combination"
+target = "STRING"
+note = "ORDER BY a column under UTF8_LCASE, ties broken by the input order. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/collate-lcase.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.expressions.comment.t001"
 form = "db.expressions.comment"
 kind = "type_combination"
@@ -345,6 +356,17 @@ cases = ["cases/translation/expressions/interval-type.interval.literals.pe.hand.
 required = true
 
 [[obligation]]
+id = "db.expressions.json-path-expression.t001"
+form = "db.expressions.json-path-expression"
+kind = "type_combination"
+target = "STRING"
+note = "JSON paths with bracketed names and a wildcard. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/json-path.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
 id = "db.expressions.map-type.t001"
 form = "db.expressions.map-type"
 kind = "type_combination"
@@ -489,6 +511,17 @@ required = true
 
 [[obligation]]
 id = "db.expressions.struct-type.t001"
+form = "db.expressions.struct-type"
+kind = "type_combination"
+target = "STRUCT<a: BIGINT, b: STRING>"
+note = "a cast to a STRUCT type, narrowing a field. Hand-written for the phase-2 recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/expressions/struct-type.np.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.expressions.struct-type.t002"
 form = "db.expressions.struct-type"
 kind = "type_combination"
 target = "STRUCT<a:INT,b:STRING>"
