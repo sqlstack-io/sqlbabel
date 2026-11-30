@@ -30,6 +30,12 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             ],
         },
         ConvertTestCase {
+            description: "now() and transaction_timestamp() read the transaction's start as DuckDB's now() does",
+            query: "SELECT now() AS a, transaction_timestamp() AS b FROM input",
+            expected_sql: &["SELECT now() AS \"a\", now() AS \"b\""],
+            expected_types: &[PostgresType::Timestamptz, PostgresType::Timestamptz],
+        },
+        ConvertTestCase {
             description: "random of literal bounds the wrong way round raises without a run-time check",
             query: "SELECT random(5, 1) AS r FROM input",
             expected_sql: &[

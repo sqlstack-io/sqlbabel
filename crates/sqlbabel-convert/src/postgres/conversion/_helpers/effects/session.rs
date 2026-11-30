@@ -1,4 +1,4 @@
-//! Transactions, `SET` and `RESET` of the time zone, and `DEALLOCATE`, as DuckDB runs them.
+//! Transactions, `SET`, `RESET` and `SHOW` of the time zone, and `DEALLOCATE`, as DuckDB runs them.
 
 use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
@@ -10,9 +10,11 @@ use crate::postgres::conversion::_helpers::effects::catalog::{
 use crate::postgres::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, quoted, refused, understood,
 };
-use crate::postgres::conversion::constants::{SESSION_RULE, TIME_ZONE_SETTING, UTC_ZONE};
+use crate::postgres::conversion::constants::{
+    SESSION_RULE, TIME_ZONE_COLUMN, TIME_ZONE_SETTING, UTC_ZONE,
+};
 
-/// One utility statement: BEGIN, START TRANSACTION, COMMIT, ROLLBACK, SET or RESET of the time zone, or DEALLOCATE.
+/// One utility statement: BEGIN, START TRANSACTION, COMMIT, ROLLBACK, SET, RESET or SHOW of the time zone, or DEALLOCATE.
 pub(crate) fn utility(
     payload: &Value,
     (catalog, log): (&mut Catalog, &ProvenanceLog),
@@ -27,6 +29,7 @@ pub(crate) fn utility(
         ("COMMIT", []) => catalog.end(true).map(|()| "COMMIT".to_owned()),
         ("ROLLBACK", []) => catalog.end(false).map(|()| "ROLLBACK".to_owned()),
         ("SET", [operand]) => setting(operand),
+        ("SHOW", [name]) => show(name),
         ("DEALLOCATE", [name]) => {
             let name = identifier(node_kind(name).map_or(name, |(_, payload)| payload))?;
             catalog.prepared.retain(|(existing, _)| *existing != name);
@@ -39,9 +42,29 @@ pub(crate) fn utility(
     }
 }
 
-/// `SET TimeZone = 'Area/Place'` or `RESET TimeZone`; other settings change how PostgreSQL writes values, which DuckDB has no setting for.
+/// `SHOW TimeZone` as the one row PostgreSQL returns, the setting in a text column named `TimeZone`; other settings PostgreSQL writes in its own words, which DuckDB has no setting for.
+fn show(name: &Value) -> Result<String, Refusal> {
+    let name = identifier(node_kind(name).map_or(name, |(_, payload)| payload))?;
+    match name == TIME_ZONE_SETTING {
+        true => Ok(format!(
+            "SELECT current_setting('{TIME_ZONE_COLUMN}') AS \"{TIME_ZONE_COLUMN}\""
+        )),
+        false => Err(refused(
+            "show",
+            format!("no rule converts SHOW of the setting `{name}`"),
+        )),
+    }
+}
+
+/// `SET TimeZone = 'Area/Place'`, or `RESET TimeZone` as a SET of the UTC zone the PostgreSQL profile pins as the server's default, which PostgreSQL returns to where DuckDB's RESET would read the machine's own zone; other settings change how PostgreSQL writes values, which DuckDB has no setting for.
 fn setting(operand: &Value) -> Result<String, Refusal> {
     let (verb, rest) = keyword_tuple(operand)?;
+    if verb == "RESET ALL" {
+        return Err(refused(
+            "set",
+            "no rule converts RESET ALL, which returns every setting to its default, settings DuckDB has no counterpart of".to_owned(),
+        ));
+    }
     let name = match rest.first() {
         Some(name) => identifier(node_kind(name).map_or(name, |(_, payload)| payload))?,
         None => String::new(),
@@ -53,7 +76,7 @@ fn setting(operand: &Value) -> Result<String, Refusal> {
         ));
     }
     match (verb.as_str(), &rest[1..]) {
-        ("RESET", []) => Ok("RESET TimeZone".to_owned()),
+        ("RESET", []) => Ok(format!("SET TimeZone = '{UTC_ZONE}'")),
         ("SET", [value]) => {
             let zone = literal_text(value).unwrap_or_default();
             match zone == UTC_ZONE || zone_name(zone) {

@@ -170,6 +170,7 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
         "pg_typeof" => type_of(args, site),
         "nextval" | "currval" => sequence_value(&name, args, site),
         "random" => random(args, site),
+        "now" | "transaction_timestamp" if args.is_empty() => clock_value(&name, site),
         "pg_sleep" | "pg_sleep_for" | "pg_sleep_until" | "setseed" => void_call(&name, args, site),
         "pg_client_encoding" if args.is_empty() => {
             let _rule = site.log.rule(SAME_FUNCTION_RULE);

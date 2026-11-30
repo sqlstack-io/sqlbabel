@@ -1008,13 +1008,17 @@ fn finite_literal(sql: &str, to: PostgresType) -> bool {
         })
 }
 
-/// `current_date`, `current_timestamp`, `localtimestamp` or `localtime` written without parentheses: the start of the transaction in the session's zone, as DuckDB's keywords of the same names read it.
+/// `current_date`, `current_timestamp`, `localtimestamp` or `localtime` written without parentheses, or `now()` or `transaction_timestamp()`: the start of the transaction in the session's zone, as DuckDB's keywords of the same names and its `now()` read it.
 pub(crate) fn clock_value(name: &str, site: Site<'_>) -> Result<Emitted, Refusal> {
     let data_type = match name {
         "current_date" => PostgresType::Date,
         "current_timestamp" => PostgresType::Timestamptz,
         "localtimestamp" => PostgresType::Timestamp,
         "localtime" => PostgresType::Time,
+        "now" | "transaction_timestamp" => {
+            let _rule = site.log.rule(DATETIME_RULE);
+            return Ok(typed("now()".to_owned(), PostgresType::Timestamptz));
+        }
         _ => {
             return Err(refused_function(
                 name,

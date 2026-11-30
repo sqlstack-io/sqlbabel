@@ -59,7 +59,12 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
         EffectTestCase {
             description: "a type created in a rolled-back transaction is gone after it",
             setup: &[],
-            statements: &["BEGIN", "CREATE TYPE mood AS ENUM ('a')", "ROLLBACK", "DROP TYPE mood"],
+            statements: &[
+                "BEGIN",
+                "CREATE TYPE mood AS ENUM ('a')",
+                "ROLLBACK",
+                "DROP TYPE mood",
+            ],
             expected_statements: &[],
             expected_refusal: "only an enum type the script created",
         },
@@ -104,8 +109,32 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             description: "a zone name both read alike is set",
             setup: &[],
             statements: &["SET TimeZone = 'Europe/Paris'", "RESET TimeZone"],
-            expected_statements: &["SET TimeZone = 'Europe/Paris'", "RESET TimeZone"],
+            expected_statements: &["SET TimeZone = 'Europe/Paris'", "SET TimeZone = 'UTC'"],
             expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "SHOW TimeZone returns the zone in a text column named as PostgreSQL names it",
+            setup: &[],
+            statements: &["SET TimeZone = 'Europe/Paris'", "SHOW timezone"],
+            expected_statements: &[
+                "SET TimeZone = 'Europe/Paris'",
+                "SELECT current_setting('TimeZone') AS \"TimeZone\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "SHOW of a setting PostgreSQL writes in its own words is refused",
+            setup: &[],
+            statements: &["SHOW search_path"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts SHOW of the setting `search_path`",
+        },
+        EffectTestCase {
+            description: "RESET ALL returns settings DuckDB has no counterpart of",
+            setup: &[],
+            statements: &["RESET ALL"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts RESET ALL",
         },
         EffectTestCase {
             description: "a fraction stored in an integer column rounds in PostgreSQL",
