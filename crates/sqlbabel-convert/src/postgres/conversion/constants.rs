@@ -108,6 +108,33 @@ pub const WINDOW_ONLY_FUNCTIONS: &[&str] = &[
 pub const WINDOW_RULE: &str = "rule.postgres.window";
 /// The divergence a window call reading rows in order relies on: rows tied on every key come in an order neither engine fixes.
 pub const ROW_ORDER_DIVERGENCE: &str = "window_row_order";
+/// The divergence of an aggregate whose result follows the order rows come in, raised where that order is left open.
+pub const AGGREGATE_ORDER_DIVERGENCE: &str = "aggregate_row_order";
+/// What the guard of [`AGGREGATE_ORDER_DIVERGENCE`] raises.
+pub const AGGREGATE_ORDER_ERROR: &str =
+    "the aggregate reads rows holding different values in an order neither engine fixes";
+/// The aggregates whose result follows the order they read rows in.
+pub const COLLECTED_AGGREGATES: &[&str] = &[
+    "array_agg",
+    "any_value",
+    "string_agg",
+    "json_agg",
+    "jsonb_agg",
+    "json_agg_strict",
+    "jsonb_agg_strict",
+    "json_object_agg",
+    "jsonb_object_agg",
+    "json_object_agg_strict",
+    "jsonb_object_agg_strict",
+    "json_object_agg_unique",
+    "jsonb_object_agg_unique",
+    "json_object_agg_unique_strict",
+    "jsonb_object_agg_unique_strict",
+];
+/// The error a JSON object aggregate raises after the rejected-argument fragment for a NULL key.
+pub const NULL_KEY_ERROR: &str = "null value not allowed for object key";
+/// The error a unique JSON object aggregate raises after the rejected-argument fragment for a repeated key.
+pub const DUPLICATE_KEY_ERROR: &str = "duplicate JSON object key value";
 /// What the row-order guard says after its divergence's tag.
 pub const ROW_ORDER_ERROR: &str =
     "a window call reads rows tied on every ORDER BY key, whose order neither engine fixes";
