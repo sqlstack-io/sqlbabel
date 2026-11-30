@@ -11,7 +11,7 @@ use crate::postgres::conversion::_helpers::support::scope::{Columns, Scope, Site
 use crate::postgres::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside, quoted, refused, understood,
 };
-use crate::postgres::conversion::constants::{JOIN_RULE, VALUES_RELATION};
+use crate::postgres::conversion::constants::{CROSS_JOIN_WORDS, JOIN_RULE, VALUES_RELATION};
 use crate::postgres::conversion::models::{Emitted, PostgresType};
 
 /// One `FROM` item: its DuckDB SQL, the name that qualifies its columns, and its columns.
@@ -77,22 +77,22 @@ pub(crate) fn from_scope(
             false => format!("{sql}, {}", item.sql),
         };
         let row = unmerged(&scope.row, &item);
-        add(&mut scope, item, row)?;
+        scope = add(scope, item, row)?;
     }
     for join in joins {
-        sql = joined(join, sql, &mut scope, (tables, log))?;
+        (sql, scope) = joined(join, sql, scope, (tables, log))?;
     }
     scope.from = Some(sql);
     Ok(scope)
 }
 
-/// `FROM` SQL `left` joined to the next relation as `join` says, `scope` then reading both sides.
+/// `FROM` SQL `left` joined to the next relation as `join` says, and `scope` reading both sides.
 fn joined(
     join: &Value,
     left: String,
-    scope: &mut Scope,
+    mut scope: Scope,
     (tables, log): (&[(String, Columns)], &ProvenanceLog),
-) -> Result<String, Refusal> {
+) -> Result<(String, Scope), Refusal> {
     let join = understood(
         join,
         "join",
@@ -115,7 +115,7 @@ fn joined(
             .map(identifier)
             .collect::<Result<_, _>>()?,
     };
-    if kind.words == "CROSS JOIN" || kind.natural {
+    if kind.words == CROSS_JOIN_WORDS || kind.natural {
         if !on.is_null() || !list(join, "using").is_empty() {
             return Err(refused(
                 "join",
@@ -131,10 +131,9 @@ fn joined(
     let condition = match on {
         Value::Null => None,
         on => {
-            let mut reading = scope.clone();
             let row = unmerged(&scope.row, &item);
-            add(
-                &mut reading,
+            let reading = add(
+                scope.clone(),
                 Item {
                     sql: item.sql.clone(),
                     name: item.name.clone(),
@@ -174,8 +173,7 @@ fn joined(
             .into_iter()
             .filter(|(name, _)| !using.contains(name)),
     );
-    add(scope, item, row)?;
-    Ok(sql)
+    Ok((sql, add(scope, item, row)?))
 }
 
 /// DuckDB's words for the join kind `kind`; the kinds PostgreSQL has no syntax for are refused.
@@ -291,7 +289,7 @@ fn unmerged(left: &[(String, Emitted)], item: &Item) -> Vec<(String, Emitted)> {
 }
 
 /// `scope` reading `item` too, its joined row now `row`; a relation name given twice is refused, as PostgreSQL rejects it.
-fn add(scope: &mut Scope, item: Item, row: Vec<(String, Emitted)>) -> Result<(), Refusal> {
+fn add(mut scope: Scope, item: Item, row: Vec<(String, Emitted)>) -> Result<Scope, Refusal> {
     if scope.joined.iter().any(|(name, _)| *name == item.name) {
         return Err(outside(
             "join",
@@ -307,10 +305,10 @@ fn add(scope: &mut Scope, item: Item, row: Vec<(String, Emitted)>) -> Result<(),
         .map(|(name, emitted)| (name.clone(), emitted.data_type))
         .collect();
     scope.row = row;
-    Ok(())
+    Ok(scope)
 }
 
-/// One `FROM` item: a relation the statement defines, by its name or an alias, or an aliased subquery.
+/// One `FROM` item: a relation the statement defines, by its name or an alias, or an aliased subquery. `ONLY` changes nothing, since a relation the statement defines has no inheritance children.
 fn item(
     source: &Value,
     (tables, log): (&[(String, Columns)], &ProvenanceLog),
@@ -323,7 +321,6 @@ fn item(
             return Err(refused(kind, format!("no rule reads FROM a {kind}")));
         }
     };
-    // `ONLY` leaves out a table's inheritance children; a relation the statement defines has none.
     let table = understood(
         table,
         "table",
@@ -388,7 +385,7 @@ fn derived(
                         .to_owned(),
                 ));
             }
-            let (sql, columns) = block(select, log, tables, false)?;
+            let (sql, columns) = block(select, log, (tables, &[]), false)?;
             (format!("({sql})"), columns)
         }
         Some(("values", values)) => {

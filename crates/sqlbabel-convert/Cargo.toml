@@ -20,7 +20,11 @@ default = []
 # Databricks refusals name casts with the classifier's type names, which sqlbabel-diagnostics keeps
 # under its `snowflake` feature; that feature adds no dependency.
 databricks = ["sqlbabel-diagnostics/snowflake", "sqlbabel-parse/databricks"]
-postgres = ["sqlbabel-parse/postgres"]
+postgres = [
+  "sqlbabel-parse/postgres",
+  "sqlbabel-semantics/duckdb",
+  "sqlbabel-semantics/postgres",
+]
 sqlite = ["sqlbabel-parse/sqlite"]
 engine = ["sqlbabel-blocks/engine"]
 snowflake = [

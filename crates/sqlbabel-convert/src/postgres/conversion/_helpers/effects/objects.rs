@@ -8,6 +8,7 @@ use crate::postgres::conversion::_helpers::effects::catalog::{
     Catalog, Relation, assignable, column_type, keyword_tuple, literal_text, object_name, row_site,
     written_name, written_object,
 };
+use crate::postgres::conversion::_helpers::effects::routines::{alter_routine, drop_routine};
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::literals::quoted_text;
 use crate::postgres::conversion::_helpers::queries::query::block;
@@ -16,8 +17,8 @@ use crate::postgres::conversion::_helpers::support::tree::{
     digits_value, field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
 };
 use crate::postgres::conversion::constants::{
-    BTREE_METHOD, DDL_RULE, DROPPED_KINDS, MAX_NAME_BYTES, PRIMARY_KEY, PUBLIC_SCHEMA, SERIAL_RULE,
-    TYPE_KIND, WIDENED_TYPES,
+    BTREE_METHOD, DDL_RULE, DROPPED_KINDS, MAX_NAME_BYTES, PRIMARY_KEY, PUBLIC_SCHEMA,
+    ROUTINE_KINDS, SCHEMA_KIND, SERIAL_RULE, TYPE_KIND, VIEW_KIND, WIDENED_TYPES,
 };
 use crate::postgres::conversion::models::PostgresType;
 
@@ -155,7 +156,7 @@ pub(crate) fn query(
     let Some(("select", select)) = node_kind(node) else {
         return Err(refused("query", "no rule converts this query".to_owned()));
     };
-    block(select, log, &catalog.visible(), false)
+    block(select, log, (&catalog.visible(), &catalog.routines), false)
 }
 
 /// One column definition as DuckDB SQL and the column: its type, `NOT NULL`, `NULL`, `PRIMARY KEY`, `UNIQUE` and a constant `DEFAULT`; constraints only in `CREATE TABLE`.
@@ -248,6 +249,11 @@ pub(crate) fn alter(
     )?;
     let _rule = log.rule(DDL_RULE);
     let kind = field(alter, "kind").as_str().unwrap_or_default();
+    if ROUTINE_KINDS.contains(&kind) {
+        let (sql, (index, routine)) = alter_routine(alter, catalog)?;
+        catalog.routines[index] = routine;
+        return Ok(sql);
+    }
     let name = object_name(field(alter, "name"))?;
     let view = match kind {
         "TABLE" => false,
@@ -452,6 +458,10 @@ pub(crate) fn create_object(
     let modifier = field(object, "modifier").as_str();
     match (field(object, "kind").as_str(), modifier) {
         (Some("SCHEMA"), None) if operands.is_empty() => {
+            let schema = object_name(field(object, "name"))?;
+            if !catalog.schemas.contains(&schema) {
+                catalog.schemas.push(schema);
+            }
             Ok(format!("CREATE SCHEMA {if_not_exists}{name}"))
         }
         (Some("SEQUENCE"), None) => {
@@ -480,7 +490,9 @@ pub(crate) fn create_object(
             Ok(format!("CREATE SEQUENCE {if_not_exists}{name}{options}"))
         }
         (Some("TYPE"), None) if source == Some("AS ENUM") && if_not_exists.is_empty() => {
-            enum_type(field(object, "name"), operands, catalog)
+            let (sql, name) = enum_type(field(object, "name"), operands, catalog)?;
+            catalog.types.push(name);
+            Ok(sql)
         }
         (Some("INDEX"), None | Some("UNIQUE")) => index(operands, catalog).map(|(table, keys)| {
             let unique = modifier.map_or(String::new(), |unique| format!("{unique} "));
@@ -493,8 +505,12 @@ pub(crate) fn create_object(
     }
 }
 
-/// `CREATE TYPE name AS ENUM (labels)` in `public`, its labels distinct and no longer than PostgreSQL's names; refused where PostgreSQL would raise, since DuckDB raises differently, and where a relation has the name, whose row type PostgreSQL already holds.
-fn enum_type(name: &Value, labels: &[Value], catalog: &mut Catalog) -> Result<String, Refusal> {
+/// `CREATE TYPE name AS ENUM (labels)` in `public`, its labels distinct and no longer than PostgreSQL's names; refused where PostgreSQL would raise, since DuckDB raises differently, and where a relation has the name, whose row type PostgreSQL already holds. Also the type name the catalog gains.
+fn enum_type(
+    name: &Value,
+    labels: &[Value],
+    catalog: &Catalog,
+) -> Result<(String, String), Refusal> {
     let name = object_name(name)?;
     if name.contains('.') {
         return Err(refused(
@@ -502,7 +518,7 @@ fn enum_type(name: &Value, labels: &[Value], catalog: &mut Catalog) -> Result<St
             "no rule converts a type outside the public schema".to_owned(),
         ));
     }
-    if catalog.types.contains(&name) || catalog.relation(&name).is_ok() {
+    if catalog.types.contains(&name) || catalog.holds_relation(&name) {
         return Err(refused(
             "create_object",
             format!(
@@ -528,12 +544,12 @@ fn enum_type(name: &Value, labels: &[Value], catalog: &mut Catalog) -> Result<St
         }
         written.push(quoted_label);
     }
-    catalog.types.push(name.clone());
-    Ok(format!(
+    let sql = format!(
         "CREATE TYPE {} AS ENUM ({})",
         written_name(&name),
         written.join(", ")
-    ))
+    );
+    Ok((sql, name))
 }
 
 /// An index's table and its key columns, which must be plain columns of a B-tree index.
@@ -620,6 +636,11 @@ pub(crate) fn drop_object(
     )?;
     let _rule = log.rule(DDL_RULE);
     let kind = field(object, "kind").as_str().unwrap_or_default();
+    if ROUTINE_KINDS.contains(&kind) {
+        let (sql, index) = drop_routine(object, catalog)?;
+        catalog.routines.remove(index);
+        return Ok(sql);
+    }
     if !DROPPED_KINDS.contains(&kind) {
         return Err(refused(
             "drop_object",
@@ -627,7 +648,9 @@ pub(crate) fn drop_object(
         ));
     }
     if kind == TYPE_KIND {
-        return drop_type(object, catalog);
+        let (sql, name) = drop_type(object, catalog)?;
+        catalog.types.retain(|existing| *existing != name);
+        return Ok(sql);
     }
     let relations = matches!(kind, "TABLE" | "VIEW");
     let names: Vec<String> = match list(object, "objects") {
@@ -652,6 +675,9 @@ pub(crate) fn drop_object(
         if cascade {
             catalog.drop_schema(kind, name)?;
         }
+        if kind == SCHEMA_KIND && !cascade {
+            catalog.drop_routine_schema(name)?;
+        }
         written.push(format!(
             "DROP {kind} {}{}{}",
             ["", "IF EXISTS "][usize::from(if_exists)],
@@ -662,11 +688,11 @@ pub(crate) fn drop_object(
     Ok(written.join("; "))
 }
 
-/// `DROP TYPE [IF EXISTS] name` of one enum type the case created; refused for a list, which DuckDB drops one at a time, for `CASCADE`, and for a type the case did not create without `IF EXISTS`, where PostgreSQL raises an error DuckDB does not give.
+/// `DROP TYPE [IF EXISTS] name` of one enum type the case created; refused for a list, which DuckDB drops one at a time, for `CASCADE`, and for a type the case did not create without `IF EXISTS`, where PostgreSQL raises an error DuckDB does not give. Also the type name the catalog loses.
 fn drop_type(
     object: &serde_json::Map<String, Value>,
-    catalog: &mut Catalog,
-) -> Result<String, Refusal> {
+    catalog: &Catalog,
+) -> Result<(String, String), Refusal> {
     let [listed] = list(object, "objects") else {
         return Err(refused(
             "drop_object",
@@ -690,12 +716,12 @@ fn drop_type(
                 .to_owned(),
         ));
     }
-    catalog.types.retain(|existing| *existing != name);
-    Ok(format!(
+    let sql = format!(
         "DROP TYPE {}{}",
         ["", "IF EXISTS "][usize::from(if_exists)],
         written_name(&name)
-    ))
+    );
+    Ok((sql, name))
 }
 
 /// A name in a `DROP` list, `schema.name` or `name`, each part a lower-case identifier.
@@ -752,7 +778,7 @@ pub(crate) fn comment(
         }
     };
     let relation = catalog.relation(&name)?;
-    if column.is_none() && relation.view != (kind == "VIEW") {
+    if column.is_none() && relation.view != (kind == VIEW_KIND) {
         return Err(outside(
             "comment",
             format!(

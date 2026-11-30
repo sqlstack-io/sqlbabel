@@ -1286,6 +1286,26 @@ pub const SERIAL_TYPES: &[(&str, crate::postgres::conversion::models::PostgresTy
         crate::postgres::conversion::models::PostgresType::BigInt,
     ),
 ];
+/// The rule that converts a SQL function the script creates to a DuckDB macro, and a call of it to a call of the macro.
+pub const ROUTINE_RULE: &str = "rule.postgres.routine";
+/// The object kinds that name a SQL function: `FUNCTION`, and `ROUTINE`, which names a function or a procedure.
+pub const ROUTINE_KINDS: &[&str] = &["FUNCTION", "ROUTINE"];
+/// The only language whose functions convert: SQL, whose body converts as any expression does.
+pub const SQL_LANGUAGE: &str = "sql";
+/// The options a converted function may set: its language and body, each at most once, and one each of the NULL-input behaviour and the volatility.
+pub const ROUTINE_OPTIONS: &[&str] = &["LANGUAGE", "AS"];
+/// The options that set the NULL-input behaviour: `STRICT`, as `RETURNS NULL ON NULL INPUT` is also kept, and `CALLED ON NULL INPUT`.
+pub const NULL_INPUT_OPTIONS: &[&str] = &["STRICT", "CALLED ON NULL INPUT"];
+/// The option that makes a NULL argument return NULL without evaluating the body.
+pub const STRICT_OPTION: &str = "STRICT";
+/// The volatility options; each only promises what a body reading nothing but its arguments already keeps.
+pub const VOLATILITY_OPTIONS: &[&str] = &["IMMUTABLE", "STABLE", "VOLATILE"];
+/// The parser's node of a `RETURN` statement in a `BEGIN ATOMIC` body.
+pub const RETURN_NODE: &str = "return_stmt";
+/// The argument modes a routine's signature may name: only `IN`, PostgreSQL's default.
+pub const IN_MODE: &str = "IN";
+/// The `pg_catalog` functions with a stable or volatile form, one name per line, as PostgreSQL 18.6's `pg_proc` marks them.
+pub const NON_IMMUTABLE_FUNCTIONS: &str = include_str!("non_immutable_functions.txt");
 /// The column types DuckDB stores, orders and returns as PostgreSQL does, beside declared numerics.
 pub const STORED_TYPES: &[crate::postgres::conversion::models::PostgresType] = &[
     crate::postgres::conversion::models::PostgresType::Boolean,
@@ -1397,4 +1417,141 @@ pub const DATETIME_OPERATORS: &[(&str, &str, &str)] = &[
     ("sub", "INTERVAL", "INTERVAL"),
     ("add", "INT4", "DATE"),
     ("add", "INT2", "DATE"),
+];
+/// The `kind` of a `CREATE`, `DROP` or `COMMENT ON` naming a view.
+pub const VIEW_KIND: &str = "VIEW";
+/// The parser's node of a function call, whose argument types a `DROP` or `ALTER` signature lists.
+pub const FUNCTION_NODE: &str = "function";
+/// The head of a `MERGE` clause that inserts the source rows no target row matches.
+pub const MERGE_INSERT_HEAD: &str = "WHEN NOT MATCHED";
+/// The `RESET` that returns every setting to its default.
+pub const RESET_ALL: &str = "RESET ALL";
+/// DuckDB's words for a join without a condition.
+pub const CROSS_JOIN_WORDS: &str = "CROSS JOIN";
+/// The set-returning function a rule converts beyond the select list where its arguments allow.
+pub const GENERATE_SERIES: &str = "generate_series";
+/// The `make_` constructor that reads a time zone as its seventh argument.
+pub const MAKE_TIMESTAMPTZ: &str = "make_timestamptz";
+/// The check `make_interval` folds to when its literal fields already lie outside their range.
+pub const NEVER_IN_RANGE: &str = "FALSE";
+/// The most fractional-second digits a PostgreSQL timestamp or clock value keeps.
+pub const MAX_TIMESTAMP_PRECISION: u32 = 6;
+/// The fewest digits of the year a timestamp text gives before its first `-`.
+pub const YEAR_DIGITS: usize = 4;
+/// The least 64-bit integer, -2^63, which a double holds exactly; PostgreSQL's `FLOAT8_FITS_IN_INT64` takes a double from it up to its negation.
+pub const I64_MIN_FLOAT: f64 = i64::MIN as f64;
+/// Each overload of a built-in function that declares its parameter names, as PostgreSQL 18's `pg_proc` lists them for the functions a rule converts: its name, its parameters without a default, then its parameters with one.
+pub const NAMED_PARAMETERS: &[(&str, &[&str], &[&str])] = &[
+    ("array_sort", &["array", "descending"], &[]),
+    ("array_sort", &["array", "descending", "nulls_first"], &[]),
+    ("json_strip_nulls", &["target"], &["strip_in_arrays"]),
+    ("jsonb_strip_nulls", &["target"], &["strip_in_arrays"]),
+    ("make_date", &["year", "month", "day"], &[]),
+    (
+        "make_interval",
+        &[],
+        &["years", "months", "weeks", "days", "hours", "mins", "secs"],
+    ),
+    ("make_time", &["hour", "min", "sec"], &[]),
+    (
+        "make_timestamp",
+        &["year", "month", "mday", "hour", "min", "sec"],
+        &[],
+    ),
+    (
+        "make_timestamptz",
+        &["year", "month", "mday", "hour", "min", "sec"],
+        &[],
+    ),
+    (
+        "make_timestamptz",
+        &["year", "month", "mday", "hour", "min", "sec", "timezone"],
+        &[],
+    ),
+    ("parse_ident", &["str"], &["strict"]),
+    ("regexp_count", &["string", "pattern"], &[]),
+    ("regexp_count", &["string", "pattern", "start"], &[]),
+    (
+        "regexp_count",
+        &["string", "pattern", "start", "flags"],
+        &[],
+    ),
+    ("regexp_instr", &["string", "pattern"], &[]),
+    ("regexp_instr", &["string", "pattern", "start"], &[]),
+    ("regexp_instr", &["string", "pattern", "start", "N"], &[]),
+    (
+        "regexp_instr",
+        &["string", "pattern", "start", "N", "endoption"],
+        &[],
+    ),
+    (
+        "regexp_instr",
+        &["string", "pattern", "start", "N", "endoption", "flags"],
+        &[],
+    ),
+    (
+        "regexp_instr",
+        &[
+            "string",
+            "pattern",
+            "start",
+            "N",
+            "endoption",
+            "flags",
+            "subexpr",
+        ],
+        &[],
+    ),
+    ("regexp_like", &["string", "pattern"], &[]),
+    ("regexp_like", &["string", "pattern", "flags"], &[]),
+    ("regexp_match", &["string", "pattern"], &[]),
+    ("regexp_match", &["string", "pattern", "flags"], &[]),
+    ("regexp_matches", &["string", "pattern"], &[]),
+    ("regexp_matches", &["string", "pattern", "flags"], &[]),
+    ("regexp_replace", &["string", "pattern", "replacement"], &[]),
+    (
+        "regexp_replace",
+        &["string", "pattern", "replacement", "flags"],
+        &[],
+    ),
+    (
+        "regexp_replace",
+        &["string", "pattern", "replacement", "start"],
+        &[],
+    ),
+    (
+        "regexp_replace",
+        &["string", "pattern", "replacement", "start", "N"],
+        &[],
+    ),
+    (
+        "regexp_replace",
+        &["string", "pattern", "replacement", "start", "N", "flags"],
+        &[],
+    ),
+    ("regexp_split_to_array", &["string", "pattern"], &[]),
+    (
+        "regexp_split_to_array",
+        &["string", "pattern", "flags"],
+        &[],
+    ),
+    ("regexp_split_to_table", &["string", "pattern"], &[]),
+    (
+        "regexp_split_to_table",
+        &["string", "pattern", "flags"],
+        &[],
+    ),
+    ("regexp_substr", &["string", "pattern"], &[]),
+    ("regexp_substr", &["string", "pattern", "start"], &[]),
+    ("regexp_substr", &["string", "pattern", "start", "N"], &[]),
+    (
+        "regexp_substr",
+        &["string", "pattern", "start", "N", "flags"],
+        &[],
+    ),
+    (
+        "regexp_substr",
+        &["string", "pattern", "start", "N", "flags", "subexpr"],
+        &[],
+    ),
 ];

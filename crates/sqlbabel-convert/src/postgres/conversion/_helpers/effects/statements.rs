@@ -9,6 +9,7 @@ use crate::postgres::conversion::_helpers::effects::catalog::Catalog;
 use crate::postgres::conversion::_helpers::effects::objects::{
     alter, comment, create_object, create_table, create_view, drop_object,
 };
+use crate::postgres::conversion::_helpers::effects::routines::create_function;
 use crate::postgres::conversion::_helpers::effects::rows::{
     delete, execute, insert, merge, prepare, select_into, truncate, update,
 };
@@ -70,6 +71,7 @@ fn converted(
     match kind {
         "create_table" => create_table(payload, (catalog, log)),
         "create_view" => create_view(payload, (catalog, log)),
+        "create_function" => create_function(payload, (catalog, log)),
         "create_object" => create_object(payload, (catalog, log)),
         "alter_object" => alter(payload, (catalog, log)),
         "drop_object" => drop_object(payload, (catalog, log)),

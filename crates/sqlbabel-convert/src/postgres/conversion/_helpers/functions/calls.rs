@@ -22,12 +22,15 @@ use crate::postgres::conversion::_helpers::expressions::operators::{
     coerced, common_type, comparable, divide, json_compared,
 };
 use crate::postgres::conversion::_helpers::expressions::patterns::pattern_function;
-use crate::postgres::conversion::_helpers::expressions::strings::string_function;
+use crate::postgres::conversion::_helpers::expressions::strings::{
+    literal_integer, string_function,
+};
 use crate::postgres::conversion::_helpers::functions::aggregates::aggregate;
 use crate::postgres::conversion::_helpers::functions::floats::float_function;
 use crate::postgres::conversion::_helpers::functions::maths::{
     degrees, div, factorial, gcd_lcm, radians, rounding, sign, sqrt,
 };
+use crate::postgres::conversion::_helpers::functions::routine_calls::routine_call;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside_function, refused_function, understood,
@@ -51,6 +54,9 @@ fn field_name(payload: &Value) -> String {
 
 /// A call the parser kept as a function: its name, already folded to lower case unless quoted.
 pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    if let Some(converted) = routine_call(payload, site) {
+        return converted;
+    }
     let called = field_name(payload);
     if AGGREGATE_NAMES.contains(&called.as_str()) {
         return aggregate(payload, site);
@@ -317,11 +323,7 @@ fn random(args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
                 _ => format!("CAST({} AS BIGINT)", value.sql),
             };
             let (lo, hi) = (bound(low), bound(high));
-            let literal = |value: &Emitted| match &value.literal {
-                Some(Literal::Number(digits)) => digits.parse::<i64>().ok(),
-                _ => None,
-            };
-            let reversed = match (literal(low), literal(high)) {
+            let reversed = match (literal_integer(low), literal_integer(high)) {
                 (Some(low), Some(high)) if low > high => {
                     return Ok(typed(
                         format!("CAST(error({}) AS INTEGER)", rejected(RANDOM_BOUNDS_ERROR)),
