@@ -1758,6 +1758,11 @@ fn given_a_function_with_a_known_difference_when_converted_then_it_relies_on_tha
             expected_divergences: &["central_moment_order"],
         },
         DivergenceTestCase {
+            description: "VAR_SAMP, STDDEV_SAMP, STDDEV_POP and their aliases share the divergence on Databricks's spread",
+            query: "SELECT var_samp(x1) AS a, variance(x1) AS b, stddev_samp(x1) AS c, stddev(x1) AS d, std(x1) AS e, stddev_pop(x1) AS f FROM input",
+            expected_divergences: &["moment_spread"],
+        },
+        DivergenceTestCase {
             description: "URL_DECODE and TRY_URL_DECODE share one divergence",
             query: "SELECT url_decode(s) AS a, try_url_decode(s) AS b FROM input",
             expected_divergences: &["url_decode_invalid_utf8"],

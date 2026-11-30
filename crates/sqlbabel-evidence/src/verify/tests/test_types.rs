@@ -112,8 +112,10 @@ pub(crate) struct FloatToleranceTestCase {
     pub(crate) description: &'static str,
     /// Divergences relied on, each with the result columns whose own expression relied on it.
     pub(crate) relied: &'static [(&'static str, &'static [usize])],
+    /// The family of data the case's rows belong to, if any.
+    pub(crate) family: Option<&'static str>,
     /// The wider 64-bit float limit of each result column, by position.
-    pub(crate) expected_column_ulps: &'static [(usize, u32)],
+    pub(crate) expected_column_ulps: &'static [(usize, u64)],
 }
 
 /// Test-only converter: an effect case's setup and statements unchanged and each table probe as its rows sorted; `dropping` runs a statement that changes nothing in place of each one.

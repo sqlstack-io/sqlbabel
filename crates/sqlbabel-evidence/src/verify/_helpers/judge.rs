@@ -345,7 +345,7 @@ fn judge_converted(
         (python.as_deref(), &settings),
     );
     let duckdb_error = replayed.as_ref().err().cloned();
-    let comparator = relied_comparator(policy, &provenance);
+    let comparator = relied_comparator(policy, &provenance, case.family.as_deref());
     let verdict = match &case.expected_divergence {
         Some(divergence) => divergence_verdict(
             case,
@@ -393,38 +393,56 @@ fn judge_converted(
     (verdict, Some(provenance), error_check)
 }
 
-/// Each result column's 64-bit float limit wider than the policy's, from its own divergences.
-fn relied_column_ulps(policy: &Policy, provenance: &Provenance) -> BTreeMap<usize, u32> {
-    let mut limits: BTreeMap<usize, u32> = BTreeMap::new();
+/// Each result column's 64-bit float limit wider than the policy's, from its own divergences. A
+/// divergence with per-family limits widens only for the case's own family, never for another's.
+fn relied_column_ulps(
+    policy: &Policy,
+    provenance: &Provenance,
+    family: Option<&str>,
+) -> BTreeMap<usize, u64> {
+    let mut limits: BTreeMap<usize, u64> = BTreeMap::new();
     for (id, columns) in &provenance.column_divergences {
         let Some(divergence) = policy.divergences.get(id) else {
             continue;
         };
-        if divergence.float64_ulps <= policy.comparator.float_ulps.float64 {
+        let allowed = match divergence.float64_family_ulps.is_empty() {
+            true => u64::from(divergence.float64_ulps),
+            false => family
+                .and_then(|family| divergence.float64_family_ulps.get(family))
+                .copied()
+                .unwrap_or(0),
+        };
+        if allowed <= u64::from(policy.comparator.float_ulps.float64) {
             continue;
         }
         for column in columns {
             let limit = limits.entry(*column).or_default();
-            *limit = (*limit).max(divergence.float64_ulps);
+            *limit = (*limit).max(allowed);
         }
     }
     limits
 }
 
-/// The most units in the last place any result column may differ by, beyond the policy's limit.
-pub(crate) fn relied_float64_ulps(policy: &Policy, provenance: &Provenance) -> u32 {
-    relied_column_ulps(policy, provenance)
+/// The most units in the last place any result column of `case` may differ by, beyond the policy's limit.
+pub(crate) fn relied_float64_ulps(
+    policy: &Policy,
+    provenance: &Provenance,
+    case: &LoadedCase,
+) -> u64 {
+    relied_column_ulps(policy, provenance, case.family.as_deref())
         .into_values()
         .max()
         .unwrap_or(0)
 }
 
-/// The policy's comparator, widening 64-bit floats only in columns whose own divergences allow it.
+/// The policy's comparator, widening 64-bit floats only in columns whose own divergences allow it
+/// for the case's family.
 pub(crate) fn relied_comparator<'policy>(
     policy: &'policy Policy,
     provenance: &Provenance,
+    family: Option<&str>,
 ) -> Cow<'policy, ComparatorPolicy> {
-    let limits = relied_column_ulps(policy, provenance);
+    let limits = relied_column_ulps(policy, provenance, family);
     if limits.is_empty() {
         return Cow::Borrowed(&policy.comparator);
     }
@@ -841,7 +859,7 @@ fn replayed_judgement(
         Ok(replay) => replay,
         Err(error) => return failed(format!("DuckDB failed: {error}"), provenance),
     };
-    let comparator = relied_comparator(policy, &provenance);
+    let comparator = relied_comparator(policy, &provenance, case.family.as_deref());
     let mut checked = None;
     for (index, (recorded, replayed)) in loaded
         .receipt

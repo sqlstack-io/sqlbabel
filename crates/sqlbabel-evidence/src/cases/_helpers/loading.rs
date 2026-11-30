@@ -32,6 +32,17 @@ pub(crate) fn load_file(
         {
             problems.push(format!("{relative}#{}: unknown divergence `{id}`", case.id));
         }
+        if let Some(family) = &case.family
+            && !policy
+                .divergences
+                .values()
+                .any(|divergence| divergence.float64_family_ulps.contains_key(family))
+        {
+            problems.push(format!(
+                "{relative}#{}: no divergence declares a float limit for the family `{family}`",
+                case.id
+            ));
+        }
     }
     problems.extend(
         file.cases
@@ -163,6 +174,7 @@ fn expand(
         hash,
         role: CaseRole::Conversion,
         expected_divergence: case.expected_divergence.clone(),
+        family: case.family.clone(),
         values,
         compile_error: case.compile_error,
         expected_error: case.tags.iter().any(|tag| tag == ERROR_TAG),

@@ -94,7 +94,7 @@ pub struct ComparatorPolicy {
     pub type_equality: Vec<TypeEquality>,
     /// Wider 64-bit float limits by result column position, set by verify, never by a policy file.
     #[serde(skip)]
-    pub float64_column_ulps: BTreeMap<usize, u32>,
+    pub float64_column_ulps: BTreeMap<usize, u64>,
 }
 
 /// How result column names are matched.
@@ -239,6 +239,10 @@ pub struct Divergence {
     /// How many units in the last place a 64-bit float may differ by in a case relying on it.
     #[serde(default)]
     pub float64_ulps: u32,
+    /// Per family of case data: how many units in the last place a 64-bit float may differ by in a
+    /// case of that family relying on it. A case of no listed family compares exactly.
+    #[serde(default)]
+    pub float64_family_ulps: BTreeMap<String, u64>,
 }
 
 /// What relying on a known divergence can do where DuckDB and Snowflake differ.

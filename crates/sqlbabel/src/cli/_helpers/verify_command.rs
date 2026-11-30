@@ -141,6 +141,7 @@ pub(crate) fn verify_command(
         };
     let blocked = unwritten
         || failed > 0
+        || !report.unexercised_families.is_empty()
         || (arguments.require_verified && (unverified > 0 || report.unproven_sessions > 0))
         || (arguments.strict_errors && error_findings > 0)
         || coverage_blocked;
@@ -182,6 +183,14 @@ pub(crate) fn verify_command(
         report.claims.len() - unverified,
         report.claims.len(),
     );
+    if !report.unexercised_families.is_empty() {
+        let _ = writeln!(
+            stderr,
+            "sqlbabel verify: no passed case checks the per-family float limits {}; each needs a \
+             recorded case of its family",
+            report.unexercised_families.join(", "),
+        );
+    }
     if report.unproven_sessions > 0 {
         let _ = writeln!(
             stderr,

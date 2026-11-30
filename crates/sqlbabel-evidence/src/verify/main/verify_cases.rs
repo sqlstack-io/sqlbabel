@@ -1,6 +1,6 @@
 //! `verify_cases`: every case's verdict against its recorded result, and every claim's support.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
@@ -72,13 +72,55 @@ pub fn verify_cases(inputs: VerifyInputs<'_>) -> Result<VerifyReport, EvidenceEr
             .filter(|verdict| verdict.verdict == Verdict::Passed)
             .filter_map(|verdict| verdict.provenance.as_ref()),
     );
+    let unexercised_families = unexercised_families(policy, cases, &verdicts);
     Ok(VerifyReport {
         claims: claim_verdicts(claims, cases, &verdicts),
         verified,
         cases: verdicts,
         unreferenced_results,
         unproven_sessions,
+        unexercised_families,
     })
+}
+
+/// Each per-family float limit, as `divergence/family`, that no passed case of that family relies
+/// on: a limit no recorded case is checked against.
+fn unexercised_families(
+    policy: &Policy,
+    cases: &[LoadedCase],
+    verdicts: &[CaseVerdict],
+) -> Vec<String> {
+    let family_of: BTreeMap<&str, &str> = cases
+        .iter()
+        .filter_map(|case| Some((case.reference.as_str(), case.family.as_deref()?)))
+        .collect();
+    let exercised: BTreeSet<(&str, &str)> = verdicts
+        .iter()
+        .filter(|verdict| verdict.verdict == Verdict::Passed)
+        .filter_map(|verdict| {
+            let family = family_of.get(verdict.reference.as_str())?;
+            let provenance = verdict.provenance.as_ref()?;
+            Some(
+                provenance
+                    .column_divergences
+                    .keys()
+                    .map(move |id| (id.as_str(), *family)),
+            )
+        })
+        .flatten()
+        .collect();
+    policy
+        .divergences
+        .iter()
+        .flat_map(|(id, divergence)| {
+            divergence
+                .float64_family_ulps
+                .keys()
+                .map(move |family| (id.as_str(), family.as_str()))
+        })
+        .filter(|pair| !exercised.contains(pair))
+        .map(|(id, family)| format!("{id}/{family}"))
+        .collect()
 }
 
 /// One case's verdict with Snowflake's message, whether its result's session is unproven, and what it shows of its claimed types.
@@ -101,7 +143,7 @@ fn judged_case(
     };
     let float64_ulps = match (&verdict, &provenance) {
         (Verdict::Passed, Some(provenance)) => {
-            Some(relied_float64_ulps(policy, provenance)).filter(|ulps| *ulps > 0)
+            Some(relied_float64_ulps(policy, provenance, case)).filter(|ulps| *ulps > 0)
         }
         _ => None,
     };

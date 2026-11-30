@@ -260,6 +260,12 @@ pub const WHOLE_AGGREGATES: &[&str] = &[
     "COLLECT_LIST",
     "ARRAY_AGG",
     "VAR_POP",
+    "VAR_SAMP",
+    "VARIANCE",
+    "STDDEV_SAMP",
+    "STDDEV",
+    "STD",
+    "STDDEV_POP",
 ];
 /// The divergence of COLLECT_LIST and ARRAY_AGG, whose element order neither engine defines.
 pub const COLLECT_ORDER: &str = "collect_list_order";
@@ -1306,9 +1312,23 @@ pub const AGGREGATES: &[(&str, &str)] = &[
     ("BITMAP_AND_AGG", "bit_and"),
     ("BITMAP_CONSTRUCT_AGG", "bitstring_agg"),
     ("VAR_POP", "var_pop"),
+    ("VAR_SAMP", "var_samp"),
+    ("VARIANCE", "var_samp"),
+    ("STDDEV_SAMP", "stddev_samp"),
+    ("STDDEV", "stddev_samp"),
+    ("STD", "stddev_samp"),
+    ("STDDEV_POP", "stddev_pop"),
 ];
 /// The divergence of VAR_POP, whose result depends on the order rows arrive, as in Databricks.
 pub const MOMENT_ORDER: &str = "central_moment_order";
+/// The divergence of VAR_SAMP, STDDEV_SAMP, STDDEV_POP and their aliases, computed in two passes
+/// and bounded per family of data by Databricks's own recorded spread.
+pub const MOMENT_SPREAD: &str = "moment_spread";
+/// The sample moments, which divide by one less than the count: VAR_SAMP and its alias VARIANCE,
+/// and STDDEV_SAMP and its aliases STDDEV and STD.
+pub const SAMPLE_MOMENTS: &[&str] = &["VAR_SAMP", "VARIANCE", "STDDEV_SAMP", "STDDEV", "STD"];
+/// The moments whose result is a standard deviation, the square root of the variance.
+pub const DEVIATIONS: &[&str] = &["STDDEV_SAMP", "STDDEV", "STD", "STDDEV_POP"];
 
 /// The functions named after a type, which cast their one argument to it.
 pub const CAST_FUNCTIONS: &[(&str, DatabricksType)] = &[

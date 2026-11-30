@@ -495,6 +495,7 @@ pub(crate) fn compile_error_judgement_for(
         hash: String::new(),
         role: CaseRole::Conversion,
         expected_divergence: None,
+        family: None,
         values: true,
         compile_error: declared,
         expected_error: false,

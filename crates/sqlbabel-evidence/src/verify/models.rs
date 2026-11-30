@@ -128,7 +128,7 @@ pub struct CaseVerdict {
     pub snowflake_message: Option<String>,
     /// For a passed case relying on a divergence that lets floats differ, by how many units in the last place.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub float64_ulps: Option<u32>,
+    pub float64_ulps: Option<u64>,
     /// The Arrow SHA-256 of the microsecond re-recording judged in place of the stored rows, if any.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub microsecond_receipt: Option<String>,
@@ -274,6 +274,8 @@ pub struct VerifyReport {
     pub unreferenced_results: Vec<String>,
     /// Results recorded before pinning while no account defaults are recorded to vouch for them.
     pub unproven_sessions: usize,
+    /// Per-family float limits, as `divergence/family`, that no passed case of that family relies on.
+    pub unexercised_families: Vec<String>,
 }
 
 /// How a replay compares with a recording under the strict comparator.
