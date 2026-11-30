@@ -146,6 +146,11 @@ fn given_a_databricks_string_column_where_a_number_is_wanted_when_running_then_d
             expected_value: "Text(\"a\")",
         },
         ChainValueTestCase {
+            description: "TIME_TRUNC to MINUTE cuts the seconds and fractions of the last time of day",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(TIME'23:59:59.999999' AS TIME)) AS input(t)) SELECT time_trunc('MINUTE', t) AS r FROM input",
+            expected_value: "Time64(Microsecond, 86340000000)",
+        },
+        ChainValueTestCase {
             description: "+ beside an integer reads the text as BIGINT",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST('3' AS STRING)) AS input(s)) SELECT s + 1 AS r FROM input",
             expected_value: "BigInt(4)",
@@ -239,6 +244,11 @@ fn given_a_databricks_string_column_no_number_reads_when_running_then_duckdb_rai
             description: "MODE without its flag raises where two values tie as the most frequent",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST(3 AS INT)), (CAST(1 AS INT)), (CAST(3 AS INT)), (CAST(1 AS INT)) AS input(x)) SELECT mode(x) AS r FROM input",
             expected_mention: "several values tying as the most frequent",
+        },
+        RunErrorTestCase {
+            description: "TIME_TRUNC rejects a unit it does not name",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(TIME'12:34:56' AS TIME)) AS input(t)) SELECT time_trunc('DAY', t) AS r FROM input",
+            expected_mention: "argument rejected: the unit is none of",
         },
         RunErrorTestCase {
             description: "SUM raises where Databricks's cast of the text to DOUBLE rejects it",

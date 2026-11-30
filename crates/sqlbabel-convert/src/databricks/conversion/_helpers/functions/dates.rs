@@ -24,10 +24,10 @@ use crate::databricks::conversion::constants::{
     NEGATIVE_EPOCH_ERROR, PLAIN_DATE_TEXT, PLAIN_TIME_TEXT, PLAIN_TIMESTAMP_TEXT, SECONDS_PER_DAY,
     SECONDS_PER_HOUR, SECONDS_PER_MINUTE, SECONDS_PER_MONTH, SPECIAL_DATETIME_WORDS,
     TIME_BUCKET_ORIGIN_ERROR, TIME_PRECISION, TIME_READING_ERROR, TIME_ROUNDING_ERROR,
-    TIMELESS_TEXT_ERROR, TIMESTAMP_READING_ERROR, TIMESTAMP_TEXT_FRAGMENT, TIMESTAMP_TRUNC_UNITS,
-    TIMESTAMP_YEARS, UNFORMATTED_TIMESTAMP_ERROR, UNFORMATTED_YEAR_ERROR,
-    UNIX_SECONDS_YEARS_1_TO_9999, UNPARSED_TIMESTAMP_ERROR, UPPERED_CHARACTERS, WEEKDAY_ERROR,
-    WEEKDAY_NAMES,
+    TIME_TRUNC_UNITS, TIME_UNIT_ERROR, TIME_UNIT_SPELLING_ERROR, TIMELESS_TEXT_ERROR,
+    TIMESTAMP_READING_ERROR, TIMESTAMP_TEXT_FRAGMENT, TIMESTAMP_TRUNC_UNITS, TIMESTAMP_YEARS,
+    UNFORMATTED_TIMESTAMP_ERROR, UNFORMATTED_YEAR_ERROR, UNIX_SECONDS_YEARS_1_TO_9999,
+    UNPARSED_TIMESTAMP_ERROR, UPPERED_CHARACTERS, WEEKDAY_ERROR, WEEKDAY_NAMES,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -65,6 +65,7 @@ pub(crate) fn date_rewrite(name: &str) -> Option<Rewrite> {
         "DATE_FROM_UNIX_DATE" => date_from_unix_date,
         "DATE_TRUNC" => |values| truncated(values, true),
         "TRUNC" => |values| truncated(values, false),
+        "TIME_TRUNC" => time_truncated,
         "TRY_MAKE_TIMESTAMP" | "TRY_MAKE_TIMESTAMP_LTZ" => {
             |values| made_timestamp(values, DatabricksType::Timestamp, false)
         }
@@ -576,6 +577,41 @@ fn truncated(values: &[Emitted], timestamp: bool) -> Option<Emitted> {
     }
     sql.push_str(" END");
     Some(typed(sql, result))
+}
+
+/// `TIME_TRUNC(unit, t)` of a TIME: NULL for a NULL argument before the unit is read, the time of day cut to a whole unit, an argument rejection for a unit it does not name.
+fn time_truncated(values: &[Emitted]) -> Option<Emitted> {
+    let [unit, value] = values else { return None };
+    if !matches!(
+        unit.data_type,
+        DatabricksType::String | DatabricksType::Null
+    ) || !matches!(value.data_type, DatabricksType::Time | DatabricksType::Null)
+    {
+        return None;
+    }
+    let (u, t) = (&unit.sql, &value.sql);
+    let micros = format!(
+        "(CAST(hour({t}) AS BIGINT) * 3600000000 + CAST(minute({t}) AS BIGINT) * 60000000 \
+         + date_part('microseconds', {t}))"
+    );
+    let mut sql = format!("(CASE WHEN {u} IS NULL OR {t} IS NULL THEN CAST(NULL AS TIME)");
+    for (name, size) in TIME_TRUNC_UNITS {
+        sql.push_str(&format!(
+            " WHEN {u} = '{name}' THEN CAST(TIME '00:00:00' + to_microseconds({micros} // {size} * {size}) AS TIME)"
+        ));
+    }
+    let names: Vec<String> = TIME_TRUNC_UNITS
+        .iter()
+        .map(|(name, _)| format!("'{name}'"))
+        .collect();
+    sql.push_str(&format!(
+        " WHEN upper(trim({u})) IN ({}) THEN CAST(error({}) AS TIME) \
+         ELSE CAST(error({}) AS TIME) END)",
+        names.join(", "),
+        quoted_text(TIME_UNIT_SPELLING_ERROR),
+        quoted_text(&format!("{ARGUMENT_REJECTED}: {TIME_UNIT_ERROR}"))
+    ));
+    Some(typed(sql, DatabricksType::Time))
 }
 
 /// `ADD_MONTHS(d, n)`: the same day `n` months on, the month's last day when it has fewer.

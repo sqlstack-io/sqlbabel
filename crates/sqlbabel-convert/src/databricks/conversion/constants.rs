@@ -1060,6 +1060,19 @@ pub const DATE_PART_FIELDS: &[(&[&str], &str, bool)] = &[
 ];
 /// DATE_PART's spellings of SECOND, whose value keeps its microseconds as DECIMAL(8,6).
 pub const DATE_PART_SECONDS: &[&str] = &["SECOND", "S", "SEC", "SECONDS", "SECS"];
+/// The units `TIME_TRUNC` names, each with the microseconds it truncates to.
+pub const TIME_TRUNC_UNITS: &[(&str, i64)] = &[
+    ("HOUR", 3_600_000_000),
+    ("MINUTE", 60_000_000),
+    ("SECOND", 1_000_000),
+    ("MILLISECOND", 1_000),
+    ("MICROSECOND", 1),
+];
+/// What `TIME_TRUNC` raises for a unit it does not name, as Databricks's `INVALID_PARAMETER_VALUE.TIME_UNIT`.
+pub const TIME_UNIT_ERROR: &str =
+    "the unit is none of 'HOUR', 'MINUTE', 'SECOND', 'MILLISECOND' and 'MICROSECOND'";
+/// What `TIME_TRUNC` raises for a unit written in another case or with spaces, whose reading no recording shows.
+pub const TIME_UNIT_SPELLING_ERROR: &str = "no recording shows how Databricks reads a TIME_TRUNC unit written in another case or with spaces";
 /// The units DATE_TRUNC takes, by DuckDB's date part.
 pub const TIMESTAMP_TRUNC_UNITS: &[(&str, &[&str])] = &[
     ("year", &["YEAR", "YYYY", "YY"]),
