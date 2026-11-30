@@ -230,6 +230,16 @@ fn given_a_query_clause_no_rule_reads_as_databricks_does_when_converted_then_it_
             expected_reason: "no rule converts a literal in group_by",
         },
         RefuseTestCase {
+            description: "GROUP BY a position past the outputs, which Databricks rejects",
+            query: "SELECT s, count(*) AS n FROM input GROUP BY 3",
+            expected_reason: "position 3 is outside the 2 columns the query returns",
+        },
+        RefuseTestCase {
+            description: "GROUP BY the position of an aggregate, which Databricks rejects",
+            query: "SELECT s, count(*) AS n FROM input GROUP BY 1, 2",
+            expected_reason: "position 2 names an aggregate",
+        },
+        RefuseTestCase {
             description: "FILTER on FIRST, which counts the NULLs the filter would add",
             query: "SELECT first(x1) FILTER (WHERE x1 > 0) AS r FROM input",
             expected_reason: "no rule converts FILTER on FIRST",
@@ -471,6 +481,16 @@ fn given_grouping_filtering_or_paging_clauses_when_converted_then_duckdb_reads_t
             description: "GROUP BY ALL groups by every output holding no aggregate",
             query: "SELECT s, x1 + 1 AS y, count(*) AS n FROM input GROUP BY ALL",
             expected_sql: &["GROUP BY \"s\", (\"x1\" + 1)"],
+            expected_types: &[
+                DatabricksType::String,
+                DatabricksType::Int,
+                DatabricksType::BigInt,
+            ],
+        },
+        ConvertTestCase {
+            description: "an integer GROUP BY key names the output at that position",
+            query: "SELECT s, x1 + 1 AS y, count(*) AS n FROM input GROUP BY 2, 1",
+            expected_sql: &["GROUP BY (\"x1\" + 1), \"s\""],
             expected_types: &[
                 DatabricksType::String,
                 DatabricksType::Int,
