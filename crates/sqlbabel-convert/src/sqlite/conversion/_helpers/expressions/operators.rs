@@ -3,12 +3,12 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::sqlite::conversion::_helpers::expressions::{
+use crate::sqlite::conversion::_helpers::expressions::dispatch::{
     boolean, collated, expression, integer_value, number_value, real_value, text_value,
 };
-use crate::sqlite::conversion::_helpers::scope::Site;
-use crate::sqlite::conversion::_helpers::tree::{field, flag, list, outside, understood};
-use crate::sqlite::conversion::_helpers::values::{literal_emitted, plain_text, single};
+use crate::sqlite::conversion::_helpers::support::scope::Site;
+use crate::sqlite::conversion::_helpers::support::tree::{field, flag, list, outside, understood};
+use crate::sqlite::conversion::_helpers::support::values::{literal_emitted, plain_text, single};
 use crate::sqlite::conversion::constants::{
     ASCII_LOWER, ASCII_UPPER, BITWISE_RULE, COMPARISON_RULE, DOUBLE_ZERO, EXACT_DOUBLE_INTEGER,
     GLOB_KIND, INTEGER_ARITHMETIC_RULE, INTEGER_OVERFLOW_DIVERGENCE, LEFT_SHIFT_KIND, MODULO_KIND,

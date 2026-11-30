@@ -4,23 +4,26 @@ use serde_json::Value;
 use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::sqlite::conversion::_helpers::expressions::{
+use crate::sqlite::conversion::_helpers::expressions::dispatch::{
     expression, nullable, one_class, text_value, truth,
 };
-use crate::sqlite::conversion::_helpers::numbers::{
+use crate::sqlite::conversion::_helpers::expressions::json::{
+    json_aggregate, json_element, json_member,
+};
+use crate::sqlite::conversion::_helpers::queries::query::rows_told_apart;
+use crate::sqlite::conversion::_helpers::support::numbers::{
     affinity_number, leading_number_sql, number_text, real_sql,
 };
-use crate::sqlite::conversion::_helpers::query::rows_told_apart;
-use crate::sqlite::conversion::_helpers::scope::{Scope, Site};
-use crate::sqlite::conversion::_helpers::tree::{
+use crate::sqlite::conversion::_helpers::support::scope::{Scope, Site};
+use crate::sqlite::conversion::_helpers::support::tree::{
     Payload, field, list, node_kind, outside_function, refused, refused_clause, refused_function,
     understood,
 };
-use crate::sqlite::conversion::_helpers::values::{literal_value, single, text_sql};
+use crate::sqlite::conversion::_helpers::support::values::{literal_value, single, text_sql};
 use crate::sqlite::conversion::constants::{
     AGGREGATE_FUNCTIONS, AGGREGATE_RULE, COLUMN_KIND, DOUBLE_EXACT_INTEGER, DOUBLE_ONE,
-    DOUBLE_ZERO, EXTREME_MIN_ARGS, IN_QUERY_FIELD, OFFSET_ARGUMENTS, PERCENT_SCALE, SORT_PAIR,
-    SORT_TRIPLE, TIE_SAFE_WINDOWS, WINDOW_KIND, WINDOW_RULE,
+    DOUBLE_ZERO, EXTREME_MIN_ARGS, IN_QUERY_FIELD, JSON_AGGREGATES, OFFSET_ARGUMENTS,
+    PERCENT_SCALE, SORT_PAIR, SORT_TRIPLE, TIE_SAFE_WINDOWS, WINDOW_KIND, WINDOW_RULE,
 };
 use crate::sqlite::conversion::models::{Collation, Emitted, Literal, StorageClass};
 
@@ -75,7 +78,7 @@ enum Path {
 pub(crate) fn is_aggregate(name: &str, args: usize) -> bool {
     match name {
         "min" | "max" => args < EXTREME_MIN_ARGS,
-        name => AGGREGATE_FUNCTIONS.contains(&name),
+        name => AGGREGATE_FUNCTIONS.contains(&name) || JSON_AGGREGATES.contains(&name),
     }
 }
 
@@ -113,7 +116,10 @@ pub(crate) fn aggregate_node(payload: &Value, site: Site<'_>) -> Result<Emitted,
 pub(crate) fn aggregate(call: AggregateCall<'_>, site: Site<'_>) -> Result<Emitted, Refusal> {
     let _rule = site.log.rule(AGGREGATE_RULE);
     let name = call.name.as_str();
-    if !call.order_by.is_empty() && !matches!(name, "group_concat" | "string_agg") {
+    if !call.order_by.is_empty()
+        && !matches!(name, "group_concat" | "string_agg")
+        && !JSON_AGGREGATES.contains(&name)
+    {
         return Err(refused_function(
             name,
             "no rule converts ORDER BY in an aggregate whose result does not depend on order"
@@ -175,6 +181,9 @@ pub(crate) fn aggregate(call: AggregateCall<'_>, site: Site<'_>) -> Result<Emitt
         ("percentile_disc", [value, fraction]) => {
             let fraction = fraction_of(name, fraction, DOUBLE_ONE)?;
             percentile((name, value, fraction), &written, &filtered, true)
+        }
+        ("json_group_array", [_]) | ("json_group_object", [_, _]) => {
+            json_grouped(name, &args, (&call, &written), inner)
         }
         _ => Err(refused_function(
             name,
@@ -559,6 +568,60 @@ fn concatenated(
             written.filter()
         ),
         StorageClass::Text,
+    ))
+}
+
+/// `json_group_array(x)` and `json_group_object(label, x)`: each row's JSON text joined in scan order, or in the call's `ORDER BY` where its keys tell the rows apart, `[]` or `{}` for no rows; a row of NULL label left out, as SQLite's `jsonObjectStep` leaves it.
+fn json_grouped(
+    name: &str,
+    args: &[Emitted],
+    (call, written): (&AggregateCall<'_>, &Written),
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    if call.distinct {
+        return Err(outside_function(
+            name,
+            "no rule fixes the order SQLite joins distinct values in".to_owned(),
+        ));
+    }
+    let order = match call.order_by.is_empty() && !scanned_in_order(site.scope) {
+        true => {
+            return Err(outside_function(
+                name,
+                "no rule fixes the order SQLite joins the values in without an ORDER BY, except over one relation of literal rows".to_owned(),
+            ));
+        }
+        false => ordered_by(name, call.order_by, site)?,
+    };
+    let (item, plain, empty) = match args {
+        [value] => {
+            let (item, plain) = json_element(name, value)?;
+            (item, plain, "[]")
+        }
+        [label, value] => {
+            let (item, plain) = json_member(name, label, value)?;
+            let distinct = label.known().is_some_and(|labels| {
+                labels
+                    .iter()
+                    .enumerate()
+                    .all(|(index, label)| !labels[..index].contains(label))
+            });
+            (item, plain && distinct, "{}")
+        }
+        _ => {
+            return Err(refused_function(
+                name,
+                format!("no rule converts {name} of {} arguments", args.len()),
+            ));
+        }
+    };
+    let (open, close) = empty.split_at(1);
+    Ok(json_aggregate(
+        format!(
+            "coalesce('{open}' || string_agg({item}, ','{order}){} || '{close}', '{empty}')",
+            written.filter()
+        ),
+        plain,
     ))
 }
 

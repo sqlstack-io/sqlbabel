@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
-use crate::sqlite::conversion::_helpers::tree::quoted;
+use crate::sqlite::conversion::_helpers::support::tree::quoted;
 use crate::sqlite::conversion::models::Emitted;
 
 /// A relation's columns: the name as defined, and what conversion knows of its values.

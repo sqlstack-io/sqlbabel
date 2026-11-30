@@ -19,3 +19,221 @@ note = "Read against the pinned SQLite 3.54.1 documentation and parse.y, the obl
 
 [review.definitions]
 "sl.utility.sql-stmt-list" = "1c971a756624b1e9bfd6bbe207021f4b46c9ab601fa8c6c5004acbf28f4b9254"
+
+[[review]]
+id = "sl-utility-002"
+family = "utility"
+parser_tree = "0209eb02853c9e01d847ad4f2ac3d697ce7a034f"
+reviewed_utc = "2026-11-29T21:58:56Z"
+verdict = "approved"
+forms = [
+  "sl.utility.pragma-stmt",
+  "sl.utility.pragma-value",
+  "sl.utility.pragma.analysis-limit",
+  "sl.utility.pragma.application-id",
+  "sl.utility.pragma.auto-vacuum",
+  "sl.utility.pragma.automatic-index",
+  "sl.utility.pragma.busy-timeout",
+  "sl.utility.pragma.cache-size",
+  "sl.utility.pragma.cache-spill",
+  "sl.utility.pragma.case-sensitive-like",
+  "sl.utility.pragma.cell-size-check",
+  "sl.utility.pragma.checkpoint-fullfsync",
+  "sl.utility.pragma.collation-list",
+  "sl.utility.pragma.compile-options",
+  "sl.utility.pragma.count-changes",
+  "sl.utility.pragma.data-version",
+  "sl.utility.pragma.database-list",
+  "sl.utility.pragma.default-cache-size",
+  "sl.utility.pragma.defer-foreign-keys",
+  "sl.utility.pragma.empty-result-callbacks",
+  "sl.utility.pragma.encoding",
+  "sl.utility.pragma.foreign-key-check",
+  "sl.utility.pragma.foreign-key-list",
+  "sl.utility.pragma.foreign-keys",
+  "sl.utility.pragma.freelist-count",
+  "sl.utility.pragma.full-column-names",
+  "sl.utility.pragma.fullfsync",
+  "sl.utility.pragma.function-list",
+  "sl.utility.pragma.hard-heap-limit",
+  "sl.utility.pragma.ignore-check-constraints",
+  "sl.utility.pragma.incremental-vacuum",
+  "sl.utility.pragma.index-info",
+  "sl.utility.pragma.index-list",
+  "sl.utility.pragma.index-xinfo",
+  "sl.utility.pragma.integrity-check",
+  "sl.utility.pragma.journal-mode",
+  "sl.utility.pragma.journal-size-limit",
+  "sl.utility.pragma.legacy-alter-table",
+  "sl.utility.pragma.locking-mode",
+  "sl.utility.pragma.max-page-count",
+  "sl.utility.pragma.mmap-size",
+  "sl.utility.pragma.module-list",
+  "sl.utility.pragma.optimize",
+  "sl.utility.pragma.page-count",
+  "sl.utility.pragma.page-size",
+  "sl.utility.pragma.pragma-list",
+  "sl.utility.pragma.query-only",
+  "sl.utility.pragma.quick-check",
+  "sl.utility.pragma.read-uncommitted",
+  "sl.utility.pragma.recursive-triggers",
+  "sl.utility.pragma.reverse-unordered-selects",
+  "sl.utility.pragma.schema-version",
+  "sl.utility.pragma.secure-delete",
+  "sl.utility.pragma.short-column-names",
+  "sl.utility.pragma.shrink-memory",
+  "sl.utility.pragma.soft-heap-limit",
+  "sl.utility.pragma.synchronous",
+  "sl.utility.pragma.table-info",
+  "sl.utility.pragma.table-list",
+  "sl.utility.pragma.table-xinfo",
+  "sl.utility.pragma.temp-store",
+  "sl.utility.pragma.temp-store-directory",
+  "sl.utility.pragma.threads",
+  "sl.utility.pragma.trusted-schema",
+  "sl.utility.pragma.user-version",
+  "sl.utility.pragma.wal-autocheckpoint",
+  "sl.utility.pragma.wal-checkpoint",
+  "sl.utility.pragma.writable-schema",
+]
+note = "Read against the pinned SQLite 3.54.1 documentation and parse.y, the obligations, the cases with their receipts and repeat, and the parse trees of the strict parser; every case was re-run independently on the pinned engine and every scored case agrees with its receipt. Every negative case the engine rejects as syntax is rejected by the parser too, and the trees carry each clause the text writes: each PRAGMA keeps its name, schema, and value or argument with its sign, number, name, string or ON, DELETE and DEFAULT keyword, and whether it was written with = or parentheses."
+
+[review.fingerprints]
+"sl.utility.pragma-stmt" = "df6bd58ad119f421c8a2162fcdc116adf4a55e4a12a385048d7f5ff9255b40a8"
+"sl.utility.pragma-value" = "1031f4e1eb8dc6e594c0e62ad3387737c6ff6e8364f60eab29eb605077a3d97a"
+"sl.utility.pragma.analysis-limit" = "bbe706973f42ab943e836b99cf3e27e82cb469cae2768a5352addcb1e1f85ac0"
+"sl.utility.pragma.application-id" = "335762ab4f31a990a3135898ea89dab7df5ec25f479d959600120525b4c4b3df"
+"sl.utility.pragma.auto-vacuum" = "09269437f948cead109777f67ba11f9826533eadcf40e917535e1605b573792b"
+"sl.utility.pragma.automatic-index" = "6779b47e18d21586ec9962a6ff49bfe0a59f9d6c1a12b12c37862201ac10a3cc"
+"sl.utility.pragma.busy-timeout" = "02963c3905feb8915c319a647b2a2bb0d18c0645811901ee4fe1477919edb5d9"
+"sl.utility.pragma.cache-size" = "539f11b74eb518adbcac376cc9ff480207f6aedf9415a28a34d1f466cce0deca"
+"sl.utility.pragma.cache-spill" = "5fea78ea3f1af99243d362dd1537f114bbd28898c4e6a6352a4d54d626927c6e"
+"sl.utility.pragma.case-sensitive-like" = "2cd63a3c093098ba156ef50e3ae5f60e72371af1a34e3a33b2dc51550c024b74"
+"sl.utility.pragma.cell-size-check" = "e5ce9a9fb9271a4d073719e66a6eb144b93ed01b9d3cbd7c711481162c8c89e7"
+"sl.utility.pragma.checkpoint-fullfsync" = "c466a4232207974e02ec8c839966c3bc7fb59dbca47d0e4c0e2fdecbebb14c0b"
+"sl.utility.pragma.collation-list" = "3f6449b50705b7638723080c4abad0c135135a08507f49f3ac0d25692e1fdaac"
+"sl.utility.pragma.compile-options" = "99eeee55b7b918389641ce3bd1bc20b7670334235c91f6a1eabe9889791cf218"
+"sl.utility.pragma.count-changes" = "e398173f39e4d01052daa525422494a6741010137c1278637257af5a098ba726"
+"sl.utility.pragma.data-version" = "a556d97ea622fdb2e12dd032a7256b37706c85e5365ef82ca9ec6b2a815f6a4b"
+"sl.utility.pragma.database-list" = "b1308cbf77928f3489da60bfe81bda9c65a0c3738efaf99a3f9c424e3f18a513"
+"sl.utility.pragma.default-cache-size" = "d2bb42b249db98acd681ea3dcc230fc0db4c692db90b3235f3e5e1b7459c4622"
+"sl.utility.pragma.defer-foreign-keys" = "867b375077ba860906c3801ef160da625c008d656cb5e95b34e4cde1d51a25cd"
+"sl.utility.pragma.empty-result-callbacks" = "ff810fd36a89e79ace0d0fe1aba5b737c5c5ec6efc751423b059378ea2de2d57"
+"sl.utility.pragma.encoding" = "41da86a738b0e092d508da7f2b5d3dc4fb102b228bbdfab0a6d74aacc771d3ca"
+"sl.utility.pragma.foreign-key-check" = "e1f8e5a0c4896f37fc7844a5032f0b3d80b40fcdde80466966f748f6b966b8b2"
+"sl.utility.pragma.foreign-key-list" = "d9540198000be495f21a6cfdf55a6ddb5105a30a2384bf737457e69591559a7b"
+"sl.utility.pragma.foreign-keys" = "21fee821ec5c846178a37436f254f073bca35bc301e31735ce82fe91a37f59a7"
+"sl.utility.pragma.freelist-count" = "d1ea09c716711058dfe534015b880af597ca185477b1c0b88cfc963232484baa"
+"sl.utility.pragma.full-column-names" = "7ee521972d0b55dbc0dd9ae112b544fe315c248e4a1759fd790e1fd85f081153"
+"sl.utility.pragma.fullfsync" = "86d56f49c5d34cf3806353520b343b12e6f7793b1a6c3f5b6c1bad9d2944bd37"
+"sl.utility.pragma.function-list" = "66f800962f994cd1463af33fcd67ec15d60905338f2a42700ecdc17733a0e2bb"
+"sl.utility.pragma.hard-heap-limit" = "596a7f0df576de6adef7aee13c5b127f799e80a2caef29a9361f98a17feead4b"
+"sl.utility.pragma.ignore-check-constraints" = "ac117a637b827a059dcd1e41ebe2b0ce85bc8c153e87bb861307f525d7acbba4"
+"sl.utility.pragma.incremental-vacuum" = "79184da7bcfd9dc74574a452a7e7c119ae35e0e65c4938c80043a0a74d826ffd"
+"sl.utility.pragma.index-info" = "6d886e83c8bf8d36d7ae33fa8f1cb6f5f43d971163fd2b63d633c313759d604f"
+"sl.utility.pragma.index-list" = "70f8ff50ea99b16f9ef708cba8321b182e9b0741b593a2871f512a2050e2381a"
+"sl.utility.pragma.index-xinfo" = "d09408f458b98eb91b696daf113246b1c74531b8892d25dfdb360e1c023d2535"
+"sl.utility.pragma.integrity-check" = "112c92949a47cc8a50d84670d29551b581d075725c61b62be832c1bf60a53c86"
+"sl.utility.pragma.journal-mode" = "58c90a6e3f3a5efe96704db2c703c2adc933cdf2f328c40ee7d6217dbafc6354"
+"sl.utility.pragma.journal-size-limit" = "a77dfd560c3643b5de446adf6c33fc05dcd9367e77dd657d236f26609cca7503"
+"sl.utility.pragma.legacy-alter-table" = "79897fdde66d36bf620bdbc4a757a14add6f7e09ac82815e09d121b289b35a77"
+"sl.utility.pragma.locking-mode" = "edd419e721d2036d414347dce229086b722c3a9c0ac5efa178b6c96233e7c8af"
+"sl.utility.pragma.max-page-count" = "2222a88179e8af2c7c4bdcb697b93260458377d893442ca1928dd8fb44864042"
+"sl.utility.pragma.mmap-size" = "6e59302faebf2fbd526656c1f4208a40b902e4618a6227713b29aa26de0ab6a3"
+"sl.utility.pragma.module-list" = "b22437263c4363a53b182fa2879e243bc5459ec0a6b973a4434a6c861485cfeb"
+"sl.utility.pragma.optimize" = "84c68e43819833a05076375698e21dec94d1351c0f6ec16fa9f5a7108ba4c617"
+"sl.utility.pragma.page-count" = "1cec955d881f3e3da2702ff480f6eb9474534db12dff4d0fef06b0752adc6668"
+"sl.utility.pragma.page-size" = "e02fbe37213e4702cfede602aa35b40b92d3459bbfa07bbd866590b212a1643e"
+"sl.utility.pragma.pragma-list" = "81c646c819753b18316df92a0128beea5f451ab1afe022f526076d35f56a2de0"
+"sl.utility.pragma.query-only" = "1d917e9ce39fb26571ccbbf2d0898307dc9f4424100d8bf7e059b17edca3a972"
+"sl.utility.pragma.quick-check" = "f616b65a53d42e4eb013ee1168fe4d9781d5f33c50cc0c0981c861e88885e5b9"
+"sl.utility.pragma.read-uncommitted" = "78737a01621aec8e397125f86a4164cd85e0a7cbb98d89311025924a8ac8b416"
+"sl.utility.pragma.recursive-triggers" = "c661e44e713f2fca19b3b6ad287a80bb8688a0b476301beb9ebfdb8eb1dad672"
+"sl.utility.pragma.reverse-unordered-selects" = "e666e45d66b17bc93bc5dadd2eafdfcbe5a8304ab9608f39bab5593257ca4493"
+"sl.utility.pragma.schema-version" = "e7a0ce9fad44170bfbe0ff71434854be221a7457222dfbaaeb2bb0f2ac7d9d6b"
+"sl.utility.pragma.secure-delete" = "abafa85e3ee71e1d730887e1bf88e87edd7e9e38d443e8930942e6327590b21d"
+"sl.utility.pragma.short-column-names" = "f34db15a97cedad1f2c89fda2398c98eb8892f7903fb51440a291f3fe5a9fb3e"
+"sl.utility.pragma.shrink-memory" = "e50ad04f57c7418079d82f84d887d9c728618128a51450f0bcc9fa4432d1764f"
+"sl.utility.pragma.soft-heap-limit" = "165e1b42fa7641ddbb38267a98768ca06c4204fb145848d65b5c7a57cfb41e75"
+"sl.utility.pragma.synchronous" = "4e8a745dea2d3f3c1b16dc25f1421a149495b6efced1a5e92c09fae76c6b1752"
+"sl.utility.pragma.table-info" = "1012674c9e4a98b3b0d81e184780336bcf5e4bf6dac6052e2a78beab953a5436"
+"sl.utility.pragma.table-list" = "1e446bc3e6da70952275678911f87c72bd63e9970c4bbc6573ab7a2e987d8e41"
+"sl.utility.pragma.table-xinfo" = "2bcee7d008769f84e6f53d6619610e6d1c613c40d2aa20a97d5869d1bdef7105"
+"sl.utility.pragma.temp-store" = "1cb818c4154c9449cbc2e847acfbefeddf2dd43fe5abab5575d67373a197926e"
+"sl.utility.pragma.temp-store-directory" = "3b1f57852db840a757a72bad91c1f913724cc9cf74cd6d7c5230dd3c6e055d40"
+"sl.utility.pragma.threads" = "fb1bcd3e24da8c68962a9b553e5fbf041493ad648a2020a27c663f49bfd7219b"
+"sl.utility.pragma.trusted-schema" = "b84ad97bdf7117c6720fffb1dd2c88d9b5020ed3143f596fd6cb4aeb8d20ca84"
+"sl.utility.pragma.user-version" = "87bc5719f97ad637864a3f0105cdafd21eabb5cf96081a6fe53715e5e1e9eede"
+"sl.utility.pragma.wal-autocheckpoint" = "69c4e860d0228763504e0bbeb6aac3d82169e8dc2e6dc5a6bd16263c82b806bd"
+"sl.utility.pragma.wal-checkpoint" = "d2bfaa8a3e35f3139ab15878ba9ae8457dbfe388cd18fa5cb31f4bbc3e1a22a7"
+"sl.utility.pragma.writable-schema" = "f7ac54fd0db2614ece6ac1c5f313280d56a0805bc0dcf236f0cd342817067d2d"
+
+[review.definitions]
+"sl.utility.pragma-stmt" = "61a06abdef025e41155b773c71f53da86fcd692fd493b761f473a9cfb8e91428"
+"sl.utility.pragma-value" = "a6228fee3b9805340d7a008bf640eed6fde51c345003372463d5db0caa8635bc"
+"sl.utility.pragma.analysis-limit" = "ff966fc2208f2337c03392441cffeb35bf49d0d4c5d1fee99b442886c9c6c3eb"
+"sl.utility.pragma.application-id" = "939e43ff78324c50fef43b63e66e8a0fc4c1c0ef49916b1bfa8ba7e4b3bdfaa9"
+"sl.utility.pragma.auto-vacuum" = "d27888236b10dbf6bd0543d9c8a2b0bf6fc505f8f0e92531dc89b8c7d837f15c"
+"sl.utility.pragma.automatic-index" = "d0cc7776b4a0a83eec6e10398fef1c89b90ddf3a5a87537708ea97ccdcadee83"
+"sl.utility.pragma.busy-timeout" = "531fae1dbc29ed85c8fba375a3af053dc066a1f9b13aedd7f93acd6193a4ff17"
+"sl.utility.pragma.cache-size" = "88a4e0f53c8ed3ab4e3ac5c06028f84e8fbc34935c1038aae93817558fa7a114"
+"sl.utility.pragma.cache-spill" = "455dd5b3d7710d720274cbfeb312d84c118382ae676eb8fa9c6ccc10c338d64f"
+"sl.utility.pragma.case-sensitive-like" = "d6286ce6886a301aa0b10189cefe733f2fb0b8e599a048708ac0345c7f0e05c5"
+"sl.utility.pragma.cell-size-check" = "d77d52b5179968e5aac90887dc1fc001918bc83ef900c2c98a7894825c27fee5"
+"sl.utility.pragma.checkpoint-fullfsync" = "d280d73cfe12ac458fb8ecf459d196755d31b3701e6d58033cb86cb6878196e5"
+"sl.utility.pragma.collation-list" = "2119bb5adc0705930abcf8fc29e9ec988c940249560abe603c6c14f5fb567187"
+"sl.utility.pragma.compile-options" = "ee235caf16a368368f14730512e4877b4e34befe4f18e8df882fb2b879f8be96"
+"sl.utility.pragma.count-changes" = "3894607c183cee340442a77932d832cd7cd3eadb619d116693093585f2df0f7f"
+"sl.utility.pragma.data-version" = "5bec4d02c8b1ffac70cf8cc1ba5050af22fb0248138c8bbee712cab7135b27cd"
+"sl.utility.pragma.database-list" = "636b70b065b4f95855464a73f0abddad32fe6bcf29b850d31a13fbe363304c14"
+"sl.utility.pragma.default-cache-size" = "72ac05029f93932744dd15543f53c90f9956fd35604986f499c141748d0365c9"
+"sl.utility.pragma.defer-foreign-keys" = "2730f5c3f11495ec75a22af3cb79ad032414cb16fac81d61d91f1742d0241585"
+"sl.utility.pragma.empty-result-callbacks" = "e0c215c3dc3faf9872790e99016eb0d4104ef209b59566090ae9eb408e6078de"
+"sl.utility.pragma.encoding" = "d2a06977e92baae3e413d9aa7b91d347e143896a2cfbaba3e51369ff6a86ce8a"
+"sl.utility.pragma.foreign-key-check" = "3d956bfe9b0af6c93df8f1b90441d46b7e0d0f2aae64257b157f3d3da926a294"
+"sl.utility.pragma.foreign-key-list" = "c5dfea2c8c8c59248052ee7a73cd8224895adc5751f303858b2486222af76266"
+"sl.utility.pragma.foreign-keys" = "7e0ae49714dd6ae998391c725e7aef7b7269378bab5ffff3b470f13d417028ef"
+"sl.utility.pragma.freelist-count" = "eff211e2c4d2888b479283101f02c704f1ab312fd6b534cdb986c5fb2c9b1342"
+"sl.utility.pragma.full-column-names" = "f85182effe660661a9dd92bf2e525eb1d1d4da532ef53dc028e71e44fc6e3902"
+"sl.utility.pragma.fullfsync" = "bb90ad02f4a2086501656269f19e5f03466f2cf25363d1c13caf780ef00d93b1"
+"sl.utility.pragma.function-list" = "5e0e9829eccbdc9d199bc4bdfe512bad96cfd04a65a3ee52c22b4e67b32b8848"
+"sl.utility.pragma.hard-heap-limit" = "8cd94a951a5063db1c5f68a95b654431ba90c816d85826045adc5900857ffe83"
+"sl.utility.pragma.ignore-check-constraints" = "60443c885d24d1b2575a84be6d4321a2d56e1b096fa1025b99230928ed07f4c9"
+"sl.utility.pragma.incremental-vacuum" = "ba818987e55d8d274778c891aa8eacc93889ae16f57f9946ae786e234c185c42"
+"sl.utility.pragma.index-info" = "74ca7aa5a838ea5386f630465c9aeeffee5a99f147a9c3b6359b005e4129ff12"
+"sl.utility.pragma.index-list" = "76b2e0fbf6f02d43a3c5d10ee2460b39ab900e82a0bcefc3aef80b83e50633e8"
+"sl.utility.pragma.index-xinfo" = "86cea03967f36248a4a23cbe9ad7d4b5e47ce04f4ff3041768e5e0bf97150ac8"
+"sl.utility.pragma.integrity-check" = "3da5b7fcc61c132e24836c0e4812ab0270d457d9da487af2fe8fe1fa15ae4ec7"
+"sl.utility.pragma.journal-mode" = "b71666300a1310360a633a1d36f1c6ad053cd61e1bad431b8c82f30a3ab62480"
+"sl.utility.pragma.journal-size-limit" = "ea8ffe02b312d087348cbd01013c1a4fc1582509bf0f212902fa651a20388296"
+"sl.utility.pragma.legacy-alter-table" = "9917d399f5714b53b9388578660b4825c567ede99900533f8d6c7daf0713b168"
+"sl.utility.pragma.locking-mode" = "8af37daa71a3cb05e468193cf7697e78b67660b25b994d9fe4dee6832ec5488c"
+"sl.utility.pragma.max-page-count" = "805d0ac4df27ec14a8b44258010c97ecf992e4cb5dfc35c98ac5a22ff3961530"
+"sl.utility.pragma.mmap-size" = "6f3eac956282d6e76b4cd9005a7244270a77631d4dc6a5343eb95ffd9f2e37b6"
+"sl.utility.pragma.module-list" = "426b322f167473b83dc25f9b80886be2966d1882258a6fec1c5b7e3929ed44e1"
+"sl.utility.pragma.optimize" = "6085e70f47dc2015f42382132c9b12f1c5c3adaaa8ce146e7c910547a2c8fe18"
+"sl.utility.pragma.page-count" = "429245fee2d77bf82d6d43bb6143ce3504a80fbb4ce52812db8aadf9653232f9"
+"sl.utility.pragma.page-size" = "1d8eb404ca5efb1e5abddc2e78b50acf2a612a8849e08004a0616f64823dccac"
+"sl.utility.pragma.pragma-list" = "0b00e6f8cdd16b1462873e14bfe2165aa28362ed2837cff3f626b0f7ded76661"
+"sl.utility.pragma.query-only" = "a72954eefec6de4709fcd9b3fb2371bd10ed6196fc9e776d1c3da7339a2d4568"
+"sl.utility.pragma.quick-check" = "acb9430e8a3bf3f0a9023e8d466de98a42287046de6d749e8e41b244c3282c4b"
+"sl.utility.pragma.read-uncommitted" = "32857806edaca43cddef07e4376ad37482bf736ef8386eea33335a29aff66837"
+"sl.utility.pragma.recursive-triggers" = "63a9b5160bf3dc5316a1bb7b3cc4b1a682576a55422453d8b0e27e941b2a06f2"
+"sl.utility.pragma.reverse-unordered-selects" = "f652f4e0c3991c33ae3cf9e181e637195e0c384eff29964f1e36156a50ebd5d2"
+"sl.utility.pragma.schema-version" = "7a8063a66c7605f5d078d94c3817e201c699d1c9d128e8485645098dc9a8ee28"
+"sl.utility.pragma.secure-delete" = "356c749d507c2e99dc5d8f0b299a02cf9d3bb8dd1a55e1a7a00202876d81728b"
+"sl.utility.pragma.short-column-names" = "0fe5fc68a39bec07014ec67a30dda339796fe4a072bfbce904c27e5a21552afb"
+"sl.utility.pragma.shrink-memory" = "7ec7b6330126e3fd2ce87921ec0654fa6775dd6a54313a3483f03dabbc59746d"
+"sl.utility.pragma.soft-heap-limit" = "3b98e3257e36162bbe0d7e73d350e8d8706229266d7af89ce279db8a7f7a4831"
+"sl.utility.pragma.synchronous" = "6e841d1325a208784670ba18ad1e9dc63cefc335dbe72ae9a9ae1a81fc2595da"
+"sl.utility.pragma.table-info" = "badbc0ef5e9f3a7ca011f6c9eb467b5f81739042fe09578a5ce8729e1a7d5cb2"
+"sl.utility.pragma.table-list" = "7f7bf1aa66e6a338d1ceabdbf0b92c7fa979d5694c9916f5b2be209d97e5eec7"
+"sl.utility.pragma.table-xinfo" = "78219f9d4b4666f5a33b50642f13696f6ff7cf074205f9b89c38454e488aab09"
+"sl.utility.pragma.temp-store" = "1fbe9510dcab50e8d301e4f63927b776450ed9de74fd349a3589acfd8818cdf8"
+"sl.utility.pragma.temp-store-directory" = "0260eafdab583bf1dae4cd8e4bfd12e1733a61588a2a0b1a474f5f13e4ddc5d8"
+"sl.utility.pragma.threads" = "8077ed02e28e14b7747802d20045a323bea88de3bc85866ac3a2b955f3459943"
+"sl.utility.pragma.trusted-schema" = "5e638d008ac05f21d584ef21b6176b712117fcaab90df8c3553bf20250dc50d5"
+"sl.utility.pragma.user-version" = "387e328384c32876d7a1eb763890eefc08e07ac4507ae6c388b310f1296b6d50"
+"sl.utility.pragma.wal-autocheckpoint" = "05cd0ebf4b7cffb23047144bfb2694ee5d914a200557faf8cd8a8c5741965757"
+"sl.utility.pragma.wal-checkpoint" = "21cba8707a81ba99136e69129a455206afde7cfe4df47764b9773190ef29333b"
+"sl.utility.pragma.writable-schema" = "7b5e9d29767cd84053862bd9da1c80ff86d95c4019c2b32816f6f93c05934d7a"

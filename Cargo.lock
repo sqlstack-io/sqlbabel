@@ -1478,6 +1478,7 @@ dependencies = [
  "sqlbabel-syntax",
  "sqlbabel-syntax-databricks",
  "sqlbabel-syntax-postgres",
+ "sqlbabel-syntax-sqlite",
  "tempfile",
  "toml",
  "walkdir",

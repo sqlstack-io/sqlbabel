@@ -34,3 +34,11 @@ pub(crate) struct ShapeTestCase {
     pub(crate) pointer: &'static str,
     pub(crate) expected_node: &'static str,
 }
+
+/// An input whose tree holds the JSON value `expected_json` at a JSON pointer.
+pub(crate) struct FieldTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) pointer: &'static str,
+    pub(crate) expected_json: &'static str,
+}

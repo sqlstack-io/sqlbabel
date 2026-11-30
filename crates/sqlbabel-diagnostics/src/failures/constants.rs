@@ -212,6 +212,9 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
     ),
 ];
 
+/// How DuckDB starts the message of a row a constraint refuses; read only as a prefix, as the message quotes the key or the CHECK, whose text may hold any fragment below, and other messages may quote these words.
+pub const CONSTRAINT_ERROR_PREFIX: &str = "Constraint Error:";
+
 /// Fragments of DuckDB's own messages, in the order they are tried, and their kinds.
 pub const DUCKDB_MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     (ARGUMENT_REJECTED, ErrorKind::InvalidArgument),

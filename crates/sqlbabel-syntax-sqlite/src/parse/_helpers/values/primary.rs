@@ -265,9 +265,14 @@ impl Parser<'_> {
 
     /// `typetoken`: the type its name spells, or a custom type holding the text as written.
     pub(crate) fn type_token(&mut self) -> Parsing<DataType> {
+        self.type_words(usize::MAX)
+    }
+
+    /// `typetoken` read from at most `limit` words of its name.
+    pub(crate) fn type_words(&mut self, limit: usize) -> Parsing<DataType> {
         let first: usize = self.at;
         let mut words: Vec<Token> = Vec::new();
-        while self.is(is_ids) {
+        while words.len() < limit && self.is(is_ids) {
             words.push(self.advance()?);
         }
         let mut modifiers: Vec<Option<u32>> = Vec::new();

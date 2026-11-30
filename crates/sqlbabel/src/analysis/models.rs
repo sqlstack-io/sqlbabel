@@ -33,7 +33,9 @@ use crate::analysis::_helpers::postgres_conversion::{
     postgres_conversion, postgres_effect_conversion, postgres_source_types,
 };
 use crate::analysis::_helpers::snowflake_source_types::snowflake_source_types;
-use crate::analysis::_helpers::sqlite_conversion::{sqlite_conversion, sqlite_source_types};
+use crate::analysis::_helpers::sqlite_conversion::{
+    sqlite_conversion, sqlite_effect_conversion, sqlite_source_types,
+};
 use crate::analysis::constants::{
     CASE_SETUP_UNREPLAYED, PYTHON_RUNTIME_MISSING, STATEMENT_REFUSAL,
 };
@@ -222,6 +224,7 @@ impl CaseConverter for PipelineConverter {
         match case.source_dialect {
             EvidenceDialect::Postgres => postgres_effect_conversion(case),
             EvidenceDialect::Databricks => databricks_effect_conversion(case),
+            EvidenceDialect::Sqlite => sqlite_effect_conversion(case),
             _ => EffectConversion::Refused {
                 reasons: vec![NO_EFFECT_RULE.to_owned()],
                 constructs: vec![STATEMENT_REFUSAL.to_owned()],
