@@ -47,6 +47,7 @@
 	--radius: 2px;
 	--background: #ffffff;
 	--foreground: #171a1f;
+	--mark-yellow: #e3b800;
 	--muted-foreground: #626a76;
 	--faint: #98a0ad;
 	--primary: #8f7400;
@@ -70,6 +71,7 @@
 	color-scheme: dark;
 	--background: #0d0f12;
 	--foreground: #e9ebef;
+	--mark-yellow: #ffd606;
 	--muted-foreground: #9ba1ac;
 	--faint: #626975;
 	--primary-foreground: #0d0f12;
@@ -1779,7 +1781,7 @@ footer a {
 /* Hero: the headline beside the playground window. */
 .hero {
 	grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-	padding: 104px 0 96px;
+	padding: 40px 0 96px;
 }
 
 .hero h1 {
@@ -1792,15 +1794,43 @@ footer a {
    at a fixed size and scaled to fit, using the playground's colours. */
 .pgl {
 	position: relative;
+	z-index: 1;
+	width: 100%;
+	min-width: 0;
+	overflow: hidden;
+}
+
+/* The window's column: the SQLBabel mark turns behind it, rising above its top edge (babel-mark.js).
+   The mark and the room above the window scale with the column, up to their desktop size. */
+.hero-visual {
+	--mark-w: min(100cqw, 480px);
+	position: relative;
 	width: 100%;
 	min-width: 0;
 	max-width: 760px;
-	overflow: hidden;
 	justify-self: end;
+	container-type: inline-size;
+	padding-top: calc(var(--mark-w) * 0.34);
+}
+
+.babel-mark {
+	position: absolute;
+	top: calc(var(--mark-w) * -0.1);
+	left: 50%;
+	width: var(--mark-w);
+	aspect-ratio: 8 / 5;
+	translate: -50% 0;
+	pointer-events: none;
+}
+
+.babel-mark canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
 }
 
 /* Without JS the window stays empty, so the headline takes the full width. */
-.pgl:empty {
+.hero-visual:has(.pgl:empty) {
 	display: none;
 }
 
@@ -2327,9 +2357,8 @@ footer a {
 		padding-top: 72px;
 	}
 
-	.pgl {
-		justify-self: stretch;
-		max-width: none;
+	.hero-visual {
+		justify-self: start;
 	}
 }
 

@@ -75,7 +75,10 @@
 						<a class="button" href="/docs/quickstart/">Read the docs</a>
 					</div>
 				</div>
-				<div class="pgl" data-pglive data-label="The SQLBabel playground: a Snowflake query passes parse, checks and translation and runs in DuckDB; a query using HASH is refused at translation, with the reason underlined."></div>
+				<div class="hero-visual">
+					<div class="babel-mark" data-babel-mark aria-hidden="true"><canvas></canvas></div>
+					<div class="pgl" data-pglive data-label="The SQLBabel playground: a Snowflake query passes parse, checks and translation and runs in DuckDB; a query using HASH is refused at translation, with the reason underlined."></div>
+				</div>
 			</div>
 
 			<section id="how">
@@ -381,5 +384,6 @@ SELECT CAST(1 AS DECIMAL(1, 0)) AS "TOTAL"
 			})();
 		</script>
 		<script src="/pg-hero.js"></script>
+		<script src="/babel-mark.js"></script>
 	</body>
 </html>
