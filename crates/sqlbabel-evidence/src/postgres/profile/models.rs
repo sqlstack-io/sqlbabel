@@ -7,7 +7,9 @@ use crate::cases::models::{CaseDefinition, Spelling, StateProbe};
 use crate::dialects::types::EvidenceProfile;
 use crate::errors::EvidenceError;
 use crate::postgres::profile::_helpers::cells::text_result;
-use crate::postgres::profile::_helpers::effect_scope::effect_scope_problems;
+use crate::postgres::profile::_helpers::effect_scope::{
+    begin_atomic_function, effect_scope_problems,
+};
 use crate::postgres::profile::_helpers::failures::postgres_kind;
 use crate::postgres::profile::_helpers::probes::postgres_probe;
 use crate::postgres::profile::_helpers::source_sql::values_source_sql;
@@ -25,6 +27,10 @@ impl EvidenceProfile for PostgresEvidence {
 
     fn effect_problems(&self, label: &str, case: &CaseDefinition) -> Vec<String> {
         effect_scope_problems(label, case)
+    }
+
+    fn one_statement_with_semicolons(&self, statement: &str) -> bool {
+        begin_atomic_function(statement)
     }
 
     fn probe_sql(&self, probe: &StateProbe) -> Result<String, String> {

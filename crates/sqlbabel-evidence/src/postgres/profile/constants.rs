@@ -141,11 +141,15 @@ pub const EFFECT_OBJECTS: &[(&str, &[&str])] = &[
     ("create_object", &["INDEX", "SEQUENCE", "SCHEMA", "TYPE"]),
     (
         "alter_object",
-        &["TABLE", "VIEW", "INDEX", "SEQUENCE", "TYPE"],
+        &[
+            "TABLE", "VIEW", "INDEX", "SEQUENCE", "TYPE", "FUNCTION", "ROUTINE",
+        ],
     ),
     (
         "drop_object",
-        &["TABLE", "VIEW", "INDEX", "SEQUENCE", "SCHEMA", "TYPE"],
+        &[
+            "TABLE", "VIEW", "INDEX", "SEQUENCE", "SCHEMA", "TYPE", "FUNCTION", "ROUTINE",
+        ],
     ),
     ("comment", &["TABLE", "VIEW", "COLUMN"]),
 ];
@@ -181,6 +185,34 @@ pub const EFFECT_FUNCTIONS: &[&str] = &[
     "nextval", "currval", "abs", "lower", "upper", "length", "concat", "substr", "round", "trunc",
     "mod", "setseed", "random",
 ];
+/// The language of the functions an effect case may create: SQL, whose body this check reads; any other runs code it cannot.
+pub const ROUTINE_LANGUAGE: &str = "sql";
+/// The options a function an effect case creates may set: its language, body, NULL-input behaviour and volatility; never a setting, a security context or another language's parts.
+pub const ROUTINE_OPTIONS: &[&str] = &[
+    "LANGUAGE",
+    "AS",
+    "STRICT",
+    "CALLED ON NULL INPUT",
+    "IMMUTABLE",
+    "STABLE",
+    "VOLATILE",
+];
+/// The object kinds that name a function an effect case created: `FUNCTION`, and `ROUTINE`, which names a function or a procedure.
+pub const ROUTINE_KINDS: &[&str] = &["FUNCTION", "ROUTINE"];
+/// The clauses `ALTER FUNCTION` may set without an action word: the NULL-input behaviour, `RETURNS NULL ON NULL INPUT` written as `STRICT`.
+pub const ROUTINE_ALTERATIONS: &[&str] = &["STRICT", "CALLED ON NULL INPUT"];
+/// The parser's node of a `DROP` of a named object.
+pub const DROP_NODE: &str = "drop_object";
+/// The parser's node of an `ALTER` of a named object other than a table.
+pub const ALTER_NODE: &str = "alter_object";
+/// The parser's node of a `RETURN` statement in a `BEGIN ATOMIC` body.
+pub const RETURN_NODE: &str = "return_stmt";
+/// The action that renames a function.
+pub const ROUTINE_RENAME_ACTION: &str = "RENAME";
+/// The action that moves a function to another schema, which must be one the case creates.
+pub const ROUTINE_SCHEMA_ACTION: &str = "SET SCHEMA";
+/// The actions `ALTER FUNCTION` may take on a function the case created: a new name, or a schema the case creates.
+pub const ROUTINE_ACTIONS: &[&str] = &[ROUTINE_RENAME_ACTION, ROUTINE_SCHEMA_ACTION];
 /// The sequence functions, whose first argument names a sequence in a string.
 pub const SEQUENCE_FUNCTIONS: &[&str] = &["nextval", "currval"];
 /// Schemas every database has, which an effect case never counts as its own: `public` and the information schema; `pg_` schemas start [`CATALOGUE_TABLE_START`].

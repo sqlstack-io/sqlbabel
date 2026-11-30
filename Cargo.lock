@@ -1476,6 +1476,7 @@ dependencies = [
  "sqlbabel-diagnostics",
  "sqlbabel-evidence",
  "sqlbabel-policy",
+ "sqlbabel-semantics",
  "sqlbabel-syntax",
  "sqlbabel-syntax-databricks",
  "sqlbabel-syntax-postgres",

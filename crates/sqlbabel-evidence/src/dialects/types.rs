@@ -25,6 +25,11 @@ pub trait EvidenceProfile: std::fmt::Debug + Sync {
         }
     }
 
+    /// Whether `statement`, which holds a `;`, is still one statement the recorder runs whole: only where the warehouse's grammar needs `;` inside a statement; every other statement holding one is refused, since a recorder could run it as several.
+    fn one_statement_with_semicolons(&self, _statement: &str) -> bool {
+        false
+    }
+
     /// Why an effect case could reach outside the scope it runs in, read with the warehouse's own parser; a profile that does not check effect cases refuses every one.
     fn effect_problems(&self, label: &str, case: &CaseDefinition) -> Vec<String> {
         match case.effect {

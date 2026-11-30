@@ -4,8 +4,12 @@ use crate::cases::_helpers::loading::is_identifier;
 use crate::cases::models::{CaseDefinition, CatalogueKind, StateProbe};
 use crate::constants::{EFFECT_TAG, MAX_TABLE_PARTS};
 
-/// Problems with an effect case: the fields it may not have, its statements, its tag and its probes.
-pub(crate) fn effect_problems(label: &str, case: &CaseDefinition) -> Vec<String> {
+/// Problems with an effect case: the fields it may not have, its statements, its tag and its probes; a statement holding `;` passes only where `one_statement` reads it as one.
+pub(crate) fn effect_problems(
+    label: &str,
+    case: &CaseDefinition,
+    one_statement: &dyn Fn(&str) -> bool,
+) -> Vec<String> {
     let Some(effect) = &case.effect else {
         return Vec::new();
     };
@@ -26,7 +30,7 @@ pub(crate) fn effect_problems(label: &str, case: &CaseDefinition) -> Vec<String>
         ));
     }
     for statement in &effect.statements {
-        if statement.trim().is_empty() || statement.contains(';') {
+        if statement.trim().is_empty() || (statement.contains(';') && !one_statement(statement)) {
             problems.push(format!(
                 "{label}: effect statement `{statement}` must be one statement, without `;`"
             ));
