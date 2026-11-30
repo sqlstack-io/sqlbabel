@@ -167,12 +167,10 @@ pub(crate) fn window(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal
             );
             Ok(Emitted {
                 sql: format!(
-                    "CASE WHEN {value} < 0 THEN {raise} WHEN {value} >= {previous} THEN {value} - {previous} END",
+                    "CASE WHEN {value} < 0 THEN CAST(error('{ARGUMENT_REJECTED}: {NEGATIVE_COUNTER_ERROR}') AS {type_name}) \
+                     WHEN {value} >= {previous} THEN {value} - {previous} END",
                     value = input.sql,
-                    raise = format!(
-                        "CAST(error('{ARGUMENT_REJECTED}: {NEGATIVE_COUNTER_ERROR}') AS {})",
-                        input.data_type.duckdb_name()
-                    )
+                    type_name = input.data_type.duckdb_name()
                 ),
                 literal: None,
                 ..input
@@ -684,7 +682,7 @@ fn ignoring(ignore_nulls: bool) -> &'static str {
     }
 }
 
-/// Whether the window orders by a lone key of an integer type, the only key a RANGE frame's offsets are converted over.
+/// Whether the window orders by a lone INT or BIGINT key, the only keys a RANGE frame's offsets are converted over: Databricks adds an offset in the key's own type, where DuckDB widens a TINYINT or SMALLINT key.
 fn integer_key(over: &serde_json::Map<String, Value>, site: Site<'_>) -> Result<bool, Refusal> {
     let [ordered] = list(over, "order_by") else {
         return Ok(false);
@@ -693,10 +691,7 @@ fn integer_key(over: &serde_json::Map<String, Value>, site: Site<'_>) -> Result<
     let key = expression(field(ordered, "this"), site)?;
     Ok(matches!(
         key.data_type,
-        DatabricksType::TinyInt
-            | DatabricksType::SmallInt
-            | DatabricksType::Int
-            | DatabricksType::BigInt
+        DatabricksType::Int | DatabricksType::BigInt
     ))
 }
 

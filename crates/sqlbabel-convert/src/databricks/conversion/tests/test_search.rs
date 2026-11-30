@@ -31,6 +31,19 @@ fn given_search_in_substring_mode_when_converted_then_duckdb_tests_each_string_a
             ],
             expected_types: &[DatabricksType::Boolean],
         },
+        ConvertTestCase {
+            description: "ISEARCH raises for a target holding capital I with dot above where the pattern could match half its lower case",
+            query: "SELECT isearch(s, 'xI') AS r, isearch(s, '\u{307}x') AS d, isearch(s, 'İ') AS w FROM input",
+            expected_sql: &[
+                "(CASE WHEN contains(\"s\", '\u{130}') THEN CAST(error('no recording shows ISEARCH matching part of a capital I with dot above') AS BOOLEAN) ELSE contains(",
+                "END)) AS \"d\", (contains((CASE",
+            ],
+            expected_types: &[
+                DatabricksType::Boolean,
+                DatabricksType::Boolean,
+                DatabricksType::Boolean,
+            ],
+        },
     ];
     for test_case in test_cases {
         let converted = analyze(&format!("{FIXTURE}{}", test_case.query))

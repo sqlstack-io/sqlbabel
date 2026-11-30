@@ -355,6 +355,16 @@ fn given_a_query_clause_no_rule_reads_as_databricks_does_when_converted_then_it_
             expected_reason: "no rule converts DECODE of (INT, STRING, INT)",
         },
         RefuseTestCase {
+            description: "DECODE of integer results with a default, which Databricks types INT, not the BIGINT it gives without one",
+            query: "SELECT decode(s, 'a', 1, 'b', 2, 0) AS r FROM input",
+            expected_reason: "no rule converts DECODE of (STRING, STRING, INT, STRING, INT, INT)",
+        },
+        RefuseTestCase {
+            description: "a RANGE frame with an offset over a SMALLINT key, which Databricks adds in SMALLINT and DuckDB in INTEGER",
+            query: "SELECT sum(x1) OVER (ORDER BY CAST(x1 AS SMALLINT) RANGE BETWEEN 1 PRECEDING AND CURRENT ROW) AS r FROM input",
+            expected_reason: "over a frame other than",
+        },
+        RefuseTestCase {
             description: "NOT of NOT IN a subquery, which no recording shows",
             query: "SELECT NOT (x1 NOT IN (SELECT y FROM VALUES (1) AS t(y))) AS r FROM input",
             expected_reason: "NOT of NOT IN a subquery",

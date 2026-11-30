@@ -499,6 +499,15 @@ pub const CAPITAL_SIGMA: &str = r"\x{3a3}";
 pub const NAMED_ARGUMENT_KIND: &str = "named_argument";
 /// The named argument choosing how SEARCH and ISEARCH match.
 pub const SEARCH_MODE_NAME: &str = "mode";
+/// Capital I with dot above, which UTF8_LCASE lowers to `i` and a combining dot.
+pub const CAPITAL_DOTTED_I: char = '\u{130}';
+/// The combining dot above that follows `i` in the lower case of capital I with dot above.
+pub const COMBINING_DOT: char = '\u{307}';
+/// The lower-case `i`, the first half of the lower case of capital I with dot above.
+pub const LATIN_LOWER_I: char = 'i';
+/// What ISEARCH raises where its pattern could match half of a capital I with dot above, which no recording shows.
+pub const DOTTED_SPLIT_ERROR: &str =
+    "no recording shows ISEARCH matching part of a capital I with dot above";
 /// The SEARCH mode that matches the pattern anywhere in a value, the default.
 pub const SUBSTRING_MODE: &str = "substring";
 /// The most whole-number digits a DECIMAL may have for every value to fit BIGINT.
@@ -1094,7 +1103,7 @@ pub const LAMBDA_TOTAL: &str = "total";
 /// The lambda parameter of a hash as it reads each byte or word.
 pub const LAMBDA_HASHED: &str = "hashed";
 /// The lambda parameter of xxHash64's four accumulators.
-pub const LAMBDA_LANES: &str = "lanes";
+pub const LAMBDA_ACCUMULATORS: &str = "accumulators";
 /// Java's `Math.E` as a DuckDB DOUBLE: its shortest decimal text, which reads back as the same DOUBLE.
 pub const EULER: &str = "CAST('2.718281828459045' AS DOUBLE)";
 /// The largest argument FACTORIAL takes; it returns NULL above it, as 21! exceeds BIGINT.

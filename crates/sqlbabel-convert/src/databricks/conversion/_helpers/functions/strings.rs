@@ -17,13 +17,14 @@ use crate::databricks::conversion::_helpers::support::tree::{
     constant_text, field, identifier, node_kind, refused_function, understood,
 };
 use crate::databricks::conversion::constants::{
-    ALPHABET_ERROR, ASCII_ALPHABET, ASCII_LOWER, ASCII_UPPER, CASE_MAPPING_ERROR,
-    CHARACTER_KIND_ERROR, CHR_MODULUS, DEFAULT_COLLATION, DEFAULT_MASKS, DEFAULT_PAD,
-    FORMAT_SPECIFIER_ERROR, HIGH_SURROGATE, JARO_BOOST_ERROR, JARO_PARAMETERS, JARO_UNIT,
-    JARO_WINKLER_PREFIX, KINDED_CHARACTERS, LAMBDA_ELEMENT, LAMBDA_INDEX, LOW_SURROGATE,
-    LOWERED_CHARACTERS, MASKED_KINDS, NAMED_ARGUMENT_KIND, REWRITE_RULE, SEARCH_MODE_NAME,
-    SOUNDEX_CODES, SUBSTRING_INDEX_COUNT_ERROR, SUBSTRING_LENGTH, SUBSTRING_MODE,
-    UNTITLED_CHARACTERS, UPPERED_CHARACTERS, UTF16_SUPPLEMENTARY,
+    ALPHABET_ERROR, ASCII_ALPHABET, ASCII_LOWER, ASCII_UPPER, CAPITAL_DOTTED_I, CASE_MAPPING_ERROR,
+    CHARACTER_KIND_ERROR, CHR_MODULUS, COMBINING_DOT, DEFAULT_COLLATION, DEFAULT_MASKS,
+    DEFAULT_PAD, DOTTED_SPLIT_ERROR, FORMAT_SPECIFIER_ERROR, HIGH_SURROGATE, JARO_BOOST_ERROR,
+    JARO_PARAMETERS, JARO_UNIT, JARO_WINKLER_PREFIX, KINDED_CHARACTERS, LAMBDA_ELEMENT,
+    LAMBDA_INDEX, LATIN_LOWER_I, LOW_SURROGATE, LOWERED_CHARACTERS, MASKED_KINDS,
+    NAMED_ARGUMENT_KIND, REWRITE_RULE, SEARCH_MODE_NAME, SOUNDEX_CODES,
+    SUBSTRING_INDEX_COUNT_ERROR, SUBSTRING_LENGTH, SUBSTRING_MODE, UNTITLED_CHARACTERS,
+    UPPERED_CHARACTERS, UTF16_SUPPLEMENTARY,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -78,13 +79,27 @@ pub(crate) fn search(
         true => lower_cased(text),
         false => text,
     };
+    let lowered = match &pattern.literal {
+        Some(Literal::Text(text)) => text.to_lowercase(),
+        _ => String::new(),
+    };
+    let splits_dotted =
+        folds && (lowered.starts_with(COMBINING_DOT) || lowered.ends_with(LATIN_LOWER_I));
     let pattern = fold(pattern);
     let mut tests: Vec<String> = Vec::new();
     for target in targets {
         let target = expression(target, site)?;
         match target.data_type {
             DatabricksType::String | DatabricksType::Null => {
-                tests.push(format!("contains({}, {})", fold(target).sql, pattern.sql));
+                let raw = target.sql.clone();
+                let test = format!("contains({}, {})", fold(target).sql, pattern.sql);
+                tests.push(match splits_dotted {
+                    true => format!(
+                        "(CASE WHEN contains({raw}, '{CAPITAL_DOTTED_I}') \
+                         THEN CAST(error('{DOTTED_SPLIT_ERROR}') AS BOOLEAN) ELSE {test} END)"
+                    ),
+                    false => test,
+                });
             }
             DatabricksType::Array(_) | DatabricksType::Map(..) => {
                 return Err(refusal("of an array or map, whose strings it searches"));

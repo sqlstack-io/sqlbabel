@@ -7,8 +7,8 @@ use crate::databricks::conversion::_helpers::functions::arrays::captured;
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
 use crate::databricks::conversion::constants::{
     BIGINT_SIGN, CRC32_ALL_ONES, CRC32_POLYNOMIAL, HASH_SEED, HMAC_BLOCK, HMAC_EMPTY_KEY_ERROR,
-    HMAC_PADS, INT_SIGN, LAMBDA_ELEMENT, LAMBDA_HASHED, LAMBDA_INDEX, LAMBDA_LANES, LAMBDA_TOTAL,
-    MURMUR3_BLOCK, MURMUR3_FINISH, SIGN_EXTENSION, XXHASH64_PRIMES,
+    HMAC_PADS, INT_SIGN, LAMBDA_ACCUMULATORS, LAMBDA_ELEMENT, LAMBDA_HASHED, LAMBDA_INDEX,
+    LAMBDA_TOTAL, MURMUR3_BLOCK, MURMUR3_FINISH, SIGN_EXTENSION, XXHASH64_PRIMES,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted};
 
@@ -129,27 +129,27 @@ fn murmur3(values: &[Emitted]) -> Option<Emitted> {
 /// `XXHASH64(...)` as BIGINT: xxHash64 of each argument's bytes, each hash the seed of the next and a NULL passing it on.
 fn xxhash64(values: &[Emitted]) -> Option<Emitted> {
     let [p1, p2, p3, p4, p5] = XXHASH64_PRIMES;
-    let (total, element, hashed, slot, lanes) = (
+    let (total, element, hashed, slot, accumulators) = (
         LAMBDA_TOTAL,
         LAMBDA_ELEMENT,
         LAMBDA_HASHED,
         LAMBDA_INDEX,
-        LAMBDA_LANES,
+        LAMBDA_ACCUMULATORS,
     );
-    let round = |accumulated: &str, lane: &str| {
+    let round = |accumulated: &str, input_word: &str| {
         wrap64(&format!(
             "{} * {p1}",
             rotate64(
                 &wrap64(&format!(
                     "{} + {}",
                     wide(accumulated),
-                    wrap64(&format!("{} * {p2}", wide(lane)))
+                    wrap64(&format!("{} * {p2}", wide(input_word)))
                 )),
                 31
             )
         ))
     };
-    let lane = |offset: &str| {
+    let input_word = |offset: &str| {
         (0..8)
             .map(|byte| {
                 format!(
@@ -174,36 +174,36 @@ fn xxhash64(values: &[Emitted]) -> Option<Emitted> {
             .join(" | ")
     };
     let seed = wide(total);
-    let start_lanes = format!(
+    let start_accumulators = format!(
         "[{}, {}, {seed}, {}]",
         wrap64(&format!("{seed} + {p1} + {p2}")),
         wrap64(&format!("{seed} + {p2}")),
         wrap64(&format!("{seed} + {}", (1u128 << 64) - u128::from(p1))),
     );
     let stripes = format!(
-        "list_reduce(range(len({element}) // 32), lambda {lanes}, {slot}: list_transform(range(4), lambda {hashed}: {}), {start_lanes})",
+        "list_reduce(range(len({element}) // 32), lambda {accumulators}, {slot}: list_transform(range(4), lambda {hashed}: {}), {start_accumulators})",
         round(
-            &format!("{lanes}[{hashed} + 1]"),
-            &lane(&format!("32 * {slot} + 8 * {hashed}"))
+            &format!("{accumulators}[{hashed} + 1]"),
+            &input_word(&format!("32 * {slot} + 8 * {hashed}"))
         )
     );
     let converged = wrap64(
         &[1, 7, 12, 18]
             .iter()
             .enumerate()
-            .map(|(index, bits)| rotate64(&format!("{lanes}[{}]", index + 1), *bits))
+            .map(|(index, bits)| rotate64(&format!("{accumulators}[{}]", index + 1), *bits))
             .collect::<Vec<_>>()
             .join(" + "),
     );
     let merged = format!(
-        "list_reduce({lanes}, lambda {hashed}, {slot}: {}, {converged})",
+        "list_reduce({accumulators}, lambda {hashed}, {slot}: {}, {converged})",
         wrap64(&format!(
             "{} + {p4}",
             wrap64(&format!("{} * {p1}", xor64(hashed, &round("0", slot))))
         ))
     );
     let start = format!(
-        "CASE WHEN len({element}) >= 32 THEN list_transform([{stripes}], lambda {lanes}: {merged})[1] ELSE {} END",
+        "CASE WHEN len({element}) >= 32 THEN list_transform([{stripes}], lambda {accumulators}: {merged})[1] ELSE {} END",
         wrap64(&format!("{seed} + {p5}"))
     );
     let start = wrap64(&format!(
@@ -218,7 +218,7 @@ fn xxhash64(values: &[Emitted]) -> Option<Emitted> {
             wrap64(&format!(
                 "{} * {p1}",
                 rotate64(
-                    &xor64(hashed, &round("0", &lane(&format!("8 * {slot}")))),
+                    &xor64(hashed, &round("0", &input_word(&format!("8 * {slot}")))),
                     27
                 )
             ))
@@ -324,7 +324,7 @@ fn bytes(value: &Emitted) -> Option<String> {
 fn held(sql: &str) -> bool {
     let lowered = sql.to_lowercase();
     captured(sql)
-        || [LAMBDA_HASHED, LAMBDA_LANES]
+        || [LAMBDA_HASHED, LAMBDA_ACCUMULATORS]
             .iter()
             .any(|name| lowered.contains(name))
 }

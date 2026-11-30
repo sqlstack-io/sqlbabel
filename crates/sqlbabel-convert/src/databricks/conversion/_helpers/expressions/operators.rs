@@ -485,7 +485,7 @@ pub(crate) fn conditional(values: &[Emitted]) -> Option<Emitted> {
     ))
 }
 
-/// `DECODE(x, key, result, ..., [default])` as a CASE on `x IS NOT DISTINCT FROM key`, a NULL key matching a NULL `x`: keys of `x`'s type, and STRING results or integer literals, which Databricks returns as BIGINT; NULL where no key matches and no default is given.
+/// `DECODE(x, key, result, ..., [default])` as a CASE on `x IS NOT DISTINCT FROM key`, a NULL key matching a NULL `x`: keys of `x`'s type, and STRING results, or integer literals without a default, which Databricks widens to BIGINT beside the STRING NULL it defaults to; NULL where no key matches and no default is given.
 pub(crate) fn decoded(values: &[Emitted]) -> Option<Emitted> {
     let (value, rest) = values.split_first()?;
     if matches!(rest, [] | [_]) || value.data_type == DatabricksType::Null {
@@ -513,9 +513,10 @@ pub(crate) fn decoded(values: &[Emitted]) -> Option<Emitted> {
         .all(|result| null(result) || result.data_type == DatabricksType::String)
     {
         DatabricksType::String
-    } else if results
-        .iter()
-        .all(|result| null(result) || integer_literal(result))
+    } else if default.is_none()
+        && results
+            .iter()
+            .all(|result| null(result) || integer_literal(result))
     {
         DatabricksType::BigInt
     } else {
