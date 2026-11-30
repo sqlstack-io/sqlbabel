@@ -14,8 +14,9 @@ use crate::postgres::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside_function, refused_function, understood,
 };
 use crate::postgres::conversion::constants::{
-    AGGREGATE_RULE, FLOAT_SUM_DIVERGENCE, HYPOTHETICAL_AGGREGATES, MAX_DECIMAL_PRECISION,
-    ORDERED_SET_AGGREGATES, PLAIN_AGGREGATES, SQUARES_BOUND, STRING_AGG, UNREAD_SQUARES_ERROR,
+    AGGREGATE_RULE, COLLECTED_AGGREGATES, FLOAT_SUM_DIVERGENCE, HYPOTHETICAL_AGGREGATES,
+    MAX_DECIMAL_PRECISION, ORDERED_SET_AGGREGATES, PLAIN_AGGREGATES, SQUARES_BOUND, STRING_AGG,
+    UNREAD_SQUARES_ERROR,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -172,12 +173,14 @@ fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Re
     if distinct {
         json_compared("distinct", &args.iter().collect::<Vec<_>>())?;
     }
-    if let Some(converted) = collected(
-        &name,
-        &args,
-        (order, condition.as_deref(), distinct, !over.is_empty()),
-        inner,
-    ) {
+    if !over.is_empty() && COLLECTED_AGGREGATES.contains(&name.as_str()) {
+        return Err(refused_function(
+            &name,
+            format!("no rule converts {name} over a window"),
+        ));
+    }
+    if let Some(converted) = collected(&name, &args, (order, condition.as_deref(), distinct), inner)
+    {
         return converted;
     }
     if !order.is_empty() {
