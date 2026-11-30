@@ -10,6 +10,7 @@ use sqlbabel_diagnostics::snowflake::classification::main::cast_type_name::cast_
 use sqlbabel_evidence::cases::models::LoadedCase;
 use sqlbabel_evidence::constants::SETUP_PLACEHOLDERS;
 use sqlbabel_parse::bigquery::parse::main::parse::parse as parse_bigquery;
+use sqlbabel_parse::clickhouse::parse::main::parse::parse as parse_clickhouse;
 use sqlbabel_parse::databricks::parse::main::parse::parse as parse_databricks;
 use sqlbabel_parse::duckdb::parse as parse_duckdb;
 use sqlbabel_parse::parsing::main::parse_source::parse_source;
@@ -189,6 +190,7 @@ fn sql_constructs(
             keys
         }
         EvidenceDialect::Sqlite => sqlite_token_spellings(sql),
+        EvidenceDialect::ClickHouse => BTreeSet::new(),
         EvidenceDialect::Databricks => {
             let mut keys = token_spellings(sql);
             keys.extend(databricks_token_spellings(sql));
@@ -381,6 +383,9 @@ fn parsed(sql: &str, dialect: EvidenceDialect) -> Result<Vec<Expression>, String
             .map(|parsed| parsed.statements)
             .map_err(|error| error.message),
         EvidenceDialect::Duckdb => parse_duckdb(sql)
+            .map(|parsed| parsed.statements)
+            .map_err(|error| error.message),
+        EvidenceDialect::ClickHouse => parse_clickhouse(sql)
             .map(|parsed| parsed.statements)
             .map_err(|error| error.message),
     }

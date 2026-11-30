@@ -189,7 +189,8 @@ pub(crate) fn tree_spellings(statement: &Expression, dialect: EvidenceDialect) -
             EvidenceDialect::Postgres
             | EvidenceDialect::Sqlite
             | EvidenceDialect::Bigquery
-            | EvidenceDialect::Duckdb => None,
+            | EvidenceDialect::Duckdb
+            | EvidenceDialect::ClickHouse => None,
         };
         if let Some(key) = keyword.or_else(|| node_key(node, windowed)) {
             keys.insert(key);

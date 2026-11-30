@@ -1,0 +1,318 @@
+//! A query to DuckDB: the input fixture, one query block over it, and its clauses.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::clickhouse::conversion::_helpers::expressions::dispatch::expression;
+use crate::clickhouse::conversion::_helpers::expressions::literals::{condition, rendered};
+use crate::clickhouse::conversion::_helpers::queries::fixture::fixture;
+use crate::clickhouse::conversion::_helpers::support::scope::{Column, Scope, Site};
+use crate::clickhouse::conversion::_helpers::support::tree::{
+    digits_value, field, identifier, list, node_kind, outside, quoted, refused, understood,
+};
+use crate::clickhouse::conversion::constants::{ORDER_RULE, SELECT_RULE};
+use crate::clickhouse::conversion::models::{ClickHouseType, Emitted};
+
+/// A common table expression: its name, its DuckDB definition and its columns.
+pub(crate) struct Table {
+    /// The name.
+    pub(crate) name: String,
+    /// `name AS (...)` in DuckDB.
+    pub(crate) sql: String,
+    /// Its columns.
+    pub(crate) columns: Vec<Column>,
+}
+
+/// The DuckDB SQL of a statement and its result columns, or the refusal of its first unhandled part.
+pub(crate) fn statement(
+    node: &Value,
+    log: &ProvenanceLog,
+) -> Result<(String, Vec<(String, ClickHouseType)>), Refusal> {
+    match node_kind(node) {
+        Some(("select", payload)) => block(payload, log),
+        Some((kind, _)) => Err(refused(
+            kind,
+            format!("no rule converts a {kind} statement"),
+        )),
+        None => Err(refused(
+            "statement",
+            "the statement is no single node".to_owned(),
+        )),
+    }
+}
+
+/// One query block: `[WITH input AS (...)] SELECT ... [FROM input] [WHERE] [ORDER BY] [LIMIT]`, its results written as the recording reads them.
+fn block(
+    payload: &Value,
+    log: &ProvenanceLog,
+) -> Result<(String, Vec<(String, ClickHouseType)>), Refusal> {
+    let select = understood(
+        payload,
+        "select",
+        &[
+            "expressions",
+            "from",
+            "where_clause",
+            "order_by",
+            "limit",
+            "offset",
+            "with",
+        ],
+    )?;
+    let _rule = log.rule(SELECT_RULE);
+    let tables = match field(select, "with") {
+        Value::Null => Vec::new(),
+        with => common_tables(with, log)?,
+    };
+    let mut scope = from(field(select, "from"), &tables)?;
+    let mut sql = String::new();
+    if !tables.is_empty() {
+        let definitions: Vec<&str> = tables.iter().map(|table| table.sql.as_str()).collect();
+        sql.push_str(&format!("WITH {} ", definitions.join(", ")));
+    }
+    let mut outputs: Vec<(String, Emitted)> = Vec::new();
+    for item in list(select, "expressions") {
+        let site = Site { log, scope: &scope };
+        let projected = projected(item, site)?;
+        for (name, emitted) in &projected {
+            if scope.alias(name).is_some() {
+                return Err(refused("alias", format!("`{name}` is defined twice")));
+            }
+            scope.aliases.push((name.clone(), emitted.clone()));
+        }
+        outputs.extend(projected);
+    }
+    if outputs.is_empty() {
+        return Err(refused("select", "the query projects nothing".to_owned()));
+    }
+    distinct_names(outputs.iter().map(|(name, _)| name))?;
+    let items: Vec<String> = outputs
+        .iter()
+        .map(|(name, emitted)| format!("{} AS {}", rendered(emitted), quoted(name)))
+        .collect();
+    sql.push_str(&format!("SELECT {}", items.join(", ")));
+    if let Some(relation) = &scope.relation {
+        sql.push_str(&format!(" FROM {}", quoted(relation)));
+    }
+    let site = Site { log, scope: &scope };
+    if let Some(filter) = clause(select, "where_clause")? {
+        let filtered = expression(filter, site)?;
+        sql.push_str(&format!(" WHERE {}", condition(&filtered, "where")?));
+    }
+    if let Some(order_by) = select.get("order_by").filter(|order| !order.is_null()) {
+        let _rule = log.rule(ORDER_RULE);
+        sql.push_str(&format!(" ORDER BY {}", order(order_by, site)?));
+    }
+    if let Some(limit) = select.get("limit").filter(|limit| !limit.is_null()) {
+        sql.push_str(&format!(" LIMIT {}", row_count(limit, "limit")?));
+    }
+    if let Some(offset) = select.get("offset").filter(|offset| !offset.is_null()) {
+        sql.push_str(&format!(" OFFSET {}", row_count(offset, "offset")?));
+    }
+    let columns = outputs
+        .into_iter()
+        .map(|(name, emitted)| (name, emitted.data_type))
+        .collect();
+    Ok((sql, columns))
+}
+
+/// A refusal when two names differ only in ASCII case, which DuckDB resolves as one name.
+fn distinct_names<'a>(names: impl Iterator<Item = &'a String>) -> Result<(), Refusal> {
+    let mut seen: Vec<&String> = Vec::new();
+    for name in names {
+        if seen.iter().any(|other| other.eq_ignore_ascii_case(name)) {
+            return Err(refused(
+                "identifier",
+                format!(
+                    "no rule tells `{name}` from a name equal to it but for case, as DuckDB does not"
+                ),
+            ));
+        }
+        seen.push(name);
+    }
+    Ok(())
+}
+
+/// A clause holding one expression, such as `WHERE`.
+fn clause<'a>(
+    select: &'a serde_json::Map<String, Value>,
+    name: &str,
+) -> Result<Option<&'a Value>, Refusal> {
+    match select.get(name).filter(|clause| !clause.is_null()) {
+        None => Ok(None),
+        Some(clause) => Ok(Some(field(understood(clause, name, &["this"])?, "this"))),
+    }
+}
+
+/// The `WITH` list: only the input fixture, `input AS (SELECT * FROM values('...', ...))`.
+fn common_tables(with: &Value, log: &ProvenanceLog) -> Result<Vec<Table>, Refusal> {
+    let with = understood(with, "with", &["ctes"])?;
+    let mut tables: Vec<Table> = Vec::new();
+    for cte in list(with, "ctes") {
+        let cte = understood(cte, "cte", &["alias", "this"])?;
+        let name = identifier(field(cte, "alias"))?;
+        if tables.iter().any(|table| table.name == name) {
+            return Err(refused("cte", format!("`{name}` is defined twice")));
+        }
+        tables.push(fixture(&name, field(cte, "this"), log)?);
+    }
+    Ok(tables)
+}
+
+/// The relation the block reads: none, or one common table by name.
+fn from(node: &Value, tables: &[Table]) -> Result<Scope, Refusal> {
+    if node.is_null() {
+        return Ok(Scope::default());
+    }
+    let from = understood(node, "from", &["expressions"])?;
+    let [source] = list(from, "expressions") else {
+        return Err(refused(
+            "from",
+            "no rule converts a FROM list of more than one relation".to_owned(),
+        ));
+    };
+    let Some(("table", table)) = node_kind(source) else {
+        return Err(refused(
+            "from",
+            "no rule converts a FROM source other than a named relation".to_owned(),
+        ));
+    };
+    let table = understood(table, "table", &["name"])?;
+    let name = identifier(field(table, "name"))?;
+    match tables.iter().find(|table| table.name == name) {
+        Some(found) => Ok(Scope {
+            relation: Some(name),
+            columns: found.columns.clone(),
+            aliases: Vec::new(),
+        }),
+        None => Err(refused(
+            "table",
+            format!("`{name}` names no relation the statement defines"),
+        )),
+    }
+}
+
+/// A projection item's result columns: an aliased expression, a column, or `*`.
+fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Refusal> {
+    match node_kind(item) {
+        Some(("alias", payload)) => {
+            let alias = understood(payload, "alias", &["this", "alias"])?;
+            let name = identifier(field(alias, "alias"))?;
+            Ok(vec![(name, expression(field(alias, "this"), site)?)])
+        }
+        Some(("column", payload)) => {
+            let column = understood(payload, "column", &["name"])?;
+            let name = identifier(field(column, "name"))?;
+            Ok(vec![(name, expression(item, site)?)])
+        }
+        Some(("star", payload)) => {
+            understood(payload, "star", &[])?;
+            if site.scope.columns.is_empty() {
+                return Err(refused(
+                    "star",
+                    "`*` reads no relation's columns".to_owned(),
+                ));
+            }
+            site.scope
+                .columns
+                .iter()
+                .map(|column| {
+                    Ok((
+                        column.name.clone(),
+                        Emitted {
+                            bounds: column.bounds,
+                            ..Emitted::typed(quoted(&column.name), column.data_type, column.nullable)
+                        },
+                    ))
+                })
+                .collect()
+        }
+        _ => Err(refused(
+            "select",
+            "no rule names a result column that is neither aliased nor a column, as ClickHouse names it by its text".to_owned(),
+        )),
+    }
+}
+
+/// `ORDER BY` keys: ClickHouse sorts NULLs last in either direction unless told otherwise; keys of a type whose order DuckDB may not share are refused.
+fn order(order_by: &Value, site: Site<'_>) -> Result<String, Refusal> {
+    let order_by = understood(order_by, "order_by", &["expressions"])?;
+    let mut keys: Vec<String> = Vec::new();
+    for item in list(order_by, "expressions") {
+        let item = understood(item, "ordered", &["this", "desc", "nulls_first"])?;
+        let key = expression(field(item, "this"), site)?;
+        if !(key.data_type.range().is_some()
+            || matches!(
+                key.data_type,
+                ClickHouseType::String
+                    | ClickHouseType::Date
+                    | ClickHouseType::Date32
+                    | ClickHouseType::DateTime
+                    | ClickHouseType::DateTime64 { .. }
+                    | ClickHouseType::Decimal { .. }
+            ))
+        {
+            return Err(outside(
+                "ordered",
+                format!(
+                    "no rule orders {} values as ClickHouse does",
+                    key.data_type.written()
+                ),
+            ));
+        }
+        let descending = field(item, "desc").as_bool() == Some(true);
+        let nulls_first = field(item, "nulls_first").as_bool() == Some(true);
+        let mut text = match key.literal {
+            Some(_) => {
+                return Err(refused(
+                    "ordered",
+                    "no rule orders by a constant, which ClickHouse does not read as a position"
+                        .to_owned(),
+                ));
+            }
+            None => key.sql.clone(),
+        };
+        if descending {
+            text.push_str(" DESC");
+        }
+        if key.nullable {
+            text.push_str(match nulls_first {
+                true => " NULLS FIRST",
+                false => " NULLS LAST",
+            });
+        }
+        keys.push(text);
+    }
+    Ok(keys.join(", "))
+}
+
+/// A `LIMIT` or `OFFSET` of a non-negative integer literal.
+fn row_count(node: &Value, kind: &str) -> Result<String, Refusal> {
+    let payload = understood(node, kind, &["this", "expression"])?;
+    let value = match (field(payload, "this"), field(payload, "expression")) {
+        (Value::Null, value) | (value, Value::Null) => value,
+        _ => {
+            return Err(refused(kind, format!("no rule converts this {kind}")));
+        }
+    };
+    match node_kind(value) {
+        Some(("literal", literal)) => {
+            let literal = understood(literal, "literal", &["literal_type", "value"])?;
+            match (
+                field(literal, "literal_type").as_str(),
+                field(literal, "value").as_str().and_then(digits_value),
+            ) {
+                (Some("number"), Some(count)) => Ok(count.to_string()),
+                _ => Err(refused(
+                    kind,
+                    format!("no rule converts a {kind} other than a whole number"),
+                )),
+            }
+        }
+        _ => Err(refused(
+            kind,
+            format!("no rule converts a {kind} other than a whole number"),
+        )),
+    }
+}

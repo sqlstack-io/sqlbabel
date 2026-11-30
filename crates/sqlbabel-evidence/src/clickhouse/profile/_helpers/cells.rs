@@ -1,0 +1,428 @@
+//! ClickHouse results: each cell stored as the server's text, decoded by its canonical type.
+
+use std::sync::Arc;
+
+use arrow::array::{
+    Array, ArrayRef, AsArray, BooleanArray, Date32Array, Decimal128Array, Float32Array,
+    Float64Array, StringArray, TimestampMicrosecondArray,
+};
+use arrow::compute::kernels::cast::{CastOptions, cast_with_options};
+use arrow::datatypes::{DataType, Field, Schema, TimeUnit};
+use arrow::record_batch::RecordBatch;
+use sqlbabel_compare::comparison::models::{RecordedColumn, RecordedResult};
+use sqlbabel_compare::values::models::ResultSet;
+
+use crate::clickhouse::profile::_helpers::type_names::canonical_type;
+use crate::clickhouse::profile::constants::{
+    CLOCK_COLONS, CLOCK_LENGTH, DATE_DASHES, DATE_LENGTH, DATE_TYPES, DATETIME_TYPE,
+    DATETIME64_START, DECIMAL_POINT, DECIMAL_START, FALSE_TEXT, FEBRUARY, FIXED_STRING_START,
+    FLOAT_MARKS, HOURS_PER_DAY, INT128_TYPE, MAX_DECIMAL_DIGITS, MICROS_PER_DAY, MICROS_PER_SECOND,
+    MICROSECOND_DIGITS, MINUTES_PER_HOUR, NOTHING_TYPE, SECONDS_PER_MINUTE, SPECIAL_FLOATS,
+    TEXT_TYPES, TRUE_TEXT,
+};
+use crate::errors::EvidenceError;
+use crate::results::models::ResultMetadata;
+
+/// How a ClickHouse column's cells decode.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Cells {
+    /// Arrow's strict cast from text: the integers up to 64 bits.
+    Cast(DataType),
+    /// `Int128`, as a 38-digit decimal, which every value must fit.
+    Int128,
+    /// `Float32`, digits as written or `inf`, `-inf` and `nan`.
+    Float32,
+    /// `Float64`, written the same way.
+    Float64,
+    /// A `Decimal(p,s)`, written without its trailing zeros.
+    Decimal(u8, i8),
+    /// `true` or `false`.
+    Boolean,
+    /// `Date` and `Date32`, `YYYY-MM-DD`.
+    Date,
+    /// `DateTime` and `DateTime64(p)`, `YYYY-MM-DD hh:mm:ss` then exactly `digits` fraction digits, wall time in the UTC session.
+    Timestamp {
+        /// The fraction digits of a second each cell has.
+        digits: usize,
+    },
+    /// Kept as ClickHouse's text.
+    Text,
+    /// `Nothing`: NULLs alone.
+    Nothing,
+}
+
+/// A ClickHouse result's rows, each text column decoded by its canonical type, which the recorded column names.
+pub(crate) fn text_result(
+    metadata: &ResultMetadata,
+    rows: &ResultSet,
+) -> Result<RecordedResult, EvidenceError> {
+    let label = &metadata.case_hash;
+    let invalid = |message: String| EvidenceError::InvalidResult(format!("{label}: {message}"));
+    let columns = &metadata.columns;
+    if rows.schema.fields().len() != columns.len() {
+        return Err(invalid(format!(
+            "the Arrow file has {} columns, the metadata describes {}",
+            rows.schema.fields().len(),
+            columns.len()
+        )));
+    }
+    let rows_read: usize = rows.batches.iter().map(RecordBatch::num_rows).sum();
+    if metadata.row_count != Some(rows_read as u64) {
+        return Err(invalid(format!(
+            "the Arrow file has {rows_read} rows, the metadata says {:?}",
+            metadata.row_count
+        )));
+    }
+    let canonical: Vec<String> = columns
+        .iter()
+        .map(|column| canonical_type(&column.type_name))
+        .collect();
+    let kinds: Vec<Cells> = canonical
+        .iter()
+        .zip(columns)
+        .map(|(name, column)| cells(name).map_err(|_| unknown(&column.type_name)))
+        .collect::<Result<_, _>>()
+        .map_err(invalid)?;
+    let fields: Vec<Field> = columns
+        .iter()
+        .zip(&kinds)
+        .map(|(column, kind)| Field::new(&column.name, data_type(kind), true))
+        .collect();
+    let schema = Arc::new(Schema::new(fields));
+    let mut batches: Vec<RecordBatch> = Vec::with_capacity(rows.batches.len());
+    for batch in &rows.batches {
+        let mut arrays: Vec<ArrayRef> = Vec::with_capacity(kinds.len());
+        for ((array, kind), column) in batch.columns().iter().zip(&kinds).zip(columns) {
+            let decoded = decoded(array.as_ref(), kind).map_err(|message| {
+                invalid(format!(
+                    "column `{}` of type {}: {message}",
+                    column.name, column.type_name
+                ))
+            })?;
+            arrays.push(decoded);
+        }
+        let batch = RecordBatch::try_new(Arc::clone(&schema), arrays)
+            .map_err(|error| invalid(error.to_string()))?;
+        batches.push(batch);
+    }
+    let recorded_columns: Vec<RecordedColumn> = columns
+        .iter()
+        .zip(canonical)
+        .map(|(column, snowflake_type)| RecordedColumn {
+            name: column.name.clone(),
+            snowflake_type,
+            sub_microsecond_checked: false,
+        })
+        .collect();
+    Ok(RecordedResult {
+        columns: recorded_columns,
+        rows: ResultSet { schema, batches },
+    })
+}
+
+fn unknown(type_name: &str) -> String {
+    format!("unknown ClickHouse type {type_name}")
+}
+
+/// How cells of the canonical type `canonical` decode, or why they cannot.
+fn cells(canonical: &str) -> Result<Cells, String> {
+    let cast = match canonical {
+        "UINT8" => Some(DataType::UInt8),
+        "UINT16" => Some(DataType::UInt16),
+        "UINT32" => Some(DataType::UInt32),
+        "UINT64" => Some(DataType::UInt64),
+        "INT8" => Some(DataType::Int8),
+        "INT16" => Some(DataType::Int16),
+        "INT32" => Some(DataType::Int32),
+        "INT64" => Some(DataType::Int64),
+        _ => None,
+    };
+    if let Some(cast) = cast {
+        return Ok(Cells::Cast(cast));
+    }
+    match canonical {
+        INT128_TYPE => return Ok(Cells::Int128),
+        "FLOAT32" => return Ok(Cells::Float32),
+        "FLOAT64" => return Ok(Cells::Float64),
+        "BOOL" => return Ok(Cells::Boolean),
+        DATETIME_TYPE => return Ok(Cells::Timestamp { digits: 0 }),
+        NOTHING_TYPE => return Ok(Cells::Nothing),
+        _ => {}
+    }
+    if DATE_TYPES.contains(&canonical) {
+        return Ok(Cells::Date);
+    }
+    if TEXT_TYPES.contains(&canonical) || arguments(canonical, FIXED_STRING_START).is_some() {
+        return Ok(Cells::Text);
+    }
+    if let Some(digits) = arguments(canonical, DATETIME64_START) {
+        let digits: usize = digits.parse().map_err(|_| unknown(canonical))?;
+        return match digits <= MICROSECOND_DIGITS {
+            true => Ok(Cells::Timestamp { digits }),
+            false => Err(unknown(canonical)),
+        };
+    }
+    let Some((precision, scale)) =
+        arguments(canonical, DECIMAL_START).and_then(|arguments| arguments.split_once(','))
+    else {
+        return Err(unknown(canonical));
+    };
+    let precision: u8 = precision.parse().map_err(|_| unknown(canonical))?;
+    let scale: i8 = scale.parse().map_err(|_| unknown(canonical))?;
+    match (1..=MAX_DECIMAL_DIGITS).contains(&precision)
+        && scale >= 0
+        && scale.unsigned_abs() <= precision
+    {
+        true => Ok(Cells::Decimal(precision, scale)),
+        false => Err(unknown(canonical)),
+    }
+}
+
+/// The arguments of `canonical` when it starts `start`, which ends before them, and ends with `)`.
+fn arguments<'a>(canonical: &'a str, start: &str) -> Option<&'a str> {
+    canonical.strip_prefix(start)?.strip_suffix(')')
+}
+
+fn data_type(kind: &Cells) -> DataType {
+    match kind {
+        Cells::Cast(data_type) => data_type.clone(),
+        Cells::Int128 => DataType::Decimal128(MAX_DECIMAL_DIGITS, 0),
+        Cells::Float32 => DataType::Float32,
+        Cells::Float64 => DataType::Float64,
+        Cells::Decimal(precision, scale) => DataType::Decimal128(*precision, *scale),
+        Cells::Boolean => DataType::Boolean,
+        Cells::Date => DataType::Date32,
+        Cells::Timestamp { .. } => DataType::Timestamp(TimeUnit::Microsecond, None),
+        Cells::Text | Cells::Nothing => DataType::Utf8,
+    }
+}
+
+fn decoded(array: &dyn Array, kind: &Cells) -> Result<ArrayRef, String> {
+    let texts: &StringArray = array
+        .as_string_opt::<i32>()
+        .ok_or_else(|| "the column is not stored as text".to_owned())?;
+    Ok(match kind {
+        Cells::Cast(data_type) => strict_cast(texts, data_type)?,
+        Cells::Int128 => decimal_array(each(texts, int128)?, MAX_DECIMAL_DIGITS, 0)?,
+        Cells::Float32 => Arc::new(Float32Array::from(each(texts, float32)?)),
+        Cells::Float64 => Arc::new(Float64Array::from(each(texts, float64)?)),
+        Cells::Decimal(precision, scale) => decimal_array(
+            each(texts, |text| unscaled(text, *precision, *scale))?,
+            *precision,
+            *scale,
+        )?,
+        Cells::Boolean => Arc::new(each(texts, boolean)?.into_iter().collect::<BooleanArray>()),
+        Cells::Date => Arc::new(Date32Array::from(each(texts, date_days)?)),
+        Cells::Timestamp { digits } => {
+            Arc::new(TimestampMicrosecondArray::from(each(texts, |text| {
+                timestamp_micros(text, *digits)
+            })?))
+        }
+        Cells::Text => Arc::new(texts.clone()),
+        Cells::Nothing => match texts.null_count() == texts.len() {
+            true => Arc::new(texts.clone()),
+            false => return Err("a Nothing column holds a value".to_owned()),
+        },
+    })
+}
+
+fn decimal_array(values: Vec<Option<i128>>, precision: u8, scale: i8) -> Result<ArrayRef, String> {
+    Ok(Arc::new(
+        Decimal128Array::from(values)
+            .with_precision_and_scale(precision, scale)
+            .map_err(|error| error.to_string())?,
+    ))
+}
+
+/// `texts` cast to `data_type`, failing on any cell that does not parse.
+fn strict_cast(texts: &StringArray, data_type: &DataType) -> Result<ArrayRef, String> {
+    let options = CastOptions {
+        safe: false,
+        ..CastOptions::default()
+    };
+    cast_with_options(texts, data_type, &options).map_err(|error| error.to_string())
+}
+
+/// Each cell decoded by `decode`; NULL stays NULL.
+fn each<T>(
+    texts: &StringArray,
+    decode: impl Fn(&str) -> Result<T, String>,
+) -> Result<Vec<Option<T>>, String> {
+    let mut values: Vec<Option<T>> = Vec::with_capacity(texts.len());
+    for cell in texts {
+        values.push(cell.map(&decode).transpose()?);
+    }
+    Ok(values)
+}
+
+/// Whether `text` is a whole number as ClickHouse writes it: digits, a minus first.
+fn whole_number(text: &str) -> bool {
+    let digits = text.strip_prefix('-').unwrap_or(text);
+    !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit())
+}
+
+/// An `Int128` value, which must fit the 38 digits a decimal holds.
+fn int128(text: &str) -> Result<i128, String> {
+    let beyond = || format!("`{text}` is no Int128 a 38-digit decimal holds");
+    if !whole_number(text) {
+        return Err(beyond());
+    }
+    let value: i128 = text.parse().map_err(|_| beyond())?;
+    let limit = 10_i128.pow(u32::from(MAX_DECIMAL_DIGITS));
+    match value.unsigned_abs() < limit.unsigned_abs() {
+        true => Ok(value),
+        false => Err(beyond()),
+    }
+}
+
+/// The special float `text` names, if it names one.
+fn special_float(text: &str) -> Option<f64> {
+    SPECIAL_FLOATS
+        .iter()
+        .find(|(spelling, _)| *spelling == text)
+        .map(|(_, value)| *value)
+}
+
+/// Whether `text` is a finite float as ClickHouse writes it, or Python's `json.dumps` rewrites it: digits, a point and an exponent.
+fn finite_float(text: &str) -> Result<&str, String> {
+    let digits = text.trim_start_matches('-');
+    match !digits.is_empty()
+        && digits
+            .bytes()
+            .all(|b| b.is_ascii_digit() || FLOAT_MARKS.contains(&b))
+    {
+        true => Ok(text),
+        false => Err(format!("`{text}` is not a float value")),
+    }
+}
+
+fn float64(text: &str) -> Result<f64, String> {
+    if let Some(value) = special_float(text) {
+        return Ok(value);
+    }
+    finite_float(text)?
+        .parse::<f64>()
+        .map_err(|error| format!("`{text}` is not a float value: {error}"))
+}
+
+fn float32(text: &str) -> Result<f32, String> {
+    if let Some(value) = special_float(text) {
+        return Ok(value as f32);
+    }
+    finite_float(text)?
+        .parse::<f32>()
+        .map_err(|error| format!("`{text}` is not a float value: {error}"))
+}
+
+/// The unscaled value of the decimal `text` at `scale`, failing beyond `precision` digits.
+fn unscaled(text: &str, precision: u8, scale: i8) -> Result<i128, String> {
+    let (negative, digits) = match text.strip_prefix('-') {
+        Some(rest) => (true, rest),
+        None => (false, text),
+    };
+    let (whole, fraction) = digits.split_once(DECIMAL_POINT).unwrap_or((digits, ""));
+    let scale = usize::from(scale.unsigned_abs());
+    let plain = !whole.is_empty()
+        && whole
+            .bytes()
+            .chain(fraction.bytes())
+            .all(|b| b.is_ascii_digit())
+        && fraction.len() <= scale;
+    let significant = whole.trim_start_matches('0').len() + scale;
+    if !plain || significant > usize::from(precision) {
+        return Err(format!(
+            "`{text}` is not a decimal of at most {precision} digits and {scale} after the point"
+        ));
+    }
+    let mut value: i128 = 0;
+    for byte in whole
+        .bytes()
+        .chain(fraction.bytes())
+        .chain(std::iter::repeat_n(b'0', scale - fraction.len()))
+    {
+        value = value * 10 + i128::from(byte - b'0');
+    }
+    Ok(if negative { -value } else { value })
+}
+
+fn boolean(text: &str) -> Result<bool, String> {
+    match text {
+        TRUE_TEXT => Ok(true),
+        FALSE_TEXT => Ok(false),
+        other => Err(format!("`{other}` is not a boolean value")),
+    }
+}
+
+/// Whether `text` is `length` bytes, digits but for `separator` at each of `at`.
+fn shaped(text: &str, length: usize, (separator, at): (u8, &[usize])) -> bool {
+    text.len() == length
+        && text
+            .bytes()
+            .enumerate()
+            .all(|(index, b)| match at.contains(&index) {
+                true => b == separator,
+                false => b.is_ascii_digit(),
+            })
+}
+
+/// A `YYYY-MM-DD` date's days since 1970-01-01 in the proleptic Gregorian calendar.
+fn date_days(text: &str) -> Result<i32, String> {
+    let unreadable = || format!("`{text}` is not a date ClickHouse writes");
+    if !shaped(text, DATE_LENGTH, (b'-', DATE_DASHES)) {
+        return Err(unreadable());
+    }
+    let field =
+        |range: std::ops::Range<usize>| text[range].parse::<i64>().map_err(|_| unreadable());
+    let (year, month, day) = (field(0..4)?, field(5..7)?, field(8..10)?);
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+    let month_days = match month {
+        2 if leap => 29,
+        2 => 28,
+        4 | 6 | 9 | 11 => 30,
+        1..=12 => 31,
+        _ => return Err(unreadable()),
+    };
+    if !(1..=month_days).contains(&day) {
+        return Err(unreadable());
+    }
+    let shifted = if month <= FEBRUARY { year - 1 } else { year };
+    let era = shifted.div_euclid(400);
+    let year_of_era = shifted - era * 400;
+    let day_of_year = (153 * ((month + 9) % 12) + 2) / 5 + day - 1;
+    let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
+    i32::try_from(era * 146_097 + day_of_era - 719_468).map_err(|_| unreadable())
+}
+
+/// A `YYYY-MM-DD hh:mm:ss` timestamp with exactly `digits` fraction digits as microseconds since 1970-01-01 00:00, its wall time in the UTC session.
+fn timestamp_micros(text: &str, digits: usize) -> Result<i64, String> {
+    let unreadable =
+        || format!("`{text}` is not a timestamp ClickHouse writes with {digits} fraction digits");
+    let (date, time) = text.split_once(' ').ok_or_else(unreadable)?;
+    let days = date_days(date).map_err(|_| unreadable())?;
+    let (clock, fraction) = match digits {
+        0 => (time, ""),
+        _ => time.split_once(DECIMAL_POINT).ok_or_else(unreadable)?,
+    };
+    if !shaped(clock, CLOCK_LENGTH, (b':', CLOCK_COLONS))
+        || fraction.len() != digits
+        || !fraction.bytes().all(|b| b.is_ascii_digit())
+    {
+        return Err(unreadable());
+    }
+    let field =
+        |range: std::ops::Range<usize>| clock[range].parse::<i64>().map_err(|_| unreadable());
+    let (hour, minute, second) = (field(0..2)?, field(3..5)?, field(6..8)?);
+    if hour >= HOURS_PER_DAY || minute >= MINUTES_PER_HOUR || second >= SECONDS_PER_MINUTE {
+        return Err(unreadable());
+    }
+    let micro: i64 = format!("{fraction:0<MICROSECOND_DIGITS$}")
+        .parse()
+        .map_err(|_| unreadable())?;
+    let clock = ((hour * MINUTES_PER_HOUR + minute) * SECONDS_PER_MINUTE + second)
+        * MICROS_PER_SECOND
+        + micro;
+    i64::from(days)
+        .checked_mul(MICROS_PER_DAY)
+        .and_then(|day| day.checked_add(clock))
+        .ok_or_else(unreadable)
+}
