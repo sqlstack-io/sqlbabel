@@ -133,7 +133,13 @@ pub(crate) fn drop_routine(
         ));
     }
     let index = named_routine(listed, catalog)?;
-    unviewed(catalog, ("drop_object", "drop"))?;
+    unviewed(
+        catalog,
+        (
+            "drop_object",
+            "drop while a view exists: PostgreSQL refuses to drop a function a view calls, which DuckDB's view does not record",
+        ),
+    )?;
     let sql = format!("DROP MACRO {}", written_name(&catalog.routines[index].name));
     Ok((sql, index))
 }
@@ -200,7 +206,13 @@ pub(crate) fn alter_routine(
             format!("`{new_name}` already has that name, which PostgreSQL refuses"),
         ));
     }
-    unviewed(catalog, ("alter_object", "rename or move"))?;
+    unviewed(
+        catalog,
+        (
+            "alter_object",
+            "rename or move while a view exists: PostgreSQL's view keeps calling the function, DuckDB's looks the name up again",
+        ),
+    )?;
     let others = Catalog {
         routines: catalog
             .routines
@@ -294,15 +306,10 @@ fn free_name(name: &str, catalog: &Catalog) -> Result<(), Refusal> {
     }
 }
 
-/// Refuses the statement `kind`, a function `what`, while a view exists: PostgreSQL binds a view to the function itself, and DuckDB looks its macro up by name each time the view is read.
-fn unviewed(catalog: &Catalog, (kind, what): (&str, &str)) -> Result<(), Refusal> {
+/// Refuses the statement `kind` of a function while a view exists, saying `why`: PostgreSQL binds a view to the function itself, and DuckDB looks its macro up by name each time the view is read.
+fn unviewed(catalog: &Catalog, (kind, why): (&str, &str)) -> Result<(), Refusal> {
     match catalog.relations.iter().any(|relation| relation.view) {
-        true => Err(refused(
-            kind,
-            format!(
-                "no rule converts a function {what} while a view exists: PostgreSQL's view keeps calling the function, DuckDB's looks the name up again"
-            ),
-        )),
+        true => Err(refused(kind, format!("no rule converts a function {why}"))),
         false => Ok(()),
     }
 }
