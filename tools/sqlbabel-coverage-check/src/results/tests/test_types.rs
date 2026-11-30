@@ -221,3 +221,11 @@ pub(crate) struct UncreditedTestCase {
     /// Text the problems hold, empty when there are none.
     pub(crate) expected_problem: &'static str,
 }
+
+/// COUNT_IF's listed case t001 recorded twice, in order, and the problem the measure reports.
+pub(crate) struct RepeatedUncreditedTestCase {
+    pub(crate) description: &'static str,
+    /// The outcomes and codes of t001's two statements, in the order the statements file lists them.
+    pub(crate) recorded: [(StatementOutcome, &'static [&'static str]); 2],
+    pub(crate) expected_problem: &'static str,
+}

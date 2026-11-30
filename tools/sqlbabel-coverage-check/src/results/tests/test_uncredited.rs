@@ -2,7 +2,7 @@ use crate::results::models::{ResultState, StatementOutcome};
 use crate::results::tests::helpers::{
     COUNT_IF_CASE, LINKS, citing, coded, measure_linked, obligation,
 };
-use crate::results::tests::test_types::UncreditedTestCase;
+use crate::results::tests::test_types::{RepeatedUncreditedTestCase, UncreditedTestCase};
 
 /// COUNT_IF's other case, which a second obligation cites as the stand-in.
 const STAND_IN: &str = "translation/functions/count-if.toml#t009";
@@ -66,6 +66,19 @@ fn given_uncredited_cases_when_measuring_then_they_count_for_no_form_and_never_h
             expected_state: None,
             expected_uncredited: (0, 0),
             expected_problem: "with no TypeCombination obligation of sf.functions.count-if",
+        },
+        UncreditedTestCase {
+            description: "the only other obligation is a boundary of another subkind",
+            uncredited: ROW_ORDER,
+            obligations: obligation(1, &citing(COUNT_IF_CASE))
+                .replace("type_combination\"", "boundary\"\nsubkind = \"overflow\"")
+                + &obligation(2, &citing(STAND_IN))
+                    .replace("type_combination\"", "boundary\"\nsubkind = \"magnitude\""),
+            listed: diverging,
+            stand_in: StatementOutcome::Matching,
+            expected_state: None,
+            expected_uncredited: (0, 0),
+            expected_problem: "with no Boundary obligation of sf.functions.count-if",
         },
         UncreditedTestCase {
             description: "the stand-in's only obligation also cites the uncredited case",
@@ -165,6 +178,12 @@ fn given_uncredited_cases_when_measuring_then_they_count_for_no_form_and_never_h
                 .state
         });
         let counts = measured.as_ref().map_or((0, 0), |report| {
+            assert_eq!(
+                report.forms.uncredited_cases,
+                report.uncredited_cases.len(),
+                "{}",
+                test_case.description
+            );
             (report.uncredited_cases.len(), report.obligations.uncredited)
         });
         let problems = measured.err().unwrap_or_default().join("; ");
@@ -174,6 +193,43 @@ fn given_uncredited_cases_when_measuring_then_they_count_for_no_form_and_never_h
             "{}: {problems}",
             test_case.description
         );
+        assert!(
+            problems.contains(test_case.expected_problem),
+            "{}: {problems}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_an_uncredited_case_recorded_twice_when_measuring_then_the_measure_fails() {
+    let obligations = obligation(1, &citing(COUNT_IF_CASE)) + &obligation(2, &citing(STAND_IN));
+    let diverging = (StatementOutcome::DeclaredDivergence, ROW_ORDER_RAISED);
+    let differing = (StatementOutcome::Differs, &[] as &[&str]);
+    let test_cases = [
+        RepeatedUncreditedTestCase {
+            description: "a differing statement, then the diverging one",
+            recorded: [differing, diverging],
+            expected_problem: "listed twice",
+        },
+        RepeatedUncreditedTestCase {
+            description: "the diverging statement, then a differing one",
+            recorded: [diverging, differing],
+            expected_problem: "is Differs, not a declared divergence",
+        },
+    ];
+    for test_case in test_cases {
+        let [first, second] = test_case.recorded;
+        let measured = measure_linked(
+            vec![
+                coded(COUNT_IF_CASE, first),
+                coded(COUNT_IF_CASE, second),
+                coded(STAND_IN, (StatementOutcome::Matching, &["SBL0003"])),
+            ],
+            &format!("{LINKS}{ROW_ORDER}"),
+            (&obligations, ""),
+        );
+        let problems = measured.err().unwrap_or_default().join("; ");
         assert!(
             problems.contains(test_case.expected_problem),
             "{}: {problems}",
