@@ -8,6 +8,28 @@ id = "pg.functions.aggregate.any-value.t001"
 form = "pg.functions.aggregate.any-value"
 kind = "type_combination"
 target = "integer"
+note = "any_value over rows holding one integer and NULLs Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.any-value.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.any-value.t002"
+form = "pg.functions.aggregate.any-value"
+kind = "type_combination"
+target = "text"
+note = "any_value over rows holding one text Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.any-value.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.any-value.t003"
+form = "pg.functions.aggregate.any-value"
+kind = "type_combination"
+target = "integer"
 note = "any_value with arguments of type integer."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -15,7 +37,7 @@ cases = ["cases/translation/functions/aggregate.any-value.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.any-value.t002"
+id = "pg.functions.aggregate.any-value.t004"
 form = "pg.functions.aggregate.any-value"
 kind = "null_argument"
 target = "integer"
@@ -26,7 +48,7 @@ cases = ["cases/translation/functions/aggregate.any-value.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.any-value.t003"
+id = "pg.functions.aggregate.any-value.t005"
 form = "pg.functions.aggregate.any-value"
 kind = "error_parity"
 target = "text"
@@ -34,6 +56,39 @@ note = "any_value with a text value where the page documents integer."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/aggregate.any-value.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.array-agg-order-by.t001"
+form = "pg.functions.aggregate.array-agg-order-by"
+kind = "type_combination"
+target = "integer"
+note = "array_agg of integers ordered descending Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.array-agg-order-by.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.array-agg-order-by.t002"
+form = "pg.functions.aggregate.array-agg-order-by"
+kind = "type_combination"
+target = "text, integer"
+note = "array_agg of text ordered by another column Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.array-agg-order-by.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.array-agg-order-by.t003"
+form = "pg.functions.aggregate.array-agg-order-by"
+kind = "null_argument"
+target = "integer"
+note = "array_agg of only NULL Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.array-agg-order-by.hand.toml#h003"]
 required = true
 
 [[obligation]]
@@ -631,7 +686,73 @@ cases = ["cases/translation/functions/aggregate.every.toml#t003_wrong_kind"]
 required = true
 
 [[obligation]]
+id = "pg.functions.aggregate.json-agg-order-by.t001"
+form = "pg.functions.aggregate.json-agg-order-by"
+kind = "type_combination"
+target = "integer, integer"
+note = "json_agg ordered by another column, rows tied on it holding one value Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-agg-order-by.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.json-agg-order-by.t002"
+form = "pg.functions.aggregate.json-agg-order-by"
+kind = "type_combination"
+target = "text"
+note = "json_agg of text ordered descending with NULLs last Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-agg-order-by.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.json-agg-order-by.t003"
+form = "pg.functions.aggregate.json-agg-order-by"
+kind = "null_argument"
+target = "integer"
+note = "json_agg of only NULL Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-agg-order-by.hand.toml#h003"]
+required = true
+
+[[obligation]]
 id = "pg.functions.aggregate.json-agg-strict.t001"
+form = "pg.functions.aggregate.json-agg-strict"
+kind = "type_combination"
+target = "integer"
+note = "json_agg_strict of integers ordered by the value Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-agg-strict.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.json-agg-strict.t002"
+form = "pg.functions.aggregate.json-agg-strict"
+kind = "type_combination"
+target = "text"
+note = "json_agg_strict of text ordered descending Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-agg-strict.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.json-agg-strict.t003"
+form = "pg.functions.aggregate.json-agg-strict"
+kind = "null_argument"
+target = "integer"
+note = "json_agg_strict of only NULL Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-agg-strict.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.json-agg-strict.t004"
 form = "pg.functions.aggregate.json-agg-strict"
 kind = "type_combination"
 target = "integer"
@@ -642,7 +763,7 @@ cases = ["cases/translation/functions/aggregate.json-agg-strict.toml#t001_types_
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.json-agg-strict.t002"
+id = "pg.functions.aggregate.json-agg-strict.t005"
 form = "pg.functions.aggregate.json-agg-strict"
 kind = "null_argument"
 target = "integer"
@@ -653,7 +774,7 @@ cases = ["cases/translation/functions/aggregate.json-agg-strict.toml#t002_null_1
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.json-agg-strict.t003"
+id = "pg.functions.aggregate.json-agg-strict.t006"
 form = "pg.functions.aggregate.json-agg-strict"
 kind = "error_parity"
 target = "text"
@@ -675,7 +796,51 @@ cases = ["cases/translation/functions/aggregate.json-arrayagg.toml#t001_literal"
 required = true
 
 [[obligation]]
+id = "pg.functions.aggregate.json-object-agg-order-by.t001"
+form = "pg.functions.aggregate.json-object-agg-order-by"
+kind = "type_combination"
+target = "text, integer"
+note = "json_object_agg ordered by the key Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-object-agg-order-by.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.json-object-agg-order-by.t002"
+form = "pg.functions.aggregate.json-object-agg-order-by"
+kind = "type_combination"
+target = "integer, integer"
+note = "json_object_agg of integer keys ordered descending by the value Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-object-agg-order-by.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.json-object-agg-order-by.t003"
+form = "pg.functions.aggregate.json-object-agg-order-by"
+kind = "null_argument"
+target = "text, integer"
+note = "json_object_agg of a NULL key Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-object-agg-order-by.hand.toml#h003"]
+required = true
+
+[[obligation]]
 id = "pg.functions.aggregate.json-object-agg-strict.t001"
+form = "pg.functions.aggregate.json-object-agg-strict"
+kind = "type_combination"
+target = "text, integer"
+note = "json_object_agg_strict ordered by the key Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-object-agg-strict.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.json-object-agg-strict.t002"
 form = "pg.functions.aggregate.json-object-agg-strict"
 kind = "type_combination"
 target = "integer, integer"
@@ -686,7 +851,7 @@ cases = ["cases/translation/functions/aggregate.json-object-agg-strict.toml#t001
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.json-object-agg-strict.t002"
+id = "pg.functions.aggregate.json-object-agg-strict.t003"
 form = "pg.functions.aggregate.json-object-agg-strict"
 kind = "null_argument"
 target = "integer, integer"
@@ -697,7 +862,7 @@ cases = ["cases/translation/functions/aggregate.json-object-agg-strict.toml#t002
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.json-object-agg-strict.t003"
+id = "pg.functions.aggregate.json-object-agg-strict.t004"
 form = "pg.functions.aggregate.json-object-agg-strict"
 kind = "null_argument"
 target = "integer, integer"
@@ -708,7 +873,7 @@ cases = ["cases/translation/functions/aggregate.json-object-agg-strict.toml#t003
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.json-object-agg-strict.t004"
+id = "pg.functions.aggregate.json-object-agg-strict.t005"
 form = "pg.functions.aggregate.json-object-agg-strict"
 kind = "error_parity"
 target = "text, integer"
@@ -722,6 +887,28 @@ required = true
 id = "pg.functions.aggregate.json-object-agg-unique.t001"
 form = "pg.functions.aggregate.json-object-agg-unique"
 kind = "type_combination"
+target = "text, integer"
+note = "json_object_agg_unique ordered by the key Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-object-agg-unique.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.json-object-agg-unique.t002"
+form = "pg.functions.aggregate.json-object-agg-unique"
+kind = "error_parity"
+target = "text, integer"
+note = "json_object_agg_unique of a repeated key Hand-written."
+catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-object-agg-unique.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.json-object-agg-unique.t003"
+form = "pg.functions.aggregate.json-object-agg-unique"
+kind = "type_combination"
 target = "integer, integer"
 note = "json_object_agg_unique with arguments of type integer, integer."
 catches = "the argument types read another way, or the result typed otherwise"
@@ -730,7 +917,7 @@ cases = ["cases/translation/functions/aggregate.json-object-agg-unique.toml#t001
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.json-object-agg-unique.t002"
+id = "pg.functions.aggregate.json-object-agg-unique.t004"
 form = "pg.functions.aggregate.json-object-agg-unique"
 kind = "null_argument"
 target = "integer, integer"
@@ -741,7 +928,7 @@ cases = ["cases/translation/functions/aggregate.json-object-agg-unique.toml#t002
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.json-object-agg-unique.t003"
+id = "pg.functions.aggregate.json-object-agg-unique.t005"
 form = "pg.functions.aggregate.json-object-agg-unique"
 kind = "null_argument"
 target = "integer, integer"
@@ -752,7 +939,7 @@ cases = ["cases/translation/functions/aggregate.json-object-agg-unique.toml#t003
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.json-object-agg-unique.t004"
+id = "pg.functions.aggregate.json-object-agg-unique.t006"
 form = "pg.functions.aggregate.json-object-agg-unique"
 kind = "error_parity"
 target = "text, integer"
@@ -766,6 +953,17 @@ required = true
 id = "pg.functions.aggregate.json-object-agg-unique-strict.t001"
 form = "pg.functions.aggregate.json-object-agg-unique-strict"
 kind = "type_combination"
+target = "text, integer"
+note = "json_object_agg_unique_strict ordered by the key Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.json-object-agg-unique-strict.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.json-object-agg-unique-strict.t002"
+form = "pg.functions.aggregate.json-object-agg-unique-strict"
+kind = "type_combination"
 target = "integer, integer"
 note = "json_object_agg_unique_strict with arguments of type integer, integer."
 catches = "the argument types read another way, or the result typed otherwise"
@@ -774,7 +972,7 @@ cases = ["cases/translation/functions/aggregate.json-object-agg-unique-strict.to
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.json-object-agg-unique-strict.t002"
+id = "pg.functions.aggregate.json-object-agg-unique-strict.t003"
 form = "pg.functions.aggregate.json-object-agg-unique-strict"
 kind = "null_argument"
 target = "integer, integer"
@@ -785,7 +983,7 @@ cases = ["cases/translation/functions/aggregate.json-object-agg-unique-strict.to
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.json-object-agg-unique-strict.t003"
+id = "pg.functions.aggregate.json-object-agg-unique-strict.t004"
 form = "pg.functions.aggregate.json-object-agg-unique-strict"
 kind = "null_argument"
 target = "integer, integer"
@@ -796,7 +994,7 @@ cases = ["cases/translation/functions/aggregate.json-object-agg-unique-strict.to
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.json-object-agg-unique-strict.t004"
+id = "pg.functions.aggregate.json-object-agg-unique-strict.t005"
 form = "pg.functions.aggregate.json-object-agg-unique-strict"
 kind = "error_parity"
 target = "text, integer"
@@ -818,7 +1016,73 @@ cases = ["cases/translation/functions/aggregate.json-objectagg.toml#t001_literal
 required = true
 
 [[obligation]]
+id = "pg.functions.aggregate.jsonb-agg-order-by.t001"
+form = "pg.functions.aggregate.jsonb-agg-order-by"
+kind = "type_combination"
+target = "integer, integer"
+note = "jsonb_agg ordered by another column Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.jsonb-agg-order-by.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.jsonb-agg-order-by.t002"
+form = "pg.functions.aggregate.jsonb-agg-order-by"
+kind = "type_combination"
+target = "text"
+note = "jsonb_agg of text ordered by the value Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.jsonb-agg-order-by.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.jsonb-agg-order-by.t003"
+form = "pg.functions.aggregate.jsonb-agg-order-by"
+kind = "null_argument"
+target = "integer"
+note = "jsonb_agg of only NULL Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.jsonb-agg-order-by.hand.toml#h003"]
+required = true
+
+[[obligation]]
 id = "pg.functions.aggregate.jsonb-agg-strict.t001"
+form = "pg.functions.aggregate.jsonb-agg-strict"
+kind = "type_combination"
+target = "integer"
+note = "jsonb_agg_strict of integers ordered by the value Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.jsonb-agg-strict.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.jsonb-agg-strict.t002"
+form = "pg.functions.aggregate.jsonb-agg-strict"
+kind = "type_combination"
+target = "text"
+note = "jsonb_agg_strict of text ordered descending Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.jsonb-agg-strict.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.jsonb-agg-strict.t003"
+form = "pg.functions.aggregate.jsonb-agg-strict"
+kind = "null_argument"
+target = "integer"
+note = "jsonb_agg_strict of only NULL Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.jsonb-agg-strict.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.jsonb-agg-strict.t004"
 form = "pg.functions.aggregate.jsonb-agg-strict"
 kind = "type_combination"
 target = "integer"
@@ -829,7 +1093,7 @@ cases = ["cases/translation/functions/aggregate.jsonb-agg-strict.toml#t001_types
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.jsonb-agg-strict.t002"
+id = "pg.functions.aggregate.jsonb-agg-strict.t005"
 form = "pg.functions.aggregate.jsonb-agg-strict"
 kind = "null_argument"
 target = "integer"
@@ -840,7 +1104,7 @@ cases = ["cases/translation/functions/aggregate.jsonb-agg-strict.toml#t002_null_
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.jsonb-agg-strict.t003"
+id = "pg.functions.aggregate.jsonb-agg-strict.t006"
 form = "pg.functions.aggregate.jsonb-agg-strict"
 kind = "error_parity"
 target = "text"
@@ -848,6 +1112,28 @@ note = "jsonb_agg_strict with a text value where the page documents integer."
 catches = "a value returned where PostgreSQL rejects the arguments, or another error kind"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/functions/aggregate.jsonb-agg-strict.toml#t005_wrong_kind"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.jsonb-object-agg-order-by.t001"
+form = "pg.functions.aggregate.jsonb-object-agg-order-by"
+kind = "type_combination"
+target = "text, integer"
+note = "jsonb_object_agg ordered by the value Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.jsonb-object-agg-order-by.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.jsonb-object-agg-order-by.t002"
+form = "pg.functions.aggregate.jsonb-object-agg-order-by"
+kind = "null_argument"
+target = "text, integer"
+note = "jsonb_object_agg with a NULL value Hand-written."
+catches = "a NULL argument returning a value, or raising where PostgreSQL returns NULL"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.jsonb-object-agg-order-by.hand.toml#h002"]
 required = true
 
 [[obligation]]
@@ -1845,6 +2131,28 @@ id = "pg.functions.aggregate.string-agg.t001"
 form = "pg.functions.aggregate.string-agg"
 kind = "type_combination"
 target = "text, text"
+note = "string_agg with each row's own separator, ordered by the value Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.string-agg.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.string-agg.t002"
+form = "pg.functions.aggregate.string-agg"
+kind = "type_combination"
+target = "text, integer"
+note = "string_agg ordered by another column Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/aggregate.string-agg.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.functions.aggregate.string-agg.t003"
+form = "pg.functions.aggregate.string-agg"
+kind = "type_combination"
+target = "text, text"
 note = "string_agg with arguments of type text, text."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -1852,7 +2160,7 @@ cases = ["cases/translation/functions/aggregate.string-agg.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.string-agg.t002"
+id = "pg.functions.aggregate.string-agg.t004"
 form = "pg.functions.aggregate.string-agg"
 kind = "null_argument"
 target = "text, text"
@@ -1863,7 +2171,7 @@ cases = ["cases/translation/functions/aggregate.string-agg.toml#t002_null_1"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.string-agg.t003"
+id = "pg.functions.aggregate.string-agg.t005"
 form = "pg.functions.aggregate.string-agg"
 kind = "null_argument"
 target = "text, text"
@@ -1874,7 +2182,7 @@ cases = ["cases/translation/functions/aggregate.string-agg.toml#t003_null_2"]
 required = true
 
 [[obligation]]
-id = "pg.functions.aggregate.string-agg.t004"
+id = "pg.functions.aggregate.string-agg.t006"
 form = "pg.functions.aggregate.string-agg"
 kind = "error_parity"
 target = "integer[], text"
