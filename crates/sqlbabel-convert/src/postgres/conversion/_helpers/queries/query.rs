@@ -417,6 +417,27 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
         .collect::<Result<_, _>>()?;
     distinct_names(names.iter())?;
     let _rule = log.rule(FIXTURE_RULE);
+    let (rows_sql, columns) = values_rows(values, &names, (log, false))?;
+    let quoted_names: Vec<String> = names.iter().map(|name| quoted(name)).collect();
+    Ok(Table {
+        name: name.to_owned(),
+        sql: format!(
+            "{} AS (SELECT * FROM (VALUES {}) AS {}({}))",
+            quoted(name),
+            rows_sql,
+            quoted(name),
+            quoted_names.join(", ")
+        ),
+        columns,
+    })
+}
+
+/// The rows of a `VALUES` list as DuckDB SQL and its columns, typed as PostgreSQL types them: each column the common type of its values, a NULL cast to it. Where `untyped_text`, a column of only untyped string literals and NULLs is `text`, as PostgreSQL resolves it; any other untyped string literal is refused.
+pub(crate) fn values_rows(
+    values: &Payload,
+    names: &[String],
+    (log, untyped_text): (&ProvenanceLog, bool),
+) -> Result<(String, Columns), Refusal> {
     let empty = Scope::default();
     let site = Site {
         log,
@@ -448,7 +469,10 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
         );
     }
     if rows.is_empty() || names.is_empty() {
-        return Err(not_fixture());
+        return Err(refused(
+            "values",
+            "no rule converts a VALUES list without rows or columns".to_owned(),
+        ));
     }
     let mut columns: Columns = Vec::new();
     for (index, column) in names.iter().enumerate() {
@@ -456,7 +480,13 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
         let untyped = cells
             .iter()
             .any(|cell| matches!(cell.literal, Some(Literal::Text(_))));
+        let text = untyped_text
+            && cells.iter().all(|cell| {
+                matches!(cell.literal, Some(Literal::Text(_)))
+                    || cell.data_type == PostgresType::Null
+            });
         match common_type("values", &cells) {
+            _ if text => columns.push((column.clone(), PostgresType::Text)),
             Ok(data_type) if !untyped => columns.push((column.clone(), data_type)),
             _ => {
                 return Err(refused(
@@ -479,18 +509,7 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
         }
         rows_sql.push(format!("({})", cells.join(", ")));
     }
-    let quoted_names: Vec<String> = names.iter().map(|name| quoted(name)).collect();
-    Ok(Table {
-        name: name.to_owned(),
-        sql: format!(
-            "{} AS (SELECT * FROM (VALUES {}) AS {}({}))",
-            quoted(name),
-            rows_sql.join(", "),
-            quoted(name),
-            quoted_names.join(", ")
-        ),
-        columns,
-    })
+    Ok((rows_sql.join(", "), columns))
 }
 
 /// The block's named windows by name: `WINDOW w AS (...)`.
