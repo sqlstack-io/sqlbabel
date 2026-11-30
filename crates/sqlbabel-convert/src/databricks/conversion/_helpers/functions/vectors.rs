@@ -16,8 +16,6 @@ pub(crate) fn vector_rewrite(name: &str) -> Option<Rewrite> {
         "VECTOR_INNER_PRODUCT" => inner_product,
         "VECTOR_COSINE_SIMILARITY" => cosine_similarity,
         "VECTOR_NORM" => norm,
-        "VECTOR_L2_DISTANCE" => l2_distance,
-        "VECTOR_NORMALIZE" => normalize,
         _ => return None,
     };
     Some(rewrite)
@@ -54,33 +52,6 @@ fn norm(values: &[Emitted]) -> Option<Emitted> {
             root.sql
         ),
         DatabricksType::Float,
-    ))
-}
-
-/// `VECTOR_L2_DISTANCE(a, b)`: the square root of the DOUBLE sum of squared DOUBLE differences as Java narrows it to FLOAT, NULL for a NULL vector or element, raising for unequal dimensions.
-fn l2_distance(values: &[Emitted]) -> Option<Emitted> {
-    let [a, b] = vectors(values)?;
-    let distance = narrowed(format!("sqrt({})", squared_distance(a, b)?))?;
-    Some(typed(checked(a, b, &distance.sql), DatabricksType::Float))
-}
-
-/// `VECTOR_NORMALIZE(a)`: each element over the DOUBLE L2 norm, narrowed to FLOAT, NULL for a zero or empty vector and for a NULL vector or element.
-fn normalize(values: &[Emitted]) -> Option<Emitted> {
-    let [a] = values else { return None };
-    float_vector(a)?;
-    let (e, t) = (LAMBDA_ELEMENT, LAMBDA_TOTAL);
-    let normalized = format!(
-        "list_transform([sqrt({})], lambda {t}: CASE WHEN {t} = 0 THEN NULL \
-         ELSE list_transform(CAST({} AS DOUBLE[]), lambda {e}: CAST({e} / {t} AS FLOAT)) END)[1]",
-        dot(a, a)?,
-        a.sql
-    );
-    Some(typed(
-        format!(
-            "CASE WHEN {} THEN NULL ELSE {normalized} END",
-            holds_null(a)
-        ),
-        DatabricksType::Array(Element::Float),
     ))
 }
 
@@ -128,44 +99,22 @@ fn checked(a: &Emitted, b: &Emitted, result: &str) -> String {
     )
 }
 
-/// The inner product of two FLOAT vectors in DOUBLE, summed as [`blocked_sum`] sums it; `None` when a vector's SQL may name a lambda parameter.
+/// The inner product of two FLOAT vectors in DOUBLE, summed as Databricks sums it: each block of [`VECTOR_BLOCK`] products left to right, then the blocks and the remaining products in turn from 0.0; `None` when a vector's SQL may name a lambda parameter.
 fn dot(a: &Emitted, b: &Emitted) -> Option<String> {
     if captured(&a.sql) || captured(&b.sql) {
         return None;
     }
-    Some(blocked_sum(&format!(
-        "list_transform(CAST({a} AS DOUBLE[]), lambda {LAMBDA_ELEMENT}, {LAMBDA_INDEX}: \
-         {LAMBDA_ELEMENT} * (CAST({b} AS DOUBLE[]))[{LAMBDA_INDEX}])",
-        a = a.sql,
-        b = b.sql
-    )))
-}
-
-/// The sum of squared DOUBLE differences of two FLOAT vectors, summed as [`blocked_sum`] sums it; `None` when a vector's SQL may name a lambda parameter.
-fn squared_distance(a: &Emitted, b: &Emitted) -> Option<String> {
-    if captured(&a.sql) || captured(&b.sql) {
-        return None;
-    }
-    let difference = format!(
-        "({LAMBDA_ELEMENT} - (CAST({b} AS DOUBLE[]))[{LAMBDA_INDEX}])",
-        b = b.sql
-    );
-    Some(blocked_sum(&format!(
-        "list_transform(CAST({a} AS DOUBLE[]), lambda {LAMBDA_ELEMENT}, {LAMBDA_INDEX}: {difference} * {difference})",
-        a = a.sql
-    )))
-}
-
-/// The DOUBLE list `terms` summed as Databricks sums it: each block of [`VECTOR_BLOCK`] terms left to right, then the blocks and the remaining terms in turn from 0.0.
-fn blocked_sum(terms: &str) -> String {
-    let block: Vec<String> = (1..=VECTOR_BLOCK)
+    let terms: Vec<String> = (1..=VECTOR_BLOCK)
         .map(|k| format!("{LAMBDA_ELEMENT}[{VECTOR_BLOCK} * {LAMBDA_INDEX} + {k}]"))
         .collect();
-    format!(
-        "list_transform([{terms}], lambda {LAMBDA_ELEMENT}: \
+    Some(format!(
+        "list_transform([list_transform(CAST({a} AS DOUBLE[]), lambda {LAMBDA_ELEMENT}, {LAMBDA_INDEX}: \
+         {LAMBDA_ELEMENT} * (CAST({b} AS DOUBLE[]))[{LAMBDA_INDEX}])], lambda {LAMBDA_ELEMENT}: \
          list_reduce(list_concat(list_transform(range(0, len({LAMBDA_ELEMENT}) // {VECTOR_BLOCK}), \
          lambda {LAMBDA_INDEX}: {}), {LAMBDA_ELEMENT}[len({LAMBDA_ELEMENT}) // {VECTOR_BLOCK} * {VECTOR_BLOCK} + 1:]), \
          lambda {LAMBDA_TOTAL}, {LAMBDA_INDEX}: {LAMBDA_TOTAL} + {LAMBDA_INDEX}, 0.0))[1]",
-        block.join(" + "),
-    )
+        terms.join(" + "),
+        a = a.sql,
+        b = b.sql
+    ))
 }
