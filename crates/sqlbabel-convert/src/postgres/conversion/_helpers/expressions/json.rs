@@ -16,8 +16,8 @@ use crate::postgres::conversion::constants::{
     ABSENT_ON_NULL, EMPTY_CONTAINER, JSON_CONTROLS, JSON_FIRST_PRINTABLE, JSON_FUNCTIONS,
     JSON_INDEX_STEP, JSON_LENIENT, JSON_MAX_DEPTH, JSON_MAX_DIGITS, JSON_RESPACE, JSON_RULE,
     JSON_STRING, JSON_SURROGATE, JSON_TEXT_ERROR, JSONB_UNHELD_ESCAPES, JSONB_UNHELD_TOKENS,
-    LAST_NULL_MEMBER, MINUS_ZERO_DIGITS, NULL_MEMBER, OPTION_NODE, UNREAD_JSON_ERROR,
-    UNREAD_JSON_TEXT_ERROR, ZERO_DIGITS,
+    LAST_NULL_MEMBER, MINUS_ZERO_DIGITS, NULL_KEY_ERROR, NULL_MEMBER, OPTION_NODE,
+    UNREAD_JSON_ERROR, UNREAD_JSON_TEXT_ERROR, ZERO_DIGITS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -968,7 +968,7 @@ fn controls_check(text: &str, value: &Emitted) -> Vec<(String, String)> {
 }
 
 /// `to_json`, `to_jsonb`, `array_to_json` and `json_scalar` of a number, boolean, text or array, or a JSON value as itself.
-fn to_json(value: &Emitted, target: PostgresType) -> Option<Emitted> {
+pub(crate) fn to_json(value: &Emitted, target: PostgresType) -> Option<Emitted> {
     use PostgresType as T;
     let x = &value.sql;
     match value.data_type {
@@ -1003,7 +1003,7 @@ fn pairs(array: &Emitted, odd: &str, jsonb: bool) -> Emitted {
         (format!("len({x}) % 2 = 1"), rejected(odd)),
         (
             format!("list_bool_or(list_transform({starts}, lambda i: {x}[i] IS NULL))"),
-            rejected("null value not allowed for object key"),
+            rejected(NULL_KEY_ERROR),
         ),
     ];
     checks.extend(controls_check(&format!("array_to_string({x}, '')"), array));
