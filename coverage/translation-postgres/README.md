@@ -45,7 +45,7 @@ file lists only what differs.
   documented statement form each one is (`spelling:stmt_*`), its serial column types and its
   schema-qualified names, since one statement node covers several forms.
   `uncounted_statements` in the policy names `TRUNCATE TABLE`, whose command tag carries no count.
-- `not-translatable.toml`: eight groups, signed off in `reviews/results.toml`. The geometric,
+- `not-translatable.toml`: nine groups, signed off in `reviews/results.toml`. The geometric,
   network and range types are not in a group: each is a fixed algorithm DuckDB can compute, so
   their forms count as translatable.
 - `obligations/<family>.toml`: one obligation per generated type-combination, NULL-argument and

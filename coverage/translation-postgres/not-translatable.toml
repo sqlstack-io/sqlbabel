@@ -425,6 +425,14 @@ forms = [
 ]
 
 [[group]]
+id = "per-call-clock"
+reason = "clock_timestamp() and timeofday() read the wall clock at each call, so two calls in one statement, or one call over many rows, return different times. DuckDB has no per-call clock read: its clock functions all return the start of the transaction."
+forms = [
+  "pg.functions.datetime.clock-timestamp",
+  "pg.functions.datetime.timeofday",
+]
+
+[[group]]
 id = "procedural"
 reason = "DO, and the ALTER FUNCTION, PROCEDURE and ROUTINE actions that set planner hints (COST, ROWS, PARALLEL, LEAKPROOF, SUPPORT and volatility), SECURITY DEFINER or INVOKER, extension dependencies, or settings for a routine's calls. DuckDB has no procedural language to run a DO block in and cannot scope a setting or a privilege context to one call, and the planner hints change no result, so a matching result is not possible or not meaningful."
 forms = [
@@ -563,18 +571,8 @@ forms = [
 
 [[group]]
 id = "session-and-randomness"
-reason = "now() and the other clocks, the current_user, current_role, session_user, system_user, user, current_database and current_catalog functions, current_query, version(), random_normal, gen_random_uuid, uuidv4 and uuidv7, the client and server address functions, and age of a transaction ID. Their values depend on when, where, by whom or through which client text PostgreSQL runs them, on the server's build or transactions, or on its random generator, so a DuckDB run cannot give the same value. current_query returns the text the client sent."
+reason = "The current_user, current_role, session_user, system_user, user, current_database and current_catalog functions, current_query, version(), random_normal, gen_random_uuid, uuidv4 and uuidv7, the client and server address functions, and age of a transaction ID. Their values depend on where, by whom or through which client text PostgreSQL runs them, on the server's build or transactions, or on its random generator, so a DuckDB run cannot give the same value. current_query returns the text the client sent."
 forms = [
-  "pg.functions.datetime.clock-timestamp",
-  "pg.functions.datetime.current-date-noparens",
-  "pg.functions.datetime.current-time",
-  "pg.functions.datetime.current-timestamp",
-  "pg.functions.datetime.localtime",
-  "pg.functions.datetime.localtimestamp",
-  "pg.functions.datetime.now",
-  "pg.functions.datetime.statement-timestamp",
-  "pg.functions.datetime.timeofday",
-  "pg.functions.datetime.transaction-timestamp",
   "pg.functions.info.age",
   "pg.functions.info.current-catalog-noparens",
   "pg.functions.info.current-database",
