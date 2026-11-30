@@ -14,7 +14,7 @@ use crate::postgres::conversion::_helpers::effects::rows::{
 };
 use crate::postgres::conversion::_helpers::effects::session::utility;
 use crate::postgres::conversion::_helpers::support::tree::{node_kind, refused};
-use crate::postgres::conversion::constants::MAX_TREE_DEPTH;
+use crate::postgres::conversion::constants::{MAX_TREE_DEPTH, STATEMENT_CLOCK_FUNCTION};
 
 /// `tree` as DuckDB SQL, the catalog updated with what it defines.
 pub(crate) fn effect_statement(
@@ -29,7 +29,31 @@ pub(crate) fn effect_statement(
     }
     let node = serde_json::to_value(tree)
         .map_err(|error| refused("statement", format!("the tree does not serialise: {error}")))?;
+    if catalog.before_transaction.is_some() && calls(&node, STATEMENT_CLOCK_FUNCTION) {
+        return Err(refused(
+            "statement",
+            format!(
+                "no rule converts {STATEMENT_CLOCK_FUNCTION} inside an explicit transaction, where PostgreSQL reads each statement's start and DuckDB's now() the transaction's"
+            ),
+        ));
+    }
     converted(&node, (catalog, log))
+}
+
+/// Whether `node` calls the function `name` anywhere within it.
+fn calls(node: &Value, name: &str) -> bool {
+    match node {
+        Value::Object(fields) => {
+            let named = fields
+                .get("function")
+                .and_then(|function| function.get("name"))
+                .and_then(Value::as_str)
+                .is_some_and(|called| called.eq_ignore_ascii_case(name));
+            named || fields.values().any(|child| calls(child, name))
+        }
+        Value::Array(items) => items.iter().any(|item| calls(item, name)),
+        _ => false,
+    }
 }
 
 /// One statement node as DuckDB SQL; a prepared statement's own statement converts the same way.

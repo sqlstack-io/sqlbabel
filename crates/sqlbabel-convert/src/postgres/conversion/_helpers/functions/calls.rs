@@ -9,7 +9,7 @@ use crate::postgres::conversion::_helpers::expressions::bitstrings::bit_function
 use crate::postgres::conversion::_helpers::expressions::bitstrings::{guarded, rejected};
 use crate::postgres::conversion::_helpers::expressions::bytes::bytea_function;
 use crate::postgres::conversion::_helpers::expressions::datetimes::{
-    clock_value, datetime_function,
+    clock_value, datetime_function, rounded_clock_value,
 };
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::encodings::encoding_function;
@@ -170,7 +170,12 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
         "pg_typeof" => type_of(args, site),
         "nextval" | "currval" => sequence_value(&name, args, site),
         "random" => random(args, site),
-        "now" | "transaction_timestamp" if args.is_empty() => clock_value(&name, site),
+        "current_timestamp" | "localtimestamp" if args.len() == 1 => {
+            rounded_clock_value(&name, args, site)
+        }
+        "now" | "transaction_timestamp" | "statement_timestamp" if args.is_empty() => {
+            clock_value(&name, site)
+        }
         "pg_sleep" | "pg_sleep_for" | "pg_sleep_until" | "setseed" => void_call(&name, args, site),
         "pg_client_encoding" if args.is_empty() => {
             let _rule = site.log.rule(SAME_FUNCTION_RULE);

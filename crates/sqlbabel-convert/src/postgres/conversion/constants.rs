@@ -901,6 +901,8 @@ pub const MINUTES_PER_HOUR: u32 = 60;
 pub const SECONDS_PER_MINUTE: u32 = 60;
 /// The zone name both engines read as UTC.
 pub const UTC_ZONE: &str = "UTC";
+/// The clock function that reads the statement's start: DuckDB's `now()` only while each statement commits alone.
+pub const STATEMENT_CLOCK_FUNCTION: &str = "statement_timestamp";
 /// The fields `make_interval` takes, and the position of its seconds, the one double.
 pub const MAKE_INTERVAL_FIELDS: usize = 7;
 pub const SECONDS_FIELD: usize = 6;

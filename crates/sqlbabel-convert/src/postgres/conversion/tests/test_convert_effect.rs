@@ -130,6 +130,24 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "no rule converts SHOW of the setting `search_path`",
         },
         EffectTestCase {
+            description: "statement_timestamp() in autocommit is the statement's own transaction start",
+            setup: &["CREATE TABLE t (a boolean)"],
+            statements: &["INSERT INTO t SELECT statement_timestamp() IS NOT NULL"],
+            expected_statements: &["INSERT INTO \"t\" SELECT (now() IS NOT NULL) AS \"c1\""],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "statement_timestamp() inside an explicit transaction advances in PostgreSQL alone",
+            setup: &["CREATE TABLE t (a boolean)"],
+            statements: &[
+                "BEGIN",
+                "INSERT INTO t SELECT statement_timestamp() IS NOT NULL",
+                "COMMIT",
+            ],
+            expected_statements: &[],
+            expected_refusal: "no rule converts statement_timestamp inside an explicit transaction",
+        },
+        EffectTestCase {
             description: "RESET ALL returns settings DuckDB has no counterpart of",
             setup: &[],
             statements: &["RESET ALL"],
