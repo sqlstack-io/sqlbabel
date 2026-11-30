@@ -37,6 +37,10 @@ pub(crate) struct Catalog {
     pub(crate) routines: Vec<Routine>,
     /// The schemas the case created, by name.
     pub(crate) schemas: Vec<String>,
+    /// The savepoints set in the open transaction, oldest first.
+    pub(crate) savepoints: Vec<String>,
+    /// Whether the script rolls back to a savepoint anywhere, read before any statement converts.
+    pub(crate) partial_rollback: bool,
     /// What the case had defined when the open transaction began, `None` outside one.
     pub(crate) before_transaction: Option<Box<Catalog>>,
     /// The parameter types of the statement a PREPARE is converting, by position; `None` outside one.
@@ -117,6 +121,7 @@ impl Catalog {
                 "PostgreSQL warns and carries on where DuckDB raises an error".to_owned(),
             ));
         };
+        self.savepoints.clear();
         if !commit {
             self.relations = before.relations;
             self.types = before.types;
