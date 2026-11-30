@@ -26,7 +26,8 @@ pub(crate) fn convert_effect(
         match catalog.in_transaction {
             true => Err(refused(
                 "utility_statement",
-                "the probes would read inside an open transaction".to_owned(),
+                "the statements end inside an open transaction, so what they commit is unknown"
+                    .to_owned(),
             )),
             false => Ok(written),
         }
