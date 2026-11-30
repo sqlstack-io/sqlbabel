@@ -1066,17 +1066,20 @@ footer a {
 }
 
 /* The Snowflake SQL beside its DuckDB translation. */
+/* The window keeps one height whatever the example, so the page never moves: the panel below fits
+   its content and the panes take the rest, enough for the first example's whole translation. */
 .pg-main {
 	display: flex;
 	flex-direction: column;
 	min-width: 0;
+	height: 600px;
 }
 
 .pg-split {
 	display: grid;
+	flex: 1;
 	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-	/* Room for the first example's translation without scrolling. */
-	height: 448px;
+	min-height: 0;
 }
 
 .pg-pane {
@@ -1229,6 +1232,46 @@ footer a {
 
 .pg-window .fn {
 	color: var(--syn-function);
+}
+
+.pg-window .id {
+	color: var(--syn-type);
+}
+
+/* Brackets by depth, as editors colour them; one with no partner in the error colour. Marking the
+   pair beside the caret uses a shadow, which leaves the text's layout alone. */
+.pg-window .br0 {
+	color: #d4a017;
+}
+
+.pg-window .br1 {
+	color: #c45cc4;
+}
+
+.pg-window .br2 {
+	color: #3b8eea;
+}
+
+:root[data-theme='dark'] .pg-window .br0 {
+	color: #ffd700;
+}
+
+:root[data-theme='dark'] .pg-window .br1 {
+	color: #da70d6;
+}
+
+:root[data-theme='dark'] .pg-window .br2 {
+	color: #4fa8ff;
+}
+
+.pg-window .brx {
+	color: var(--error);
+}
+
+.pg-window .bm {
+	border-radius: 2px;
+	background: color-mix(in srgb, var(--foreground) 12%, transparent);
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--foreground) 35%, transparent);
 }
 
 /* The project files: the sources and fixture rows are editable; sqlbabel.toml follows the settings. */
@@ -1467,6 +1510,7 @@ footer a {
 /* The panel fits what it shows, from a couple of result rows up to a full diagnostic. */
 .pg-panel {
 	display: flex;
+	flex: none;
 	flex-direction: column;
 	min-height: 150px;
 	max-height: 340px;
@@ -1750,10 +1794,14 @@ footer a {
 		width: auto;
 	}
 
+	.pg-main {
+		height: auto;
+	}
+
 	.pg-split {
+		flex: none;
 		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: 280px 260px;
-		height: auto;
 	}
 
 	.pg-pane + .pg-pane {

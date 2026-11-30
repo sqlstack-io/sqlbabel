@@ -5,7 +5,7 @@
 import { DUCKDB_DIR, DUCKDB_EXTENSIONS, DUCKDB_WASM_BYTES } from './duckdb-version.js';
 import { ENGINE_DIR, ENGINE_WASM_BYTES } from './engine-version.js';
 import { EXAMPLE_GROUPS, EXAMPLES, ROWS, SOURCES, stopLabel } from './examples.js';
-import { escape, highlight, previewLimit, rendered, resultTable, underlined } from './spans.js';
+import { bracketInfo, escape, highlight, previewLimit, rendered, resultTable, underlined } from './spans.js';
 
 const here = (path) => new URL(path, import.meta.url).href;
 const ENGINE_WASM = here(`${ENGINE_DIR}sqlbabel_wasm_bg.wasm`);
@@ -223,7 +223,17 @@ function showOutput(html, kind) {
 	$('#pg-out-kind').textContent = kind ?? '';
 }
 // SQL one line per block, so a long line wraps under its own line number.
-const numbered = (sql) => `<pre class="pg-lines">${sql.split('\n').map((line) => `<div class="ln">${highlight(line)}</div>`).join('')}</pre>`;
+// Brackets pair across lines, so they are worked out for the whole statement first.
+function numbered(sql) {
+	const info = bracketInfo(Array.from(sql));
+	let at = 0;
+	const lines = sql.split('\n').map((line) => {
+		const html = highlight(line, at, info);
+		at += Array.from(line).length + 1;
+		return `<div class="ln">${html}</div>`;
+	});
+	return `<pre class="pg-lines">${lines.join('')}</pre>`;
+}
 
 // The editor layer's HTML as one block per line, as `numbered` lays out SQL; a mark or colour still
 // open at a line break closes before it and opens again after it.
@@ -249,9 +259,23 @@ const emptyOutput = (title, ...lines) =>
 
 const terminal = (html) => `<pre class="terminal">${html}</pre>`;
 
-// Underlines every span in the editor; overlapping spans keep the first.
+// Underlines every span in the editor; overlapping spans keep the first. The spans hold for this
+// text only; `paintEditor` redraws the layer as the text or the caret changes.
+let painted = { text: '', items: [] };
 function underline(chars, items) {
-	const { html, items: kept } = underlined(chars, items, highlight);
+	painted = { text: chars.join(''), items };
+	paintEditor();
+}
+
+// Draws the editor's coloured layer straight away: syntax colours, brackets by depth, the pair
+// beside the caret, and the last run's underlines while the text is still the text they were for.
+function paintEditor() {
+	const text = sqlBox.value;
+	const chars = Array.from(text);
+	const items = painted.text === text ? painted.items : [];
+	const caret = sqlBox.selectionStart === sqlBox.selectionEnd ? Array.from(text.slice(0, sqlBox.selectionStart)).length : -1;
+	const info = bracketInfo(chars, document.activeElement === sqlBox ? caret : -1);
+	const { html, items: kept } = underlined(chars, items, (run, at) => highlight(run, at, info));
 	// `underlined` ends with a line break of its own, after the text's last line.
 	marks.innerHTML = byLine(html.slice(0, -1));
 	marks.items = kept;
@@ -667,6 +691,25 @@ function showPosition() {
 	$('#pg-pos').textContent = `Ln ${before.length}, Col ${Array.from(before.at(-1)).length + 1}`;
 }
 for (const type of ['keyup', 'click', 'input', 'select']) sqlBox.addEventListener(type, showPosition);
+// Typing and moving the caret repaint the layer at once; the engine's run follows on its own.
+let caretFrame = 0;
+const repaintSoon = () => {
+	cancelAnimationFrame(caretFrame);
+	caretFrame = requestAnimationFrame(paintEditor);
+};
+for (const type of ['input', 'keyup', 'click', 'focus', 'blur']) sqlBox.addEventListener(type, repaintSoon);
+document.addEventListener('selectionchange', () => document.activeElement === sqlBox && repaintSoon());
+
+// In the read-only DuckDB SQL, pointing at a bracket marks its partner.
+out.addEventListener('mouseover', (event) => {
+	for (const on of out.querySelectorAll('.bm')) on.classList.remove('bm');
+	const pair = event.target.closest?.('[data-pair]')?.dataset.pair;
+	const pre = event.target.closest?.('.pg-lines');
+	if (pair && pre) for (const bracket of pre.querySelectorAll(`[data-pair="${pair}"]`)) bracket.classList.add('bm');
+});
+out.addEventListener('mouseleave', () => {
+	for (const on of out.querySelectorAll('.bm')) on.classList.remove('bm');
+});
 
 $('.pg-tabs').addEventListener('click', (event) => {
 	const tab = event.target.closest('[role=tab]');
