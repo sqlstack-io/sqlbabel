@@ -305,6 +305,27 @@ failure = "value"
 float64_ulps = 1
 reason = "LN (line 783, case class Log) and one-argument LOG (line 1666, case class Logarithm) compute as java.lang.StrictMath.log, within 1 ulp; DuckDB's ln has largest known errors of 0.520 ulp in GNU libc 2.44, 0.508 in Apple and 0.577 in MSVC (Table 3, log). The two results can differ in their last bit; which libm Photon uses is undocumented."
 
+# VAR_POP runs as Spark's HashAggregate of CentralMomentAgg (updateExpressions, momentOrder 2): the
+# count, mean and second central moment are updated row by row in DOUBLE, in the order rows arrive,
+# and partial states merge with its mergeExpressions. The converted SQL repeats the update exactly in
+# the order DuckDB collects the rows. Recordings on release 2026.47 forced row orders by VALUES order,
+# REPARTITION hints and Delta tables written one file per row. Each result returned with collect_list
+# equals the update over the order collect_list showed, and over every order of each set of rows
+# Databricks returned every value the converted SQL can return, spread as far: one unit in the last
+# place for (5, 3, -42), 2,290,649,769 units for three values near 1e9 less than 1 apart, and
+# 313,174,710 for four. Merged partial states gave Databricks further values within that spread. The
+# divergence is bounded by that recorded spread, not by a number of units, so there is no ulp
+# tolerance: every recorded case fixes its row order and must match exactly. VAR_SAMP, STDDEV_SAMP,
+# STDDEV_POP and their aliases are not converted: alone in an aggregation Databricks computes them
+# otherwise, so the recordings of the same rows differ from the update.
+
+[divergences.central_moment_order]
+constructs = ["fn:VAR_POP"]
+replay = "warn"
+default = "allow"
+failure = "value"
+reason = "VAR_POP updates a running count, mean and second central moment row by row in DOUBLE, as Spark's CentralMomentAgg does. The converted SQL repeats that arithmetic exactly in the order DuckDB collects the rows, so its result is one Databricks itself returns for some order of the same rows: within Databricks's own row-order variation, which reaches the last digits, and further where the values share a large mean and vary little."
+
 # Order-dependent sums share Snowflake's mechanism: the converted SQL sums only where every order of
 # addition gives the exact total and raises otherwise. Spark's Sum starts each partial from 0.0 and
 # adds doubles with no overflow check (Sum.scala, updateExpressions), so the exact, two-value and
