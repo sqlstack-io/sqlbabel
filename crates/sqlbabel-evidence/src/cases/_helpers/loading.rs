@@ -20,6 +20,28 @@ use crate::constants::{
 use crate::dialects::main::evidence_profile::evidence_profile;
 use crate::dialects::types::EvidenceProfile;
 
+/// `file` with each case the policy lists under `expected_divergences` expecting that divergence, and a problem for each listed case that also declares one.
+pub(crate) fn with_listed_divergences(
+    relative: &str,
+    mut file: CaseFile,
+    policy: &Policy,
+) -> (CaseFile, Vec<String>) {
+    let mut problems: Vec<String> = Vec::new();
+    for case in &mut file.cases {
+        let reference = format!("{relative}#{}", case.id);
+        let Some(id) = policy.expected_divergences.get(&reference) else {
+            continue;
+        };
+        match case.expected_divergence {
+            Some(_) => problems.push(format!(
+                "{reference}: declares expected_divergence and is listed under the policy's expected_divergences"
+            )),
+            None => case.expected_divergence = Some(id.clone()),
+        }
+    }
+    (file, problems)
+}
+
 pub(crate) fn load_file(
     relative: &str,
     file: &CaseFile,

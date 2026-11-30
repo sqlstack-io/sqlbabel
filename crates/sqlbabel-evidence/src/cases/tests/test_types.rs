@@ -48,3 +48,14 @@ pub(crate) struct RowSourceTestCase {
     pub(crate) with: &'static str,
     pub(crate) expected_rows: Option<usize>,
 }
+
+/// A load under a policy listing cases under `expected_divergences`, the divergence the sorted case expects, and the problem, if any.
+pub(crate) struct ListedDivergenceTestCase {
+    pub(crate) description: &'static str,
+    /// The policy's `[expected_divergences]` table, or nothing.
+    pub(crate) listed: &'static str,
+    pub(crate) replace: &'static str,
+    pub(crate) with: &'static str,
+    pub(crate) expected_divergence: Option<&'static str>,
+    pub(crate) expected_problem: Option<&'static str>,
+}

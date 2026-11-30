@@ -1,8 +1,10 @@
 use crate::cases::tests::helpers::{
-    observed_problem, observed_problem_in, row_source_count, row_source_ordinal, source_sql_of,
+    load_listed, observed_problem, observed_problem_in, row_source_count, row_source_ordinal,
+    source_sql_of,
 };
 use crate::cases::tests::test_types::{
-    DialectLoadTestCase, LoadTestCase, RowOrdinalTestCase, RowSourceTestCase, SourceSqlTestCase,
+    DialectLoadTestCase, ListedDivergenceTestCase, LoadTestCase, RowOrdinalTestCase,
+    RowSourceTestCase, SourceSqlTestCase,
 };
 
 #[test]
@@ -779,6 +781,89 @@ fn given_a_query_selecting_the_ordinal_when_splitting_rows_then_each_row_keeps_i
             ),
             test_case.expected_ordinal,
             "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_cases_the_policy_lists_when_loading_then_each_expects_its_divergence_and_the_list_fails_closed()
+ {
+    let listed = "\n[expected_divergences]\n\"string/concat.toml#sorted\" = \"row_order\"\n";
+    let test_cases = [
+        ListedDivergenceTestCase {
+            description: "no list: the sorted case expects nothing",
+            listed: "",
+            replace: "",
+            with: "",
+            expected_divergence: None,
+            expected_problem: None,
+        },
+        ListedDivergenceTestCase {
+            description: "the sorted case listed: it expects the listed divergence",
+            listed,
+            replace: "",
+            with: "",
+            expected_divergence: Some("row_order"),
+            expected_problem: None,
+        },
+        ListedDivergenceTestCase {
+            description: "a listed case that does not exist",
+            listed: "\n[expected_divergences]\n\"string/concat.toml#absent\" = \"row_order\"\n",
+            replace: "",
+            with: "",
+            expected_divergence: None,
+            expected_problem: Some(
+                "expected_divergences: no case string/concat.toml#absent under the cases directory",
+            ),
+        },
+        ListedDivergenceTestCase {
+            description: "a listed case that also declares a divergence",
+            listed,
+            replace: "tags = []",
+            with: "expected_divergence = \"row_order\"\ntags = []",
+            expected_divergence: None,
+            expected_problem: Some(
+                "string/concat.toml#sorted: declares expected_divergence and is listed",
+            ),
+        },
+        ListedDivergenceTestCase {
+            description: "a listed case naming a divergence the policy does not declare",
+            listed: "\n[expected_divergences]\n\"string/concat.toml#sorted\" = \"row_ordre\"\n",
+            replace: "",
+            with: "",
+            expected_divergence: None,
+            expected_problem: Some(
+                "expected_divergences: string/concat.toml#sorted names unknown divergence `row_ordre`",
+            ),
+        },
+    ];
+    for test_case in test_cases {
+        let directory = tempfile::tempdir().expect("directory");
+        let loaded = load_listed(
+            directory.path(),
+            (test_case.replace, test_case.with),
+            test_case.listed,
+        );
+        let divergence = loaded.as_ref().ok().and_then(|cases| {
+            cases
+                .iter()
+                .find(|case| case.reference.ends_with("#sorted"))
+                .and_then(|case| case.expected_divergence.clone())
+        });
+        let problem = loaded.err().unwrap_or_default();
+        assert_eq!(
+            (divergence.as_deref(), !problem.is_empty()),
+            (
+                test_case.expected_divergence,
+                test_case.expected_problem.is_some()
+            ),
+            "{}: {problem}",
+            test_case.description
+        );
+        assert!(
+            problem.contains(test_case.expected_problem.unwrap_or_default()),
+            "{}: {problem}",
             test_case.description
         );
     }
