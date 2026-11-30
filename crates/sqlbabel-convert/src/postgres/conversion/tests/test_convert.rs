@@ -50,6 +50,21 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             ],
         },
         ConvertTestCase {
+            description: "a cast to a timestamp precision moves a half away from PostgreSQL's 2000 epoch, folded for literals whose year shows the side",
+            query: "SELECT CAST(CAST(s AS timestamp) AS timestamp(0)) AS a, CAST('2026-01-01 00:00:00.5' AS timestamp(1)) AS b, CAST('1990-01-01 00:00:00.5' AS timestamp(0)) AS c FROM input",
+            expected_sql: &[
+                "CASE WHEN ",
+                " < TIMESTAMP '2000-01-01 00:00:00' THEN INTERVAL '499999 microseconds' ELSE INTERVAL '500000 microseconds' END) AS \"a\"",
+                "time_bucket(INTERVAL '100000 microseconds', TIMESTAMP '2026-01-01 00:00:00.5' + INTERVAL '50000 microseconds') AS \"b\"",
+                "time_bucket(INTERVAL '1000000 microseconds', TIMESTAMP '1990-01-01 00:00:00.5' + INTERVAL '499999 microseconds') AS \"c\"",
+            ],
+            expected_types: &[
+                PostgresType::Timestamp,
+                PostgresType::Timestamp,
+                PostgresType::Timestamp,
+            ],
+        },
+        ConvertTestCase {
             description: "random of literal bounds the wrong way round raises without a run-time check",
             query: "SELECT random(5, 1) AS r FROM input",
             expected_sql: &[

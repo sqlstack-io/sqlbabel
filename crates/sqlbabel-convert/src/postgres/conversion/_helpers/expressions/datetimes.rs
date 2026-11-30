@@ -15,16 +15,16 @@ use crate::postgres::conversion::constants::{
     CLOCK_FIELD_DIGITS, CLOCK_MAX_FIELDS, CLOCK_MIN_FIELDS, CLOCK_UNITS, DATE_FIELD_ERROR,
     DATE_RANGE, DATE_RANGE_ERROR, DATE_TEXT_LENGTH, DATETIME_RULE, DATETIME_STAR, DAYS_PER_MONTH,
     DIVISION_ERROR, DUCKDB_LAST_EPOCH_SECONDS, DUCKDB_LAST_YEAR, EPOCH_SECONDS_RANGE,
-    HOURS_PER_DAY, INFINITE_AGE_ERROR, INTERVAL_AFTER_NEGATIVE, INTERVAL_MINUS_ONE,
-    INTERVAL_RANGE_ERROR, INTERVAL_TEXT_ERROR, INTERVAL_UNITS, INTERVAL_WORDS, ISO_INTERVAL_TEXT,
-    LAST_YEAR_BC, MAKE_INTERVAL_FIELDS, MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MINUTE,
-    MICROS_PER_SECOND, MICROSECOND_DIGITS, MIN_TIMESTAMP_MICROS, MINUTES_PER_HOUR,
-    MONTH_STRIDE_ERROR, NAN_TIMESTAMP_ERROR, ORIGIN_RANGE_ERROR, PLAIN_DATE_TEXT,
+    EPOCH_SIDE_YEARS, HOURS_PER_DAY, INFINITE_AGE_ERROR, INTERVAL_AFTER_NEGATIVE,
+    INTERVAL_MINUS_ONE, INTERVAL_RANGE_ERROR, INTERVAL_TEXT_ERROR, INTERVAL_UNITS, INTERVAL_WORDS,
+    ISO_INTERVAL_TEXT, LAST_YEAR_BC, MAKE_INTERVAL_FIELDS, MICROS_PER_DAY, MICROS_PER_HOUR,
+    MICROS_PER_MINUTE, MICROS_PER_SECOND, MICROSECOND_DIGITS, MIN_TIMESTAMP_MICROS,
+    MINUTES_PER_HOUR, MONTH_STRIDE_ERROR, NAN_TIMESTAMP_ERROR, ORIGIN_RANGE_ERROR, PLAIN_DATE_TEXT,
     PLAIN_INTERVAL_TEXT, PLAIN_TIME_TEXT, PLAIN_TIMESTAMP_TEXT, PLAIN_TIMESTAMPTZ_TEXT,
-    POSTGRES_EPOCH_SECONDS, SECONDS_FIELD, SECONDS_PER_DAY, SECONDS_PER_MINUTE, STRIDE_ERROR,
-    TIME_FIELD_ERROR, TIMESTAMP_RANGE_ERROR, TIMESTAMP_SPAN_DAYS, TIMESTAMP_SPAN_MONTHS,
-    UNREAD_DATETIME_ERROR, UNREAD_DAYS_ERROR, UNREAD_STAMP_ERROR, UNREAD_ZONE_ERROR, UTC_ZONE,
-    ZONE_NAME_TEXT,
+    POSTGRES_EPOCH_SECONDS, POSTGRES_EPOCH_TEXT, SECONDS_FIELD, SECONDS_PER_DAY,
+    SECONDS_PER_MINUTE, STRIDE_ERROR, TIME_FIELD_ERROR, TIMESTAMP_RANGE_ERROR, TIMESTAMP_SPAN_DAYS,
+    TIMESTAMP_SPAN_MONTHS, UNREAD_DATETIME_ERROR, UNREAD_DAYS_ERROR, UNREAD_STAMP_ERROR,
+    UNREAD_ZONE_ERROR, UTC_ZONE, ZONE_NAME_TEXT,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType, Scaling};
 
@@ -1030,7 +1030,7 @@ pub(crate) fn clock_value(name: &str, site: Site<'_>) -> Result<Emitted, Refusal
     Ok(typed(name.to_owned(), data_type))
 }
 
-/// `current_timestamp(p)` or `localtimestamp(p)`: the transaction's start rounded half up to `p` fractional-second digits, as PostgreSQL's typmod rounding does, through DuckDB's `time_bucket` of half a step later. `p` is the literal PostgreSQL's grammar requires, folded here; six digits keep the value as it is.
+/// `current_timestamp(p)` or `localtimestamp(p)`: the transaction's start rounded to `p` fractional-second digits as PostgreSQL's typmod rounding does, half up, since the clock reads after PostgreSQL's 2000 epoch. `p` is the literal PostgreSQL's grammar requires, folded here; six digits keep the value as it is.
 pub(crate) fn rounded_clock_value(
     name: &str,
     args: &[Emitted],
@@ -1056,15 +1056,64 @@ pub(crate) fn rounded_clock_value(
         ));
     };
     let _rule = site.log.rule(DATETIME_RULE);
+    Ok(typed(
+        rounded_timestamp(name, (data_type, digits), Some(true)),
+        data_type,
+    ))
+}
+
+/// The timestamp `sql` of `data_type` rounded to `digits` fractional-second digits as PostgreSQL's typmod rounding does: a value exactly on the half moves away from PostgreSQL's epoch, so up from 2000-01-01 and down before it. DuckDB's `time_bucket` of half a step later, less a microsecond before the epoch; `after_epoch` folds the side when it is known, and `sql` is itself at six digits.
+pub(crate) fn rounded_timestamp(
+    sql: &str,
+    (data_type, digits): (PostgresType, u32),
+    after_epoch: Option<bool>,
+) -> String {
     let step = 10_u32.pow(6 - digits);
-    let sql = match step {
-        1 => name.to_owned(),
-        _ => format!(
-            "time_bucket(INTERVAL '{step} microseconds', {name} + INTERVAL '{} microseconds')",
-            step / 2
-        ),
+    let half = step / 2;
+    let offset = match after_epoch {
+        _ if step == 1 => return sql.to_owned(),
+        Some(true) => format!("INTERVAL '{half} microseconds'"),
+        Some(false) => format!("INTERVAL '{} microseconds'", half - 1),
+        None => {
+            let epoch = match data_type {
+                PostgresType::Timestamptz => format!("TIMESTAMPTZ '{POSTGRES_EPOCH_TEXT}+00'"),
+                _ => format!("TIMESTAMP '{POSTGRES_EPOCH_TEXT}'"),
+            };
+            format!(
+                "CASE WHEN {sql} < {epoch} THEN INTERVAL '{} microseconds' ELSE INTERVAL '{half} microseconds' END",
+                half - 1
+            )
+        }
     };
-    Ok(typed(sql, data_type))
+    format!("time_bucket(INTERVAL '{step} microseconds', {sql} + {offset})")
+}
+
+/// Which side of PostgreSQL's epoch a timestamp lies on in every zone, when its year shows it: `Some(true)` after, `Some(false)` before. It reads a text literal, or the typed literal `sql` such as `TIMESTAMP '1999-01-01 00:00:00'` that a cast of one folded to.
+pub(crate) fn epoch_side(literal: Option<&Literal>, sql: &str) -> Option<bool> {
+    let typed_text = ["TIMESTAMP '", "TIMESTAMPTZ '"]
+        .iter()
+        .find_map(|start| sql.strip_prefix(start)?.strip_suffix('\''))
+        .filter(|text| !text.contains('\''));
+    let text = match (literal, typed_text) {
+        (Some(Literal::Text(text)), _) => text.as_str(),
+        (_, Some(text)) => text,
+        _ => return None,
+    };
+    let text = text.trim();
+    let digits = text.bytes().take_while(u8::is_ascii_digit).count();
+    if digits < 4
+        || text.as_bytes().get(digits) != Some(&b'-')
+        || text.to_ascii_uppercase().contains("BC")
+    {
+        return None;
+    }
+    let year: u32 = text[..digits].parse().ok()?;
+    let (before, after) = EPOCH_SIDE_YEARS;
+    match year {
+        year if year >= after => Some(true),
+        year if year >= 1 && year <= before => Some(false),
+        _ => None,
+    }
 }
 
 /// A date or time function: `isfinite` and the `make_` constructors.

@@ -901,6 +901,10 @@ pub const MINUTES_PER_HOUR: u32 = 60;
 pub const SECONDS_PER_MINUTE: u32 = 60;
 /// The zone name both engines read as UTC.
 pub const UTC_ZONE: &str = "UTC";
+/// PostgreSQL's timestamp epoch, 2000-01-01 00:00:00 UTC: rounding to a precision takes a value exactly on the half away from it, up after it and down before it.
+pub const POSTGRES_EPOCH_TEXT: &str = "2000-01-01 00:00:00";
+/// The first and last years whose every timestamp, in any zone, lies on one side of PostgreSQL's epoch: before it up to the first, after it from the last.
+pub const EPOCH_SIDE_YEARS: (u32, u32) = (1998, 2001);
 /// The clock function that reads the statement's start: DuckDB's `now()` only while each statement commits alone.
 pub const STATEMENT_CLOCK_FUNCTION: &str = "statement_timestamp";
 /// The fields `make_interval` takes, and the position of its seconds, the one double.
