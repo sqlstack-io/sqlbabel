@@ -249,20 +249,29 @@ pub(crate) fn float_arithmetic(
         )),
         _ => {}
     }
+    Ok(guarded(checks, result, target))
+}
+
+/// `result` behind checks taken in order, each raising its error where all its conditions hold: the error alone when one always holds.
+pub(crate) fn guarded(
+    checks: Vec<(Option<Vec<String>>, &str)>,
+    result: String,
+    target: PostgresType,
+) -> Emitted {
     let mut whens: Vec<String> = Vec::new();
     for (conditions, error) in checks {
         let Some(conditions) = conditions else {
             continue;
         };
         if conditions.is_empty() {
-            return Ok(typed(
+            return typed(
                 format!(
                     "CAST(error({}) AS {})",
                     quoted_text(error),
                     target.duckdb_name()
                 ),
                 target,
-            ));
+            );
         }
         whens.push(format!(
             "WHEN {} THEN error({})",
@@ -274,11 +283,11 @@ pub(crate) fn float_arithmetic(
         true => result,
         false => format!("(CASE {} ELSE {result} END)", whens.join(" ")),
     };
-    Ok(typed(sql, target))
+    typed(sql, target)
 }
 
 /// The conditions of a check, `None` when one part can never hold, so the check never fires; an empty list always fires.
-fn check_conditions(parts: Vec<Option<String>>) -> Option<Vec<String>> {
+pub(crate) fn check_conditions(parts: Vec<Option<String>>) -> Option<Vec<String>> {
     let parts: Vec<String> = parts.into_iter().collect::<Option<Vec<String>>>()?;
     Some(parts.into_iter().filter(|part| !part.is_empty()).collect())
 }
