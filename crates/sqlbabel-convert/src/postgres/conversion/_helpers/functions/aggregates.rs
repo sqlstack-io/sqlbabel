@@ -175,7 +175,7 @@ fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Re
     if let Some(converted) = collected(
         &name,
         &args,
-        (order, condition.as_deref(), !distinct && over.is_empty()),
+        (order, condition.as_deref(), distinct, !over.is_empty()),
         inner,
     ) {
         return converted;

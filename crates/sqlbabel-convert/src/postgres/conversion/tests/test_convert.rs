@@ -310,6 +310,13 @@ fn given_a_construct_a_divergence_guards_when_converted_then_it_relies_on_it_onl
             expected_sql: "SELECT '[' || array_to_string(list(coalesce(CAST(to_json(\"x1\") AS VARCHAR), 'null') ORDER BY \"x1\" ASC NULLS LAST), ', ') || ']' AS",
         },
         DivergenceTestCase {
+            description: "string_agg(DISTINCT) ordered by its value keeps DISTINCT and needs no guard",
+            query: "SELECT string_agg(DISTINCT s, ',' ORDER BY s DESC) AS r FROM input",
+            divergence: "aggregate_row_order",
+            expected_constructs: None,
+            expected_sql: "SELECT string_agg(DISTINCT \"s\", ',' ORDER BY \"s\" DESC NULLS FIRST) AS",
+        },
+        DivergenceTestCase {
             description: "jsonb_object_agg orders its keys itself, so only a key holding two values raises",
             query: "SELECT jsonb_object_agg(s, x1) AS r FROM input",
             divergence: "aggregate_row_order",
@@ -543,6 +550,11 @@ fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_t
         RefuseTestCase {
             description: "json_agg(DISTINCT), whose order PostgreSQL takes from sorting its values",
             query: "SELECT json_agg(DISTINCT x1) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "string_agg(DISTINCT) in no stated order, which no guard reads as PostgreSQL sorts it",
+            query: "SELECT string_agg(DISTINCT s, ',') AS r FROM input",
             expected_refused: true,
         },
         RefuseTestCase {
