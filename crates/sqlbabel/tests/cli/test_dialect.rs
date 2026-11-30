@@ -167,6 +167,61 @@ fn given_a_databricks_string_column_where_a_number_is_wanted_when_running_then_d
 }
 
 #[test]
+fn given_databricks_decode_collations_positions_and_pipelines_when_running_then_duckdb_returns_the_recorded_values()
+ {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "DECODE with key and result pairs returns the default for a value no key matches",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('c' AS STRING)) AS input(s)) SELECT decode(s, 'a', 'one', 'b', 'two', 'other') AS r FROM input",
+            expected_value: "Text(\"other\")",
+        },
+        ChainValueTestCase {
+            description: "NOT IN a subquery holding NULL reads as false, as Databricks returns it",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(1 AS INT)) AS input(x)) SELECT x NOT IN (SELECT y FROM VALUES (CAST(2 AS INT)), (CAST(NULL AS INT)) AS u(y)) AS r FROM input",
+            expected_value: "Boolean(false)",
+        },
+        ChainValueTestCase {
+            description: "a comparison under COLLATE UTF8_BINARY tells the cases apart",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('A' AS STRING)) AS input(s)) SELECT s COLLATE UTF8_BINARY = 'a' AS r FROM input",
+            expected_value: "Boolean(false)",
+        },
+        ChainValueTestCase {
+            description: "GROUP BY 2 groups by the second output",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('a' AS STRING)), (CAST('a' AS STRING)) AS input(s)) SELECT count(*) AS n, s FROM input GROUP BY 2",
+            expected_value: "BigInt(2)",
+        },
+        ChainValueTestCase {
+            description: "a pipeline starting TABLE a relation filters its rows",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(3 AS INT)), (CAST(-1 AS INT)) AS input(x1)) SELECT x1 FROM (TABLE input |> WHERE x1 > 0) AS q",
+            expected_value: "Int(3)",
+        },
+        ChainValueTestCase {
+            description: "SEQUENCE reads a STRING start beside an INT stop as BIGINT, spaces trimmed",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(' 2' AS STRING)) AS input(s)) SELECT size(sequence(s, 4)) AS r FROM input",
+            expected_value: "Int(3)",
+        },
+        ChainValueTestCase {
+            description: "a DECIMAL cast to BIGINT truncates toward zero",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(-3.75 AS DECIMAL(10,2))) AS input(d)) SELECT CAST(d AS BIGINT) AS r FROM input",
+            expected_value: "BigInt(-3)",
+        },
+        ChainValueTestCase {
+            description: "VECTOR_L2_DISTANCE of two FLOAT vectors is the FLOAT root of the summed squared differences",
+            sql: "WITH input AS (SELECT * FROM VALUES (array(CAST(1 AS FLOAT), CAST(-2 AS FLOAT)), array(CAST(4 AS FLOAT), CAST(2 AS FLOAT))) AS input(a, b)) SELECT vector_l2_distance(a, b) AS r FROM input",
+            expected_value: "Float(5.0)",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            databricks_column(test_case.sql).as_deref(),
+            Ok(test_case.expected_value),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_ip_functions_over_columns_named_like_their_lambda_parameters_when_running_then_duckdb_reads_the_columns()
  {
     let test_cases = [
@@ -283,6 +338,11 @@ fn given_a_databricks_string_column_no_number_reads_when_running_then_duckdb_rai
         RunErrorTestCase {
             description: "+ raises where Databricks's cast to BIGINT rejects the text",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST('x' AS STRING)) AS input(s)) SELECT s + 1 AS r FROM input",
+            expected_mention: "text rejected as a number",
+        },
+        RunErrorTestCase {
+            description: "SEQUENCE raises for a STRING bound holding a fraction, as Databricks's cast to BIGINT does",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('3.5' AS STRING)) AS input(s)) SELECT size(sequence(s, 5)) AS r FROM input",
             expected_mention: "text rejected as a number",
         },
     ];
