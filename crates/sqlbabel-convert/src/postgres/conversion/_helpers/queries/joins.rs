@@ -6,6 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::operators::boolean;
+use crate::postgres::conversion::_helpers::queries::query::block;
 use crate::postgres::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::postgres::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside, quoted, refused, understood,
@@ -48,7 +49,7 @@ pub(crate) fn from_scope(
     let items = list(from, "expressions");
     let joins: &[Value] = joins.as_array().map_or(&[], Vec::as_slice);
     if let ([source], []) = (items, joins) {
-        let item = item(source, tables)?;
+        let item = item(source, (tables, log))?;
         return Ok(Scope {
             relation: Some(item.name),
             columns: item.columns,
@@ -64,10 +65,13 @@ pub(crate) fn from_scope(
         ));
     }
     let _rule = log.rule(JOIN_RULE);
-    let mut scope = Scope::default();
+    let mut scope = Scope {
+        tables: tables.to_vec(),
+        ..Scope::default()
+    };
     let mut sql = String::new();
     for source in items {
-        let item = item(source, tables)?;
+        let item = item(source, (tables, log))?;
         sql = match sql.is_empty() {
             true => item.sql.clone(),
             false => format!("{sql}, {}", item.sql),
@@ -102,7 +106,7 @@ fn joined(
         ],
     )?;
     let kind = join_kind(field(join, "kind").as_str().unwrap_or_default())?;
-    let item = item(field(join, "this"), tables)?;
+    let item = item(field(join, "this"), (tables, log))?;
     let on = field(join, "on");
     let using: Vec<String> = match kind.natural {
         true => common_names(&scope.row, &item.columns),
@@ -159,6 +163,11 @@ fn joined(
         (None, true, words) => format!("{left} {words} {} ON TRUE", item.sql),
         (None, false, words) => format!("{left} {words} {} ON {}", item.sql, keys.join(" AND ")),
     };
+    for name in &using {
+        if !scope.merged.contains(name) {
+            scope.merged.push(name.clone());
+        }
+    }
     let mut row = merged;
     row.extend(
         unmerged(&scope.row, &item)
@@ -298,11 +307,18 @@ fn add(scope: &mut Scope, item: Item, row: Vec<(String, Emitted)>) -> Result<(),
     Ok(())
 }
 
-/// One `FROM` item: a relation the statement defines, by its name or an alias.
-fn item(source: &Value, tables: &[(String, Columns)]) -> Result<Item, Refusal> {
-    let Some(("table", table)) = node_kind(source) else {
-        let kind = node_kind(source).map_or("from", |(kind, _)| kind);
-        return Err(refused(kind, format!("no rule reads FROM a {kind}")));
+/// One `FROM` item: a relation the statement defines, by its name or an alias, or an aliased subquery.
+fn item(
+    source: &Value,
+    (tables, log): (&[(String, Columns)], &ProvenanceLog),
+) -> Result<Item, Refusal> {
+    let table = match node_kind(source) {
+        Some(("table", table)) => table,
+        Some(("subquery", subquery)) => return derived(subquery, (tables, log)),
+        other => {
+            let kind = other.map_or("from", |(kind, _)| kind);
+            return Err(refused(kind, format!("no rule reads FROM a {kind}")));
+        }
     };
     let table = understood(table, "table", &["name", "alias", "alias_explicit_as"])?;
     let name = identifier(field(table, "name"))?;
@@ -326,5 +342,58 @@ fn item(source: &Value, tables: &[(String, Columns)]) -> Result<Item, Refusal> {
                 columns: columns.clone(),
             }
         }
+    })
+}
+
+/// `(SELECT ...) AS alias`: a query block over the relations `tables` defines, each of whose columns is named by an alias, a column or `*`, as PostgreSQL names them.
+fn derived(
+    subquery: &Value,
+    (tables, log): (&[(String, Columns)], &ProvenanceLog),
+) -> Result<Item, Refusal> {
+    let subquery = understood(
+        subquery,
+        "subquery",
+        &["this", "alias", "alias_explicit_as"],
+    )?;
+    let alias = match field(subquery, "alias") {
+        Value::Null => {
+            return Err(refused(
+                "subquery",
+                "no rule converts a subquery in FROM without an alias".to_owned(),
+            ));
+        }
+        alias => identifier(alias)?,
+    };
+    let Some(("select", select)) = node_kind(field(subquery, "this")) else {
+        return Err(refused(
+            "subquery",
+            "no rule converts a subquery in FROM that is no SELECT".to_owned(),
+        ));
+    };
+    let unnamed = select
+        .get("expressions")
+        .and_then(Value::as_array)
+        .is_some_and(|items| {
+            items
+                .iter()
+                .any(|item| !matches!(node_kind(item), Some(("alias" | "column" | "star", _))))
+        });
+    if unnamed {
+        return Err(refused(
+            "subquery",
+            "no rule names a subquery's unaliased result column as PostgreSQL does".to_owned(),
+        ));
+    }
+    let (sql, columns) = block(select, log, tables, false)?;
+    Ok(Item {
+        sql: format!("({sql}) AS {}", quoted(&alias)),
+        name: alias,
+        columns: columns
+            .into_iter()
+            .map(|(name, data_type)| match data_type {
+                PostgresType::Null => (name, PostgresType::Text),
+                data_type => (name, data_type),
+            })
+            .collect(),
     })
 }

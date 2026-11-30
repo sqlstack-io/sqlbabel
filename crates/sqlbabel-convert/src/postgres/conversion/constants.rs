@@ -240,6 +240,8 @@ pub const UNREAD_JSON_TEXT_ERROR: &str =
     "no rule writes this text's controls as PostgreSQL's JSON escapes them";
 /// Several relations in FROM: joined by a comma, CROSS, ON, USING or NATURAL, inner or outer, their merged columns taking the value PostgreSQL takes.
 pub const JOIN_RULE: &str = "rule.postgres.join";
+/// How a joined block's `GROUP BY` keys a merged `USING` column, which no qualified name reads.
+pub const MERGED_KEY: &str = "merged:";
 /// Subqueries as values, EXISTS, IN, ANY, SOME and ALL tests and ARRAY(...), and rows compared element by element.
 pub const SUBQUERY_RULE: &str = "rule.postgres.subquery";
 /// The relation and column names a subquery's rows take where converted SQL reads them.
