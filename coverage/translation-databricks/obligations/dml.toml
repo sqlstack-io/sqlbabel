@@ -1,7 +1,8 @@
 # Translation obligations of family dml: per form, the generated cases' type
 # combinations, NULL arguments and error parity, and the effect cases, each met by its
-# one case. Written by scripts/build_translation_obligations_databricks.py from the
-# published cases' tags; boundary cases are uncited. See README.md.
+# one case, or a set-aside type combination with a loud divergence by the form's other
+# cases of its types. Written by scripts/build_translation_obligations_databricks.py from
+# the published cases' tags; boundary cases are uncited. See README.md.
 
 [[obligation]]
 id = "db.dml.delete-from.t001"

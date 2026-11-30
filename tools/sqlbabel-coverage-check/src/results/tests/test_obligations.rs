@@ -224,6 +224,14 @@ fn given_obligations_when_measuring_then_a_form_matches_only_when_every_required
             expected_states: vec![ObligationState::Met],
         },
         ObligationStateTestCase {
+            description: "a type combination whose cited case diverged as declared: an uncited matching case of its form never meets it",
+            cited_outcome: StatementOutcome::DeclaredDivergence,
+            other_outcome: StatementOutcome::Matching,
+            obligations: met.clone(),
+            expected_form: ResultState::Refused,
+            expected_states: vec![ObligationState::Unmet],
+        },
+        ObligationStateTestCase {
             description: "the cited case only has its shape recorded, beside a matching statement",
             cited_outcome: StatementOutcome::ShapeOnly,
             other_outcome: StatementOutcome::Matching,

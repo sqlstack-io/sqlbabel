@@ -90,3 +90,79 @@ def grammar_list(*, root: Path, digest: str) -> list[str]:
         'scope = "full"\nreviewed_utc = "2026-11-29T00:00:00Z"\n'
     )
     return ["--grammar", str(grammar), "--review", str(review)]
+
+
+DECLARED_CASES: str = """
+construct = "db.functions.abs"
+
+[[case]]
+id = "t001"
+description = "types"
+columns = [{{ name = "x1", type = "STRING" }}]
+query = "SELECT RLIKE ( x1 , x1 ) AS r FROM input"
+tags = ["type-combination"]
+
+[[case]]
+id = "t002"
+description = "boundary"
+columns = [{{ name = "x1", type = "STRING" }}]
+query = "SELECT RLIKE ( x1 , x1 ) AS r FROM input"
+tags = ["boundary"]
+
+[[case]]
+id = "t003"
+description = "other types"
+columns = [{{ name = "x1", type = "{other}" }}]
+query = "{other_query}"
+tags = ["type-combination"]
+
+[[case]]
+id = "t004"
+description = "null"
+columns = [{{ name = "x1", type = "STRING" }}]
+query = "SELECT RLIKE ( x1 , x1 ) AS r FROM input"
+tags = ["null"]
+
+[[case]]
+id = "t005"
+description = "error parity"
+columns = [{{ name = "x1", type = "STRING" }}]
+query = "SELECT RLIKE ( x1 , x1 ) AS r FROM input"
+tags = ["error-parity"]
+"""
+DECLARED_GROUP: tuple[str, str, str] = (
+    "abs_order",
+    "a reason",
+    "translation/functions/abs.toml#t001",
+)
+
+
+DECLARED_SHA256: str = hashlib.sha256("\n".join(DECLARED_GROUP).encode()).hexdigest()
+
+
+def declared_root(*, root: Path, other: tuple[str, str], failure: str, digest: str) -> list[str]:
+    """Build arguments for abs cases whose STRING type combination a declared group sets aside."""
+    catalogue: Path = root / "catalogue"
+    functions: Path = root / "cases" / "translation" / "functions"
+    functions.mkdir(parents=True)
+    catalogue.mkdir()
+    (catalogue / "functions.toml").write_text(CATALOGUE)
+    other_type, other_query = other
+    (functions / "abs.toml").write_text(
+        DECLARED_CASES.format(other=other_type, other_query=other_query)
+    )
+    divergence, reason, statement = DECLARED_GROUP
+    (root / "declared.toml").write_text(
+        f'[[declared]]\nid = "abs-order"\ndivergence = "{divergence}"\nreason = "{reason}"\n'
+        f'statements = ["{statement}"]\n'
+    )
+    (root / "policy.toml").write_text(f'[divergences.{divergence}]\nfailure = "{failure}"\n')
+    (root / "results.toml").write_text(
+        f'[[signoff]]\nsubject = "declared-refusal:abs-order"\nsha256 = "{digest}"\n'
+    )
+    return [
+        *("--cases", str(root / "cases"), "--catalogue", str(catalogue)),
+        *("--out", str(root / "out"), "--grammar", str(root / "absent.toml")),
+        *("--review", str(root / "results.toml"), "--declared", str(root / "declared.toml")),
+        *("--policy", str(root / "policy.toml")),
+    ]

@@ -19,3 +19,13 @@ class GrammarTestCase:
     digest: str
     expected_code: int
     expected_rows: tuple[tuple[object, ...], ...]
+
+
+@dataclass(frozen=True)
+class DeclaredTestCase:
+    description: str
+    other: tuple[str, str]
+    failure: str
+    digest: str
+    expected_cases: tuple[str, ...]
+    expected_reason: bool

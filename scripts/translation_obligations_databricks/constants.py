@@ -8,6 +8,18 @@ DEFAULT_CATALOGUE: Path = Path("coverage/syntax-databricks/catalogue")
 DEFAULT_OUT: Path = Path("coverage/translation-databricks/obligations")
 DEFAULT_GRAMMAR: Path = Path("coverage/translation-databricks/grammar-obligations.toml")
 DEFAULT_REVIEW: Path = Path("coverage/translation-databricks/reviews/results.toml")
+DEFAULT_DECLARED: Path = Path("coverage/translation-databricks/declared-refusals.toml")
+DEFAULT_POLICY: Path = Path("crates/sqlbabel-policy/policy-databricks.toml")
+DECLARED_SUBJECT: str = "declared-refusal:"
+LOUD: str = "loud"
+TYPE_COMBINATION: str = "type_combination"
+LOUD_NOTE: str = (
+    "Its own case is set aside by a declared loud divergence; the form's cases running the same"
+    " query over the same types that no declared group sets aside stand in."
+)
+SILENT_REASON: str = (
+    "Unmet: the case probes a declared silent divergence; its type combination is met by {ids}."
+)
 GRAMMAR_SUBJECT: str = "grammar-obligations"
 GRAMMAR_TAG: str = "grammar:"
 GRAMMAR_FIELDS: tuple[str, ...] = ("form", "kind", "target", "note", "catches", "reading")
@@ -41,6 +53,7 @@ NO_INPUT: str = "no input"
 HEADER: str = (
     "# Translation obligations of family {family}: per form, the generated cases' type\n"
     "# combinations, NULL arguments and error parity, and the effect cases, each met by its\n"
-    "# one case. Written by scripts/build_translation_obligations_databricks.py from the\n"
-    "# published cases' tags; boundary cases are uncited. See README.md.\n"
+    "# one case, or a set-aside type combination with a loud divergence by the form's other\n"
+    "# cases of its types. Written by scripts/build_translation_obligations_databricks.py from\n"
+    "# the published cases' tags; boundary cases are uncited. See README.md.\n"
 )

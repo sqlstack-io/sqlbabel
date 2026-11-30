@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from scripts.translation_obligations_databricks._helpers.obligations import (
+    declared_failures,
     family_entries,
     family_text,
     grammar_obligations,
@@ -15,8 +16,10 @@ from scripts.translation_obligations_databricks._helpers.obligations import (
 )
 from scripts.translation_obligations_databricks.constants import (
     DEFAULT_CATALOGUE,
+    DEFAULT_DECLARED,
     DEFAULT_GRAMMAR,
     DEFAULT_OUT,
+    DEFAULT_POLICY,
     DEFAULT_REVIEW,
 )
 from scripts.translation_obligations_databricks.exceptions import GrammarListError
@@ -44,6 +47,8 @@ def run_build(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--grammar", type=Path, default=DEFAULT_GRAMMAR)
     parser.add_argument("--review", type=Path, default=DEFAULT_REVIEW)
+    parser.add_argument("--declared", type=Path, default=DEFAULT_DECLARED)
+    parser.add_argument("--policy", type=Path, default=DEFAULT_POLICY)
     parser.add_argument(
         "--check", action="store_true", help="write nothing; fail when a committed file differs"
     )
@@ -58,9 +63,15 @@ def run_build(argv: list[str] | None = None) -> int:
     except GrammarListError as error:
         print(f"translation obligations: {error}", file=sys.stderr)
         return 1
+    declared: dict[str, str] = declared_failures(
+        declared=arguments.declared, policy=arguments.policy, review=arguments.review
+    )
     texts: dict[Path, str] = {
         arguments.out / f"{family}.toml": family_text(
-            family=family, entries=families.get(family, []), grammar=grammar.get(family)
+            family=family,
+            entries=families.get(family, []),
+            grammar=grammar.get(family),
+            declared=declared,
         )
         for family in sorted(set(families) | set(grammar))
     }

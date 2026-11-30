@@ -13,7 +13,8 @@ file lists only what differs.
   case's own query, not from the input fixture every case shares (`WITH input AS (SELECT * FROM
   VALUES …)`). A statement the Databricks parser cannot read links to no form.
 - `form-links.toml`: how operators, clauses, casts and the query shell every case runs in link to
-  forms. Function calls link by name.
+  forms. Function calls link by name; a `[[within]]` entry links its function forms only in a
+  statement using its constructs, so a plain FIRST never credits MATCH_RECOGNIZE's FIRST.
 - `not-translatable.toml`: forms with no meaningful DuckDB translation, in groups, each with its
   reason. A group leaves the denominator only once `reviews/results.toml` signs off its reason and
   forms by SHA-256.
@@ -25,7 +26,11 @@ file lists only what differs.
   error-parity case of a live catalogue form, written from the cases' tags by
   `scripts/build_translation_obligations_databricks.py`; `make translation-files` fails when the
   committed file differs from its build. Boundary cases are not cited, because the case generator
-  records no boundary subkind; the report lists them as uncited.
+  records no boundary subkind; the report lists them as uncited. A type-combination case that a
+  signed-off declared-refusal group sets aside cites instead the form's other type-combination cases
+  running the same query over the same argument types that no group sets aside, when its divergence
+  is loud; when it is
+  silent, the obligation keeps its own case, stays unmet, and its note names the met ones.
 - `grammar-obligations.toml`: obligations of the query forms every case's shell uses (`select`,
   `select-table-reference`, `select-orderby`), one per documented alternative of the form's own
   grammar, each quoting its pinned page. They are written before any case and reviewed
