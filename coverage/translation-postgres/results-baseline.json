@@ -3692,7 +3692,7 @@
     "pg.expressions.sql-syntax-lexical.function-style-string": "matching",
     "pg.expressions.sql-syntax-lexical.hex-bit-string": "matching",
     "pg.expressions.sql-syntax-lexical.hex-integer": "matching",
-    "pg.expressions.sql-syntax-lexical.identifier": "refused",
+    "pg.expressions.sql-syntax-lexical.identifier": "matching",
     "pg.expressions.sql-syntax-lexical.integer": "matching",
     "pg.expressions.sql-syntax-lexical.line-comment": "matching",
     "pg.expressions.sql-syntax-lexical.octal-integer": "matching",

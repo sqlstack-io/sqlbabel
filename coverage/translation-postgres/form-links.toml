@@ -757,9 +757,12 @@ forms = ["pg.expressions.sql-syntax-lexical.binary-integer"]
 constructs = ["spelling:digit_separators"]
 forms = ["pg.expressions.sql-syntax-lexical.digit-separators"]
 
+# A shell: nearly every statement names a column or table, so identifier takes credit only from
+# its own hand cases and blame only for a refusal of identifiers or of the whole statement.
 [[link]]
 constructs = ["spelling:identifier"]
 forms = ["pg.expressions.sql-syntax-lexical.identifier"]
+shell = true
 
 [[link]]
 constructs = ["spelling:quoted_identifier"]

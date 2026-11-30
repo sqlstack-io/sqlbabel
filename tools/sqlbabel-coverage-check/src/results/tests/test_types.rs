@@ -229,3 +229,21 @@ pub(crate) struct RepeatedUncreditedTestCase {
     pub(crate) recorded: [(StatementOutcome, &'static [&'static str]); 2],
     pub(crate) expected_problem: &'static str,
 }
+
+/// IFF's form linked as a shell by `spelling:identifier`: its cited case and one other statement, each an outcome with refused keys, and IFF's state or a fragment of the problem.
+pub(crate) struct ShellLinkTestCase {
+    pub(crate) description: &'static str,
+    /// Links added to the fixture's, after the shell link.
+    pub(crate) links: &'static str,
+    pub(crate) obligations: String,
+    /// IFF's cited case, which uses an identifier and the select.
+    pub(crate) cited: (StatementOutcome, &'static [&'static str]),
+    /// Another statement: its outcome, constructs and refused keys.
+    pub(crate) other: (
+        StatementOutcome,
+        &'static [&'static str],
+        &'static [&'static str],
+    ),
+    pub(crate) expected_state: Option<ResultState>,
+    pub(crate) expected_problem: &'static str,
+}

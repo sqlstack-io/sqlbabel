@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::formats::models::SyntaxCoverage;
 use crate::results::_helpers::files::{
-    cited_forms, declared_sha256, group_sha256, signed, subjects,
+    cited_forms, declared_sha256, group_sha256, shell_forms, signed, subjects,
 };
 use crate::results::_helpers::forms::{family_tallies, form_result, statement_tally};
 use crate::results::_helpers::links::{FunctionIndex, link_statement};
@@ -85,9 +85,10 @@ fn unmapped(construct: &str, references: &[&str]) -> String {
     )
 }
 
-/// The cited forms of the links file by each statement reference their required obligations cite.
+/// The cited and shell forms of the links file by each statement reference their required obligations cite.
 fn cited_cases(files: &ResultsFiles) -> BTreeMap<&str, BTreeSet<String>> {
-    let forms: BTreeSet<&str> = cited_forms(&files.links);
+    let mut forms: BTreeSet<&str> = cited_forms(&files.links);
+    forms.extend(shell_forms(&files.links));
     let mut cases: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
     for obligation in &files.obligations {
         if !obligation.required || !forms.contains(obligation.form.as_str()) {
@@ -104,13 +105,25 @@ fn cited_cases(files: &ResultsFiles) -> BTreeMap<&str, BTreeSet<String>> {
     cases
 }
 
-/// The forms each statement counts for: an uncredited one none, a refused one only for the forms its refusal names, and a cited case also for the cited forms its obligations name unless its refusal names other forms.
+/// The forms declaring an effect obligation, which only effect statements count for.
+fn effect_forms(files: &ResultsFiles) -> BTreeSet<&str> {
+    files
+        .obligations
+        .iter()
+        .filter(|obligation| obligation.kind == ObligationKind::Effect)
+        .map(|obligation| obligation.form.as_str())
+        .collect()
+}
+
+/// The forms each statement counts for: an uncredited one none, a refused one only for the forms its refusal names, a refused or differing one also for its shells when no other form it names takes it, any other for its forms other than shells, and a cited case also for the cited and shell forms its obligations name unless its refusal names other forms.
 pub(crate) fn link_all<'a>(
     statements: &'a [RecordedStatement],
     functions: &FunctionIndex,
     files: &ResultsFiles,
 ) -> Result<Links<'a>, Vec<String>> {
     let cited = cited_cases(files);
+    let shells = shell_forms(&files.links);
+    let effect_forms = effect_forms(files);
     let uncredited = uncredited_cases(&files.links);
     let mut links: Links = BTreeMap::new();
     let mut unaccounted: BTreeMap<String, Vec<&str>> = BTreeMap::new();
@@ -123,10 +136,23 @@ pub(crate) fn link_all<'a>(
                 .push(&statement.reference);
         }
         let refused = statement.outcome.refused();
-        let mut forms = match refused {
-            true => linked.refused_forms,
-            false => linked.forms,
+        let mut forms = match (refused, statement.outcome) {
+            (true, _) => linked.refused_forms,
+            (false, StatementOutcome::Differs) => linked.carried,
+            (false, _) => linked.credited,
         };
+        let counts =
+            |form: &String| statement.effect.is_some() || !effect_forms.contains(form.as_str());
+        if (refused || statement.outcome == StatementOutcome::Differs) && !forms.iter().any(counts)
+        {
+            forms.extend(
+                linked
+                    .forms
+                    .iter()
+                    .filter(|form| shells.contains(form.as_str()))
+                    .cloned(),
+            );
+        }
         if uncredited.contains_key(statement.reference.as_str()) {
             forms.clear();
         } else if !refused || linked.whole_refusal {
@@ -164,12 +190,7 @@ pub(crate) fn form_results(
 ) -> Result<Vec<FormResult>, Vec<String>> {
     let mut unmet: BTreeMap<&str, Vec<String>> = BTreeMap::new();
     let mut declared: BTreeSet<&str> = BTreeSet::new();
-    let effect_forms: BTreeSet<&str> = files
-        .obligations
-        .iter()
-        .filter(|obligation| obligation.kind == ObligationKind::Effect)
-        .map(|obligation| obligation.form.as_str())
-        .collect();
+    let effect_forms = effect_forms(files);
     for obligation in files
         .obligations
         .iter()
