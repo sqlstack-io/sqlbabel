@@ -739,6 +739,8 @@ pub const UNREAD_FACTORIAL_ERROR: &str =
 pub const UUID_VERSION_DIGIT: usize = 15;
 /// See [`UUID_VERSION_DIGIT`].
 pub const UUID_VARIANT_DIGIT: usize = 20;
+/// The microseconds from the Gregorian calendar's start, 1582-10-15, to 1970-01-01, where a version 1 UUID's clock counts from.
+pub const GREGORIAN_TO_UNIX_MICROS: i64 = 12_219_292_800_000_000;
 /// PostgreSQL's `RADIANS_PER_DEGREE`, as the DOUBLE literal it rounds to.
 pub const RADIANS_PER_DEGREE: &str = "1.7453292519943295e-2";
 /// The bits of `sin(30 * RADIANS_PER_DEGREE)`, which PostgreSQL's degree functions compute once with glibc and divide by.

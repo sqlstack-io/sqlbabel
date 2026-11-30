@@ -26,12 +26,12 @@ use crate::postgres::conversion::_helpers::functions::maths::{
 };
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
-    field, list, outside_function, refused_function, understood,
+    field, list, node_kind, outside_function, refused_function, understood,
 };
 use crate::postgres::conversion::constants::{
-    AGGREGATE_NAMES, ARGUMENT_CONSTRUCT, CAST_FUNCTIONS, CAST_RULE, NUMBER_FUNCTION_RULE,
-    SAME_FUNCTION_RULE, SEQUENCE_RULE, TYPE_OF_RULE, UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT,
-    WINDOW_ONLY_FUNCTIONS,
+    AGGREGATE_NAMES, ARGUMENT_CONSTRUCT, CAST_FUNCTIONS, CAST_RULE, GREGORIAN_TO_UNIX_MICROS,
+    NUMBER_FUNCTION_RULE, SAME_FUNCTION_RULE, SEQUENCE_RULE, TYPE_OF_RULE, UUID_VARIANT_DIGIT,
+    UUID_VERSION_DIGIT, WINDOW_ONLY_FUNCTIONS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -69,6 +69,14 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     }
     if let Some(converted) = json_function(&name, list(call, "args"), site) {
         return converted;
+    }
+    if let ("num_nulls" | "num_nonnulls", [argument]) = (name.as_str(), list(call, "args"))
+        && let Some(("variadic", variadic)) = node_kind(argument)
+    {
+        let variadic = understood(variadic, "variadic", &["this"])?;
+        let array = expression(field(variadic, "this"), site)?;
+        let _rule = site.log.rule(SAME_FUNCTION_RULE);
+        return variadic_null_count(&name, &array);
     }
     let args: Vec<Emitted> = list(call, "args")
         .iter()
@@ -144,6 +152,8 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
             same_function(&name, args, site)
         }
         "uuid_extract_version" => uuid_version(args, site),
+        "uuid_extract_timestamp" => uuid_timestamp(args, site),
+        "num_nulls" | "num_nonnulls" => null_count(&name, args, site),
         "pg_typeof" => type_of(args, site),
         "nextval" | "currval" => sequence_value(&name, args, site),
         "mod" => match args {
@@ -298,6 +308,90 @@ fn uuid_version(args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
             ),
         )),
     }
+}
+
+/// `uuid_extract_timestamp(u)` of a UUID of the RFC 9562 variant: a version 1 UUID's 60-bit clock in units of 100 ns from 1582-10-15, truncated to the microsecond, or a version 7 UUID's 48-bit Unix milliseconds; NULL for any other.
+fn uuid_timestamp(args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let _rule = site.log.rule(SAME_FUNCTION_RULE);
+    match args {
+        [value] if value.data_type == PostgresType::Uuid => {
+            let t = format!("CAST({} AS VARCHAR)", value.sql);
+            let hex = |parts: &[(usize, usize)]| {
+                let parts: Vec<String> = parts
+                    .iter()
+                    .map(|(start, length)| format!("substr({t}, {start}, {length})"))
+                    .collect();
+                format!("CAST('0x' || {} AS BIGINT)", parts.join(" || "))
+            };
+            let clock = hex(&[(16, 3), (10, 4), (1, 8)]);
+            let millis = hex(&[(1, 8), (10, 4)]);
+            Ok(typed(
+                format!(
+                    "(CASE WHEN substr({t}, {UUID_VARIANT_DIGIT}, 1) IN ('8', '9', 'a', 'b') THEN CASE substr({t}, {UUID_VERSION_DIGIT}, 1) \
+                     WHEN '1' THEN timezone('UTC', make_timestamp({clock} // 10 - {GREGORIAN_TO_UNIX_MICROS})) \
+                     WHEN '7' THEN timezone('UTC', make_timestamp({millis} * 1000)) END END)"
+                ),
+                PostgresType::Timestamptz,
+            ))
+        }
+        _ => Err(outside_function(
+            "uuid_extract_timestamp",
+            format!(
+                "PostgreSQL has no uuid_extract_timestamp of {}",
+                args.iter()
+                    .map(|value| value.data_type.name())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        )),
+    }
+}
+
+/// `num_nulls(...)` and `num_nonnulls(...)` of separate arguments: how many are NULL, or not.
+fn null_count(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let _rule = site.log.rule(SAME_FUNCTION_RULE);
+    if args.is_empty() {
+        return Err(outside_function(
+            name,
+            format!("PostgreSQL has no {name} of no arguments"),
+        ));
+    }
+    let test = match name {
+        "num_nulls" => "IS NULL",
+        _ => "IS NOT NULL",
+    };
+    let counts: Vec<String> = args
+        .iter()
+        .map(|value| format!("CAST({} {test} AS INTEGER)", value.sql))
+        .collect();
+    Ok(typed(
+        format!("({})", counts.join(" + ")),
+        PostgresType::Integer,
+    ))
+}
+
+/// `num_nulls(VARIADIC a)` and `num_nonnulls(VARIADIC a)`: how many of the array's elements are NULL, or not; NULL for a NULL array.
+fn variadic_null_count(name: &str, array: &Emitted) -> Result<Emitted, Refusal> {
+    if array.data_type.element().is_none() && array.data_type != PostgresType::Null {
+        return Err(outside_function(
+            name,
+            format!(
+                "PostgreSQL has no {name} of VARIADIC {}",
+                array.data_type.name()
+            ),
+        ));
+    }
+    let test = match name {
+        "num_nulls" => "IS NULL",
+        _ => "IS NOT NULL",
+    };
+    Ok(typed(
+        format!(
+            "CAST(len(list_filter({}, lambda v: v {test})) AS INTEGER)",
+            array.sql
+        ),
+        PostgresType::Integer,
+    ))
 }
 
 /// `nextval('s')` and `currval('s')` of a sequence named by a lower-case literal, which PostgreSQL's `regclass` and DuckDB both read as the sequence `s`; a bigint either way.
