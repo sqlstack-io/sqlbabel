@@ -1426,6 +1426,8 @@ pub const FUNCTION_NODE: &str = "function";
 pub const MERGE_INSERT_HEAD: &str = "WHEN NOT MATCHED";
 /// The `RESET` that returns every setting to its default.
 pub const RESET_ALL: &str = "RESET ALL";
+/// The spelling a refused `SET` or `RESET` of one setting names: the tree reads `SET NAMES` as `SET client_encoding`, `SET SCHEMA` as `SET search_path` and `SET TIME ZONE` as `SET timezone`, so coverage pairs it with the statement's own key, which the reader takes from its words, to name the one form.
+pub const SET_STATEMENT_SYNTAX: &str = "set_statement";
 /// DuckDB's words for a join without a condition.
 pub const CROSS_JOIN_WORDS: &str = "CROSS JOIN";
 /// The set-returning function a rule converts beyond the select list where its arguments allow.

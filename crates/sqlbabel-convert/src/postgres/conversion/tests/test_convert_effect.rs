@@ -1,7 +1,7 @@
 //! PostgreSQL effect statements converted to DuckDB, and the ones refused.
 
 use crate::postgres::analysis::main::analyze_effect::analyze_effect;
-use crate::postgres::conversion::tests::test_types::EffectTestCase;
+use crate::postgres::conversion::tests::test_types::{EffectRefusalTestCase, EffectTestCase};
 
 #[test]
 fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_are_refused() {
@@ -751,6 +751,89 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
                 test_case.expected_refusal.is_empty()
             ),
             "{}: {reason}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_statement_refused_as_a_whole_when_converted_then_its_refusal_names_that_statements_own_key()
+ {
+    const VIEWED: &[&str] = &[
+        "CREATE SCHEMA sc",
+        "CREATE TABLE t (n integer)",
+        "CREATE FUNCTION f(a integer) RETURNS integer RETURN a + 1",
+        "CREATE VIEW v AS SELECT f(n) AS m FROM t",
+    ];
+    let test_cases = [
+        EffectRefusalTestCase {
+            description: "SET NAMES, which the tree reads as SET client_encoding, names the SET key coverage pairs with the statement's words",
+            setup: &[],
+            statements: &["SET NAMES 'LATIN1'"],
+            expected_construct: "syntax:set_statement",
+        },
+        EffectRefusalTestCase {
+            description: "RESET ALL names its own key, not the SET key",
+            setup: &[],
+            statements: &["RESET ALL"],
+            expected_construct: "syntax:stmt_reset_all",
+        },
+        EffectRefusalTestCase {
+            description: "DISCARD ALL names DISCARD",
+            setup: &[],
+            statements: &["DISCARD ALL"],
+            expected_construct: "syntax:stmt_discard",
+        },
+        EffectRefusalTestCase {
+            description: "a SAVEPOINT refused for a later ROLLBACK TO names the rollback, its cause",
+            setup: &[],
+            statements: &["BEGIN", "SAVEPOINT a", "ROLLBACK TO SAVEPOINT a", "COMMIT"],
+            expected_construct: "syntax:stmt_rollback_to_savepoint",
+        },
+        EffectRefusalTestCase {
+            description: "RELEASE of a savepoint never set names RELEASE, not SAVEPOINT",
+            setup: &[],
+            statements: &["BEGIN", "RELEASE a"],
+            expected_construct: "syntax:stmt_release_savepoint",
+        },
+        EffectRefusalTestCase {
+            description: "DROP FUNCTION while a view exists names DROP FUNCTION",
+            setup: VIEWED,
+            statements: &["DROP FUNCTION f(integer)"],
+            expected_construct: "syntax:stmt_drop_function",
+        },
+        EffectRefusalTestCase {
+            description: "ALTER ROUTINE ... RENAME TO while a view exists names the ROUTINE spelling and its action",
+            setup: VIEWED,
+            statements: &["ALTER ROUTINE f RENAME TO g"],
+            expected_construct: "syntax:stmt_alter_routine_rename_to",
+        },
+        EffectRefusalTestCase {
+            description: "ALTER FUNCTION ... SET SCHEMA while a view exists names SET SCHEMA",
+            setup: VIEWED,
+            statements: &["ALTER FUNCTION f(integer) SET SCHEMA sc"],
+            expected_construct: "syntax:stmt_alter_function_set_schema",
+        },
+    ];
+    for test_case in test_cases {
+        let setup: Vec<String> = test_case
+            .setup
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let statements: Vec<String> = test_case
+            .statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let construct = analyze_effect((&setup, &statements), &[])
+            .err()
+            .and_then(|refusal| refusal.construct)
+            .map(|construct| construct.key());
+        assert_eq!(
+            construct.as_deref(),
+            Some(test_case.expected_construct),
+            "{}",
             test_case.description
         );
     }
