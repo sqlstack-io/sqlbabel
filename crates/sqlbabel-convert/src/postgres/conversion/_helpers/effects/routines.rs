@@ -15,7 +15,7 @@ use crate::postgres::conversion::_helpers::expressions::operators::coerced;
 use crate::postgres::conversion::_helpers::functions::routine_calls::impure;
 use crate::postgres::conversion::_helpers::support::scope::{Routine, Scope};
 use crate::postgres::conversion::_helpers::support::tree::{
-    field, identifier, list, node_kind, quoted, refused, understood,
+    field, identifier, list, node_kind, quoted, refused, refused_syntax, understood,
 };
 use crate::postgres::conversion::_helpers::support::typing::{CastTarget, cast_target};
 use crate::postgres::conversion::constants::{
@@ -136,7 +136,7 @@ pub(crate) fn drop_routine(
     unviewed(
         catalog,
         (
-            "drop_object",
+            &format!("stmt_drop_{}", routine_kind(object)),
             "drop while a view exists: PostgreSQL refuses to drop a function a view calls, which DuckDB's view does not record",
         ),
     )?;
@@ -206,10 +206,14 @@ pub(crate) fn alter_routine(
             format!("`{new_name}` already has that name, which PostgreSQL refuses"),
         ));
     }
+    let action = match field(alter, "action").as_str() {
+        Some("RENAME") => "rename_to",
+        _ => "set_schema",
+    };
     unviewed(
         catalog,
         (
-            "alter_object",
+            &format!("stmt_alter_{}_{action}", routine_kind(alter)),
             "rename or move while a view exists: PostgreSQL's view keeps calling the function, DuckDB's looks the name up again",
         ),
     )?;
@@ -306,12 +310,23 @@ fn free_name(name: &str, catalog: &Catalog) -> Result<(), Refusal> {
     }
 }
 
-/// Refuses the statement `kind` of a function while a view exists, saying `why`: PostgreSQL binds a view to the function itself, and DuckDB looks its macro up by name each time the view is read.
-fn unviewed(catalog: &Catalog, (kind, why): (&str, &str)) -> Result<(), Refusal> {
+/// Refuses the statement whose spelling is `syntax`, as the statement reader keys it, of a function while a view exists, saying `why`: PostgreSQL binds a view to the function itself, and DuckDB looks its macro up by name each time the view is read.
+fn unviewed(catalog: &Catalog, (syntax, why): (&str, &str)) -> Result<(), Refusal> {
     match catalog.relations.iter().any(|relation| relation.view) {
-        true => Err(refused(kind, format!("no rule converts a function {why}"))),
+        true => Err(refused_syntax(
+            syntax,
+            format!("no rule converts a function {why}"),
+        )),
         false => Ok(()),
     }
+}
+
+/// `function` or `routine`, the kind a `DROP` or `ALTER` names, as the statement reader's keys spell it.
+fn routine_kind(statement: &Map<String, Value>) -> String {
+    field(statement, "kind")
+        .as_str()
+        .unwrap_or_default()
+        .to_ascii_lowercase()
 }
 
 /// Whether the function is `STRICT`, from its options: its language must be SQL, and each other option the body, the NULL-input behaviour or the volatility, each at most once.

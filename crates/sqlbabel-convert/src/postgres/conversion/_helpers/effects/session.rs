@@ -8,11 +8,11 @@ use crate::postgres::conversion::_helpers::effects::catalog::{
     Catalog, keyword_tuple, literal_text,
 };
 use crate::postgres::conversion::_helpers::support::tree::{
-    field, identifier, list, node_kind, outside, quoted, refused, understood,
+    field, identifier, list, node_kind, outside_syntax, quoted, refused, refused_syntax, understood,
 };
 use crate::postgres::conversion::constants::{
-    CLIENT_ENCODING_SETTING, RESET_ALL, SESSION_RULE, SKIPPED_VARIABLE, TIME_ZONE_COLUMN,
-    TIME_ZONE_SETTING, UTC_ZONE, UTF8_ENCODING_NAMES,
+    CLIENT_ENCODING_SETTING, RESET_ALL, SESSION_RULE, SET_STATEMENT_SYNTAX, SKIPPED_VARIABLE,
+    TIME_ZONE_COLUMN, TIME_ZONE_SETTING, UTC_ZONE, UTF8_ENCODING_NAMES,
 };
 
 /// One utility statement: BEGIN, START TRANSACTION, COMMIT, ROLLBACK, SAVEPOINT, RELEASE, SET, RESET or SHOW of the time zone, SET of the client encoding, DISCARD, or DEALLOCATE.
@@ -67,8 +67,8 @@ fn show(name: &Value) -> Result<String, Refusal> {
 fn setting(operand: &Value) -> Result<String, Refusal> {
     let (verb, rest) = keyword_tuple(operand)?;
     if verb == RESET_ALL {
-        return Err(refused(
-            "set",
+        return Err(refused_syntax(
+            "stmt_reset_all",
             "no rule converts RESET ALL, which returns every setting to its default, settings DuckDB has no counterpart of".to_owned(),
         ));
     }
@@ -80,8 +80,8 @@ fn setting(operand: &Value) -> Result<String, Refusal> {
         return client_encoding(&verb, &rest[1..]);
     }
     if name != TIME_ZONE_SETTING {
-        return Err(refused(
-            "set",
+        return Err(refused_syntax(
+            SET_STATEMENT_SYNTAX,
             format!("no rule converts the setting `{name}`"),
         ));
     }
@@ -91,15 +91,18 @@ fn setting(operand: &Value) -> Result<String, Refusal> {
             let zone = literal_text(value).unwrap_or_default();
             match zone == UTC_ZONE || zone_name(zone) {
                 true => Ok(format!("SET TimeZone = '{zone}'")),
-                false => Err(refused(
-                    "set",
+                false => Err(refused_syntax(
+                    SET_STATEMENT_SYNTAX,
                     format!(
                         "`{zone}` is no zone name PostgreSQL and DuckDB read alike; offsets and abbreviations differ"
                     ),
                 )),
             }
         }
-        (verb, _) => Err(refused("set", format!("no rule converts this {verb}"))),
+        (verb, _) => Err(refused_syntax(
+            SET_STATEMENT_SYNTAX,
+            format!("no rule converts this {verb}"),
+        )),
     }
 }
 
@@ -128,8 +131,8 @@ fn place_name(place: &str) -> bool {
 /// `SET NAMES` or `SET client_encoding` to UTF-8, by any name PostgreSQL reads as it, as a statement with nothing to run: DuckDB reads and writes only UTF-8. Another encoding, and `DEFAULT` or `RESET`, whose encoding the session profile does not pin, are refused.
 fn client_encoding(verb: &str, values: &[Value]) -> Result<String, Refusal> {
     let refusal = || {
-        refused(
-            "set",
+        refused_syntax(
+            SET_STATEMENT_SYNTAX,
             "no rule converts this client encoding: DuckDB reads and writes only UTF-8, and the session profile pins no default"
                 .to_owned(),
         )
@@ -162,15 +165,19 @@ fn savepoint(
     catalog: &Catalog,
 ) -> Result<(String, Vec<String>), Refusal> {
     let name = identifier(node_kind(name).map_or(name, |(_, payload)| payload))?;
+    let syntax = match kind {
+        "RELEASE" => "stmt_release_savepoint",
+        _ => "stmt_savepoint",
+    };
     if catalog.before_transaction.is_none() {
-        return Err(outside(
-            "utility_statement",
+        return Err(outside_syntax(
+            syntax,
             format!("PostgreSQL rejects {kind} outside a transaction block"),
         ));
     }
     if catalog.partial_rollback {
-        return Err(refused(
-            "utility_statement",
+        return Err(refused_syntax(
+            "stmt_rollback_to_savepoint",
             format!(
                 "no rule converts {kind} in a script that rolls back to a savepoint: DuckDB has no savepoints"
             ),
@@ -180,8 +187,8 @@ fn savepoint(
     match kind {
         "RELEASE" => {
             let Some(index) = savepoints.iter().rposition(|existing| *existing == name) else {
-                return Err(outside(
-                    "utility_statement",
+                return Err(outside_syntax(
+                    syntax,
                     format!(
                         "PostgreSQL rejects releasing `{name}`, which no SAVEPOINT of this transaction set"
                     ),
@@ -206,8 +213,8 @@ fn discard(what: &Value) -> Result<String, Refusal> {
     match what.to_ascii_uppercase().as_str() {
         "PLANS" => Ok(skipped("DISCARD PLANS")),
         "TEMP" | "TEMPORARY" => Ok(skipped("DISCARD TEMP")),
-        _ => Err(refused(
-            "utility_statement",
+        _ => Err(refused_syntax(
+            "stmt_discard",
             format!(
                 "no rule converts DISCARD {what}, which resets session state DuckDB has no counterpart of"
             ),

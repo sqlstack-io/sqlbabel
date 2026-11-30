@@ -1325,6 +1325,75 @@ forms = ["pg.ddl.alter-function.set-schema"]
 constructs = ["spelling:stmt_alter_routine_set_schema"]
 forms = ["pg.ddl.alter-routine.set-schema"]
 
+# A statement of an effect case the converter refuses as a whole names its statement's key as a
+# syntax key, so the refusal counts against that statement's form alone rather than every form the
+# case uses. The tree reads SET NAMES as SET client_encoding, SET SCHEMA as SET search_path and
+# SET TIME ZONE as SET timezone, so a refused SET or RESET of one setting names syntax:set_statement,
+# and the statement's own key, read from its words, picks the form.
+[[link]]
+constructs = ["syntax:stmt_savepoint"]
+forms = ["pg.transaction_session.savepoint"]
+
+[[link]]
+constructs = ["syntax:stmt_release_savepoint"]
+forms = ["pg.transaction_session.release-savepoint"]
+
+[[link]]
+constructs = ["syntax:stmt_rollback_to_savepoint"]
+forms = ["pg.transaction_session.rollback-to-savepoint"]
+
+[[link]]
+constructs = ["syntax:stmt_reset_all"]
+forms = ["pg.transaction_session.reset.all"]
+
+[[link]]
+constructs = ["syntax:stmt_discard"]
+forms = ["pg.transaction_session.discard"]
+
+[[link]]
+constructs = ["syntax:set_statement", "spelling:stmt_set_time_zone"]
+forms = ["pg.transaction_session.set.time-zone"]
+
+[[link]]
+constructs = ["syntax:set_statement", "spelling:stmt_set_names"]
+forms = ["pg.transaction_session.set.names"]
+
+[[link]]
+constructs = ["syntax:set_statement", "spelling:stmt_set_schema"]
+forms = ["pg.transaction_session.set.schema"]
+
+[[link]]
+constructs = ["syntax:set_statement", "spelling:stmt_set_parameter"]
+forms = ["pg.transaction_session.set.configuration-parameter"]
+
+[[link]]
+constructs = ["syntax:set_statement", "spelling:stmt_reset_parameter"]
+forms = ["pg.transaction_session.reset.configuration-parameter"]
+
+[[link]]
+constructs = ["syntax:stmt_drop_function"]
+forms = ["pg.ddl.drop-function"]
+
+[[link]]
+constructs = ["syntax:stmt_drop_routine"]
+forms = ["pg.ddl.drop-routine"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_function_rename_to"]
+forms = ["pg.ddl.alter-function.rename-to"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_routine_rename_to"]
+forms = ["pg.ddl.alter-routine.rename-to"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_function_set_schema"]
+forms = ["pg.ddl.alter-function.set-schema"]
+
+[[link]]
+constructs = ["syntax:stmt_alter_routine_set_schema"]
+forms = ["pg.ddl.alter-routine.set-schema"]
+
 [[link]]
 constructs = ["spelling:stmt_alter_function_null_input"]
 forms = ["pg.ddl.alter-function.called-on-null-input"]
