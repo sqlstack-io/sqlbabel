@@ -28,6 +28,7 @@ fn case(inputs: &[(&str, &[&str])]) -> LoadedCase {
         hash: String::new(),
         role: CaseRole::Conversion,
         expected_divergence: None,
+        family: None,
         values: true,
         compile_error: false,
         expected_error: false,

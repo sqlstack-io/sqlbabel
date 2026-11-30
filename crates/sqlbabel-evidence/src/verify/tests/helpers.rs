@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs::File;
 use std::path::Path;
 use std::sync::Arc;
@@ -8,6 +8,7 @@ use arrow::datatypes::{DataType, Field, Schema};
 use arrow::ipc::writer::FileWriter;
 use sqlbabel_compare::values::models::ResultSet;
 use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
+use sqlbabel_diagnostics::provenance::models::Provenance;
 use sqlbabel_policy::policy::main::evidence_policy::evidence_policy;
 use sqlbabel_policy::policy::main::load_policy::load_policy;
 use sqlbabel_policy::policy::models::{EvidenceDialect, Policy};
@@ -27,10 +28,12 @@ use crate::results::models::{
 };
 use crate::verify::_helpers::compile_errors::rejected_at_compile_time;
 use crate::verify::_helpers::compile_errors::undeclared_compile_error;
+use crate::verify::_helpers::judge::relied_comparator;
 use crate::verify::main::verify_cases::verify_cases;
 use crate::verify::models::{EffectConversion, VerifyInputs};
 use crate::verify::tests::test_types::{
-    ReceiptTampering, RoundTrip, Tampering, UnchangedEffectsForTests, UnchangedSqlForTests,
+    FloatToleranceTestCase, ReceiptTampering, RoundTrip, Tampering, UnchangedEffectsForTests,
+    UnchangedSqlForTests,
 };
 use crate::verify::types::{CaseConverter, FailureModes};
 use sqlbabel_compare::comparison::models::RowOrder;
@@ -495,6 +498,7 @@ pub(crate) fn compile_error_judgement_for(
         hash: String::new(),
         role: CaseRole::Conversion,
         expected_divergence: None,
+        family: None,
         values: true,
         compile_error: declared,
         expected_error: false,
@@ -953,4 +957,35 @@ pub(crate) fn effect_round_trip(
             )
         })
         .collect()
+}
+
+/// The Databricks policy's widened 64-bit float columns and its float64 and float32 limits for `test_case`.
+pub(crate) fn relied_float_limits(
+    test_case: &FloatToleranceTestCase,
+) -> (BTreeMap<usize, u64>, u32, u32) {
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../sqlbabel-policy/policy-databricks.toml");
+    let policy = load_policy(&path).expect("the Databricks policy loads");
+    let divergences: BTreeMap<String, BTreeSet<String>> = test_case
+        .relied
+        .iter()
+        .map(|(id, _)| ((*id).to_owned(), BTreeSet::new()))
+        .collect();
+    let column_divergences: BTreeMap<String, BTreeSet<usize>> = test_case
+        .relied
+        .iter()
+        .filter(|(_, columns)| !columns.is_empty())
+        .map(|(id, columns)| ((*id).to_owned(), columns.iter().copied().collect()))
+        .collect();
+    let provenance = Provenance {
+        divergences,
+        column_divergences,
+        ..Provenance::default()
+    };
+    let comparator = relied_comparator(&policy, &provenance, test_case.family);
+    (
+        comparator.float64_column_ulps.clone(),
+        comparator.float_ulps.float64,
+        comparator.float_ulps.float32,
+    )
 }

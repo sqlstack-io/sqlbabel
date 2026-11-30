@@ -62,6 +62,9 @@ pub struct CaseDefinition {
     /// A policy divergence the case demonstrates: Snowflake returns rows, DuckDB raises; never hashed.
     #[serde(default)]
     pub expected_divergence: Option<String>,
+    /// The data family naming a divergence's float limit for the case; never hashed. None is exact.
+    #[serde(default)]
+    pub family: Option<String>,
     /// What the case is evidence for, overriding its file's `evidence`.
     #[serde(default)]
     pub evidence: Option<EvidenceKind>,
@@ -285,6 +288,8 @@ pub struct LoadedCase {
     pub role: CaseRole,
     /// The policy divergence the case demonstrates, if any.
     pub expected_divergence: Option<String>,
+    /// The family of data its rows belong to, which picks a divergence's per-family float limit.
+    pub family: Option<String>,
     /// Whether the recording keeps the result's values, not only its column types and row count.
     pub values: bool,
     /// Whether Snowflake is expected to refuse to compile the SQL.

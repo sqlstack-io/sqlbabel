@@ -303,6 +303,18 @@ fn given_a_tolerance_for_one_column_when_comparing_then_every_other_float_column
             offsets: [2, 0],
             expected_mismatch: Some(MismatchKind::Value),
         },
+        ColumnToleranceTestCase {
+            description: "a limit beyond 2^32 ulps passes a miss of exactly that many",
+            tolerated: &[(0, 5_000_000_000)],
+            offsets: [5_000_000_000, 0],
+            expected_mismatch: None,
+        },
+        ColumnToleranceTestCase {
+            description: "a limit beyond 2^32 ulps fails a miss one unit past it",
+            tolerated: &[(0, 5_000_000_000)],
+            offsets: [5_000_000_001, 0],
+            expected_mismatch: Some(MismatchKind::Value),
+        },
     ];
     let values = [0.1_f64, 0.7_f64];
     let recorded = || {

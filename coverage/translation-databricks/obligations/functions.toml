@@ -33183,6 +33183,28 @@ required = true
 id = "db.functions.std.t001"
 form = "db.functions.std"
 kind = "type_combination"
+target = "DOUBLE"
+note = "std of three DOUBLE values sharing a large mean, in two orders that round apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/std.orders.pm.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.std.t002"
+form = "db.functions.std"
+kind = "type_combination"
+target = "DOUBLE"
+note = "std of three DOUBLE values sharing a large mean, in two orders that round apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/std.orders.pm.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.std.t003"
+form = "db.functions.std"
+kind = "type_combination"
 target = "INT"
 note = "std with arguments of type INT."
 catches = "the argument types read another way, or the result typed otherwise"
@@ -33191,7 +33213,7 @@ cases = ["cases/translation/functions/std.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.std.t002"
+id = "db.functions.std.t004"
 form = "db.functions.std"
 kind = "type_combination"
 target = "DECIMAL(10,2)"
@@ -33202,7 +33224,7 @@ cases = ["cases/translation/functions/std.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.std.t003"
+id = "db.functions.std.t005"
 form = "db.functions.std"
 kind = "type_combination"
 target = "DOUBLE"
@@ -33213,7 +33235,7 @@ cases = ["cases/translation/functions/std.toml#t003_types_3"]
 required = true
 
 [[obligation]]
-id = "db.functions.std.t004"
+id = "db.functions.std.t006"
 form = "db.functions.std"
 kind = "null_argument"
 target = "INT"
@@ -33224,7 +33246,7 @@ cases = ["cases/translation/functions/std.toml#t004_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.std.t005"
+id = "db.functions.std.t007"
 form = "db.functions.std"
 kind = "error_parity"
 target = "STRING"
@@ -33238,6 +33260,28 @@ required = true
 id = "db.functions.stddev.t001"
 form = "db.functions.stddev"
 kind = "type_combination"
+target = "DOUBLE"
+note = "stddev of three DOUBLE values sharing a large mean, in two orders that round apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev.orders.pm.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev.t002"
+form = "db.functions.stddev"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev of three DOUBLE values sharing a large mean, in two orders that round apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev.orders.pm.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev.t003"
+form = "db.functions.stddev"
+kind = "type_combination"
 target = "INT"
 note = "stddev with arguments of type INT."
 catches = "the argument types read another way, or the result typed otherwise"
@@ -33246,7 +33290,7 @@ cases = ["cases/translation/functions/stddev.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.stddev.t002"
+id = "db.functions.stddev.t004"
 form = "db.functions.stddev"
 kind = "type_combination"
 target = "DECIMAL(10,2)"
@@ -33257,7 +33301,7 @@ cases = ["cases/translation/functions/stddev.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.stddev.t003"
+id = "db.functions.stddev.t005"
 form = "db.functions.stddev"
 kind = "type_combination"
 target = "DOUBLE"
@@ -33268,7 +33312,7 @@ cases = ["cases/translation/functions/stddev.toml#t003_types_3"]
 required = true
 
 [[obligation]]
-id = "db.functions.stddev.t004"
+id = "db.functions.stddev.t006"
 form = "db.functions.stddev"
 kind = "null_argument"
 target = "INT"
@@ -33279,7 +33323,7 @@ cases = ["cases/translation/functions/stddev.toml#t004_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.stddev.t005"
+id = "db.functions.stddev.t007"
 form = "db.functions.stddev"
 kind = "error_parity"
 target = "STRING"
@@ -33294,6 +33338,1194 @@ id = "db.functions.stddev-pop.t001"
 form = "db.functions.stddev-pop"
 kind = "type_combination"
 target = "INT"
+note = "stddev_pop of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t002"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t003"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p003"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t004"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p004"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t005"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p005"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t006"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p006"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t007"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p007"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t008"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p008"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t009"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, repartitioned by REPARTITION(3, x1). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p009"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t010"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p010"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t011"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p011"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t012"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p012"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t013"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p013"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t014"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p014"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t015"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p015"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t016"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p016"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t017"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p017"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t018"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, repartitioned by REPARTITION(3, x1). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p018"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t019"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p019"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t020"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p020"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t021"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p021"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t022"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p022"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t023"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p023"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t024"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p024"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t025"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p025"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t026"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p026"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t027"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, repartitioned by REPARTITION(3, x1). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p027"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t028"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p028"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t029"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p029"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t030"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p030"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t031"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p031"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t032"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p032"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t033"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p033"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t034"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p034"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t035"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p035"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t036"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of three small INT values, repartitioned by REPARTITION(3, x1). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p036"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t037"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of eight DOUBLE values mixing 2^53 and 1e16 with small ones, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p037"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t038"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of eight DOUBLE values mixing 2^53 and 1e16 with small ones, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p038"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t039"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of eight DOUBLE values mixing 2^53 and 1e16 with small ones, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p039"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t040"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of eight DOUBLE values mixing 2^53 and 1e16 with small ones, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p040"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t041"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of eight DOUBLE values mixing 2^53 and 1e16 with small ones, repartitioned by REPARTITION(3, x1). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p041"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t042"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of eight DOUBLE values mixing 2^53 and 1e16 with small ones, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p042"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t043"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of eight DOUBLE values mixing 2^53 and 1e16 with small ones, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p043"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t044"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of eight DOUBLE values mixing 2^53 and 1e16 with small ones, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p044"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t045"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of eight DOUBLE values mixing 2^53 and 1e16 with small ones, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p045"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t046"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of eight DOUBLE values mixing 2^53 and 1e16 with small ones, repartitioned by REPARTITION(3, x1). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p046"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t047"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of eight DOUBLE values mixing 2^53 and 1e16 with small ones, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p047"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t048"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of eight DOUBLE values mixing 2^53 and 1e16 with small ones, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p048"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t049"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of eight DOUBLE values mixing 2^53 and 1e16 with small ones, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p049"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t050"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of eight DOUBLE values mixing 2^53 and 1e16 with small ones, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p050"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t051"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of eight DOUBLE values mixing 2^53 and 1e16 with small ones, repartitioned by REPARTITION(3, x1). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p051"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t052"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of six DOUBLE values sharing a large mean and spread under 2, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p052"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t053"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of six DOUBLE values sharing a large mean and spread under 2, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p053"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t054"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of six DOUBLE values sharing a large mean and spread under 2, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p054"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t055"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of six DOUBLE values sharing a large mean and spread under 2, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p055"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t056"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of six DOUBLE values sharing a large mean and spread under 2, repartitioned by REPARTITION(3, x1). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p056"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t057"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of six DOUBLE values sharing a large mean and spread under 2, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p057"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t058"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of six DOUBLE values sharing a large mean and spread under 2, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p058"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t059"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of six DOUBLE values sharing a large mean and spread under 2, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p059"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t060"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of six DOUBLE values sharing a large mean and spread under 2, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p060"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t061"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of six DOUBLE values sharing a large mean and spread under 2, repartitioned by REPARTITION(3, x1). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p061"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t062"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of 4097 generated DOUBLE values near 1e9 in 13 steps of 0.1, in id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p062"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t063"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of 4097 generated DOUBLE values near 1e9 in 13 steps of 0.1, in a permuted id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p063"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t064"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of 4097 generated DOUBLE values near 1e9 in 13 steps of 0.1, in another permuted id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p064"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t065"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of 4097 generated DOUBLE values near 1e9 in 13 steps of 0.1, in reverse id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p065"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t066"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of 4097 generated DOUBLE values near 1e9 in 13 steps of 0.1, in the default layout. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p066"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t067"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of 4097 generated DOUBLE values near 1e9 in 13 steps of 0.1, repartitioned by REPARTITION(4). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p067"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t068"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of 4097 generated DOUBLE values near 1e9 in 13 steps of 0.1, repartitioned by REPARTITION(8, x). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p068"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t069"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of 20000 generated DOUBLE values near 1e9 in 13 steps of 0.1, in id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p069"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t070"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of 20000 generated DOUBLE values near 1e9 in 13 steps of 0.1, in a permuted id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p070"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t071"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of 20000 generated DOUBLE values near 1e9 in 13 steps of 0.1, in another permuted id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p071"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t072"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of 20000 generated DOUBLE values near 1e9 in 13 steps of 0.1, in reverse id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p072"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t073"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of 20000 generated DOUBLE values near 1e9 in 13 steps of 0.1, in the default layout. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p073"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t074"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of 20000 generated DOUBLE values near 1e9 in 13 steps of 0.1, repartitioned by REPARTITION(4). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p074"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t075"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of 20000 generated DOUBLE values near 1e9 in 13 steps of 0.1, repartitioned by REPARTITION(8, x). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p075"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t076"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of 100000 generated DOUBLE values near 1e9 in 13 steps of 0.1, in id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p076"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t077"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of 100000 generated DOUBLE values near 1e9 in 13 steps of 0.1, in a permuted id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p077"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t078"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of 100000 generated DOUBLE values near 1e9 in 13 steps of 0.1, in another permuted id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p078"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t079"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of 100000 generated DOUBLE values near 1e9 in 13 steps of 0.1, in reverse id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p079"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t080"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of 100000 generated DOUBLE values near 1e9 in 13 steps of 0.1, in the default layout. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p080"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t081"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of 100000 generated DOUBLE values near 1e9 in 13 steps of 0.1, repartitioned by REPARTITION(4). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p081"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t082"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of 100000 generated DOUBLE values near 1e9 in 13 steps of 0.1, repartitioned by REPARTITION(8, x). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p082"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t083"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop per group of 3000 generated DOUBLE values near 1e9 in 7 interleaved groups, in id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p083"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t084"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop per group of 3000 generated DOUBLE values near 1e9 in 7 interleaved groups, in a permuted id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p084"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t085"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop per group of 3000 generated DOUBLE values near 1e9 in 7 interleaved groups, in reverse id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p085"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t086"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop per group of 3000 generated DOUBLE values near 1e9 in 7 interleaved groups, repartitioned by REPARTITION(4). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p086"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t087"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop per group of 3000 generated DOUBLE values near 1e9 in 7 interleaved groups, repartitioned by REPARTITION(7, g). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p087"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t088"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of 24 generated DOUBLE values near 1e9 in 13 steps of 0.1, on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p088"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t089"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of 24 generated DOUBLE values near 1e9 in 13 steps of 0.1, in the default layout. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p089"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t090"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of 24 generated DOUBLE values near 1e9 in 13 steps of 0.1, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p090"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t091"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of 24 generated DOUBLE values near 1e9 in 13 steps of 0.1, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p091"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t092"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of 24 generated DOUBLE values near 1e9 in 13 steps of 0.1, repartitioned by REPARTITION(8). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p092"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t093"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of 24 generated DOUBLE values near 1e9 in 13 steps of 0.1, repartitioned by REPARTITION(3, x). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.families.pm.hand.toml#p093"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t094"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of the same three INT values in one of their six orders, whose streaming update rounds apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.orders.pm.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t095"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of the same three INT values in one of their six orders, whose streaming update rounds apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.orders.pm.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t096"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of the same three INT values in one of their six orders, whose streaming update rounds apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.orders.pm.hand.toml#p003"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t097"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of the same three INT values in one of their six orders, whose streaming update rounds apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.orders.pm.hand.toml#p004"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t098"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of the same three INT values in one of their six orders, whose streaming update rounds apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.orders.pm.hand.toml#p005"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t099"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
+note = "stddev_pop of the same three INT values in one of their six orders, whose streaming update rounds apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.orders.pm.hand.toml#p006"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t100"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of three DOUBLE values sharing a large mean and spread under 1, in one of their six orders. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.orders.pm.hand.toml#p007"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t101"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of three DOUBLE values sharing a large mean and spread under 1, in one of their six orders. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.orders.pm.hand.toml#p008"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t102"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of three DOUBLE values sharing a large mean and spread under 1, in one of their six orders. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.orders.pm.hand.toml#p009"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t103"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of three DOUBLE values sharing a large mean and spread under 1, in one of their six orders. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.orders.pm.hand.toml#p010"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t104"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of three DOUBLE values sharing a large mean and spread under 1, in one of their six orders. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.orders.pm.hand.toml#p011"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t105"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of three DOUBLE values sharing a large mean and spread under 1, in one of their six orders. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.orders.pm.hand.toml#p012"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t106"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of four DOUBLE values sharing a large mean, in one order per distinct streaming result. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.orders.pm.hand.toml#p013"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t107"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of four DOUBLE values sharing a large mean, in one order per distinct streaming result. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.orders.pm.hand.toml#p014"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t108"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_pop of four DOUBLE values sharing a large mean, in one order per distinct streaming result. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-pop.orders.pm.hand.toml#p015"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-pop.t109"
+form = "db.functions.stddev-pop"
+kind = "type_combination"
+target = "INT"
 note = "stddev-pop with arguments of type INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -33301,7 +34533,7 @@ cases = ["cases/translation/functions/stddev-pop.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.stddev-pop.t002"
+id = "db.functions.stddev-pop.t110"
 form = "db.functions.stddev-pop"
 kind = "type_combination"
 target = "DECIMAL(10,2)"
@@ -33312,7 +34544,7 @@ cases = ["cases/translation/functions/stddev-pop.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.stddev-pop.t003"
+id = "db.functions.stddev-pop.t111"
 form = "db.functions.stddev-pop"
 kind = "type_combination"
 target = "DOUBLE"
@@ -33323,7 +34555,7 @@ cases = ["cases/translation/functions/stddev-pop.toml#t003_types_3"]
 required = true
 
 [[obligation]]
-id = "db.functions.stddev-pop.t004"
+id = "db.functions.stddev-pop.t112"
 form = "db.functions.stddev-pop"
 kind = "null_argument"
 target = "INT"
@@ -33334,7 +34566,7 @@ cases = ["cases/translation/functions/stddev-pop.toml#t004_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.stddev-pop.t005"
+id = "db.functions.stddev-pop.t113"
 form = "db.functions.stddev-pop"
 kind = "error_parity"
 target = "STRING"
@@ -33349,6 +34581,985 @@ id = "db.functions.stddev-samp.t001"
 form = "db.functions.stddev-samp"
 kind = "type_combination"
 target = "INT"
+note = "stddev_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t002"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t003"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p003"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t004"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p004"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t005"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p005"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t006"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p006"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t007"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p007"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t008"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p008"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t009"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, repartitioned by REPARTITION(3, x1). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p009"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t010"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p010"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t011"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p011"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t012"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p012"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t013"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p013"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t014"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p014"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t015"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p015"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t016"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p016"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t017"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p017"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t018"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, repartitioned by REPARTITION(3, x1). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p018"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t019"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p019"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t020"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p020"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t021"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p021"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t022"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p022"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t023"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p023"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t024"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p024"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t025"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p025"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t026"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p026"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t027"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, repartitioned by REPARTITION(3, x1). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p027"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t028"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p028"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t029"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p029"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t030"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p030"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t031"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p031"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t032"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p032"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t033"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p033"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t034"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p034"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t035"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p035"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t036"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of three small INT values, repartitioned by REPARTITION(3, x1). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p036"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t037"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p037"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t038"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p038"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t039"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p039"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t040"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p040"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t041"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, repartitioned by REPARTITION(3, x1). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p041"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t042"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p042"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t043"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p043"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t044"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p044"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t045"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p045"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t046"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, repartitioned by REPARTITION(3, x1). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p046"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t047"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p047"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t048"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p048"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t049"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p049"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t050"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p050"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t051"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, repartitioned by REPARTITION(3, x1). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p051"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t052"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of six DOUBLE values sharing a large mean and spread under 2, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p052"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t053"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of six DOUBLE values sharing a large mean and spread under 2, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p053"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t054"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of six DOUBLE values sharing a large mean and spread under 2, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p054"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t055"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of six DOUBLE values sharing a large mean and spread under 2, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p055"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t056"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of six DOUBLE values sharing a large mean and spread under 2, repartitioned by REPARTITION(3, x1). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p056"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t057"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of six DOUBLE values sharing a large mean and spread under 2, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p057"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t058"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of six DOUBLE values sharing a large mean and spread under 2, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p058"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t059"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of six DOUBLE values sharing a large mean and spread under 2, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p059"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t060"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of six DOUBLE values sharing a large mean and spread under 2, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p060"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t061"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of six DOUBLE values sharing a large mean and spread under 2, repartitioned by REPARTITION(3, x1). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p061"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t062"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of 20000 generated DOUBLE values near 1e9 in 13 steps of 0.1, in id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p062"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t063"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of 20000 generated DOUBLE values near 1e9 in 13 steps of 0.1, in a permuted id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p063"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t064"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of 20000 generated DOUBLE values near 1e9 in 13 steps of 0.1, in another permuted id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p064"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t065"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of 20000 generated DOUBLE values near 1e9 in 13 steps of 0.1, in reverse id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p065"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t066"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of 20000 generated DOUBLE values near 1e9 in 13 steps of 0.1, in the default layout. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p066"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t067"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of 20000 generated DOUBLE values near 1e9 in 13 steps of 0.1, repartitioned by REPARTITION(4). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p067"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t068"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of 20000 generated DOUBLE values near 1e9 in 13 steps of 0.1, repartitioned by REPARTITION(8, x). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p068"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t069"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of 24 generated DOUBLE values near 1e9 in 13 steps of 0.1, on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p069"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t070"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of 24 generated DOUBLE values near 1e9 in 13 steps of 0.1, in the default layout. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p070"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t071"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of 24 generated DOUBLE values near 1e9 in 13 steps of 0.1, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p071"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t072"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of 24 generated DOUBLE values near 1e9 in 13 steps of 0.1, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p072"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t073"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of 24 generated DOUBLE values near 1e9 in 13 steps of 0.1, repartitioned by REPARTITION(8). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p073"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t074"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of 24 generated DOUBLE values near 1e9 in 13 steps of 0.1, repartitioned by REPARTITION(3, x). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.families.pm.hand.toml#p074"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t075"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of the same three INT values in one of their six orders, whose streaming update rounds apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.orders.pm.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t076"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of the same three INT values in one of their six orders, whose streaming update rounds apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.orders.pm.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t077"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of the same three INT values in one of their six orders, whose streaming update rounds apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.orders.pm.hand.toml#p003"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t078"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of the same three INT values in one of their six orders, whose streaming update rounds apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.orders.pm.hand.toml#p004"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t079"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of the same three INT values in one of their six orders, whose streaming update rounds apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.orders.pm.hand.toml#p005"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t080"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
+note = "stddev_samp of the same three INT values in one of their six orders, whose streaming update rounds apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.orders.pm.hand.toml#p006"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t081"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of three DOUBLE values sharing a large mean and spread under 1, in one of their six orders. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.orders.pm.hand.toml#p007"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t082"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of three DOUBLE values sharing a large mean and spread under 1, in one of their six orders. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.orders.pm.hand.toml#p008"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t083"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of three DOUBLE values sharing a large mean and spread under 1, in one of their six orders. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.orders.pm.hand.toml#p009"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t084"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of three DOUBLE values sharing a large mean and spread under 1, in one of their six orders. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.orders.pm.hand.toml#p010"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t085"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of three DOUBLE values sharing a large mean and spread under 1, in one of their six orders. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.orders.pm.hand.toml#p011"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t086"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of three DOUBLE values sharing a large mean and spread under 1, in one of their six orders. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.orders.pm.hand.toml#p012"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t087"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of four DOUBLE values sharing a large mean, in one order per distinct streaming result. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.orders.pm.hand.toml#p013"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t088"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of four DOUBLE values sharing a large mean, in one order per distinct streaming result. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.orders.pm.hand.toml#p014"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t089"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "stddev_samp of four DOUBLE values sharing a large mean, in one order per distinct streaming result. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/stddev-samp.orders.pm.hand.toml#p015"]
+required = true
+
+[[obligation]]
+id = "db.functions.stddev-samp.t090"
+form = "db.functions.stddev-samp"
+kind = "type_combination"
+target = "INT"
 note = "stddev-samp with arguments of type INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -33356,7 +35567,7 @@ cases = ["cases/translation/functions/stddev-samp.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.stddev-samp.t002"
+id = "db.functions.stddev-samp.t091"
 form = "db.functions.stddev-samp"
 kind = "type_combination"
 target = "DECIMAL(10,2)"
@@ -33367,7 +35578,7 @@ cases = ["cases/translation/functions/stddev-samp.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.stddev-samp.t003"
+id = "db.functions.stddev-samp.t092"
 form = "db.functions.stddev-samp"
 kind = "type_combination"
 target = "DOUBLE"
@@ -33378,7 +35589,7 @@ cases = ["cases/translation/functions/stddev-samp.toml#t003_types_3"]
 required = true
 
 [[obligation]]
-id = "db.functions.stddev-samp.t004"
+id = "db.functions.stddev-samp.t093"
 form = "db.functions.stddev-samp"
 kind = "null_argument"
 target = "INT"
@@ -33389,7 +35600,7 @@ cases = ["cases/translation/functions/stddev-samp.toml#t004_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.stddev-samp.t005"
+id = "db.functions.stddev-samp.t094"
 form = "db.functions.stddev-samp"
 kind = "error_parity"
 target = "STRING"
@@ -41192,6 +43403,182 @@ id = "db.functions.var-pop.t001"
 form = "db.functions.var-pop"
 kind = "type_combination"
 target = "INT"
+note = "var_pop of the same three INT values in one of their six orders, whose streaming update rounds apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-pop.orders.pm.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-pop.t002"
+form = "db.functions.var-pop"
+kind = "type_combination"
+target = "INT"
+note = "var_pop of the same three INT values in one of their six orders, whose streaming update rounds apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-pop.orders.pm.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-pop.t003"
+form = "db.functions.var-pop"
+kind = "type_combination"
+target = "INT"
+note = "var_pop of the same three INT values in one of their six orders, whose streaming update rounds apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-pop.orders.pm.hand.toml#p003"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-pop.t004"
+form = "db.functions.var-pop"
+kind = "type_combination"
+target = "INT"
+note = "var_pop of the same three INT values in one of their six orders, whose streaming update rounds apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-pop.orders.pm.hand.toml#p004"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-pop.t005"
+form = "db.functions.var-pop"
+kind = "type_combination"
+target = "INT"
+note = "var_pop of the same three INT values in one of their six orders, whose streaming update rounds apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-pop.orders.pm.hand.toml#p005"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-pop.t006"
+form = "db.functions.var-pop"
+kind = "type_combination"
+target = "INT"
+note = "var_pop of the same three INT values in one of their six orders, whose streaming update rounds apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-pop.orders.pm.hand.toml#p006"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-pop.t007"
+form = "db.functions.var-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_pop of three DOUBLE values sharing a large mean and spread under 1, in one of their six orders. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-pop.orders.pm.hand.toml#p007"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-pop.t008"
+form = "db.functions.var-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_pop of three DOUBLE values sharing a large mean and spread under 1, in one of their six orders. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-pop.orders.pm.hand.toml#p008"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-pop.t009"
+form = "db.functions.var-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_pop of three DOUBLE values sharing a large mean and spread under 1, in one of their six orders. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-pop.orders.pm.hand.toml#p009"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-pop.t010"
+form = "db.functions.var-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_pop of three DOUBLE values sharing a large mean and spread under 1, in one of their six orders. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-pop.orders.pm.hand.toml#p010"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-pop.t011"
+form = "db.functions.var-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_pop of three DOUBLE values sharing a large mean and spread under 1, in one of their six orders. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-pop.orders.pm.hand.toml#p011"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-pop.t012"
+form = "db.functions.var-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_pop of three DOUBLE values sharing a large mean and spread under 1, in one of their six orders. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-pop.orders.pm.hand.toml#p012"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-pop.t013"
+form = "db.functions.var-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_pop of four DOUBLE values sharing a large mean, in one order per distinct streaming result. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-pop.orders.pm.hand.toml#p013"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-pop.t014"
+form = "db.functions.var-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_pop of four DOUBLE values sharing a large mean, in one order per distinct streaming result. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-pop.orders.pm.hand.toml#p014"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-pop.t015"
+form = "db.functions.var-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_pop of four DOUBLE values sharing a large mean, in one order per distinct streaming result. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-pop.orders.pm.hand.toml#p015"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-pop.t016"
+form = "db.functions.var-pop"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_pop of four DOUBLE values sharing a large mean, in one order per distinct streaming result. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-pop.orders.pm.hand.toml#p016"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-pop.t017"
+form = "db.functions.var-pop"
+kind = "type_combination"
+target = "INT"
 note = "var-pop with arguments of type INT."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -41199,7 +43586,7 @@ cases = ["cases/translation/functions/var-pop.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.var-pop.t002"
+id = "db.functions.var-pop.t018"
 form = "db.functions.var-pop"
 kind = "type_combination"
 target = "DECIMAL(10,2)"
@@ -41210,7 +43597,7 @@ cases = ["cases/translation/functions/var-pop.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.var-pop.t003"
+id = "db.functions.var-pop.t019"
 form = "db.functions.var-pop"
 kind = "type_combination"
 target = "DOUBLE"
@@ -41221,7 +43608,7 @@ cases = ["cases/translation/functions/var-pop.toml#t003_types_3"]
 required = true
 
 [[obligation]]
-id = "db.functions.var-pop.t004"
+id = "db.functions.var-pop.t020"
 form = "db.functions.var-pop"
 kind = "null_argument"
 target = "INT"
@@ -41232,7 +43619,7 @@ cases = ["cases/translation/functions/var-pop.toml#t004_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.var-pop.t005"
+id = "db.functions.var-pop.t021"
 form = "db.functions.var-pop"
 kind = "error_parity"
 target = "STRING"
@@ -41247,6 +43634,1205 @@ id = "db.functions.var-samp.t001"
 form = "db.functions.var-samp"
 kind = "type_combination"
 target = "INT"
+note = "var_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t002"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t003"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p003"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t004"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p004"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t005"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p005"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t006"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p006"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t007"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p007"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t008"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p008"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t009"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, repartitioned by REPARTITION(3, x1). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p009"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t010"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p010"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t011"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p011"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t012"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p012"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t013"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p013"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t014"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p014"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t015"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p015"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t016"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p016"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t017"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p017"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t018"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, repartitioned by REPARTITION(3, x1). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p018"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t019"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p019"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t020"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p020"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t021"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p021"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t022"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p022"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t023"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p023"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t024"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p024"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t025"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p025"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t026"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p026"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t027"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, repartitioned by REPARTITION(3, x1). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p027"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t028"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p028"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t029"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p029"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t030"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p030"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t031"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p031"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t032"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p032"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t033"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p033"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t034"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p034"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t035"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p035"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t036"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of three small INT values, repartitioned by REPARTITION(3, x1). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p036"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t037"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p037"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t038"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p038"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t039"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p039"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t040"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p040"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t041"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, repartitioned by REPARTITION(3, x1). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p041"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t042"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p042"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t043"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p043"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t044"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p044"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t045"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p045"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t046"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, repartitioned by REPARTITION(3, x1). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p046"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t047"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p047"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t048"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p048"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t049"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p049"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t050"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p050"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t051"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of eight DOUBLE values mixing 2^53 and 1e16 with small ones, repartitioned by REPARTITION(3, x1). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p051"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t052"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of six DOUBLE values sharing a large mean and spread under 2, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p052"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t053"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of six DOUBLE values sharing a large mean and spread under 2, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p053"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t054"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of six DOUBLE values sharing a large mean and spread under 2, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p054"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t055"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of six DOUBLE values sharing a large mean and spread under 2, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p055"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t056"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of six DOUBLE values sharing a large mean and spread under 2, repartitioned by REPARTITION(3, x1). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p056"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t057"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of six DOUBLE values sharing a large mean and spread under 2, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p057"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t058"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of six DOUBLE values sharing a large mean and spread under 2, in one row order. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p058"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t059"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of six DOUBLE values sharing a large mean and spread under 2, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p059"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t060"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of six DOUBLE values sharing a large mean and spread under 2, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p060"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t061"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of six DOUBLE values sharing a large mean and spread under 2, repartitioned by REPARTITION(3, x1). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p061"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t062"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of 4097 generated DOUBLE values near 1e9 in 13 steps of 0.1, in id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p062"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t063"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of 4097 generated DOUBLE values near 1e9 in 13 steps of 0.1, in a permuted id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p063"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t064"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of 4097 generated DOUBLE values near 1e9 in 13 steps of 0.1, in another permuted id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p064"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t065"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of 4097 generated DOUBLE values near 1e9 in 13 steps of 0.1, in reverse id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p065"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t066"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of 4097 generated DOUBLE values near 1e9 in 13 steps of 0.1, in the default layout. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p066"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t067"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of 4097 generated DOUBLE values near 1e9 in 13 steps of 0.1, repartitioned by REPARTITION(4). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p067"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t068"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of 4097 generated DOUBLE values near 1e9 in 13 steps of 0.1, repartitioned by REPARTITION(8, x). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p068"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t069"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of 20000 generated DOUBLE values near 1e9 in 13 steps of 0.1, in id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p069"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t070"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of 20000 generated DOUBLE values near 1e9 in 13 steps of 0.1, in a permuted id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p070"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t071"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of 20000 generated DOUBLE values near 1e9 in 13 steps of 0.1, in another permuted id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p071"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t072"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of 20000 generated DOUBLE values near 1e9 in 13 steps of 0.1, in reverse id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p072"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t073"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of 20000 generated DOUBLE values near 1e9 in 13 steps of 0.1, in the default layout. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p073"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t074"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of 20000 generated DOUBLE values near 1e9 in 13 steps of 0.1, repartitioned by REPARTITION(4). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p074"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t075"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of 20000 generated DOUBLE values near 1e9 in 13 steps of 0.1, repartitioned by REPARTITION(8, x). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p075"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t076"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of 100000 generated DOUBLE values near 1e9 in 13 steps of 0.1, in id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p076"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t077"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of 100000 generated DOUBLE values near 1e9 in 13 steps of 0.1, in a permuted id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p077"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t078"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of 100000 generated DOUBLE values near 1e9 in 13 steps of 0.1, in another permuted id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p078"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t079"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of 100000 generated DOUBLE values near 1e9 in 13 steps of 0.1, in reverse id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p079"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t080"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of 100000 generated DOUBLE values near 1e9 in 13 steps of 0.1, in the default layout. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p080"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t081"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of 100000 generated DOUBLE values near 1e9 in 13 steps of 0.1, repartitioned by REPARTITION(4). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p081"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t082"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of 100000 generated DOUBLE values near 1e9 in 13 steps of 0.1, repartitioned by REPARTITION(8, x). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p082"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t083"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp per group of 3000 generated DOUBLE values near 1e9 in 7 interleaved groups, in id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p083"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t084"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp per group of 3000 generated DOUBLE values near 1e9 in 7 interleaved groups, in a permuted id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p084"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t085"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp per group of 3000 generated DOUBLE values near 1e9 in 7 interleaved groups, in reverse id order on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p085"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t086"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp per group of 3000 generated DOUBLE values near 1e9 in 7 interleaved groups, repartitioned by REPARTITION(4). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p086"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t087"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp per group of 3000 generated DOUBLE values near 1e9 in 7 interleaved groups, repartitioned by REPARTITION(7, g). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p087"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t088"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of 24 generated DOUBLE values near 1e9 in 13 steps of 0.1, on one partition. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p088"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t089"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of 24 generated DOUBLE values near 1e9 in 13 steps of 0.1, in the default layout. Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p089"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t090"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of 24 generated DOUBLE values near 1e9 in 13 steps of 0.1, repartitioned by REPARTITION(2). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p090"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t091"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of 24 generated DOUBLE values near 1e9 in 13 steps of 0.1, repartitioned by REPARTITION(3). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p091"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t092"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of 24 generated DOUBLE values near 1e9 in 13 steps of 0.1, repartitioned by REPARTITION(8). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p092"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t093"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of 24 generated DOUBLE values near 1e9 in 13 steps of 0.1, repartitioned by REPARTITION(3, x). Hand-written for the moment-family recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.families.pm.hand.toml#p093"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t094"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of the same three INT values in one of their six orders, whose streaming update rounds apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.orders.pm.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t095"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of the same three INT values in one of their six orders, whose streaming update rounds apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.orders.pm.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t096"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of the same three INT values in one of their six orders, whose streaming update rounds apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.orders.pm.hand.toml#p003"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t097"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of the same three INT values in one of their six orders, whose streaming update rounds apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.orders.pm.hand.toml#p004"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t098"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of the same three INT values in one of their six orders, whose streaming update rounds apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.orders.pm.hand.toml#p005"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t099"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
+note = "var_samp of the same three INT values in one of their six orders, whose streaming update rounds apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.orders.pm.hand.toml#p006"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t100"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of three DOUBLE values sharing a large mean and spread under 1, in one of their six orders. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.orders.pm.hand.toml#p007"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t101"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of three DOUBLE values sharing a large mean and spread under 1, in one of their six orders. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.orders.pm.hand.toml#p008"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t102"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of three DOUBLE values sharing a large mean and spread under 1, in one of their six orders. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.orders.pm.hand.toml#p009"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t103"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of three DOUBLE values sharing a large mean and spread under 1, in one of their six orders. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.orders.pm.hand.toml#p010"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t104"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of three DOUBLE values sharing a large mean and spread under 1, in one of their six orders. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.orders.pm.hand.toml#p011"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t105"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of three DOUBLE values sharing a large mean and spread under 1, in one of their six orders. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.orders.pm.hand.toml#p012"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t106"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of four DOUBLE values sharing a large mean, in one order per distinct streaming result. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.orders.pm.hand.toml#p013"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t107"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of four DOUBLE values sharing a large mean, in one order per distinct streaming result. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.orders.pm.hand.toml#p014"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t108"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of four DOUBLE values sharing a large mean, in one order per distinct streaming result. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.orders.pm.hand.toml#p015"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t109"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "DOUBLE"
+note = "var_samp of four DOUBLE values sharing a large mean, in one order per distinct streaming result. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/var-samp.orders.pm.hand.toml#p016"]
+required = true
+
+[[obligation]]
+id = "db.functions.var-samp.t110"
+form = "db.functions.var-samp"
+kind = "type_combination"
+target = "INT"
 note = "var_samp of the same three INT values in three row orders, whose streaming update may round apart. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
@@ -41254,7 +44840,7 @@ cases = ["cases/translation/functions/var-samp.pa.hand.toml#p001"]
 required = true
 
 [[obligation]]
-id = "db.functions.var-samp.t002"
+id = "db.functions.var-samp.t111"
 form = "db.functions.var-samp"
 kind = "type_combination"
 target = "INT"
@@ -41265,7 +44851,7 @@ cases = ["cases/translation/functions/var-samp.pa.hand.toml#p002"]
 required = true
 
 [[obligation]]
-id = "db.functions.var-samp.t003"
+id = "db.functions.var-samp.t112"
 form = "db.functions.var-samp"
 kind = "type_combination"
 target = "INT"
@@ -41276,7 +44862,7 @@ cases = ["cases/translation/functions/var-samp.pa.hand.toml#p003"]
 required = true
 
 [[obligation]]
-id = "db.functions.var-samp.t004"
+id = "db.functions.var-samp.t113"
 form = "db.functions.var-samp"
 kind = "type_combination"
 target = "INT"
@@ -41287,7 +44873,7 @@ cases = ["cases/translation/functions/var-samp.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.var-samp.t005"
+id = "db.functions.var-samp.t114"
 form = "db.functions.var-samp"
 kind = "type_combination"
 target = "DECIMAL(10,2)"
@@ -41298,7 +44884,7 @@ cases = ["cases/translation/functions/var-samp.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.var-samp.t006"
+id = "db.functions.var-samp.t115"
 form = "db.functions.var-samp"
 kind = "type_combination"
 target = "DOUBLE"
@@ -41309,7 +44895,7 @@ cases = ["cases/translation/functions/var-samp.toml#t003_types_3"]
 required = true
 
 [[obligation]]
-id = "db.functions.var-samp.t007"
+id = "db.functions.var-samp.t116"
 form = "db.functions.var-samp"
 kind = "null_argument"
 target = "INT"
@@ -41320,7 +44906,7 @@ cases = ["cases/translation/functions/var-samp.toml#t004_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.var-samp.t008"
+id = "db.functions.var-samp.t117"
 form = "db.functions.var-samp"
 kind = "error_parity"
 target = "STRING"
@@ -41334,6 +44920,28 @@ required = true
 id = "db.functions.variance.t001"
 form = "db.functions.variance"
 kind = "type_combination"
+target = "DOUBLE"
+note = "variance of three DOUBLE values sharing a large mean, in two orders that round apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/variance.orders.pm.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.functions.variance.t002"
+form = "db.functions.variance"
+kind = "type_combination"
+target = "DOUBLE"
+note = "variance of three DOUBLE values sharing a large mean, in two orders that round apart. Hand-written for the row-order recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/variance.orders.pm.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.functions.variance.t003"
+form = "db.functions.variance"
+kind = "type_combination"
 target = "INT"
 note = "variance with arguments of type INT."
 catches = "the argument types read another way, or the result typed otherwise"
@@ -41342,7 +44950,7 @@ cases = ["cases/translation/functions/variance.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.variance.t002"
+id = "db.functions.variance.t004"
 form = "db.functions.variance"
 kind = "type_combination"
 target = "DECIMAL(10,2)"
@@ -41353,7 +44961,7 @@ cases = ["cases/translation/functions/variance.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.variance.t003"
+id = "db.functions.variance.t005"
 form = "db.functions.variance"
 kind = "type_combination"
 target = "DOUBLE"
@@ -41364,7 +44972,7 @@ cases = ["cases/translation/functions/variance.toml#t003_types_3"]
 required = true
 
 [[obligation]]
-id = "db.functions.variance.t004"
+id = "db.functions.variance.t006"
 form = "db.functions.variance"
 kind = "null_argument"
 target = "INT"
@@ -41375,7 +44983,7 @@ cases = ["cases/translation/functions/variance.toml#t004_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.variance.t005"
+id = "db.functions.variance.t007"
 form = "db.functions.variance"
 kind = "error_parity"
 target = "STRING"

@@ -305,6 +305,67 @@ failure = "value"
 float64_ulps = 1
 reason = "LN (line 783, case class Log) and one-argument LOG (line 1666, case class Logarithm) compute as java.lang.StrictMath.log, within 1 ulp; DuckDB's ln has largest known errors of 0.520 ulp in GNU libc 2.44, 0.508 in Apple and 0.577 in MSVC (Table 3, log). The two results can differ in their last bit; which libm Photon uses is undocumented."
 
+# VAR_POP runs as Spark's HashAggregate of CentralMomentAgg (updateExpressions, momentOrder 2): the
+# count, mean and second central moment are updated row by row in DOUBLE, in the order rows arrive,
+# and partial states merge with its mergeExpressions. The converted SQL repeats the update exactly in
+# the order DuckDB collects the rows. Recordings on release 2026.47 forced row orders by VALUES order,
+# REPARTITION hints and Delta tables written one file per row. Each result returned with collect_list
+# equals the update over the order collect_list showed, and over every order of each set of rows
+# Databricks returned every value the converted SQL can return, spread as far: one unit in the last
+# place for (5, 3, -42), 2,290,649,769 units for three values near 1e9 less than 1 apart, and
+# 313,174,710 for four. Merged partial states gave Databricks further values within that spread. The
+# divergence is bounded by that recorded spread, not by a number of units, so there is no ulp
+# tolerance: every recorded case fixes its row order and must match exactly. VAR_SAMP, STDDEV_SAMP,
+# STDDEV_POP and their aliases rely on moment_spread instead: alone in an aggregation Databricks
+# computes them otherwise, so the recordings of the same rows differ from the update.
+
+[divergences.central_moment_order]
+constructs = ["fn:VAR_POP"]
+replay = "warn"
+default = "allow"
+failure = "value"
+reason = "VAR_POP updates a running count, mean and second central moment row by row in DOUBLE, as Spark's CentralMomentAgg does. The converted SQL repeats that arithmetic exactly in the order DuckDB collects the rows, so its result is one Databricks itself returns for some order of the same rows: within Databricks's own row-order variation, which reaches the last digits, and further where the values share a large mean and vary little."
+
+# VAR_SAMP, STDDEV_SAMP, STDDEV_POP and their aliases VARIANCE, STDDEV and STD: the converted SQL
+# computes them in two passes over the rows DuckDB collects, the mean, then the sum of squared
+# deviations from it. Databricks's own result moves with row order, partitioning and file layout,
+# and with what else shares the aggregation. A case relying on the divergence compares within the
+# limit of its family, the kind of data its rows hold, and a case of no family compares exactly.
+# Each limit is the largest spread between Databricks's own recorded results for the same rows of
+# that family in the evidence corpus, recorded on release 2026.47 under forced orders (VALUES order,
+# REPARTITION and COALESCE hints, permuted generated rows). One family takes one unit more: for three
+# small integers Databricks fuses the multiply and add of each squared deviation and DuckDB rounds
+# each product, so the converted result can sit one unit below a value Databricks returns under
+# every order; its cases show that unit and no more. Earlier exploratory recordings, not evidence,
+# showed wider spreads where the corpus has no case: 1,288,490,364 units for five values near 1e9,
+# and 429,599,270,738 units for generated rows over several range partitions.
+
+[divergences.moment_spread]
+constructs = ["fn:VAR_SAMP", "fn:VARIANCE", "fn:STDDEV_SAMP", "fn:STDDEV", "fn:STD", "fn:STDDEV_POP"]
+replay = "warn"
+default = "allow"
+failure = "value"
+reason = "VAR_SAMP, STDDEV_SAMP, STDDEV_POP and their aliases are computed in two passes, the mean and then the squared deviations from it. Databricks's own result for the same rows varies with row order, partitioning and file layout; the converted result is bounded, per kind of data, by the largest spread Databricks's recorded results showed for that kind, plus one unit for three small integers, where Databricks fuses the multiply and add of each squared deviation."
+
+# Each family's limit, its corpus spread: the largest distance between two of Databricks's results
+# for the same rows, over every recorded case of that family.
+[divergences.moment_spread.float64_family_ulps]
+# Three INT values within +-100: spread 0 over every order and repartitioning, plus 1 for the fused
+# multiply-add of squared deviations.
+small-integers = 1
+# Eight DOUBLE values mixing 2^53 or 1e16 with small ones.
+mixed-magnitudes = 4
+# Three or four DOUBLE values near 1e9, at most 1 apart (2.3e-13 relative).
+large-mean-few-rows = 1536
+# Six DOUBLE values near 1e9, less than 2 apart (5.2e-8 relative).
+large-mean-six-rows = 376525814
+# 24 generated DOUBLE values near 1e9 over several partitions (3.0e-7 relative).
+partitioned-rows = 1409026987
+# Groups of 428 or 429 generated DOUBLE values near 1e9 (9.6e-8 relative).
+grouped-rows = 484425842
+# 4,097 to 100,000 generated DOUBLE values near 1e9 (2.5e-5 relative).
+many-rows = 124099191718
+
 # Order-dependent sums share Snowflake's mechanism: the converted SQL sums only where every order of
 # addition gives the exact total and raises otherwise. Spark's Sum starts each partial from 0.0 and
 # adds doubles with no overflow check (Sum.scala, updateExpressions), so the exact, two-value and

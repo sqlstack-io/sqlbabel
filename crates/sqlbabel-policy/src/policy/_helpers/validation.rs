@@ -201,7 +201,28 @@ fn divergence_problems(name: &str, divergence: &Divergence) -> Vec<String> {
             divergence.float64_ulps
         ));
     }
-    if divergence.float64_ulps > 0 && divergence.failure == DivergenceFailure::Loud {
+    if !divergence.float64_family_ulps.is_empty() && divergence.float64_ulps > 0 {
+        found.push(format!(
+            "divergence `{name}` sets both a float limit and per-family limits; a case's family \
+             decides its limit"
+        ));
+    }
+    for (family, ulps) in &divergence.float64_family_ulps {
+        if !is_kebab_name(family) {
+            found.push(format!(
+                "divergence `{name}` names the family `{family}`; families need lower-case kebab names"
+            ));
+        }
+        if *ulps == 0 {
+            found.push(format!(
+                "divergence `{name}` gives the family `{family}` no float limit; leave it out so its \
+                 cases compare exactly"
+            ));
+        }
+    }
+    if (divergence.float64_ulps > 0 || !divergence.float64_family_ulps.is_empty())
+        && divergence.failure == DivergenceFailure::Loud
+    {
         found.push(format!(
             "divergence `{name}` lets floats differ, whose failure is a different value, so it \
              cannot be loud"

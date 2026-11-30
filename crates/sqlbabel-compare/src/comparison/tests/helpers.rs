@@ -139,7 +139,7 @@ pub(crate) fn replay_mismatch(
 pub(crate) fn column_replay_mismatch(
     recorded_columns: &[TestColumn],
     replayed_columns: &[TestColumn],
-    tolerated: &[(usize, u32)],
+    tolerated: &[(usize, u64)],
 ) -> Option<MismatchKind> {
     let mut comparator = comparator(0);
     comparator.float64_column_ulps = tolerated.iter().copied().collect();

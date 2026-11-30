@@ -177,6 +177,14 @@ impl ProvenanceLog {
         }
     }
 
+    /// Runs `convert`, a query nested in an expression, keeping its divergences off result columns.
+    pub fn without_column_divergences<T>(&self, convert: impl FnOnce() -> T) -> T {
+        let kept = self.recorded.borrow().column_divergences.clone();
+        let converted = convert();
+        self.recorded.borrow_mut().column_divergences = kept;
+        converted
+    }
+
     /// How many divergence uses are recorded so far, to pass to `place_divergences` later.
     pub fn divergence_mark(&self) -> usize {
         self.uses.borrow().len()

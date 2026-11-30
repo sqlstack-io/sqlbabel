@@ -1,5 +1,5 @@
-# Sign-offs of the result-matching measure's link map and not-translatable groups. The link map
-# in form-links.toml and the function links are unreviewed.
+# Sign-offs of the result-matching measure's link map, not-translatable groups and declared-refusal
+# groups. The link map in form-links.toml and the function links are unreviewed.
 
 [[signoff]]
 subject = "not-translatable:account-context-functions"
@@ -108,3 +108,45 @@ subject = "grammar-obligations"
 sha256 = "384e845fe7e6a8f56a24583d4f30313bfe4461a7e0569e6b4bb21e52e7a7cbae"
 scope = "full"
 reviewed_utc = "2026-11-29T20:22:01Z"
+
+[[signoff]]
+subject = "declared-refusal:collect-list-order"
+sha256 = "4fca209f692a8b9df109cee2c4ac2bd7b922ff9e472c4e8d863b2050d58b7f56"
+scope = "full"
+reviewed_utc = "2026-11-30T16:27:56Z"
+
+[[signoff]]
+subject = "declared-refusal:first-last-order"
+sha256 = "bacde106ddb39b9f2df7902bc65f824d681e1bfab189ab89dd909662aa87336f"
+scope = "full"
+reviewed_utc = "2026-11-30T16:27:56Z"
+
+[[signoff]]
+subject = "declared-refusal:float-sum-order"
+sha256 = "ad0ce4f8124de57a63cd12ca8100047a5d54a2ed4c8cc224f86ef9686a113a2d"
+scope = "full"
+reviewed_utc = "2026-11-30T16:27:56Z"
+
+[[signoff]]
+subject = "declared-refusal:regex-column-pattern"
+sha256 = "2c182d829dc09c883af487226cb3263b94273771fe7fd119b6b933038f7442e0"
+scope = "full"
+reviewed_utc = "2026-11-30T16:27:56Z"
+
+[[signoff]]
+subject = "declared-refusal:to-binary-odd-hex"
+sha256 = "53088ee55d65e3a5c0cb71ee326e03d7042afeb58b73078eee8e73a21d4db47d"
+scope = "full"
+reviewed_utc = "2026-11-30T16:27:56Z"
+
+[[signoff]]
+subject = "declared-refusal:url-decode-invalid-utf8"
+sha256 = "0295b1a8499d1ce8ebed385cb9301f870ac8b4cbfa531b457634a4d1a4b0702b"
+scope = "full"
+reviewed_utc = "2026-11-30T16:27:56Z"
+
+[[signoff]]
+subject = "not-translatable:row-pattern-matching"
+sha256 = "298da68122f0eabced829d9b3e0638a6cc8f4e00a2da0988e8d94385476fb2d1"
+scope = "full"
+reviewed_utc = "2026-11-30T16:27:56Z"

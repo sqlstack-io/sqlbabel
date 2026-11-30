@@ -29,6 +29,14 @@ fn given_case_file_when_loading_then_format_and_policy_rules_are_enforced() {
             expected_problem: Some("category `string` requires inputs no case covers: empty"),
         },
         LoadTestCase {
+            description: "a family no divergence gives a float limit is rejected",
+            replace: "tags = [\"null\", \"empty\"]",
+            with: "tags = [\"null\", \"empty\"]\nfamily = \"small-integers\"",
+            expected_problem: Some(
+                "no divergence declares a float limit for the family `small-integers`",
+            ),
+        },
+        LoadTestCase {
             description: "an unknown category is rejected",
             replace: "category = \"string\"",
             with: "category = \"dates\"",
