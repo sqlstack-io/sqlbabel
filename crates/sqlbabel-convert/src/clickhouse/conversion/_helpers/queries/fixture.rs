@@ -11,7 +11,8 @@ use crate::clickhouse::conversion::_helpers::support::tree::{
 };
 use crate::clickhouse::conversion::_helpers::support::typing::parsed_type;
 use crate::clickhouse::conversion::constants::{
-    DATE32_RANGE, DATE_RANGE, DATETIME64_RANGE, DATETIME_RANGE, FIXTURE_RULE,
+    CLOCK_TEXT_LENGTH, DATE_RANGE, DATE_TEXT_LENGTH, DATE32_RANGE, DATETIME_RANGE,
+    DATETIME64_RANGE, FIXTURE_RULE, NEGATIVE_ZERO_BITS, WHOLE_FLOAT_LIMIT,
 };
 use crate::clickhouse::conversion::models::ClickHouseType;
 
@@ -50,7 +51,10 @@ pub(crate) fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<T
     };
     let function = understood(function, "function", &["name", "args", "set_quantifier"])?;
     if field(function, "name").as_str() != Some("values")
-        || !matches!(field(function, "set_quantifier").as_str(), None | Some("none"))
+        || !matches!(
+            field(function, "set_quantifier").as_str(),
+            None | Some("none")
+        )
     {
         return Err(not_fixture());
     }
@@ -69,16 +73,22 @@ pub(crate) fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<T
     let mut rows_sql: Vec<String> = Vec::with_capacity(rows.len());
     for row in rows {
         let cells: Vec<&Value> = match node_kind(row) {
-            Some(("tuple", tuple)) => list(understood(tuple, "tuple", &["expressions"])?, "expressions")
-                .iter()
-                .collect(),
+            Some(("tuple", tuple)) => {
+                list(understood(tuple, "tuple", &["expressions"])?, "expressions")
+                    .iter()
+                    .collect()
+            }
             Some(("paren", paren)) => vec![field(understood(paren, "paren", &["this"])?, "this")],
             _ => vec![row],
         };
         if cells.len() != columns.len() {
             return Err(refused(
                 "values",
-                format!("a row has {} values for {} columns", cells.len(), columns.len()),
+                format!(
+                    "a row has {} values for {} columns",
+                    cells.len(),
+                    columns.len()
+                ),
             ));
         }
         let mut written: Vec<String> = Vec::with_capacity(cells.len());
@@ -86,7 +96,10 @@ pub(crate) fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<T
             let Some(value) = cell(value) else {
                 return Err(refused(
                     "values",
-                    format!("no rule reads this value of the input column `{}`", column.name),
+                    format!(
+                        "no rule reads this value of the input column `{}`",
+                        column.name
+                    ),
                 ));
             };
             let number = match (&value, column.data_type) {
@@ -97,7 +110,9 @@ pub(crate) fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<T
             if let (Some(values), Some(digits)) = (seen.as_mut(), number) {
                 match digits.parse::<i128>() {
                     Ok(number) => values.push(number),
-                    Err(_) => match decimal_number(digits).filter(|number| number.abs() < 1.0e18) {
+                    Err(_) => match decimal_number(digits)
+                        .filter(|number| number.abs() < WHOLE_FLOAT_LIMIT)
+                    {
                         Some(number) => values.push(number.trunc() as i128),
                         None => *seen = None,
                     },
@@ -111,9 +126,8 @@ pub(crate) fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<T
         return Err(not_fixture());
     }
     for (column, values) in columns.iter_mut().zip(bounds) {
-        column.bounds = values.and_then(|values| {
-            Some((*values.iter().min()?, *values.iter().max()?))
-        });
+        column.bounds =
+            values.and_then(|values| Some((*values.iter().min()?, *values.iter().max()?)));
     }
     let names: Vec<String> = columns.iter().map(|column| quoted(&column.name)).collect();
     Ok(Table {
@@ -210,8 +224,12 @@ fn cell(node: &Value) -> Option<Cell> {
                 _ => None,
             }
         }
-        ("column", column) if special_float(column.get("name")?.get("name")?.as_str()?).is_some() => {
-            Some(Cell::Number(column.get("name")?.get("name")?.as_str()?.to_owned()))
+        ("column", column)
+            if special_float(column.get("name")?.get("name")?.as_str()?).is_some() =>
+        {
+            Some(Cell::Number(
+                column.get("name")?.get("name")?.as_str()?.to_owned(),
+            ))
         }
         ("neg", neg) => match cell(neg.get("this")?)? {
             Cell::Number(digits) if !digits.starts_with('-') => {
@@ -223,7 +241,7 @@ fn cell(node: &Value) -> Option<Cell> {
     }
 }
 
-/// One cell as DuckDB SQL of its column's type, holding the value ClickHouse stores; refused where ClickHouse would clamp, round or raise.
+/// One cell as DuckDB SQL of its column's type, holding the value ClickHouse stores; refused where ClickHouse would clamp, round or raise. A negative zero is written as text, as DuckDB reads `-0.0` as a decimal, which has no negative zero.
 fn cell_sql(value: Cell, column: &Column) -> Result<String, Refusal> {
     let outside = || {
         refused(
@@ -266,8 +284,7 @@ fn cell_sql(value: Cell, column: &Column) -> Result<String, Refusal> {
             if column.data_type == ClickHouseType::Float32 && f64::from(number as f32) != number {
                 return Err(outside());
             }
-            // DuckDB reads `-0.0` as a decimal, which has no negative zero.
-            match number == 0.0 && number.is_sign_negative() {
+            match number.to_bits() == NEGATIVE_ZERO_BITS {
                 true => "'-0.0'".to_owned(),
                 false => format!("{number:?}"),
             }
@@ -290,7 +307,10 @@ fn decimal_number(text: &str) -> Option<f64> {
             .all(|byte| byte.is_ascii_digit() || matches!(byte, b'.' | b'e' | b'E' | b'+' | b'-'))
         && !body.starts_with("0x")
         && !body.starts_with("0b");
-    plain.then(|| text.parse().ok()).flatten()
+    match (plain, text.parse()) {
+        (true, Ok(number)) => Some(number),
+        _ => None,
+    }
 }
 
 /// The DuckDB spelling of a float word ClickHouse reads in any case: `inf`, `infinity` or `nan`, signed.
@@ -324,7 +344,7 @@ fn decimal_cell(text: &str, (precision, scale): (u8, u8)) -> Option<String> {
 /// `text` when it is a date written `YYYY-MM-DD`.
 fn date(text: &str) -> Option<&str> {
     let bytes = text.as_bytes();
-    (bytes.len() == 10
+    (bytes.len() == DATE_TEXT_LENGTH
         && bytes[4] == b'-'
         && bytes[7] == b'-'
         && bytes
@@ -343,7 +363,7 @@ fn text_cell(text: &str, data_type: ClickHouseType) -> Option<String> {
             None => (text, ""),
         };
         let bytes = clock.as_bytes();
-        (bytes.len() == 8
+        (bytes.len() == CLOCK_TEXT_LENGTH
             && bytes[2] == b':'
             && bytes[5] == b':'
             && digits.len() <= usize::from(fraction)

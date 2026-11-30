@@ -3,7 +3,7 @@
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::clickhouse::conversion::_helpers::expressions::literals::{
-    float_constant, predicate, raise,
+    float_constant, predicate, raise, typed_integer,
 };
 use crate::clickhouse::conversion::_helpers::expressions::operators::{
     as_double, integer_result, nothing,
@@ -18,13 +18,14 @@ use crate::clickhouse::conversion::_helpers::support::integers::{
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
 use crate::clickhouse::conversion::_helpers::support::tree::{outside_function, quoted};
 use crate::clickhouse::conversion::_helpers::support::typing::{coerced, supertype};
-use crate::clickhouse::conversion::constants::{
-    ARGUMENT_ERROR, DIVISION_ERROR, NULL_RULE, NUMBER_FUNCTION_RULE,
-};
+use crate::clickhouse::conversion::constants::{ARGUMENT_ERROR, DIVISION_ERROR, MAX_FACTORIAL, MAX_INTEGER_BITS, NULL_RULE, NUMBER_FUNCTION_RULE};
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
 
 /// The arguments of a call `name` takes `count` of.
-pub(crate) fn exactly<'a, const N: usize>(name: &str, arguments: &'a [Emitted]) -> Result<&'a [Emitted; N], Refusal> {
+pub(crate) fn exactly<'a, const N: usize>(
+    name: &str,
+    arguments: &'a [Emitted],
+) -> Result<&'a [Emitted; N], Refusal> {
     arguments
         .try_into()
         .map_err(|_| outside_function(name, "no rule takes these arguments".to_owned()))
@@ -78,7 +79,9 @@ pub(crate) fn number_call(
         "min2" | "max2" => min_max_two(name, arguments, site),
         "greatest" | "least" => extreme(name, arguments, site),
         "clamp" => clamp(name, arguments, site),
-        "pmod" | "positiveModulo" | "positive_modulo" => positive_modulo(name, arguments, false, site),
+        "pmod" | "positiveModulo" | "positive_modulo" => {
+            positive_modulo(name, arguments, false, site)
+        }
         "pmodOrNull" | "positiveModuloOrNull" | "positive_modulo_or_null" => {
             positive_modulo(name, arguments, true, site)
         }
@@ -86,7 +89,12 @@ pub(crate) fn number_call(
         "intExp2" | "intExp10" => int_exp(name, arguments, site),
         "assumeNotNull" => assume_not_null(name, arguments, site),
         "divideOrNull" => divide_or_null(name, arguments, site),
-        _ => return rounding_call(name, arguments, site).or_else(|| bit_call(name, arguments, site)).or_else(|| encoding_call(name, arguments, site)).or_else(|| date_call(name, arguments, site)),
+        _ => {
+            return rounding_call(name, arguments, site)
+                .or_else(|| bit_call(name, arguments, site))
+                .or_else(|| encoding_call(name, arguments, site))
+                .or_else(|| date_call(name, arguments, site));
+        }
     };
     Some(converted)
 }
@@ -98,7 +106,7 @@ fn abs(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Ref
     match value.data_type {
         ClickHouseType::Nothing => Ok(nothing()),
         ClickHouseType::Integer { signed: false, .. } => Ok(value.clone()),
-        ClickHouseType::Integer { signed: true, bits } if bits <= 64 => {
+        ClickHouseType::Integer { signed: true, bits } if bits <= MAX_INTEGER_BITS => {
             let range = range_of(value).unwrap_or_default();
             let magnitude = range.0.abs().max(range.1.abs());
             let working = holding_type((-magnitude, magnitude)).unwrap_or("HUGEINT");
@@ -111,14 +119,17 @@ fn abs(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Ref
                     },
                     magnitude,
                 ),
-                ClickHouseType::integer(false, bits),
-                value.nullable,
+                (ClickHouseType::integer(false, bits), value.nullable),
                 name,
             )
         }
-        ClickHouseType::Float32 | ClickHouseType::Float64 | ClickHouseType::Decimal { .. } => Ok(
-            Emitted::typed(format!("abs({})", value.sql), value.data_type, value.nullable),
-        ),
+        ClickHouseType::Float32 | ClickHouseType::Float64 | ClickHouseType::Decimal { .. } => {
+            Ok(Emitted::typed(
+                format!("abs({})", value.sql),
+                value.data_type,
+                value.nullable,
+            ))
+        }
         data_type => Err(outside_function(
             name,
             format!("no rule takes abs of {}", data_type.written()),
@@ -184,7 +195,7 @@ fn float_test(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitt
     let test = match value.data_type.is_float() {
         true => format!("{function}({})", value.sql),
         false => {
-            let constant = (name == "isFinite").to_string();
+            let constant = matches!(name, "isFinite").to_string();
             match value.nullable {
                 true => format!("CASE WHEN {} IS NOT NULL THEN {constant} END", value.sql),
                 false => constant,
@@ -224,10 +235,18 @@ fn mean(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
             };
             let mut whens: Vec<String> = Vec::new();
             if left.nullable {
-                whens.push(format!("WHEN {} IS NULL THEN {}", left.sql, as_result(right)));
+                whens.push(format!(
+                    "WHEN {} IS NULL THEN {}",
+                    left.sql,
+                    as_result(right)
+                ));
             }
             if right.nullable {
-                whens.push(format!("WHEN {} IS NULL THEN {}", right.sql, as_result(left)));
+                whens.push(format!(
+                    "WHEN {} IS NULL THEN {}",
+                    right.sql,
+                    as_result(left)
+                ));
             }
             Ok(Emitted {
                 sql: format!("CASE {} ELSE {} END", whens.join(" "), mean.sql),
@@ -293,7 +312,9 @@ fn plain_mean(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitt
         .ok_or_else(wrong)?;
     let sum = ranges
         .iter()
-        .fold((0i128, 0i128), |(low, high), (least, most)| (low + least, high + most));
+        .fold((0i128, 0i128), |(low, high), (least, most)| {
+            (low + least, high + most)
+        });
     let working = holding_type(sum).unwrap_or("HUGEINT");
     let _rule = site.log.rule(NUMBER_FUNCTION_RULE);
     let terms: Vec<String> = arguments
@@ -311,8 +332,7 @@ fn plain_mean(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitt
             (sum.0 / count).max(low).min(high),
             (sum.1 / count).max(low).min(high),
         ),
-        result,
-        nullable,
+        (result, nullable),
         name,
     )
 }
@@ -335,17 +355,22 @@ fn min_max_two(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emit
         _ => ("<", "least"),
     };
     let (x, y) = (as_double(left), as_double(right));
-    let sql = match (may_be_nan(left) || may_be_nan(right), left.nullable || right.nullable) {
+    let sql = match (
+        may_be_nan(left) || may_be_nan(right),
+        left.nullable || right.nullable,
+    ) {
         (false, false) => format!("{function}({x}, {y})"),
-        (false, true) => format!(
-            "CASE WHEN {x} IS NOT NULL AND {y} IS NOT NULL THEN {function}({x}, {y}) END"
-        ),
+        (false, true) => {
+            format!("CASE WHEN {x} IS NOT NULL AND {y} IS NOT NULL THEN {function}({x}, {y}) END")
+        }
         (true, _) => {
             let nan = match symbol {
                 ">" => format!("NOT isnan({x})"),
                 _ => format!("NOT isnan({y})"),
             };
-            format!("CASE WHEN {x} IS NULL THEN NULL WHEN {x} {symbol} {y} AND {nan} THEN {x} ELSE {y} END")
+            format!(
+                "CASE WHEN {x} IS NULL THEN NULL WHEN {x} {symbol} {y} AND {nan} THEN {x} ELSE {y} END"
+            )
         }
     };
     Ok(Emitted::typed(
@@ -362,9 +387,9 @@ fn extreme(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted,
         .filter(|value| value.data_type != ClickHouseType::Nothing)
         .collect();
     let types: Vec<ClickHouseType> = present.iter().map(|value| value.data_type).collect();
-    let Some(result) = supertype(&types).filter(|result| {
-        result.is_number() || result.is_text() || *result == ClickHouseType::Bool
-    }) else {
+    let Some(result) = supertype(&types)
+        .filter(|result| result.is_number() || result.is_text() || *result == ClickHouseType::Bool)
+    else {
         return match present.is_empty() && !arguments.is_empty() {
             true => Ok(nothing()),
             false => Err(outside_function(
@@ -407,14 +432,21 @@ fn clamp(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, R
     let result = supertype(&[value.data_type, low.data_type, high.data_type])
         .filter(|result| result.is_number() || result.is_text())
         .ok_or_else(|| outside_function(name, "no rule takes these arguments".to_owned()))?;
-    if [value, low, high].iter().any(|argument| may_be_nan(argument)) {
+    if [value, low, high]
+        .iter()
+        .any(|argument| may_be_nan(argument))
+    {
         return Err(outside_function(
             name,
             "no rule clamps a NaN as ClickHouse does".to_owned(),
         ));
     }
     let _rule = site.log.rule(NUMBER_FUNCTION_RULE);
-    let (x, lo, hi) = (coerced(value, result), coerced(low, result), coerced(high, result));
+    let (x, lo, hi) = (
+        coerced(value, result),
+        coerced(low, result),
+        coerced(high, result),
+    );
     let nullable = value.nullable || low.nullable || high.nullable;
     let ordered = match (integer_literal(low), integer_literal(high)) {
         (Some(least), Some(most)) => least <= most,
@@ -431,7 +463,10 @@ fn clamp(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, R
         whens.push(format!("WHEN {} THEN NULL", tests.join(" OR ")));
     }
     if !ordered {
-        whens.push(format!("WHEN {lo} > {hi} THEN {}", raise(ARGUMENT_ERROR, result)));
+        whens.push(format!(
+            "WHEN {lo} > {hi} THEN {}",
+            raise(ARGUMENT_ERROR, result)
+        ));
     }
     let sql = match whens.is_empty() {
         true => clamped,
@@ -452,7 +487,9 @@ fn positive_modulo(
         return Ok(nothing());
     }
     if (left.data_type.is_float() || right.data_type.is_float())
-        && [left, right].iter().all(|value| value.data_type.is_float() || integral(value))
+        && [left, right]
+            .iter()
+            .all(|value| value.data_type.is_float() || integral(value))
     {
         return Ok(float_positive_modulo(left, right, or_null, site));
     }
@@ -472,14 +509,17 @@ fn positive_modulo(
             "no rule takes the positive remainder of these types".to_owned(),
         ));
     };
-    if left_signed != right_signed || left_bits > 64 || right_bits > 64 {
+    if left_signed != right_signed || left_bits > MAX_INTEGER_BITS || right_bits > MAX_INTEGER_BITS
+    {
         return Err(outside_function(
             name,
             "no rule takes the positive remainder of these types".to_owned(),
         ));
     }
     let result = ClickHouseType::integer(false, right_bits);
-    let _rule = site.log.rule(crate::clickhouse::conversion::constants::DIVISION_RULE);
+    let _rule = site
+        .log
+        .rule(crate::clickhouse::conversion::constants::DIVISION_RULE);
     let (x, y) = (
         as_duckdb(left, "HUGEINT"),
         as_duckdb(right, right.data_type.duckdb_name().as_str()),
@@ -519,8 +559,15 @@ fn positive_modulo(
 }
 
 /// `positiveModulo(x, y)` with a float: ClickHouse's `x - trunc(x / y) * y` in `Float64`, plus `|y|` when negative; the `OrNull` form gives NULL for a zero `y`.
-fn float_positive_modulo(left: &Emitted, right: &Emitted, or_null: bool, site: Site<'_>) -> Emitted {
-    let _rule = site.log.rule(crate::clickhouse::conversion::constants::DIVISION_RULE);
+fn float_positive_modulo(
+    left: &Emitted,
+    right: &Emitted,
+    or_null: bool,
+    site: Site<'_>,
+) -> Emitted {
+    let _rule = site
+        .log
+        .rule(crate::clickhouse::conversion::constants::DIVISION_RULE);
     let (x, y) = (as_double(left), as_double(right));
     let remainder = format!("({x} - trunc({x} / {y}) * {y})");
     let zero = match or_null {
@@ -534,7 +581,7 @@ fn float_positive_modulo(left: &Emitted, right: &Emitted, or_null: bool, site: S
     )
 }
 
-/// `factorial(n)`: a `UInt64`, 1 for any `n` below 2; past 20 it raises.
+/// `factorial(n)`: a `UInt64`, 1 for any `n` below 2; past 20 it raises, for a constant when ClickHouse analyses the query, rows or none.
 fn factorial(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let [value] = exactly(name, arguments)?;
     if !integral(value) {
@@ -544,16 +591,33 @@ fn factorial(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitte
         ));
     }
     let _rule = site.log.rule(NUMBER_FUNCTION_RULE);
-    let x = as_duckdb(value, value.data_type.duckdb_name().as_str());
     let result = ClickHouseType::integer(false, 64);
-    Ok(Emitted::typed(
-        format!(
-            "CASE WHEN {x} > 20 THEN {} WHEN {x} < 2 THEN CAST(1 AS UBIGINT) ELSE CAST(factorial(CAST({x} AS INTEGER)) AS UBIGINT) END",
-            raise(ARGUMENT_ERROR, result)
-        ),
-        result,
-        value.nullable,
-    ))
+    if let Some(number) = integer_literal(value) {
+        if number > MAX_FACTORIAL {
+            site.scope.reject(ARGUMENT_ERROR);
+            return Ok(Emitted::typed(raise(ARGUMENT_ERROR, result), result, false));
+        }
+        let product: i128 = (2..=number).product();
+        return Ok(typed_integer(product, result));
+    }
+    let x = as_duckdb(value, value.data_type.duckdb_name().as_str());
+    let (low, high) = range_of(value).ok_or_else(|| {
+        outside_function(name, "no rule bounds this integer".to_owned())
+    })?;
+    let mut whens: Vec<String> = Vec::new();
+    if high > MAX_FACTORIAL {
+        whens.push(format!("WHEN {x} > {MAX_FACTORIAL} THEN {}", raise(ARGUMENT_ERROR, result)));
+    }
+    if low < 2 {
+        whens.push(format!("WHEN {x} < 2 THEN CAST(1 AS UBIGINT)"));
+    }
+    let product = format!("CAST(factorial(CAST({x} AS INTEGER)) AS UBIGINT)");
+    let sql = match (whens.is_empty(), high < 2 && !value.nullable) {
+        (_, true) => "CAST(1 AS UBIGINT)".to_owned(),
+        (true, false) => product,
+        (false, false) => format!("CASE {} ELSE {product} END", whens.join(" ")),
+    };
+    Ok(Emitted::typed(sql, result, value.nullable))
 }
 
 /// `intExp2(n)` and `intExp10(n)`: a `UInt64`, 0 below 0 and the type's largest value once the power leaves it.
@@ -619,7 +683,9 @@ fn divide_or_null(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<E
             "no rule takes these arguments".to_owned(),
         ));
     }
-    let _rule = site.log.rule(crate::clickhouse::conversion::constants::DIVISION_RULE);
+    let _rule = site
+        .log
+        .rule(crate::clickhouse::conversion::constants::DIVISION_RULE);
     let (x, y) = (as_double(left), as_double(right));
     Ok(Emitted::typed(
         format!("CASE WHEN {y} <> 0 THEN {x} / {y} END"),

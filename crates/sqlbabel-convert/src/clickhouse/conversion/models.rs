@@ -3,6 +3,8 @@
 use serde::Serialize;
 use sqlbabel_diagnostics::provenance::models::Provenance;
 
+use crate::clickhouse::conversion::constants::MAX_INTEGER_BITS;
+
 /// A ClickHouse type a converted value is known to have, `Nullable` aside, which [`Emitted`] tracks apart.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -148,13 +150,13 @@ impl ClickHouseType {
     /// The smallest and largest value of an integer type of at most 64 bits, `None` for other types.
     pub fn range(self) -> Option<(i128, i128)> {
         match self {
-            Self::Integer { signed: true, bits } if bits <= 64 => {
+            Self::Integer { signed: true, bits } if bits <= MAX_INTEGER_BITS => {
                 Some((-(1i128 << (bits - 1)), (1i128 << (bits - 1)) - 1))
             }
             Self::Integer {
                 signed: false,
                 bits,
-            } if bits <= 64 => Some((0, (1i128 << bits) - 1)),
+            } if bits <= MAX_INTEGER_BITS => Some((0, (1i128 << bits) - 1)),
             Self::Bool => Some((0, 1)),
             _ => None,
         }

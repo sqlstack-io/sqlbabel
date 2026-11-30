@@ -5,7 +5,9 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::clickhouse::conversion::_helpers::expressions::dispatch::expression;
-use crate::clickhouse::conversion::_helpers::expressions::literals::{condition, quoted_text, rendered};
+use crate::clickhouse::conversion::_helpers::expressions::literals::{
+    condition, quoted_text, rendered,
+};
 use crate::clickhouse::conversion::_helpers::queries::fixture::fixture;
 use crate::clickhouse::conversion::_helpers::support::scope::{Column, Scope, Site};
 use crate::clickhouse::conversion::_helpers::support::tree::{
@@ -110,11 +112,10 @@ fn block(
     if let Some(offset) = select.get("offset").filter(|offset| !offset.is_null()) {
         sql.push_str(&format!(" OFFSET {}", row_count(offset, "offset")?));
     }
-    let columns = outputs
+    let columns: Vec<(String, ClickHouseType)> = outputs
         .into_iter()
         .map(|(name, emitted)| (name, emitted.data_type))
         .collect();
-    // A block ClickHouse rejects raises whatever its rows, so with none too.
     if let Some(message) = scope.rejection.take() {
         return Ok((format!("SELECT error({})", quoted_text(message)), columns));
     }
@@ -226,7 +227,11 @@ fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Ref
                         column.name.clone(),
                         Emitted {
                             bounds: column.bounds,
-                            ..Emitted::typed(quoted(&column.name), column.data_type, column.nullable)
+                            ..Emitted::typed(
+                                quoted(&column.name),
+                                column.data_type,
+                                column.nullable,
+                            )
                         },
                     ))
                 })
@@ -253,7 +258,11 @@ fn literal_name(item: &Value, emitted: &Emitted) -> Option<String> {
         _ => item,
     };
     match node_kind(literal)? {
-        ("literal", payload) if payload.get("literal_type")?.as_str()? == "number" => {}
+        ("literal", payload)
+            if matches!(
+                payload.get("literal_type").and_then(Value::as_str),
+                Some("number")
+            ) => {}
         ("column", _) => {}
         _ => return None,
     }
@@ -263,10 +272,16 @@ fn literal_name(item: &Value, emitted: &Emitted) -> Option<String> {
             let value = f64::from_bits(*bits);
             match value {
                 _ if value.is_nan() => Some("nan".to_owned()),
-                _ if value.is_infinite() => Some(format!("{}inf", if value < 0.0 { "-" } else { "" })),
+                _ if value.is_infinite() => {
+                    Some(format!("{}inf", if value < 0.0 { "-" } else { "" }))
+                }
                 _ if (1.0e-5..1.0e15).contains(&value.abs()) => {
                     let digits = format!("{value:?}");
-                    Some(digits.strip_suffix(".0").map_or(digits.clone(), |whole| format!("{whole}.")))
+                    Some(
+                        digits
+                            .strip_suffix(".0")
+                            .map_or(digits.clone(), |whole| format!("{whole}.")),
+                    )
                 }
                 _ => None,
             }

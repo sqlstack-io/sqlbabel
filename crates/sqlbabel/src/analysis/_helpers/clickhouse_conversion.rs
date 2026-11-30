@@ -7,7 +7,9 @@ use sqlbabel_convert::clickhouse::conversion::models::Converted;
 use sqlbabel_evidence::cases::models::LoadedCase;
 use sqlbabel_evidence::verify::models::Conversion;
 
-use crate::analysis::constants::{CASE_SETUP_UNREPLAYED, CLICKHOUSE_CASE_EXTRAS, STATEMENT_REFUSAL};
+use crate::analysis::constants::{
+    CASE_SETUP_UNREPLAYED, CLICKHOUSE_CASE_EXTRAS, STATEMENT_REFUSAL,
+};
 use crate::analysis::main::refused_construct::refused_construct;
 
 /// The ClickHouse names of the result column types of the case converted, `None` when it refuses.

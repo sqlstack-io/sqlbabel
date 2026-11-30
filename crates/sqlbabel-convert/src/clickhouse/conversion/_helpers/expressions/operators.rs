@@ -20,7 +20,8 @@ use crate::clickhouse::conversion::_helpers::support::typing::{
 };
 use crate::clickhouse::conversion::constants::{
     ARITHMETIC_RULE, COMPARISON_RULE, CONDITIONAL_RULE, DIVISION_ERROR, DIVISION_RULE,
-    LOGIC_RULE, MAX_DECIMAL_PRECISION, MEMBERSHIP_RULE, NULL_RULE,
+    INTEGER_DIVISION, LOGIC_RULE, MAX_DECIMAL_PRECISION, MAX_INTEGER_BITS, MEMBERSHIP_RULE,
+    NULL_RULE, REMAINDER,
 };
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
 
@@ -124,15 +125,14 @@ pub(crate) fn arithmetic(
         as_duckdb(&left, working),
         beside(&right, working)
     );
-    integer_result((&sql, working), exact, result, nullable, kind)
+    integer_result((&sql, working), exact, (result, nullable), kind)
 }
 
 /// An integer `wide` of DuckDB type `working` whose exact values lie in `exact`, as ClickHouse's `result` holds it.
 pub(crate) fn integer_result(
     (wide, working): (&str, &str),
     exact: (i128, i128),
-    result: ClickHouseType,
-    nullable: bool,
+    (result, nullable): (ClickHouseType, bool),
     kind: &str,
 ) -> Result<Emitted, Refusal> {
     let (low, high) = result
@@ -155,8 +155,8 @@ pub(crate) fn integer_result(
 fn beside(value: &Emitted, working: &str) -> String {
     let narrower = match (value.data_type.bits(), working) {
         (_, _) if integer_literal(value).is_some() => true,
-        (Some(bits), "BIGINT") => bits < 64,
-        (Some(bits), "HUGEINT") => bits <= 64,
+        (Some(bits), "BIGINT") => bits < MAX_INTEGER_BITS,
+        (Some(bits), "HUGEINT") => bits <= MAX_INTEGER_BITS,
         _ => false,
     };
     match narrower && value.data_type != ClickHouseType::Bool {
@@ -210,7 +210,7 @@ fn decimal_arithmetic(
 ) -> Result<Emitted, Refusal> {
     let as_decimal = |data_type: ClickHouseType| match data_type {
         ClickHouseType::Decimal { precision, scale } => Some((precision, scale, true)),
-        ClickHouseType::Integer { bits, signed } if bits <= 64 => Some((
+        ClickHouseType::Integer { bits, signed } if bits <= MAX_INTEGER_BITS => Some((
             match (bits, signed) {
                 (8, _) => 3,
                 (16, _) => 5,
@@ -327,7 +327,9 @@ fn float_quotient(left: &Emitted, right: &Emitted, nullable: bool) -> Emitted {
     }
     let result = ClickHouseType::integer(true, 64);
     let magnitude = left.bounds.map(|(low, high)| low.abs().max(high.abs()) + 1);
-    let divisor_at_least_one = right.bounds.is_some_and(|(low, high)| low >= 1 || high <= -1);
+    let divisor_at_least_one = right
+        .bounds
+        .is_some_and(|(low, high)| low >= 1 || high <= -1);
     if !(divisor_at_least_one && magnitude.is_some_and(|magnitude| magnitude < 1i128 << 62)) {
         tests.push(format!("abs({quotient}) < 9223372036854775808"));
     }
@@ -356,7 +358,7 @@ pub(crate) fn integer_division(
     let nullable = left.nullable || right.nullable || zero == ZeroDivisor::Null;
     let (left_type, right_type) = (numeric(&left), numeric(&right));
     let _rule = site.log.rule(DIVISION_RULE);
-    if operator == "%" && (left_type.is_float() || right_type.is_float()) {
+    if operator == REMAINDER && (left_type.is_float() || right_type.is_float()) {
         if zero != ZeroDivisor::Raises
             || !(left_type.is_number() && right_type.is_number())
             || matches!(left_type, ClickHouseType::Decimal { .. })
@@ -367,7 +369,6 @@ pub(crate) fn integer_division(
                 "no rule takes this float remainder".to_owned(),
             ));
         }
-        // ClickHouse takes `x - trunc(x / y) * y`, not C's `fmod`: `7 % inf` is NaN and `-0.5 % -0.5` is +0.
         let (x, y) = (as_double(&left), as_double(&right));
         return Ok(Emitted::typed(
             format!("({x} - trunc({x} / {y}) * {y})"),
@@ -375,7 +376,11 @@ pub(crate) fn integer_division(
             nullable,
         ));
     }
-    if operator == "intDiv" && zero == ZeroDivisor::Raises && left_type == ClickHouseType::Float64 && right_type.is_number() {
+    if operator == INTEGER_DIVISION
+        && zero == ZeroDivisor::Raises
+        && left_type == ClickHouseType::Float64
+        && right_type.is_number()
+    {
         return Ok(float_quotient(&left, &right, nullable));
     }
     let result = arithmetic_type(operator, left_type, right_type)
@@ -396,14 +401,22 @@ pub(crate) fn integer_division(
     let magnitude = dividend.0.abs().max(dividend.1.abs());
     let exact = match (operator, divisor.0 < 0) {
         ("%", _) => {
-            let limit = divisor.0.abs().max(divisor.1.abs()).saturating_sub(1).min(magnitude);
-            (match dividend.0 < 0 {
-                true => -limit,
-                false => 0,
-            }, match dividend.1 > 0 {
-                true => limit,
-                false => 0,
-            })
+            let limit = divisor
+                .0
+                .abs()
+                .max(divisor.1.abs())
+                .saturating_sub(1)
+                .min(magnitude);
+            (
+                match dividend.0 < 0 {
+                    true => -limit,
+                    false => 0,
+                },
+                match dividend.1 > 0 {
+                    true => limit,
+                    false => 0,
+                },
+            )
         }
         (_, true) => (-magnitude, magnitude),
         (_, false) => (dividend.0.min(0), dividend.1.max(0)),
@@ -448,7 +461,7 @@ pub(crate) fn integer_division(
             },
         ));
     }
-    let value = integer_result((&quotient, working), exact, result, nullable, kind)?;
+    let value = integer_result((&quotient, working), exact, (result, nullable), kind)?;
     if guards.is_empty() {
         return Ok(value);
     }
@@ -517,9 +530,8 @@ pub(crate) fn comparable(
 ) -> Result<(String, String), Refusal> {
     let integral = |value: &Emitted| range_of(value).is_some();
     let exact_in_double = |value: &Emitted| {
-        range_of(value).is_some_and(|(low, high)| {
-            -EXACT_DOUBLE_INTEGER <= low && high <= EXACT_DOUBLE_INTEGER
-        })
+        range_of(value)
+            .is_some_and(|(low, high)| -EXACT_DOUBLE_INTEGER <= low && high <= EXACT_DOUBLE_INTEGER)
     };
     let decimal = |value: &Emitted| matches!(value.data_type, ClickHouseType::Decimal { .. });
     let dated = |value: &Emitted| {
@@ -595,9 +607,10 @@ pub(crate) fn xor(values: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal
     let first = conditions
         .next()
         .ok_or_else(|| refused("function", "xor takes two operands or more".to_owned()))??;
-    let folded = conditions.try_fold(first, |acc, next| {
-        next.map(|next| format!("({acc} <> {next})"))
-    })?;
+    let mut folded = first;
+    for next in conditions {
+        folded = format!("({folded} <> {})", next?);
+    }
     Ok(predicate(folded, values.iter().any(|value| value.nullable)))
 }
 
@@ -808,7 +821,7 @@ pub(crate) fn negate(value: Emitted, site: Site<'_>) -> Result<Emitted, Refusal>
             signed: false,
             bits,
         } => ClickHouseType::integer(true, (bits * 2).min(64)),
-        ClickHouseType::Integer { signed: true, bits } if bits <= 64 => {
+        ClickHouseType::Integer { signed: true, bits } if bits <= MAX_INTEGER_BITS => {
             ClickHouseType::integer(true, bits)
         }
         _ => {
@@ -826,8 +839,7 @@ pub(crate) fn negate(value: Emitted, site: Site<'_>) -> Result<Emitted, Refusal>
     integer_result(
         (&format!("-{}", as_duckdb(&value, working)), working),
         exact,
-        result,
-        value.nullable,
+        (result, value.nullable),
         "neg",
     )
 }

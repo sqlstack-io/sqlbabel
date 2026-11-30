@@ -7,12 +7,12 @@ use crate::clickhouse::conversion::_helpers::expressions::conversions::{
     accurate_call, conversion_call, conversion_function, same_value,
 };
 use crate::clickhouse::conversion::_helpers::expressions::dispatch::{distinct, expression};
-use crate::clickhouse::conversion::_helpers::expressions::strings::concat_call;
 use crate::clickhouse::conversion::_helpers::expressions::literals::{condition, predicate};
 use crate::clickhouse::conversion::_helpers::expressions::operators::{
     ZeroDivisor, arithmetic, comparison, conditional, divide, integer_division, logical, negate,
-    nothing, not, null_test, xor,
+    not, nothing, null_test, xor,
 };
+use crate::clickhouse::conversion::_helpers::expressions::strings::concat_call;
 use crate::clickhouse::conversion::_helpers::functions::numbers::number_call;
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
 use crate::clickhouse::conversion::_helpers::support::tree::{
@@ -25,8 +25,14 @@ use crate::clickhouse::conversion::models::{ClickHouseType, Emitted};
 /// A call of a function a rule converts, by its name as ClickHouse matches it: case-sensitively.
 pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let function = understood(payload, "function", &["name", "args", "set_quantifier"])?;
-    let name = field(function, "name").as_str().unwrap_or_default().to_owned();
-    if !matches!(field(function, "set_quantifier").as_str(), None | Some("none")) {
+    let name = field(function, "name")
+        .as_str()
+        .unwrap_or_default()
+        .to_owned();
+    if !matches!(
+        field(function, "set_quantifier").as_str(),
+        None | Some("none")
+    ) {
         return Err(refused_function(
             &name,
             "no rule converts DISTINCT or ALL in a call".to_owned(),
@@ -54,8 +60,8 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         "minus" => arithmetic(("-", "sub"), pair(arguments)?, site),
         "multiply" => arithmetic(("*", "mul"), pair(arguments)?, site),
         "divide" => divide("div", pair(arguments)?, site),
-        "intDiv" | "intDivOrZero" | "intDivOrNull" | "modulo" | "moduloOrZero"
-        | "moduloOrNull" | "mod" | "modOrNull" => {
+        "intDiv" | "intDivOrZero" | "intDivOrNull" | "modulo" | "moduloOrZero" | "moduloOrNull"
+        | "mod" | "modOrNull" => {
             let operator = match name.starts_with("intDiv") {
                 true => "intDiv",
                 false => "%",
@@ -81,8 +87,10 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         }
         "isNotDistinctFrom" => distinct(false, pair(arguments)?, site),
         "isDistinctFrom" => distinct(true, pair(arguments)?, site),
-        "and" | "or" if arguments.len() >= 2 => logical(&name, &arguments, site),
-        "xor" if arguments.len() >= 2 => xor(&arguments, site),
+        "and" | "or" if matches!(arguments.as_slice(), [_, _, ..]) => {
+            logical(&name, &arguments, site)
+        }
+        "xor" if matches!(arguments.as_slice(), [_, _, ..]) => xor(&arguments, site),
         "not" => not(&one(arguments)?, site),
         "isNull" => Ok(null_test(&one(arguments)?, false, site)),
         "isNotNull" => Ok(null_test(&one(arguments)?, true, site)),
@@ -109,7 +117,9 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             }
         }
         "coalesce" | "ifNull" => {
-            if name == "ifNull" && arguments.len() != 2 || arguments.is_empty() {
+            if matches!(name.as_str(), "ifNull") && !matches!(arguments.as_slice(), [_, _])
+                || arguments.is_empty()
+            {
                 return Err(wrong());
             }
             coalesce(&name, &arguments, site)
@@ -129,11 +139,15 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             ))
         }
         "if" => match <[Emitted; 3]>::try_from(arguments) {
-            Ok([test, then, otherwise]) => conditional(&[(test, then)], Some(otherwise), site, &name),
+            Ok([test, then, otherwise]) => {
+                conditional(&[(test, then)], Some(otherwise), site, &name)
+            }
             Err(_) => Err(wrong()),
         },
         "multiIf" | "caseWithoutExpr" | "caseWithoutExpression"
-            if arguments.len() >= 3 && arguments.len() % 2 == 1 => {
+            if matches!(arguments.as_slice(), [_, _, _, ..])
+                && !arguments.len().is_multiple_of(2) =>
+        {
             let mut arguments = arguments;
             let otherwise = arguments.pop();
             let mut branches: Vec<(Emitted, Emitted)> = Vec::new();
@@ -147,7 +161,10 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         "accurateCast" | "accurateCastOrNull" | "accurateCastOrDefault" => {
             accurate_call(&name, &arguments, site)
         }
-        _ => match (number_call(&name, &arguments, site), conversion_function(&name)) {
+        _ => match (
+            number_call(&name, &arguments, site),
+            conversion_function(&name),
+        ) {
             (Some(converted), _) => converted,
             (None, Some(conversion)) => conversion_call(&name, conversion, &arguments, site),
             (None, None) => Err(refused_function(&name, format!("no rule converts {name}"))),
@@ -159,7 +176,10 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
 fn coalesce(name: &str, values: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let types: Vec<ClickHouseType> = values.iter().map(|value| value.data_type).collect();
     let Some(result) = supertype(&types) else {
-        return match types.iter().all(|data_type| *data_type == ClickHouseType::Nothing) {
+        return match types
+            .iter()
+            .all(|data_type| *data_type == ClickHouseType::Nothing)
+        {
             true => Ok(nothing()),
             false => Err(outside_function(
                 name,

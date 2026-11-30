@@ -7,8 +7,10 @@ use crate::clickhouse::conversion::_helpers::expressions::conversions::float_tex
 use crate::clickhouse::conversion::_helpers::expressions::dispatch::expression;
 use crate::clickhouse::conversion::_helpers::expressions::literals::{predicate, quoted_text};
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
-use crate::clickhouse::conversion::_helpers::support::tree::{field, flag, outside, outside_function, understood};
-use crate::clickhouse::conversion::constants::STRING_RULE;
+use crate::clickhouse::conversion::_helpers::support::tree::{
+    field, flag, outside, outside_function, understood,
+};
+use crate::clickhouse::conversion::constants::{MAX_INTEGER_BITS, STRING_RULE};
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
 
 /// `x [NOT] LIKE 'pattern'` of a `String`: `%` and `_` match as in DuckDB, which also reads `_` as one character; a pattern with a backslash, which ClickHouse reads as an escape, is refused.
@@ -17,7 +19,10 @@ pub(crate) fn like(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     let value = expression(field(like, "left"), site)?;
     let pattern = expression(field(like, "right"), site)?;
     let Some(Literal::Text(text)) = &pattern.literal else {
-        return Err(outside("like", "no rule matches a pattern that is no constant".to_owned()));
+        return Err(outside(
+            "like",
+            "no rule matches a pattern that is no constant".to_owned(),
+        ));
     };
     if value.data_type != ClickHouseType::String || text.contains('\\') {
         return Err(outside(
@@ -53,13 +58,19 @@ pub(crate) fn concat(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal
 }
 
 /// `concat(...)`: each value as ClickHouse writes it as text, joined; NULL when any is, `''` with none.
-pub(crate) fn concat_call(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+pub(crate) fn concat_call(
+    name: &str,
+    arguments: &[Emitted],
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
     let mut parts: Vec<String> = Vec::with_capacity(arguments.len());
     for value in arguments {
         parts.push(match value.data_type {
             ClickHouseType::String => value.sql.clone(),
             ClickHouseType::Float64 => float_text(value),
-            ClickHouseType::Integer { bits, .. } if bits <= 64 => format!("CAST({} AS VARCHAR)", value.sql),
+            ClickHouseType::Integer { bits, .. } if bits <= MAX_INTEGER_BITS => {
+                format!("CAST({} AS VARCHAR)", value.sql)
+            }
             data_type => {
                 return Err(outside_function(
                     name,

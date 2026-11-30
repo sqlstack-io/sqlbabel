@@ -83,7 +83,9 @@ pub(crate) fn tree_spellings(statement: &Expression, dialect: EvidenceDialect) -
         let keyword = match dialect {
             EvidenceDialect::Snowflake => None,
             EvidenceDialect::Databricks => keyword_spelling(node),
-            EvidenceDialect::Postgres | EvidenceDialect::Sqlite | EvidenceDialect::ClickHouse => None,
+            EvidenceDialect::Postgres | EvidenceDialect::Sqlite | EvidenceDialect::ClickHouse => {
+                None
+            }
         };
         if let Some(key) = keyword.or_else(|| node_key(node, windowed)) {
             keys.insert(key);
