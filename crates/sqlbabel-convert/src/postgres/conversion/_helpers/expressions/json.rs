@@ -13,10 +13,12 @@ use crate::postgres::conversion::_helpers::support::tree::{
     understood,
 };
 use crate::postgres::conversion::constants::{
-    ABSENT_ON_NULL, JSON_CONTROLS, JSON_FIRST_PRINTABLE, JSON_FUNCTIONS, JSON_INDEX_STEP,
-    JSON_LENIENT, JSON_MAX_DEPTH, JSON_MAX_DIGITS, JSON_RESPACE, JSON_RULE, JSON_STRING,
-    JSON_SURROGATE, JSON_TEXT_ERROR, JSONB_UNHELD_ESCAPES, JSONB_UNHELD_TOKENS, MINUS_ZERO_DIGITS,
-    OPTION_NODE, UNREAD_JSON_ERROR, UNREAD_JSON_TEXT_ERROR, ZERO_DIGITS,
+    ABSENT_ON_NULL, EMPTY_CONTAINER, JSON_CONTROLS, JSON_FIRST_PRINTABLE, JSON_FUNCTIONS,
+    JSON_INDEX_STEP, JSON_LENIENT, JSON_MAX_DEPTH, JSON_MAX_DIGITS, JSON_RESPACE,
+    JSON_REWRITTEN_TOKENS, JSON_RULE, JSON_STRING, JSON_SURROGATE, JSON_TEXT_ERROR,
+    JSON_UNICODE_ESCAPE, JSONB_UNHELD_ESCAPES, JSONB_UNHELD_TOKENS, LAST_NULL_MEMBER,
+    MINUS_ZERO_DIGITS, NULL_KEY_ERROR, NULL_MEMBER, OPTION_NODE, UNREAD_JSON_ERROR,
+    UNREAD_JSON_TEXT_ERROR, ZERO_DIGITS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -772,6 +774,13 @@ pub(crate) fn json_function(
     Some(json_call(name, &args).map_err(|refusal| outside_function(name, refusal.reason)))
 }
 
+/// Minified JSON text without the object members whose value is JSON null, at any depth: those a comma follows, then each object's last.
+fn strip_nulls(text: &str) -> String {
+    format!(
+        "regexp_replace(regexp_replace({text}, '{NULL_MEMBER}', '\\1', 'g'), '{LAST_NULL_MEMBER}', '\\1\\2', 'g')"
+    )
+}
+
 /// One JSON function of converted arguments.
 fn json_call(name: &str, args: &[Argument]) -> Result<Emitted, Refusal> {
     use PostgresType as T;
@@ -797,6 +806,32 @@ fn json_call(name: &str, args: &[Argument]) -> Result<Emitted, Refusal> {
         )
     };
     match (name, values.as_slice()) {
+        ("json_strip_nulls", [x]) if matches!(x.data_type, T::Json | T::JsonText) && !variadic => {
+            let between = format!("regexp_replace({}, '{JSON_STRING}', '\"\"', 'g')", x.sql);
+            Ok(typed(
+                format!(
+                    "(CASE WHEN regexp_matches({between}, '{JSON_REWRITTEN_TOKENS}') \
+                     OR regexp_matches({}, '{JSON_UNICODE_ESCAPE}') THEN error('{UNREAD_JSON_ERROR}') ELSE {} END)",
+                    x.sql,
+                    strip_nulls(&format!("CAST(json({}) AS VARCHAR)", x.sql))
+                ),
+                T::JsonText,
+            ))
+        }
+        ("jsonb_strip_nulls", [x]) if x.data_type == T::Jsonb && !variadic => Ok(typed(
+            format!(
+                "CAST({} AS JSON)",
+                strip_nulls(&format!("CAST({} AS VARCHAR)", x.sql))
+            ),
+            T::Jsonb,
+        )),
+        ("jsonb_pretty", [x]) if x.data_type == T::Jsonb && !variadic => Ok(typed(
+            format!(
+                "regexp_replace(json_pretty({}), '{EMPTY_CONTAINER}', '\\1\\2\\3\\4' || chr(10) || '\\2\\5', 'g')",
+                x.sql
+            ),
+            T::Text,
+        )),
         ("json_typeof" | "jsonb_typeof", [x]) if typed_for(x) && !variadic => {
             let kind = format!("json_type({})", x.sql);
             Ok(typed(
@@ -940,7 +975,7 @@ fn controls_check(text: &str, value: &Emitted) -> Vec<(String, String)> {
 }
 
 /// `to_json`, `to_jsonb`, `array_to_json` and `json_scalar` of a number, boolean, text or array, or a JSON value as itself.
-fn to_json(value: &Emitted, target: PostgresType) -> Option<Emitted> {
+pub(crate) fn to_json(value: &Emitted, target: PostgresType) -> Option<Emitted> {
     use PostgresType as T;
     let x = &value.sql;
     match value.data_type {
@@ -975,7 +1010,7 @@ fn pairs(array: &Emitted, odd: &str, jsonb: bool) -> Emitted {
         (format!("len({x}) % 2 = 1"), rejected(odd)),
         (
             format!("list_bool_or(list_transform({starts}, lambda i: {x}[i] IS NULL))"),
-            rejected("null value not allowed for object key"),
+            rejected(NULL_KEY_ERROR),
         ),
     ];
     checks.extend(controls_check(&format!("array_to_string({x}, '')"), array));

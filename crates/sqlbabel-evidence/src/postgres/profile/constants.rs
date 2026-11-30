@@ -115,8 +115,12 @@ pub const SQLSTATE_KINDS: &[(&str, ErrorKind)] = &[
     ("22014", ErrorKind::InvalidArgument),
     ("22016", ErrorKind::InvalidArgument),
     ("2202E", ErrorKind::InvalidArgument),
+    ("22025", ErrorKind::InvalidArgument),
+    ("22021", ErrorKind::InvalidArgument),
+    ("22P05", ErrorKind::InvalidArgument),
     ("21000", ErrorKind::InvalidArgument),
     ("22004", ErrorKind::InvalidArgument),
+    ("22030", ErrorKind::InvalidArgument),
     ("22001", ErrorKind::StringTooLong),
 ];
 

@@ -11,6 +11,18 @@ fn given_policy_text_when_parsing_then_schema_and_rules_are_enforced() {
             expected_error: None,
         },
         PolicyTestCase {
+            description: "a case listed as expecting a declared divergence",
+            replace: "failure = \"value\"\n",
+            with: "failure = \"value\"\n\n[expected_divergences]\n\"a.toml#x\" = \"hash\"\n",
+            expected_error: None,
+        },
+        PolicyTestCase {
+            description: "a case listed as expecting a divergence the policy does not declare",
+            replace: "failure = \"value\"\n",
+            with: "failure = \"value\"\n\n[expected_divergences]\n\"a.toml#x\" = \"hsah\"\n",
+            expected_error: Some("expected_divergences: a.toml#x names unknown divergence `hsah`"),
+        },
+        PolicyTestCase {
             description: "an unknown top-level key is rejected",
             replace: "schema_version = 2",
             with: "schema_version = 2\noverrides = true",

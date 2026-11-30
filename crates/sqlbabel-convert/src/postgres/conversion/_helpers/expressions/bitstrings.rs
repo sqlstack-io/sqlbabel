@@ -414,6 +414,7 @@ pub(crate) fn bit_function(
             | "position" | "overlay",
             _,
         ) => wrong(),
+        ("substring", [_]) => wrong(),
         _ => Err(refused_function(
             name,
             format!("no rule converts {name} of a bit string"),

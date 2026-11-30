@@ -2,10 +2,12 @@
 
 use std::collections::BTreeSet;
 
+use sqlbabel_diagnostics::classification::models::ConstructFamily;
 use sqlbabel_diagnostics::diagnostics::constants::{
     CODES, CONVERSION_BUDGET, DIVERGENCE_REFUSED, MISSING_RULE, NOT_EXPRESSIBLE, PARSE_FIDELITY,
     TYPE_CONDITION, UNRESOLVED_NAME,
 };
+use sqlbabel_diagnostics::provenance::models::Shape;
 use sqlbabel_diagnostics::refusals::models::RefusalCategory;
 use sqlbabel_evidence::cases::main::effect_parts::effect_parts;
 use sqlbabel_evidence::cases::models::{CaseRole, LoadedCase};
@@ -15,7 +17,7 @@ use sqlbabel_policy::policy::constants::HASH_DIVERGENCE;
 
 use crate::statements::_helpers::constructs::{constructs, own_functions, project_key};
 use crate::statements::constants::{CATEGORIES, FUNCTION_REASON_PREFIX, UNCODED};
-use crate::statements::models::{EffectCitation, Outcome, Statement};
+use crate::statements::models::{Call, EffectCitation, Outcome, Statement};
 use crate::statements::types::Judged;
 
 /// One case's statement: its outcome, codes, refused and used constructs, and an effect case's citation.
@@ -38,7 +40,31 @@ pub(crate) fn case_statement(
         constructs: constructs(case, &own)?,
         microsecond_receipt: verdict.microsecond_receipt.clone(),
         effect: effect_citation(case),
+        calls: calls(verdict),
     })
+}
+
+/// The function calls a converted case's provenance records, each once: the shapes of `fn:` constructs.
+fn calls(verdict: &CaseVerdict) -> Vec<Call> {
+    let prefix = format!("{}:", ConstructFamily::Function.prefix());
+    let calls: BTreeSet<Call> = verdict
+        .provenance
+        .iter()
+        .flat_map(|provenance| provenance.shapes.values().flatten())
+        .filter_map(|shape| call(shape, &prefix))
+        .collect();
+    calls.into_iter().collect()
+}
+
+/// A shape of a function construct, whose key starts with `prefix`, as the call it records.
+fn call(shape: &Shape, prefix: &str) -> Option<Call> {
+    let name = shape.construct.strip_prefix(prefix)?.to_owned();
+    let arguments: Vec<String> = shape
+        .arguments
+        .iter()
+        .map(|argument| argument.family.clone())
+        .collect();
+    Some(Call { name, arguments })
 }
 
 /// The parts and counts an effect case's receipt must name; `None` for a query case.

@@ -108,6 +108,33 @@ pub const WINDOW_ONLY_FUNCTIONS: &[&str] = &[
 pub const WINDOW_RULE: &str = "rule.postgres.window";
 /// The divergence a window call reading rows in order relies on: rows tied on every key come in an order neither engine fixes.
 pub const ROW_ORDER_DIVERGENCE: &str = "window_row_order";
+/// The divergence of an aggregate whose result follows the order rows come in, raised where that order is left open.
+pub const AGGREGATE_ORDER_DIVERGENCE: &str = "aggregate_row_order";
+/// What the guard of [`AGGREGATE_ORDER_DIVERGENCE`] raises.
+pub const AGGREGATE_ORDER_ERROR: &str =
+    "the aggregate reads rows holding different values in an order neither engine fixes";
+/// The aggregates whose result follows the order they read rows in.
+pub const COLLECTED_AGGREGATES: &[&str] = &[
+    "array_agg",
+    "any_value",
+    "string_agg",
+    "json_agg",
+    "jsonb_agg",
+    "json_agg_strict",
+    "jsonb_agg_strict",
+    "json_object_agg",
+    "jsonb_object_agg",
+    "json_object_agg_strict",
+    "jsonb_object_agg_strict",
+    "json_object_agg_unique",
+    "jsonb_object_agg_unique",
+    "json_object_agg_unique_strict",
+    "jsonb_object_agg_unique_strict",
+];
+/// The error a JSON object aggregate raises after the rejected-argument fragment for a NULL key.
+pub const NULL_KEY_ERROR: &str = "null value not allowed for object key";
+/// The error a unique JSON object aggregate raises after the rejected-argument fragment for a repeated key.
+pub const DUPLICATE_KEY_ERROR: &str = "duplicate JSON object key value";
 /// What the row-order guard says after its divergence's tag.
 pub const ROW_ORDER_ERROR: &str =
     "a window call reads rows tied on every ORDER BY key, whose order neither engine fixes";
@@ -186,12 +213,22 @@ pub const JSON_SURROGATE: &str = r"(?i)\\ud[89a-f]";
 pub const JSON_LENIENT: &str = "(?i),[ \\t\\n\\r]*[]}]|nan|inf";
 /// Between a jsonb text's strings: what DuckDB's JSON does not hold as PostgreSQL's jsonb does: a fraction or exponent, an integer of 19 digits or more, a second key, whose order and repeats jsonb rewrites, and the numbers PostgreSQL rejects.
 pub const JSONB_UNHELD_TOKENS: &str = "(?i)[.]|[0-9]e|[0-9]{19}|:.*:|nan|inf";
+/// Between a json text's strings: the numbers DuckDB's `json()` writes otherwise than as written, a fraction or exponent, `-0` and an integer of 19 digits or more.
+pub const JSON_REWRITTEN_TOKENS: &str = "(?i)[0-9][.e]|-0|[0-9]{19}";
+/// A `\u` escape, which DuckDB's `json()` may write otherwise than PostgreSQL's json functions.
+pub const JSON_UNICODE_ESCAPE: &str = r"\\u";
 /// In a jsonb text: the escapes PostgreSQL's jsonb writes otherwise than as written, `\u0000`, which it rejects, and a control's escape in capitals.
 pub const JSONB_UNHELD_ESCAPES: &str = r"\\u0000|\\u00[01][A-F]";
 /// The controls whose `\u` escapes DuckDB spells in capitals and PostgreSQL in small letters.
 pub const JSON_CONTROLS: &str = r"[\x0B\x0E\x0F\x1A-\x1F]";
 /// A path step PostgreSQL reads as an array index, as `strtol` reads it.
 pub const JSON_INDEX_STEP: &str = r"^[ \t\n\r\x0B\f]*([+-]?[0-9]+)$";
+/// A member whose value is JSON null and a comma follows, or else a whole string, so a global scan never starts inside one; replaced by the string alone.
+pub const NULL_MEMBER: &str = r#""(?:[^"\\]|\\.)*":null,|("(?:[^"\\]|\\.)*")"#;
+/// An object's last member whose value is JSON null, with the comma before it, and the `}` after it, or else a whole string; replaced by the `}` or the string.
+pub const LAST_NULL_MEMBER: &str = r#",?"(?:[^"\\]|\\.)*":null(})|("(?:[^"\\]|\\.)*")"#;
+/// An empty object or array on a line of DuckDB's pretty JSON, after the line's indent and text: PostgreSQL's `jsonb_pretty` breaks it over two lines.
+pub const EMPTY_CONTAINER: &str = r#"(^|\n)( *)((?:[^"\n{\[]|"(?:[^"\\]|\\.)*")*)([{\[])([}\]])"#;
 /// Between JSON tokens outside strings, the `,` and `:` after which PostgreSQL's jsonb text puts a space.
 pub const JSON_RESPACE: &str = r#"((?:"(?:[^"\\]|\\.)*"|[^",:])*)([,:])"#;
 /// The error a JSON literal PostgreSQL rejects raises, read as malformed JSON.
@@ -222,6 +259,9 @@ pub const SET_FUNCTIONS: &[&str] = &[
     "jsonb_array_elements",
     "json_array_elements_text",
     "jsonb_array_elements_text",
+    "regexp_matches",
+    "regexp_split_to_table",
+    "string_to_table",
 ];
 /// The lateral source a set-returning call becomes, and its element and position columns.
 pub const SET_RELATION: &str = "set";
@@ -268,6 +308,185 @@ pub const ASCII_UPPER: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 pub const ASCII_LOWER: &str = "abcdefghijklmnopqrstuvwxyz";
 /// A run of the characters `initcap` starts words after, and a run of the rest, as an RE2 alternation.
 pub const INITCAP_WORDS: &str = "[A-Za-z0-9]+|[^A-Za-z0-9]+";
+/// An identifier `quote_ident` leaves unquoted, unless a keyword: an ASCII small letter or underscore, then small letters, digits and underscores.
+pub const PLAIN_IDENTIFIER: &str = "[a-z_][a-z0-9_]*";
+/// The keywords `quote_ident` quotes, PostgreSQL 18's keywords other than its unreserved ones.
+pub const QUOTED_KEYWORDS: &[&str] = &[
+    "all",
+    "analyse",
+    "analyze",
+    "and",
+    "any",
+    "array",
+    "as",
+    "asc",
+    "asymmetric",
+    "authorization",
+    "between",
+    "bigint",
+    "binary",
+    "bit",
+    "boolean",
+    "both",
+    "case",
+    "cast",
+    "char",
+    "character",
+    "check",
+    "coalesce",
+    "collate",
+    "collation",
+    "column",
+    "concurrently",
+    "constraint",
+    "create",
+    "cross",
+    "current_catalog",
+    "current_date",
+    "current_role",
+    "current_schema",
+    "current_time",
+    "current_timestamp",
+    "current_user",
+    "dec",
+    "decimal",
+    "default",
+    "deferrable",
+    "desc",
+    "distinct",
+    "do",
+    "else",
+    "end",
+    "except",
+    "exists",
+    "extract",
+    "false",
+    "fetch",
+    "float",
+    "for",
+    "foreign",
+    "freeze",
+    "from",
+    "full",
+    "grant",
+    "greatest",
+    "group",
+    "grouping",
+    "having",
+    "ilike",
+    "in",
+    "initially",
+    "inner",
+    "inout",
+    "int",
+    "integer",
+    "intersect",
+    "interval",
+    "into",
+    "is",
+    "isnull",
+    "join",
+    "json",
+    "json_array",
+    "json_arrayagg",
+    "json_exists",
+    "json_object",
+    "json_objectagg",
+    "json_query",
+    "json_scalar",
+    "json_serialize",
+    "json_table",
+    "json_value",
+    "lateral",
+    "leading",
+    "least",
+    "left",
+    "like",
+    "limit",
+    "localtime",
+    "localtimestamp",
+    "merge_action",
+    "national",
+    "natural",
+    "nchar",
+    "none",
+    "normalize",
+    "not",
+    "notnull",
+    "null",
+    "nullif",
+    "numeric",
+    "offset",
+    "on",
+    "only",
+    "or",
+    "order",
+    "out",
+    "outer",
+    "overlaps",
+    "overlay",
+    "placing",
+    "position",
+    "precision",
+    "primary",
+    "real",
+    "references",
+    "returning",
+    "right",
+    "row",
+    "select",
+    "session_user",
+    "setof",
+    "similar",
+    "smallint",
+    "some",
+    "substring",
+    "symmetric",
+    "system_user",
+    "table",
+    "tablesample",
+    "then",
+    "time",
+    "timestamp",
+    "to",
+    "trailing",
+    "treat",
+    "trim",
+    "true",
+    "union",
+    "unique",
+    "user",
+    "using",
+    "values",
+    "varchar",
+    "variadic",
+    "verbose",
+    "when",
+    "where",
+    "window",
+    "with",
+    "xmlattributes",
+    "xmlconcat",
+    "xmlelement",
+    "xmlexists",
+    "xmlforest",
+    "xmlnamespaces",
+    "xmlparse",
+    "xmlpi",
+    "xmlroot",
+    "xmlserialize",
+    "xmltable",
+];
+/// An unquoted identifier `parse_ident` reads: a letter, underscore or non-ASCII character, then those, digits and dollar signs.
+pub const IDENTIFIER_WORD: &str = "[A-Za-z_\\x{80}-\\x{10FFFF}][A-Za-z0-9_$\\x{80}-\\x{10FFFF}]*";
+/// Unquoted identifiers joined by dots, each with the spaces PostgreSQL's scanner skips around it, as an RE2 pattern.
+pub const DOTTED_IDENTIFIERS: &str = "[\\t\\n\\v\\f\\r ]*[A-Za-z_\\x{80}-\\x{10FFFF}][A-Za-z0-9_$\\x{80}-\\x{10FFFF}]*[\\t\\n\\v\\f\\r ]*(?:\\.[\\t\\n\\v\\f\\r ]*[A-Za-z_\\x{80}-\\x{10FFFF}][A-Za-z0-9_$\\x{80}-\\x{10FFFF}]*[\\t\\n\\v\\f\\r ]*)*";
+/// The characters PostgreSQL's scanner reads as space around an identifier.
+pub const SCANNER_SPACES: &[char] = &[' ', '\t', '\n', '\r', '\u{b}', '\u{c}'];
+/// The error `parse_ident` raises for text that is no qualified identifier, after the rejected-argument fragment.
+pub const INVALID_IDENTIFIER_ERROR: &str = "string is not a valid identifier";
+/// The error `parse_ident` of a column raises for a double quote, whose quoted identifiers no rule reads.
+pub const UNREAD_IDENTIFIER_ERROR: &str = "no rule reads a quoted identifier";
 /// The most characters `lpad` and `rpad` return, as PostgreSQL's worst case of 4 bytes a character fits its allocation limit.
 pub const MAX_PADDED_LENGTH: i64 = 268_435_454;
 /// The most bytes `repeat` returns within PostgreSQL's allocation limit.
@@ -369,6 +588,8 @@ pub const STRING_FUNCTIONS: &[&str] = &[
     "normalize",
     "is_normalized",
     "unistr",
+    "quote_ident",
+    "parse_ident",
 ];
 /// The functions only `bytea` has, or whose `bytea` form is the only one besides a bit string's.
 pub const BYTEA_FUNCTIONS: &[&str] = &[
@@ -381,6 +602,18 @@ pub const BYTEA_FUNCTIONS: &[&str] = &[
     "bit_count",
     "sha256",
 ];
+/// The functions converting between text and an encoding's bytes.
+pub const ENCODING_FUNCTIONS: &[&str] = &["convert_from", "convert_to", "convert"];
+/// The names PostgreSQL reads as UTF8 once case and everything but letters and digits are dropped.
+pub const UTF8_NAMES: &[&str] = &["utf8", "unicode"];
+/// The names PostgreSQL reads as LATIN1, as [`UTF8_NAMES`].
+pub const LATIN1_NAMES: &[&str] = &["latin1", "iso88591"];
+/// The error bytes an encoding does not read raise after the rejected-argument fragment, SQLSTATE 22021 in PostgreSQL.
+pub const INVALID_BYTES_ERROR: &str = "invalid byte sequence for encoding";
+/// The error a character LATIN1 has no byte for raises after the rejected-argument fragment, SQLSTATE 22P05 in PostgreSQL.
+pub const UNMAPPED_CHARACTER_ERROR: &str = "character has no equivalent in encoding LATIN1";
+/// The error a column naming an encoding other than UTF8 or LATIN1 raises.
+pub const UNREAD_ENCODING_ERROR: &str = "no rule converts this encoding, only UTF8 and LATIN1";
 /// The functions text and `bytea` both have, read as `bytea` when an argument is one.
 pub const SHARED_BYTEA_FUNCTIONS: &[&str] = &[
     "length",
@@ -397,8 +630,11 @@ pub const SHARED_BYTEA_FUNCTIONS: &[&str] = &[
     "overlay",
     "reverse",
 ];
-/// The regular expression functions [`PATTERN_RULE`] converts.
+/// The regular expression and text-splitting functions [`PATTERN_RULE`] converts as scalars.
 pub const REGEX_FUNCTIONS: &[&str] = &[
+    "regexp_match",
+    "regexp_split_to_array",
+    "string_to_array",
     "regexp_like",
     "regexp_count",
     "regexp_instr",
@@ -412,8 +648,26 @@ pub const REGEX_ARITY: &[(&str, usize)] = &[
     ("regexp_instr", 7),
     ("regexp_substr", 6),
     ("regexp_replace", 6),
-    ("substring", 2),
+    ("regexp_match", 3),
+    ("regexp_matches", 3),
+    ("regexp_split_to_array", 3),
+    ("regexp_split_to_table", 3),
+    ("string_to_array", 3),
+    ("string_to_table", 3),
+    ("substring", 3),
 ];
+/// The set-returning forms of [`REGEX_FUNCTIONS`]' lists, and the list each unnests.
+pub const SPLIT_SETS: &[(&str, &str)] = &[
+    ("regexp_matches", "regexp_match"),
+    ("regexp_split_to_table", "regexp_split_to_array"),
+    ("string_to_table", "string_to_array"),
+];
+/// The error `substring(x SIMILAR p ESCAPE e)` raises after the rejected-argument fragment for an escape of more than one character.
+pub const INVALID_ESCAPE_ERROR: &str = "invalid escape string";
+/// The anchors a pattern splitting text may not hold: RE2 splits at an empty match where `^` or `$` stands, which PostgreSQL skips.
+pub const SPLIT_ANCHORS: &[char] = &['^', '$'];
+/// [`PATTERN_OPERATOR_TEST`] with [`SPLIT_ANCHORS`], as an RE2 test of a splitting pattern a column holds.
+pub const SPLIT_PATTERN_TEST: &str = r"[\\\[\]{}()|*+?^$]";
 /// The operators that match a regular expression or a prefix.
 pub const PATTERN_OPERATORS: &[&str] = &["~", "~*", "!~", "!~*", "^@"];
 /// The most levels deep a statement may nest before conversion refuses it.
@@ -546,6 +800,9 @@ pub const UNIT_TOKEN_LENGTH: usize = 10;
 pub const UNIT_ERROR: &str = "unit not recognized";
 /// The error a unit raises that PostgreSQL reads and no rule converts.
 pub const UNREAD_UNIT_ERROR: &str = "no rule reads this unit as PostgreSQL reads it";
+/// The guard `extract` of a rising field raises for an infinite timestamp, whose numeric infinity DuckDB's DECIMAL cannot hold.
+pub const INFINITE_FIELD_ERROR: &str =
+    "no rule holds the numeric infinity extract gives an infinite timestamp";
 /// The error a `date_bin` stride of no length raises after the rejected-argument fragment, as PostgreSQL's message reads.
 pub const STRIDE_ERROR: &str = "stride must be greater than zero";
 /// The error a `date_bin` stride with months raises, which PostgreSQL does not bin into.
@@ -709,8 +966,63 @@ pub const UNREAD_FACTORIAL_ERROR: &str =
 pub const UUID_VERSION_DIGIT: usize = 15;
 /// See [`UUID_VERSION_DIGIT`].
 pub const UUID_VARIANT_DIGIT: usize = 20;
+/// The microseconds from the Gregorian calendar's start, 1582-10-15, to 1970-01-01, where a version 1 UUID's clock counts from.
+pub const GREGORIAN_TO_UNIX_MICROS: i64 = 12_219_292_800_000_000;
 /// PostgreSQL's `RADIANS_PER_DEGREE`, as the DOUBLE literal it rounds to.
 pub const RADIANS_PER_DEGREE: &str = "1.7453292519943295e-2";
+/// The bits of [`RADIANS_PER_DEGREE`].
+pub const RADIANS_PER_DEGREE_BITS: u64 = 0x3F91_DF46_A252_9D39;
+/// The largest angle PostgreSQL's degree sine computes with `sin` rather than `cos` of its complement.
+pub const SINE_SWITCH_DEGREES: f64 = 30.0;
+/// The largest angle PostgreSQL's degree cosine computes with `cos` rather than `sin` of its complement.
+pub const COSINE_SWITCH_DEGREES: f64 = 60.0;
+/// The largest value PostgreSQL's degree arcsine computes with `asin` rather than `acos`.
+pub const ARCSINE_SWITCH: f64 = 0.5;
+/// A quarter turn in degrees, the end of the first quadrant.
+pub const QUARTER_TURN: f64 = 90.0;
+/// A half turn in degrees.
+pub const HALF_TURN: f64 = 180.0;
+/// Three quarter turns in degrees.
+pub const THREE_QUARTER_TURN: f64 = 270.0;
+/// The bound of the domain of `asin`, `acos` and `atanh`, and the least value `acosh` takes.
+pub const UNIT_BOUND: f64 = 1.0;
+/// The function of the natural logarithm; `log` and `log10` both compute the common one.
+pub const NATURAL_LOG_FUNCTION: &str = "ln";
+/// The degree arc cosine, the complement of the degree arc sine.
+pub const ARC_COSINE_DEGREES_FUNCTION: &str = "acosd";
+/// The bits of `sin(30 * RADIANS_PER_DEGREE)`, which PostgreSQL's degree functions compute once with glibc and divide by.
+pub const SIN_30_BITS: u64 = 0x3FDF_FFFF_FFFF_FFFF;
+/// The bits of `1 - cos(60 * RADIANS_PER_DEGREE)`, as [`SIN_30_BITS`].
+pub const ONE_MINUS_COS_60_BITS: u64 = 0x3FDF_FFFF_FFFF_FFFE;
+/// The bits of `asin(0.5)`, as [`SIN_30_BITS`].
+pub const ASIN_HALF_BITS: u64 = 0x3FE0_C152_382D_7366;
+/// The bits of `acos(0.5)`, as [`SIN_30_BITS`].
+pub const ACOS_HALF_BITS: u64 = 0x3FF0_C152_382D_7366;
+/// The bits of `atan(1)`, as [`SIN_30_BITS`]; `tan 45` and `cot 45`, the other constants, are exactly 1.
+pub const ATAN_ONE_BITS: u64 = 0x3FE9_21FB_5444_2D18;
+/// The largest constant `gamma` and `lgamma` need no check for: from the smallest positive normal number up to it, both are finite and `gamma` nonzero.
+pub const MAX_UNCHECKED_GAMMA: f64 = 171.0;
+/// The largest constant whose `exp` is a finite, nonzero, normal number, so it needs no check.
+pub const MAX_UNCHECKED_EXP: f64 = 700.0;
+/// The error a `float8` function raises for an argument outside its domain, an overflow (SQLSTATE 22003) in PostgreSQL.
+pub const INPUT_RANGE_ERROR: &str = "input is out of range";
+/// The error `ln`, `log` and `log10` raise after the rejected-argument fragment for zero.
+pub const LOG_ZERO_ERROR: &str = "cannot take logarithm of zero";
+/// The error `ln`, `log` and `log10` raise after the rejected-argument fragment for a negative number.
+pub const LOG_NEGATIVE_ERROR: &str = "cannot take logarithm of a negative number";
+/// The error `power` raises after the rejected-argument fragment for zero to a negative power.
+pub const ZERO_POWER_ERROR: &str = "zero raised to a negative power is undefined";
+/// The error `power` raises after the rejected-argument fragment for a negative number to a fractional power.
+pub const COMPLEX_POWER_ERROR: &str =
+    "a negative number raised to a non-integer power yields a complex result";
+/// The `float8` functions PostgreSQL computes with one C library call or its own degree-based trigonometry.
+pub const FLOAT_FUNCTIONS: &[&str] = &[
+    "sin", "cos", "tan", "cot", "asin", "acos", "atan", "atan2", "sinh", "cosh", "tanh", "asinh",
+    "acosh", "atanh", "cbrt", "||/", "exp", "ln", "log", "log10", "gamma", "lgamma", "power",
+    "pow", "sind", "cosd", "tand", "cotd", "asind", "acosd", "atand", "atan2d", "erf", "erfc",
+];
+/// The functions of [`FLOAT_FUNCTIONS`] PostgreSQL also has for `numeric`, computed to its own precision.
+pub const NUMERIC_OVERLOADS: &[&str] = &["exp", "ln", "log", "log10", "power", "pow"];
 /// The error a pattern raises when no rule shows RE2 or LIKE reads it as PostgreSQL does.
 pub const UNREAD_PATTERN_ERROR: &str = "no rule reads this pattern as PostgreSQL reads it";
 /// The error `regexp_replace` raises for a backslash in the replacement, whose escapes no rule reads.
@@ -775,6 +1087,9 @@ pub const JSON_FUNCTIONS: &[&str] = &[
     "json_object",
     "jsonb_object",
     "json_serialize",
+    "json_strip_nulls",
+    "jsonb_strip_nulls",
+    "jsonb_pretty",
 ];
 
 /// Zero as a DOUBLE, which both signed zeros equal.
@@ -977,3 +1292,5 @@ pub const SESSION_QUERY: &str = "SELECT 'timezone' AS name, CASE current_setting
      ELSE current_setting('TimeZone') END AS value";
 /// The column constraint naming a table's primary key, which a table declares at most once.
 pub const PRIMARY_KEY: &str = "PRIMARY KEY";
+/// The construct a function call's argument is recorded under in its shape; it opens no rule, so it records no shape of its own.
+pub const ARGUMENT_CONSTRUCT: &str = "argument";

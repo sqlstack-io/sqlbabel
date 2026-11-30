@@ -1,6 +1,7 @@
 //! Function calls: the scalar functions DuckDB computes as PostgreSQL does, and function-style casts.
 
 use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ShapeArgument;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::expressions::arrays::array_function;
@@ -8,6 +9,7 @@ use crate::postgres::conversion::_helpers::expressions::bitstrings::bit_function
 use crate::postgres::conversion::_helpers::expressions::bytes::bytea_function;
 use crate::postgres::conversion::_helpers::expressions::datetimes::datetime_function;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
+use crate::postgres::conversion::_helpers::expressions::encodings::encoding_function;
 use crate::postgres::conversion::_helpers::expressions::fields::field_function;
 use crate::postgres::conversion::_helpers::expressions::json::json_function;
 use crate::postgres::conversion::_helpers::expressions::literals::{
@@ -19,16 +21,18 @@ use crate::postgres::conversion::_helpers::expressions::operators::{
 use crate::postgres::conversion::_helpers::expressions::patterns::pattern_function;
 use crate::postgres::conversion::_helpers::expressions::strings::string_function;
 use crate::postgres::conversion::_helpers::functions::aggregates::aggregate;
+use crate::postgres::conversion::_helpers::functions::floats::float_function;
 use crate::postgres::conversion::_helpers::functions::maths::{
-    degrees, factorial, gcd_lcm, radians, rounding, sign, sqrt,
+    degrees, div, factorial, gcd_lcm, radians, rounding, sign, sqrt,
 };
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
-    field, list, outside_function, refused_function, understood,
+    field, list, node_kind, outside_function, refused_function, understood,
 };
 use crate::postgres::conversion::constants::{
-    AGGREGATE_NAMES, CAST_FUNCTIONS, CAST_RULE, NUMBER_FUNCTION_RULE, SAME_FUNCTION_RULE,
-    SEQUENCE_RULE, TYPE_OF_RULE, UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT, WINDOW_ONLY_FUNCTIONS,
+    AGGREGATE_NAMES, ARGUMENT_CONSTRUCT, CAST_FUNCTIONS, CAST_RULE, GREGORIAN_TO_UNIX_MICROS,
+    NUMBER_FUNCTION_RULE, SAME_FUNCTION_RULE, SEQUENCE_RULE, TYPE_OF_RULE, UUID_VARIANT_DIGIT,
+    UUID_VERSION_DIGIT, WINDOW_ONLY_FUNCTIONS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -67,16 +71,54 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     if let Some(converted) = json_function(&name, list(call, "args"), site) {
         return converted;
     }
+    if let ("num_nulls" | "num_nonnulls", [argument]) = (name.as_str(), list(call, "args"))
+        && let Some(("variadic", variadic)) = node_kind(argument)
+    {
+        let variadic = understood(variadic, "variadic", &["this"])?;
+        let array = expression(field(variadic, "this"), site)?;
+        let _rule = site.log.rule(SAME_FUNCTION_RULE);
+        return variadic_null_count(&name, &array);
+    }
     let args: Vec<Emitted> = list(call, "args")
         .iter()
         .map(|argument| expression(argument, site))
         .collect::<Result<_, _>>()?;
+    site.log
+        .enter(&format!("fn:{}", name.to_ascii_uppercase()), false);
+    for (index, argument) in args.iter().enumerate() {
+        site.log.enter(ARGUMENT_CONSTRUCT, false);
+        site.log
+            .leave(Some(shape_argument(argument)), (index, Some(index)));
+    }
+    let converted = known_function(&name, &args, site);
+    let argument = match &converted {
+        Ok(emitted) => Some(shape_argument(emitted)),
+        Err(_) => None,
+    };
+    site.log
+        .leave(argument, (std::ptr::from_ref(payload) as usize, None));
+    converted
+}
+
+/// A converted argument as a shape records it: its type's name without a length or precision, and whether it is a literal.
+fn shape_argument(argument: &Emitted) -> ShapeArgument {
+    let name = argument.data_type.name();
+    ShapeArgument {
+        family: name.split('(').next().unwrap_or_default().to_owned(),
+        literal: argument.literal.is_some(),
+        source: None,
+    }
+}
+
+/// A scalar function, a function-style cast or `mod` over its converted arguments.
+fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let name = name.to_owned();
     if let Some((_, target)) = CAST_FUNCTIONS
         .iter()
         .find(|(function, _)| *function == name)
     {
         let _rule = site.log.rule(CAST_RULE);
-        return match args.as_slice() {
+        return match args {
             [value] => cast_value(value, *target).ok_or_else(|| {
                 outside_function(
                     &name,
@@ -98,29 +140,32 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         bit_function,
         bytea_function,
         datetime_function,
+        encoding_function,
         field_function,
         pattern_function,
         string_function,
     ] {
-        if let Some(converted) = function(&name, &args, site) {
+        if let Some(converted) = function(&name, args, site) {
             return converted;
         }
     }
     match name.as_str() {
         "abs" | "@" | "coalesce" | "greatest" | "least" | "nullif" => {
-            same_function(&name, &args, site)
+            same_function(&name, args, site)
         }
-        "uuid_extract_version" => uuid_version(&args, site),
-        "pg_typeof" => type_of(&args, site),
-        "nextval" | "currval" => sequence_value(&name, &args, site),
-        "mod" => match args.as_slice() {
+        "uuid_extract_version" => uuid_version(args, site),
+        "uuid_extract_timestamp" => uuid_timestamp(args, site),
+        "num_nulls" | "num_nonnulls" => null_count(&name, args, site),
+        "pg_typeof" => type_of(args, site),
+        "nextval" | "currval" => sequence_value(&name, args, site),
+        "mod" => match args {
             [left, right] => divide("mod", left.clone(), right.clone(), site),
             _ => Err(refused_function(
                 &name,
                 "mod takes two arguments".to_owned(),
             )),
         },
-        _ => number_function(&name, &args, site),
+        _ => number_function(&name, args, site),
     }
 }
 
@@ -178,6 +223,9 @@ fn same_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted
 /// A number function whose result DuckDB computes exactly as PostgreSQL does.
 fn number_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let _rule = site.log.rule(NUMBER_FUNCTION_RULE);
+    if let Some(converted) = float_function(name, args) {
+        return converted;
+    }
     let number = |value: &Emitted| {
         value.data_type.is_exact()
             || value.data_type.is_float()
@@ -185,7 +233,7 @@ fn number_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitt
     };
     let converted = match (name, args) {
         ("pi", []) => Some(double_constant(std::f64::consts::PI)),
-        ("gcd" | "lcm", [_, _]) if !args.iter().all(number) => {
+        ("gcd" | "lcm" | "div", [_, _]) if !args.iter().all(number) => {
             return Err(outside_function(
                 name,
                 format!(
@@ -209,6 +257,7 @@ fn number_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitt
         ("ceil" | "ceiling" | "floor" | "trunc" | "round", [value]) => rounding(name, value),
         ("sign", [value]) => sign(value),
         ("gcd" | "lcm", [left, right]) => gcd_lcm(name, left, right),
+        ("div", [left, right]) => div(left, right),
         ("factorial", [value]) => factorial(value),
         _ => {
             return Err(refused_function(
@@ -262,6 +311,90 @@ fn uuid_version(args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
             ),
         )),
     }
+}
+
+/// `uuid_extract_timestamp(u)` of a UUID of the RFC 9562 variant: a version 1 UUID's 60-bit clock in units of 100 ns from 1582-10-15, truncated to the microsecond, or a version 7 UUID's 48-bit Unix milliseconds; NULL for any other.
+fn uuid_timestamp(args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let _rule = site.log.rule(SAME_FUNCTION_RULE);
+    match args {
+        [value] if value.data_type == PostgresType::Uuid => {
+            let t = format!("CAST({} AS VARCHAR)", value.sql);
+            let hex = |parts: &[(usize, usize)]| {
+                let parts: Vec<String> = parts
+                    .iter()
+                    .map(|(start, length)| format!("substr({t}, {start}, {length})"))
+                    .collect();
+                format!("CAST('0x' || {} AS BIGINT)", parts.join(" || "))
+            };
+            let clock = hex(&[(16, 3), (10, 4), (1, 8)]);
+            let millis = hex(&[(1, 8), (10, 4)]);
+            Ok(typed(
+                format!(
+                    "(CASE WHEN substr({t}, {UUID_VARIANT_DIGIT}, 1) IN ('8', '9', 'a', 'b') THEN CASE substr({t}, {UUID_VERSION_DIGIT}, 1) \
+                     WHEN '1' THEN timezone('UTC', make_timestamp({clock} // 10 - {GREGORIAN_TO_UNIX_MICROS})) \
+                     WHEN '7' THEN timezone('UTC', make_timestamp({millis} * 1000)) END END)"
+                ),
+                PostgresType::Timestamptz,
+            ))
+        }
+        _ => Err(outside_function(
+            "uuid_extract_timestamp",
+            format!(
+                "PostgreSQL has no uuid_extract_timestamp of {}",
+                args.iter()
+                    .map(|value| value.data_type.name())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+        )),
+    }
+}
+
+/// `num_nulls(...)` and `num_nonnulls(...)` of separate arguments: how many are NULL, or not.
+fn null_count(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let _rule = site.log.rule(SAME_FUNCTION_RULE);
+    if args.is_empty() {
+        return Err(outside_function(
+            name,
+            format!("PostgreSQL has no {name} of no arguments"),
+        ));
+    }
+    let test = match name {
+        "num_nulls" => "IS NULL",
+        _ => "IS NOT NULL",
+    };
+    let counts: Vec<String> = args
+        .iter()
+        .map(|value| format!("CAST({} {test} AS INTEGER)", value.sql))
+        .collect();
+    Ok(typed(
+        format!("({})", counts.join(" + ")),
+        PostgresType::Integer,
+    ))
+}
+
+/// `num_nulls(VARIADIC a)` and `num_nonnulls(VARIADIC a)`: how many of the array's elements are NULL, or not; NULL for a NULL array.
+fn variadic_null_count(name: &str, array: &Emitted) -> Result<Emitted, Refusal> {
+    if array.data_type.element().is_none() {
+        return Err(outside_function(
+            name,
+            format!(
+                "PostgreSQL has no {name} of VARIADIC {}",
+                array.data_type.name()
+            ),
+        ));
+    }
+    let test = match name {
+        "num_nulls" => "IS NULL",
+        _ => "IS NOT NULL",
+    };
+    Ok(typed(
+        format!(
+            "CAST(len(list_filter({}, lambda v: v {test})) AS INTEGER)",
+            array.sql
+        ),
+        PostgresType::Integer,
+    ))
 }
 
 /// `nextval('s')` and `currval('s')` of a sequence named by a lower-case literal, which PostgreSQL's `regclass` and DuckDB both read as the sequence `s`; a bigint either way.

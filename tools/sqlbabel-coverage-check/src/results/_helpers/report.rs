@@ -9,6 +9,7 @@ use crate::results::_helpers::files::{
 use crate::results::_helpers::forms::{family_tallies, form_result, statement_tally};
 use crate::results::_helpers::links::{FunctionIndex, link_statement};
 use crate::results::_helpers::obligations::uncited_cases;
+use crate::results::_helpers::uncredited::uncredited_cases;
 use crate::results::_helpers::worklist::worklist;
 use crate::results::constants::{
     DECLARED_REFUSAL_SUBJECT, DIVERGENCE_CODE_PREFIX, NOT_TRANSLATABLE_SUBJECT,
@@ -103,13 +104,14 @@ fn cited_cases(files: &ResultsFiles) -> BTreeMap<&str, BTreeSet<String>> {
     cases
 }
 
-/// The forms each statement counts for: a refused one only for the forms its refusal names, and a cited case also for the cited forms its obligations name unless its refusal names other forms.
+/// The forms each statement counts for: an uncredited one none, a refused one only for the forms its refusal names, and a cited case also for the cited forms its obligations name unless its refusal names other forms.
 pub(crate) fn link_all<'a>(
     statements: &'a [RecordedStatement],
     functions: &FunctionIndex,
     files: &ResultsFiles,
 ) -> Result<Links<'a>, Vec<String>> {
     let cited = cited_cases(files);
+    let uncredited = uncredited_cases(&files.links);
     let mut links: Links = BTreeMap::new();
     let mut unaccounted: BTreeMap<String, Vec<&str>> = BTreeMap::new();
     for statement in statements {
@@ -125,7 +127,9 @@ pub(crate) fn link_all<'a>(
             true => linked.refused_forms,
             false => linked.forms,
         };
-        if !refused || linked.whole_refusal {
+        if uncredited.contains_key(statement.reference.as_str()) {
+            forms.clear();
+        } else if !refused || linked.whole_refusal {
             forms.extend(
                 cited
                     .get(statement.reference.as_str())
@@ -172,7 +176,10 @@ pub(crate) fn form_results(
         .filter(|obligation| obligation.required)
     {
         declared.insert(obligation.form.as_str());
-        if states.get(&obligation.id) != Some(&ObligationState::Met) {
+        if !matches!(
+            states.get(&obligation.id),
+            Some(ObligationState::Met | ObligationState::Uncredited)
+        ) {
             unmet
                 .entry(obligation.form.as_str())
                 .or_default()
@@ -271,11 +278,13 @@ pub(crate) fn assemble(
             ObligationState::Unmet => &mut obligations.unmet,
             ObligationState::Held => &mut obligations.held,
             ObligationState::Unmeasured => &mut obligations.unmeasured,
+            ObligationState::Uncredited => &mut obligations.uncredited,
         } += 1;
     }
+    let uncredited = uncredited_cases(&files.links);
     let with_forms: BTreeSet<&str> = links
         .iter()
-        .filter(|(_, forms)| !forms.is_empty())
+        .filter(|(reference, forms)| !forms.is_empty() || uncredited.contains_key(*reference))
         .map(|(reference, _)| *reference)
         .collect();
     let subjects: Vec<(String, bool)> = subjects(files, &functions.sha256);
@@ -286,7 +295,8 @@ pub(crate) fn assemble(
             .map(|(subject, _)| subject.clone())
             .collect()
     };
-    let (forms, families) = family_tallies(&form_results);
+    let (mut forms, families) = family_tallies(&form_results);
+    forms.uncredited_cases = uncredited.len();
     let (capture_forms, effect_receipt_forms) = needing_forms(&form_results);
     ResultsReport {
         forms,
@@ -318,6 +328,10 @@ pub(crate) fn assemble(
         uncited_cases: uncited_cases(&files.obligations, statements),
         retired_obligations: files.retired.clone(),
         obligation_states,
+        uncredited_cases: uncredited
+            .into_iter()
+            .map(|(case, reason)| (case.to_owned(), reason))
+            .collect(),
     }
 }
 

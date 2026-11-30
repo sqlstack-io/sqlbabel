@@ -13,11 +13,14 @@ use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     field, flag, outside, refused, refused_function, understood,
 };
+use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
+
 use crate::postgres::conversion::constants::{
-    ARE_DIRECTOR, ASCII_LOWER, ASCII_UPPER, DOT_MATCHES_NEWLINE, ILIKE_KIND,
+    ARE_DIRECTOR, ASCII_LOWER, ASCII_UPPER, DOT_MATCHES_NEWLINE, ILIKE_KIND, INVALID_ESCAPE_ERROR,
     PATTERN_OPERATOR_CHARACTERS, PATTERN_OPERATOR_TEST, PATTERN_RULE, PREFIX_OPERATOR, REGEX_ARITY,
-    REGEX_FUNCTIONS, REGEX_GROUP_OPTIONS, SUBSTRING_FUNCTION, UNMATCHED_REGEX_CHARACTERS,
-    UNMATCHED_REGEX_TEST, UNREAD_PATTERN_ERROR, UNREAD_REPLACEMENT_ERROR,
+    REGEX_FUNCTIONS, REGEX_GROUP_OPTIONS, SPLIT_ANCHORS, SPLIT_PATTERN_TEST, SUBSTRING_FUNCTION,
+    UNMATCHED_REGEX_CHARACTERS, UNMATCHED_REGEX_TEST, UNREAD_PATTERN_ERROR,
+    UNREAD_REPLACEMENT_ERROR,
 };
 use crate::postgres::conversion::models::{Emitted, PostgresType};
 
@@ -28,6 +31,8 @@ enum Reading {
     Test,
     /// An extraction: only text, `.`, `^` and `$`, so every match at a position has one length and RE2 and ARE pick the same one.
     Extract,
+    /// A split: an extraction's text without `^` or `$`, whose empty matches RE2 splits at and ARE does not.
+    Split,
 }
 
 /// Whether a literal pattern holds what no rule reads for `reading`.
@@ -40,6 +45,9 @@ fn unread(pattern: &str, reading: Reading) -> bool {
                 || quantified_anchor(pattern)
         }
         Reading::Extract => pattern.contains(PATTERN_OPERATOR_CHARACTERS),
+        Reading::Split => {
+            pattern.contains(PATTERN_OPERATOR_CHARACTERS) || pattern.contains(SPLIT_ANCHORS)
+        }
     }
 }
 
@@ -56,6 +64,7 @@ fn unread_test(reading: Reading) -> &'static str {
     match reading {
         Reading::Test => UNMATCHED_REGEX_TEST,
         Reading::Extract => PATTERN_OPERATOR_TEST,
+        Reading::Split => SPLIT_PATTERN_TEST,
     }
 }
 
@@ -324,20 +333,32 @@ pub(crate) fn pattern_function(
     args: &[Emitted],
     site: Site<'_>,
 ) -> Option<Result<Emitted, Refusal>> {
+    let text = |value: &Emitted| {
+        matches!(
+            value.data_type,
+            PostgresType::Text
+                | PostgresType::Varchar
+                | PostgresType::Name
+                | PostgresType::Bpchar { .. }
+        )
+    };
     let regex_substring = name == SUBSTRING_FUNCTION
-        && matches!(args, [_, pattern] if matches!(pattern.data_type, PostgresType::Text | PostgresType::Varchar | PostgresType::Name | PostgresType::Bpchar { .. }));
+        && matches!(args, [_, pattern] | [_, pattern, _] if text(pattern))
+        && args
+            .get(2)
+            .is_none_or(|escape| text(escape) || escape.data_type == PostgresType::Null);
     if !(REGEX_FUNCTIONS.contains(&name) || regex_substring) {
         return None;
     }
     let _rule = site.log.rule(PATTERN_RULE);
-    Some(pattern_call(name, args))
+    Some(pattern_call(name, name, args))
 }
 
-/// One regular expression function.
-fn pattern_call(name: &str, args: &[Emitted]) -> Result<Emitted, Refusal> {
+/// One regular expression or splitting function, `name` as written and `function` the scalar it computes as.
+fn pattern_call(name: &str, function: &str, args: &[Emitted]) -> Result<Emitted, Refusal> {
     let within = REGEX_ARITY
         .iter()
-        .any(|(function, most)| *function == name && (2..=*most).contains(&args.len()));
+        .any(|(known, most)| *known == name && (2..=*most).contains(&args.len()));
     if !args.iter().all(matchable) {
         let taken = args.iter().take(2).all(is_text_like)
             && args
@@ -349,7 +370,7 @@ fn pattern_call(name: &str, args: &[Emitted]) -> Result<Emitted, Refusal> {
         });
     }
     let sqls: Vec<String> = args.iter().map(text_sql).collect();
-    match (name, args) {
+    match (function, args) {
         ("regexp_like", [_, pattern]) => {
             let (p, test) = regex(name, pattern, (Reading::Test, "", false))?;
             Ok(typed(
@@ -445,9 +466,161 @@ fn pattern_call(name: &str, args: &[Emitted]) -> Result<Emitted, Refusal> {
                 PostgresType::Text,
             ))
         }
+        ("substring", [_, pattern, escape]) => similar_substring(
+            (&args[0], &sqls[0]),
+            (pattern, &sqls[1]),
+            (escape, &sqls[2]),
+        ),
+        ("regexp_match" | "regexp_split_to_array", [_, _])
+            if args
+                .iter()
+                .any(|value| value.data_type == PostgresType::Null) =>
+        {
+            Ok(typed(
+                "CAST(NULL AS VARCHAR[])".to_owned(),
+                PostgresType::TextArray,
+            ))
+        }
+        ("regexp_match", [_, pattern]) => {
+            let (p, test) = regex(name, pattern, (Reading::Extract, "", false))?;
+            let x = &sqls[0];
+            Ok(typed(
+                read_only(
+                    args,
+                    test,
+                    &format!(
+                        "(CASE WHEN regexp_matches({x}, {p}) THEN [regexp_extract({x}, {p})] END)"
+                    ),
+                    "VARCHAR[]",
+                ),
+                PostgresType::TextArray,
+            ))
+        }
+        ("regexp_split_to_array", [_, pattern]) => {
+            let (p, test) = regex(name, pattern, (Reading::Split, "", false))?;
+            let checks: Vec<(String, String)> = test
+                .into_iter()
+                .map(|test| (test, quoted_text(UNREAD_PATTERN_ERROR)))
+                .collect();
+            Ok(typed(
+                guarded(
+                    args,
+                    &checks,
+                    &format!("string_split_regex({}, {p})", sqls[0]),
+                    "VARCHAR[]",
+                ),
+                PostgresType::TextArray,
+            ))
+        }
+        ("string_to_array", [_, delimiter]) => Ok(typed(
+            string_to_array(&sqls[0], delimiter, &sqls[1]),
+            PostgresType::TextArray,
+        )),
         _ if within => Err(untaken(name)),
         _ => Err(wrong(name, args)),
     }
+}
+
+/// `substring(x SIMILAR p ESCAPE e)`, also written `substring(x FROM p FOR e)`: `x` where it matches the whole pattern, which LIKE reads alike while the pattern holds no regular expression operator and no escape. An escape of more than one character raises: always when the pattern and escape are literals, which PostgreSQL's planner folds, else only on a row where no argument is NULL.
+fn similar_substring(
+    (value, x): (&Emitted, &str),
+    (pattern, p): (&Emitted, &str),
+    (escape, e): (&Emitted, &str),
+) -> Result<Emitted, Refusal> {
+    let name = SUBSTRING_FUNCTION;
+    let escape_text = literal_text(escape);
+    if let Some(text) = literal_text(pattern)
+        && (text.contains(PATTERN_OPERATOR_CHARACTERS)
+            || escape_text.is_some_and(|written| !written.is_empty() && text.contains(written)))
+    {
+        return Err(refused_function(
+            name,
+            format!(
+                "no rule reads the SIMILAR pattern `{text}` with its escape as PostgreSQL does"
+            ),
+        ));
+    }
+    let raise = |message: &str| format!("CAST(error({}) AS VARCHAR)", quoted_text(message));
+    let invalid = raise(&format!("{ARGUMENT_REJECTED}: {INVALID_ESCAPE_ERROR}"));
+    let long_escape = escape_text.is_some_and(|written| written.chars().count() > 1);
+    if long_escape && pattern.literal.is_some() {
+        return Ok(typed(invalid, PostgresType::Text));
+    }
+    if [value, pattern, escape]
+        .iter()
+        .any(|argument| argument.data_type == PostgresType::Null)
+    {
+        return Ok(typed(
+            "CAST(NULL AS VARCHAR)".to_owned(),
+            PostgresType::Text,
+        ));
+    }
+    let nulls: Vec<String> = [(value, x), (pattern, p), (escape, e)]
+        .iter()
+        .filter(|(argument, _)| argument.literal.is_none())
+        .map(|(_, sql)| format!("{sql} IS NULL"))
+        .collect();
+    let mut whens: Vec<(String, String)> = Vec::new();
+    if !nulls.is_empty() {
+        whens.push((nulls.join(" OR "), "NULL".to_owned()));
+    }
+    if long_escape {
+        whens.push(("TRUE".to_owned(), invalid));
+        return Ok(typed(case_of(&whens), PostgresType::Text));
+    }
+    if escape_text.is_none() {
+        whens.push((format!("length({e}) > 1"), invalid));
+    }
+    let unread = match (literal_text(pattern), escape_text) {
+        (Some(_), Some(_)) => None,
+        (Some(_), None) => Some(format!("{e} <> '' AND strpos({p}, {e}) > 0")),
+        (None, Some("")) => Some(format!("regexp_matches({p}, '{PATTERN_OPERATOR_TEST}')")),
+        (None, Some(_)) => Some(format!(
+            "regexp_matches({p}, '{PATTERN_OPERATOR_TEST}') OR strpos({p}, {e}) > 0"
+        )),
+        (None, None) => Some(format!(
+            "regexp_matches({p}, '{PATTERN_OPERATOR_TEST}') OR ({e} <> '' AND strpos({p}, {e}) > 0)"
+        )),
+    };
+    if let Some(test) = unread {
+        whens.push((test, raise(UNREAD_PATTERN_ERROR)));
+    }
+    let clause = match escape_text {
+        Some("") => " ESCAPE ''".to_owned(),
+        Some(written) if literal_text(pattern).is_some_and(|text| !text.contains(written)) => {
+            String::new()
+        }
+        _ => format!(" ESCAPE {e}"),
+    };
+    whens.push((format!("{x} LIKE {p}{clause}"), x.to_owned()));
+    Ok(typed(case_of(&whens), PostgresType::Text))
+}
+
+/// A searched CASE of `whens`, each a test and its result, NULL where none holds.
+fn case_of(whens: &[(String, String)]) -> String {
+    let cases: Vec<String> = whens
+        .iter()
+        .map(|(test, result)| format!("WHEN {test} THEN {result}"))
+        .collect();
+    format!("(CASE {} END)", cases.join(" "))
+}
+
+/// `string_to_array(x, d)`: no elements for empty text, its characters for a NULL delimiter, the whole text for an empty one; the branch chosen now for a literal delimiter.
+fn string_to_array(x: &str, delimiter: &Emitted, d: &str) -> String {
+    let empty = "CAST([] AS VARCHAR[])";
+    let split = match literal_text(delimiter) {
+        Some("") => format!("[{x}]"),
+        Some(_) => format!("string_split({x}, {d})"),
+        None => format!(
+            "CASE WHEN {d} IS NULL THEN string_split({x}, '') WHEN {d} = '' THEN [{x}] ELSE string_split({x}, {d}) END"
+        ),
+    };
+    format!("(CASE WHEN {x} IS NULL THEN NULL WHEN {x} = '' THEN {empty} ELSE {split} END)")
+}
+
+/// The list a set-returning split or match call unnests, `name` its set form: `regexp_matches`, `regexp_split_to_table` or `string_to_table`.
+pub(crate) fn split_list(name: &str, list: &str, args: &[Emitted]) -> Result<Emitted, Refusal> {
+    pattern_call(name, list, args)
 }
 
 /// The refusal of a regular expression call PostgreSQL takes and no rule converts: one with `character(n)`, flags, a start or an occurrence.

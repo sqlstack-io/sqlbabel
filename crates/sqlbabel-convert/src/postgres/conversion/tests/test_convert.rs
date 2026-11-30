@@ -4,8 +4,10 @@ use sqlbabel_diagnostics::refusals::models::RefusalCategory;
 
 use crate::postgres::analysis::main::analyze::analyze;
 use crate::postgres::conversion::models::PostgresType;
+use crate::postgres::conversion::tests::helpers::recorded_calls;
 use crate::postgres::conversion::tests::test_types::{
-    CategoryTestCase, ConstructTestCase, ConvertTestCase, DivergenceTestCase, RefuseTestCase,
+    CategoryTestCase, ConstructTestCase, ConvertTestCase, DivergenceTestCase, RecordedCallTestCase,
+    RefuseTestCase,
 };
 
 const FIXTURE: &str = "WITH input AS (SELECT * FROM (VALUES (1, CAST(-7 AS integer), CAST('a' AS text), \
@@ -109,6 +111,22 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
                 "CAST(error('value out of range: underflow') AS DOUBLE) AS \"u\"",
             ],
             expected_types: &[PostgresType::Double, PostgresType::Double],
+        },
+        ConvertTestCase {
+            description: "json_strip_nulls raises where DuckDB's json() would rewrite a number or an escape",
+            query: "SELECT json_strip_nulls(CAST(s AS json)) AS r FROM input",
+            expected_sql: &["'(?i)[0-9][.e]|-0|[0-9]{19}') OR regexp_matches("],
+            expected_types: &[PostgresType::JsonText],
+        },
+        ConvertTestCase {
+            description: "div scales both arguments to whole numbers at the wider scale, a literal folded",
+            query: "SELECT div(x1, 0.5) AS r FROM input",
+            expected_sql: &["((CAST(\"x1\" AS HUGEINT) * 10) // 5) AS DECIMAL(11, 0))"],
+            expected_types: &[PostgresType::Numeric {
+                precision: 11,
+                scale: 0,
+                declared: false,
+            }],
         },
         ConvertTestCase {
             description: "gcd of numeric literals folds at the wider scale",
@@ -284,15 +302,44 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
 }
 
 #[test]
-fn given_text_cast_to_bit_varying_when_converted_then_it_relies_on_the_empty_bit_string_divergence()
-{
-    let test_cases = [DivergenceTestCase {
-        description: "text cast to bit varying may be empty, which DuckDB's BIT cannot hold",
-        query: "SELECT CAST(s AS bit varying) AS r FROM input",
-        divergence: "empty_bit_string",
-        expected_constructs: Some(&["cast:VARBIT"]),
-        expected_sql: "error('empty_bit_string: ",
-    }];
+fn given_a_construct_a_divergence_guards_when_converted_then_it_relies_on_it_only_where_it_must() {
+    let test_cases = [
+        DivergenceTestCase {
+            description: "text cast to bit varying may be empty, which DuckDB's BIT cannot hold",
+            query: "SELECT CAST(s AS bit varying) AS r FROM input",
+            divergence: "empty_bit_string",
+            expected_constructs: Some(&["cast:VARBIT"]),
+            expected_sql: "error('empty_bit_string: ",
+        },
+        DivergenceTestCase {
+            description: "string_agg without ORDER BY reads rows in an order neither engine fixes",
+            query: "SELECT string_agg(s, ',') AS r FROM input",
+            divergence: "aggregate_row_order",
+            expected_constructs: Some(&["fn:STRING_AGG"]),
+            expected_sql: "WHEN count(DISTINCT {'v': \"s\"}) FILTER (WHERE \"s\" IS NOT NULL) > 1 THEN",
+        },
+        DivergenceTestCase {
+            description: "json_agg ordered by its value needs no guard: rows tied on it hold one value",
+            query: "SELECT json_agg(x1 ORDER BY x1) AS r FROM input",
+            divergence: "aggregate_row_order",
+            expected_constructs: None,
+            expected_sql: "SELECT '[' || array_to_string(list(coalesce(CAST(to_json(\"x1\") AS VARCHAR), 'null') ORDER BY \"x1\" ASC NULLS LAST), ', ') || ']' AS",
+        },
+        DivergenceTestCase {
+            description: "string_agg(DISTINCT) ordered by its value keeps DISTINCT and needs no guard",
+            query: "SELECT string_agg(DISTINCT s, ',' ORDER BY s DESC) AS r FROM input",
+            divergence: "aggregate_row_order",
+            expected_constructs: None,
+            expected_sql: "SELECT string_agg(DISTINCT \"s\", ',' ORDER BY \"s\" DESC NULLS FIRST) AS",
+        },
+        DivergenceTestCase {
+            description: "jsonb_object_agg orders its keys itself, so only a key holding two values raises",
+            query: "SELECT jsonb_object_agg(s, x1) AS r FROM input",
+            divergence: "aggregate_row_order",
+            expected_constructs: Some(&["fn:JSONB_OBJECT_AGG"]),
+            expected_sql: "count(DISTINCT {'k1': CAST(\"s\" AS VARCHAR), 'k': CAST(\"s\" AS VARCHAR), 'v': CAST(to_json(\"x1\") AS VARCHAR)}) > count(DISTINCT {'k1': CAST(\"s\" AS VARCHAR)})",
+        },
+    ];
     for test_case in test_cases {
         let converted =
             analyze(&format!("{FIXTURE}{}", test_case.query)).unwrap_or_else(|refusal| {
@@ -327,13 +374,13 @@ fn given_an_unconverted_function_or_empty_bit_string_when_converted_then_the_ref
  {
     let test_cases = [
         ConstructTestCase {
-            description: "acos of a double has no rule",
-            query: "SELECT acos(d) AS r FROM input",
-            expected_construct: "fn:ACOS",
+            description: "erf of a double has no rule, as DuckDB has no erf",
+            query: "SELECT erf(d) AS r FROM input",
+            expected_construct: "fn:ERF",
         },
         ConstructTestCase {
             description: "an operator is named by its node",
-            query: "SELECT 2.5 ^ 2.5 AS r FROM input",
+            query: "SELECT s @@ s AS r FROM input",
             expected_construct: "node:operator",
         },
         ConstructTestCase {
@@ -370,11 +417,23 @@ fn given_an_unconverted_function_or_empty_bit_string_when_converted_then_the_ref
 #[test]
 fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_then_it_lacks_a_rule()
 {
-    let test_cases = [CategoryTestCase {
-        description: "factorial of a double, outside its rewrite and never recorded as a rejection",
-        query: "SELECT factorial(d) AS r FROM input",
-        expected_category: RefusalCategory::MissingRule,
-    }];
+    let test_cases = [
+        CategoryTestCase {
+            description: "factorial of a double, outside its rewrite and never recorded as a rejection",
+            query: "SELECT factorial(d) AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "unary minus of text, which PostgreSQL has no operator for",
+            query: "SELECT - s AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "unary minus of a string literal, for which PostgreSQL finds no one operator",
+            query: "SELECT - '5' AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+    ];
     for test_case in test_cases {
         let refusal =
             analyze(&format!("{FIXTURE}{}", test_case.query)).expect_err(test_case.description);
@@ -407,9 +466,9 @@ fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_t
             expected_refused: true,
         },
         RefuseTestCase {
-            description: "extract of a timestamp's year, infinite for an infinite timestamp, which no DECIMAL holds",
+            description: "extract of a timestamp's year converts, raising for an infinite timestamp no DECIMAL holds",
             query: "SELECT extract(year FROM TIMESTAMP '2016-07-30 12:00') AS r FROM input",
-            expected_refused: true,
+            expected_refused: false,
         },
         RefuseTestCase {
             description: "a time zone abbreviation, which PostgreSQL and DuckDB read as different zones",
@@ -517,6 +576,41 @@ fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_t
             expected_refused: true,
         },
         RefuseTestCase {
+            description: "json_agg(DISTINCT), whose order PostgreSQL takes from sorting its values",
+            query: "SELECT json_agg(DISTINCT x1) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "array_agg of an untyped literal, whose type PostgreSQL cannot resolve",
+            query: "SELECT array_agg('a' ORDER BY ordinal) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "any_value of a character(n) value, whose padding PostgreSQL keeps",
+            query: "SELECT any_value(CAST(s AS char(3))) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "num_nulls of VARIADIC NULL, which PostgreSQL rejects as no array",
+            query: "SELECT num_nulls(VARIADIC NULL) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "string_agg(DISTINCT) in no stated order, which no guard reads as PostgreSQL sorts it",
+            query: "SELECT string_agg(DISTINCT s, ',') AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "json_agg ordered by a double, whose -0 and 0 tie in PostgreSQL",
+            query: "SELECT json_agg(x1 ORDER BY d) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "string_agg over a window, which PostgreSQL rejects",
+            query: "SELECT string_agg(s, ',') OVER () AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
             description: "an operator on json kept as written, which DuckDB's JSON does not hold",
             query: "SELECT '{\"a\": 1}'::json -> 'a' AS r FROM input",
             expected_refused: true,
@@ -526,6 +620,31 @@ fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_t
         let refused = analyze(&format!("{FIXTURE}{}", test_case.query)).is_err();
         assert_eq!(
             refused, test_case.expected_refused,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_function_calls_when_converted_then_each_records_its_arguments_type_families() {
+    let test_cases = [
+        RecordedCallTestCase {
+            description: "length of text and of bytea record their own families, so each links to its own form",
+            query: "SELECT length(s) AS a, length(CAST(s AS bytea)) AS b FROM input",
+            expected_calls: &["LENGTH(BYTEA)", "LENGTH(TEXT)"],
+        },
+        RecordedCallTestCase {
+            description: "a nested call records the outer call with the inner call's result type",
+            query: "SELECT upper(lower(s)) AS a FROM input",
+            expected_calls: &["LOWER(TEXT)", "UPPER(TEXT)"],
+        },
+    ];
+
+    for test_case in test_cases {
+        assert_eq!(
+            recorded_calls(&format!("{FIXTURE}{}", test_case.query)),
+            test_case.expected_calls,
             "{}",
             test_case.description
         );

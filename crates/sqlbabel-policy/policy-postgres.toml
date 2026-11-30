@@ -204,6 +204,26 @@ failure = "loud"
 reason = "row_number, ntile, lag, lead, first_value, last_value and nth_value, and an aggregate over a ROWS frame, read a window's rows in order, and rows tied on every ORDER BY key come in an order neither PostgreSQL nor DuckDB fixes. The converted SQL computes them where the partition holds no such ties, and raises otherwise. The failure is loud, never a wrong value."
 native_errors = ["Invalid Input Error: window_row_order: *"]
 
+[divergences.aggregate_row_order]
+constructs = ["fn:ARRAY_AGG", "fn:ANY_VALUE", "fn:STRING_AGG", "fn:JSON_AGG", "fn:JSONB_AGG", "fn:JSON_AGG_STRICT", "fn:JSONB_AGG_STRICT", "fn:JSON_OBJECT_AGG", "fn:JSONB_OBJECT_AGG", "fn:JSON_OBJECT_AGG_STRICT", "fn:JSONB_OBJECT_AGG_STRICT", "fn:JSON_OBJECT_AGG_UNIQUE", "fn:JSONB_OBJECT_AGG_UNIQUE", "fn:JSON_OBJECT_AGG_UNIQUE_STRICT", "fn:JSONB_OBJECT_AGG_UNIQUE_STRICT"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "array_agg, any_value, string_agg and the JSON aggregates return their rows' values in the order they read them, which PostgreSQL leaves open without an ORDER BY in the call, and among rows tied on every ORDER BY key. The converted SQL computes them where those rows hold one value, or for jsonb objects one value per key, and raises otherwise. The failure is loud, never a wrong value."
+native_errors = ["Invalid Input Error: aggregate_row_order: *"]
+
 # Effect statements PostgreSQL reports no affected-row count for, where DuckDB reports one.
 [uncounted_statements]
 "TRUNCATE TABLE" = "PostgreSQL's TRUNCATE command tag carries no row count; DuckDB reports the rows it removed. The table probes compare the rows left."
+
+# Generated cases recorded before conversion guarded row order: their rows hold different values with no
+# ORDER BY, so PostgreSQL's result follows an order neither engine fixes. The evidence is append-only, so
+# the expected divergence is named here; coverage leaves these cases uncredited.
+[expected_divergences]
+"translation/functions/aggregate.any-value.toml#t001_types_1" = "aggregate_row_order"
+"translation/functions/aggregate.json-agg-strict.toml#t001_types_1" = "aggregate_row_order"
+"translation/functions/aggregate.json-object-agg-strict.toml#t001_types_1" = "aggregate_row_order"
+"translation/functions/aggregate.json-object-agg-unique-strict.toml#t001_types_1" = "aggregate_row_order"
+"translation/functions/aggregate.json-object-agg-unique.toml#t001_types_1" = "aggregate_row_order"
+"translation/functions/aggregate.jsonb-agg-strict.toml#t001_types_1" = "aggregate_row_order"
+"translation/functions/aggregate.string-agg.toml#t001_types_1" = "aggregate_row_order"

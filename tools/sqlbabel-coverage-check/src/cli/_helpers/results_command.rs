@@ -126,6 +126,22 @@ fn report_lines(report: &ResultsReport) -> Vec<String> {
         ),
         tally_line("total", &report.forms),
     ];
+    if !report.uncredited_cases.is_empty() {
+        lines[0].push_str(&format!(
+            "; {} recorded cases uncredited, counting neither for nor against a form",
+            report.uncredited_cases.len()
+        ));
+        lines[3].push_str(&format!(
+            "; {} uncredited, each with a credited stand-in",
+            report.obligations.uncredited
+        ));
+        lines.extend(
+            report
+                .uncredited_cases
+                .iter()
+                .map(|(case, reason)| format!("uncredited: {case} ({})", reason.name())),
+        );
+    }
     lines.extend(
         report
             .families

@@ -8,13 +8,15 @@ use serde::de::DeserializeOwned;
 use crate::formats::main::content_sha256::content_sha256;
 use crate::formats::main::is_utc_timestamp::is_utc_timestamp;
 use crate::results::_helpers::obligations::load_obligations;
+use crate::results::_helpers::uncredited::cover_problems;
 use crate::results::constants::{
-    DECLARED_REFUSAL_SUBJECT, DECLARED_REFUSALS_FILE, FORM_LINKS_SUBJECT, FUNCTION_LINKS_SUBJECT,
-    LINKS_FILE, NOT_TRANSLATABLE_FILE, NOT_TRANSLATABLE_SUBJECT, RESULTS_REVIEW_FILE,
+    ARGUMENT_TYPES_FILE, DECLARED_REFUSAL_SUBJECT, DECLARED_REFUSALS_FILE, FORM_LINKS_SUBJECT,
+    FUNCTION_LINKS_SUBJECT, FUNCTIONS_FAMILY, LINKS_FILE, NOT_TRANSLATABLE_FILE,
+    NOT_TRANSLATABLE_SUBJECT, RESULTS_REVIEW_FILE,
 };
 use crate::results::models::{
-    DeclaredRefusal, DeclaredRefusalsFile, LinksFile, NotTranslatableFile, NotTranslatableGroup,
-    ResultsFiles, ResultsReviewFile, TranslationObligation,
+    ArgumentTypesFile, DeclaredRefusal, DeclaredRefusalsFile, LinksFile, NotTranslatableFile,
+    NotTranslatableGroup, ResultsFiles, ResultsReviewFile, TranslationObligation,
 };
 
 /// The sign-off scopes: every link read, or a sample of generated ones.
@@ -203,6 +205,46 @@ fn check_review(review: &ResultsReviewFile) -> Vec<String> {
     problems
 }
 
+/// The forms `argument-types.toml` under `directory` lists with their first argument's type families, empty without the file, or every problem: a form that is no catalogued function, one listed twice, or one with no family.
+fn load_argument_types(
+    directory: &Path,
+    families: &BTreeMap<&str, &str>,
+) -> Result<BTreeMap<String, BTreeSet<String>>, Vec<String>> {
+    let path = directory.join(ARGUMENT_TYPES_FILE);
+    let text = match std::fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(BTreeMap::new()),
+        Err(error) => return Err(vec![format!("{}: {error}", path.display())]),
+    };
+    let file: ArgumentTypesFile = parse(&path, &text).map_err(|problem| vec![problem])?;
+    let mut problems: Vec<String> = Vec::new();
+    let mut forms: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for form in file.forms {
+        if families.get(form.id.as_str()) != Some(&FUNCTIONS_FAMILY) {
+            problems.push(format!(
+                "argument types: {} is no catalogued function form",
+                form.id
+            ));
+        }
+        if form.first.is_empty() || form.first.iter().any(|family| family.trim().is_empty()) {
+            problems.push(format!(
+                "argument types: {} needs its first argument's families",
+                form.id
+            ));
+        }
+        if forms
+            .insert(form.id.clone(), form.first.into_iter().collect())
+            .is_some()
+        {
+            problems.push(format!("argument types: {} is listed twice", form.id));
+        }
+    }
+    match problems.is_empty() {
+        true => Ok(forms),
+        false => Err(problems),
+    }
+}
+
 /// The files under `directory`, cases under `cases`, or every problem; ids must be catalogued.
 pub(crate) fn load_files(
     (directory, cases): (&Path, &Path),
@@ -249,8 +291,10 @@ pub(crate) fn load_files(
     if !problems.is_empty() {
         return Err(problems);
     }
+    let argument_types = load_argument_types(directory, families)?;
     let (obligations, retired) = load_obligations((directory, cases), families)?;
-    let uncited: Vec<String> = uncited_forms(&links, &obligations);
+    let mut uncited: Vec<String> = uncited_forms(&links, &obligations);
+    uncited.extend(cover_problems(&links, &obligations));
     if !uncited.is_empty() {
         return Err(uncited);
     }
@@ -262,6 +306,7 @@ pub(crate) fn load_files(
         links_sha256: content_sha256(links_text.as_bytes()),
         obligations,
         retired,
+        argument_types,
     })
 }
 

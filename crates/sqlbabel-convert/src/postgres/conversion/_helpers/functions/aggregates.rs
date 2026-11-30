@@ -7,14 +7,16 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::literals::typed;
 use crate::postgres::conversion::_helpers::expressions::operators::{boolean, json_compared};
-use crate::postgres::conversion::_helpers::expressions::strings::{is_text_like, text_sql};
+use crate::postgres::conversion::_helpers::expressions::strings::text_sql;
+use crate::postgres::conversion::_helpers::functions::collected::collected;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, outside_function, refused_function, understood,
 };
 use crate::postgres::conversion::constants::{
-    AGGREGATE_RULE, FLOAT_SUM_DIVERGENCE, HYPOTHETICAL_AGGREGATES, MAX_DECIMAL_PRECISION,
-    ORDERED_SET_AGGREGATES, PLAIN_AGGREGATES, SQUARES_BOUND, STRING_AGG, UNREAD_SQUARES_ERROR,
+    AGGREGATE_RULE, COLLECTED_AGGREGATES, FLOAT_SUM_DIVERGENCE, HYPOTHETICAL_AGGREGATES,
+    MAX_DECIMAL_PRECISION, ORDERED_SET_AGGREGATES, PLAIN_AGGREGATES, SQUARES_BOUND, STRING_AGG,
+    UNREAD_SQUARES_ERROR,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -89,7 +91,7 @@ fn filter(
     }
 }
 
-/// An aggregate call: `count`, `sum`, `avg`, `min`, `max`, the boolean and bitwise aggregates, `string_agg` and the pair counts and means.
+/// An aggregate call: `count`, `sum`, `avg`, `min`, `max`, the boolean and bitwise aggregates, the pair counts and means, and the aggregates [`collected`] converts.
 pub(crate) fn aggregate(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     aggregated(payload, site, "")
 }
@@ -171,7 +173,17 @@ fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Re
     if distinct {
         json_compared("distinct", &args.iter().collect::<Vec<_>>())?;
     }
-    if !order.is_empty() && name != STRING_AGG {
+    if !over.is_empty() && COLLECTED_AGGREGATES.contains(&name.as_str()) {
+        return Err(refused_function(
+            &name,
+            format!("no rule converts {name} over a window"),
+        ));
+    }
+    if let Some(converted) = collected(&name, &args, (order, condition.as_deref(), distinct), inner)
+    {
+        return converted;
+    }
+    if !order.is_empty() {
         return Err(refused_function(
             &name,
             format!("no rule converts {name} with ORDER BY"),
@@ -278,9 +290,6 @@ fn aggregated(payload: &Value, site: Site<'_>, over: &str) -> Result<Emitted, Re
             )),
             _ => Err(no_such()),
         },
-        ("string_agg", [value, separator]) if is_text_like(value) && is_text_like(separator) => {
-            string_agg(value, separator, order, (&rows, inner))
-        }
         ("regr_count" | "regr_avgx" | "regr_avgy", [y, x])
             if [y, x].iter().all(|value| float_input(value.data_type)) =>
         {
@@ -391,56 +400,6 @@ fn sum(
         }
         _ => return None,
     }))
-}
-
-/// `string_agg(value, separator ORDER BY value)`: the order must be the value itself, so rows tied on it hold equal text, and the separator a literal.
-fn string_agg(
-    value: &Emitted,
-    separator: &Emitted,
-    order: &[Value],
-    (rows, site): (&Rows<'_>, Site<'_>),
-) -> Result<Emitted, Refusal> {
-    let name = "string_agg";
-    if !matches!(separator.literal, Some(Literal::Text(_))) {
-        return Err(refused_function(
-            name,
-            "no rule converts string_agg with a separator that is not a string literal".to_owned(),
-        ));
-    }
-    let x = text_sql(value);
-    let [ordered] = order else {
-        return Err(refused_function(
-            name,
-            "no rule converts string_agg without ORDER BY its value, whose order neither engine fixes"
-                .to_owned(),
-        ));
-    };
-    let ordered = understood(ordered, "ordered", &["this", "desc", "nulls_first"])?;
-    let key = expression(field(ordered, "this"), site)?;
-    if text_sql(&key) != x {
-        return Err(refused_function(
-            name,
-            "no rule converts string_agg ordered by anything but its value, whose ties neither engine orders"
-                .to_owned(),
-        ));
-    }
-    let desc = flag(ordered, "desc");
-    let direction = match desc {
-        true => "DESC",
-        false => "ASC",
-    };
-    let nulls = match field(ordered, "nulls_first").as_bool().unwrap_or(desc) {
-        true => "FIRST",
-        false => "LAST",
-    };
-    Ok(typed(
-        rows.call(
-            name,
-            &[x.clone(), separator.sql.clone()],
-            &format!(" ORDER BY {x} {direction} NULLS {nulls}"),
-        ),
-        PostgresType::Text,
-    ))
 }
 
 /// A hypothetical-set aggregate `name(value) WITHIN GROUP (ORDER BY key)`: the rank `value` would take, from the keys before and tied with it.

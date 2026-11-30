@@ -10,6 +10,7 @@ use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
 use sqlbabel_compare::comparison::models::RowOrder;
 use sqlbabel_convert::snowflake::catalogue::constants::RULES;
 use sqlbabel_convert::snowflake::conversion::models::ConversionOptions;
+use sqlbabel_evidence::cases::main::missing_listed::missing_listed;
 use sqlbabel_evidence::cases::models::LoadedCase;
 use sqlbabel_evidence::constants::{SESSION_DEFAULTS_FILE, SESSION_DEFAULTS_NAME};
 use sqlbabel_evidence::coverage::constants::COVERAGE_GAPS_LISTED;
@@ -158,6 +159,17 @@ pub(crate) fn verify_command(
             " (reported only; --strict-errors fails on them)"
         },
     );
+    if !evidence.policy.expected_divergences.is_empty() {
+        let _ = writeln!(
+            stderr,
+            "sqlbabel verify: the policy declares {} divergences; {} cases expect one through its expected_divergences",
+            evidence.policy.divergences.len(),
+            evidence.policy.expected_divergences.len()
+        );
+        for (case, divergence) in &evidence.policy.expected_divergences {
+            let _ = writeln!(stderr, "sqlbabel verify:   {case} expects {divergence}");
+        }
+    }
     let _ = writeln!(
         stderr,
         "sqlbabel verify: {}, {} cases: {} passed, {} diverged as expected, {} refused, {} typed, \
@@ -386,6 +398,10 @@ pub(crate) fn run_verification(
     python: Option<&Path>,
 ) -> Result<(Evidence, VerifyReport), String> {
     let evidence = load_evidence(paths)?;
+    let missing = missing_listed(&evidence.policy, &evidence.cases);
+    if !missing.is_empty() {
+        return Err(missing.join("; "));
+    }
     let problems = match evidence.policy.source_dialect.is_snowflake() {
         true => check_equivalence_cases(&evidence.cases),
         false => Vec::new(),

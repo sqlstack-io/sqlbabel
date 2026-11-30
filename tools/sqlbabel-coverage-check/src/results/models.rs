@@ -34,6 +34,17 @@ pub struct RecordedStatement {
     /// An effect case's parts and counts, which its receipt must repeat; absent for a query statement, which credits no effect form.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub effect: Option<EffectCitation>,
+    /// The function calls conversion recorded with their arguments' type families; absent where the converter records none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub calls: Vec<RecordedCall>,
+}
+
+/// One function call a statement makes: its upper-case name and its arguments' type families, in order.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecordedCall {
+    pub name: String,
+    pub arguments: Vec<String>,
 }
 
 /// What an effect statement's receipt must name: the SHA-256 of each part of its case, and how many statements and probes the case has.
@@ -132,6 +143,34 @@ pub struct LinksFile {
     pub no_forms: Vec<NoForm>,
     #[serde(default)]
     pub cited_forms: Vec<CitedForms>,
+    #[serde(default, rename = "uncredited")]
+    pub uncredited: Vec<UncreditedCases>,
+}
+
+/// Recorded cases that count neither for nor against any form, for a reason the checker knows.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UncreditedCases {
+    /// Statement references, `translation/<family>/<file>.toml#<case id>`.
+    pub cases: Vec<String>,
+    pub reason: UncreditedReason,
+}
+
+/// Why a case may go uncredited; a new reason needs a change to the checker.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UncreditedReason {
+    /// The recorded result depends on a row order the source engine leaves unspecified.
+    UnspecifiedRowOrder,
+}
+
+impl UncreditedReason {
+    /// The reason as the links file spells it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::UnspecifiedRowOrder => "unspecified_row_order",
+        }
+    }
 }
 
 /// A statement using every one of `constructs` exercises each of `forms`.
@@ -303,6 +342,8 @@ pub enum ObligationState {
     Held,
     /// Not required: a documented alternative no case can measure, with its reason.
     Unmeasured,
+    /// Required, and every cited case is uncredited; an obligation of its form and kind with credited cases stands in for it.
+    Uncredited,
 }
 
 /// Obligation counts by state.
@@ -313,6 +354,8 @@ pub struct ObligationTally {
     pub unmet: usize,
     pub held: usize,
     pub unmeasured: usize,
+    #[serde(skip_serializing_if = "crate::results::_helpers::uncredited::is_none")]
+    pub uncredited: usize,
 }
 
 /// The loaded link and list files, checked against the catalogue.
@@ -328,6 +371,24 @@ pub struct ResultsFiles {
     pub obligations: Vec<TranslationObligation>,
     /// The ids `retired-obligations.toml` withdraws.
     pub retired: BTreeSet<String>,
+    /// Each form `argument-types.toml` lists, with the type families its first argument takes; empty without the file.
+    pub argument_types: BTreeMap<String, BTreeSet<String>>,
+}
+
+/// `argument-types.toml`: for function names several forms share, the type families each form's first argument takes, so a typed call links only to its own forms.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArgumentTypesFile {
+    #[serde(default, rename = "form")]
+    pub forms: Vec<ArgumentTypes>,
+}
+
+/// One form and the type families of its first argument, as the dialect's converter names them.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ArgumentTypes {
+    pub id: String,
+    pub first: Vec<String>,
 }
 
 /// A form's state over the recorded statements linked to it.
@@ -376,6 +437,9 @@ pub struct FormResult {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct FormTally {
     pub catalogued: usize,
+    /// Recorded cases the links file leaves uncredited, beside the matching count; whole catalogue only.
+    #[serde(skip_serializing_if = "crate::results::_helpers::uncredited::is_none")]
+    pub uncredited_cases: usize,
     pub not_translatable: usize,
     /// Catalogued less signed-off not-translatable: the form figure's denominator.
     pub translatable: usize,
@@ -453,6 +517,9 @@ pub struct ResultsReport {
     pub uncited_cases: Vec<String>,
     /// The obligation ids withdrawn in `retired-obligations.toml`.
     pub retired_obligations: BTreeSet<String>,
+    /// Each case the links file leaves uncredited, with its reason.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub uncredited_cases: BTreeMap<String, UncreditedReason>,
 }
 
 /// `results-baseline.json`: every statement's outcome and every form's state.

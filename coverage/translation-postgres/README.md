@@ -16,7 +16,9 @@ file lists only what differs.
   case's own query, not from the input fixture every case shares (`WITH input AS (SELECT * FROM
   (VALUES …) AS input(ordinal, …))`). A statement the PostgreSQL parser cannot read links to no form.
 - `form-links.toml`: how operators, clauses, casts, lexical spellings and the query shell link to
-  forms. Function calls link by name. Spelling keys are read with PostgreSQL's own scanner, because
+  forms. Function calls link by name, and `argument-types.toml` sends a converted call to the
+  overload its first argument's type picks, such as `length` of `text` to the string form and not
+  the bytea, bit, geometry or tsvector ones; a call the converter refused links by name. Spelling keys are read with PostgreSQL's own scanner, because
   the shared tree reads several spellings as one: `E'…'`, `U&'…'` and `'…'` strings, `SOME` and `ANY`,
   `float(p)` and `real`, and every operator PostgreSQL names itself, such as `&` and `#`. An operator
   written the same way for integers and bit strings links to both forms. The scanner also keys the
@@ -43,8 +45,9 @@ file lists only what differs.
   documented statement form each one is (`spelling:stmt_*`), its serial column types and its
   schema-qualified names, since one statement node covers several forms.
   `uncounted_statements` in the policy names `TRUNCATE TABLE`, whose command tag carries no count.
-- `not-translatable.toml`: eleven groups, each unsigned until a reviewer signs it off in
-  `reviews/results.toml`.
+- `not-translatable.toml`: eight groups, signed off in `reviews/results.toml`. The geometric,
+  network and range types are not in a group: each is a fixed algorithm DuckDB can compute, so
+  their forms count as translatable.
 - `obligations/<family>.toml`: one obligation per generated type-combination, NULL-argument and
   error-parity case, and per effect case, of a live catalogue form, written from the cases' tags by
   `scripts/build_translation_obligations_postgres.py`; `make translation-files` fails when a

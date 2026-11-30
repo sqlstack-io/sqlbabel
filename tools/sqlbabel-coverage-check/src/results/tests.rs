@@ -10,3 +10,5 @@ mod test_measure_results;
 mod test_obligations;
 #[path = "tests/test_types.rs"]
 mod test_types;
+#[path = "tests/test_uncredited.rs"]
+mod test_uncredited;

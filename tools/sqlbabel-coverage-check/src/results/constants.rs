@@ -8,6 +8,8 @@ pub const BASELINE_FORMAT: &str = "sqlbabel-translation-results/1";
 pub const LINKS_FILE: &str = "form-links.toml";
 /// Forms DuckDB has no meaningful equivalent for, with their reasons.
 pub const NOT_TRANSLATABLE_FILE: &str = "not-translatable.toml";
+/// The type families of the first argument of function forms that share a name, in the translation directory; optional.
+pub const ARGUMENT_TYPES_FILE: &str = "argument-types.toml";
 /// The reviewers' sign-offs of the links and the list.
 pub const RESULTS_REVIEW_FILE: &str = "reviews/results.toml";
 /// The committed outcomes the gate compares with.
@@ -78,3 +80,5 @@ pub const MICROSECOND_RECEIPT_DIRS: [&str; 2] = ["microseconds/results", "micros
 pub const EFFECT_RESULTS_DIR: &str = "results";
 /// The phases a probe is read in, which name its Arrow files `<hash>.p<index>.<phase>.arrow`.
 pub const PROBE_PHASES: [&str; 2] = ["before", "after"];
+/// The declared divergences whose raise shows a result depends on a row order the source engine leaves unspecified.
+pub const ROW_ORDER_DIVERGENCES: [&str; 1] = ["aggregate_row_order"];

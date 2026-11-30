@@ -10,7 +10,9 @@ use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::json::cast_from_json;
 use crate::postgres::conversion::_helpers::expressions::texts::{read_text, text_value};
 use crate::postgres::conversion::_helpers::support::scope::Site;
-use crate::postgres::conversion::_helpers::support::tree::{field, node_kind, refused, understood};
+use crate::postgres::conversion::_helpers::support::tree::{
+    field, node_kind, outside, refused, understood,
+};
 use crate::postgres::conversion::_helpers::support::typing::{
     CastTarget, as_numeric, cast_target, refused_cast, same_cast,
 };
@@ -372,9 +374,17 @@ pub(crate) fn negated(operand: Emitted) -> Result<Emitted, Refusal> {
         {
             Ok(typed(format!("(- {})", operand.sql), data_type))
         }
-        other => Err(refused(
+        _ if operand.data_type == PostgresType::Null
+            || matches!(operand.literal, Some(Literal::Text(_))) =>
+        {
+            Err(outside(
+                "neg",
+                "PostgreSQL cannot choose a unary - for an untyped string or NULL".to_owned(),
+            ))
+        }
+        other => Err(outside(
             "neg",
-            format!("no rule negates a {}, which is not a number", other.name()),
+            format!("PostgreSQL has no unary - of {}", other.name()),
         )),
     }
 }

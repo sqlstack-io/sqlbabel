@@ -88,6 +88,14 @@ pub(crate) struct DiffTestCase {
     pub(crate) expected_regression: bool,
 }
 
+/// A matching `LENGTH` statement's calls and argument types, and the forms it credits or the problem.
+pub(crate) struct TypedCallTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) calls: &'static [(&'static str, &'static [&'static str])],
+    pub(crate) argument_types: &'static str,
+    pub(crate) expected_forms: Result<&'static [&'static str], &'static str>,
+}
+
 /// The keys of one statement calling SUM, REGR_SYY, EXTRACT or CURRENT_DATE, and the forms it credits.
 pub(crate) struct CallShapeTestCase {
     pub(crate) description: &'static str,
@@ -194,4 +202,30 @@ pub(crate) struct EffectFormTestCase {
     /// The DML obligations file: one declaring an effect obligation of the form, or none.
     pub(crate) obligations: &'static str,
     pub(crate) expected_statements: usize,
+}
+
+/// An `[[uncredited]]` section over COUNT_IF's cases t001 and t009, their outcomes, and the form's state or the problem.
+pub(crate) struct UncreditedTestCase {
+    pub(crate) description: &'static str,
+    /// The `[[uncredited]]` sections appended to the fixture links.
+    pub(crate) uncredited: &'static str,
+    pub(crate) obligations: String,
+    /// The outcome of t001, which the section lists, and its codes.
+    pub(crate) listed: (StatementOutcome, &'static [&'static str]),
+    /// The outcome of t009, the case an obligation of the same kind may cite as a stand-in.
+    pub(crate) stand_in: StatementOutcome,
+    /// The form's state, or none when loading or measuring fails.
+    pub(crate) expected_state: Option<ResultState>,
+    /// The uncredited cases and uncredited obligations the report counts.
+    pub(crate) expected_uncredited: (usize, usize),
+    /// Text the problems hold, empty when there are none.
+    pub(crate) expected_problem: &'static str,
+}
+
+/// COUNT_IF's listed case t001 recorded twice, in order, and the problem the measure reports.
+pub(crate) struct RepeatedUncreditedTestCase {
+    pub(crate) description: &'static str,
+    /// The outcomes and codes of t001's two statements, in the order the statements file lists them.
+    pub(crate) recorded: [(StatementOutcome, &'static [&'static str]); 2],
+    pub(crate) expected_problem: &'static str,
 }

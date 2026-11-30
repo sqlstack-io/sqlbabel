@@ -7,12 +7,14 @@ use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::json::json_set;
 use crate::postgres::conversion::_helpers::expressions::literals::typed;
 use crate::postgres::conversion::_helpers::expressions::operators::coerced;
+use crate::postgres::conversion::_helpers::expressions::patterns::split_list;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     field, list, node_kind, outside_function, quoted, refused, understood,
 };
 use crate::postgres::conversion::constants::{
-    JSON_RULE, ONE_DIGITS, SET_ELEMENT, SET_FUNCTIONS, SET_POSITION, SET_RELATION, SET_RULE,
+    JSON_RULE, ONE_DIGITS, PATTERN_RULE, SET_ELEMENT, SET_FUNCTIONS, SET_POSITION, SET_RELATION,
+    SET_RULE, SPLIT_SETS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -62,6 +64,18 @@ fn source(name: &str, call: &Value, site: Site<'_>) -> Result<(String, Emitted),
             ),
         )
     };
+    if let Some((_, list)) = SPLIT_SETS.iter().find(|(set, _)| *set == name) {
+        let _rule = site.log.rule(PATTERN_RULE);
+        let list = split_list(name, list, &args)?;
+        let (rows, element_type) = match name {
+            "regexp_matches" => (
+                format!("list_filter([{}], lambda m: m IS NOT NULL)", list.sql),
+                T::TextArray,
+            ),
+            _ => (list.sql, T::Text),
+        };
+        return Ok((format!("unnest({rows})"), typed(element, element_type)));
+    }
     if let Some(set) = json_set(name, &args, &element) {
         let _rule = site.log.rule(JSON_RULE);
         return set;
