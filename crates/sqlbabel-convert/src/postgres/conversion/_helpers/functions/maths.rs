@@ -207,6 +207,54 @@ pub(crate) fn gcd_lcm(name: &str, left: &Emitted, right: &Emitted) -> Option<Emi
     Some(typed(sql, data_type))
 }
 
+/// `div(a, b)`: both scaled to whole numbers at the larger scale, so DuckDB's integer `//` truncates the exact quotient toward zero and raises on a zero divisor, as PostgreSQL does.
+pub(crate) fn div(left: &Emitted, right: &Emitted) -> Option<Emitted> {
+    let resolved = |value: &Emitted, other: &Emitted| match value.data_type {
+        PostgresType::Null => other.data_type,
+        data_type => data_type,
+    };
+    let (a_type, b_type) = (resolved(left, right), resolved(right, left));
+    let ((a_precision, a_scale), (b_precision, b_scale)) =
+        (as_numeric(a_type)?, as_numeric(b_type)?);
+    let scale = a_scale.max(b_scale);
+    let precision = (a_precision - a_scale + scale).max(1);
+    if precision > MAX_DECIMAL_PRECISION
+        || !product_fits(a_type, a_precision, scale)
+        || !product_fits(b_type, b_precision, scale)
+    {
+        return None;
+    }
+    let factor = format!("1{}", "0".repeat(usize::from(scale)));
+    let folded = |value: &Emitted| match &value.literal {
+        Some(Literal::Number(text)) => unscaled(&Decimal::parse(text)?, usize::from(scale)),
+        _ => None,
+    };
+    let scaled = |value: &Emitted| match value.data_type {
+        _ if let Some(whole) = folded(value) => whole.to_string(),
+        PostgresType::Null => "CAST(NULL AS HUGEINT)".to_owned(),
+        PostgresType::Numeric { scale: own, .. } if own > 0 => format!(
+            "CAST(CAST({} AS DECIMAL({MAX_DECIMAL_PRECISION}, {own})) * {factor} AS HUGEINT)",
+            value.sql
+        ),
+        _ if scale == 0 => format!("CAST({} AS HUGEINT)", value.sql),
+        _ => format!("(CAST({} AS HUGEINT) * {factor})", value.sql),
+    };
+    let data_type = PostgresType::Numeric {
+        precision,
+        scale: 0,
+        declared: false,
+    };
+    Some(typed(
+        format!(
+            "CAST(({} // {}) AS {})",
+            scaled(left),
+            scaled(right),
+            data_type.duckdb_name()
+        ),
+        data_type,
+    ))
+}
+
 /// The digits a `gcd` has at most, those of the wider argument, or an `lcm`, those of both.
 fn result_digits(name: &str, a_digits: u8, b_digits: u8) -> u8 {
     match name {
