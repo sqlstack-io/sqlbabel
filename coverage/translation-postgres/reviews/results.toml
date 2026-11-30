@@ -1,5 +1,5 @@
 # Sign-offs of the result-matching measure's link map and not-translatable groups. The link map
-# in form-links.toml and the function links are unreviewed; the eight not-translatable groups and the
+# in form-links.toml and the function links are unreviewed; the nine not-translatable groups and the
 # declared-refusal group are signed.
 
 [[signoff]]
@@ -21,6 +21,12 @@ scope = "full"
 reviewed_utc = "2026-11-30T08:28:06Z"
 
 [[signoff]]
+subject = "not-translatable:per-call-clock"
+sha256 = "fc33a508620d66c3918bf238feacb4ce5d70e61c795fc9276cb0ad1672329275"
+scope = "full"
+reviewed_utc = "2026-11-30T20:30:00Z"
+
+[[signoff]]
 subject = "not-translatable:procedural"
 sha256 = "713f3926c56048f61dbaac2f6408e5c3bb0f770472d42e2cd944e0479b2cdc41"
 scope = "full"
@@ -34,9 +40,9 @@ reviewed_utc = "2026-11-30T10:05:08Z"
 
 [[signoff]]
 subject = "not-translatable:session-and-randomness"
-sha256 = "131be1bf69cfe471daee34fc9d73196cc3e79ce52d14a1ddb47c64dbabaf81ec"
+sha256 = "791ffd254ba19fa4b65b601c7fb405a9b4540e401841f4da9364057186110bec"
 scope = "full"
-reviewed_utc = "2026-11-30T10:05:08Z"
+reviewed_utc = "2026-11-30T20:30:00Z"
 
 [[signoff]]
 subject = "not-translatable:text-search"
