@@ -390,6 +390,18 @@ pub const BYTEA_FUNCTIONS: &[&str] = &[
     "bit_count",
     "sha256",
 ];
+/// The functions converting between text and an encoding's bytes.
+pub const ENCODING_FUNCTIONS: &[&str] = &["convert_from", "convert_to", "convert"];
+/// The names PostgreSQL reads as UTF8 once case and everything but letters and digits are dropped.
+pub const UTF8_NAMES: &[&str] = &["utf8", "unicode"];
+/// The names PostgreSQL reads as LATIN1, as [`UTF8_NAMES`].
+pub const LATIN1_NAMES: &[&str] = &["latin1", "iso88591"];
+/// The error bytes an encoding does not read raise after the rejected-argument fragment, SQLSTATE 22021 in PostgreSQL.
+pub const INVALID_BYTES_ERROR: &str = "invalid byte sequence for encoding";
+/// The error a character LATIN1 has no byte for raises after the rejected-argument fragment, SQLSTATE 22P05 in PostgreSQL.
+pub const UNMAPPED_CHARACTER_ERROR: &str = "character has no equivalent in encoding LATIN1";
+/// The error a column naming an encoding other than UTF8 or LATIN1 raises.
+pub const UNREAD_ENCODING_ERROR: &str = "no rule converts this encoding, only UTF8 and LATIN1";
 /// The functions text and `bytea` both have, read as `bytea` when an argument is one.
 pub const SHARED_BYTEA_FUNCTIONS: &[&str] = &[
     "length",

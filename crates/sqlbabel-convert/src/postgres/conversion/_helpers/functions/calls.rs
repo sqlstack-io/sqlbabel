@@ -9,6 +9,7 @@ use crate::postgres::conversion::_helpers::expressions::bitstrings::bit_function
 use crate::postgres::conversion::_helpers::expressions::bytes::bytea_function;
 use crate::postgres::conversion::_helpers::expressions::datetimes::datetime_function;
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
+use crate::postgres::conversion::_helpers::expressions::encodings::encoding_function;
 use crate::postgres::conversion::_helpers::expressions::fields::field_function;
 use crate::postgres::conversion::_helpers::expressions::json::json_function;
 use crate::postgres::conversion::_helpers::expressions::literals::{
@@ -139,6 +140,7 @@ fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitte
         bit_function,
         bytea_function,
         datetime_function,
+        encoding_function,
         field_function,
         pattern_function,
         string_function,
