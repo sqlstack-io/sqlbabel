@@ -153,6 +153,11 @@ snowflake = "JSONB"
 duckdb = "VARCHAR"
 reason = "Compared by PostgreSQL's text of jsonb, keys in its order with a space after each , and :, which the conversion writes."
 
+[[comparator.type_equality]]
+snowflake = "VOID"
+duckdb = "VARCHAR"
+reason = "Compared by PostgreSQL's text of void, empty for a value, which the conversion writes after DuckDB's call returns."
+
 [session_profiles.pg-default-v1]
 description = "PostgreSQL defaults in a database created with the C collation, the session in UTC."
 duckdb_time_zone = "UTC"
