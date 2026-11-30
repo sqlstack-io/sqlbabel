@@ -213,6 +213,10 @@ pub const JSON_SURROGATE: &str = r"(?i)\\ud[89a-f]";
 pub const JSON_LENIENT: &str = "(?i),[ \\t\\n\\r]*[]}]|nan|inf";
 /// Between a jsonb text's strings: what DuckDB's JSON does not hold as PostgreSQL's jsonb does: a fraction or exponent, an integer of 19 digits or more, a second key, whose order and repeats jsonb rewrites, and the numbers PostgreSQL rejects.
 pub const JSONB_UNHELD_TOKENS: &str = "(?i)[.]|[0-9]e|[0-9]{19}|:.*:|nan|inf";
+/// Between a json text's strings: the numbers DuckDB's `json()` writes otherwise than as written, a fraction or exponent, `-0` and an integer of 19 digits or more.
+pub const JSON_REWRITTEN_TOKENS: &str = "(?i)[0-9][.e]|-0|[0-9]{19}";
+/// A `\u` escape, which DuckDB's `json()` may write otherwise than PostgreSQL's json functions.
+pub const JSON_UNICODE_ESCAPE: &str = r"\\u";
 /// In a jsonb text: the escapes PostgreSQL's jsonb writes otherwise than as written, `\u0000`, which it rejects, and a control's escape in capitals.
 pub const JSONB_UNHELD_ESCAPES: &str = r"\\u0000|\\u00[01][A-F]";
 /// The controls whose `\u` escapes DuckDB spells in capitals and PostgreSQL in small letters.

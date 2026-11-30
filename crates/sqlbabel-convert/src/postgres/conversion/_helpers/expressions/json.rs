@@ -14,10 +14,11 @@ use crate::postgres::conversion::_helpers::support::tree::{
 };
 use crate::postgres::conversion::constants::{
     ABSENT_ON_NULL, EMPTY_CONTAINER, JSON_CONTROLS, JSON_FIRST_PRINTABLE, JSON_FUNCTIONS,
-    JSON_INDEX_STEP, JSON_LENIENT, JSON_MAX_DEPTH, JSON_MAX_DIGITS, JSON_RESPACE, JSON_RULE,
-    JSON_STRING, JSON_SURROGATE, JSON_TEXT_ERROR, JSONB_UNHELD_ESCAPES, JSONB_UNHELD_TOKENS,
-    LAST_NULL_MEMBER, MINUS_ZERO_DIGITS, NULL_KEY_ERROR, NULL_MEMBER, OPTION_NODE,
-    UNREAD_JSON_ERROR, UNREAD_JSON_TEXT_ERROR, ZERO_DIGITS,
+    JSON_INDEX_STEP, JSON_LENIENT, JSON_MAX_DEPTH, JSON_MAX_DIGITS, JSON_RESPACE,
+    JSON_REWRITTEN_TOKENS, JSON_RULE, JSON_STRING, JSON_SURROGATE, JSON_TEXT_ERROR,
+    JSON_UNICODE_ESCAPE, JSONB_UNHELD_ESCAPES, JSONB_UNHELD_TOKENS, LAST_NULL_MEMBER,
+    MINUS_ZERO_DIGITS, NULL_KEY_ERROR, NULL_MEMBER, OPTION_NODE, UNREAD_JSON_ERROR,
+    UNREAD_JSON_TEXT_ERROR, ZERO_DIGITS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -806,8 +807,14 @@ fn json_call(name: &str, args: &[Argument]) -> Result<Emitted, Refusal> {
     };
     match (name, values.as_slice()) {
         ("json_strip_nulls", [x]) if matches!(x.data_type, T::Json | T::JsonText) && !variadic => {
+            let between = format!("regexp_replace({}, '{JSON_STRING}', '\"\"', 'g')", x.sql);
             Ok(typed(
-                strip_nulls(&format!("CAST(json({}) AS VARCHAR)", x.sql)),
+                format!(
+                    "(CASE WHEN regexp_matches({between}, '{JSON_REWRITTEN_TOKENS}') \
+                     OR regexp_matches({}, '{JSON_UNICODE_ESCAPE}') THEN error('{UNREAD_JSON_ERROR}') ELSE {} END)",
+                    x.sql,
+                    strip_nulls(&format!("CAST(json({}) AS VARCHAR)", x.sql))
+                ),
                 T::JsonText,
             ))
         }

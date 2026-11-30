@@ -375,7 +375,7 @@ fn null_count(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, R
 
 /// `num_nulls(VARIADIC a)` and `num_nonnulls(VARIADIC a)`: how many of the array's elements are NULL, or not; NULL for a NULL array.
 fn variadic_null_count(name: &str, array: &Emitted) -> Result<Emitted, Refusal> {
-    if array.data_type.element().is_none() && array.data_type != PostgresType::Null {
+    if array.data_type.element().is_none() {
         return Err(outside_function(
             name,
             format!(
