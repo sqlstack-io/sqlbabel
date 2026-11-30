@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::formats::main::content_sha256::content_sha256;
 use crate::formats::models::{FormStatus, SyntaxCoverage};
+use crate::results::_helpers::files::shell_forms;
 use crate::results::constants::{
     CALL, CALL_BARE, CALL_NAMED, CALL_OVER, CALL_PREFIXES, FUNCTION_PREFIX, FUNCTIONS_FAMILY,
     STATEMENT_REFUSAL,
@@ -23,8 +24,11 @@ pub(crate) struct FunctionIndex {
 
 /// The forms a statement links to, and those its refusal names.
 pub(crate) struct StatementLinks {
-    pub(crate) forms: BTreeSet<String>,
-    /// The forms of its refused constructs; every linked form when they name none or the whole.
+    /// The forms it credits when it matches: every linked form but shells.
+    pub(crate) credited: BTreeSet<String>,
+    /// The forms a statement that differs counts against: as `credited`, or every linked form when it links only shells.
+    pub(crate) carried: BTreeSet<String>,
+    /// The forms of its refused constructs; every linked form when it refuses the whole, and `carried` when its refused constructs name no form.
     pub(crate) refused_forms: BTreeSet<String>,
     /// Whether a refusal of it is the whole statement's: it names the whole, or no key names a form.
     pub(crate) whole_refusal: bool,
@@ -239,13 +243,25 @@ pub(crate) fn link_statement(
             .0,
         );
     }
-    let whole_refusal = whole || named.is_empty();
-    let refused_forms: BTreeSet<String> = match whole_refusal {
+    let shells = shell_forms(links);
+    let credited: BTreeSet<String> = forms
+        .iter()
+        .filter(|form| !shells.contains(form.as_str()))
+        .cloned()
+        .collect();
+    let carried = match credited.is_empty() {
         true => forms.clone(),
-        false => named,
+        false => credited.clone(),
+    };
+    let whole_refusal = whole || named.is_empty();
+    let refused_forms: BTreeSet<String> = match (whole, named.is_empty()) {
+        (true, _) => forms,
+        (false, true) => carried.clone(),
+        (false, false) => named,
     };
     StatementLinks {
-        forms,
+        credited,
+        carried,
         refused_forms,
         whole_refusal,
         unaccounted,

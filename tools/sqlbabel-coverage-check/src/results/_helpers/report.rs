@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::formats::models::SyntaxCoverage;
 use crate::results::_helpers::files::{
-    cited_forms, declared_sha256, group_sha256, signed, subjects,
+    cited_forms, declared_sha256, group_sha256, shell_forms, signed, subjects,
 };
 use crate::results::_helpers::forms::{family_tallies, form_result, statement_tally};
 use crate::results::_helpers::links::{FunctionIndex, link_statement};
@@ -85,9 +85,10 @@ fn unmapped(construct: &str, references: &[&str]) -> String {
     )
 }
 
-/// The cited forms of the links file by each statement reference their required obligations cite.
+/// The cited and shell forms of the links file by each statement reference their required obligations cite.
 fn cited_cases(files: &ResultsFiles) -> BTreeMap<&str, BTreeSet<String>> {
-    let forms: BTreeSet<&str> = cited_forms(&files.links);
+    let mut forms: BTreeSet<&str> = cited_forms(&files.links);
+    forms.extend(shell_forms(&files.links));
     let mut cases: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
     for obligation in &files.obligations {
         if !obligation.required || !forms.contains(obligation.form.as_str()) {
@@ -104,7 +105,7 @@ fn cited_cases(files: &ResultsFiles) -> BTreeMap<&str, BTreeSet<String>> {
     cases
 }
 
-/// The forms each statement counts for: an uncredited one none, a refused one only for the forms its refusal names, and a cited case also for the cited forms its obligations name unless its refusal names other forms.
+/// The forms each statement counts for: an uncredited one none, a refused one only for the forms its refusal names, a differing one for its forms other than shells unless it links only shells, any other for its forms other than shells, and a cited case also for the cited and shell forms its obligations name unless its refusal names other forms.
 pub(crate) fn link_all<'a>(
     statements: &'a [RecordedStatement],
     functions: &FunctionIndex,
@@ -123,9 +124,10 @@ pub(crate) fn link_all<'a>(
                 .push(&statement.reference);
         }
         let refused = statement.outcome.refused();
-        let mut forms = match refused {
-            true => linked.refused_forms,
-            false => linked.forms,
+        let mut forms = match (refused, statement.outcome) {
+            (true, _) => linked.refused_forms,
+            (false, StatementOutcome::Differs) => linked.carried,
+            (false, _) => linked.credited,
         };
         if uncredited.contains_key(statement.reference.as_str()) {
             forms.clear();

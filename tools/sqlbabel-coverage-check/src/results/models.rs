@@ -182,6 +182,9 @@ pub struct FormLink {
     /// Whether a statement matching only within ULPs skips this link, counting neither for nor against its forms.
     #[serde(default)]
     pub except_within_ulps: bool,
+    /// Whether the forms are shells: grammar most statements wrap other forms in, such as identifiers. A shell form is credited only by the cases its own required obligations cite, and blamed only for a refusal of its own constructs, of the whole statement, or of a statement that links no other form.
+    #[serde(default)]
+    pub shell: bool,
 }
 
 /// Forms whose grammar no construct key tells apart, each linked only to the cases its own required obligations cite.
