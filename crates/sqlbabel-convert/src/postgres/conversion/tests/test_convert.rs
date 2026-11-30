@@ -329,13 +329,13 @@ fn given_an_unconverted_function_or_empty_bit_string_when_converted_then_the_ref
  {
     let test_cases = [
         ConstructTestCase {
-            description: "acos of a double has no rule",
-            query: "SELECT acos(d) AS r FROM input",
-            expected_construct: "fn:ACOS",
+            description: "erf of a double has no rule, as DuckDB has no erf",
+            query: "SELECT erf(d) AS r FROM input",
+            expected_construct: "fn:ERF",
         },
         ConstructTestCase {
             description: "an operator is named by its node",
-            query: "SELECT 2.5 ^ 2.5 AS r FROM input",
+            query: "SELECT s @@ s AS r FROM input",
             expected_construct: "node:operator",
         },
         ConstructTestCase {
@@ -409,9 +409,9 @@ fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_t
             expected_refused: true,
         },
         RefuseTestCase {
-            description: "extract of a timestamp's year, infinite for an infinite timestamp, which no DECIMAL holds",
+            description: "extract of a timestamp's year converts, raising for an infinite timestamp no DECIMAL holds",
             query: "SELECT extract(year FROM TIMESTAMP '2016-07-30 12:00') AS r FROM input",
-            expected_refused: true,
+            expected_refused: false,
         },
         RefuseTestCase {
             description: "a time zone abbreviation, which PostgreSQL and DuckDB read as different zones",

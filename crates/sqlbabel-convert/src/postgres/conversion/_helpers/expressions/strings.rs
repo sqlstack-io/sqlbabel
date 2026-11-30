@@ -327,17 +327,18 @@ fn quote_ident(x: &Emitted, sql: &str) -> String {
 
 /// The parts of unquoted identifiers joined by dots, ASCII capitals made small; `None` for text that is not one.
 fn plain_identifiers(text: &str) -> Option<Vec<String>> {
-    text.split('.')
-        .map(|part| {
-            let word = part.trim_matches(SCANNER_SPACES);
-            let start = |c: char| c.is_ascii_alphabetic() || c == '_' || !c.is_ascii();
-            let valid = word.starts_with(start)
-                && word
-                    .chars()
-                    .all(|c| start(c) || c.is_ascii_digit() || c == '$');
-            valid.then(|| word.to_ascii_lowercase())
-        })
-        .collect()
+    text.split('.').map(plain_identifier).collect()
+}
+
+/// One unquoted identifier with the spaces around it, ASCII capitals made small; `None` when it is none.
+fn plain_identifier(part: &str) -> Option<String> {
+    let word = part.trim_matches(SCANNER_SPACES);
+    let start = |c: char| c.is_ascii_alphabetic() || c == '_' || !c.is_ascii();
+    let valid = word.starts_with(start)
+        && word
+            .chars()
+            .all(|c| start(c) || c.is_ascii_digit() || c == '$');
+    valid.then(|| word.to_ascii_lowercase())
 }
 
 /// `parse_ident(x)` of unquoted identifiers, raising as PostgreSQL does for text that is none; folded for a literal, and a column's double quote raises unread.
