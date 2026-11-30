@@ -16,6 +16,7 @@ FULL_REPLAY_PATHS: tuple[str, ...] = (
     "crates/sqlbabel-evidence/",
     "crates/sqlbabel-policy/",
     "crates/sqlbabel/src/cli/_helpers/verify_command.rs",
+    "python/src/sqlbabel/python_runtime/",
     "scripts/replay_scope/",
 )
 REPLAY_INPUT_PATHS: tuple[str, ...] = (

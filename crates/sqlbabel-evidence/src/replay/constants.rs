@@ -1,9 +1,48 @@
 //! The Python replay's runtime and files.
 
-/// SQLBabel's Python runtime, which registers Python functions and replays through them.
-pub const PYTHON_RUNTIME_SOURCE: &str = include_str!("python/sqlbabel_runtime.py");
-/// The runtime's file in a Python replay's directory.
-pub const PYTHON_REPLAY_SCRIPT: &str = "sqlbabel_runtime.py";
+/// The Python replay's driver, which registers the request's functions through the package's runtime.
+pub const PYTHON_REPLAY_SOURCE: &str = include_str!("python/sqlbabel_replay.py");
+/// The driver's file in a Python replay's directory.
+pub const PYTHON_REPLAY_SCRIPT: &str = "sqlbabel_replay.py";
+/// The sqlbabel package's Python runtime, by their path in a replay's directory, beside a package marker that loads nothing else: copies of python/src/sqlbabel/python_runtime/ inside the crate, so its packages carry them, which `make python-runtime-copy` checks.
+pub const PYTHON_RUNTIME_FILES: &[(&str, &str)] = &[
+    (
+        "sqlbabel/__init__.py",
+        "\"\"\"The sqlbabel package's Python runtime, for a replay.\"\"\"\n",
+    ),
+    (
+        "sqlbabel/python_runtime/__init__.py",
+        include_str!("python/python_runtime/__init__.py"),
+    ),
+    (
+        "sqlbabel/python_runtime/constants.py",
+        include_str!("python/python_runtime/constants.py"),
+    ),
+    (
+        "sqlbabel/python_runtime/exceptions.py",
+        include_str!("python/python_runtime/exceptions.py"),
+    ),
+    (
+        "sqlbabel/python_runtime/types.py",
+        include_str!("python/python_runtime/types.py"),
+    ),
+    (
+        "sqlbabel/python_runtime/_helpers/__init__.py",
+        include_str!("python/python_runtime/_helpers/__init__.py"),
+    ),
+    (
+        "sqlbabel/python_runtime/_helpers/crossing.py",
+        include_str!("python/python_runtime/_helpers/crossing.py"),
+    ),
+    (
+        "sqlbabel/python_runtime/main/__init__.py",
+        include_str!("python/python_runtime/main/__init__.py"),
+    ),
+    (
+        "sqlbabel/python_runtime/main/register_functions.py",
+        include_str!("python/python_runtime/main/register_functions.py"),
+    ),
+];
 /// The request a Python replay reads.
 pub const PYTHON_REPLAY_REQUEST: &str = "request.json";
 /// The database a Python replay stores its rows in.

@@ -168,7 +168,8 @@ def main(status):
 
 SQLBabel reads the decorator without running the file. Besides SQLBuild's keys, `@udf` takes
 `volatility`, `null_input` and `vectorized=True`. A Python function only runs where a Python
-runtime registers it, so the defaults refuse calls to it. Where one does, say so once:
+runtime registers it, such as [`register_functions`](/docs/python/#running-python-functions), so
+the defaults refuse calls to it. Where one does, say so once:
 
 ```toml
 [project]
