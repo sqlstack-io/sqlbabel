@@ -593,8 +593,13 @@ bound twice and a value that is not one literal.
   and echoes them on the journal line, which then answers only a case with the same bindings.
 - Conversion: each marker becomes DuckDB's `$n`, numbered in the order of SQLite's parameter
   numbers, and has its value's storage class; DuckDB types a parameter by the value bound to it. A
-  marker bound to no value, a value bound to no marker, and a statement with more than one `?`
-  refuse.
+  marker bound to no value, a value bound to no marker, a value that is not one literal by SQLite's
+  tokenizer (a number, optionally signed, a string, a blob or `NULL`), and a statement with more
+  than one `?` refuse.
+- `convert --bind` (`bindings` in Python): the same binding, with each typed literal written in
+  place of its marker, so the output runs as it is and is specialised to the values bound. In a
+  script, each statement takes the bindings its markers name, and a binding no statement names
+  refuses.
 - Replay: verify prepares the converted SQL as `bound` and runs `EXECUTE bound(...)` with each
   value as a typed DuckDB literal.
 

@@ -23,5 +23,7 @@ pub const POSTGRES_PROFILE: &str = "pg-default-v1";
 pub const SQLITE_PROFILE: &str = "sqlite-default-v1";
 /// Why `--dialect sqlite` exits 2 with a Snowflake-only option.
 pub const SQLITE_OPTIONS_ERROR: &str = "--dialect sqlite takes no project, schema, session, override, verified-override, python-runtime or allow option";
+/// Why `--bind` exits 2 with a dialect other than SQLite.
+pub const BIND_DIALECT_ERROR: &str = "--bind takes --dialect sqlite";
 /// Why `--dialect postgres` exits 2 with a Snowflake-only option.
 pub const POSTGRES_OPTIONS_ERROR: &str = "--dialect postgres takes no project, schema, session, override, verified-override, python-runtime or allow option";

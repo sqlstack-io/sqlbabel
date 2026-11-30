@@ -13,12 +13,14 @@ use crate::sqlite::conversion::_helpers::effects::rows::{delete, insert, update}
 use crate::sqlite::conversion::_helpers::effects::sessions::{begin, commit, pragma, rollback};
 use crate::sqlite::conversion::_helpers::effects::tables::create_table;
 use crate::sqlite::conversion::_helpers::queries::query::declared_collations_read_directly;
+use crate::sqlite::conversion::_helpers::support::parameters::bind_parameters;
 use crate::sqlite::conversion::_helpers::support::tree::{node_kind, refused};
 use crate::sqlite::conversion::constants::{FAILURE_MODES, MAX_TREE_DEPTH};
 
-/// `tree`, whose SQLite text is `source`, as DuckDB SQL, the catalog updated with what it defines; refused once an earlier statement may have failed in a way that leaves what is defined unknown.
+/// `tree`, whose SQLite text is `source`, as DuckDB SQL with each parameter marker written as the literal `bindings` bind it to, the catalog updated with what it defines; refused once an earlier statement may have failed in a way that leaves what is defined unknown.
 pub(crate) fn effect_statement(
     (tree, source): (&Expression, &str),
+    bindings: &[(String, String)],
     (catalog, log): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
     if tree.tree_depth() > MAX_TREE_DEPTH {
@@ -35,6 +37,7 @@ pub(crate) fn effect_statement(
     }
     let node: Value = serde_json::to_value(tree)
         .map_err(|error| refused("statement", format!("the tree does not serialise: {error}")))?;
+    let (node, _) = bind_parameters(node, source, (bindings, true), log)?;
     let declared: Vec<String> = catalog
         .relations
         .iter()

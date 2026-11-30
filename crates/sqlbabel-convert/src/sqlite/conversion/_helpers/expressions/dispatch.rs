@@ -116,9 +116,9 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
     }
 }
 
-/// A marker bound to a value: DuckDB's `$n`, of the storage class of the value bound, which DuckDB types the parameter by.
+/// A marker bound to a value: DuckDB's `$n`, or the value's typed literal where it is written in place, of the storage class of the value bound, which DuckDB types the parameter by.
 fn bound_parameter(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    let payload = understood(payload, BOUND_PARAMETER_KIND, &["number", "class"])?;
+    let payload = understood(payload, BOUND_PARAMETER_KIND, &["number", "class", "value"])?;
     let class = match field(payload, "class").as_str() {
         Some("integer") => StorageClass::Integer,
         Some("real") => StorageClass::Real,
@@ -139,7 +139,11 @@ fn bound_parameter(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         ));
     };
     let _rule = site.log.rule(PARAMETER_RULE);
-    Ok(Emitted::of(format!("${number}"), class))
+    let sql = match field(payload, "value").as_str() {
+        Some(value) => value.to_owned(),
+        None => format!("${number}"),
+    };
+    Ok(Emitted::of(sql, class))
 }
 
 /// The `this` operand of a one-operand node.

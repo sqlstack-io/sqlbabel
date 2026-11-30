@@ -78,9 +78,10 @@ default and at most `512`. It returns a `CheckResult`:
 
 `ConvertOptions` has one field per [`convert`](/docs/cli/convert/) flag, with the same defaults:
 `project`, `config`, `no_config`, `session`, `strict`, `python_runtime`, `overrides`,
-`verified_overrides`, `compact`, `max_call_depth`, `bind_check` and `dialect`. `project`, `config` and
-`overrides` take a path (`str` or `os.PathLike`), not the parsed contents. `session` and `verified_overrides` take a mapping, such as
-`session={"TIMEZONE": "UTC"}`, not a list of `NAME=VALUE` strings.
+`verified_overrides`, `bindings`, `compact`, `max_call_depth`, `bind_check` and `dialect`. `project`,
+`config` and `overrides` take a path (`str` or `os.PathLike`), not the parsed contents. `session`,
+`verified_overrides` and `bindings` take a mapping, such as `session={"TIMEZONE": "UTC"}` or
+`bindings={"?1": "41"}`, not a list of `NAME=VALUE` strings.
 
 Two fields have no flag, for a tool that keeps SQLBabel's settings in its own configuration:
 

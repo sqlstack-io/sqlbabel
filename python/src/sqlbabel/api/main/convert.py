@@ -28,6 +28,7 @@ def convert(
         "allow_location": chosen.allow_location,
         "overrides": path_argument(chosen.overrides),
         "verified_overrides": dict(chosen.verified_overrides),
+        "bindings": dict(chosen.bindings),
         "compact": chosen.compact,
         "max_call_depth": chosen.max_call_depth,
         "no_bind_check": not chosen.bind_check,

@@ -111,7 +111,7 @@ pub(crate) fn sqlite_effect_conversion(case: &LoadedCase) -> EffectConversion {
             names: probe.names.clone(),
         });
     }
-    match analyze_effect((&case.setup, &effect.statements), &probes) {
+    match analyze_effect((&case.setup, &effect.statements), &probes, &[]) {
         Ok(converted) => EffectConversion::Converted {
             setup: converted.setup,
             statements: converted.statements,

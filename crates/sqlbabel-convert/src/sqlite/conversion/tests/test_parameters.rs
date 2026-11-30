@@ -67,7 +67,7 @@ fn given_bound_markers_when_converted_then_each_is_a_duckdb_parameter_typed_by_i
             sql: "SELECT :a AS r",
             bindings: &[],
             expected_conversion: Err(
-                "the parameter :a is bound to no value, which would give its storage class",
+                "the parameter :a has no bound value; pass --bind :a=LITERAL (bindings= in Python)",
             ),
         },
         ParameterTestCase {
@@ -95,6 +95,34 @@ fn given_bound_markers_when_converted_then_each_is_a_duckdb_parameter_typed_by_i
             sql: "SELECT ?1 AS r",
             bindings: &[("?1", "abs(-1)")],
             expected_conversion: Err("the bound value abs(-1) is no single literal"),
+        },
+        ParameterTestCase {
+            description: "a literal followed by another statement",
+            sql: "SELECT ?1 AS r",
+            bindings: &[("?1", "1; DROP TABLE t")],
+            expected_conversion: Err("the bound value 1; DROP TABLE t is no single literal"),
+        },
+        ParameterTestCase {
+            description: "a sign before an expression that folds to a constant",
+            sql: "SELECT ?1 AS r",
+            bindings: &[("?1", "-abs(-1)")],
+            expected_conversion: Err("the bound value -abs(-1) is no single literal"),
+        },
+        ParameterTestCase {
+            description: "a sign before a string",
+            sql: "SELECT ?1 AS r",
+            bindings: &[("?1", "-'1'")],
+            expected_conversion: Err("the bound value -'1' is no single literal"),
+        },
+        ParameterTestCase {
+            description: "a signed number is one literal",
+            sql: "SELECT ?1 AS r",
+            bindings: &[("?1", "+ 3")],
+            expected_conversion: Ok(BoundConversion {
+                sql: "SELECT $1 AS \"r\"",
+                values: &["CAST(3 AS BIGINT)"],
+                classes: &[StorageClass::Integer],
+            }),
         },
     ];
     for test_case in test_cases {

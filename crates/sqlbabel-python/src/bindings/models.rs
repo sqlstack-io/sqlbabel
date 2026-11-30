@@ -44,6 +44,8 @@ pub struct ConvertRequest {
     pub verified_overrides: BTreeMap<String, String>,
     /// `--session NAME=VALUE`, by name.
     pub session: BTreeMap<String, String>,
+    /// `--bind MARKER=LITERAL`, by marker.
+    pub bindings: BTreeMap<String, String>,
     /// `--compact`.
     pub compact: bool,
     /// `--no-bind-check`.
