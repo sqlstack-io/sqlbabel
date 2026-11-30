@@ -12,7 +12,7 @@ use crate::databricks::conversion::_helpers::expressions::literals::{
     cast_value, quoted_text, typed,
 };
 use crate::databricks::conversion::_helpers::expressions::operators::{
-    as_type, common_type, conditional, membership,
+    as_type, common_type, conditional, decoded, membership,
 };
 use crate::databricks::conversion::_helpers::expressions::texts::{
     as_number, narrowed_arguments, text_arguments,
@@ -204,10 +204,20 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         "MAX_BY" | "MIN_BY" => picked_by(&name, args, site),
         "MODE" => mode(args, site),
         "TYPEOF" => type_of(&name, args, site),
-        "DECODE" if args.len() != DECODE_CHARSET_ARGUMENTS => Err(refused_function(
-            &name,
-            "no rule converts DECODE of a value and its search results".to_owned(),
-        )),
+        "DECODE" if args.len() != DECODE_CHARSET_ARGUMENTS => {
+            let values = arguments(args, site)?;
+            let _rule = site.log.rule(CASE_RULE);
+            decoded(&values).ok_or_else(|| {
+                let names: Vec<String> = values.iter().map(|value| value.data_type.name()).collect();
+                refused_function(
+                    &name,
+                    format!(
+                        "no rule converts DECODE of ({}): only keys of the value's type and STRING or integer literal results convert",
+                        names.join(", ")
+                    ),
+                )
+            })
+        }
         _ if args.len() == UNIT_ARGUMENTS && UNIT_FUNCTIONS.contains(&name.as_str()) => {
             unit_call(&name, args, site)
         }
