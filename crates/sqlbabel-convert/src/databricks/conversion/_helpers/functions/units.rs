@@ -9,7 +9,7 @@ use crate::databricks::conversion::_helpers::expressions::operators::as_type;
 use crate::databricks::conversion::_helpers::functions::rewrites::small_integer;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
-    node_kind, outside_function, refused_function,
+    field, identifier, node_kind, outside_function, refused_function,
 };
 use crate::databricks::conversion::_helpers::support::typing::recorded_rejection;
 use crate::databricks::conversion::constants::{
@@ -43,6 +43,28 @@ pub(crate) fn unit_call(name: &str, args: &[Value], site: Site<'_>) -> Result<Em
             true => outside_function(name, reason),
             false => refused_function(name, reason),
         }
+    })
+}
+
+/// The rejection of `name(unit, a, b)` whose unit is a datetime unit keyword written as a bare name, which Databricks reads as a column it cannot resolve; `None` for any other first argument.
+pub(crate) fn bare_unit_rejection(name: &str, args: &[Value]) -> Option<Refusal> {
+    let first = args.first()?;
+    let word = match node_kind(first)? {
+        ("var", _) => unit_word(first)?,
+        ("column", column) => {
+            let column = column.as_object()?;
+            if !field(column, "table").is_null() {
+                return None;
+            }
+            identifier(field(column, "name")).ok()?.to_ascii_uppercase()
+        }
+        _ => return None,
+    };
+    (unit_micros(&word).is_some() || unit_months(&word).is_some()).then(|| {
+        outside_function(
+            name,
+            format!("Databricks reads the unit {word} written as a name in {name} as a column, and rejects it unresolved"),
+        )
     })
 }
 

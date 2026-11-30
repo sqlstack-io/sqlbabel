@@ -1329,6 +1329,11 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             expected_reason: "DATE_FORMAT",
         },
         RefuseTestCase {
+            description: "TIME_DIFF of a unit keyword written as a name, which Databricks reads as a column it cannot resolve",
+            query: "SELECT time_diff(SECOND, x1, x1) AS r FROM input",
+            expected_reason: "TIME_DIFF",
+        },
+        RefuseTestCase {
             description: "a FLOAT number for CONV, whose text Java writes differently",
             query: "SELECT conv(CAST(x1 AS FLOAT), 10, 2) AS r FROM input",
             expected_reason: "CONV",
