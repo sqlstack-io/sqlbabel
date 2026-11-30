@@ -47,7 +47,18 @@ pub(crate) fn problems(policy: &Policy) -> Vec<String> {
             .iter()
             .flat_map(|(name, divergence)| divergence_problems(name, divergence)),
     );
+    found.extend(unknown_expected(policy));
     found
+}
+
+/// Every case `expected_divergences` lists with a divergence the policy does not declare.
+fn unknown_expected(policy: &Policy) -> Vec<String> {
+    policy
+        .expected_divergences
+        .iter()
+        .filter(|(_, id)| !policy.divergences.contains_key(*id))
+        .map(|(case, id)| format!("expected_divergences: {case} names unknown divergence `{id}`"))
+        .collect()
 }
 
 fn variables(pattern: &TypePattern) -> BTreeSet<&str> {
