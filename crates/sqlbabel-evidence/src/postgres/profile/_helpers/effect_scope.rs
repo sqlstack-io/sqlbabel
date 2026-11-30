@@ -7,10 +7,11 @@ use sqlbabel_semantics::postgres::profile::main::postgres_builtin_function::post
 
 use crate::cases::models::CaseDefinition;
 use crate::postgres::profile::constants::{
-    ALTER_NODE, BUILT_IN_SCHEMAS, CALL_NODES, CATALOGUE_TABLE_START, COLUMN_KIND, DROP_NODE,
-    EFFECT_FUNCTIONS, EFFECT_OBJECTS, EFFECT_SETTINGS, EFFECT_STATEMENTS, EFFECT_UTILITIES,
-    OUTSIDE_ALTERATIONS, RETURN_NODE, ROUTINE_ACTIONS, ROUTINE_ALTERATIONS, ROUTINE_KINDS,
-    ROUTINE_LANGUAGE, ROUTINE_OPTIONS, ROUTINE_RENAME_ACTION, ROUTINE_SCHEMA_ACTION, SCHEMA_KIND,
+    ALTER_NODE, BUILT_IN_SCHEMAS, CALL_NODES, CATALOGUE_TABLE_START, COLUMN_KIND, DISCARD_ALL,
+    DISCARD_UTILITY, DROP_NODE, EFFECT_FUNCTIONS, EFFECT_OBJECTS, EFFECT_SETTINGS,
+    EFFECT_STATEMENTS, EFFECT_UTILITIES, OUTSIDE_ALTERATIONS, PUBLIC_SCHEMA, RETURN_NODE,
+    ROUTINE_ACTIONS, ROUTINE_ALTERATIONS, ROUTINE_KINDS, ROUTINE_LANGUAGE, ROUTINE_OPTIONS,
+    ROUTINE_RENAME_ACTION, ROUTINE_SCHEMA_ACTION, SCHEMA_KIND, SEARCH_PATH_SETTING,
     SEQUENCE_FUNCTIONS, SETTING_VERBS, UTILITY_NODE,
 };
 
@@ -52,7 +53,15 @@ pub(crate) fn effect_scope_problems(label: &str, case: &CaseDefinition) -> Vec<S
             .into_iter()
             .find(|schema| !schemas.contains(schema))
             .map(|schema| format!("drops schema `{schema}`, which the case does not create"));
-        if let Some(reason) = statement_problem(tree)
+        let last = effect
+            .statements
+            .last()
+            .is_some_and(|last| std::ptr::eq(last, *statement));
+        let late_discard = (!last && discards_all(tree)).then(|| {
+            "discards all session state, which resets the recorder's own settings too, before a later statement".to_owned()
+        });
+        if let Some(reason) = statement_problem(tree, &schemas)
+            .or(late_discard)
             .or(unknown_drop)
             .or_else(|| comment_problem(tree, &schemas))
             .or_else(|| routine_problem(tree, scope))
@@ -180,14 +189,14 @@ fn name_of(name: &Value) -> Option<String> {
 }
 
 /// Why a statement is outside the allow-list, if it is.
-fn statement_problem(tree: &Value) -> Option<String> {
+fn statement_problem(tree: &Value, schemas: &BTreeSet<String>) -> Option<String> {
     let (kind, payload) = tree.as_object()?.iter().next()?;
     let object = payload
         .get("kind")
         .and_then(Value::as_str)
         .unwrap_or_default();
     let allowed = match kind.as_str() {
-        UTILITY_NODE => EFFECT_UTILITIES.contains(&object) && setting_allowed(payload),
+        UTILITY_NODE => EFFECT_UTILITIES.contains(&object) && setting_allowed(payload, schemas),
         "create_view" => payload.get("materialized") != Some(&Value::Bool(true)),
         "select" => !payload.get("into").is_none_or(Value::is_null),
         "create_function" => true,
@@ -204,8 +213,8 @@ fn statement_problem(tree: &Value) -> Option<String> {
     }
 }
 
-/// Whether a utility statement names only settings the case may set: SET, RESET and SHOW of a named setting, nothing for other utilities.
-fn setting_allowed(payload: &Value) -> bool {
+/// Whether a utility statement names only settings the case may set: SET, RESET and SHOW of a named setting, and SET of the path to schemas in `schemas` and `public` (a RESET of the path names none, so it is refused); nothing for other utilities.
+fn setting_allowed(payload: &Value, schemas: &BTreeSet<String>) -> bool {
     let operands: &[Value] = payload
         .get("operands")
         .and_then(Value::as_array)
@@ -231,12 +240,55 @@ fn setting_allowed(payload: &Value) -> bool {
                     .and_then(|word| word.get("var"))
                     .and_then(|var| var.get("this"))
                     .and_then(Value::as_str);
-                verb.is_some_and(|verb| SETTING_VERBS.contains(&verb))
-                    && words.get(1).is_some_and(named)
+                match words.get(1).and_then(setting_name) {
+                    Some(SEARCH_PATH_SETTING) => path_allowed(&words[2..], schemas),
+                    _ => {
+                        verb.is_some_and(|verb| SETTING_VERBS.contains(&verb))
+                            && words.get(1).is_some_and(named)
+                    }
+                }
             }) && !operands.is_empty()
         }
         _ => true,
     }
+}
+
+/// The setting a `SET` or `RESET` names, as written.
+fn setting_name(word: &Value) -> Option<&str> {
+    word.get("identifier")?.get("name")?.as_str()
+}
+
+/// Whether a path of `entries` names only schemas in `schemas` and `public`, at least one: never `pg_catalog`, `pg_temp` or `"$user"`, which would move where unqualified names resolve outside the case.
+fn path_allowed(entries: &[Value], schemas: &BTreeSet<String>) -> bool {
+    !entries.is_empty()
+        && entries.iter().all(|entry| {
+            let name = entry
+                .get("literal")
+                .and_then(|literal| literal.get("value"))
+                .or_else(|| {
+                    entry
+                        .get("identifier")
+                        .and_then(|identifier| identifier.get("name"))
+                })
+                .and_then(Value::as_str);
+            name.is_some_and(|name| name == PUBLIC_SCHEMA || schemas.contains(name))
+        })
+}
+
+/// Whether `tree` is `DISCARD ALL`.
+fn discards_all(tree: &Value) -> bool {
+    let Some(utility) = tree.get(UTILITY_NODE) else {
+        return false;
+    };
+    let discarded = utility
+        .get("operands")
+        .and_then(Value::as_array)
+        .and_then(|operands| operands.first())
+        .and_then(|operand| operand.get("var"))
+        .and_then(|var| var.get("this"))
+        .and_then(Value::as_str);
+    utility.get("kind").and_then(Value::as_str) == Some(DISCARD_UTILITY)
+        && discarded.is_some_and(|what| what.eq_ignore_ascii_case(DISCARD_ALL))
 }
 
 /// Why a statement reaches outside the case, if it does: a name qualified by a catalogue or by a schema the case did not create, a table of the system catalogue, an alteration of owners, tablespaces or schemas, or a call the allow-list does not name.
@@ -498,9 +550,10 @@ fn body_statement_problem(tree: &Value, scope: Reach<'_>) -> Option<String> {
         || tree
             .get("select")
             .is_some_and(|select| select.get("into").is_none_or(Value::is_null));
-    let kind = match plain {
-        true => None,
-        false => statement_problem(tree),
+    let kind = match (plain, discards_all(tree)) {
+        (true, _) => None,
+        (false, true) => Some("discards all session state".to_owned()),
+        (false, false) => statement_problem(tree, scope.schemas),
     };
     kind.or_else(|| routine_problem(tree, scope))
         .or_else(|| reach_problem(tree, scope))

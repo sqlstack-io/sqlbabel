@@ -165,11 +165,13 @@ pub const EFFECT_UTILITIES: &[&str] = &[
     "RELEASE",
     "ROLLBACK TO",
     "DEALLOCATE",
+    "DISCARD",
     "SET",
     "SHOW",
 ];
-/// The settings an effect case may SET, RESET or SHOW; never a role, an authorization or a path.
+/// The settings an effect case may SET, RESET or SHOW, each changing only how its own session reads or writes values; never a role or an authorization, and the path only as [`SEARCH_PATH_SETTING`] allows.
 pub const EFFECT_SETTINGS: &[&str] = &[
+    "client_encoding",
     "timezone",
     "datestyle",
     "intervalstyle",
@@ -240,3 +242,11 @@ pub const SESSION_PROBE_SQL: &str =
     "SELECT 'timezone'::text AS name, current_setting('TimeZone') AS value";
 /// The one setting a session probe reads.
 pub const TIME_ZONE_SETTING: &str = "timezone";
+/// The setting naming the schemas unqualified names resolve in: an effect case may SET it only to schemas it creates and `public`, so no name resolves to `pg_catalog` first, to `pg_temp`, or to the login user's own schema.
+pub const SEARCH_PATH_SETTING: &str = "search_path";
+/// The schema every database holds, which an effect case may name in its path.
+pub const PUBLIC_SCHEMA: &str = "public";
+/// The utility statement that resets parts of the session.
+pub const DISCARD_UTILITY: &str = "DISCARD";
+/// What `DISCARD ALL` resets: every setting and the session authorization too, so the recorder's own session settings with them; an effect case may run it only as its last statement.
+pub const DISCARD_ALL: &str = "ALL";
