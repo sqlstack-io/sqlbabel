@@ -508,6 +508,11 @@ forms = ["db.expressions.window-functions"]
 constructs = ["node:frame"]
 forms = ["db.expressions.window-functions-frame"]
 
+# MATCH_RECOGNIZE always writes its PATTERN and DEFINE, and every recorded case its MEASURES.
+[[link]]
+constructs = ["node:match_recognize"]
+forms = ["db.query.select-match-recognize", "db.query.select-match-recognize-define", "db.query.select-match-recognize-measures", "db.query.select-match-recognize-pattern"]
+
 # A window with a written frame.
 [[link]]
 constructs = ["spelling:window_frame"]
@@ -728,6 +733,10 @@ reason = "A subquery in FROM is part of the table-reference and query grammar of
 [[no_form]]
 constructs = ["node:within_group"]
 reason = "WITHIN GROUP belongs to the aggregate that takes it."
+
+[[no_form]]
+constructs = ["node:named_argument"]
+reason = "A `name => value` argument belongs to the grammar of the function that takes it, such as SEARCH's mode."
 
 [[no_form]]
 constructs = ["node:var"]
