@@ -9,25 +9,36 @@ const FIXTURE: &str = "WITH input AS (SELECT * FROM VALUES (1, CAST(-7 AS INT), 
 
 #[test]
 fn given_vector_functions_when_converted_then_duckdb_computes_them_in_double_as_databricks_does() {
-    let test_cases = [ConvertTestCase {
-        description: "vector functions sum FLOAT products in DOUBLE in blocks of eight and narrow to FLOAT as Java does, raising for unequal dimensions before NULL for a NULL element, NULL for a zero norm",
-        query: "SELECT vector_inner_product(array(CAST(x1 AS FLOAT)), array(CAST(x1 AS FLOAT))) AS p, vector_norm(array(CAST(x1 AS FLOAT))) AS n, vector_cosine_similarity(array(CAST(x1 AS FLOAT)), array(CAST(x1 AS FLOAT))) AS c FROM input",
-        expected_sql: &[
-            "CASE WHEN [CAST(\"x1\" AS FLOAT)] IS NULL OR [CAST(\"x1\" AS FLOAT)] IS NULL THEN NULL \
+    let test_cases = [
+        ConvertTestCase {
+            description: "VECTOR_L2_DISTANCE sums squared DOUBLE differences in blocks of eight and narrows the root to FLOAT",
+            query: "SELECT vector_l2_distance(array(CAST(x1 AS FLOAT)), array(CAST(1 AS FLOAT))) AS d FROM input",
+            expected_sql: &[
+                "lambda element, slot: (element - (CAST([CAST(1 AS FLOAT)] AS DOUBLE[]))[slot]) * (element - (CAST([CAST(1 AS FLOAT)] AS DOUBLE[]))[slot])",
+                "WHEN len([CAST(\"x1\" AS FLOAT)]) <> len([CAST(1 AS FLOAT)]) THEN error('argument rejected: the vectors have different dimensions')",
+            ],
+            expected_types: &[DatabricksType::Float],
+        },
+        ConvertTestCase {
+            description: "vector functions sum FLOAT products in DOUBLE in blocks of eight and narrow to FLOAT as Java does, raising for unequal dimensions before NULL for a NULL element, NULL for a zero norm",
+            query: "SELECT vector_inner_product(array(CAST(x1 AS FLOAT)), array(CAST(x1 AS FLOAT))) AS p, vector_norm(array(CAST(x1 AS FLOAT))) AS n, vector_cosine_similarity(array(CAST(x1 AS FLOAT)), array(CAST(x1 AS FLOAT))) AS c FROM input",
+            expected_sql: &[
+                "CASE WHEN [CAST(\"x1\" AS FLOAT)] IS NULL OR [CAST(\"x1\" AS FLOAT)] IS NULL THEN NULL \
              WHEN len([CAST(\"x1\" AS FLOAT)]) <> len([CAST(\"x1\" AS FLOAT)]) THEN error('argument rejected: the vectors have different dimensions') \
              WHEN list_count([CAST(\"x1\" AS FLOAT)]) < len([CAST(\"x1\" AS FLOAT)]) OR",
-            "lambda element: list_reduce(list_concat(list_transform(range(0, len(element) // 8), \
+                "lambda element: list_reduce(list_concat(list_transform(range(0, len(element) // 8), \
              lambda slot: element[8 * slot + 1] + element[8 * slot + 2]",
-            "lambda total: (CASE WHEN isfinite(total) AND abs(total) >= 3.4028235677973366e38",
-            "lambda element: CASE WHEN sqrt(element[2] * element[3]) = 0 THEN NULL \
+                "lambda total: (CASE WHEN isfinite(total) AND abs(total) >= 3.4028235677973366e38",
+                "lambda element: CASE WHEN sqrt(element[2] * element[3]) = 0 THEN NULL \
              ELSE CAST(element[1] / sqrt(element[2] * element[3]) AS FLOAT) END)[1] END AS \"c\"",
-        ],
-        expected_types: &[
-            DatabricksType::Float,
-            DatabricksType::Float,
-            DatabricksType::Float,
-        ],
-    }];
+            ],
+            expected_types: &[
+                DatabricksType::Float,
+                DatabricksType::Float,
+                DatabricksType::Float,
+            ],
+        },
+    ];
     for test_case in test_cases {
         let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
             .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
@@ -57,9 +68,9 @@ fn given_a_vector_function_no_recording_shows_when_converted_then_it_is_refused(
             expected_reason: "outside its rewrite",
         },
         RefuseTestCase {
-            description: "VECTOR_L2_DISTANCE, whose FLOAT or DOUBLE subtraction no recording shows",
-            query: "SELECT vector_l2_distance(array(CAST(x1 AS FLOAT)), array(CAST(x1 AS FLOAT))) AS d FROM input",
-            expected_reason: "VECTOR_L2_DISTANCE",
+            description: "VECTOR_NORMALIZE, whose FLOAT array result no recording shows DuckDB writing alike",
+            query: "SELECT vector_normalize(array(CAST(x1 AS FLOAT))) AS v FROM input",
+            expected_reason: "VECTOR_NORMALIZE",
         },
     ];
     for test_case in test_cases {
