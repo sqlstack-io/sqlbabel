@@ -5,14 +5,14 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::clickhouse::conversion::_helpers::expressions::dispatch::expression;
-use crate::clickhouse::conversion::_helpers::expressions::literals::{condition, rendered};
+use crate::clickhouse::conversion::_helpers::expressions::literals::{condition, quoted_text, rendered};
 use crate::clickhouse::conversion::_helpers::queries::fixture::fixture;
 use crate::clickhouse::conversion::_helpers::support::scope::{Column, Scope, Site};
 use crate::clickhouse::conversion::_helpers::support::tree::{
     digits_value, field, identifier, list, node_kind, outside, quoted, refused, understood,
 };
 use crate::clickhouse::conversion::constants::{ORDER_RULE, SELECT_RULE};
-use crate::clickhouse::conversion::models::{ClickHouseType, Emitted};
+use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
 
 /// A common table expression: its name, its DuckDB definition and its columns.
 pub(crate) struct Table {
@@ -114,6 +114,10 @@ fn block(
         .into_iter()
         .map(|(name, emitted)| (name, emitted.data_type))
         .collect();
+    // A block ClickHouse rejects raises whatever its rows, so with none too.
+    if let Some(message) = scope.rejection.take() {
+        return Ok((format!("SELECT error({})", quoted_text(message)), columns));
+    }
     Ok((sql, columns))
 }
 
@@ -184,7 +188,7 @@ fn from(node: &Value, tables: &[Table]) -> Result<Scope, Refusal> {
         Some(found) => Ok(Scope {
             relation: Some(name),
             columns: found.columns.clone(),
-            aliases: Vec::new(),
+            ..Scope::default()
         }),
         None => Err(refused(
             "table",
@@ -228,10 +232,46 @@ fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Ref
                 })
                 .collect()
         }
-        _ => Err(refused(
-            "select",
-            "no rule names a result column that is neither aliased nor a column, as ClickHouse names it by its text".to_owned(),
-        )),
+        _ => {
+            let emitted = expression(item, site)?;
+            match literal_name(item, &emitted) {
+                Some(name) => Ok(vec![(name, emitted)]),
+                None => Err(refused(
+                    "select",
+                    "no rule names a result column that is neither aliased nor a column, as ClickHouse names it by its text".to_owned(),
+                )),
+            }
+        }
+    }
+}
+
+/// The name ClickHouse gives an unaliased number or NULL literal, a negated one included: its value, a whole float with a trailing point.
+fn literal_name(item: &Value, emitted: &Emitted) -> Option<String> {
+    let literal = match node_kind(item)? {
+        ("null", _) => return Some("NULL".to_owned()),
+        ("neg", neg) => neg.get("this")?,
+        _ => item,
+    };
+    match node_kind(literal)? {
+        ("literal", payload) if payload.get("literal_type")?.as_str()? == "number" => {}
+        ("column", _) => {}
+        _ => return None,
+    }
+    match emitted.literal.as_ref()? {
+        Literal::Integer(number) => Some(number.to_string()),
+        Literal::Float(bits) => {
+            let value = f64::from_bits(*bits);
+            match value {
+                _ if value.is_nan() => Some("nan".to_owned()),
+                _ if value.is_infinite() => Some(format!("{}inf", if value < 0.0 { "-" } else { "" })),
+                _ if (1.0e-5..1.0e15).contains(&value.abs()) => {
+                    let digits = format!("{value:?}");
+                    Some(digits.strip_suffix(".0").map_or(digits.clone(), |whole| format!("{whole}.")))
+                }
+                _ => None,
+            }
+        }
+        Literal::Text(_) => None,
     }
 }
 

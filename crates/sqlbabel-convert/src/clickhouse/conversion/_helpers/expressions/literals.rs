@@ -132,7 +132,8 @@ pub(crate) fn double_sql(value: f64) -> String {
         .filter(u8::is_ascii_digit)
         .count();
     match (digits.contains('e'), significant <= DOUBLE_EXACT_DIGITS) {
-        (false, true) => format!("CAST({digits} AS DOUBLE)"),
+        // DuckDB reads `-0.0` as a decimal, which has no negative zero.
+        (false, true) if value != 0.0 || value.is_sign_positive() => format!("CAST({digits} AS DOUBLE)"),
         _ => format!("CAST('{digits}' AS DOUBLE)"),
     }
 }

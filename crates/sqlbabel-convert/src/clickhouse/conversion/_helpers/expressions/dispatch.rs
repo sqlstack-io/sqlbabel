@@ -5,18 +5,20 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::clickhouse::conversion::_helpers::expressions::conversions::cast;
 use crate::clickhouse::conversion::_helpers::expressions::literals::{
-    boolean, literal, null, predicate,
+    boolean, float_constant, literal, null, predicate,
 };
 use crate::clickhouse::conversion::_helpers::expressions::operators::{
     ZeroDivisor, arithmetic, between, case, comparable, comparison, divide, in_list,
     integer_division, logical, negated, not, null_test, operands,
 };
+use crate::clickhouse::conversion::_helpers::expressions::strings::{concat, like};
 use crate::clickhouse::conversion::_helpers::functions::calls::call;
+use crate::clickhouse::conversion::_helpers::functions::numbers::may_be_nan;
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
 use crate::clickhouse::conversion::_helpers::support::tree::{
     field, flag, identifier, node_kind, outside, quoted, refused, understood,
 };
-use crate::clickhouse::conversion::constants::{COLUMN_RULE, COMPARISON_RULE};
+use crate::clickhouse::conversion::constants::{COLUMN_RULE, COMPARISON_RULE, LITERAL_RULE};
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted};
 
 /// `node` as DuckDB SQL with its ClickHouse type, or the refusal of the first unhandled part.
@@ -91,12 +93,14 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "between" => between(payload, site),
         "in" => in_list(payload, site),
         "case" => case(payload, site),
+        "like" => like(payload, site),
+        "concat" => concat(payload, site),
         "function" => call(payload, site),
         _ => Err(refused(kind, format!("no rule converts {kind}"))),
     }
 }
 
-/// `a IS [NOT] DISTINCT FROM b`, a `UInt8` never NULL; floats, whose NaN ClickHouse may treat otherwise, are refused.
+/// `a IS [NOT] DISTINCT FROM b`, a `UInt8` never NULL; a float that may be NaN, which ClickHouse finds distinct from itself, is refused.
 pub(crate) fn distinct(
     negated: bool,
     (left, right): (Emitted, Emitted),
@@ -114,7 +118,8 @@ pub(crate) fn distinct(
         (_, ClickHouseType::Nothing) => return Ok(null_test(&left, negated, site)),
         _ => {}
     }
-    if left.data_type.is_float() || right.data_type.is_float() {
+    // ClickHouse finds NaN distinct from NaN, as IEEE 754 compares it; DuckDB does not.
+    if may_be_nan(&left) || may_be_nan(&right) {
         return Err(outside(
             kind,
             "no rule shows how ClickHouse tells NaN apart here".to_owned(),
@@ -136,6 +141,15 @@ pub(crate) fn distinct(
 fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let column = understood(payload, "column", &["name", "table"])?;
     let name = identifier(field(column, "name"))?;
+    // ClickHouse reads an unquoted `inf` or `nan` as a number, never as a column.
+    if field(column, "table").is_null() && field(column, "name").get("quoted") != Some(&Value::Bool(true)) {
+        let _rule = site.log.rule(LITERAL_RULE);
+        match name.to_ascii_lowercase().as_str() {
+            "inf" | "infinity" => return Ok(float_constant(f64::INFINITY)),
+            "nan" => return Ok(float_constant(f64::NAN)),
+            _ => {}
+        }
+    }
     let _rule = site.log.rule(COLUMN_RULE);
     if !field(column, "table").is_null() {
         return Err(refused(

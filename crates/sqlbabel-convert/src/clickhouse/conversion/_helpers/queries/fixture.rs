@@ -89,7 +89,12 @@ pub(crate) fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<T
                     format!("no rule reads this value of the input column `{}`", column.name),
                 ));
             };
-            if let (Some(values), Cell::Number(digits)) = (seen.as_mut(), &value) {
+            let number = match (&value, column.data_type) {
+                (Cell::Number(digits), _) => Some(digits),
+                (Cell::Text(digits), ClickHouseType::Decimal { .. }) => Some(digits),
+                _ => None,
+            };
+            if let (Some(values), Some(digits)) = (seen.as_mut(), number) {
                 match digits.parse::<i128>() {
                     Ok(number) => values.push(number),
                     Err(_) => match decimal_number(digits).filter(|number| number.abs() < 1.0e18) {
@@ -205,6 +210,9 @@ fn cell(node: &Value) -> Option<Cell> {
                 _ => None,
             }
         }
+        ("column", column) if special_float(column.get("name")?.get("name")?.as_str()?).is_some() => {
+            Some(Cell::Number(column.get("name")?.get("name")?.as_str()?.to_owned()))
+        }
         ("neg", neg) => match cell(neg.get("this")?)? {
             Cell::Number(digits) if !digits.starts_with('-') => {
                 Some(Cell::Number(format!("-{digits}")))
@@ -231,6 +239,7 @@ fn cell_sql(value: Cell, column: &Column) -> Result<String, Refusal> {
         Cell::Null if column.nullable => return Ok(format!("CAST(NULL AS {duckdb})")),
         Cell::Null => return Err(outside()),
         Cell::Number(digits) => digits,
+        Cell::Text(text) if matches!(column.data_type, ClickHouseType::Decimal { .. }) => text,
         Cell::Text(text) => {
             return text_cell(&text, column.data_type)
                 .ok_or_else(outside)
@@ -249,24 +258,22 @@ fn cell_sql(value: Cell, column: &Column) -> Result<String, Refusal> {
                 _ => number.to_string(),
             }
         }
-        ClickHouseType::Float64 => {
-            let number: f64 = decimal_number(&text).ok_or_else(outside)?;
-            format!("{number:?}")
+        ClickHouseType::Float32 | ClickHouseType::Float64 if special_float(&text).is_some() => {
+            format!("'{}'", special_float(&text).unwrap_or_default())
         }
-        ClickHouseType::Float32 => {
+        ClickHouseType::Float64 | ClickHouseType::Float32 => {
             let number: f64 = decimal_number(&text).ok_or_else(outside)?;
-            if f64::from(number as f32) != number {
+            if column.data_type == ClickHouseType::Float32 && f64::from(number as f32) != number {
                 return Err(outside());
             }
-            format!("{number:?}")
+            // DuckDB reads `-0.0` as a decimal, which has no negative zero.
+            match number == 0.0 && number.is_sign_negative() {
+                true => "'-0.0'".to_owned(),
+                false => format!("{number:?}"),
+            }
         }
         ClickHouseType::Decimal { precision, scale } => {
-            let number: f64 = decimal_number(&text).ok_or_else(outside)?;
-            let scaled = (number * 10f64.powi(i32::from(scale))).trunc();
-            if scaled.abs() >= 10f64.powi(i32::from(precision)) || scaled.abs() >= 9.0e15 {
-                return Err(outside());
-            }
-            decimal_text(scaled as i64, scale)
+            decimal_cell(&text, (precision, scale)).ok_or_else(outside)?
         }
         _ => return Err(outside()),
     };
@@ -286,18 +293,32 @@ fn decimal_number(text: &str) -> Option<f64> {
     plain.then(|| text.parse().ok()).flatten()
 }
 
-/// An integer count of `10^-scale` as decimal digits, such as `-12` at scale 2 as `-0.12`.
-fn decimal_text(units: i64, scale: u8) -> String {
-    let sign = match units < 0 {
-        true => "-",
-        false => "",
+/// The DuckDB spelling of a float word ClickHouse reads in any case: `inf`, `infinity` or `nan`, signed.
+fn special_float(text: &str) -> Option<&'static str> {
+    let (negative, word) = match text.strip_prefix('-') {
+        Some(word) => (true, word),
+        None => (false, text),
     };
-    let digits = format!("{:0>width$}", units.unsigned_abs(), width = usize::from(scale) + 1);
-    let (whole, fraction) = digits.split_at(digits.len() - usize::from(scale));
-    match scale {
-        0 => format!("{sign}{whole}"),
-        _ => format!("{sign}{whole}.{fraction}"),
+    match (word.to_ascii_lowercase().as_str(), negative) {
+        ("inf" | "infinity", false) => Some("inf"),
+        ("inf" | "infinity", true) => Some("-inf"),
+        ("nan", _) => Some("nan"),
+        _ => None,
     }
+}
+
+/// A decimal cell's exact digits, `-12.5`, when they fit `Decimal(precision, scale)` without rounding.
+fn decimal_cell(text: &str, (precision, scale): (u8, u8)) -> Option<String> {
+    let body = text.strip_prefix('-').unwrap_or(text);
+    let (whole, fraction) = body.split_once('.').unwrap_or((body, ""));
+    let digits = |part: &str| part.bytes().all(|byte| byte.is_ascii_digit());
+    let significant = whole.trim_start_matches('0').len();
+    (!whole.is_empty()
+        && digits(whole)
+        && digits(fraction)
+        && fraction.len() <= usize::from(scale)
+        && significant <= usize::from(precision - scale))
+    .then(|| text.to_owned())
 }
 
 /// `text` when it is a date written `YYYY-MM-DD`.

@@ -8,6 +8,10 @@ use crate::clickhouse::conversion::_helpers::expressions::literals::{
 use crate::clickhouse::conversion::_helpers::expressions::operators::{
     as_double, integer_result, nothing,
 };
+use crate::clickhouse::conversion::_helpers::functions::bits::bit_call;
+use crate::clickhouse::conversion::_helpers::functions::dates::date_call;
+use crate::clickhouse::conversion::_helpers::functions::encoding::encoding_call;
+use crate::clickhouse::conversion::_helpers::functions::rounding::rounding_call;
 use crate::clickhouse::conversion::_helpers::support::integers::{
     as_duckdb, holding_type, integer_literal, range_of,
 };
@@ -20,14 +24,14 @@ use crate::clickhouse::conversion::constants::{
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
 
 /// The arguments of a call `name` takes `count` of.
-fn exactly<'a, const N: usize>(name: &str, arguments: &'a [Emitted]) -> Result<&'a [Emitted; N], Refusal> {
+pub(crate) fn exactly<'a, const N: usize>(name: &str, arguments: &'a [Emitted]) -> Result<&'a [Emitted; N], Refusal> {
     arguments
         .try_into()
         .map_err(|_| outside_function(name, "no rule takes these arguments".to_owned()))
 }
 
 /// Whether an integer, `Bool` aside, of at most 64 bits.
-fn integral(value: &Emitted) -> bool {
+pub(crate) fn integral(value: &Emitted) -> bool {
     matches!(value.data_type, ClickHouseType::Integer { bits, .. } if bits <= 64)
 }
 
@@ -66,6 +70,10 @@ pub(crate) fn number_call(
         "isNaN" | "isFinite" | "isInfinite" => float_test(name, arguments, site),
         "ifNotFinite" => if_not_finite(name, arguments, site),
         "avg2" => mean(name, arguments, site),
+        "midpoint" if arguments.len() == 1 => {
+            let _rule = site.log.rule(NUMBER_FUNCTION_RULE);
+            Ok(arguments[0].clone())
+        }
         "midpoint" => mean(name, arguments, site),
         "min2" | "max2" => min_max_two(name, arguments, site),
         "greatest" | "least" => extreme(name, arguments, site),
@@ -78,7 +86,7 @@ pub(crate) fn number_call(
         "intExp2" | "intExp10" => int_exp(name, arguments, site),
         "assumeNotNull" => assume_not_null(name, arguments, site),
         "divideOrNull" => divide_or_null(name, arguments, site),
-        _ => return None,
+        _ => return rounding_call(name, arguments, site).or_else(|| bit_call(name, arguments, site)).or_else(|| encoding_call(name, arguments, site)).or_else(|| date_call(name, arguments, site)),
     };
     Some(converted)
 }
@@ -322,16 +330,15 @@ fn min_max_two(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emit
         ));
     }
     let _rule = site.log.rule(NUMBER_FUNCTION_RULE);
-    let symbol = match name {
-        "max2" => ">",
-        _ => "<",
+    let (symbol, function) = match name {
+        "max2" => (">", "greatest"),
+        _ => ("<", "least"),
     };
     let (x, y) = (as_double(left), as_double(right));
     let sql = match (may_be_nan(left) || may_be_nan(right), left.nullable || right.nullable) {
-        (false, false) => format!("{}({x}, {y})", &name[..3]),
+        (false, false) => format!("{function}({x}, {y})"),
         (false, true) => format!(
-            "CASE WHEN {x} IS NOT NULL AND {y} IS NOT NULL THEN {}({x}, {y}) END",
-            &name[..3]
+            "CASE WHEN {x} IS NOT NULL AND {y} IS NOT NULL THEN {function}({x}, {y}) END"
         ),
         (true, _) => {
             let nan = match symbol {
@@ -444,6 +451,11 @@ fn positive_modulo(
     if left.data_type == ClickHouseType::Nothing || right.data_type == ClickHouseType::Nothing {
         return Ok(nothing());
     }
+    if (left.data_type.is_float() || right.data_type.is_float())
+        && [left, right].iter().all(|value| value.data_type.is_float() || integral(value))
+    {
+        return Ok(float_positive_modulo(left, right, or_null, site));
+    }
     let (
         ClickHouseType::Integer {
             signed: left_signed,
@@ -504,6 +516,22 @@ fn positive_modulo(
         duck = result.duckdb_name()
     );
     Ok(Emitted::typed(sql, result, nullable))
+}
+
+/// `positiveModulo(x, y)` with a float: ClickHouse's `x - trunc(x / y) * y` in `Float64`, plus `|y|` when negative; the `OrNull` form gives NULL for a zero `y`.
+fn float_positive_modulo(left: &Emitted, right: &Emitted, or_null: bool, site: Site<'_>) -> Emitted {
+    let _rule = site.log.rule(crate::clickhouse::conversion::constants::DIVISION_RULE);
+    let (x, y) = (as_double(left), as_double(right));
+    let remainder = format!("({x} - trunc({x} / {y}) * {y})");
+    let zero = match or_null {
+        true => format!("WHEN {y} = 0 THEN NULL "),
+        false => String::new(),
+    };
+    Emitted::typed(
+        format!("CASE {zero}WHEN {remainder} < 0 THEN {remainder} + abs({y}) ELSE {remainder} END"),
+        ClickHouseType::Float64,
+        left.nullable || right.nullable || or_null,
+    )
 }
 
 /// `factorial(n)`: a `UInt64`, 1 for any `n` below 2; past 20 it raises.

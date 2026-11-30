@@ -34,8 +34,35 @@ pub const CONVERSION_RULE: &str = "rule.clickhouse.conversion";
 pub const ROUNDING_RULE: &str = "rule.clickhouse.rounding";
 /// Number functions DuckDB computes exactly as ClickHouse: `abs`, `sign`, `sqrt`, `gcd`, `isNaN` and kin.
 pub const NUMBER_FUNCTION_RULE: &str = "rule.clickhouse.number_function";
+/// `LIKE` against a constant pattern and `||`.
+pub const STRING_RULE: &str = "rule.clickhouse.strings";
 /// `hex`, `bin`, `unhex`, `unbin` and `char` at the width of their operand types.
 pub const ENCODING_RULE: &str = "rule.clickhouse.encoding";
+
+/// The largest power of ten ClickHouse scales a rounded float by; a scale past it scales by [`SATURATED_SCALE`].
+pub const MAX_SCALE_DIGITS: u128 = 19;
+/// What ClickHouse scales a float by for a scale past [`MAX_SCALE_DIGITS`] digits: `UInt64`'s greatest value as a float, 2^64.
+pub const SATURATED_SCALE: &str = "18446744073709551616";
+/// `roundDuration`'s buckets: where each starts and the value it gives.
+pub const DURATION_BUCKETS: &[(u16, u16)] = &[
+    (1, 1),
+    (10, 10),
+    (30, 30),
+    (60, 60),
+    (120, 120),
+    (180, 180),
+    (240, 240),
+    (300, 300),
+    (600, 600),
+    (1200, 1200),
+    (1800, 1800),
+    (3600, 3600),
+    (7200, 7200),
+    (18000, 18000),
+    (36000, 36000),
+];
+/// `roundAge`'s buckets: where each starts and the value it gives.
+pub const AGE_BUCKETS: &[(u16, u16)] = &[(1, 17), (18, 18), (25, 25), (35, 35), (45, 45), (55, 55)];
 
 /// The deepest tree conversion walks.
 pub const MAX_TREE_DEPTH: usize = 200;
@@ -60,6 +87,17 @@ pub const ARGUMENT_ERROR: &str = "argument rejected: the argument is outside the
 pub const NUMBER_TEXT_ERROR: &str = "text rejected as a number: ClickHouse reads no number of the type here";
 /// The error text raises when no rule shows how ClickHouse reads it; it names no failure kind.
 pub const UNREAD_TEXT_ERROR: &str = "no rule reads this text as ClickHouse does";
+/// The error text ClickHouse reads as no date raises, as DuckDB's failure fragments name it.
+pub const DATE_TEXT_ERROR: &str = "invalid date field format: ClickHouse reads no date here";
+/// The error text ClickHouse reads as no date and time raises.
+pub const TIMESTAMP_TEXT_ERROR: &str = "invalid timestamp field format: ClickHouse reads no date and time here";
+/// Text both engines read as the same date, with an optional time of day ClickHouse reads without rolling it over.
+pub const DATE_TIME_TEXT: &str =
+    "[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])( ([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9])?";
+/// The error a float raises where no rule shows how ClickHouse writes it as text; it names no failure kind.
+pub const FLOAT_WRITE_ERROR: &str = "no rule writes this float as ClickHouse does";
+/// The magnitudes, from the least to below the greatest, both engines write a `Float64` in alike as plain digits, DuckDB adding `.0` to a whole one.
+pub const PLAIN_FLOAT_TEXT: (&str, &str) = ("0.0001", "1000000000000000");
 /// The digits a plain integer conversion reads from text, wrapping its value into the target as ClickHouse does.
 pub const WRAPPED_TEXT_DIGITS: u32 = 18;
 /// Text ClickHouse reads as a signed integer in an `OrNull`, `OrZero` or `OrDefault` conversion: no space, no exponent.

@@ -315,6 +315,34 @@ pub(crate) enum ZeroDivisor {
     Null,
 }
 
+/// `intDiv(x, y)` of a `Float64` `x`: the quotient truncated to an `Int64`, raising where either is not finite or the quotient is outside `Int64`, a zero divisor included.
+fn float_quotient(left: &Emitted, right: &Emitted, nullable: bool) -> Emitted {
+    let (x, y) = (as_double(left), as_double(right));
+    let quotient = format!("{x} / {y}");
+    let mut tests: Vec<String> = Vec::new();
+    for value in [left, right] {
+        if value.bounds.is_none() {
+            tests.push(format!("isfinite({})", as_double(value)));
+        }
+    }
+    let result = ClickHouseType::integer(true, 64);
+    let magnitude = left.bounds.map(|(low, high)| low.abs().max(high.abs()) + 1);
+    let divisor_at_least_one = right.bounds.is_some_and(|(low, high)| low >= 1 || high <= -1);
+    if !(divisor_at_least_one && magnitude.is_some_and(|magnitude| magnitude < 1i128 << 62)) {
+        tests.push(format!("abs({quotient}) < 9223372036854775808"));
+    }
+    let truncated = format!("CAST(trunc({quotient}) AS BIGINT)");
+    let sql = match tests.is_empty() {
+        true => truncated,
+        false => format!(
+            "CASE WHEN NOT ({}) THEN {} ELSE {truncated} END",
+            tests.join(" AND "),
+            raise(DIVISION_ERROR, result)
+        ),
+    };
+    Emitted::typed(sql, result, nullable)
+}
+
 /// `intDiv` or `%` of integers, or `%` of floats: the quotient truncated toward zero and wrapped into ClickHouse's type, or the remainder with the dividend's sign.
 pub(crate) fn integer_division(
     (operator, kind): (&str, &str),
@@ -339,11 +367,16 @@ pub(crate) fn integer_division(
                 "no rule takes this float remainder".to_owned(),
             ));
         }
+        // ClickHouse takes `x - trunc(x / y) * y`, not C's `fmod`: `7 % inf` is NaN and `-0.5 % -0.5` is +0.
+        let (x, y) = (as_double(&left), as_double(&right));
         return Ok(Emitted::typed(
-            format!("({} % {})", as_double(&left), as_double(&right)),
+            format!("({x} - trunc({x} / {y}) * {y})"),
             ClickHouseType::Float64,
             nullable,
         ));
+    }
+    if operator == "intDiv" && zero == ZeroDivisor::Raises && left_type == ClickHouseType::Float64 && right_type.is_number() {
+        return Ok(float_quotient(&left, &right, nullable));
     }
     let result = arithmetic_type(operator, left_type, right_type)
         .filter(|result| result.bits().is_some())
