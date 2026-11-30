@@ -64,6 +64,15 @@ fn given_a_function_that_raises_when_converted_then_duckdb_raises_as_databricks_
             expected_sql: &["WHEN \"x1\" > 2147483632 THEN CAST(error('argument rejected: "],
             expected_types: &[DatabricksType::Array(Element::String)],
         },
+        ConvertTestCase {
+            description: "SEQUENCE reads a STRING bound beside an INT one as BIGINT, raising for text that is no whole number",
+            query: "SELECT sequence(s, x1) AS r FROM input",
+            expected_sql: &[
+                "THEN CAST(trim(\"s\", ' ') AS BIGINT) WHEN",
+                "THEN CAST(error('text rejected as a number: ",
+            ],
+            expected_types: &[DatabricksType::Array(Element::BigInt)],
+        },
     ];
     for test_case in test_cases {
         let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
@@ -97,6 +106,11 @@ fn given_a_raising_function_of_arguments_databricks_rejects_when_converted_then_
             description: "ASSERT_TRUE of a condition that is no BOOLEAN, which Databricks rejects",
             query: "SELECT assert_true(x1) AS r FROM input",
             expected_reason: "ASSERT_TRUE of (INT)",
+        },
+        RefuseTestCase {
+            description: "SEQUENCE of two STRING bounds, which Databricks rejects",
+            query: "SELECT sequence(s, s) AS r FROM input",
+            expected_reason: "SEQUENCE of (STRING, STRING)",
         },
     ];
     for test_case in test_cases {
