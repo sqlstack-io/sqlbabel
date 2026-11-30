@@ -360,9 +360,19 @@ fn given_a_query_clause_no_rule_reads_as_databricks_does_when_converted_then_it_
             expected_reason: "no rule orders by the collation UNICODE_CI",
         },
         RefuseTestCase {
+            description: "a comparison under a collation other than UTF8_BINARY",
+            query: "SELECT x1 FROM input WHERE s COLLATE UTF8_LCASE = 'a'",
+            expected_reason: "no rule compares under the collation UTF8_LCASE",
+        },
+        RefuseTestCase {
+            description: "a value under a collation, which Databricks types with the collation",
+            query: "SELECT s COLLATE UTF8_BINARY AS c FROM input",
+            expected_reason: "which Databricks types STRING COLLATE UTF8_BINARY",
+        },
+        RefuseTestCase {
             description: "ORDER BY an INT under a collation",
             query: "SELECT x1 FROM input ORDER BY x1 COLLATE UTF8_LCASE",
-            expected_reason: "no rule orders a INT under a collation",
+            expected_reason: "no rule gives a INT a collation",
         },
     ];
     for test_case in test_cases {
@@ -397,6 +407,12 @@ fn given_grouping_filtering_or_paging_clauses_when_converted_then_duckdb_reads_t
                 "WHERE coalesce(\"x1\" NOT IN (SELECT",
             ],
             expected_types: &[DatabricksType::Boolean],
+        },
+        ConvertTestCase {
+            description: "a comparison under UTF8_BINARY compares the strings byte by byte, either side",
+            query: "SELECT s COLLATE utf8_binary = 'a' AS e, 'B' > s COLLATE UTF8_BINARY AS g FROM input",
+            expected_sql: &["SELECT (\"s\" = 'a') AS \"e\", ('B' > \"s\") AS \"g\""],
+            expected_types: &[DatabricksType::Boolean, DatabricksType::Boolean],
         },
         ConvertTestCase {
             description: "ORDER BY under UTF8_LCASE orders by the lower case Spark gives each code point, and UTF8_BINARY by the string",
