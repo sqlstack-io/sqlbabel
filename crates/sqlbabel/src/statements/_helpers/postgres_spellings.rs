@@ -286,6 +286,8 @@ pub(crate) fn postgres_token_spellings(sql: &str, inputs: &[CaseInput]) -> BTree
     keys.extend(comments(sql.get(previous_end..).unwrap_or_default()));
     keys.extend(call_keywords(&tokens));
     keys.extend(call_shapes(&tokens));
+    keys.extend(join_on(&tokens));
+    keys.extend(argument_notations(&tokens));
     keys.extend(row_and_subquery_keys(&tokens, sql));
     for start in type_starts(&tokens) {
         if let Some(key) = type_key(&tokens, start) {
@@ -786,6 +788,88 @@ fn call_shapes(tokens: &[Token]) -> Vec<&'static str> {
             _ => continue,
         };
         keys.push(key);
+    }
+    keys
+}
+
+/// Words that end a join's own clause before any `ON` of it: another join or condition, or the query's next clause.
+const JOIN_ENDS: &[&str] = &[
+    "using",
+    "join",
+    "where",
+    "group",
+    "having",
+    "window",
+    "order",
+    "limit",
+    "offset",
+    "fetch",
+    "union",
+    "intersect",
+    "except",
+];
+
+/// The key of a join with an `ON` condition, which the tree keys like a join `USING` columns: the first `ON` at a `JOIN`'s own level, outside parentheses, before another join or clause.
+fn join_on(tokens: &[Token]) -> Option<&'static str> {
+    let joins = tokens
+        .iter()
+        .enumerate()
+        .filter(|(_, token)| word(token) == Some("join"));
+    for (position, _) in joins {
+        let mut depth: usize = 0;
+        for token in &tokens[position + 1..] {
+            match (token.kind, depth) {
+                (TokenKind::Char('('), _) => depth += 1,
+                (TokenKind::Char(')'), 0) => break,
+                (TokenKind::Char(')'), _) => depth -= 1,
+                (_, 0) if word(token) == Some("on") => return Some("join_on"),
+                (_, 0) if word(token).is_some_and(|word| JOIN_ENDS.contains(&word)) => break,
+                _ => {}
+            }
+        }
+    }
+    None
+}
+
+/// The keys of how calls name their arguments: every argument named with `=>` or `:=`, or positional arguments before named ones.
+fn argument_notations(tokens: &[Token]) -> Vec<&'static str> {
+    let mut keys: Vec<&'static str> = Vec::new();
+    let calls = (1..tokens.len()).filter(|open| {
+        tokens[*open].kind == TokenKind::Char('(') && word(&tokens[open - 1]).is_some()
+    });
+    for open in calls {
+        let Some(close) = closing(tokens, open) else {
+            continue;
+        };
+        // The separator after each argument's first token, `None` for a positional argument.
+        let mut separators: Vec<Option<TokenKind>> = Vec::new();
+        let (mut depth, mut start): (usize, usize) = (0, open + 1);
+        for position in open + 1..=close {
+            match (tokens[position].kind, depth) {
+                (TokenKind::Char('('), _) => depth += 1,
+                (TokenKind::Char(')'), 0) | (TokenKind::Char(','), 0) => {
+                    let separator = tokens
+                        .get(start + 1)
+                        .map(|token| token.kind)
+                        .filter(|kind| {
+                            start + 1 < position
+                                && matches!(kind, TokenKind::EqualsGreater | TokenKind::ColonEquals)
+                        });
+                    separators.push(separator);
+                    start = position + 1;
+                }
+                (TokenKind::Char(')'), _) => depth -= 1,
+                _ => {}
+            }
+        }
+        match separators.first() {
+            Some(Some(_)) => keys.extend(separators.iter().flatten().map(|kind| match kind {
+                TokenKind::EqualsGreater => "named_arrow",
+                _ => "named_colon_equals",
+            })),
+            Some(None) if separators.iter().any(Option::is_some) => keys.push("mixed_notation"),
+            _ => {}
+        }
     }
     keys
 }
