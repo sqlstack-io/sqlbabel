@@ -1,6 +1,7 @@
 //! The rows an effect case inserts, updates, deletes and truncates, `SELECT INTO`, and prepared statements.
 
 use serde_json::Value;
+use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -16,7 +17,9 @@ use crate::postgres::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
 };
 use crate::postgres::conversion::_helpers::support::typing::{CastTarget, cast_target};
-use crate::postgres::conversion::constants::{DML_RULE, MERGE_INSERT_HEAD, PREPARED_RULE};
+use crate::postgres::conversion::constants::{
+    DML_RULE, MERGE_INSERT_HEAD, MERGE_RULE, PREPARED_RULE,
+};
 use crate::postgres::conversion::models::{Emitted, PostgresType};
 
 /// `INSERT INTO table [(columns)] VALUES ... | query`, each value stored as written.
@@ -194,7 +197,7 @@ pub(crate) fn merge(
     (catalog, log): (&mut Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
     let merge = understood(payload, "merge", &["this", "using", "on", "whens"])?;
-    let _rule = log.rule(DML_RULE);
+    let _rule = log.rule(MERGE_RULE);
     let (target, target_alias) = aliased_table(field(merge, "this"))?;
     let relation = catalog.relation(&target)?.clone();
     if relation.view {
@@ -268,16 +271,24 @@ pub(crate) fn merge(
             (false, false) => ("WHEN NOT MATCHED", sides_scope(&[&source_side])),
             (false, true) => ("WHEN NOT MATCHED BY SOURCE", sides_scope(&[&target_side])),
         };
+        let one_sided = |refusal: Refusal| match head {
+            "WHEN MATCHED" => refusal,
+            _ => one_sided(refusal),
+        };
         let condition = match field(when, "condition") {
             Value::Null => String::new(),
-            node => format!(" AND {}", merge_condition(node, (&scope, true), log)?),
+            node => format!(
+                " AND {}",
+                merge_condition(node, (&scope, true), log).map_err(one_sided)?
+            ),
         };
         let action = merge_action(
             field(when, "then"),
             head,
             (&relation, &scope),
             (catalog, log),
-        )?;
+        )
+        .map_err(one_sided)?;
         whens.push(format!("{head}{condition} THEN {action}"));
     }
     if whens.is_empty() {
@@ -291,6 +302,18 @@ pub(crate) fn merge(
         "MERGE INTO {target_sql} USING {source_sql} ON {on} {}",
         whens.join(" ")
     ))
+}
+
+/// `refusal` from a `WHEN NOT MATCHED [BY SOURCE]` clause, which reads one side of the MERGE alone: a column it cannot resolve, such as the other side's, which PostgreSQL rejects there too, is the MERGE's own scope, so the refusal names the MERGE.
+fn one_sided(refusal: Refusal) -> Refusal {
+    let column = Construct::new(ConstructFamily::Node, "column");
+    match refusal.construct.as_ref() == Some(&column) {
+        true => Refusal {
+            construct: Some(Construct::new(ConstructFamily::Node, "merge")),
+            ..refusal
+        },
+        false => refusal,
+    }
 }
 
 /// A `MERGE` target or source table: its name and its alias.

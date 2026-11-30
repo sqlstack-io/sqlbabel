@@ -814,6 +814,26 @@ fn given_a_statement_refused_as_a_whole_when_converted_then_its_refusal_names_th
             statements: &["ALTER FUNCTION f(integer) SET SCHEMA sc"],
             expected_construct: "syntax:stmt_alter_function_set_schema",
         },
+        EffectRefusalTestCase {
+            description: "a NOT MATCHED INSERT reading the target, which PostgreSQL rejects too, names the MERGE, not the column",
+            setup: &[
+                "CREATE TABLE t (a integer, b text)",
+                "CREATE TABLE s (a integer, b text)",
+            ],
+            statements: &[
+                "MERGE INTO t AS d USING s ON d.a = s.a WHEN NOT MATCHED THEN INSERT VALUES (d.a, s.b)",
+            ],
+            expected_construct: "node:merge",
+        },
+        EffectRefusalTestCase {
+            description: "a MATCHED UPDATE of a column the target lacks keeps naming the column",
+            setup: &[
+                "CREATE TABLE t (a integer, b text)",
+                "CREATE TABLE s (a integer, b text)",
+            ],
+            statements: &["MERGE INTO t USING s ON t.a = s.a WHEN MATCHED THEN UPDATE SET c = s.b"],
+            expected_construct: "node:column",
+        },
     ];
     for test_case in test_cases {
         let setup: Vec<String> = test_case

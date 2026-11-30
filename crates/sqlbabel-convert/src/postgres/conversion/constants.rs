@@ -1238,6 +1238,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (JSON_RULE, &[ARGUMENT, JSON_TEXT]),
     (WINDOW_RULE, &[ARGUMENT]),
     (AGGREGATE_RULE, &[OVERFLOW]),
+    (MERGE_RULE, &[ARGUMENT]),
     (
         DATETIME_RULE,
         &[DATE_TEXT, TIME_TEXT, OVERFLOW, DIVISION, ARGUMENT],
@@ -1259,6 +1260,8 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
 pub const DDL_RULE: &str = "rule.postgres.ddl";
 /// Inserting, updating, deleting and truncating rows, and `SELECT INTO`.
 pub const DML_RULE: &str = "rule.postgres.dml";
+/// `MERGE`, which raises as PostgreSQL does where its source matches one target row more than once under `UPDATE` or `DELETE`.
+pub const MERGE_RULE: &str = "rule.postgres.merge";
 /// A serial column: an integer drawing its default from its own sequence, `<table>_<column>_seq`.
 pub const SERIAL_RULE: &str = "rule.postgres.serial";
 /// `nextval` and `currval` of a sequence the statement names by a literal.
