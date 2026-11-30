@@ -1,6 +1,7 @@
 //! Views, indexes, `DROP` and `ALTER TABLE` of an effect case.
 
 use serde_json::Value;
+use sqlbabel_diagnostics::failures::constants::CONSTRAINT_REJECTED;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -539,7 +540,7 @@ fn rebuilt(
             catalog.constrained("alter_table", log)?;
             statements.push(format!(
                 "SELECT error({}) FROM {table} WHERE NOT ({sql})",
-                text_sql(CHECK_REJECTED_ERROR)
+                text_sql(&format!("{CONSTRAINT_REJECTED}: {CHECK_REJECTED_ERROR}"))
             ));
             definition.checks.push(Check {
                 name,

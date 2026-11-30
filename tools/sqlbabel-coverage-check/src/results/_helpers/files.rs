@@ -9,12 +9,12 @@ use crate::formats::main::content_sha256::content_sha256;
 use crate::formats::main::is_utc_timestamp::is_utc_timestamp;
 use crate::results::_helpers::obligations::load_obligations;
 use crate::results::constants::{
-    FORM_LINKS_SUBJECT, FUNCTION_LINKS_SUBJECT, LINKS_FILE, NOT_TRANSLATABLE_FILE,
-    NOT_TRANSLATABLE_SUBJECT, RESULTS_REVIEW_FILE,
+    DECLARED_REFUSAL_SUBJECT, DECLARED_REFUSALS_FILE, FORM_LINKS_SUBJECT, FUNCTION_LINKS_SUBJECT,
+    LINKS_FILE, NOT_TRANSLATABLE_FILE, NOT_TRANSLATABLE_SUBJECT, RESULTS_REVIEW_FILE,
 };
 use crate::results::models::{
-    LinksFile, NotTranslatableFile, NotTranslatableGroup, ResultsFiles, ResultsReviewFile,
-    TranslationObligation,
+    DeclaredRefusal, DeclaredRefusalsFile, LinksFile, NotTranslatableFile, NotTranslatableGroup,
+    ResultsFiles, ResultsReviewFile, TranslationObligation,
 };
 
 /// The sign-off scopes: every link read, or a sample of generated ones.
@@ -150,6 +150,39 @@ fn check_list(list: &NotTranslatableFile, catalogued: &BTreeSet<&str>) -> Vec<St
     problems
 }
 
+/// Every problem with the declared refusals: ids, divergences, reasons, or a statement in two groups or twice.
+fn check_declared(declared: &DeclaredRefusalsFile) -> Vec<String> {
+    let mut problems: Vec<String> = Vec::new();
+    let mut ids: BTreeSet<&str> = BTreeSet::new();
+    let mut listed: BTreeMap<&str, &str> = BTreeMap::new();
+    for group in &declared.groups {
+        if !is_slug(&group.id) || !ids.insert(&group.id) {
+            problems.push(format!(
+                "declared-refusal {}: needs a distinct lower-case slug id",
+                group.id
+            ));
+        }
+        if group.divergence.trim().is_empty()
+            || group.reason.trim().is_empty()
+            || group.statements.is_empty()
+        {
+            problems.push(format!(
+                "declared-refusal {}: needs a divergence, a reason and statements",
+                group.id
+            ));
+        }
+        for statement in &group.statements {
+            if let Some(other) = listed.insert(statement, &group.id) {
+                problems.push(format!(
+                    "declared-refusal {}: {statement} is also in {other}",
+                    group.id
+                ));
+            }
+        }
+    }
+    problems
+}
+
 /// Every sign-off with a malformed time or scope.
 fn check_review(review: &ResultsReviewFile) -> Vec<String> {
     let mut problems: Vec<String> = Vec::new();
@@ -180,14 +213,20 @@ pub(crate) fn load_files(
         let path = directory.join(name);
         read_text(&path).map(|text| (path, text))
     };
-    let ((links_path, links_text), (list_path, list_text), (review_path, review_text)) = match (
+    let (
+        (links_path, links_text),
+        (list_path, list_text),
+        (declared_path, declared_text),
+        (review_path, review_text),
+    ) = match (
         read(LINKS_FILE),
         read(NOT_TRANSLATABLE_FILE),
+        read(DECLARED_REFUSALS_FILE),
         read(RESULTS_REVIEW_FILE),
     ) {
-        (Ok(links), Ok(list), Ok(review)) => (links, list, review),
-        (links, list, review) => {
-            return Err([links.err(), list.err(), review.err()]
+        (Ok(links), Ok(list), Ok(declared), Ok(review)) => (links, list, declared, review),
+        (links, list, declared, review) => {
+            return Err([links.err(), list.err(), declared.err(), review.err()]
                 .into_iter()
                 .flatten()
                 .collect());
@@ -196,11 +235,14 @@ pub(crate) fn load_files(
     let links: LinksFile = parse(&links_path, &links_text).map_err(|problem| vec![problem])?;
     let not_translatable: NotTranslatableFile =
         parse(&list_path, &list_text).map_err(|problem| vec![problem])?;
+    let declared_refusals: DeclaredRefusalsFile =
+        parse(&declared_path, &declared_text).map_err(|problem| vec![problem])?;
     let review: ResultsReviewFile =
         parse(&review_path, &review_text).map_err(|problem| vec![problem])?;
     let problems: Vec<String> = [
         check_links(&links, catalogued),
         check_list(&not_translatable, catalogued),
+        check_declared(&declared_refusals),
         check_review(&review),
     ]
     .concat();
@@ -215,6 +257,7 @@ pub(crate) fn load_files(
     Ok(ResultsFiles {
         links,
         not_translatable,
+        declared_refusals,
         review,
         links_sha256: content_sha256(links_text.as_bytes()),
         obligations,
@@ -254,6 +297,16 @@ pub(crate) fn group_sha256(group: &NotTranslatableGroup) -> String {
     content_sha256(text.as_bytes())
 }
 
+/// The SHA-256 a declared-refusal group's sign-off binds: its divergence, its reason, then each statement on its own line.
+pub(crate) fn declared_sha256(group: &DeclaredRefusal) -> String {
+    let mut text: String = format!("{}\n{}", group.divergence, group.reason);
+    for statement in &group.statements {
+        text.push('\n');
+        text.push_str(statement);
+    }
+    content_sha256(text.as_bytes())
+}
+
 /// Whether a reviewer signed off `subject` at `sha256`.
 pub(crate) fn signed(review: &ResultsReviewFile, subject: &str, sha256: &str) -> bool {
     review
@@ -262,7 +315,7 @@ pub(crate) fn signed(review: &ResultsReviewFile, subject: &str, sha256: &str) ->
         .any(|signoff| signoff.subject == subject && signoff.sha256 == sha256)
 }
 
-/// Each sign-off subject, signed or not: the two link indexes and every list group.
+/// Each sign-off subject, signed or not: the two link indexes, every list group and every declared-refusal group.
 pub(crate) fn subjects(files: &ResultsFiles, function_links_sha256: &str) -> Vec<(String, bool)> {
     let mut subjects: Vec<(String, bool)> = vec![
         (
@@ -277,6 +330,11 @@ pub(crate) fn subjects(files: &ResultsFiles, function_links_sha256: &str) -> Vec
     for group in &files.not_translatable.groups {
         let subject = format!("{NOT_TRANSLATABLE_SUBJECT}{}", group.id);
         let current = signed(&files.review, &subject, &group_sha256(group));
+        subjects.push((subject, current));
+    }
+    for group in &files.declared_refusals.groups {
+        let subject = format!("{DECLARED_REFUSAL_SUBJECT}{}", group.id);
+        let current = signed(&files.review, &subject, &declared_sha256(group));
         subjects.push((subject, current));
     }
     subjects

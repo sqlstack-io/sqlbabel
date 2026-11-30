@@ -20,7 +20,7 @@ pub(crate) fn statement_regresses(
     (was_matching && !head.is_some_and(StatementOutcome::matches)) || lost_exactness || differs
 }
 
-/// A form drops out of matching, or newly differs.
+/// A form drops out of matching, newly differs, or leaves matching with declared refusals for anything but matching.
 pub(crate) fn form_regresses(base: Option<ResultState>, head: Option<ResultState>) -> bool {
     let matching = |state: Option<ResultState>| {
         matches!(
@@ -28,9 +28,12 @@ pub(crate) fn form_regresses(base: Option<ResultState>, head: Option<ResultState
             Some(ResultState::Matching | ResultState::MatchingWithinUlps)
         )
     };
+    let declared =
+        |state: Option<ResultState>| state == Some(ResultState::MatchingWithDeclaredRefusals);
     let differs = head == Some(ResultState::Differs) && base != head;
     let lost_exactness = base == Some(ResultState::Matching) && head != base && matching(head);
-    (matching(base) && !matching(head)) || lost_exactness || differs
+    let lost_declared = declared(base) && !declared(head) && !matching(head);
+    (matching(base) && !matching(head)) || lost_exactness || lost_declared || differs
 }
 
 /// Obligation changes: a met one stops being met, or any is dropped that `retired` does not list.

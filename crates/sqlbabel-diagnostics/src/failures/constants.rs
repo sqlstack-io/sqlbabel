@@ -16,6 +16,8 @@ pub const TAG_END: &str = ": ";
 pub const ARGUMENT_REJECTED: &str = "argument rejected";
 /// What starts the message of an error converted SQL raises for text the source reads as no number.
 pub const TEXT_NOT_A_NUMBER: &str = "text rejected as a number";
+/// What starts the message of an error converted SQL raises where the source refuses rows a constraint breaks, before DuckDB's own constraint would see them.
+pub const CONSTRAINT_REJECTED: &str = "constraint rejected";
 
 /// Numeric value out of representable range.
 pub const NUMBER_OUT_OF_RANGE: SnowflakeCode = SnowflakeCode {
@@ -219,6 +221,7 @@ pub const CONSTRAINT_ERROR_PREFIX: &str = "Constraint Error:";
 pub const DUCKDB_MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     (ARGUMENT_REJECTED, ErrorKind::InvalidArgument),
     (TEXT_NOT_A_NUMBER, ErrorKind::NumberText),
+    (CONSTRAINT_REJECTED, ErrorKind::ConstraintViolation),
     ("date field value out of range", ErrorKind::DateText),
     ("Overflow", ErrorKind::NumericOverflow),
     ("out of range", ErrorKind::NumericOverflow),

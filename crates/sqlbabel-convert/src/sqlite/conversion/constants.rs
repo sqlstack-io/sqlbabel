@@ -370,8 +370,8 @@ pub const WRITE_RULE: &str = "sqlite.write";
 pub const EXCLUDED_TABLE: &str = "excluded";
 /// What `ADD CHECK` names the table it rebuilds before renaming it to the altered one's name.
 pub const REBUILT_SUFFIX: &str = "__rebuilt";
-/// The error `ADD CHECK` raises where a row breaks the condition, before the table changes: SQLite's bare `constraint failed`.
-pub const CHECK_REJECTED_ERROR: &str = "constraint rejected: constraint failed";
+/// What `ADD CHECK` raises after `CONSTRAINT_REJECTED` where a row breaks the condition, before the table changes: SQLite's bare message.
+pub const CHECK_REJECTED_ERROR: &str = "constraint failed";
 
 /// The most characters a double's text has in SQLite or DuckDB, so bounds taking nothing from any text this long take nothing from a real's.
 pub const REAL_TEXT_LENGTH: i64 = 32;

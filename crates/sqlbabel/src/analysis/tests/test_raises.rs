@@ -135,3 +135,60 @@ fn given_sql_reformatted_when_converted_then_the_output_is_byte_identical() {
         );
     }
 }
+
+#[test]
+fn given_sqlite_integer_arithmetic_leaving_64_bits_when_converted_and_run_then_duckdb_raises_rather_than_returning_a_value()
+ {
+    use sqlbabel_convert::sqlite::analysis::main::analyze::analyze;
+    let test_cases = [
+        (
+            "an addition within 64 bits returns its sum",
+            "9223372036854775806, 1",
+            "a + b",
+            Ok(i64::MAX),
+        ),
+        (
+            "an addition past 64 bits raises",
+            "9223372036854775807, 1",
+            "a + b",
+            Err("Overflow"),
+        ),
+        (
+            "a subtraction past 64 bits raises",
+            "-9223372036854775808, 1",
+            "a - b",
+            Err("Overflow"),
+        ),
+        (
+            "a multiplication past 64 bits raises",
+            "9223372036854775807, 2",
+            "a * b",
+            Err("Overflow"),
+        ),
+        (
+            "the smallest integer divided by -1 raises",
+            "-9223372036854775808, -1",
+            "a / b",
+            Err("Overflow"),
+        ),
+    ];
+    for (description, row, operation, expected) in test_cases {
+        let sql = format!("WITH t(a, b) AS (VALUES ({row})) SELECT {operation} AS r FROM t");
+        let converted =
+            analyze(&sql).unwrap_or_else(|refusal| panic!("{description}: {refusal:?}"));
+        let connection = duckdb::Connection::open_in_memory().expect("DuckDB opens");
+        let result: Result<i64, String> = connection
+            .query_row(&converted.sql, [], |found| found.get::<_, i64>(0))
+            .map_err(|error| error.to_string());
+        match (result, expected) {
+            (Ok(value), Ok(sum)) => assert_eq!(value, sum, "{description}"),
+            (Err(error), Err(fragment)) => {
+                assert!(error.contains(fragment), "{description}: {error}");
+            }
+            (result, _) => panic!(
+                "{description}: DuckDB gave {result:?} for {}",
+                converted.sql
+            ),
+        }
+    }
+}

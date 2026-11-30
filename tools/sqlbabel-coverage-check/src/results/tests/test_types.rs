@@ -2,6 +2,16 @@ use std::process::ExitCode;
 
 use crate::results::models::{ObligationState, ResultState, StatementOutcome};
 
+/// COUNT_IF's statements beside its cited matching case, the declared refusals and sign-offs, and COUNT_IF's state or a fragment of the problem.
+pub(crate) struct DeclaredRefusalTestCase {
+    pub(crate) description: &'static str,
+    /// Each extra statement's reference, outcome and codes.
+    pub(crate) statements: Vec<(&'static str, StatementOutcome, Vec<String>)>,
+    pub(crate) declared: String,
+    pub(crate) review: String,
+    pub(crate) expected: Result<ResultState, &'static str>,
+}
+
 /// The outcomes of the statements calling COUNT_IF, and the state its form must take.
 pub(crate) struct FormStateTestCase {
     pub(crate) description: &'static str,

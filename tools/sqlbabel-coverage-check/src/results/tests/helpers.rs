@@ -267,6 +267,67 @@ pub(crate) fn measure_linked(
     )
 }
 
+/// The statement under COUNT_IF's form whose declared divergence raised.
+pub(crate) const DIVERGED: &str = "translation/functions/count-if.toml#t068";
+/// The divergence the fixture's declared refusals name.
+pub(crate) const DIVERGENCE: &str = "integer_overflow_real";
+/// The reason of the fixture's declared-refusal group.
+const DECLARED_REASON: &str = "DuckDB raises where SQLite returns a real";
+
+/// The declared-refusal group `overflow` naming `divergence` and listing `statements`.
+pub(crate) fn declared(divergence: &str, statements: &[&str]) -> String {
+    let listed: Vec<String> = statements
+        .iter()
+        .map(|reference| format!("\"{reference}\""))
+        .collect();
+    format!(
+        "[[declared]]\nid = \"overflow\"\ndivergence = \"{divergence}\"\nreason = \"{DECLARED_REASON}\"\n\
+         statements = [{}]\n",
+        listed.join(", ")
+    )
+}
+
+/// A reviewer's sign-off of the group `declared(divergence, statements)` writes.
+pub(crate) fn declared_signoff(divergence: &str, statements: &[&str]) -> String {
+    format!(
+        "[[signoff]]\nsubject = \"declared-refusal:overflow\"\nsha256 = \"{}\"\nscope = \"full\"\n\
+         reviewed_utc = \"2026-11-30T10:00:00Z\"\n",
+        sha256(&format!(
+            "{divergence}\n{DECLARED_REASON}\n{}",
+            statements.join("\n")
+        ))
+    )
+}
+
+/// The measure of `statements` with COUNT_IF's one obligation met by its cited case, and the given declared refusals and sign-offs.
+pub(crate) fn measure_declared(
+    statements: Vec<RecordedStatement>,
+    (declared, review): (&str, &str),
+) -> Result<ResultsReport, Vec<String>> {
+    let directory = tempfile::tempdir().expect("directory");
+    let root = tree(directory.path());
+    let translation = directory.path().join("translation");
+    write(&translation, "form-links.toml", LINKS);
+    write(
+        &translation,
+        "obligations/functions.toml",
+        &obligation(1, &citing(COUNT_IF_CASE)),
+    );
+    write(&translation, "declared-refusals.toml", declared);
+    write(&translation, "reviews/results.toml", review);
+    count_if_cases(directory.path());
+    let coverage = load_coverage(&root, None).expect("coverage loads");
+    let files = load_results_files((&translation, &directory.path().join("cases")), &coverage)?;
+    measure_results(
+        &coverage,
+        &files,
+        &StatementsFile {
+            format: STATEMENTS_FORMAT.to_owned(),
+            statements,
+        },
+    )
+}
+
 /// Copies the files of the folder `name` under `from` to the same folder under `to`.
 pub(crate) fn copy_folder(name: &str, from: &Path, to: &Path) {
     std::fs::create_dir_all(to.join(name)).expect("folder");
