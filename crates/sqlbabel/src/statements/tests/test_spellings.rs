@@ -82,6 +82,13 @@ fn given_postgres_calls_and_typed_strings_when_reading_spellings_then_each_keys_
             expected_absent_keys: &[],
         },
         PostgresSpellingsTestCase {
+            description: "a string starting with a character beyond ASCII keys a quoted string, and U& a unicode string",
+            sql: "SELECT 'é😀', U&'d\\0061t'",
+            columns: &[],
+            expected_keys: &["spelling:quoted_string", "spelling:unicode_string"],
+            expected_absent_keys: &[],
+        },
+        PostgresSpellingsTestCase {
             description: "the VALUES of INSERT keys no command",
             sql: "INSERT INTO t (a) VALUES (1)",
             columns: &[],

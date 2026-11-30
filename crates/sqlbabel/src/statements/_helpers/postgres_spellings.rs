@@ -414,7 +414,9 @@ fn comments(gap: &str) -> Vec<&'static str> {
 /// The key of a literal, number, identifier or operator token as written.
 fn token_key(token: &Token, text: &str) -> Option<&'static str> {
     let unicode = text.len() > UNICODE_PREFIX.len()
-        && text[..UNICODE_PREFIX.len()].eq_ignore_ascii_case(UNICODE_PREFIX);
+        && text
+            .get(..UNICODE_PREFIX.len())
+            .is_some_and(|prefix| prefix.eq_ignore_ascii_case(UNICODE_PREFIX));
     Some(match token.kind {
         TokenKind::String if unicode => "unicode_string",
         TokenKind::String => "quoted_string",
