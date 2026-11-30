@@ -7,6 +7,7 @@ use crate::cases::models::{CaseDefinition, Spelling};
 use crate::clickhouse::profile::_helpers::cells::text_result;
 use crate::clickhouse::profile::_helpers::failures::clickhouse_kind;
 use crate::clickhouse::profile::_helpers::source_sql::values_source_sql;
+use crate::clickhouse::profile::_helpers::type_names::canonical_type;
 use crate::clickhouse::profile::constants::NOTHING_TYPE;
 use crate::dialects::types::EvidenceProfile;
 use crate::errors::EvidenceError;
@@ -16,6 +17,13 @@ use sqlbabel_diagnostics::failures::models::ErrorKind;
 /// Input rows as one `values()` table function with the declared column types; results stored as ClickHouse's text cells.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ClickHouseEvidence;
+
+impl ClickHouseEvidence {
+    /// A result column's type as stored: the server's name read as the profile and the policy read it, `Nullable(Decimal(9, 2))` as `DECIMAL(9,2)`, which a conversion's claimed types name.
+    pub(crate) fn stored_type_name(&self, server_name: &str) -> String {
+        canonical_type(server_name)
+    }
+}
 
 impl EvidenceProfile for ClickHouseEvidence {
     fn source_sql(&self, case: &CaseDefinition, spelling: Spelling) -> Option<String> {

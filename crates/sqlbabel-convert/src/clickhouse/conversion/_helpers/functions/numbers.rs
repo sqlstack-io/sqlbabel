@@ -18,7 +18,10 @@ use crate::clickhouse::conversion::_helpers::support::integers::{
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
 use crate::clickhouse::conversion::_helpers::support::tree::{outside_function, quoted};
 use crate::clickhouse::conversion::_helpers::support::typing::{coerced, supertype};
-use crate::clickhouse::conversion::constants::{ARGUMENT_ERROR, DIVISION_ERROR, MAX_FACTORIAL, MAX_INTEGER_BITS, NULL_RULE, NUMBER_FUNCTION_RULE};
+use crate::clickhouse::conversion::constants::{
+    ARGUMENT_ERROR, DIVISION_ERROR, FACTORIAL_ONE_BELOW, MAX_FACTORIAL, MAX_INTEGER_BITS,
+    NULL_RULE, NUMBER_FUNCTION_RULE,
+};
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
 
 /// The arguments of a call `name` takes `count` of.
@@ -597,22 +600,29 @@ fn factorial(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitte
             site.scope.reject(ARGUMENT_ERROR);
             return Ok(Emitted::typed(raise(ARGUMENT_ERROR, result), result, false));
         }
-        let product: i128 = (2..=number).product();
+        let product: i128 = (FACTORIAL_ONE_BELOW..=number).product();
         return Ok(typed_integer(product, result));
     }
     let x = as_duckdb(value, value.data_type.duckdb_name().as_str());
-    let (low, high) = range_of(value).ok_or_else(|| {
-        outside_function(name, "no rule bounds this integer".to_owned())
-    })?;
+    let (low, high) = range_of(value)
+        .ok_or_else(|| outside_function(name, "no rule bounds this integer".to_owned()))?;
     let mut whens: Vec<String> = Vec::new();
     if high > MAX_FACTORIAL {
-        whens.push(format!("WHEN {x} > {MAX_FACTORIAL} THEN {}", raise(ARGUMENT_ERROR, result)));
+        whens.push(format!(
+            "WHEN {x} > {MAX_FACTORIAL} THEN {}",
+            raise(ARGUMENT_ERROR, result)
+        ));
     }
-    if low < 2 {
-        whens.push(format!("WHEN {x} < 2 THEN CAST(1 AS UBIGINT)"));
+    if low < FACTORIAL_ONE_BELOW {
+        whens.push(format!(
+            "WHEN {x} < {FACTORIAL_ONE_BELOW} THEN CAST(1 AS UBIGINT)"
+        ));
     }
     let product = format!("CAST(factorial(CAST({x} AS INTEGER)) AS UBIGINT)");
-    let sql = match (whens.is_empty(), high < 2 && !value.nullable) {
+    let sql = match (
+        whens.is_empty(),
+        high < FACTORIAL_ONE_BELOW && !value.nullable,
+    ) {
         (_, true) => "CAST(1 AS UBIGINT)".to_owned(),
         (true, false) => product,
         (false, false) => format!("CASE {} ELSE {product} END", whens.join(" ")),

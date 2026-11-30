@@ -40,7 +40,9 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_cli
         ConvertTestCase {
             description: "an Int64 product that may leave Int64 wraps modulo 2^64 as ClickHouse wraps it",
             query: "SELECT toInt64(x1) * toInt64(9223372036854775807) AS r FROM input ORDER BY ordinal",
-            expected_sql: &["+ 9223372036854775808) & 18446744073709551615) - 9223372036854775808 AS BIGINT)"],
+            expected_sql: &[
+                "+ 9223372036854775808) & 18446744073709551615) - 9223372036854775808 AS BIGINT)",
+            ],
             expected_types: &[INT64],
         },
         ConvertTestCase {
@@ -112,7 +114,11 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_cli
         ConvertTestCase {
             description: "an unaliased literal is named by its value, a whole float by its digits and point",
             query: "SELECT 2.5, nan, -1 FROM input ORDER BY ordinal",
-            expected_sql: &["AS \"2.5\"", "CAST('nan' AS DOUBLE) AS \"nan\"", "AS \"-1\""],
+            expected_sql: &[
+                "AS \"2.5\"",
+                "CAST('nan' AS DOUBLE) AS \"nan\"",
+                "AS \"-1\"",
+            ],
             expected_types: &[ClickHouseType::Float64, ClickHouseType::Float64, INT8],
         },
     ];

@@ -97,6 +97,8 @@ pub const PLAIN_FLOAT_WHOLE: i128 = 999_999_999_999_999;
 
 /// The greatest `n` whose factorial a `UInt64` holds; ClickHouse raises past it.
 pub const MAX_FACTORIAL: i128 = 20;
+/// The argument below which `factorial` is 1: 0! and 1!, and ClickHouse gives a negative argument 1 too.
+pub const FACTORIAL_ONE_BELOW: i128 = 2;
 
 /// The deepest tree conversion walks.
 pub const MAX_TREE_DEPTH: usize = 200;

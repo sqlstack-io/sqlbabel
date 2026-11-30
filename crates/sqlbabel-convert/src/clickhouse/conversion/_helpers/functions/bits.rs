@@ -134,7 +134,12 @@ fn shift_guards(
 }
 
 /// A constant negative shift, which raises for each row: the raise, refused for a value that may be NULL, which no rule shows ClickHouse raising for.
-fn negative_shift(shift: &Emitted, value: &Emitted, result: ClickHouseType, name: &str) -> Option<Result<Emitted, Refusal>> {
+fn negative_shift(
+    shift: &Emitted,
+    value: &Emitted,
+    result: ClickHouseType,
+    name: &str,
+) -> Option<Result<Emitted, Refusal>> {
     integer_literal(shift).filter(|shift| *shift < 0)?;
     Some(match value.nullable {
         true => Err(refused(name)),
