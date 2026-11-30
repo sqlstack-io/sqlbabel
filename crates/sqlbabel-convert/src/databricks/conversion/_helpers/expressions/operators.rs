@@ -4,7 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::failures::constants::TEXT_NOT_A_NUMBER;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
+use crate::databricks::conversion::_helpers::expressions::dispatch::{collation, expression};
 use crate::databricks::conversion::_helpers::expressions::literals::{cast_value, typed};
 use crate::databricks::conversion::_helpers::expressions::texts::beside_integer;
 use crate::databricks::conversion::_helpers::functions::dates::{date_plus_days, rejected_days};
@@ -21,10 +21,10 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::_helpers::support::typing::wider_integer;
 use crate::databricks::conversion::constants::{
-    ARITHMETIC_RULE, BETWEEN_RULE, BOOLEAN_RULE, CALENDAR_EQUALITY, CASE_RULE, COMPARISON_RULE,
-    DIVISION_RULE, IN_LIST_RULE, IN_SUBQUERY_NEGATED, MALFORMED_NUMBER_ERROR,
-    MALFORMED_NUMBER_TEXT, NOT_NUMBER_CHARACTER, NULL_TEST_RULE, UNREAD_NUMBER_ERROR,
-    WHOLE_NUMBER_TEXT,
+    ARITHMETIC_RULE, BETWEEN_RULE, BINARY_COLLATION, BOOLEAN_RULE, CALENDAR_EQUALITY, CASE_RULE,
+    COLLATION_KIND, COMPARISON_RULE, DIVISION_RULE, IN_LIST_RULE, IN_SUBQUERY_NEGATED,
+    MALFORMED_NUMBER_ERROR, MALFORMED_NUMBER_TEXT, NOT_NUMBER_CHARACTER, NULL_TEST_RULE,
+    UNREAD_NUMBER_ERROR, WHOLE_NUMBER_TEXT,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -144,7 +144,9 @@ pub(crate) fn division(kind: &str, payload: &Value, site: Site<'_>) -> Result<Em
 
 /// `=`, `<>`, `<`, `<=`, `>`, `>=` or `<=>` on values both engines compare the same way.
 pub(crate) fn comparison(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    let (left, right) = operands(kind, payload, site)?;
+    let operator = understood(payload, kind, &["left", "right"])?;
+    let left = compared(field(operator, "left"), site)?;
+    let right = compared(field(operator, "right"), site)?;
     let _rule = site.log.rule(COMPARISON_RULE);
     let symbol = match kind {
         "eq" => "=",
@@ -161,6 +163,21 @@ pub(crate) fn comparison(kind: &str, payload: &Value, site: Site<'_>) -> Result<
         format!("({left_sql} {symbol} {right_sql})"),
         DatabricksType::Boolean,
     ))
+}
+
+/// One side of a comparison: `x COLLATE UTF8_BINARY` compares as `x`, byte by byte as every string without a collation does; another collation is refused.
+fn compared(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let Some((COLLATION_KIND, payload)) = node_kind(node) else {
+        return expression(node, site);
+    };
+    let (name, text) = collation(payload, site)?;
+    match name.as_str() {
+        BINARY_COLLATION => Ok(text),
+        _ => Err(refused(
+            COLLATION_KIND,
+            format!("no rule compares under the collation {name}"),
+        )),
+    }
 }
 
 /// `AND` or `OR` on booleans.

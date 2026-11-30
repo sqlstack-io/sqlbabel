@@ -22,8 +22,8 @@ use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     field, identifier, node_kind, quoted, refused, understood,
 };
-use crate::databricks::conversion::constants::{COLUMN_RULE, INDEX_RULE};
-use crate::databricks::conversion::models::Emitted;
+use crate::databricks::conversion::constants::{COLLATION_KIND, COLUMN_RULE, INDEX_RULE};
+use crate::databricks::conversion::models::{DatabricksType, Emitted};
 
 /// `node` as DuckDB SQL with its Databricks type, or the refusal of the first unhandled part.
 pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
@@ -79,8 +79,44 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "extract" => extract(payload, site),
         "window_function" => window(payload, site),
         "subscript" => subscript(payload, site),
+        COLLATION_KIND => collate(payload, site),
         _ => Err(refused(kind, format!("no rule converts {kind}"))),
     }
+}
+
+/// `x COLLATE name` as a value, which Databricks types `STRING COLLATE name`, a type no rule claims; ORDER BY and comparisons read a collation themselves.
+fn collate(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let (name, _) = collation(payload, site)?;
+    Err(refused(
+        COLLATION_KIND,
+        format!(
+            "no rule types a value under the collation {name}, which Databricks types STRING COLLATE {name}"
+        ),
+    ))
+}
+
+/// The upper-cased collation name of `x COLLATE name` and `x`, refused unless `x` is a STRING.
+pub(crate) fn collation(payload: &Value, site: Site<'_>) -> Result<(String, Emitted), Refusal> {
+    let collation = understood(
+        payload,
+        COLLATION_KIND,
+        &["this", "collation", "quoted", "double_quoted"],
+    )?;
+    let name = field(collation, "collation")
+        .as_str()
+        .unwrap_or_default()
+        .to_ascii_uppercase();
+    let text = expression(field(collation, "this"), site)?;
+    if text.data_type != DatabricksType::String {
+        return Err(refused(
+            COLLATION_KIND,
+            format!(
+                "no rule gives a {} a collation, which Databricks gives only strings",
+                text.data_type.name()
+            ),
+        ));
+    }
+    Ok((name, text))
 }
 
 /// `value[index]` of an array or a map.

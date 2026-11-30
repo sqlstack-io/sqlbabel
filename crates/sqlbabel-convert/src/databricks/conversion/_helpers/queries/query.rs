@@ -4,7 +4,7 @@ use serde_json::Value;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
+use crate::databricks::conversion::_helpers::expressions::dispatch::{collation, expression};
 use crate::databricks::conversion::_helpers::expressions::operators::{as_type, common_type};
 use crate::databricks::conversion::_helpers::expressions::patterns::lower_cased;
 use crate::databricks::conversion::_helpers::expressions::windows::{
@@ -1142,25 +1142,7 @@ fn keys(this: &Value, alone: bool, site: Site<'_>) -> Result<Vec<Emitted>, Refus
 
 /// A STRING key under a collation: as itself under UTF8_BINARY, by its lower case, one code point at a time, under UTF8_LCASE, raising for a character outside those whose lowering was seen to agree.
 fn collated(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    let collation = understood(
-        payload,
-        COLLATION_KIND,
-        &["this", "collation", "quoted", "double_quoted"],
-    )?;
-    let name = field(collation, "collation")
-        .as_str()
-        .unwrap_or_default()
-        .to_ascii_uppercase();
-    let key = expression(field(collation, "this"), site)?;
-    if key.data_type != DatabricksType::String {
-        return Err(refused(
-            COLLATION_KIND,
-            format!(
-                "no rule orders a {} under a collation, which Databricks gives only strings",
-                key.data_type.name()
-            ),
-        ));
-    }
+    let (name, key) = collation(payload, site)?;
     match name.as_str() {
         BINARY_COLLATION => Ok(key),
         LOWER_CASE_COLLATION => Ok(lower_cased(key)),
