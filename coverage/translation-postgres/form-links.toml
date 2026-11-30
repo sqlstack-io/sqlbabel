@@ -1210,6 +1210,10 @@ constructs = ["spelling:stmt_show_all"]
 forms = ["pg.transaction_session.show.all"]
 
 [[link]]
+constructs = ["spelling:stmt_discard"]
+forms = ["pg.transaction_session.discard"]
+
+[[link]]
 constructs = ["spelling:stmt_show_name"]
 forms = ["pg.transaction_session.show.name"]
 
