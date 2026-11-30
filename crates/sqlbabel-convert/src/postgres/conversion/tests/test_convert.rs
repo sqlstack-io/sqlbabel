@@ -459,6 +459,16 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
             expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {
+            description: "array_append of an integer array and a numeric, which PostgreSQL resolves to a numeric array",
+            query: "SELECT array_append(ARRAY[x1], 2.5) AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "array_cat of text and an integer array, which PostgreSQL has no overload for",
+            query: "SELECT array_cat(s, ARRAY[x1]) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
             description: "json_to_record in a select list, whose row type PostgreSQL cannot determine there",
             query: "SELECT json_to_record(CAST('{\"a\": 1}' AS json)) AS r FROM input",
             expected_category: RefusalCategory::TypeCondition,
