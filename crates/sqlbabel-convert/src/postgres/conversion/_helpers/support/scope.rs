@@ -34,6 +34,23 @@ pub(crate) struct Scope {
     pub(crate) merged: Vec<String>,
     /// Whether the block is the statement's own, with no enclosing query whose columns a name could read.
     pub(crate) top: bool,
+    /// The SQL functions the script created, which a call may name; empty where none may be called.
+    pub(crate) routines: Vec<Routine>,
+}
+
+/// A SQL function the script created, as a DuckDB macro of the same name holds it.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Routine {
+    /// The name as PostgreSQL folds it, in `public`.
+    pub(crate) name: String,
+    /// Each parameter's name and type, in order.
+    pub(crate) parameters: Vec<(String, PostgresType)>,
+    /// The declared result type.
+    pub(crate) returns: PostgresType,
+    /// The body's result as DuckDB SQL, cast to `returns`.
+    pub(crate) result: String,
+    /// Whether a NULL argument returns NULL without evaluating the body, as `STRICT` declares.
+    pub(crate) strict: bool,
 }
 
 impl Scope {

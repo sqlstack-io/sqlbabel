@@ -74,7 +74,12 @@ fn inner(node: &Value, site: Site<'_>) -> Result<Inner, Refusal> {
             ));
         }
     };
-    let (sql, columns) = block(payload, site.log, &site.scope.tables, false)?;
+    let (sql, columns) = block(
+        payload,
+        site.log,
+        (&site.scope.tables, &site.scope.routines),
+        false,
+    )?;
     let lone_aggregate = field(select, "group_by").is_null()
         && list(select, "expressions").iter().all(|item| {
             let call = match node_kind(item) {

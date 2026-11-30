@@ -13,7 +13,7 @@ use crate::postgres::conversion::_helpers::expressions::operators::{
 };
 use crate::postgres::conversion::_helpers::queries::joins::from_scope;
 use crate::postgres::conversion::_helpers::queries::sets::{lateral, position, set_call};
-use crate::postgres::conversion::_helpers::support::scope::{Columns, Scope, Site};
+use crate::postgres::conversion::_helpers::support::scope::{Columns, Routine, Scope, Site};
 use crate::postgres::conversion::_helpers::support::tree::{
     Payload, digits_value, field, flag, identifier, list, node_kind, outside, quoted, refused,
     understood,
@@ -37,7 +37,7 @@ pub(crate) fn statement(
     log: &ProvenanceLog,
 ) -> Result<(String, Vec<(String, PostgresType)>), Refusal> {
     match node_kind(node) {
-        Some(("select", payload)) => block(payload, log, &[], true),
+        Some(("select", payload)) => block(payload, log, (&[], &[]), true),
         Some((kind, _)) => Err(refused(
             kind,
             format!("no rule converts a {kind} statement"),
@@ -53,7 +53,7 @@ pub(crate) fn statement(
 pub(crate) fn block(
     payload: &Value,
     log: &ProvenanceLog,
-    visible: &[(String, Columns)],
+    (visible, routines): (&[(String, Columns)], &[Routine]),
     top: bool,
 ) -> Result<(String, Vec<(String, PostgresType)>), Refusal> {
     let select = understood(
@@ -99,6 +99,7 @@ pub(crate) fn block(
     )?;
     scope.tables = readable;
     scope.top = top;
+    scope.routines = routines.to_vec();
     let groups = group_keys(field(select, "group_by"), &scope)?;
     let aggregated = groups.is_some()
         || !field(select, "having").is_null()
@@ -197,18 +198,7 @@ pub(crate) fn block(
         sql.push_str(&format!(" WHERE {}", boolean(&condition, "where")?));
     }
     if let Some(groups) = &groups {
-        let keys: Vec<String> = groups
-            .iter()
-            .map(|key| match key.strip_prefix(MERGED_KEY) {
-                _ if scope.joined.is_empty() => quoted(key),
-                Some(name) => scope
-                    .row
-                    .iter()
-                    .find(|(column, _)| column == name)
-                    .map_or_else(|| quoted(name), |(_, emitted)| emitted.sql.clone()),
-                None => key.clone(),
-            })
-            .collect();
+        let keys: Vec<String> = groups.iter().map(|key| group_key(key, &scope)).collect();
         sql.push_str(&format!(" GROUP BY {}", keys.join(", ")));
     }
     let having_site = having;
@@ -767,10 +757,11 @@ fn output_at(key: &Value, site: Site<'_>) -> Result<Option<Value>, Refusal> {
         return Ok(None);
     };
     let outputs = &site.scope.outputs;
-    let Some((name, _)) = usize::try_from(position)
-        .ok()
-        .and_then(|position| position.checked_sub(1))
-        .and_then(|index| outputs.get(index))
+    let Some((name, _)) = outputs
+        .iter()
+        .zip(1_u64..)
+        .find(|(_, number)| *number == position)
+        .map(|(output, _)| output)
     else {
         return Err(outside(
             "order_by",
@@ -876,5 +867,18 @@ fn row_count(node: &Value, kind: &str) -> Result<String, Refusal> {
                 kind.to_ascii_uppercase()
             ),
         )),
+    }
+}
+
+/// The DuckDB SQL of the `GROUP BY` key `key`: a column a join merged reads the merged value, as PostgreSQL groups it.
+fn group_key(key: &str, scope: &Scope) -> String {
+    match key.strip_prefix(MERGED_KEY) {
+        _ if scope.joined.is_empty() => quoted(key),
+        Some(name) => scope
+            .row
+            .iter()
+            .find(|(column, _)| column == name)
+            .map_or_else(|| quoted(name), |(_, emitted)| emitted.sql.clone()),
+        None => key.to_owned(),
     }
 }

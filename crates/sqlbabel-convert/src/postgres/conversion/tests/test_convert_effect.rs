@@ -377,6 +377,236 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_statements: &[],
             expected_refusal: "refuses to drop and DuckDB drops",
         },
+        EffectTestCase {
+            description: "a SQL function becomes a typed macro, and a call passes each argument as its parameter's type",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &[
+                "CREATE FUNCTION f(a integer, b integer) RETURNS integer LANGUAGE sql AS 'SELECT a + b'",
+                "INSERT INTO t VALUES (f(1, '2'))",
+            ],
+            expected_statements: &[
+                "CREATE MACRO \"f\"(\"a\" INTEGER, \"b\" INTEGER) AS (\"a\" + \"b\")",
+                "INSERT INTO \"t\" VALUES (\"f\"(1, 2))",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "STRICT returns NULL for a NULL argument without evaluating the body; CALLED ON NULL INPUT evaluates it",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &[
+                "CREATE FUNCTION g(a integer) RETURNS integer STRICT RETURN coalesce(a, 7)",
+                "ALTER FUNCTION g(integer) CALLED ON NULL INPUT",
+            ],
+            expected_statements: &[
+                "CREATE MACRO \"g\"(\"a\" INTEGER) AS CASE WHEN \"a\" IS NULL THEN NULL ELSE coalesce(\"a\", 7) END",
+                "CREATE OR REPLACE MACRO \"g\"(\"a\" INTEGER) AS coalesce(\"a\", 7)",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a body's result is cast to the declared type, as PostgreSQL's assignment does",
+            setup: &[],
+            statements: &["CREATE FUNCTION w(a integer) RETURNS bigint RETURN a * 2"],
+            expected_statements: &[
+                "CREATE MACRO \"w\"(\"a\" INTEGER) AS CAST((\"a\" * 2) AS BIGINT)",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a second function of the same name, which PostgreSQL keeps as an overload, is refused",
+            setup: &[
+                "CREATE FUNCTION f(a integer, b integer) RETURNS integer LANGUAGE sql AS 'SELECT a + b'",
+            ],
+            statements: &["CREATE FUNCTION f(a bigint) RETURNS integer RETURN 1"],
+            expected_statements: &[],
+            expected_refusal: "already has a function named like `f`",
+        },
+        EffectTestCase {
+            description: "a name differing only in case, which DuckDB's macros fold, is refused",
+            setup: &[
+                "CREATE FUNCTION f(a integer, b integer) RETURNS integer LANGUAGE sql AS 'SELECT a + b'",
+            ],
+            statements: &["CREATE FUNCTION \"F\"(a integer) RETURNS integer RETURN a"],
+            expected_statements: &[],
+            expected_refusal: "already has a function named like `F`",
+        },
+        EffectTestCase {
+            description: "OR REPLACE with another result, which PostgreSQL refuses and a macro would take, is refused",
+            setup: &[
+                "CREATE FUNCTION f(a integer, b integer) RETURNS integer LANGUAGE sql AS 'SELECT a + b'",
+            ],
+            statements: &[
+                "CREATE OR REPLACE FUNCTION f(a integer, b integer) RETURNS bigint RETURN a",
+            ],
+            expected_statements: &[],
+            expected_refusal: "other parameters or another result",
+        },
+        EffectTestCase {
+            description: "a name pg_catalog holds, which every call reaches first, is refused",
+            setup: &[],
+            statements: &["CREATE FUNCTION abs(a integer) RETURNS integer RETURN a"],
+            expected_statements: &[],
+            expected_refusal: "names a built-in function",
+        },
+        EffectTestCase {
+            description: "a name only pg_catalog holds, which PostgreSQL resolves before the script's function, is refused",
+            setup: &[],
+            statements: &["CREATE FUNCTION int4pl(a integer) RETURNS integer RETURN a"],
+            expected_statements: &[],
+            expected_refusal: "names a built-in function",
+        },
+        EffectTestCase {
+            description: "a name only DuckDB holds, whose built-in the macro would hide, is refused",
+            setup: &[],
+            statements: &["CREATE FUNCTION list_reverse(a integer) RETURNS integer RETURN a"],
+            expected_statements: &[],
+            expected_refusal: "names a built-in function",
+        },
+        EffectTestCase {
+            description: "a body calling a volatile function is refused",
+            setup: &[],
+            statements: &[
+                "CREATE FUNCTION v(a double precision) RETURNS double precision RETURN a + random()",
+            ],
+            expected_statements: &[],
+            expected_refusal: "calls `random`",
+        },
+        EffectTestCase {
+            description: "a body reading the clock without parentheses is refused",
+            setup: &[],
+            statements: &["CREATE FUNCTION v(a date) RETURNS boolean RETURN a = current_date"],
+            expected_statements: &[],
+            expected_refusal: "calls `current_date`",
+        },
+        EffectTestCase {
+            description: "an argument PostgreSQL passes only by an explicit cast is refused",
+            setup: &[
+                "CREATE TABLE t (a integer)",
+                "CREATE FUNCTION f(a integer, b integer) RETURNS integer LANGUAGE sql AS 'SELECT a + b'",
+            ],
+            statements: &["INSERT INTO t VALUES (f(1::bigint, 2))"],
+            expected_statements: &[],
+            expected_refusal: "only by a cast",
+        },
+        EffectTestCase {
+            description: "a volatile argument, which a macro may evaluate once per use of its parameter, is refused",
+            setup: &[
+                "CREATE TABLE t (a integer)",
+                "CREATE FUNCTION f(a integer, b integer) RETURNS integer LANGUAGE sql AS 'SELECT a + b'",
+            ],
+            statements: &["INSERT INTO t VALUES (f(nextval('s')::integer, 2))"],
+            expected_statements: &[],
+            expected_refusal: "calls `nextval`",
+        },
+        EffectTestCase {
+            description: "an OUT parameter is refused",
+            setup: &[],
+            statements: &["CREATE FUNCTION o(OUT a integer) RETURNS integer RETURN 1"],
+            expected_statements: &[],
+            expected_refusal: "OUT, INOUT or VARIADIC",
+        },
+        EffectTestCase {
+            description: "another language is refused",
+            setup: &[],
+            statements: &[
+                "CREATE FUNCTION p(a integer) RETURNS integer LANGUAGE plpgsql AS 'begin return a; end'",
+            ],
+            expected_statements: &[],
+            expected_refusal: "language `plpgsql`",
+        },
+        EffectTestCase {
+            description: "a body with a FROM clause is refused",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &["CREATE FUNCTION c() RETURNS integer LANGUAGE sql AS 'SELECT a FROM t'"],
+            expected_statements: &[],
+            expected_refusal: "one result expression",
+        },
+        EffectTestCase {
+            description: "dropping a function a view could call, which PostgreSQL's view keeps calling, is refused",
+            setup: &[
+                "CREATE TABLE t (a integer)",
+                "CREATE FUNCTION f(a integer, b integer) RETURNS integer LANGUAGE sql AS 'SELECT a + b'",
+                "CREATE VIEW v AS SELECT f(a, a) AS r FROM t",
+            ],
+            statements: &["DROP FUNCTION f(integer, integer)"],
+            expected_statements: &[],
+            expected_refusal: "while a view exists",
+        },
+        EffectTestCase {
+            description: "a rename creates the macro again under the new name, which later calls use",
+            setup: &[
+                "CREATE TABLE t (a integer)",
+                "CREATE FUNCTION f(a integer, b integer) RETURNS integer LANGUAGE sql AS 'SELECT a + b'",
+            ],
+            statements: &[
+                "ALTER FUNCTION f(integer, integer) RENAME TO g",
+                "INSERT INTO t VALUES (g(1, 2))",
+                "DROP ROUTINE g",
+            ],
+            expected_statements: &[
+                "DROP MACRO \"f\"; CREATE MACRO \"g\"(\"a\" INTEGER, \"b\" INTEGER) AS (\"a\" + \"b\")",
+                "INSERT INTO \"t\" VALUES (\"g\"(1, 2))",
+                "DROP MACRO \"g\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a function moved to a schema the script creates is called by that schema",
+            setup: &[
+                "CREATE TABLE t (a integer)",
+                "CREATE SCHEMA s",
+                "CREATE FUNCTION f(a integer, b integer) RETURNS integer LANGUAGE sql AS 'SELECT a + b'",
+            ],
+            statements: &[
+                "ALTER FUNCTION f SET SCHEMA s",
+                "INSERT INTO t VALUES (s.f(1, 2))",
+            ],
+            expected_statements: &[
+                "DROP MACRO \"f\"; CREATE MACRO \"s\".\"f\"(\"a\" INTEGER, \"b\" INTEGER) AS (\"a\" + \"b\")",
+                "INSERT INTO \"t\" VALUES (\"s\".\"f\"(1, 2))",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "after a move, the unqualified name no longer reaches the function",
+            setup: &[
+                "CREATE TABLE t (a integer)",
+                "CREATE SCHEMA s",
+                "CREATE FUNCTION f(a integer, b integer) RETURNS integer LANGUAGE sql AS 'SELECT a + b'",
+                "ALTER FUNCTION f SET SCHEMA s",
+            ],
+            statements: &["INSERT INTO t VALUES (f(1, 2))"],
+            expected_statements: &[],
+            expected_refusal: "no rule converts f",
+        },
+        EffectTestCase {
+            description: "a move to a schema the script does not create is refused",
+            setup: &[
+                "CREATE FUNCTION f(a integer, b integer) RETURNS integer LANGUAGE sql AS 'SELECT a + b'",
+            ],
+            statements: &["ALTER FUNCTION f SET SCHEMA other"],
+            expected_statements: &[],
+            expected_refusal: "doesn't create schema `other`",
+        },
+        EffectTestCase {
+            description: "a function created in a rolled-back transaction is gone",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &[
+                "BEGIN",
+                "CREATE FUNCTION f(a integer, b integer) RETURNS integer LANGUAGE sql AS 'SELECT a + b'",
+                "ROLLBACK",
+                "INSERT INTO t VALUES (f(1, 2))",
+            ],
+            expected_statements: &[],
+            expected_refusal: "no rule converts f",
+        },
+        EffectTestCase {
+            description: "a function the script does not define is not dropped",
+            setup: &[],
+            statements: &["DROP FUNCTION g(integer)"],
+            expected_statements: &[],
+            expected_refusal: "doesn't define function `g`",
+        },
     ];
     for test_case in test_cases {
         let setup: Vec<String> = test_case

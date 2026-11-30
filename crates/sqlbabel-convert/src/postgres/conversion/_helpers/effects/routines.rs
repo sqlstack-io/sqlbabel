@@ -1,0 +1,564 @@
+//! SQL functions the script creates, renames, moves and drops, each held as a typed DuckDB macro; DuckDB has no `ALTER MACRO`, so an alteration creates the macro again from the body the catalog keeps.
+
+use serde_json::{Map, Value};
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_parse::postgres::parse::main::parse::parse;
+use sqlbabel_semantics::duckdb::profile::main::duckdb_builtin_function::duckdb_builtin_function;
+use sqlbabel_semantics::postgres::profile::main::postgres_builtin_function::postgres_builtin_function;
+
+use crate::postgres::conversion::_helpers::effects::catalog::{
+    Catalog, assignable, object_name, row_site, written_name,
+};
+use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
+use crate::postgres::conversion::_helpers::expressions::operators::coerced;
+use crate::postgres::conversion::_helpers::functions::routine_calls::impure;
+use crate::postgres::conversion::_helpers::support::scope::{Routine, Scope};
+use crate::postgres::conversion::_helpers::support::tree::{
+    field, identifier, list, node_kind, quoted, refused, understood,
+};
+use crate::postgres::conversion::_helpers::support::typing::{CastTarget, cast_target};
+use crate::postgres::conversion::constants::{
+    FUNCTION_NODE, IN_MODE, NULL_INPUT_OPTIONS, PUBLIC_SCHEMA, RETURN_NODE, ROUTINE_OPTIONS,
+    ROUTINE_RULE, SQL_LANGUAGE, STORED_TYPES, STRICT_OPTION, VOLATILITY_OPTIONS,
+};
+use crate::postgres::conversion::models::PostgresType;
+
+/// `CREATE [OR REPLACE] FUNCTION` of a SQL function whose body is one result expression, as a typed DuckDB macro; `OR REPLACE` only of a function with the same parameters and result, where PostgreSQL replaces its body.
+pub(crate) fn create_function(
+    payload: &Value,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let created = understood(
+        payload,
+        "create_function",
+        &[
+            "name",
+            "parameters",
+            "return_type",
+            "body",
+            "or_replace",
+            "language",
+            "returns_null_on_null_input",
+            "options",
+            "has_parens",
+        ],
+    )?;
+    let _rule = log.rule(ROUTINE_RULE);
+    let name = object_name(field(created, "name"))?;
+    let strict = options(created)?;
+    let parameters = parameters(list(created, "parameters"))?;
+    let returns = match field(created, "return_type") {
+        Value::Null => {
+            return Err(refused(
+                "create_function",
+                "no rule converts a function without RETURNS".to_owned(),
+            ));
+        }
+        data_type => signature_type(data_type)?,
+    };
+    let body = body_expression(field(created, "body"))?;
+    if let Some(reason) = impure(&body) {
+        return Err(refused(
+            "create_function",
+            format!(
+                "the body {reason}, so its result could change with more than its arguments, as its declared volatility may not allow"
+            ),
+        ));
+    }
+    let scope = Scope {
+        columns: parameters.clone(),
+        ..Scope::default()
+    };
+    let value = expression(&body, row_site(&scope, log))?;
+    assignable(&value, returns)?;
+    let result = match value.data_type {
+        PostgresType::Null => format!("CAST(NULL AS {})", returns.duckdb_name()),
+        _ => coerced(&value, returns, "create_function")?,
+    };
+    let routine = Routine {
+        name,
+        parameters,
+        returns,
+        result,
+        strict,
+    };
+    let replaced = catalog
+        .routines
+        .iter()
+        .position(|existing| existing.name == routine.name);
+    match (
+        replaced,
+        created.get("or_replace") == Some(&Value::Bool(true)),
+    ) {
+        (Some(index), true) => {
+            let existing = &catalog.routines[index];
+            if existing.parameters != routine.parameters || existing.returns != routine.returns {
+                return Err(refused(
+                    "create_function",
+                    format!(
+                        "`{}` exists with other parameters or another result, which PostgreSQL keeps as an overload or refuses to change, and a DuckDB macro would replace",
+                        routine.name
+                    ),
+                ));
+            }
+            let sql = macro_sql(&routine, true);
+            catalog.routines[index] = routine;
+            Ok(sql)
+        }
+        _ => {
+            free_name(&routine.name, catalog)?;
+            let sql = macro_sql(&routine, false);
+            catalog.routines.push(routine);
+            Ok(sql)
+        }
+    }
+}
+
+/// `DROP FUNCTION | ROUTINE [IF EXISTS] name [(argument types)]` of one function the script created, while no view could call it, and the index of the routine it drops; refused for a list, which DuckDB drops one at a time, and for `CASCADE`.
+pub(crate) fn drop_routine(
+    object: &Map<String, Value>,
+    catalog: &Catalog,
+) -> Result<(String, usize), Refusal> {
+    let [listed] = list(object, "objects") else {
+        return Err(refused(
+            "drop_object",
+            "no rule drops a list of functions, which DuckDB drops one at a time".to_owned(),
+        ));
+    };
+    if object.get("cascade") == Some(&Value::Bool(true)) {
+        return Err(refused(
+            "drop_object",
+            "no rule converts DROP FUNCTION ... CASCADE".to_owned(),
+        ));
+    }
+    let index = named_routine(listed, catalog)?;
+    unviewed(catalog, ("drop_object", "drop"))?;
+    let sql = format!("DROP MACRO {}", written_name(&catalog.routines[index].name));
+    Ok((sql, index))
+}
+
+/// `ALTER FUNCTION | ROUTINE name [(argument types)]` of a function the script created: `RENAME TO`, `SET SCHEMA` into `public` or a schema the script created, or its NULL-input behaviour; DuckDB has no `ALTER MACRO`, so each creates the macro again. Also the index of the routine it alters and the routine it becomes.
+pub(crate) fn alter_routine(
+    alter: &Map<String, Value>,
+    catalog: &Catalog,
+) -> Result<(String, (usize, Routine)), Refusal> {
+    let operands = list(alter, "operands");
+    let Some((signature, changes)) = operands.split_first() else {
+        return Err(refused(
+            "alter_object",
+            "the ALTER names no function".to_owned(),
+        ));
+    };
+    let index = named_routine(signature, catalog)?;
+    let routine = catalog.routines[index].clone();
+    let schema = routine
+        .name
+        .rsplit_once('.')
+        .map(|(schema, _)| schema.to_owned());
+    let bare = routine
+        .name
+        .rsplit('.')
+        .next()
+        .unwrap_or_default()
+        .to_owned();
+    let new_name = match (field(alter, "action").as_str(), changes) {
+        (Some("RENAME"), [new]) => {
+            let new = identifier(node_kind(new).map_or(new, |(_, payload)| payload))?;
+            schema.map_or_else(|| new.clone(), |schema| format!("{schema}.{new}"))
+        }
+        (Some("SET SCHEMA"), [new]) => {
+            match identifier(node_kind(new).map_or(new, |(_, payload)| payload))?.as_str() {
+                PUBLIC_SCHEMA => bare,
+                schema if catalog.schemas.iter().any(|known| known == schema) => {
+                    format!("{schema}.{bare}")
+                }
+                schema => {
+                    return Err(refused(
+                        "alter_object",
+                        format!("this script doesn't create schema `{schema}`"),
+                    ));
+                }
+            }
+        }
+        (None, changes) => {
+            let strict = null_input(changes)?;
+            let altered = Routine { strict, ..routine };
+            let sql = macro_sql(&altered, true);
+            return Ok((sql, (index, altered)));
+        }
+        _ => {
+            return Err(refused(
+                "alter_object",
+                "no rule converts this ALTER FUNCTION".to_owned(),
+            ));
+        }
+    };
+    if new_name == routine.name {
+        return Err(refused(
+            "alter_object",
+            format!("`{new_name}` already has that name, which PostgreSQL refuses"),
+        ));
+    }
+    unviewed(catalog, ("alter_object", "rename or move"))?;
+    let others = Catalog {
+        routines: catalog
+            .routines
+            .iter()
+            .filter(|existing| existing.name != routine.name)
+            .cloned()
+            .collect(),
+        schemas: catalog.schemas.clone(),
+        ..Catalog::default()
+    };
+    free_name(&new_name, &others)?;
+    let moved = Routine {
+        name: new_name,
+        ..routine
+    };
+    let sql = format!(
+        "DROP MACRO {}; {}",
+        written_name(&catalog.routines[index].name),
+        macro_sql(&moved, false)
+    );
+    Ok((sql, (index, moved)))
+}
+
+/// The macro holding `routine`: its typed parameters and its result, guarded so a NULL argument returns NULL without evaluating the body where `STRICT` declares it.
+fn macro_sql(routine: &Routine, replace: bool) -> String {
+    let parameters: Vec<String> = routine
+        .parameters
+        .iter()
+        .map(|(name, data_type)| format!("{} {}", quoted(name), data_type.duckdb_name()))
+        .collect();
+    let body = match (routine.strict, routine.parameters.is_empty()) {
+        (true, false) => {
+            let nulls: Vec<String> = routine
+                .parameters
+                .iter()
+                .map(|(name, _)| format!("{} IS NULL", quoted(name)))
+                .collect();
+            format!(
+                "CASE WHEN {} THEN NULL ELSE {} END",
+                nulls.join(" OR "),
+                routine.result
+            )
+        }
+        _ => routine.result.clone(),
+    };
+    format!(
+        "CREATE {}MACRO {}({}) AS {body}",
+        ["", "OR REPLACE "][usize::from(replace)],
+        written_name(&routine.name),
+        parameters.join(", ")
+    )
+}
+
+/// Refuses a name a call could reach another function by: one `pg_catalog` holds, which PostgreSQL resolves first, one DuckDB holds, which the macro would hide from every later call, one a function of the script already has in any case, which DuckDB folds, or one in a schema the script did not create.
+fn free_name(name: &str, catalog: &Catalog) -> Result<(), Refusal> {
+    let (schema, bare) = match name.rsplit_once('.') {
+        Some((schema, bare)) => (Some(schema), bare),
+        None => (None, name),
+    };
+    if let Some(schema) = schema
+        && !catalog.schemas.iter().any(|known| known == schema)
+    {
+        return Err(refused(
+            "create_function",
+            format!("this script doesn't create schema `{schema}`"),
+        ));
+    }
+    if postgres_builtin_function(bare) || duckdb_builtin_function(bare) {
+        return Err(refused(
+            "create_function",
+            format!(
+                "`{bare}` names a built-in function, which PostgreSQL resolves first or a DuckDB macro would hide"
+            ),
+        ));
+    }
+    let taken = catalog.routines.iter().any(|existing| {
+        existing
+            .name
+            .rsplit('.')
+            .next()
+            .is_some_and(|other| other.eq_ignore_ascii_case(bare))
+    });
+    match taken {
+        true => Err(refused(
+            "create_function",
+            format!(
+                "the script already has a function named like `{bare}`, which PostgreSQL may keep as an overload and DuckDB's macros, folding names, cannot"
+            ),
+        )),
+        false => Ok(()),
+    }
+}
+
+/// Refuses the statement `kind`, a function `what`, while a view exists: PostgreSQL binds a view to the function itself, and DuckDB looks its macro up by name each time the view is read.
+fn unviewed(catalog: &Catalog, (kind, what): (&str, &str)) -> Result<(), Refusal> {
+    match catalog.relations.iter().any(|relation| relation.view) {
+        true => Err(refused(
+            kind,
+            format!(
+                "no rule converts a function {what} while a view exists: PostgreSQL's view keeps calling the function, DuckDB's looks the name up again"
+            ),
+        )),
+        false => Ok(()),
+    }
+}
+
+/// Whether the function is `STRICT`, from its options: its language must be SQL, and each other option the body, the NULL-input behaviour or the volatility, each at most once.
+fn options(created: &Map<String, Value>) -> Result<bool, Refusal> {
+    let refusal = |reason: String| refused("create_function", reason);
+    let words: Vec<&str> = list(created, "options")
+        .iter()
+        .map(|option| option_word(option).unwrap_or_default())
+        .collect();
+    for word in &words {
+        let known = ROUTINE_OPTIONS.contains(word)
+            || NULL_INPUT_OPTIONS.contains(word)
+            || VOLATILITY_OPTIONS.contains(word);
+        if !known {
+            return Err(refusal(format!(
+                "no rule converts a function with `{word}`"
+            )));
+        }
+    }
+    let count = |set: &[&str]| words.iter().filter(|word| set.contains(word)).count();
+    if count(NULL_INPUT_OPTIONS) > 1
+        || count(VOLATILITY_OPTIONS) > 1
+        || ROUTINE_OPTIONS.iter().any(|option| count(&[option]) > 1)
+    {
+        return Err(outside_options());
+    }
+    let sql_body = field(created, "body")
+        .as_object()
+        .is_some_and(|body| body.contains_key("Return") || body.contains_key("Statements"));
+    match field(created, "language").as_str() {
+        Some(SQL_LANGUAGE) => {}
+        None if sql_body => {}
+        language => {
+            return Err(refusal(format!(
+                "no rule converts a function in language `{}`",
+                language.unwrap_or_default()
+            )));
+        }
+    }
+    Ok(words.contains(&STRICT_OPTION))
+}
+
+/// The refusal of options PostgreSQL rejects as conflicting or redundant.
+fn outside_options() -> Refusal {
+    refused(
+        "create_function",
+        "PostgreSQL rejects a function option given twice or with a conflicting one".to_owned(),
+    )
+}
+
+/// The NULL-input behaviour `ALTER FUNCTION` sets: exactly one `STRICT` or `CALLED ON NULL INPUT`.
+fn null_input(changes: &[Value]) -> Result<bool, Refusal> {
+    let words: Vec<&str> = changes
+        .iter()
+        .map(|change| option_word(change).unwrap_or_default())
+        .collect();
+    match words.as_slice() {
+        [word] if NULL_INPUT_OPTIONS.contains(word) => Ok(*word == STRICT_OPTION),
+        _ => Err(refused(
+            "alter_object",
+            "no rule converts this ALTER FUNCTION: only one NULL-input behaviour".to_owned(),
+        )),
+    }
+}
+
+/// The keyword of an option written as a tuple, as `(STRICT)` or `(LANGUAGE 'sql')` are.
+fn option_word(option: &Value) -> Option<&str> {
+    option
+        .get("tuple")?
+        .get("expressions")?
+        .get(0)?
+        .get("var")?
+        .get("this")?
+        .as_str()
+}
+
+/// The parameters, each named, `IN` and of a type DuckDB holds as PostgreSQL does; names distinct, as PostgreSQL requires.
+fn parameters(nodes: &[Value]) -> Result<Vec<(String, PostgresType)>, Refusal> {
+    let mut parameters: Vec<(String, PostgresType)> = Vec::new();
+    for node in nodes {
+        let parameter = understood(node, "parameter", &["name", "data_type", "mode"])?;
+        if !matches!(field(parameter, "mode").as_str(), None | Some("In")) {
+            return Err(refused(
+                "parameter",
+                "no rule converts an OUT, INOUT or VARIADIC parameter".to_owned(),
+            ));
+        }
+        let name = match field(parameter, "name") {
+            Value::Null => {
+                return Err(refused(
+                    "parameter",
+                    "no rule converts an unnamed parameter, which the body reads as $n".to_owned(),
+                ));
+            }
+            name => identifier(name)?,
+        };
+        if parameters.iter().any(|(existing, _)| *existing == name) {
+            return Err(refused(
+                "parameter",
+                format!("PostgreSQL rejects a second parameter named `{name}`"),
+            ));
+        }
+        parameters.push((name, signature_type(field(parameter, "data_type"))?));
+    }
+    Ok(parameters)
+}
+
+/// A parameter or result type DuckDB holds, orders and returns as PostgreSQL does.
+fn signature_type(node: &Value) -> Result<PostgresType, Refusal> {
+    match cast_target(node)? {
+        CastTarget::Exact(data_type) if STORED_TYPES.contains(&data_type) => Ok(data_type),
+        target => Err(refused(
+            "data_type",
+            format!(
+                "no rule converts a function taking or returning {}",
+                target.name()
+            ),
+        )),
+    }
+}
+
+/// The one expression a SQL body returns: `RETURN expression`, a string holding `SELECT expression`, or `BEGIN ATOMIC` holding one such `SELECT` or `RETURN`.
+fn body_expression(body: &Value) -> Result<Value, Refusal> {
+    let refusal = || {
+        refused(
+            "create_function",
+            "no rule converts a body other than one result expression: RETURN, or a lone SELECT without FROM".to_owned(),
+        )
+    };
+    let body = body.as_object().ok_or_else(refusal)?;
+    let statement = match (
+        body.get("Return"),
+        body.get("StringLiteral"),
+        body.get("Statements"),
+    ) {
+        (Some(expression), _, _) => return Ok(expression.clone()),
+        (_, Some(Value::String(text)), _) => {
+            let parsed = parse(text).map_err(|_| refusal())?;
+            match (parsed.gaps.is_empty(), parsed.statements.as_slice()) {
+                (true, [statement]) => serde_json::to_value(statement).map_err(|_| refusal())?,
+                _ => return Err(refusal()),
+            }
+        }
+        (_, _, Some(Value::Array(statements))) => match statements.as_slice() {
+            [statement] => statement.clone(),
+            _ => return Err(refusal()),
+        },
+        _ => return Err(refusal()),
+    };
+    match node_kind(&statement) {
+        Some((RETURN_NODE, expression)) => Ok(expression.clone()),
+        Some(("select", select)) => {
+            let select = understood(select, "select", &["expressions"]).map_err(|_| refusal())?;
+            match list(select, "expressions") {
+                [item] => Ok(match node_kind(item) {
+                    Some(("alias", alias)) => alias.get("this").cloned().ok_or_else(refusal)?,
+                    _ => item.clone(),
+                }),
+                _ => Err(refusal()),
+            }
+        }
+        _ => Err(refusal()),
+    }
+}
+
+/// The index of the function a signature names, `name` or `name(argument types)`, among the script's; refused for any other, so a built-in is never touched.
+fn named_routine(node: &Value, catalog: &Catalog) -> Result<usize, Refusal> {
+    let (kind, payload) = node_kind(node).unwrap_or(("", node));
+    let dotted = match kind {
+        "dot" => {
+            let schema = payload.get("this").and_then(|this| this.get("identifier"));
+            schema
+                .and_then(|schema| schema.get("name")?.as_str())
+                .zip(
+                    payload
+                        .get("field")
+                        .and_then(|field| field.get("name")?.as_str()),
+                )
+                .map(|(schema, name)| format!("{schema}.{name}"))
+        }
+        _ => None,
+    };
+    let name = dotted.unwrap_or_else(|| {
+        payload
+            .get("name")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned()
+    });
+    let name = name
+        .strip_prefix(&format!("{PUBLIC_SCHEMA}."))
+        .unwrap_or(&name);
+    let Some(index) = catalog
+        .routines
+        .iter()
+        .position(|routine| routine.name == name)
+    else {
+        return Err(refused(
+            "function",
+            format!("this script doesn't define function `{name}`"),
+        ));
+    };
+    if kind == FUNCTION_NODE && payload.get("args").is_some() {
+        let types: Vec<PostgresType> = payload
+            .get("args")
+            .and_then(Value::as_array)
+            .map_or(&[][..], Vec::as_slice)
+            .iter()
+            .map(argument_type)
+            .collect::<Result<_, _>>()?;
+        let declared: Vec<PostgresType> = catalog.routines[index]
+            .parameters
+            .iter()
+            .map(|(_, data_type)| *data_type)
+            .collect();
+        if types != declared {
+            return Err(refused(
+                "function",
+                format!("`{name}` takes other argument types than the signature names"),
+            ));
+        }
+    }
+    Ok(index)
+}
+
+/// The type of one argument of a signature: `type`, `name type` or `IN [name] type`.
+fn argument_type(node: &Value) -> Result<PostgresType, Refusal> {
+    match node_kind(node) {
+        Some(("data_type", data_type)) => signature_type(data_type),
+        Some(("column_def", column)) => {
+            signature_type(column.get("data_type").unwrap_or(&Value::Null))
+        }
+        Some(("tuple", tuple)) => match tuple
+            .get("expressions")
+            .and_then(Value::as_array)
+            .map_or(&[][..], Vec::as_slice)
+        {
+            [mode, argument]
+                if mode
+                    .get("var")
+                    .and_then(|var| var.get("this"))
+                    .and_then(Value::as_str)
+                    == Some(IN_MODE) =>
+            {
+                argument_type(argument)
+            }
+            _ => Err(refused(
+                "function",
+                "no rule reads an OUT, INOUT or VARIADIC argument in a signature".to_owned(),
+            )),
+        },
+        _ => Err(refused(
+            "function",
+            "no rule reads this argument of a signature".to_owned(),
+        )),
+    }
+}
