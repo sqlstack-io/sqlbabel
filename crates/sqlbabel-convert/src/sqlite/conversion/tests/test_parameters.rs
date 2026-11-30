@@ -1,8 +1,11 @@
 //! Binding parameter markers: SQLite's numbering, each value's storage class, and the refusals.
 
+use crate::sqlite::analysis::main::analyze_effect::analyze_effect;
 use crate::sqlite::conversion::models::StorageClass;
 use crate::sqlite::conversion::tests::helpers::bound_conversion;
-use crate::sqlite::conversion::tests::test_types::{BoundConversion, ParameterTestCase};
+use crate::sqlite::conversion::tests::test_types::{
+    BoundConversion, ParameterTestCase, ScriptBindingTestCase,
+};
 
 #[test]
 fn given_bound_markers_when_converted_then_each_is_a_duckdb_parameter_typed_by_its_value_or_refused_naming_it()
@@ -133,6 +136,94 @@ fn given_bound_markers_when_converted_then_each_is_a_duckdb_parameter_typed_by_i
                 .map(BoundConversion::owned)
                 .map_err(str::to_owned),
             "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_script_with_bound_markers_when_converted_then_each_marker_is_its_literal_or_the_script_is_refused()
+ {
+    let test_cases = [
+        ScriptBindingTestCase {
+            description: "each statement takes the values its markers name, a name in every statement naming it",
+            statements: &[
+                "CREATE TABLE t(a INTEGER, b TEXT)",
+                "INSERT INTO t VALUES (?1, :b)",
+                "UPDATE t SET a = a + ?2 WHERE b = :b RETURNING a",
+            ],
+            bindings: &[("?1", "1"), (":b", "'x'"), ("?2", "5")],
+            expected_statements: &[
+                "CREATE TABLE \"t\" (\"a\" BIGINT, \"b\" VARCHAR)",
+                "INSERT INTO \"t\" VALUES (CAST(1 AS BIGINT), CAST('x' AS VARCHAR))",
+                "UPDATE \"t\" SET \"a\" = \"a\" + CAST(5 AS BIGINT) WHERE \"b\" = CAST('x' AS VARCHAR) RETURNING \"a\"",
+            ],
+            expected_refusal: "",
+        },
+        ScriptBindingTestCase {
+            description: "?N binds no name another statement numbers N",
+            statements: &[
+                "CREATE TABLE t(a INTEGER)",
+                "INSERT INTO t VALUES (:x)",
+                "UPDATE t SET a = a + ?1 RETURNING a",
+            ],
+            bindings: &[("?1", "5")],
+            expected_statements: &[],
+            expected_refusal: "the parameter :x has no bound value; pass --bind :x=LITERAL (bindings= in Python)",
+        },
+        ScriptBindingTestCase {
+            description: "a value no statement names",
+            statements: &["CREATE TABLE t(a INTEGER)", "INSERT INTO t VALUES (?1)"],
+            bindings: &[("?1", "1"), (":z", "2")],
+            expected_statements: &[],
+            expected_refusal: "a value is bound to :z, which no statement names",
+        },
+        ScriptBindingTestCase {
+            description: "a view naming a parameter, which SQLite refuses",
+            statements: &[
+                "CREATE TABLE t(a INTEGER)",
+                "CREATE VIEW v AS SELECT ?1 AS b",
+            ],
+            bindings: &[("?1", "1")],
+            expected_statements: &[],
+            expected_refusal: "parameters are not allowed in views",
+        },
+    ];
+    for test_case in test_cases {
+        let statements: Vec<String> = test_case
+            .statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let bindings: Vec<(String, String)> = test_case
+            .bindings
+            .iter()
+            .map(|(marker, value)| ((*marker).to_owned(), (*value).to_owned()))
+            .collect();
+        let converted = analyze_effect((&[], &statements), &[], &bindings);
+        let converted_statements: Vec<String> = converted
+            .as_ref()
+            .map_or_else(|_| Vec::new(), |converted| converted.statements.clone());
+        let reason: String = converted
+            .as_ref()
+            .map_or_else(|refusal| refusal.reason.clone(), |_| String::new());
+        let expected_statements: Vec<String> = test_case
+            .expected_statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        assert_eq!(
+            (
+                converted_statements,
+                reason.contains(test_case.expected_refusal),
+                reason.is_empty()
+            ),
+            (
+                expected_statements,
+                true,
+                test_case.expected_refusal.is_empty()
+            ),
+            "{}: {reason}",
             test_case.description
         );
     }

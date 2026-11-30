@@ -25,6 +25,8 @@ struct Numbering {
     markers: BTreeMap<u32, BTreeSet<String>>,
     /// The number of the statement's one `?`, if it has one.
     anonymous: Option<u32>,
+    /// The numbers a `?` or `?N` marker names, rather than only a name.
+    positional: BTreeSet<u32>,
 }
 
 impl Numbering {
@@ -35,9 +37,19 @@ impl Numbering {
             .find(|(_, markers)| markers.contains(marker))
             .map(|(number, _)| *number)
     }
+
+    /// Whether the statement names `marker`; where `strict`, `?N` names only a `?` or `?N` marker, not the name SQLite also numbers N.
+    fn names(&self, marker: &str, strict: bool) -> bool {
+        match self.number(marker) {
+            Some(number) => {
+                !(strict && marker.starts_with('?')) || self.positional.contains(&number)
+            }
+            None => false,
+        }
+    }
 }
 
-/// `node` with every marker rewritten as a bound parameter numbered for DuckDB, and the DuckDB literal of each `$n` in order; `inline` writes each literal in place of its `$n` and returns none. A marker bound to no value refuses, as does a binding naming no marker.
+/// `node` with every marker rewritten as a bound parameter numbered for DuckDB, and the DuckDB literal of each `$n` in order; `inline` writes each literal in place of its `$n` and returns none, and binds a named marker by its name only. A marker bound to no value refuses, as does a binding naming no marker.
 pub(crate) fn bind_parameters(
     node: Value,
     source: &str,
@@ -47,7 +59,7 @@ pub(crate) fn bind_parameters(
     let numbering = numbering(source)?;
     if let Some((marker, _)) = bindings
         .iter()
-        .find(|(marker, _)| numbering.number(marker).is_none())
+        .find(|(marker, _)| !numbering.names(marker, inline))
     {
         return Err(refused(
             "parameter",
@@ -107,9 +119,16 @@ pub(crate) fn named_bindings(
     let numbering = numbering(source)?;
     Ok(bindings
         .iter()
-        .filter(|(marker, _)| numbering.number(marker).is_some())
+        .filter(|(marker, _)| numbering.names(marker, true))
         .cloned()
         .collect())
+}
+
+/// Whether the statement `source` holds a parameter marker.
+pub(crate) fn has_markers(source: &str) -> bool {
+    scan(source)
+        .iter()
+        .any(|token| token.kind == TokenKind::Variable)
 }
 
 /// SQLite's parameter numbers, assigned in token order: `?` takes the next number, `?N` the number N, and a name its first use's next number.
@@ -117,6 +136,7 @@ fn numbering(source: &str) -> Result<Numbering, Refusal> {
     let mut numbering = Numbering {
         markers: BTreeMap::new(),
         anonymous: None,
+        positional: BTreeSet::new(),
     };
     let mut names: BTreeMap<String, u32> = BTreeMap::new();
     let mut last: u32 = 0;
@@ -159,6 +179,9 @@ fn numbering(source: &str) -> Result<Numbering, Refusal> {
                 }
             },
         };
+        if text.starts_with('?') {
+            numbering.positional.insert(number);
+        }
         numbering
             .markers
             .entry(number)
