@@ -36,6 +36,20 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             expected_types: &[PostgresType::Timestamptz, PostgresType::Timestamptz],
         },
         ConvertTestCase {
+            description: "a clock value of a precision rounds half up to it, six digits left as they are",
+            query: "SELECT current_timestamp(0) AS a, localtimestamp(3) AS b, current_timestamp(6) AS c FROM input",
+            expected_sql: &[
+                "time_bucket(INTERVAL '1000000 microseconds', current_timestamp + INTERVAL '500000 microseconds') AS \"a\"",
+                "time_bucket(INTERVAL '1000 microseconds', localtimestamp + INTERVAL '500 microseconds') AS \"b\"",
+                "current_timestamp AS \"c\"",
+            ],
+            expected_types: &[
+                PostgresType::Timestamptz,
+                PostgresType::Timestamp,
+                PostgresType::Timestamptz,
+            ],
+        },
+        ConvertTestCase {
             description: "random of literal bounds the wrong way round raises without a run-time check",
             query: "SELECT random(5, 1) AS r FROM input",
             expected_sql: &[

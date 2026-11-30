@@ -1008,14 +1008,14 @@ fn finite_literal(sql: &str, to: PostgresType) -> bool {
         })
 }
 
-/// `current_date`, `current_timestamp`, `localtimestamp` or `localtime` written without parentheses, or `now()` or `transaction_timestamp()`: the start of the transaction in the session's zone, as DuckDB's keywords of the same names and its `now()` read it.
+/// `current_date`, `current_timestamp`, `localtimestamp` or `localtime` written without parentheses, or `now()`, `transaction_timestamp()` or `statement_timestamp()`: the start of the transaction in the session's zone, as DuckDB's keywords of the same names and its `now()` read it. `statement_timestamp()` is the statement's start, the same instant while each statement commits alone; an effect statement inside an explicit transaction that calls it is refused before it reaches here.
 pub(crate) fn clock_value(name: &str, site: Site<'_>) -> Result<Emitted, Refusal> {
     let data_type = match name {
         "current_date" => PostgresType::Date,
         "current_timestamp" => PostgresType::Timestamptz,
         "localtimestamp" => PostgresType::Timestamp,
         "localtime" => PostgresType::Time,
-        "now" | "transaction_timestamp" => {
+        "now" | "transaction_timestamp" | "statement_timestamp" => {
             let _rule = site.log.rule(DATETIME_RULE);
             return Ok(typed("now()".to_owned(), PostgresType::Timestamptz));
         }
@@ -1028,6 +1028,43 @@ pub(crate) fn clock_value(name: &str, site: Site<'_>) -> Result<Emitted, Refusal
     };
     let _rule = site.log.rule(DATETIME_RULE);
     Ok(typed(name.to_owned(), data_type))
+}
+
+/// `current_timestamp(p)` or `localtimestamp(p)`: the transaction's start rounded half up to `p` fractional-second digits, as PostgreSQL's typmod rounding does, through DuckDB's `time_bucket` of half a step later. `p` is the literal PostgreSQL's grammar requires, folded here; six digits keep the value as it is.
+pub(crate) fn rounded_clock_value(
+    name: &str,
+    args: &[Emitted],
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let data_type = match name {
+        "current_timestamp" => PostgresType::Timestamptz,
+        _ => PostgresType::Timestamp,
+    };
+    let digits = match args {
+        [
+            Emitted {
+                literal: Some(Literal::Number(digits)),
+                ..
+            },
+        ] => digits.parse::<u32>().ok().filter(|digits| *digits <= 6),
+        _ => None,
+    };
+    let Some(digits) = digits else {
+        return Err(refused_function(
+            name,
+            format!("no rule converts {name} of a precision other than 0 to 6 digits"),
+        ));
+    };
+    let _rule = site.log.rule(DATETIME_RULE);
+    let step = 10_u32.pow(6 - digits);
+    let sql = match step {
+        1 => name.to_owned(),
+        _ => format!(
+            "time_bucket(INTERVAL '{step} microseconds', {name} + INTERVAL '{} microseconds')",
+            step / 2
+        ),
+    };
+    Ok(typed(sql, data_type))
 }
 
 /// A date or time function: `isfinite` and the `make_` constructors.
