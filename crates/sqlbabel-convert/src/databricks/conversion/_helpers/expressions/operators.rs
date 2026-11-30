@@ -14,15 +14,17 @@ use crate::databricks::conversion::_helpers::functions::intervals::{
 use crate::databricks::conversion::_helpers::functions::numbers::{
     decimal_arithmetic, decimal_quotient, quotient, remainder,
 };
+use crate::databricks::conversion::_helpers::queries::query::subquery;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
-    digits_value, field, flag, list, outside, refused, understood,
+    digits_value, field, flag, list, node_kind, outside, refused, understood,
 };
 use crate::databricks::conversion::_helpers::support::typing::wider_integer;
 use crate::databricks::conversion::constants::{
     ARITHMETIC_RULE, BETWEEN_RULE, BOOLEAN_RULE, CALENDAR_EQUALITY, CASE_RULE, COMPARISON_RULE,
-    DIVISION_RULE, IN_LIST_RULE, MALFORMED_NUMBER_ERROR, MALFORMED_NUMBER_TEXT,
-    NOT_NUMBER_CHARACTER, NULL_TEST_RULE, UNREAD_NUMBER_ERROR, WHOLE_NUMBER_TEXT,
+    DIVISION_RULE, IN_LIST_RULE, IN_SUBQUERY_NEGATED, MALFORMED_NUMBER_ERROR,
+    MALFORMED_NUMBER_TEXT, NOT_NUMBER_CHARACTER, NULL_TEST_RULE, UNREAD_NUMBER_ERROR,
+    WHOLE_NUMBER_TEXT,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -182,6 +184,9 @@ pub(crate) fn logical(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emi
 /// `NOT` on a boolean.
 pub(crate) fn not(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let not = understood(payload, "not", &["this"])?;
+    if tests_subquery(field(not, "this")) {
+        return Err(refused("in", IN_SUBQUERY_NEGATED.to_owned()));
+    }
     let operand = expression(field(not, "this"), site)?;
     let _rule = site.log.rule(BOOLEAN_RULE);
     Ok(typed(
@@ -226,14 +231,59 @@ pub(crate) fn between(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
 
 /// `[NOT] IN` a list whose values share the operand's type, integers widened to the widest.
 pub(crate) fn in_list(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    let test = understood(payload, "in", &["this", "expressions", "not"])?;
+    let test = understood(payload, "in", &["this", "expressions", "not", "query"])?;
     let operand = expression(field(test, "this"), site)?;
+    if let Some(query) = test.get("query").filter(|query| !query.is_null()) {
+        if flag(test, "not") {
+            return Err(refused("in", IN_SUBQUERY_NEGATED.to_owned()));
+        }
+        return in_subquery(operand, query, site);
+    }
     let mut values = vec![operand];
     for item in list(test, "expressions") {
         values.push(expression(item, site)?);
     }
     let _rule = site.log.rule(IN_LIST_RULE);
     membership(&values, flag(test, "not"))
+}
+
+/// Whether `node`, inside its parentheses, is `IN` a subquery.
+fn tests_subquery(node: &Value) -> bool {
+    match node_kind(node) {
+        Some(("paren", payload)) => payload.get("this").is_some_and(tests_subquery),
+        Some(("in", payload)) => payload.get("query").is_some_and(|query| !query.is_null()),
+        _ => false,
+    }
+}
+
+/// `IN` a subquery that reads nothing of the query around it, whose one column has the operand's type: TRUE where a row matches, else FALSE, never NULL, as Databricks answers it with an existence join.
+fn in_subquery(operand: Emitted, query: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let query = match node_kind(query) {
+        Some(("subquery", payload)) => field(understood(payload, "subquery", &["this"])?, "this"),
+        _ => query,
+    };
+    let (sql, columns) = subquery(query, site.log)?;
+    let [(_, column_type)] = columns.as_slice() else {
+        return Err(refused(
+            "in",
+            "no rule converts IN a subquery of other than one column".to_owned(),
+        ));
+    };
+    if *column_type != operand.data_type || operand.data_type == DatabricksType::CalendarInterval {
+        return Err(refused(
+            "in",
+            format!(
+                "no rule converts a {} IN a subquery of a {} column",
+                operand.data_type.name(),
+                column_type.name()
+            ),
+        ));
+    }
+    let _rule = site.log.rule(IN_LIST_RULE);
+    Ok(typed(
+        format!("coalesce({} IN ({sql}), false)", operand.sql),
+        DatabricksType::Boolean,
+    ))
 }
 
 /// Whether the first of `values` is [not] among the rest, as `x IN (...)` and the function `in(x, ...)` test it.

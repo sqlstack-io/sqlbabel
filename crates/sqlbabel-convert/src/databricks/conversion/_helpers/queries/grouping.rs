@@ -43,6 +43,38 @@ pub(crate) fn group_by(
     Ok((!keys.is_empty()).then(|| format!(" GROUP BY {}", keys.join(", "))))
 }
 
+/// The SQL of the grouping columns GROUPING and GROUPING_ID read, in Databricks's order: Hive's listed keys, else each key in the order the items first name it. `None` unless the clause has ROLLUP, CUBE or GROUPING SETS, or when a key does not convert, which `group_by` then refuses.
+pub(crate) fn grouping_columns(group_by: &Value, site: Site<'_>) -> Option<Vec<String>> {
+    let group = understood(
+        group_by,
+        "group_by",
+        &["expressions", "all", "with_modifier"],
+    )
+    .ok()?;
+    let items = list(group, "expressions");
+    let sets = |item: &Value| grouping_sets(item, site).ok().flatten();
+    if flag(group, "all") || !items.iter().any(|item| sets(item).is_some()) {
+        return None;
+    }
+    let hive = items
+        .iter()
+        .any(|item| node_kind(item).is_some_and(|(kind, _)| kind == HIVE_GROUPING_SETS_KIND));
+    let mut columns: Vec<String> = Vec::new();
+    for item in items {
+        let keys = match sets(item) {
+            Some(_) if hive => continue,
+            Some(sets) => sets.concat(),
+            None => vec![key(expression(item, site).ok()?).ok()?],
+        };
+        for key in keys {
+            if !columns.contains(&key) {
+                columns.push(key);
+            }
+        }
+    }
+    Some(columns)
+}
+
 /// The sets of Hive's `GROUP BY keys GROUPING SETS (...)`, `None` without one; each key must be in a set, as Databricks returns an always-NULL column otherwise.
 fn hive(items: &[Value], site: Site<'_>) -> Result<Option<Vec<Vec<String>>>, Refusal> {
     let Some(sets) = items

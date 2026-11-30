@@ -152,6 +152,7 @@ fn clause_spelling(node: &Expression) -> Option<&'static str> {
         Expression::AggregateFunction(function) if function.filter.is_some() => {
             Some("aggregate_filter")
         }
+        Expression::In(test) if test.query.is_some() => Some("in_subquery"),
         Expression::Select(select) => {
             let mut hints = select.hint.iter().flat_map(|hint| &hint.expressions);
             let joined = hints.any(|hint| {
