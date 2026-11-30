@@ -1,4 +1,4 @@
-//! Parsing type patterns such as `NUMBER(p,s)`, `ARRAY<INT>` and `MAP<STRING, INT>`.
+//! Parsing type patterns such as `NUMBER(p,s)`, `ARRAY<INT>`, `MAP<STRING, INT>` and `STRUCT<a: INT>`, whose field names may be lower-case.
 
 use crate::policy::models::{PatternArgument, TypePattern};
 
@@ -8,12 +8,14 @@ pub(crate) fn parse_type_pattern(text: &str) -> Result<TypePattern, String> {
         Some((base, rest)) => (base.trim(), Some(rest)),
         None => (text, None),
     };
+    let fields = base.starts_with("STRUCT<");
     let word = |word: &str| {
         !word.is_empty()
             && word.chars().all(|character| {
                 character.is_ascii_uppercase()
                     || character.is_ascii_digit()
                     || matches!(character, '_' | '<' | '>' | ',')
+                    || (fields && (character.is_ascii_lowercase() || character == ':'))
             })
     };
     if !base.split(' ').all(word) {

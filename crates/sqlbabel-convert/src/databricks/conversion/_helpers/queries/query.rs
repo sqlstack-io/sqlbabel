@@ -11,6 +11,7 @@ use crate::databricks::conversion::_helpers::expressions::windows::{
     inlined_windows, spelled, spelled_item,
 };
 use crate::databricks::conversion::_helpers::functions::intervals::interval_text;
+use crate::databricks::conversion::_helpers::functions::structs::{rendered_fields, struct_text};
 use crate::databricks::conversion::_helpers::queries::generators::{
     SelectGenerator, generated, select_generator, selected,
 };
@@ -406,6 +407,7 @@ fn set_operation(
                     | DatabricksType::Double
                     | DatabricksType::CalendarInterval
                     | DatabricksType::Map(..)
+                    | DatabricksType::Struct(_)
             ) || matches!(data_type, DatabricksType::Array(element) if element.is_float())
         })
     {
@@ -466,6 +468,7 @@ fn rendered(emitted: &Emitted) -> String {
             emitted.sql
         ),
         DatabricksType::Map(key, value) => map_text(&emitted.sql, key, value),
+        DatabricksType::Struct(fields) => struct_text(&emitted.sql, fields),
         DatabricksType::Null => format!("CAST({} AS VARCHAR)", emitted.sql),
         _ => emitted.sql.clone(),
     }
@@ -1067,6 +1070,7 @@ fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Ref
         DatabricksType::Map(key, value) => {
             !RENDERED_ELEMENTS.contains(&key) || !RENDERED_ELEMENTS.contains(&value)
         }
+        DatabricksType::Struct(fields) => !rendered_fields(fields),
         _ => false,
     });
     match untyped {
@@ -1184,6 +1188,12 @@ fn positioned(scope: &Scope, position: usize) -> Result<Emitted, Refusal> {
 
 /// One ordering item of `key`, with its null ordering written out as Databricks applies it.
 fn item(key: Emitted, ordered: &Payload) -> Result<String, Refusal> {
+    if let DatabricksType::Struct(_) = key.data_type {
+        return Err(refused(
+            "order_by",
+            "no rule orders by a struct as Databricks does".to_owned(),
+        ));
+    }
     if let DatabricksType::Array(_) = key.data_type {
         return Err(refused(
             "order_by",

@@ -397,6 +397,8 @@ pub const FUNCTION_DIVERGENCES: [(&str, &str); 12] = [
 pub const COLUMN_PATTERN: &str = "regex_column_pattern";
 /// A map function, raising where Databricks rejects a NULL or repeated key.
 pub const MAP_RULE: &str = "rule.databricks.map";
+/// A struct built from constant field names, written as Databricks returns it.
+pub const STRUCT_RULE: &str = "rule.databricks.struct";
 /// Functions whose rewrite types a bare NULL argument itself, as the common type of its other arguments: the `map(...)` constructor, whose NULL keys raise and whose NULL values take the other values' type.
 pub const NULL_TYPED_FUNCTIONS: [&str; 1] = ["MAP"];
 /// SEQUENCE of integer bounds and ARRAY_REPEAT, raising where Databricks rejects the step or the length.
