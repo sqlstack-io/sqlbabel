@@ -495,6 +495,14 @@ pub const LITERAL_KIND: &str = "literal";
 pub const IDENTIFIER_NAME: &str = "IDENTIFIER";
 /// The word `LIMIT ALL` reads as a variable, keeping every row.
 pub const ALL_KEYWORD: &str = "ALL";
+/// Capital sigma, which Java's LOWER lowers by its place in a word and UTF8_LCASE, like DuckDB, to sigma.
+pub const CAPITAL_SIGMA: &str = r"\x{3a3}";
+/// The node kind of a `name => value` argument.
+pub const NAMED_ARGUMENT_KIND: &str = "named_argument";
+/// The named argument choosing how SEARCH and ISEARCH match.
+pub const SEARCH_MODE_NAME: &str = "mode";
+/// The SEARCH mode that matches the pattern anywhere in a value, the default.
+pub const SUBSTRING_MODE: &str = "substring";
 /// The node kind of `x COLLATE name`.
 pub const COLLATION_KIND: &str = "collation";
 /// The collation comparing strings byte by byte, the default.

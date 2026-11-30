@@ -22,6 +22,7 @@ use crate::databricks::conversion::_helpers::functions::lambdas::higher_order;
 use crate::databricks::conversion::_helpers::functions::numbers::decimal_average;
 use crate::databricks::conversion::_helpers::functions::rewrites::small_integer;
 use crate::databricks::conversion::_helpers::functions::rewrites::{applied, rewrite};
+use crate::databricks::conversion::_helpers::functions::strings::search;
 use crate::databricks::conversion::_helpers::functions::units::{bare_unit_rejection, unit_call};
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
@@ -110,6 +111,8 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
             format!("{name} is no aggregate DISTINCT applies to"),
         )),
         "CONCAT" => concat(args, site),
+        "SEARCH" => search(&name, args, false, site),
+        "ISEARCH" => search(&name, args, true, site),
         IDENTIFIER_NAME => match args {
             [text] => match constant_text(text).as_deref().and_then(identifier_parts).as_deref() {
                 Some([name]) => expression(&json!({ "column": { "name": { "name": name, "quoted": true } } }), site),

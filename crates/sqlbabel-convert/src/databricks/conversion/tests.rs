@@ -10,6 +10,8 @@ mod test_convert_effect;
 mod test_queries;
 #[path = "tests/test_raises.rs"]
 mod test_raises;
+#[path = "tests/test_search.rs"]
+mod test_search;
 #[path = "tests/test_types.rs"]
 mod test_types;
 #[path = "tests/test_vectors.rs"]
