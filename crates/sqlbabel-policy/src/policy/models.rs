@@ -255,6 +255,8 @@ pub enum DivergenceFailure {
     Loud,
     /// The converted SQL can return a different value.
     Value,
+    /// The converted SQL returns one of the group's values, which may be another than the source's.
+    Member,
 }
 
 /// How the recorded cases are replayed with a known divergence.

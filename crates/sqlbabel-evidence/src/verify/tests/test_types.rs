@@ -171,3 +171,10 @@ pub(crate) struct EffectTestCase {
     /// How its errors compare, empty when neither engine raised.
     pub(crate) expected_error_check: &'static str,
 }
+
+/// A converted query and whether its members query collects each `any_value` call's group, or why not.
+pub(crate) struct MembersQueryTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_lists: Result<usize, &'static str>,
+}

@@ -5,11 +5,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use sqlbabel_compare::comparison::main::compare_recordings::compare_recordings;
+use sqlbabel_compare::comparison::main::compare_with_members::compare_with_members;
 use sqlbabel_compare::comparison::main::compare_with_replay::compare_with_replay;
 use sqlbabel_diagnostics::failures::constants::RAISE_ID_MARKER;
 use sqlbabel_diagnostics::failures::main::raise_id::raise_id;
 use sqlbabel_diagnostics::provenance::models::Provenance;
-use sqlbabel_policy::policy::models::{ComparatorPolicy, Policy};
+use sqlbabel_policy::policy::models::{ComparatorPolicy, DivergenceFailure, Policy};
 use sqlbabel_syntax::tokens::models::SourceLocation;
 
 use sqlbabel_compare::comparison::models::{RecordedResult, RowOrder};
@@ -19,6 +20,7 @@ use crate::cases::main::effect_parts::effect_parts;
 use crate::cases::models::{CaseRole, LoadedCase};
 use crate::constants::MICROSECOND_RESULTS_DIR;
 use crate::dialects::main::evidence_profile::evidence_profile;
+use crate::replay::main::members_query::members_query;
 use crate::replay::main::replay_effect::replay_effect;
 use crate::replay::main::replay_on_engine::replay_on_engine;
 use crate::replay::models::{ReplaySettings, ReplayedStatement};
@@ -346,6 +348,7 @@ fn judge_converted(
     );
     let duckdb_error = replayed.as_ref().err().cloned();
     let comparator = relied_comparator(policy, &provenance, case.family.as_deref());
+    let members = relies_on_members(policy, &provenance);
     let verdict = match &case.expected_divergence {
         Some(divergence) => divergence_verdict(
             case,
@@ -353,7 +356,12 @@ fn judge_converted(
             (policy, &comparator),
             (divergence, &provenance, &raises),
         ),
-        None => replayed_verdict(case, (stored, replayed), &comparator, &raises),
+        None if !members => replayed_verdict(case, (stored, replayed), &comparator, &raises),
+        None => {
+            let groups = members_query(&duckdb_sql)
+                .and_then(|sql| replay_on_engine((&setup, &sql), python.as_deref(), &settings));
+            members_verdict(case, (stored, replayed, groups), &comparator, &raises)
+        }
     };
     let verdict = match (verdict, &stored.rows) {
         (
@@ -603,6 +611,39 @@ fn replayed_verdict(
                     }),
             }
         }
+    }
+}
+
+/// Whether the conversion relies on a divergence returning any one of a group's values.
+fn relies_on_members(policy: &Policy, provenance: &Provenance) -> bool {
+    provenance.divergences.keys().any(|id| {
+        policy
+            .divergences
+            .get(id)
+            .is_some_and(|divergence| divergence.failure == DivergenceFailure::Member)
+    })
+}
+
+/// The verdict where a column may hold any value of its group: both engines' values must be among the group's.
+fn members_verdict(
+    case: &LoadedCase,
+    (stored, replayed, groups): (&StoredResult, Replayed, Replayed),
+    comparator: &ComparatorPolicy,
+    raises: &BTreeMap<String, Vec<SourceLocation>>,
+) -> Verdict {
+    match (&stored.rows, replayed, groups) {
+        (Some(recorded), Ok(replayed), Ok(groups)) => {
+            match compare_with_members((recorded, &replayed, &groups), case.order, comparator) {
+                Ok(()) => Verdict::Passed,
+                Err(mismatch) => Verdict::Failed {
+                    reason: mismatch.to_string(),
+                },
+            }
+        }
+        (Some(_), Ok(_), Err(error)) => Verdict::Failed {
+            reason: format!("the values each group holds could not be read: {error}"),
+        },
+        (_, replayed, _) => replayed_verdict(case, (stored, replayed), comparator, raises),
     }
 }
 
