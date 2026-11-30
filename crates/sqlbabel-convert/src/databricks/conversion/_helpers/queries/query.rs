@@ -6,6 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::operators::{as_type, common_type};
+use crate::databricks::conversion::_helpers::expressions::patterns::case_mapped;
 use crate::databricks::conversion::_helpers::expressions::windows::{
     inlined_windows, spelled, spelled_item,
 };
@@ -25,9 +26,10 @@ use crate::databricks::conversion::_helpers::support::tree::{
     node_kind, outside, quoted, refused, understood, unresolved_node,
 };
 use crate::databricks::conversion::constants::{
-    ALL_KEYWORD, AUTO_SUBQUERY_NAME, CALENDAR_EQUALITY, CONTROL_CHARACTERS, CONTROL_ERROR,
-    FIXTURE_RULE, FUNCTION_KIND, IDENTIFIER_NAME, LAMBDA_ELEMENT, ORDER_RULE, RENDERED_ELEMENTS,
-    SELECT_RULE, SET_OPERATION_RULE, VALUES_KIND, WINDOW_KIND,
+    ALL_KEYWORD, AUTO_SUBQUERY_NAME, BINARY_COLLATION, CALENDAR_EQUALITY, COLLATION_KIND,
+    CONTROL_CHARACTERS, CONTROL_ERROR, FIXTURE_RULE, FUNCTION_KIND, IDENTIFIER_NAME,
+    LAMBDA_ELEMENT, LOWER_CASE_COLLATION, LOWER_CASE_EXCEPTIONS, LOWERED_CHARACTERS, ORDER_RULE,
+    RENDERED_ELEMENTS, SELECT_RULE, SET_OPERATION_RULE, VALUES_KIND, WINDOW_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
 
@@ -181,7 +183,7 @@ fn select(
             windows: false,
             order_free: false,
         };
-        scope.grouping = grouping_columns(group, keys);
+        scope.grouping = grouping_columns(group, keys)?;
     }
     let windows = [field(select, "group_by"), field(select, "having")]
         .iter()
@@ -1115,6 +1117,9 @@ fn keys(this: &Value, alone: bool, site: Site<'_>) -> Result<Vec<Emitted>, Refus
             .map(|position| positioned(site.scope, position))
             .collect();
     }
+    if let Some((COLLATION_KIND, collation)) = node_kind(this) {
+        return Ok(vec![collated(collation, site)?]);
+    }
     let key = expression(this, site)?;
     match (&key.literal, key.data_type) {
         (Some(Literal::Number(text)), DatabricksType::Int) if site.outputs => {
@@ -1132,6 +1137,51 @@ fn keys(this: &Value, alone: bool, site: Site<'_>) -> Result<Vec<Emitted>, Refus
             }
         }
         _ => Ok(vec![not_positional(key, "order_by")?]),
+    }
+}
+
+/// A STRING key under a collation: as itself under UTF8_BINARY, by its lower case, one code point at a time, under UTF8_LCASE, raising for a character outside those whose lowering was seen to agree.
+fn collated(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let collation = understood(
+        payload,
+        COLLATION_KIND,
+        &["this", "collation", "quoted", "double_quoted"],
+    )?;
+    let name = field(collation, "collation")
+        .as_str()
+        .unwrap_or_default()
+        .to_ascii_uppercase();
+    let key = expression(field(collation, "this"), site)?;
+    if key.data_type != DatabricksType::String {
+        return Err(refused(
+            COLLATION_KIND,
+            format!(
+                "no rule orders a {} under a collation, which Databricks gives only strings",
+                key.data_type.name()
+            ),
+        ));
+    }
+    match name.as_str() {
+        BINARY_COLLATION => Ok(key),
+        LOWER_CASE_COLLATION => {
+            let replaced = Emitted {
+                sql: LOWER_CASE_EXCEPTIONS
+                    .iter()
+                    .fold(key.sql, |sql, (from, to)| {
+                        format!("replace({sql}, '{from}', '{to}')")
+                    }),
+                literal: None,
+                ..key
+            };
+            Ok(Emitted {
+                sql: case_mapped(&replaced, "lower", LOWERED_CHARACTERS),
+                ..replaced
+            })
+        }
+        _ => Err(refused(
+            COLLATION_KIND,
+            format!("no rule orders by the collation {name}"),
+        )),
     }
 }
 

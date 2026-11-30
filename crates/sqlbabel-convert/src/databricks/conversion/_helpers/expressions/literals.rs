@@ -19,9 +19,9 @@ use crate::databricks::conversion::_helpers::support::typing::{
 };
 use crate::databricks::conversion::constants::{
     CAST_RULE, CLOCK_TEXT_LENGTH, DATE_TEXT_LENGTH, DOUBLE_EXACT_DIGITS, DOUBLE_MANTISSA_BITS,
-    EPOCH_DATE, FLOAT_MANTISSA_BITS, FLOAT_MAX, FLOAT_OVERFLOW, FLOAT_RANGE_ERROR, LAMBDA_ELEMENT,
-    LITERAL_RULE, MAX_DECIMAL_PRECISION, MAX_FRACTION_DIGITS, MICROS_PER_SECOND,
-    SPECIAL_DOUBLE_TEXTS, TIME_LITERAL_SPELLING,
+    EPOCH_DATE, FLOAT_MANTISSA_BITS, FLOAT_MAX, FLOAT_OVERFLOW, FLOAT_RANGE_ERROR,
+    HOURS_MINUTES_LENGTH, LAMBDA_ELEMENT, LITERAL_RULE, MAX_DECIMAL_PRECISION, MAX_FRACTION_DIGITS,
+    MICROS_PER_SECOND, SPECIAL_DOUBLE_TEXTS, TIME_LITERAL_SPELLING,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
 
@@ -63,6 +63,12 @@ pub(crate) fn literal(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             format!("TIME {}", quoted_text(value)),
             DatabricksType::Time,
         )),
+        Some("time") if value.len() == HOURS_MINUTES_LENGTH && is_time(&format!("{value}:00")) => {
+            Ok(typed(
+                format!("TIME {}", quoted_text(&format!("{value}:00"))),
+                DatabricksType::Time,
+            ))
+        }
         Some("time") => Err(refused_syntax(
             TIME_LITERAL_SPELLING,
             format!("no rule reads the time literal `{value}`"),

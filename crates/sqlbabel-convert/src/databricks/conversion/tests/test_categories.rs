@@ -3,7 +3,9 @@
 use sqlbabel_diagnostics::refusals::models::RefusalCategory;
 
 use crate::databricks::analysis::main::analyze::analyze;
-use crate::databricks::conversion::tests::test_types::CategoryTestCase;
+use crate::databricks::conversion::tests::test_types::{
+    CategoryTestCase, RefusedConstructTestCase,
+};
 
 const FIXTURE: &str = "WITH input AS (SELECT * FROM VALUES (1, CAST(-7 AS INT), CAST('a' AS STRING)), \
      (2, CAST(NULL AS INT), CAST(NULL AS STRING)) AS input(ordinal, x1, s)) ";
@@ -193,6 +195,41 @@ fn given_arguments_outside_a_rule_when_converted_then_the_refusal_is_a_type_cond
             .category;
         assert_eq!(
             category, test_case.expected_category,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_refused_query_when_its_construct_is_keyed_then_it_names_the_construct_statements_carry()
+{
+    let test_cases = [
+        RefusedConstructTestCase {
+            description: "a cast to a MAP of DOUBLE keys is cast:MAP, the key a statement using it carries",
+            query: "SELECT CAST(NULL AS MAP<DOUBLE, INT>) AS r FROM input",
+            expected_key: "cast:MAP",
+        },
+        RefusedConstructTestCase {
+            description: "a STRUCT cast is cast:OBJECT, as the classifier names STRUCT",
+            query: "SELECT CAST(NULL AS STRUCT<a: INT>) AS r FROM input",
+            expected_key: "cast:OBJECT",
+        },
+        RefusedConstructTestCase {
+            description: "ARRAY_SORT with a comparator is fn:ARRAY_SORT, not the lambda other functions convert",
+            query: "SELECT array_sort(array(x1), (l, r) -> r - l) AS r FROM input",
+            expected_key: "fn:ARRAY_SORT",
+        },
+    ];
+    for test_case in test_cases {
+        let refusal =
+            analyze(&format!("{FIXTURE}{}", test_case.query)).expect_err(test_case.description);
+        assert_eq!(
+            refusal
+                .construct
+                .map(|construct| construct.key())
+                .as_deref(),
+            Some(test_case.expected_key),
             "{}",
             test_case.description
         );

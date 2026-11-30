@@ -508,6 +508,11 @@ forms = ["db.expressions.window-functions"]
 constructs = ["node:frame"]
 forms = ["db.expressions.window-functions-frame"]
 
+# A window with a written frame.
+[[link]]
+constructs = ["spelling:window_frame"]
+forms = ["db.expressions.window-functions-frame"]
+
 # Ranking functions, and FIRST_VALUE and LAST_VALUE over a window, whose forms' grammar has no OVER
 # and so cannot link by call shape.
 

@@ -93,9 +93,16 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
         ORDER_FREE_READERS.contains(&name.as_str()) || (name == ARRAY_SORT_NAME && args.len() == 1);
     let site = site.order_free(reader);
     if name == TIME_DIFF_NAME
-        && let Some(rejection) = bare_unit_rejection(&name, args)
+        && let Some(rejection) = bare_unit_rejection(&name, args)?
     {
         return Err(rejection);
+    }
+    if name == ARRAY_SORT_NAME && matches!(args, [_, _]) {
+        return Err(refused_function(
+            &name,
+            "no rule converts ARRAY_SORT with a comparator, which DuckDB's list_sort takes none of"
+                .to_owned(),
+        ));
     }
     match name.as_str() {
         _ if distinct => Err(refused_function(
