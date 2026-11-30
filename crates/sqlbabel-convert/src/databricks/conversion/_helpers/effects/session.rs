@@ -257,13 +257,15 @@ fn time_zone(item: &serde_json::Map<String, Value>) -> Result<String, Refusal> {
         ));
     }
     let value = field(item, "value");
-    let zone = string_literal(value).map(str::to_owned).or_else(|| {
-        value
-            .pointer("/var/this")
-            .and_then(Value::as_str)
-            .and_then(|text| text.strip_prefix('\'')?.strip_suffix('\''))
-            .map(str::to_owned)
-    });
+    let written = value.pointer("/var/this").and_then(Value::as_str);
+    if written.is_some_and(|text| text.starts_with('\'')) {
+        return Err(refused(
+            "set_statement",
+            "`SET TIMEZONE =` takes its value as written, so Databricks reads the quotes as part of the zone and rejects it"
+                .to_owned(),
+        ));
+    }
+    let zone = string_literal(value).or(written).map(str::to_owned);
     match zone {
         Some(zone) if zone == UTC_ZONE || zone_name(&zone) => Ok(format!("SET TimeZone = '{zone}'")),
         Some(zone) => Err(refused(

@@ -1282,6 +1282,28 @@ required = true
 [[obligation]]
 id = "db.query.select-table-reference.t001"
 form = "db.query.select-table-reference"
+kind = "effect"
+target = "no input"
+note = "A base table read with and without an alias."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/query/select-table-reference.effect.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-table-reference.t002"
+form = "db.query.select-table-reference"
+kind = "effect"
+target = "no input"
+note = "A view read with and without an alias."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/query/select-table-reference.effect.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-table-reference.t003"
+form = "db.query.select-table-reference"
 kind = "type_combination"
 target = "INT"
 note = "a CTE named without an alias. Hand-written for the select-grammar recording."
@@ -1291,7 +1313,7 @@ cases = ["cases/translation/query/select-table-reference.grammar.ps.hand.toml#p0
 required = true
 
 [[obligation]]
-id = "db.query.select-table-reference.t002"
+id = "db.query.select-table-reference.t004"
 form = "db.query.select-table-reference"
 kind = "type_combination"
 target = "INT"
@@ -1302,7 +1324,7 @@ cases = ["cases/translation/query/select-table-reference.grammar.ps.hand.toml#p0
 required = true
 
 [[obligation]]
-id = "db.query.select-table-reference.t003"
+id = "db.query.select-table-reference.t005"
 form = "db.query.select-table-reference"
 kind = "type_combination"
 target = "INT"
@@ -1313,7 +1335,7 @@ cases = ["cases/translation/query/select-table-reference.grammar.ps.hand.toml#p0
 required = true
 
 [[obligation]]
-id = "db.query.select-table-reference.t004"
+id = "db.query.select-table-reference.t006"
 form = "db.query.select-table-reference"
 kind = "type_combination"
 target = "INT"
@@ -1324,7 +1346,7 @@ cases = ["cases/translation/query/select-table-reference.grammar.ps.hand.toml#p0
 required = true
 
 [[obligation]]
-id = "db.query.select-table-reference.t005"
+id = "db.query.select-table-reference.t007"
 form = "db.query.select-table-reference"
 kind = "type_combination"
 target = "INT"
@@ -1335,7 +1357,7 @@ cases = ["cases/translation/query/select-table-reference.grammar.ps.hand.toml#p0
 required = true
 
 [[obligation]]
-id = "db.query.select-table-reference.t006"
+id = "db.query.select-table-reference.t008"
 form = "db.query.select-table-reference"
 kind = "type_combination"
 target = "INT"
@@ -1346,7 +1368,7 @@ cases = ["cases/translation/query/select-table-reference.grammar.ps.hand.toml#p0
 required = true
 
 [[obligation]]
-id = "db.query.select-table-reference.t007"
+id = "db.query.select-table-reference.t009"
 form = "db.query.select-table-reference"
 kind = "type_combination"
 target = "INT"
@@ -1622,7 +1644,7 @@ required = false
 reason = "Needs a metric view, which has no DuckDB counterpart: the signed not-translatable group unity-catalog-objects lists the forms that read metric views."
 
 [[obligation]]
-id = "db.query.select-table-reference.t008"
+id = "db.query.select-table-reference.t010"
 form = "db.query.select-table-reference"
 kind = "grammar_alternative"
 target = "<view_name>, naming a common table expression"
@@ -1633,7 +1655,7 @@ cases = ["cases/translation/query/select-table-reference.grammar.ps.hand.toml#p0
 required = true
 
 [[obligation]]
-id = "db.query.select-table-reference.t009"
+id = "db.query.select-table-reference.t011"
 form = "db.query.select-table-reference"
 kind = "grammar_alternative"
 target = "<view_name> <table_alias>, naming a common table expression"
@@ -1644,7 +1666,7 @@ cases = ["cases/translation/query/select-table-reference.grammar.ps.hand.toml#p0
 required = true
 
 [[obligation]]
-id = "db.query.select-table-reference.t010"
+id = "db.query.select-table-reference.t012"
 form = "db.query.select-table-reference"
 kind = "grammar_alternative"
 target = "( <query> ) [ <table_alias> ]"
@@ -1655,7 +1677,7 @@ cases = ["cases/translation/query/select-table-reference.grammar.ps.hand.toml#p0
 required = true
 
 [[obligation]]
-id = "db.query.select-table-reference.t011"
+id = "db.query.select-table-reference.t013"
 form = "db.query.select-table-reference"
 kind = "grammar_alternative"
 target = "LATERAL ( <query> ) <table_alias>"
@@ -1666,7 +1688,7 @@ cases = ["cases/translation/query/select-table-reference.grammar.ps.hand.toml#p0
 required = true
 
 [[obligation]]
-id = "db.query.select-table-reference.t012"
+id = "db.query.select-table-reference.t014"
 form = "db.query.select-table-reference"
 kind = "grammar_alternative"
 target = "LATERAL <table_valued_function> <table_alias>"
@@ -1677,7 +1699,7 @@ cases = ["cases/translation/query/select-table-reference.grammar.ps.hand.toml#p0
 required = true
 
 [[obligation]]
-id = "db.query.select-table-reference.t013"
+id = "db.query.select-table-reference.t015"
 form = "db.query.select-table-reference"
 kind = "error_parity"
 target = "<view_name> naming nothing"
@@ -1688,31 +1710,29 @@ cases = ["cases/translation/query/select-table-reference.grammar.ps.hand.toml#p0
 required = true
 
 [[obligation]]
-id = "db.query.select-table-reference.t014"
+id = "db.query.select-table-reference.t016"
 form = "db.query.select-table-reference"
 kind = "grammar_alternative"
 target = "<table_name> [ <table_alias> ]"
 note = "a base table, with and without an alias"
 catches = "the table's rows changed"
 reading = "doc.sql-ref-syntax-qry-select-table-reference: table_name \"Identifies a table that may contain a temporal specification.\""
-cases = []
+cases = ["cases/translation/query/select-table-reference.effect.toml#e001"]
 required = true
-held = "needs a table, which only an effect case's throwaway schema provides"
 
 [[obligation]]
-id = "db.query.select-table-reference.t015"
+id = "db.query.select-table-reference.t017"
 form = "db.query.select-table-reference"
 kind = "grammar_alternative"
 target = "<view_name> [ <table_alias> ], naming a view"
 note = "a view, with and without an alias"
 catches = "the view's rows changed"
 reading = "doc.sql-ref-syntax-qry-select-table-reference: view_name \"Identifies a view or a common table expression (CTE).\""
-cases = []
+cases = ["cases/translation/query/select-table-reference.effect.toml#e002"]
 required = true
-held = "needs a view, which only an effect case's throwaway schema provides"
 
 [[obligation]]
-id = "db.query.select-table-reference.t016"
+id = "db.query.select-table-reference.t018"
 form = "db.query.select-table-reference"
 kind = "grammar_alternative"
 target = "STREAM <table_name> [ <table_alias> ] | STREAM ( <table_name> ) [ <table_alias> ] | STREAM <table_valued_function> [ <table_alias> ]"

@@ -1237,6 +1237,8 @@ pub const TIME_ZONE_SETTING: &str = "timezone";
 pub const TABLES_QUERY: &str = "SELECT CASE table_type WHEN 'VIEW' THEN 'view' ELSE 'table' END AS kind, \
      table_name AS name, TABLE_COMMENT AS comment FROM information_schema.tables \
      WHERE table_schema = current_schema() ORDER BY 1, 2";
+/// The zone a Databricks warehouse session starts in, which its probe reads as `Etc/UTC` and an explicit `SET TIME ZONE 'UTC'` as `UTC`.
+pub const SESSION_START: &str = "SET TimeZone = 'Etc/UTC'";
 /// DuckDB's time zone, as the Databricks session probe reads it.
 pub const SESSION_QUERY: &str = "SELECT 'timezone' AS name, current_setting('TimeZone') AS value";
 /// What a statement converts to when nothing a probe or a later statement reads changes on DuckDB: it reports no count.
