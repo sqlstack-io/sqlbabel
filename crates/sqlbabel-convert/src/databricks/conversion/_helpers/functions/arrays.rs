@@ -5,9 +5,11 @@ use crate::databricks::conversion::_helpers::expressions::operators::{as_type, c
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
 use crate::databricks::conversion::_helpers::support::typing::wider_integer;
 use crate::databricks::conversion::constants::{
-    JOINED, LAMBDA_ELEMENT, LAMBDA_INDEX, LAMBDA_TOTAL,
+    JOINED, LAMBDA_ELEMENT, LAMBDA_INDEX, LAMBDA_TOTAL, SEQUENCE_LIMIT, SEQUENCE_SIZE_ERROR,
+    SEQUENCE_STEP_ERROR,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted};
+use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 
 /// The rewrite of the array function `name`, `None` when no rewrite handles it.
 pub(crate) fn array_rewrite(name: &str) -> Option<Rewrite> {
@@ -29,6 +31,10 @@ pub(crate) fn array_rewrite(name: &str) -> Option<Rewrite> {
         "SORT_ARRAY" => sort_array,
         "ARRAY_SORT" => array_sort,
         "ARRAY_REPEAT" => array_repeat,
+        "ARRAY_POSITION" => array_position,
+        "ARRAY_REMOVE" => array_remove,
+        "ARRAY_EXCEPT" => array_except,
+        "ARRAY_INTERSECT" => array_intersect,
         _ => return None,
     };
     Some(rewrite)
@@ -93,6 +99,118 @@ fn get(values: &[Emitted]) -> Option<Emitted> {
             array = array.sql
         ),
         element.scalar(),
+    ))
+}
+
+/// `ARRAY_POSITION(a, v)` of a value of the array's element type: the 1-based first place of `v` as BIGINT, 0 when absent, NULL for a NULL argument; NULL elements never match.
+fn array_position(values: &[Emitted]) -> Option<Emitted> {
+    let [array, value] = values else { return None };
+    same_element(array, value)?;
+    Some(typed(
+        format!(
+            "CASE WHEN {a} IS NULL OR {v} IS NULL THEN NULL \
+             ELSE CAST(coalesce(list_position({a}, {v}), 0) AS BIGINT) END",
+            a = array.sql,
+            v = value.sql
+        ),
+        DatabricksType::BigInt,
+    ))
+}
+
+/// `ARRAY_REMOVE(a, v)` of a value of the array's element type: every element equal to `v` dropped, NULL elements kept, NULL for a NULL argument.
+fn array_remove(values: &[Emitted]) -> Option<Emitted> {
+    let [array, value] = values else { return None };
+    same_element(array, value)?;
+    if captured(&value.sql) {
+        return None;
+    }
+    Some(typed(
+        format!(
+            "CASE WHEN {a} IS NULL OR {v} IS NULL THEN NULL \
+             ELSE list_filter({a}, lambda {LAMBDA_ELEMENT}: {LAMBDA_ELEMENT} IS NULL OR {LAMBDA_ELEMENT} <> {v}) END",
+            a = array.sql,
+            v = value.sql
+        ),
+        array.data_type,
+    ))
+}
+
+/// The element type of `array` when `value` has it, `None` otherwise or for an array of VOID.
+fn same_element(array: &Emitted, value: &Emitted) -> Option<Element> {
+    let element = known(element(array)?)?;
+    (element.scalar() == value.data_type).then_some(element)
+}
+
+fn array_except(values: &[Emitted]) -> Option<Emitted> {
+    filtered_by(values, "IS NULL")
+}
+
+fn array_intersect(values: &[Emitted]) -> Option<Emitted> {
+    filtered_by(values, "IS NOT NULL")
+}
+
+/// `ARRAY_EXCEPT` or `ARRAY_INTERSECT` of one element type: each element of `a` at its first place whose place in `b` `found` tests, NULL equal to NULL, NULL for a NULL array.
+fn filtered_by(values: &[Emitted], found: &str) -> Option<Emitted> {
+    let [left, right] = values else { return None };
+    known(element(left)?)?;
+    if left.data_type != right.data_type || captured(&left.sql) || captured(&right.sql) {
+        return None;
+    }
+    Some(typed(
+        format!(
+            "CASE WHEN {a} IS NULL OR {b} IS NULL THEN NULL \
+             ELSE list_filter({a}, lambda {LAMBDA_ELEMENT}, {LAMBDA_INDEX}: \
+             list_position({a}, {LAMBDA_ELEMENT}) = {LAMBDA_INDEX} AND list_position({b}, {LAMBDA_ELEMENT}) {found}) END",
+            a = left.sql,
+            b = right.sql
+        ),
+        left.data_type,
+    ))
+}
+
+/// The rewrite of `SEQUENCE`, whose rejected steps raise, `None` for any other function.
+pub(crate) fn sequence_rewrite(name: &str) -> Option<Rewrite> {
+    (name == "SEQUENCE").then_some(sequence as Rewrite)
+}
+
+/// `SEQUENCE(start, stop[, step])` of INT or of BIGINT bounds: every value from `start` to `stop` inclusive, by 1 or -1 toward `stop` without a step; a step of 0 only when the bounds are equal; a step away from `stop`, or more elements than an array holds, rejected.
+fn sequence(values: &[Emitted]) -> Option<Emitted> {
+    let (start, stop, step) = match values {
+        [start, stop] => (start, stop, None),
+        [start, stop, step] => (start, stop, Some(step)),
+        _ => return None,
+    };
+    let bound = start.data_type;
+    let integral = |value: &Emitted| value.data_type == bound;
+    if !matches!(bound, DatabricksType::Int | DatabricksType::BigInt)
+        || !integral(stop)
+        || !step.is_none_or(integral)
+    {
+        return None;
+    }
+    let (x, y) = (&start.sql, &stop.sql);
+    let (nulls, by) = match step {
+        None => (
+            String::new(),
+            format!("(CASE WHEN {x} <= {y} THEN 1 ELSE -1 END)"),
+        ),
+        Some(step) => (format!(" OR {} IS NULL", step.sql), step.sql.clone()),
+    };
+    let element = Element::of(bound)?;
+    let name = DatabricksType::Array(element).duckdb_name();
+    Some(typed(
+        format!(
+            "CASE WHEN {x} IS NULL OR {y} IS NULL{nulls} THEN NULL \
+             WHEN {x} = {y} THEN [{x}] \
+             WHEN {by} = 0 OR ({by} > 0) <> ({x} < {y}) \
+             THEN CAST(error('{ARGUMENT_REJECTED}: {SEQUENCE_STEP_ERROR}') AS {name}) \
+             WHEN (CAST({y} AS HUGEINT) - {x}) // {by} + 1 > {SEQUENCE_LIMIT} \
+             THEN CAST(error('{ARGUMENT_REJECTED}: {SEQUENCE_SIZE_ERROR}') AS {name}) \
+             ELSE list_transform(range(CAST((CAST({y} AS HUGEINT) - {x}) // {by} + 1 AS BIGINT)), \
+             lambda {LAMBDA_ELEMENT}: CAST(CAST({x} AS HUGEINT) + CAST({LAMBDA_ELEMENT} AS HUGEINT) * {by} AS {scalar})) END",
+            scalar = element.scalar().duckdb_name(),
+        ),
+        DatabricksType::Array(element),
     ))
 }
 

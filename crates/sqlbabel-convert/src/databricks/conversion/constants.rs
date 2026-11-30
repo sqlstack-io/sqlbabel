@@ -312,6 +312,8 @@ pub const FUNCTION_DIVERGENCES: [(&str, &str); 12] = [
 pub const COLUMN_PATTERN: &str = "regex_column_pattern";
 /// A map function, raising where Databricks rejects a NULL or repeated key.
 pub const MAP_RULE: &str = "rule.databricks.map";
+/// SEQUENCE of integer bounds, raising where Databricks rejects the step or the length.
+pub const SEQUENCE_RULE: &str = "rule.databricks.sequence";
 /// What a raise for a NULL map key says after the rejected-argument fragment.
 pub const MAP_NULL_KEY_ERROR: &str = "a map key is NULL";
 /// What a raise for a map key given twice says after the rejected-argument fragment.
@@ -810,6 +812,12 @@ pub const LAMBDA_FUNCTIONS: &[&str] = &[
 ];
 /// The parameter name of the lambdas array rewrites emit.
 pub const LAMBDA_ELEMENT: &str = "element";
+/// What SEQUENCE raises for a step of 0 between different bounds, or a step away from the stop, as ILLEGAL_SEQUENCE_BOUNDARIES.
+pub const SEQUENCE_STEP_ERROR: &str = "the step does not reach the stop of the sequence";
+/// What SEQUENCE raises for more elements than an array holds, as COLLECTION_SIZE_LIMIT_EXCEEDED.
+pub const SEQUENCE_SIZE_ERROR: &str = "the sequence has more elements than an array holds";
+/// The most elements a Databricks array holds: Spark's MAX_ROUNDED_ARRAY_LENGTH, Int.MaxValue - 15.
+pub const SEQUENCE_LIMIT: i64 = 2_147_483_632;
 /// The lambda parameter of an element's 1-based place, such as ARRAY_DISTINCT's.
 pub const LAMBDA_INDEX: &str = "slot";
 /// The parameter name of the text joined so far in the lambdas that join array elements.
@@ -931,6 +939,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (NUMBER_FUNCTION_RULE, &[OVERFLOW, DIVISION, ARGUMENT]),
     (INDEX_RULE, &[ARGUMENT]),
     (MAP_RULE, &[ARGUMENT]),
+    (SEQUENCE_RULE, &[ARGUMENT]),
     (
         CAST_RULE,
         &[

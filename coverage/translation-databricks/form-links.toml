@@ -560,6 +560,11 @@ forms = ["db.functions.coloncolonsign"]
 constructs = ["cast:ARRAY"]
 forms = ["db.expressions.array-type"]
 
+# The classifier names a STRUCT type OBJECT, as for Snowflake.
+[[link]]
+constructs = ["cast:OBJECT"]
+forms = ["db.expressions.struct-type"]
+
 [[link]]
 constructs = ["cast:BIGINT"]
 forms = ["db.expressions.bigint-type"]
@@ -676,6 +681,32 @@ forms = ["db.expressions.timestamp-type.timestamp.literals"]
 [[link]]
 constructs = ["node:interval"]
 forms = ["db.expressions.interval-type.interval", "db.expressions.interval-type.interval.literals"]
+
+# A collation names its collation; ORDER BY ... COLLATE orders by it.
+[[link]]
+constructs = ["node:collation"]
+forms = ["db.expressions.collation.order-by-collate-utf8-lcase", "db.expressions.collation.utf8-binary-utf8-lcase-unicode"]
+
+[[link]]
+constructs = ["node:dot"]
+forms = ["db.functions.dotsign.dot"]
+
+[[link]]
+constructs = ["node:extract"]
+forms = ["db.functions.extract"]
+
+# `expr : path` extracts from JSON text; the path's members and subscripts are the JSON path expression.
+[[link]]
+constructs = ["node:j_s_o_n_extract"]
+forms = ["db.functions.colonsign"]
+
+[[link]]
+constructs = ["node:j_s_o_n_path"]
+forms = ["db.expressions.json-path-expression"]
+
+[[no_form]]
+constructs = ["node:j_s_o_n_path_key", "node:j_s_o_n_path_subscript"]
+reason = "A JSON path's member names and subscripts are part of the JSON path expression's grammar rather than forms of their own."
 
 [[no_form]]
 constructs = ["node:column", "node:alias", "node:null", "node:boolean", "node:paren", "node:literal", "spelling:number", "spelling:quoted_string", "spelling:datetime_literal"]

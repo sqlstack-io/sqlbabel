@@ -6,7 +6,7 @@ use crate::databricks::conversion::_helpers::expressions::literals::{quoted_text
 use crate::databricks::conversion::_helpers::expressions::operators::{
     as_type, common_type, comparable,
 };
-use crate::databricks::conversion::_helpers::functions::arrays::array_rewrite;
+use crate::databricks::conversion::_helpers::functions::arrays::{array_rewrite, sequence_rewrite};
 use crate::databricks::conversion::_helpers::functions::dates::{date_plus_days, date_rewrite};
 use crate::databricks::conversion::_helpers::functions::encodings::encoding_rewrite;
 use crate::databricks::conversion::_helpers::functions::formats::{
@@ -33,7 +33,8 @@ use crate::databricks::conversion::_helpers::support::typing::{recorded_rejectio
 use crate::databricks::conversion::constants::{
     COLUMN_PATTERN, DATE_FUNCTION_RULE, DIGEST_ERROR, FLOAT_ELEMENT_FUNCTIONS, FLOAT_ELEMENTS,
     FUNCTION_DIVERGENCES, INDEX_RULE, INT_COUNT_ERROR, MAP_RULE, NUMBER_FUNCTION_RULE, REGEX_RULE,
-    REWRITE_RULE, SHA2_DEFAULT_BITS, SHA2_MISSING_BITS, SHA2_SHA256_BITS, STRING_FUNCTION_RULE,
+    REWRITE_RULE, SEQUENCE_RULE, SHA2_DEFAULT_BITS, SHA2_MISSING_BITS, SHA2_SHA256_BITS,
+    STRING_FUNCTION_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -45,7 +46,7 @@ type Family = fn(&str) -> Option<Rewrite>;
 
 /// The rule and rewrite of the function `name`, `None` when no rewrite handles it.
 pub(crate) fn rewrite(name: &str) -> Option<(&'static str, Rewrite)> {
-    let families: [(&str, Family); 17] = [
+    let families: [(&str, Family); 18] = [
         (REWRITE_RULE, own_rewrite),
         (REWRITE_RULE, array_rewrite),
         (DATE_FUNCTION_RULE, date_rewrite),
@@ -63,6 +64,7 @@ pub(crate) fn rewrite(name: &str) -> Option<(&'static str, Rewrite)> {
         (NUMBER_FUNCTION_RULE, vector_rewrite),
         (INDEX_RULE, index_rewrite),
         (MAP_RULE, map_rewrite),
+        (SEQUENCE_RULE, sequence_rewrite),
     ];
     for (rule, family) in families {
         if let Some(rewrite) = family(name) {
