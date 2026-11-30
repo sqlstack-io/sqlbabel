@@ -383,6 +383,43 @@ fn given_effect_statements_when_reading_spellings_then_each_keys_the_statement_f
             expected_absent_keys: &["spelling:type_serial", "spelling:stmt_create_view"],
         },
         EffectSpellingsTestCase {
+            description: "a BEGIN ATOMIC body's statements and its END stay in the CREATE, even after a CASE ... END",
+            sql: "CREATE FUNCTION f(a int) RETURNS int BEGIN ATOMIC SELECT CASE WHEN a > 0 THEN a END; END;\nCREATE FUNCTION g() RETURNS int BEGIN ATOMIC END;\nDROP FUNCTION g",
+            expected_keys: &[
+                "spelling:stmt_create_function_atomic",
+                "spelling:stmt_drop_function",
+            ],
+            expected_absent_keys: &[
+                "spelling:stmt_end",
+                "spelling:stmt_create_function_return",
+                "spelling:stmt_create_function",
+            ],
+        },
+        EffectSpellingsTestCase {
+            description: "a RETURN body and a string body are two forms; RETURNS NULL ON NULL INPUT is no RETURN body",
+            sql: "CREATE FUNCTION f(a int) RETURNS int RETURN a;\nCREATE FUNCTION g(a int) RETURNS int RETURNS NULL ON NULL INPUT LANGUAGE sql AS 'SELECT a'",
+            expected_keys: &[
+                "spelling:stmt_create_function_return",
+                "spelling:stmt_create_function",
+            ],
+            expected_absent_keys: &["spelling:stmt_create_function_atomic"],
+        },
+        EffectSpellingsTestCase {
+            description: "DROP, RENAME and SET SCHEMA of a function or routine, and a function's NULL-input behaviour, are forms; its volatility is not",
+            sql: "ALTER FUNCTION f(int) RENAME TO g;\nALTER ROUTINE g SET SCHEMA s;\nALTER FUNCTION s.g(int) RETURNS NULL ON NULL INPUT RESTRICT;\nALTER FUNCTION h IMMUTABLE;\nDROP ROUTINE s.g;\nDROP FUNCTION IF EXISTS h(int)",
+            expected_keys: &[
+                "spelling:stmt_alter_function_rename_to",
+                "spelling:stmt_alter_routine_set_schema",
+                "spelling:stmt_alter_function_null_input",
+                "spelling:stmt_drop_routine",
+                "spelling:stmt_drop_function",
+            ],
+            expected_absent_keys: &[
+                "spelling:stmt_alter_routine_rename_to",
+                "spelling:stmt_alter_function_set_schema",
+            ],
+        },
+        EffectSpellingsTestCase {
             description: "SET TIME ZONE, SET of a parameter and SET ROLE are three forms, the last none here",
             sql: "SET TIME ZONE 'UTC';\nSET LOCAL TimeZone = 'UTC';\nSET ROLE r",
             expected_keys: &["spelling:stmt_set_parameter", "spelling:stmt_set_time_zone"],
