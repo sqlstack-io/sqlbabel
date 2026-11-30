@@ -221,7 +221,10 @@ statements = ["INSERT INTO t VALUES (1)"]
 state = [{ table = "t" }]
 "#;
 
-/// Imports one journal line answering `e001` with `outcomes` statement outcomes, keyed as the recording tool keys pending cases, naming `e001`'s pending case hash when `own_hash` and `e002`'s otherwise: the effect receipts written, the cases left pending, whether `e002` got a result, and whether `e001`'s receipt reads back with its case's part hashes.
+/// The client an effect journal names, which the result's metadata keeps.
+const EFFECT_CONNECTOR: &str = "databricks-sql-connector 4.2.5";
+
+/// Imports one journal line answering `e001` with `outcomes` statement outcomes, keyed as the recording tool keys pending cases, naming `e001`'s pending case hash when `own_hash` and `e002`'s otherwise: the effect receipts written, the cases left pending, whether `e002` got a result, and whether `e001`'s receipt reads back with its case's part hashes and its metadata names the journal's connector.
 pub(crate) fn effect_import(outcomes: usize, own_hash: bool) -> (usize, usize, bool, bool) {
     let directory = tempfile::tempdir().expect("temporary directory");
     let root = directory.path();
@@ -250,6 +253,7 @@ pub(crate) fn effect_import(outcomes: usize, own_hash: bool) -> (usize, usize, b
         "statement_id_sha256": "ab",
         "recorded_at": "2026-11-29T00:00:00+00:00",
         "state": "SUCCEEDED",
+        "connector": EFFECT_CONNECTOR,
         "effect": {
             "case_hash": match own_hash {
                 true => &first.hash,
@@ -267,6 +271,7 @@ pub(crate) fn effect_import(outcomes: usize, own_hash: bool) -> (usize, usize, b
     let receipt = std::fs::read_to_string(results.join(format!("{}.json", first.hash)))
         .ok()
         .and_then(|text| serde_json::from_str::<ResultMetadata>(&text).ok())
+        .filter(|metadata| metadata.connector == EFFECT_CONNECTOR)
         .and_then(|metadata| load_receipt(&results, &metadata).ok())
         .zip(effect_parts(first))
         .is_some_and(|(loaded, parts)| {

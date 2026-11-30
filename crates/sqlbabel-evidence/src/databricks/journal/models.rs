@@ -43,6 +43,9 @@ pub struct JournalRow {
     /// For an effect case, whose setup and probes succeeded: each statement's outcome and each probe's rows before and after them.
     #[serde(default)]
     pub effect: Option<JournalEffect>,
+    /// The client that ran the statements, such as the SQL connector whose one session an effect case needs; absent for the statement API.
+    #[serde(default)]
+    pub connector: Option<String>,
 }
 
 /// What an effect case's statements did and the state its probes read, as the statement API answered.

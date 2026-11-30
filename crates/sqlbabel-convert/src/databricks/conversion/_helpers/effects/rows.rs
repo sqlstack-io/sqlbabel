@@ -103,7 +103,7 @@ pub(crate) fn insert(
     let by_name = flag(insert, "by_name");
     let rows = match (field(insert, "query"), list(insert, "values")) {
         (Value::Null, rows) if !by_name && !rows.is_empty() => {
-            value_rows(rows, &targets, &relation, (catalog, log))?
+            value_rows(rows, &targets, (catalog, log))?
         }
         (query, []) if !query.is_null() => {
             let (sql, selected) = defined_query(query, log, &catalog.readable())?;
@@ -156,11 +156,10 @@ fn by_name_targets(
     Ok(targets)
 }
 
-/// `VALUES (...), ...`, each value stored as its column's type; `DEFAULT` needs the table's column defaults feature, the only case a recording shows.
+/// `VALUES (...), ...`, each value stored as its column's type; `DEFAULT` stores the column's default, NULL for a column without one, which Databricks also writes on a table without the column defaults feature, as its recording shows.
 fn value_rows(
     rows: &[Value],
     targets: &[(String, DatabricksType)],
-    relation: &Relation,
     (catalog, log): (&Catalog, &ProvenanceLog),
 ) -> Result<String, Refusal> {
     let mut written: Vec<String> = Vec::new();
@@ -176,7 +175,7 @@ fn value_rows(
         let mut values: Vec<String> = Vec::new();
         for (cell, (_, target)) in cells.iter().zip(targets) {
             values.push(match is_default(cell) {
-                true => defaulted(relation)?,
+                true => DEFAULT_KEYWORD.to_owned(),
                 false => stored(&value(cell, (catalog, log))?, *target)?,
             });
         }
@@ -191,7 +190,7 @@ fn value_rows(
 /// `DEFAULT`, on a table whose columns may have defaults.
 fn defaulted(relation: &Relation) -> Result<String, Refusal> {
     match relation.defaults {
-        true => Ok("DEFAULT".to_owned()),
+        true => Ok(DEFAULT_KEYWORD.to_owned()),
         false => Err(refused(
             "default_keyword",
             "no rule shows what Databricks writes for DEFAULT on a table without column defaults"

@@ -764,7 +764,11 @@ constructs = ["spelling:stmt_tblproperties"]
 forms = ["db.ddl.tblproperties.tblproperties"]
 
 [[link]]
-constructs = ["spelling:stmt_alter_table_add_column", "spelling:stmt_alter_table_drop_column"]
+constructs = ["spelling:stmt_alter_table_add_column"]
+forms = ["db.ddl.alter-table", "db.ddl.alter-table-manage-column.alter-table-add-column"]
+
+[[link]]
+constructs = ["spelling:stmt_alter_table_drop_column"]
 forms = ["db.ddl.alter-table", "db.ddl.alter-table-manage-column.alter-table-add-column"]
 
 [[link]]
@@ -808,7 +812,11 @@ constructs = ["spelling:stmt_alter_table_drop_constraint"]
 forms = ["db.ddl.alter-table", "db.ddl.alter-table-drop-constraint"]
 
 [[link]]
-constructs = ["spelling:stmt_insert_into", "spelling:stmt_insert_by_name"]
+constructs = ["spelling:stmt_insert_into"]
+forms = ["db.dml.insert-into.into"]
+
+[[link]]
+constructs = ["spelling:stmt_insert_by_name"]
 forms = ["db.dml.insert-into.into"]
 
 [[link]]

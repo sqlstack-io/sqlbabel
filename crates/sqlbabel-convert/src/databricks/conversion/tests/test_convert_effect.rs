@@ -55,6 +55,13 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
+            description: "DEFAULT in VALUES on a table without column defaults stores NULL, as Databricks's recording shows",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["INSERT INTO t VALUES (4, DEFAULT)"],
+            expected_statements: &["INSERT INTO \"t\" VALUES (4, DEFAULT)"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
             description: "a column default without the defaults feature is refused, as Databricks rejects it",
             setup: &["CREATE TABLE t (a INT, b STRING DEFAULT 'd')"],
             statements: &["INSERT INTO t (a) VALUES (1)"],
@@ -244,6 +251,20 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
+            description: "SET TIMEZONE = takes a zone name without quotes",
+            setup: &[],
+            statements: &["SET TIMEZONE = Asia/Tokyo"],
+            expected_statements: &["SET TimeZone = 'Asia/Tokyo'"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a quoted SET TIMEZONE = value is refused, as Databricks reads the quotes as part of the zone",
+            setup: &[],
+            statements: &["SET TIMEZONE = 'Asia/Tokyo'"],
+            expected_statements: &[],
+            expected_refusal: "reads the quotes as part of the zone",
+        },
+        EffectTestCase {
             description: "a zone name both read alike is set, an offset refused",
             setup: &[],
             statements: &["SET TIME ZONE 'America/New_York'", "SET TIME ZONE '+02:00'"],
@@ -333,6 +354,7 @@ fn given_effect_probes_when_converted_then_each_reads_what_the_databricks_probe_
             catalogue: None,
             table: Some("t"),
             names: &[],
+            expected_setup: "",
             expected_probe: "SELECT * FROM \"t\" ORDER BY ALL",
         },
         ProbeTestCase {
@@ -340,6 +362,7 @@ fn given_effect_probes_when_converted_then_each_reads_what_the_databricks_probe_
             catalogue: Some("session"),
             table: None,
             names: &["timezone"],
+            expected_setup: "SET TimeZone = 'Etc/UTC'",
             expected_probe: "SELECT 'timezone' AS name, current_setting('TimeZone') AS value",
         },
         ProbeTestCase {
@@ -347,6 +370,7 @@ fn given_effect_probes_when_converted_then_each_reads_what_the_databricks_probe_
             catalogue: Some("sequences"),
             table: None,
             names: &[],
+            expected_setup: "",
             expected_probe: "",
         },
         ProbeTestCase {
@@ -354,6 +378,7 @@ fn given_effect_probes_when_converted_then_each_reads_what_the_databricks_probe_
             catalogue: None,
             table: Some("s.t"),
             names: &[],
+            expected_setup: "",
             expected_probe: "",
         },
     ];
@@ -367,11 +392,15 @@ fn given_effect_probes_when_converted_then_each_reads_what_the_databricks_probe_
                 .map(|name| (*name).to_owned())
                 .collect(),
         };
-        let converted: String = analyze_effect((&[], &[]), &[probe])
-            .map(|converted| converted.probes.concat())
+        let converted: (String, String) = analyze_effect((&[], &[]), &[probe])
+            .map(|converted| (converted.setup.concat(), converted.probes.concat()))
             .unwrap_or_default();
         assert_eq!(
-            converted, test_case.expected_probe,
+            converted,
+            (
+                test_case.expected_setup.to_owned(),
+                test_case.expected_probe.to_owned()
+            ),
             "{}",
             test_case.description
         );

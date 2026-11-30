@@ -146,7 +146,10 @@ pub(crate) fn metadata(
         case_hash: case.case_hash.clone(),
         outcome: [RecordedOutcome::Error, RecordedOutcome::Rows][usize::from(rows)],
         recorder: format!("{IMPORTER} {}", env!("CARGO_PKG_VERSION")),
-        connector: DATABRICKS_CONNECTOR.to_owned(),
+        connector: row
+            .connector
+            .clone()
+            .unwrap_or_else(|| DATABRICKS_CONNECTOR.to_owned()),
         query_id_sha256: Some(row.statement_id_sha256.clone()),
         warehouse_version: warehouse_version.to_owned(),
         duckdb_version: case.duckdb_version.clone(),
