@@ -1017,7 +1017,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (ARITHMETIC_RULE, &[OVERFLOW]),
     (SAME_FUNCTION_RULE, &[OVERFLOW]),
     (DIVISION_RULE, &[DIVISION, OVERFLOW]),
-    (AGGREGATE_RULE, &[OVERFLOW]),
+    (AGGREGATE_RULE, &[OVERFLOW, ARGUMENT]),
     (
         DATE_FUNCTION_RULE,
         &[OVERFLOW, ARGUMENT, DATE_TEXT, TIMESTAMP_TEXT, TIME_TEXT],
@@ -1051,6 +1051,8 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
 
 /// The bits in one Databricks bitmap, which BITMAP_BIT_POSITION and BITMAP_BUCKET_NUMBER split a value by.
 pub const BITMAP_BITS: u16 = 32768;
+/// What BITMAP_CONSTRUCT_AGG raises, after the argument-rejected fragment, for a bit position outside a bitmap.
+pub const BITMAP_POSITION_ERROR: &str = "the bit position is outside the bitmap";
 /// The largest BIGINT, where Java's cast of a larger DOUBLE saturates.
 pub const BIGINT_MAX: &str = "9223372036854775807";
 /// The smallest BIGINT, where Java's cast of a smaller DOUBLE saturates.
@@ -1262,6 +1264,7 @@ pub const AGGREGATES: &[(&str, &str)] = &[
     ("BIT_XOR", "bit_xor"),
     ("BITMAP_OR_AGG", "bit_or"),
     ("BITMAP_AND_AGG", "bit_and"),
+    ("BITMAP_CONSTRUCT_AGG", "bitstring_agg"),
 ];
 
 /// The functions named after a type, which cast their one argument to it.
