@@ -609,6 +609,12 @@ fn given_grouping_filtering_or_paging_clauses_when_converted_then_duckdb_reads_t
             expected_types: &[DatabricksType::Int],
         },
         ConvertTestCase {
+            description: "a pipeline starting TABLE a relation reads every column of it",
+            query: "SELECT x1 FROM (TABLE input |> WHERE x1 > 0) AS q",
+            expected_sql: &["FROM \"input\" WHERE (\"x1\" > 0)) AS \"q\""],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
             description: "a pipe join after a LATERAL VIEW joins the exploded rows, so unmatched right rows keep NULLs",
             query: ", t AS (SELECT ordinal, array(x1) AS a FROM input), u AS (SELECT ordinal AS uid FROM input) FROM t LATERAL VIEW explode(a) v AS e |> RIGHT JOIN u ON ordinal = uid |> SELECT uid, e",
             expected_sql: &[

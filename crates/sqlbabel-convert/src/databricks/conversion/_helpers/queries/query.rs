@@ -144,6 +144,7 @@ fn select(
             "hint",
             "lateral_views",
             "from_first",
+            "table_statement",
             "pipe_operators",
         ],
     )?;
