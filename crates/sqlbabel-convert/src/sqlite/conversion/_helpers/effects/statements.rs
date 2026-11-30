@@ -103,7 +103,7 @@ fn statement(
         Some(("delete", payload)) => delete(payload, source, (catalog, log)),
         Some((kind, _)) => Err(refused(
             kind,
-            format!("no rule converts a {kind} statement in an effect case"),
+            format!("no rule converts a {kind} statement"),
         )),
         None => Err(refused(
             "statement",

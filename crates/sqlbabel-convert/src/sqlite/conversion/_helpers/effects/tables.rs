@@ -52,7 +52,9 @@ pub(crate) fn named(table: &Payload) -> Result<(String, Option<bool>), Refusal> 
             other => {
                 return Err(refused(
                     "table",
-                    format!("no rule reads the schema `{other}`, which the case does not attach"),
+                    format!(
+                        "no rule reads the schema `{other}`, which this script does not attach"
+                    ),
                 ));
             }
         },

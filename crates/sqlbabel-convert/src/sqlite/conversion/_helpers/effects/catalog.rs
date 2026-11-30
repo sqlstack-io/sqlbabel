@@ -197,7 +197,7 @@ impl Catalog {
             Some(_) => Err(refused(kind, format!("`{name}` is a view, not a table"))),
             None => Err(refused(
                 kind,
-                format!("`{name}` is no table the case's statements define"),
+                format!("this script doesn't define table `{name}`"),
             )),
         }
     }
