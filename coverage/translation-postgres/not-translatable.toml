@@ -4,7 +4,7 @@
 
 [[group]]
 id = "catalogue-and-server-state"
-reason = "Administration, replication, WAL and recovery, advisory locks, object sizes and privilege checks, the regrole, regconfig and regdictionary types and to_regrole, which name roles and text search objects a script cannot define here, the functions that look objects up by OID or name, the current snapshot and transaction IDs, the catalogue's object definitions and the comments on shared objects, the visibility checks of conversions, operator classes and families, statistics objects and text search objects, which a script cannot define here, the server's build and version information, the pseudo-types only C-language, trigger and event-trigger functions use, and the event-trigger and trigger functions. They read or change a PostgreSQL server's own catalogue, processes, storage, build or settings from inside a query, which DuckDB does not have, so their values cannot match. The pg_get_*def functions would need PostgreSQL's deparser reproduced exactly."
+reason = "Administration, replication, WAL and recovery, advisory locks, object sizes and privilege checks, the regrole, regconfig and regdictionary types and to_regrole, which name roles and text search objects a script cannot define here, the functions that look objects up by OID or name, the current snapshot and transaction IDs, the catalogue's object definitions and the comments on shared objects, the visibility checks of conversions, operator classes and families, statistics objects and text search objects, which a script cannot define here, the server's build and version information, SHOW ALL, which lists every server setting with its description, the pseudo-types only C-language, trigger and event-trigger functions use, and the event-trigger and trigger functions. They read or change a PostgreSQL server's own catalogue, processes, storage, build or settings from inside a query, which DuckDB does not have, so their values cannot match. The pg_get_*def functions would need PostgreSQL's deparser reproduced exactly."
 forms = [
   "pg.expressions.datatype-oid.regconfig",
   "pg.expressions.datatype-oid.regdictionary",
@@ -220,6 +220,7 @@ forms = [
   "pg.functions.trigger.suppress-redundant-updates-trigger",
   "pg.functions.trigger.tsvector-update-trigger",
   "pg.functions.trigger.tsvector-update-trigger-column",
+  "pg.transaction_session.show.all",
 ]
 
 [[group]]
@@ -478,6 +479,13 @@ forms = [
   "pg.ddl.create-procedure.sql-body-atomic",
   "pg.ddl.drop-procedure",
   "pg.utility.call",
+]
+
+[[group]]
+id = "savepoints"
+reason = "ROLLBACK TO SAVEPOINT. DuckDB has no savepoints: it can only roll back a whole transaction, so a partial rollback has nothing to run."
+forms = [
+  "pg.transaction_session.rollback-to-savepoint",
 ]
 
 [[group]]

@@ -420,6 +420,12 @@ fn given_effect_statements_when_reading_spellings_then_each_keys_the_statement_f
             ],
         },
         EffectSpellingsTestCase {
+            description: "DISCARD of any kind is one form; DEALLOCATE is another",
+            sql: "DISCARD TEMP;\nDISCARD ALL",
+            expected_keys: &["spelling:stmt_discard"],
+            expected_absent_keys: &["spelling:stmt_deallocate"],
+        },
+        EffectSpellingsTestCase {
             description: "SET TIME ZONE, SET of a parameter and SET ROLE are three forms, the last none here",
             sql: "SET TIME ZONE 'UTC';\nSET LOCAL TimeZone = 'UTC';\nSET ROLE r",
             expected_keys: &["spelling:stmt_set_parameter", "spelling:stmt_set_time_zone"],

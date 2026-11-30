@@ -147,6 +147,7 @@ fn statement_key(words: &[&str]) -> Option<&'static str> {
         ["show", "all"] => Some("stmt_show_all"),
         ["show", _] => Some("stmt_show_name"),
         ["deallocate", ..] => Some("stmt_deallocate"),
+        ["discard", ..] => Some("stmt_discard"),
         ["create", rest @ ..] => create_key(rest),
         ["drop", kind, ..] => drop_key(kind),
         ["alter", kind, rest @ ..] => alter_key(kind, rest),
