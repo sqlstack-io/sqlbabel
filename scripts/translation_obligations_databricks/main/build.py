@@ -10,10 +10,17 @@ from pathlib import Path
 from scripts.translation_obligations_databricks._helpers.obligations import (
     family_entries,
     family_text,
+    grammar_obligations,
     live_forms,
 )
-from scripts.translation_obligations_databricks.constants import DEFAULT_CATALOGUE, DEFAULT_OUT
-from scripts.translation_obligations_databricks.types import Entry
+from scripts.translation_obligations_databricks.constants import (
+    DEFAULT_CATALOGUE,
+    DEFAULT_GRAMMAR,
+    DEFAULT_OUT,
+    DEFAULT_REVIEW,
+)
+from scripts.translation_obligations_databricks.exceptions import GrammarListError
+from scripts.translation_obligations_databricks.types import Case, Entry
 
 
 def _check(*, out: Path, texts: dict[Path, str]) -> int:
@@ -35,6 +42,8 @@ def run_build(argv: list[str] | None = None) -> int:
     parser.add_argument("--cases", type=Path, required=True, help="the published cases' root")
     parser.add_argument("--catalogue", type=Path, default=DEFAULT_CATALOGUE)
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--grammar", type=Path, default=DEFAULT_GRAMMAR)
+    parser.add_argument("--review", type=Path, default=DEFAULT_REVIEW)
     parser.add_argument(
         "--check", action="store_true", help="write nothing; fail when a committed file differs"
     )
@@ -42,9 +51,18 @@ def run_build(argv: list[str] | None = None) -> int:
     families: dict[str, list[Entry]] = family_entries(
         cases=arguments.cases, live=live_forms(catalogue=arguments.catalogue)
     )
+    try:
+        grammar: dict[str, list[Case]] = grammar_obligations(
+            grammar=arguments.grammar, review=arguments.review, cases=arguments.cases
+        )
+    except GrammarListError as error:
+        print(f"translation obligations: {error}", file=sys.stderr)
+        return 1
     texts: dict[Path, str] = {
-        arguments.out / f"{family}.toml": family_text(family=family, entries=entries)
-        for family, entries in sorted(families.items())
+        arguments.out / f"{family}.toml": family_text(
+            family=family, entries=families.get(family, []), grammar=grammar.get(family)
+        )
+        for family in sorted(set(families) | set(grammar))
     }
     if arguments.check:
         return _check(out=arguments.out, texts=texts)

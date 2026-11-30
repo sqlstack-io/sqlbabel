@@ -1,0 +1,213 @@
+# Translation obligations of family transaction_session: per form, the generated cases' type
+# combinations, NULL arguments and error parity, and the effect cases, each met by its
+# one case. Written by scripts/build_translation_obligations_databricks.py from the
+# published cases' tags; boundary cases are uncited. See README.md.
+
+[[obligation]]
+id = "db.transaction_session.begin.t001"
+form = "db.transaction_session.begin"
+kind = "effect"
+target = "no input"
+note = "BEGIN TRANSACTION then COMMIT keeps the insert."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/begin.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.begin.t002"
+form = "db.transaction_session.begin"
+kind = "effect"
+target = "no input"
+note = "BEGIN WORK then COMMIT keeps the update."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/begin.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.commit.t001"
+form = "db.transaction_session.commit"
+kind = "effect"
+target = "no input"
+note = "COMMIT TRANSACTION keeps the delete."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/commit.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.commit.t002"
+form = "db.transaction_session.commit"
+kind = "effect"
+target = "no input"
+note = "COMMIT WORK keeps two writes."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/commit.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.conf-mgmt-set-timezone.t001"
+form = "db.transaction_session.conf-mgmt-set-timezone"
+kind = "effect"
+target = "no input"
+note = "SET TIME ZONE to a zone name."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/conf-mgmt-set-timezone.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.conf-mgmt-set-timezone.t002"
+form = "db.transaction_session.conf-mgmt-set-timezone"
+kind = "effect"
+target = "no input"
+note = "SET TIME ZONE to another zone name."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/conf-mgmt-set-timezone.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.conf-mgmt-set-timezone.t003"
+form = "db.transaction_session.conf-mgmt-set-timezone"
+kind = "effect"
+target = "no input"
+note = "SET TIME ZONE 'UTC' after another zone."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/conf-mgmt-set-timezone.toml#e003"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.declare-variable.t001"
+form = "db.transaction_session.declare-variable"
+kind = "effect"
+target = "no input"
+note = "DECLARE VARIABLE with a default, read by an insert."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/declare-variable.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.declare-variable.t002"
+form = "db.transaction_session.declare-variable"
+kind = "effect"
+target = "no input"
+note = "DECLARE OR REPLACE with = replaces the variable."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/declare-variable.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.declare-variable.t003"
+form = "db.transaction_session.declare-variable"
+kind = "effect"
+target = "no input"
+note = "DECLARE without a default reads NULL."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/declare-variable.toml#e003"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.drop-variable.t001"
+form = "db.transaction_session.drop-variable"
+kind = "effect"
+target = "no input"
+note = "DROP TEMPORARY VARIABLE, then the name declared again."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/drop-variable.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.drop-variable.t002"
+form = "db.transaction_session.drop-variable"
+kind = "effect"
+target = "no input"
+note = "DROP TEMPORARY VARIABLE IF EXISTS of an absent variable changes nothing."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/drop-variable.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.rollback.t001"
+form = "db.transaction_session.rollback"
+kind = "effect"
+target = "no input"
+note = "ROLLBACK drops the insert."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/rollback.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.rollback.t002"
+form = "db.transaction_session.rollback"
+kind = "effect"
+target = "no input"
+note = "ROLLBACK WORK drops the update."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/rollback.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.set-variable.set.t001"
+form = "db.transaction_session.set-variable.set"
+kind = "effect"
+target = "no input"
+note = "SET VAR of a list from a query's one row."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/set-variable.set.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.set-variable.set.t002"
+form = "db.transaction_session.set-variable.set"
+kind = "effect"
+target = "no input"
+note = "SET VAR of a list from a query returning no row sets NULL."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/set-variable.set.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.set-variable.set-default.t001"
+form = "db.transaction_session.set-variable.set-default"
+kind = "effect"
+target = "no input"
+note = "SET VAR from an expression, then SET VARIABLE = DEFAULT."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/set-variable.set-default.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.set-variable.set-default.t002"
+form = "db.transaction_session.set-variable.set-default"
+kind = "effect"
+target = "no input"
+note = "SET VAR of two variables at once."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/set-variable.set-default.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.transaction_session.timezone.t001"
+form = "db.transaction_session.timezone"
+kind = "effect"
+target = "no input"
+note = "SET TIMEZONE = a zone name, written without quotes as Databricks reads it."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/timezone.toml#e001"]
+required = true

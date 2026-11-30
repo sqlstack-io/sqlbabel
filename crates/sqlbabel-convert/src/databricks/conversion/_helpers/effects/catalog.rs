@@ -1,0 +1,337 @@
+//! What an effect case's statements have defined so far: its tables, views and session variables, and how a value is stored in a column of one.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
+use crate::databricks::conversion::_helpers::expressions::operators::as_type;
+use crate::databricks::conversion::_helpers::support::scope::{Columns, Scope, Site};
+use crate::databricks::conversion::_helpers::support::tree::{
+    field, identifier, node_kind, refused, understood,
+};
+use crate::databricks::conversion::_helpers::support::typing::wider_integer;
+use crate::databricks::conversion::constants::MAX_EFFECT_NAME_BYTES;
+use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
+
+/// One column of a table the case defined.
+#[derive(Clone, Debug)]
+pub(crate) struct Column {
+    /// The name, lower case.
+    pub(crate) name: String,
+    /// The Databricks type.
+    pub(crate) data_type: DatabricksType,
+    /// Whether the column is `NOT NULL`.
+    pub(crate) not_null: bool,
+    /// The default as DuckDB SQL of the column's type, when it has one.
+    pub(crate) default: Option<String>,
+}
+
+/// A table or view the case defined, and the table features that decide which statements Databricks accepts on it.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Relation {
+    /// The name, lower case.
+    pub(crate) name: String,
+    /// The columns, in order.
+    pub(crate) columns: Vec<Column>,
+    /// Whether it is a view.
+    pub(crate) view: bool,
+    /// Whether its columns may have defaults: `delta.feature.allowColumnDefaults` is supported.
+    pub(crate) defaults: bool,
+    /// Whether it commits through the catalog, so a transaction may write it: `delta.feature.catalogManaged` is supported.
+    pub(crate) catalog_managed: bool,
+    /// Whether its columns may be dropped and renamed: `delta.columnMapping.mode` is `name`.
+    pub(crate) column_mapping: bool,
+    /// Its informational primary key's name and columns, when it has one.
+    pub(crate) primary_key: Option<(String, Vec<String>)>,
+    /// Its partition or clustering columns, which Databricks does not let a table drop.
+    pub(crate) layout: Vec<String>,
+}
+
+/// A session variable the case declared: its name, type and default as DuckDB SQL of that type.
+#[derive(Clone, Debug)]
+pub(crate) struct Variable {
+    pub(crate) name: String,
+    pub(crate) data_type: DatabricksType,
+    pub(crate) default: String,
+}
+
+/// The tables, views and variables an effect case's setup and statements defined, and whether a transaction is open.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Catalog {
+    pub(crate) relations: Vec<Relation>,
+    pub(crate) variables: Vec<Variable>,
+    /// Whether `BEGIN TRANSACTION` opened a transaction not yet committed or rolled back.
+    pub(crate) in_transaction: bool,
+}
+
+impl Catalog {
+    /// The relation called `name`, compared without case as Databricks does.
+    pub(crate) fn relation(&self, name: &str) -> Result<&Relation, Refusal> {
+        self.relations
+            .iter()
+            .find(|relation| relation.name.eq_ignore_ascii_case(name))
+            .ok_or_else(|| {
+                refused(
+                    "table",
+                    format!("`{name}` is no table or view the case's statements define"),
+                )
+            })
+    }
+
+    /// The relation called `name`, to change.
+    pub(crate) fn relation_mut(&mut self, name: &str) -> Result<&mut Relation, Refusal> {
+        self.relations
+            .iter_mut()
+            .find(|relation| relation.name.eq_ignore_ascii_case(name))
+            .ok_or_else(|| {
+                refused(
+                    "table",
+                    format!("`{name}` is no table or view the case's statements define"),
+                )
+            })
+    }
+
+    /// The table called `name`; a view is refused, which no rule writes to or alters as a table.
+    pub(crate) fn table(&self, name: &str, kind: &str) -> Result<&Relation, Refusal> {
+        let relation = self.relation(name)?;
+        match relation.view {
+            true => Err(refused(
+                kind,
+                format!("`{name}` is a view, which no rule changes as a table"),
+            )),
+            false => Ok(relation),
+        }
+    }
+
+    /// Whether `name` names a relation the case defined.
+    pub(crate) fn defines(&self, name: &str) -> bool {
+        self.relations
+            .iter()
+            .any(|relation| relation.name.eq_ignore_ascii_case(name))
+    }
+
+    /// Refuses where a view exists that `kind` could change the reading of: Databricks binds a view's columns when it is created, DuckDB when it is read.
+    pub(crate) fn unviewed(&self, kind: &str, except: Option<&str>) -> Result<(), Refusal> {
+        let viewed = self.relations.iter().any(|relation| {
+            relation.view && except.is_none_or(|except| !relation.name.eq_ignore_ascii_case(except))
+        });
+        match viewed {
+            true => Err(refused(
+                kind,
+                "a view may read the table, which Databricks binds when the view is created and DuckDB when it is read"
+                    .to_owned(),
+            )),
+            false => Ok(()),
+        }
+    }
+
+    /// Refuses DDL inside an open transaction, which Databricks does not run.
+    pub(crate) fn outside_transaction(&self, kind: &str) -> Result<(), Refusal> {
+        match self.in_transaction {
+            true => Err(refused(
+                kind,
+                "Databricks runs no DDL or session statement inside a transaction".to_owned(),
+            )),
+            false => Ok(()),
+        }
+    }
+
+    /// Refuses a write to `relation` inside a transaction unless it commits through the catalog, which Databricks requires.
+    pub(crate) fn writable(&self, relation: &Relation, kind: &str) -> Result<(), Refusal> {
+        match self.in_transaction && !relation.catalog_managed {
+            true => Err(refused(
+                kind,
+                format!(
+                    "`{}` does not commit through the catalog, so Databricks writes it in no transaction",
+                    relation.name
+                ),
+            )),
+            false => Ok(()),
+        }
+    }
+
+    /// The tables and views by name and columns, as a query reads them.
+    pub(crate) fn readable(&self) -> Vec<(String, Columns)> {
+        self.relations
+            .iter()
+            .map(|relation| (relation.name.clone(), relation.columns()))
+            .collect()
+    }
+
+    /// The variable called `name`, compared without case.
+    pub(crate) fn variable(&self, name: &str) -> Option<&Variable> {
+        self.variables
+            .iter()
+            .find(|variable| variable.name.eq_ignore_ascii_case(name))
+    }
+
+    /// The scope a value outside any table reads: the declared variables, each as DuckDB reads it.
+    pub(crate) fn variable_scope(&self) -> Scope {
+        let visible: Vec<(String, Emitted)> = self
+            .variables
+            .iter()
+            .map(|variable| {
+                let emitted = Emitted {
+                    sql: format!(
+                        "CAST(getvariable('{}') AS {})",
+                        variable.name,
+                        variable.data_type.duckdb_name()
+                    ),
+                    data_type: variable.data_type,
+                    literal: None,
+                };
+                (variable.name.clone(), emitted)
+            })
+            .collect();
+        Scope {
+            visible,
+            ..Scope::default()
+        }
+    }
+}
+
+impl Relation {
+    /// The columns by name and type.
+    pub(crate) fn columns(&self) -> Columns {
+        self.columns
+            .iter()
+            .map(|column| (column.name.clone(), column.data_type))
+            .collect()
+    }
+
+    /// Whether a column is called `name`, compared without case.
+    pub(crate) fn has_column(&self, name: &str) -> bool {
+        self.columns
+            .iter()
+            .any(|column| column.name.eq_ignore_ascii_case(name))
+    }
+
+    /// The column called `name`, compared without case.
+    pub(crate) fn column(&self, name: &str) -> Result<&Column, Refusal> {
+        self.columns
+            .iter()
+            .find(|column| column.name.eq_ignore_ascii_case(name))
+            .ok_or_else(|| {
+                refused(
+                    "column",
+                    format!("`{name}` is no column of `{}`", self.name),
+                )
+            })
+    }
+}
+
+/// The name of a table, view or variable as a lower-case plain name, which Databricks and DuckDB both list as written; a qualified or other name is refused.
+pub(crate) fn plain_name(name: &str, kind: &str) -> Result<String, Refusal> {
+    let mut bytes = name.bytes();
+    let plain = name.len() <= MAX_EFFECT_NAME_BYTES
+        && bytes
+            .next()
+            .is_some_and(|first| first.is_ascii_lowercase() || first == b'_')
+        && bytes.all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_');
+    match plain {
+        true => Ok(name.to_owned()),
+        false => Err(refused(
+            kind,
+            format!("`{name}` is no lower-case plain name, which both engines list alike"),
+        )),
+    }
+}
+
+/// The plain name of a table node `{"table": {"name": ...}}` or a bare name node, unqualified.
+pub(crate) fn object_name(node: &Value) -> Result<String, Refusal> {
+    let node = match node_kind(node) {
+        Some(("table", payload)) => payload,
+        _ => node,
+    };
+    let table = understood(node, "table", &["name", "alias", "alias_explicit_as"])?;
+    plain_name(&identifier(field(table, "name"))?, "table")
+}
+
+/// Whether Databricks stores `value` in a column of `target` as DuckDB does: the same type, a narrower integer, an integer in a decimal or DOUBLE it fits, an unsigned integer literal whose digits fit, or NULL.
+pub(crate) fn storable(value: &Emitted, target: DatabricksType) -> bool {
+    use DatabricksType as T;
+    let literal_digits: Option<usize> = match &value.literal {
+        Some(Literal::Number(text)) if text.bytes().all(|byte| byte.is_ascii_digit()) => {
+            Some(text.trim_start_matches('0').len())
+        }
+        _ => None,
+    };
+    match (value.data_type, target, literal_digits) {
+        (T::Null, _, _) => true,
+        (from, to, Some(digits)) if from.is_integral() && to.is_numeric() => match to {
+            T::Decimal { precision, scale } => digits <= usize::from(precision - scale),
+            T::Double => true,
+            to => to
+                .integer_digits()
+                .is_some_and(|limit| digits < usize::from(limit)),
+        },
+        (from, to, _) => widens(from, to),
+    }
+}
+
+/// Whether Databricks stores every value of `from` in a column of `to` as DuckDB does.
+fn widens(from: DatabricksType, to: DatabricksType) -> bool {
+    use DatabricksType as T;
+    match (from, to) {
+        (from, to) if from == to => true,
+        (from, to) if from.is_integral() && to.is_integral() => wider_integer(from, to) == Some(to),
+        (from, T::Double) => from.is_integral(),
+        (
+            from,
+            T::Decimal {
+                precision, scale, ..
+            },
+        ) if from.is_integral() => from
+            .integer_digits()
+            .is_some_and(|digits| digits <= precision.saturating_sub(scale)),
+        (
+            T::Decimal {
+                precision: from_precision,
+                scale: from_scale,
+            },
+            T::Decimal { precision, scale },
+        ) => from_scale <= scale && from_precision - from_scale <= precision - scale,
+        _ => false,
+    }
+}
+
+/// The DuckDB SQL storing `value` in a column of `target`, where [`storable`] holds; any other value is refused, as Databricks casts it by rules DuckDB does not share.
+pub(crate) fn stored(value: &Emitted, target: DatabricksType) -> Result<String, Refusal> {
+    use DatabricksType as T;
+    match storable(value, target) {
+        true => Ok(match value.data_type {
+            T::Null => format!("CAST(NULL AS {})", target.duckdb_name()),
+            _ => as_type(value, target),
+        }),
+        false => Err(refused(
+            "insert",
+            format!(
+                "no rule stores a {} in a {} column as Databricks does",
+                value.data_type.name(),
+                target.name()
+            ),
+        )),
+    }
+}
+
+/// One value the case writes outside any table, such as a VALUES cell or a default, read with the declared variables in scope.
+pub(crate) fn value(
+    node: &Value,
+    (catalog, log): (&Catalog, &ProvenanceLog),
+) -> Result<Emitted, Refusal> {
+    let scope = catalog.variable_scope();
+    expression(node, row_site(&scope, log))
+}
+
+/// A site reading one row of `scope`, where no aggregate or window may appear.
+pub(crate) fn row_site<'a>(scope: &'a Scope, log: &'a ProvenanceLog) -> Site<'a> {
+    Site {
+        log,
+        scope,
+        aggregates: false,
+        outputs: false,
+        windows: false,
+        order_free: false,
+    }
+}

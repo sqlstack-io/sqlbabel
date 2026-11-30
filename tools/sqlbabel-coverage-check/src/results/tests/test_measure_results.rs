@@ -6,11 +6,13 @@ use crate::results::tests::helpers::{
 use crate::results::tests::test_types::MicrosecondReceiptTestCase;
 use crate::results::tests::test_types::{
     CallShapeTestCase, FormStateTestCase, LinkTestCase, ListedMatchTestCase, RefusalTestCase,
-    RefusedConstructTestCase,
+    RefusedConstructTestCase, WithinUlpsLinkTestCase,
 };
 
 const COUNT_IF: &str = "sf.functions.count-if";
 const IFF: &str = "sf.functions.iff";
+const SELECT: &str = "sf.query.select";
+const TOP: &str = "sf.query.select.top";
 const COUNT_IF_CONSTRUCTS: &[&str] = &["fn:COUNT_IF", "node:column", "node:select"];
 
 #[test]
@@ -355,35 +357,39 @@ fn given_a_two_construct_link_when_measuring_then_it_links_only_when_both_are_us
 fn given_a_refusal_naming_one_construct_when_measuring_then_only_its_forms_are_refused() {
     let test_cases = [
         RefusedConstructTestCase {
-            description: "names COUNT_IF: IFF keeps its own evidence, short only of obligations",
+            description: "names COUNT_IF: IFF and the query shell keep their own evidence, short only of obligations",
             refused: &["fn:COUNT_IF"],
             expected_count_if: ResultState::Refused,
             expected_iff: ResultState::NoObligations,
+            expected_select: ResultState::NoObligations,
         },
         RefusedConstructTestCase {
             description: "the whole statement",
             refused: &["statement"],
             expected_count_if: ResultState::Refused,
             expected_iff: ResultState::Refused,
+            expected_select: ResultState::Refused,
         },
         RefusedConstructTestCase {
-            description: "a construct naming no form",
+            description: "a construct naming no form counts against every form, the query shell included",
             refused: &["node:column"],
             expected_count_if: ResultState::Refused,
             expected_iff: ResultState::Refused,
+            expected_select: ResultState::Refused,
         },
         RefusedConstructTestCase {
             description: "a construct outside the measured SQL, such as an input column's type, still names its form",
             refused: &["node:select"],
             expected_count_if: ResultState::Unmeasured,
             expected_iff: ResultState::NoObligations,
+            expected_select: ResultState::Refused,
         },
     ];
     for test_case in test_cases {
         let mut refused = statement(
             "f.toml#refused",
             StatementOutcome::Refused,
-            &["fn:COUNT_IF", "fn:IFF", "node:column"],
+            &["fn:COUNT_IF", "fn:IFF", "node:column", "node:select"],
         );
         refused.refused = test_case
             .refused
@@ -392,11 +398,16 @@ fn given_a_refusal_naming_one_construct_when_measuring_then_only_its_forms_are_r
             .collect();
         let statements = vec![
             refused,
-            statement("f.toml#iff", StatementOutcome::Matching, &["fn:IFF"]),
+            statement(
+                "f.toml#iff",
+                StatementOutcome::Matching,
+                &["fn:IFF", "node:select"],
+            ),
         ];
 
         let count_if = form_state(statements.clone(), COUNT_IF);
-        let iff = form_state(statements, IFF);
+        let iff = form_state(statements.clone(), IFF);
+        let select = form_state(statements, SELECT);
 
         assert_eq!(
             count_if.0, test_case.expected_count_if,
@@ -404,6 +415,94 @@ fn given_a_refusal_naming_one_construct_when_measuring_then_only_its_forms_are_r
             test_case.description
         );
         assert_eq!(iff.0, test_case.expected_iff, "{}", test_case.description);
+        assert_eq!(
+            select.0, test_case.expected_select,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_an_order_by_link_excepting_within_ulps_when_measuring_then_only_those_matches_stop_counting_for_it()
+ {
+    use StatementOutcome::{DeclaredDivergence, Differs, Matching, MatchingWithinUlps, Refused};
+    let test_cases = [
+        WithinUlpsLinkTestCase {
+            description: "excepted: the within-ULP match links nothing, the exact match still does",
+            except_within_ulps: true,
+            outcomes: &[Matching, MatchingWithinUlps],
+            expected_order_by: (ResultState::NoObligations, 1),
+        },
+        WithinUlpsLinkTestCase {
+            description: "not excepted: the within-ULP match counts for ORDER BY too",
+            except_within_ulps: false,
+            outcomes: &[Matching, MatchingWithinUlps],
+            expected_order_by: (ResultState::NoObligations, 2),
+        },
+        WithinUlpsLinkTestCase {
+            description: "excepted, beside an ORDER BY statement that differs: the form differs",
+            except_within_ulps: true,
+            outcomes: &[MatchingWithinUlps, Differs],
+            expected_order_by: (ResultState::Differs, 1),
+        },
+        WithinUlpsLinkTestCase {
+            description: "excepted, beside an ORDER BY statement whose declared divergence raised: the form is refused",
+            except_within_ulps: true,
+            outcomes: &[MatchingWithinUlps, DeclaredDivergence],
+            expected_order_by: (ResultState::Refused, 1),
+        },
+        WithinUlpsLinkTestCase {
+            description: "excepted, beside a refused ORDER BY statement: the form is refused",
+            except_within_ulps: true,
+            outcomes: &[MatchingWithinUlps, Refused],
+            expected_order_by: (ResultState::Refused, 1),
+        },
+    ];
+    for test_case in test_cases {
+        let links = format!(
+            "[[link]]\nconstructs = [\"node:select\"]\nforms = [\"{SELECT}\"]\n\
+             [[link]]\nconstructs = [\"clause:order_by\"]\nforms = [\"{TOP}\"]\n\
+             except_within_ulps = {}\n\
+             [[no_form]]\nconstructs = [\"node:column\"]\nreason = \"part of other forms\"\n",
+            test_case.except_within_ulps
+        );
+        let statements: Vec<_> = test_case
+            .outcomes
+            .iter()
+            .enumerate()
+            .map(|(number, outcome)| {
+                statement(
+                    &format!("f.toml#s{number}"),
+                    *outcome,
+                    &["node:select", "clause:order_by", "node:column"],
+                )
+            })
+            .collect();
+
+        let report = measure(statements, (&links, "", "")).expect("measures");
+
+        let found = |id: &str| {
+            let form = report
+                .form_results
+                .iter()
+                .find(|form| form.id == id)
+                .expect("form");
+            (form.state, form.statements)
+        };
+        let within_ulps_kept = test_case
+            .outcomes
+            .iter()
+            .enumerate()
+            .all(|(number, outcome)| {
+                report.statement_outcomes.get(&format!("f.toml#s{number}")) == Some(outcome)
+            });
+        assert_eq!(
+            (found(TOP), found(SELECT).1, within_ulps_kept),
+            (test_case.expected_order_by, test_case.outcomes.len(), true),
+            "{}",
+            test_case.description
+        );
     }
 }
 

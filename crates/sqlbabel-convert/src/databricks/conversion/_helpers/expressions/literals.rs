@@ -10,7 +10,7 @@ use crate::databricks::conversion::_helpers::functions::intervals::interval_cast
 use crate::databricks::conversion::_helpers::functions::rewrites::small_integer;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
-    digits_value, field, outside, refused, understood,
+    digits_value, field, outside, refused, refused_syntax, understood,
 };
 use crate::databricks::conversion::_helpers::support::typing::{
     databricks_type, rejected_cast, same_cast,
@@ -19,7 +19,7 @@ use crate::databricks::conversion::constants::{
     CAST_RULE, CLOCK_TEXT_LENGTH, DATE_TEXT_LENGTH, DOUBLE_EXACT_DIGITS, DOUBLE_MANTISSA_BITS,
     EPOCH_DATE, FLOAT_MANTISSA_BITS, FLOAT_MAX, FLOAT_OVERFLOW, FLOAT_RANGE_ERROR, LAMBDA_ELEMENT,
     LITERAL_RULE, MAX_DECIMAL_PRECISION, MAX_FRACTION_DIGITS, MICROS_PER_SECOND,
-    SPECIAL_DOUBLE_TEXTS,
+    SPECIAL_DOUBLE_TEXTS, TIME_LITERAL_SPELLING,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
 
@@ -60,6 +60,10 @@ pub(crate) fn literal(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         Some("time") if is_time(value) => Ok(typed(
             format!("TIME {}", quoted_text(value)),
             DatabricksType::Time,
+        )),
+        Some("time") => Err(refused_syntax(
+            TIME_LITERAL_SPELLING,
+            format!("no rule reads the time literal `{value}`"),
         )),
         Some(kind) => Err(unread(kind)),
         None => Err(refused("literal", "the literal has no type".to_owned())),

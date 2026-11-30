@@ -3,8 +3,10 @@
 use std::collections::BTreeMap;
 
 use sqlbabel_convert::databricks::analysis::main::analyze::analyze;
+use sqlbabel_convert::databricks::analysis::main::analyze_effect::analyze_effect;
+use sqlbabel_convert::databricks::conversion::models::EffectProbe;
 use sqlbabel_evidence::cases::models::LoadedCase;
-use sqlbabel_evidence::verify::models::Conversion;
+use sqlbabel_evidence::verify::models::{Conversion, EffectConversion};
 
 use crate::analysis::constants::{
     CASE_SETUP_UNREPLAYED, DATABRICKS_CASE_EXTRAS, STATEMENT_REFUSAL,
@@ -53,5 +55,45 @@ pub(crate) fn databricks_conversion(case: &LoadedCase) -> Conversion {
             reasons: vec![format!("{}: {}", refusal.category, refusal.reason)],
             constructs: vec![refused_construct(&refusal)],
         },
+    }
+}
+
+/// An effect case's setup, statements and probes as DuckDB SQL, or why it refuses.
+pub(crate) fn databricks_effect_conversion(case: &LoadedCase) -> EffectConversion {
+    let refused = |construct: String, reason: String| EffectConversion::Refused {
+        reasons: vec![reason],
+        constructs: vec![construct],
+    };
+    let Some(effect) = &case.effect else {
+        return refused(
+            STATEMENT_REFUSAL.to_owned(),
+            "the case runs no effect".to_owned(),
+        );
+    };
+    if !(case.functions.is_empty() && case.overrides.is_empty()) {
+        return refused(
+            STATEMENT_REFUSAL.to_owned(),
+            DATABRICKS_CASE_EXTRAS.to_owned(),
+        );
+    }
+    let mut probes: Vec<EffectProbe> = Vec::new();
+    for probe in &effect.state {
+        probes.push(EffectProbe {
+            catalogue: probe.catalogue.map(|kind| kind.name().to_owned()),
+            table: probe.table.clone(),
+            names: probe.names.clone(),
+        });
+    }
+    match analyze_effect((&case.setup, &effect.statements), &probes) {
+        Ok(converted) => EffectConversion::Converted {
+            setup: converted.setup,
+            statements: converted.statements,
+            probes: converted.probes,
+            provenance: Box::new(converted.provenance),
+        },
+        Err(refusal) => refused(
+            refused_construct(&refusal),
+            format!("{}: {}", refusal.category, refusal.reason),
+        ),
     }
 }

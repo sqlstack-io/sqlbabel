@@ -8,8 +8,8 @@ use crate::results::constants::{
     RELATIVE_PATH_PARTS, RETIRED_OBLIGATIONS_FILE, TRANSLATION_CASES,
 };
 use crate::results::models::{
-    CaseFileHeader, ObligationKind, ObligationState, ObligationsFile, RecordedStatement,
-    RetiredFile, TranslationObligation,
+    CaseFileHeader, LinksFile, ObligationKind, ObligationState, ObligationsFile, RecordedStatement,
+    RetiredFile, StatementOutcome, TranslationObligation,
 };
 
 /// Every obligation under `directory/obligations`, its cited cases under `cases`, and retired ids.
@@ -255,11 +255,18 @@ fn obligation_problems(
     problems
 }
 
-/// Each obligation's state; a cited case no statement records is a problem.
+/// Each obligation's state; a cited case no statement records is a problem. A case matching only within ULPs meets no obligation of a form whose link excepts such matches, as it counts neither for nor against that form.
 pub(crate) fn obligation_states(
     obligations: &[TranslationObligation],
     statements: &[RecordedStatement],
+    links: &LinksFile,
 ) -> Result<BTreeMap<String, ObligationState>, Vec<String>> {
+    let exact: BTreeSet<&str> = links
+        .links
+        .iter()
+        .filter(|link| link.except_within_ulps)
+        .flat_map(|link| link.forms.iter().map(String::as_str))
+        .collect();
     let outcomes: BTreeMap<&str, _> = statements
         .iter()
         .map(|statement| (statement.reference.as_str(), statement.outcome))
@@ -267,11 +274,15 @@ pub(crate) fn obligation_states(
     let mut problems: Vec<String> = Vec::new();
     let mut states: BTreeMap<String, ObligationState> = BTreeMap::new();
     for obligation in obligations {
+        let exact_only = exact.contains(obligation.form.as_str());
         let mut met = !obligation.cases.is_empty();
         for case in &obligation.cases {
             let reference = case.strip_prefix(OBLIGATION_CASES_PREFIX).unwrap_or(case);
             match outcomes.get(reference) {
-                Some(outcome) => met &= outcome.matches(),
+                Some(outcome) => {
+                    met &= outcome.matches()
+                        && !(exact_only && *outcome == StatementOutcome::MatchingWithinUlps);
+                }
                 None => problems.push(format!(
                     "obligation {}: no recorded statement is the case {case}",
                     obligation.id

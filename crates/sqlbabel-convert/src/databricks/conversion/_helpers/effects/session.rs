@@ -1,0 +1,380 @@
+//! Transactions, the session time zone and session variables, as DuckDB runs them.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::databricks::conversion::_helpers::effects::catalog::{
+    Catalog, Variable, plain_name, stored, value,
+};
+use crate::databricks::conversion::_helpers::queries::query::defined_query;
+use crate::databricks::conversion::_helpers::support::tree::{
+    digits_value, field, identifier, list, node_kind, quoted, refused, string_literal, understood,
+};
+use crate::databricks::conversion::constants::{
+    QUERY_ROW_NAME, SESSION_RULE, TIME_ZONE_NAMES, UTC_ZONE,
+};
+use crate::databricks::conversion::models::{DatabricksType, Emitted};
+
+/// `BEGIN TRANSACTION | WORK`, `COMMIT`, `ROLLBACK` and `DROP TEMPORARY VARIABLE [IF EXISTS] name`.
+pub(crate) fn utility(
+    payload: &Value,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let utility = understood(payload, "utility_statement", &["kind", "operands"])?;
+    let _rule = log.rule(SESSION_RULE);
+    let kind = field(utility, "kind").as_str().unwrap_or_default();
+    let operands = list(utility, "operands");
+    let words: Vec<&str> = operands
+        .iter()
+        .filter_map(|operand| {
+            operand
+                .pointer("/property/this/var/this")
+                .and_then(Value::as_str)
+        })
+        .collect();
+    let unopened = || {
+        refused(
+            "utility_statement",
+            "Databricks and DuckDB raise differently worded errors outside a transaction"
+                .to_owned(),
+        )
+    };
+    match (kind, words.as_slice()) {
+        ("BEGIN TRANSACTION" | "BEGIN WORK", []) if operands.is_empty() => {
+            if catalog.in_transaction {
+                return Err(refused(
+                    "utility_statement",
+                    "Databricks and DuckDB raise differently worded errors for a nested BEGIN"
+                        .to_owned(),
+                ));
+            }
+            catalog.in_transaction = true;
+            Ok("BEGIN TRANSACTION".to_owned())
+        }
+        ("COMMIT" | "ROLLBACK", [] | ["TRANSACTION" | "WORK"]) if operands.len() == words.len() => {
+            if !catalog.in_transaction {
+                return Err(unopened());
+            }
+            catalog.in_transaction = false;
+            Ok(kind.to_owned())
+        }
+        ("DROP TEMPORARY VARIABLE", _) => drop_variable(operands, (catalog, log)),
+        (kind, _) => Err(refused(
+            "utility_statement",
+            format!("no rule converts {kind}"),
+        )),
+    }
+}
+
+/// `DROP TEMPORARY VARIABLE [IF EXISTS] name` as DuckDB's `RESET VARIABLE`.
+fn drop_variable(
+    operands: &[Value],
+    (catalog, _): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    catalog.outside_transaction("utility_statement")?;
+    let (if_exists, name) = match operands {
+        [name] => (false, name),
+        [guard, name]
+            if guard
+                .pointer("/property/this/var/this")
+                .and_then(Value::as_str)
+                == Some("IF EXISTS") =>
+        {
+            (true, name)
+        }
+        _ => {
+            return Err(refused(
+                "utility_statement",
+                "no rule reads this DROP VARIABLE".to_owned(),
+            ));
+        }
+    };
+    let name = match node_kind(name) {
+        Some(("table", table)) => {
+            identifier(field(understood(table, "table", &["name"])?, "name"))?
+        }
+        _ => {
+            return Err(refused(
+                "utility_statement",
+                "the DROP VARIABLE names no plain variable".to_owned(),
+            ));
+        }
+    };
+    let name = plain_name(&name, "utility_statement")?;
+    if catalog.variable(&name).is_none() && !if_exists {
+        return Err(refused(
+            "utility_statement",
+            format!(
+                "`{name}` is no variable the case declared, so Databricks raises an error DuckDB lacks"
+            ),
+        ));
+    }
+    catalog
+        .variables
+        .retain(|variable| !variable.name.eq_ignore_ascii_case(&name));
+    Ok(format!("RESET VARIABLE {name}"))
+}
+
+/// `DECLARE [OR REPLACE] [VARIABLE] name [type] [DEFAULT | =] expression` as a DuckDB variable set to its default.
+pub(crate) fn declare(
+    payload: &Value,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let declare = understood(payload, "declare", &["expressions", "keyword", "replace"])?;
+    let _rule = log.rule(SESSION_RULE);
+    catalog.outside_transaction("declare")?;
+    let [item] = list(declare, "expressions") else {
+        return Err(refused(
+            "declare",
+            "no rule converts a DECLARE of other than one variable".to_owned(),
+        ));
+    };
+    let Some(("declare_item", item)) = node_kind(item) else {
+        return Err(refused("declare", "no rule reads this DECLARE".to_owned()));
+    };
+    let item = understood(item, "declare_item", &["this", "kind", "default", "equals"])?;
+    let name = match node_kind(field(item, "this")) {
+        Some(("identifier", name)) => plain_name(&identifier(name)?, "declare")?,
+        _ => {
+            return Err(refused(
+                "declare",
+                "the DECLARE names no variable".to_owned(),
+            ));
+        }
+    };
+    if catalog.variable(&name).is_some() && field(declare, "replace") != &Value::Bool(true) {
+        return Err(refused(
+            "declare",
+            format!("`{name}` is declared, and Databricks raises an error DuckDB lacks"),
+        ));
+    }
+    let declared = match field(item, "kind").as_str() {
+        Some(kind) => Some(variable_type(kind)?),
+        None => None,
+    };
+    let default = match field(item, "default") {
+        Value::Null => None,
+        node => Some(value(node, (catalog, log))?),
+    };
+    let data_type = match (declared, &default) {
+        (Some(data_type), _) => data_type,
+        (None, Some(default)) if default.data_type != DatabricksType::Null => default.data_type,
+        _ => {
+            return Err(refused(
+                "declare",
+                "the variable has neither a type nor a typed default".to_owned(),
+            ));
+        }
+    };
+    let default = match default {
+        Some(default) => stored(&default, data_type)?,
+        None => format!("CAST(NULL AS {})", data_type.duckdb_name()),
+    };
+    catalog
+        .variables
+        .retain(|variable| !variable.name.eq_ignore_ascii_case(&name));
+    let sql = format!("SET VARIABLE {name} = {default}");
+    catalog.variables.push(Variable {
+        name,
+        data_type,
+        default,
+    });
+    Ok(sql)
+}
+
+/// A variable's declared type, one a table column stores alike.
+fn variable_type(kind: &str) -> Result<DatabricksType, Refusal> {
+    use DatabricksType as T;
+    let upper = kind.to_ascii_uppercase();
+    let decimal: Option<(u8, u8)> = upper
+        .strip_prefix("DECIMAL(")
+        .and_then(|rest| rest.strip_suffix(')'))
+        .and_then(|rest| rest.split_once(','))
+        .and_then(|(precision, scale)| Some((small_number(precision)?, small_number(scale)?)))
+        .filter(|(precision, scale)| (1..=38).contains(precision) && scale <= precision);
+    match (upper.as_str(), decimal) {
+        (_, Some((precision, scale))) => Ok(T::Decimal { precision, scale }),
+        ("BOOLEAN", _) => Ok(T::Boolean),
+        ("TINYINT" | "BYTE", _) => Ok(T::TinyInt),
+        ("SMALLINT" | "SHORT", _) => Ok(T::SmallInt),
+        ("INT" | "INTEGER", _) => Ok(T::Int),
+        ("BIGINT" | "LONG", _) => Ok(T::BigInt),
+        ("DOUBLE", _) => Ok(T::Double),
+        ("STRING", _) => Ok(T::String),
+        ("DATE", _) => Ok(T::Date),
+        (other, _) => Err(refused(
+            "declare",
+            format!("no rule converts a variable of type {other}"),
+        )),
+    }
+}
+
+/// A decimal's precision or scale as written, `None` unless it is digits that fit a byte.
+fn small_number(text: &str) -> Option<u8> {
+    match digits_value(text.trim()).map(u8::try_from) {
+        Some(Ok(number)) => Some(number),
+        _ => None,
+    }
+}
+
+/// `SET TIME ZONE 'zone'`, `SET TIMEZONE = 'zone'`, or `SET VAR name = value | DEFAULT, ...`.
+pub(crate) fn set(
+    payload: &Value,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let set = understood(payload, "set_statement", &["items"])?;
+    let _rule = log.rule(SESSION_RULE);
+    catalog.outside_transaction("set_statement")?;
+    let items = list(set, "items");
+    if items.is_empty() {
+        return Err(refused("set_statement", "the SET sets nothing".to_owned()));
+    }
+    let mut written: Vec<String> = Vec::new();
+    for item in items {
+        let item = understood(item, "set_item", &["kind", "name", "value"])?;
+        written.push(match field(item, "kind") {
+            Value::Null => time_zone(item)?,
+            _ => set_variable(item, (catalog, log))?,
+        });
+    }
+    Ok(written.join("; "))
+}
+
+/// The time zone one SET item sets, as DuckDB's `TimeZone`; only `UTC` and `Area/Place` names, which both engines read alike.
+fn time_zone(item: &serde_json::Map<String, Value>) -> Result<String, Refusal> {
+    let named = field(item, "name")
+        .pointer("/identifier/name")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    if !TIME_ZONE_NAMES
+        .iter()
+        .any(|name| name.eq_ignore_ascii_case(named))
+    {
+        return Err(refused(
+            "set_statement",
+            format!("no rule converts the setting `{named}`"),
+        ));
+    }
+    let value = field(item, "value");
+    let written = value.pointer("/var/this").and_then(Value::as_str);
+    if written.is_some_and(|text| text.starts_with('\'')) {
+        return Err(refused(
+            "set_statement",
+            "`SET TIMEZONE =` takes its value as written, so Databricks reads the quotes as part of the zone and rejects it"
+                .to_owned(),
+        ));
+    }
+    let zone = string_literal(value).or(written).map(str::to_owned);
+    match zone {
+        Some(zone) if zone == UTC_ZONE || zone_name(&zone) => Ok(format!("SET TimeZone = '{zone}'")),
+        Some(zone) => Err(refused(
+            "set_statement",
+            format!("`{zone}` is no zone name Databricks and DuckDB read alike; offsets and abbreviations differ"),
+        )),
+        None => Err(refused(
+            "set_statement",
+            "no rule converts a time zone that is no zone name, such as LOCAL, which is the server's".to_owned(),
+        )),
+    }
+}
+
+/// Whether `zone` is `Area/Place`: the area a capital then lower-case letters, each place a capital then letters and underscores.
+fn zone_name(zone: &str) -> bool {
+    let named = |part: &str, rest: fn(u8) -> bool| {
+        let mut bytes = part.bytes();
+        part.len() > 1
+            && bytes.next().is_some_and(|first| first.is_ascii_uppercase())
+            && bytes.all(rest)
+    };
+    let mut parts = zone.split('/');
+    let area = parts.next().unwrap_or_default();
+    let places: Vec<&str> = parts.collect();
+    named(area, |byte| byte.is_ascii_lowercase())
+        && !places.is_empty()
+        && places
+            .iter()
+            .all(|place| named(place, |byte| byte.is_ascii_alphabetic() || byte == b'_'))
+}
+
+/// `SET VAR name = value | DEFAULT`, the variable declared and the value stored as its type.
+fn set_variable(
+    item: &serde_json::Map<String, Value>,
+    (catalog, log): (&Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let column = match node_kind(field(item, "name")) {
+        Some(("column", column)) => column,
+        Some(("tuple", tuple)) => {
+            return set_from_query(tuple, field(item, "value"), (catalog, log));
+        }
+        _ => {
+            return Err(refused(
+                "set_statement",
+                "no rule reads the variables this SET names".to_owned(),
+            ));
+        }
+    };
+    let variable = declared(column, catalog)?;
+    let assigned = field(item, "value");
+    let written = match assigned.pointer("/var/this").and_then(Value::as_str) {
+        Some("DEFAULT") => variable.default.clone(),
+        _ => stored(&value(assigned, (catalog, log))?, variable.data_type)?,
+    };
+    Ok(format!("SET VARIABLE {} = {written}", variable.name))
+}
+
+/// The variable a `column` node names, which the case must have declared.
+fn declared<'a>(column: &Value, catalog: &'a Catalog) -> Result<&'a Variable, Refusal> {
+    let name = identifier(field(understood(column, "column", &["name"])?, "name"))?;
+    catalog.variable(&name).ok_or_else(|| {
+        refused(
+            "set_statement",
+            format!("`{name}` is no variable the case declared"),
+        )
+    })
+}
+
+/// `SET VAR (x, ...) = (query)`, each variable set to its column of the query's one row: NULL for no row and an error for several, in both engines.
+fn set_from_query(
+    tuple: &Value,
+    query: &Value,
+    (catalog, log): (&Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let names = list(understood(tuple, "tuple", &["expressions"])?, "expressions");
+    let mut variables: Vec<&Variable> = Vec::new();
+    for name in names {
+        let Some(("column", column)) = node_kind(name) else {
+            return Err(refused(
+                "set_statement",
+                "the SET names something other than a variable".to_owned(),
+            ));
+        };
+        variables.push(declared(column, catalog)?);
+    }
+    let (sql, columns) = defined_query(query, log, &catalog.readable())?;
+    if columns.len() != variables.len() {
+        return Err(refused(
+            "set_statement",
+            "the query returns another number of columns than the SET names variables, which Databricks rejects"
+                .to_owned(),
+        ));
+    }
+    let mut written: Vec<String> = Vec::new();
+    for (variable, (column, data_type)) in variables.iter().zip(&columns) {
+        let read = Emitted {
+            sql: format!(
+                "(SELECT {} FROM ({sql}) AS {})",
+                quoted(column),
+                quoted(QUERY_ROW_NAME)
+            ),
+            data_type: *data_type,
+            literal: None,
+        };
+        written.push(format!(
+            "SET VARIABLE {} = {}",
+            variable.name,
+            stored(&read, variable.data_type)?
+        ));
+    }
+    Ok(written.join("; "))
+}

@@ -389,6 +389,148 @@ fn given_an_effect_case_when_loading_then_its_shape_and_its_postgresql_scope_are
 }
 
 #[test]
+fn given_a_databricks_effect_case_when_loading_then_its_scope_is_checked_with_the_databricks_parser()
+ {
+    let test_cases = [
+        LoadTestCase {
+            description: "a session variable, the time zone and a Delta table partitioned by a column stay inside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a INT, b STRING) USING DELTA PARTITIONED BY (b)\", \"DECLARE VARIABLE v INT DEFAULT 1\"]\n\n[case.effect]\nstatements = [\"SET VAR v = 2\", \"SET TIME ZONE 'UTC'\", \"INSERT INTO t SELECT abs(v), upper('x')\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a name qualified by a schema reaches outside the case's schema",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO s.t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some(
+                "names schema `s`, where an effect case names only objects of the one it runs in",
+            ),
+        },
+        LoadTestCase {
+            description: "a name qualified by a catalog reaches outside the case's catalog",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO main.s.t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("names an object of a catalog"),
+        },
+        LoadTestCase {
+            description: "a function reading files is no function an effect case may call",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t SELECT * FROM read_files('/x')\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("calls `read_files`, which no effect case may call"),
+        },
+        LoadTestCase {
+            description: "the caller's identity would land in public evidence",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t SELECT current_user()\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("calls `current_user`, which no effect case may call"),
+        },
+        LoadTestCase {
+            description: "GRANT is no statement an effect case runs",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"GRANT SELECT ON TABLE t TO u\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("is a grant statement, which an effect case may not run"),
+        },
+        LoadTestCase {
+            description: "USE leaves the case's schema",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"USE SCHEMA s\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("is a use statement, which an effect case may not run"),
+        },
+        LoadTestCase {
+            description: "a table at a location reaches files outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE TABLE u (a INT) LOCATION '/x'\"]\nstate = [{ table = \"u\" }]",
+            expected_problem: Some("creates a table with a location"),
+        },
+        LoadTestCase {
+            description: "a table of another format reaches files outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE TABLE u (a INT) USING CSV\"]\nstate = [{ table = \"u\" }]",
+            expected_problem: Some("creates a table with a location"),
+        },
+        LoadTestCase {
+            description: "a setting other than the time zone changes how every later statement reads",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SET ansi_mode = false\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("sets something other than the time zone or a session variable"),
+        },
+        LoadTestCase {
+            description: "a materialized view runs a pipeline outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE MATERIALIZED VIEW v AS SELECT 1\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("is CREATE MATERIALIZED VIEW, which an effect case may not run"),
+        },
+        LoadTestCase {
+            description: "a comment on a schema is outside the case's tables",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"COMMENT ON SCHEMA other IS 'x'\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("comments on a SCHEMA"),
+        },
+        LoadTestCase {
+            description: "a comment on a column may name another schema's table",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"COMMENT ON COLUMN other.t.a IS 'x'\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("comments on a COLUMN"),
+        },
+        LoadTestCase {
+            description: "an insert into a directory writes files outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT OVERWRITE DIRECTORY '/tmp/x' USING parquet SELECT 1\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("writes files to a directory"),
+        },
+        LoadTestCase {
+            description: "a table's location reaches outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"ALTER TABLE t SET LOCATION '/mnt/x'\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("runs an action other than"),
+        },
+        LoadTestCase {
+            description: "a table's owner is outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"ALTER TABLE t OWNER TO u\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("runs an action other than"),
+        },
+        LoadTestCase {
+            description: "a view's owner is outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"ALTER VIEW v OWNER TO u\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("runs an action other than"),
+        },
+        LoadTestCase {
+            description: "a function may run code outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE FUNCTION f() RETURNS INT RETURN 1\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("which an effect case may not run"),
+        },
+        LoadTestCase {
+            description: "the setup is checked too",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"GRANT SELECT ON TABLE t TO u\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("is a grant statement"),
+        },
+        LoadTestCase {
+            description: "a probe reads only the case's schema",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"s.t\" }]",
+            expected_problem: Some("the probe of `s.t` names a schema"),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            observed_problem_in(
+                "databricks",
+                (test_case.replace, test_case.with),
+                test_case.expected_problem
+            )
+            .as_deref(),
+            test_case.expected_problem,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_an_effect_case_when_its_warehouse_checks_no_effect_scope_then_it_is_refused() {
     let test_cases = [
         DialectLoadTestCase {
@@ -399,11 +541,11 @@ fn given_an_effect_case_when_its_warehouse_checks_no_effect_scope_then_it_is_ref
             expected_problem: Some("this warehouse's evidence records no effect cases"),
         },
         DialectLoadTestCase {
-            description: "Databricks records no effect cases",
+            description: "Databricks checks the scope and loads it",
             dialect: "databricks",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
-            expected_problem: Some("this warehouse's evidence records no effect cases"),
+            expected_problem: None,
         },
         DialectLoadTestCase {
             description: "SQLite checks the scope and loads an insert",

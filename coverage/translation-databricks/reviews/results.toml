@@ -102,3 +102,9 @@ subject = "not-translatable:session-catalog-and-schema"
 sha256 = "a430c6f4e0d38d35f2ff6db89f9638d06e158317e12232c9c91e044242ec6e46"
 scope = "full"
 reviewed_utc = "2026-11-29T12:55:37Z"
+
+[[signoff]]
+subject = "grammar-obligations"
+sha256 = "384e845fe7e6a8f56a24583d4f30313bfe4461a7e0569e6b4bb21e52e7a7cbae"
+scope = "full"
+reviewed_utc = "2026-11-29T20:22:01Z"

@@ -213,6 +213,10 @@ snowflake = "INTERVAL"
 duckdb = "VARCHAR"
 reason = "Compared by Databricks's text, such as 1 years 2 months 1 days."
 
+[uncounted_statements]
+"TRUNCATE TABLE" = "Databricks reports no affected rows for TRUNCATE TABLE; DuckDB reports the rows it removed. The table probes compare the rows left."
+"CREATE TABLE" = "Databricks reports no affected rows for CREATE TABLE ... AS a query; DuckDB reports the rows it stored. The table probes compare the rows stored."
+
 [session_profiles.dbx-default-v1]
 description = "Databricks SQL warehouse defaults: the session in UTC with ANSI mode on."
 duckdb_time_zone = "UTC"
@@ -229,6 +233,10 @@ ANSI_MODE = true
 [edge_cases.translation]
 description = "Per-form translation obligations: each documented form's cases, measured against Databricks SQL's recorded results."
 required = ["type-combination"]
+
+[edge_cases.effect]
+description = "Per-form effect obligations: each DDL, DML and session form's cases, their statements' outcomes and the state their probes read before and after, measured against Databricks SQL's recorded receipts."
+required = ["effect"]
 
 # Known divergences, as in `policy.toml`. A divergence that sets `float64_ulps` lets a DOUBLE result
 # of a case relying on it differ by that many units in the last place, and at most 1. Two doubles

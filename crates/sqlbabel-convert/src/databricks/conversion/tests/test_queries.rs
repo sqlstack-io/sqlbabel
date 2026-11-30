@@ -310,6 +310,26 @@ fn given_a_query_clause_no_rule_reads_as_databricks_does_when_converted_then_it_
             expected_reason: "the hint `FOO`",
         },
         RefuseTestCase {
+            description: "ORDER BY ALL where ALL is also a column, which Databricks may read as either",
+            query: ", t AS (SELECT x1 AS all FROM input) SELECT all FROM t ORDER BY ALL",
+            expected_reason: "ALL",
+        },
+        RefuseTestCase {
+            description: "a LATERAL subquery reading a relation, whose correlation no rule shows",
+            query: "SELECT a.ordinal, l.y FROM input AS a, LATERAL (SELECT a.x1 AS y FROM input) AS l",
+            expected_reason: "no rule handles `from` set on select",
+        },
+        RefuseTestCase {
+            description: "a LATERAL subquery output without AS, whose name no rule shows",
+            query: "SELECT a.ordinal FROM input AS a, LATERAL (SELECT a.x1 * 10) AS l",
+            expected_reason: "written without AS",
+        },
+        RefuseTestCase {
+            description: "a relation after a LATERAL one in a FROM list",
+            query: "SELECT a.ordinal FROM input AS a, LATERAL explode(array(a.x1)) AS e(v), input AS b",
+            expected_reason: "after a LATERAL one",
+        },
+        RefuseTestCase {
             description: "a Hive GROUP BY key outside its GROUPING SETS, which Databricks returns as NULL",
             query: "SELECT s, count(*) AS n FROM input GROUP BY s, x1 GROUPING SETS (s)",
             expected_reason: "a GROUP BY key outside its GROUPING SETS",
@@ -335,6 +355,34 @@ fn given_grouping_filtering_or_paging_clauses_when_converted_then_duckdb_reads_t
             query: "SELECT x1 AS r FROM input ORDER BY ordinal LIMIT 1 OFFSET 1",
             expected_sql: &["ORDER BY \"ordinal\" ASC NULLS FIRST LIMIT 1 OFFSET 1"],
             expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "ORDER BY a position orders by that output, here descending",
+            query: "SELECT s, x1 AS r FROM input ORDER BY 2 DESC",
+            expected_sql: &["ORDER BY 2 DESC NULLS LAST"],
+            expected_types: &[DatabricksType::String, DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "ORDER BY ALL orders by every output in turn, by position",
+            query: "SELECT s, x1 AS r FROM input ORDER BY ALL DESC",
+            expected_sql: &["ORDER BY 1 DESC NULLS LAST, 2 DESC NULLS LAST"],
+            expected_types: &[DatabricksType::String, DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "a LATERAL generator in a FROM list pairs each row with the rows it returns for that row",
+            query: "SELECT a.ordinal, e.v FROM input AS a, LATERAL explode(array(a.x1, a.x1 + 1)) AS e(v)",
+            expected_sql: &[
+                "FROM \"input\" AS \"a\" CROSS JOIN LATERAL (SELECT unnest([\"x1\", (\"x1\" + 1)]) AS \"v\") AS \"e\"",
+            ],
+            expected_types: &[DatabricksType::Int, DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "a LATERAL subquery without FROM gives each row the one row its expressions make of it",
+            query: "SELECT a.ordinal, l.y FROM input AS a, LATERAL (SELECT a.x1 * 10 AS y) AS l",
+            expected_sql: &[
+                "FROM \"input\" AS \"a\" CROSS JOIN LATERAL (SELECT (\"x1\" * 10) AS \"y\") AS \"l\"",
+            ],
+            expected_types: &[DatabricksType::Int, DatabricksType::Int],
         },
         ConvertTestCase {
             description: "GROUP BY ALL groups by every output holding no aggregate",

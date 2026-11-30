@@ -1,7 +1,7 @@
 # Translation obligations of family query: per form, the generated cases' type
-# combinations, NULL arguments and error parity, each met by its one case. Written by
-# scripts/build_translation_obligations_databricks.py from the published cases' tags;
-# boundary cases are uncited. See README.md.
+# combinations, NULL arguments and error parity, and the effect cases, each met by its
+# one case. Written by scripts/build_translation_obligations_databricks.py from the
+# published cases' tags; boundary cases are uncited. See README.md.
 
 [[obligation]]
 id = "db.query.query.t001"
@@ -12,6 +12,39 @@ note = "a query with a WINDOW clause. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/query/query.window.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select.t001"
+form = "db.query.select"
+kind = "type_combination"
+target = "INT, STRING"
+note = "one table reference: every row returned. Hand-written for the select-grammar recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select.grammar.ps.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select.t002"
+form = "db.query.select"
+kind = "type_combination"
+target = "INT"
+note = "the page's comma list of two single-row VALUES references. Hand-written for the select-grammar recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select.grammar.ps.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select.t003"
+form = "db.query.select"
+kind = "type_combination"
+target = "INT, STRING"
+note = "an aggregate beside a non-aggregated column without GROUP BY. Hand-written for the select-grammar recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select.grammar.ps.hand.toml#p003"]
 required = true
 
 [[obligation]]
@@ -865,6 +898,116 @@ required = true
 id = "db.query.select-orderby.t001"
 form = "db.query.select-orderby"
 kind = "type_combination"
+target = "INT"
+note = "ORDER BY with no direction: ascending, NULL first. Hand-written for the select-grammar recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-orderby.grammar.ps.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-orderby.t002"
+form = "db.query.select-orderby"
+kind = "type_combination"
+target = "INT"
+note = "ORDER BY DESC: NULL last. Hand-written for the select-grammar recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-orderby.grammar.ps.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-orderby.t003"
+form = "db.query.select-orderby"
+kind = "type_combination"
+target = "INT"
+note = "ORDER BY ASC NULLS LAST. Hand-written for the select-grammar recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-orderby.grammar.ps.hand.toml#p003"]
+required = true
+
+[[obligation]]
+id = "db.query.select-orderby.t004"
+form = "db.query.select-orderby"
+kind = "type_combination"
+target = "INT"
+note = "ORDER BY DESC NULLS FIRST. Hand-written for the select-grammar recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-orderby.grammar.ps.hand.toml#p004"]
+required = true
+
+[[obligation]]
+id = "db.query.select-orderby.t005"
+form = "db.query.select-orderby"
+kind = "type_combination"
+target = "STRING, INT"
+note = "two keys of opposite directions, the second ordering the first's ties. Hand-written for the select-grammar recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-orderby.grammar.ps.hand.toml#p005"]
+required = true
+
+[[obligation]]
+id = "db.query.select-orderby.t006"
+form = "db.query.select-orderby"
+kind = "type_combination"
+target = "STRING, INT"
+note = "ORDER BY ALL over a STRING and an INT column. Hand-written for the select-grammar recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-orderby.grammar.ps.hand.toml#p006"]
+required = true
+
+[[obligation]]
+id = "db.query.select-orderby.t007"
+form = "db.query.select-orderby"
+kind = "type_combination"
+target = "STRING, INT"
+note = "ORDER BY ALL DESC NULLS FIRST. Hand-written for the select-grammar recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-orderby.grammar.ps.hand.toml#p007"]
+required = true
+
+[[obligation]]
+id = "db.query.select-orderby.t008"
+form = "db.query.select-orderby"
+kind = "type_combination"
+target = "STRING, INT"
+note = "ORDER BY 2, the second SELECT-list column. Hand-written for the select-grammar recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-orderby.grammar.ps.hand.toml#p008"]
+required = true
+
+[[obligation]]
+id = "db.query.select-orderby.t009"
+form = "db.query.select-orderby"
+kind = "type_combination"
+target = "INT"
+note = "ORDER BY a position past the SELECT list. Hand-written for the select-grammar recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-orderby.grammar.ps.hand.toml#p009"]
+required = true
+
+[[obligation]]
+id = "db.query.select-orderby.t010"
+form = "db.query.select-orderby"
+kind = "type_combination"
+target = "INT"
+note = "ORDER BY a MAP column. Hand-written for the select-grammar recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-orderby.grammar.ps.hand.toml#p010"]
+required = true
+
+[[obligation]]
+id = "db.query.select-orderby.t011"
+form = "db.query.select-orderby"
+kind = "type_combination"
 target = "INT, STRING, INT"
 note = "ORDER BY DESC NULLS LAST then a tie-break. Hand-written for the phase-2 recording."
 catches = "the argument types read another way, or the result typed otherwise"
@@ -1137,6 +1280,105 @@ cases = ["cases/translation/query/select-sortby.pe.hand.toml#p002"]
 required = true
 
 [[obligation]]
+id = "db.query.select-table-reference.t001"
+form = "db.query.select-table-reference"
+kind = "effect"
+target = "no input"
+note = "A base table read with and without an alias."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/query/select-table-reference.effect.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-table-reference.t002"
+form = "db.query.select-table-reference"
+kind = "effect"
+target = "no input"
+note = "A view read with and without an alias."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/query/select-table-reference.effect.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-table-reference.t003"
+form = "db.query.select-table-reference"
+kind = "type_combination"
+target = "INT"
+note = "a CTE named without an alias. Hand-written for the select-grammar recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-table-reference.grammar.ps.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-table-reference.t004"
+form = "db.query.select-table-reference"
+kind = "type_combination"
+target = "INT"
+note = "a CTE with a table alias. Hand-written for the select-grammar recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-table-reference.grammar.ps.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-table-reference.t005"
+form = "db.query.select-table-reference"
+kind = "type_combination"
+target = "INT"
+note = "a subquery with an alias. Hand-written for the select-grammar recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-table-reference.grammar.ps.hand.toml#p003"]
+required = true
+
+[[obligation]]
+id = "db.query.select-table-reference.t006"
+form = "db.query.select-table-reference"
+kind = "type_combination"
+target = "INT"
+note = "a subquery without an alias. Hand-written for the select-grammar recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-table-reference.grammar.ps.hand.toml#p004"]
+required = true
+
+[[obligation]]
+id = "db.query.select-table-reference.t007"
+form = "db.query.select-table-reference"
+kind = "type_combination"
+target = "INT"
+note = "a LATERAL subquery reading the preceding reference's column, one row per outer row. Hand-written for the select-grammar recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-table-reference.grammar.ps.hand.toml#p005"]
+required = true
+
+[[obligation]]
+id = "db.query.select-table-reference.t008"
+form = "db.query.select-table-reference"
+kind = "type_combination"
+target = "INT"
+note = "LATERAL explode of an array built from the preceding reference's column. Hand-written for the select-grammar recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-table-reference.grammar.ps.hand.toml#p006"]
+required = true
+
+[[obligation]]
+id = "db.query.select-table-reference.t009"
+form = "db.query.select-table-reference"
+kind = "type_combination"
+target = "INT"
+note = "a name no table, view or CTE defines. Hand-written for the select-grammar recording."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/query/select-table-reference.grammar.ps.hand.toml#p007"]
+required = true
+
+[[obligation]]
 id = "db.query.select-tvf.t001"
 form = "db.query.select-tvf"
 kind = "type_combination"
@@ -1354,4 +1596,259 @@ note = "a qualified * of one joined relation. Hand-written for the phase-2 recor
 catches = "the argument types read another way, or the result typed otherwise"
 reading = "the argument types the generator read from the function's page"
 cases = ["cases/translation/query/star.qualified.pe.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select.t004"
+form = "db.query.select"
+kind = "grammar_alternative"
+target = "SELECT <select_clause> FROM <table_reference>"
+note = "one table reference: every row of it is returned"
+catches = "rows of the reference lost, repeated or changed"
+reading = "doc.sql-ref-syntax-qry-select Syntax: SELECT clause FROM table_reference [, ...]"
+cases = ["cases/translation/query/select.grammar.ps.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select.t005"
+form = "db.query.select"
+kind = "grammar_alternative"
+target = "FROM <table_reference> [ , ... ]"
+note = "two single-row references separated by a comma: one row with the columns of both, in order, as the page's example returns 1 2 3 4"
+catches = "a column of either reference lost or reordered"
+reading = "doc.sql-ref-syntax-qry-select Syntax `FROM table_reference [, ...]`, and its example `SELECT * FROM VALUES(1, 2) AS t1(c1, c2), VALUES(3, 4) AS t2(c3, c4)` returning 1 2 3 4"
+cases = ["cases/translation/query/select.grammar.ps.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select.t006"
+form = "db.query.select"
+kind = "error_parity"
+target = "an aggregate beside a non-aggregated column, without GROUP BY"
+note = "rejected, as the page's MISSING_AGGREGATION example is"
+catches = "rows returned where Databricks rejects the query"
+reading = "doc.sql-ref-syntax-qry-select Common error conditions MISSING_AGGREGATION, and its example `SELECT c1, sum(c2) FROM VALUES(1, 2), (1, 3) AS t(c1, c2)`"
+cases = ["cases/translation/query/select.grammar.ps.hand.toml#p003"]
+required = true
+
+[[obligation]]
+id = "db.query.select.t007"
+form = "db.query.select"
+kind = "error_parity"
+target = "a metric view beside another table reference in FROM"
+note = "rejected"
+catches = "rows returned where Databricks rejects the FROM list"
+reading = "doc.sql-ref-syntax-qry-select: \"If the table_reference is a metric view, there must be no other table reference in the FROM clause.\""
+cases = []
+required = false
+reason = "Needs a metric view, which has no DuckDB counterpart: the signed not-translatable group unity-catalog-objects lists the forms that read metric views."
+
+[[obligation]]
+id = "db.query.select-table-reference.t010"
+form = "db.query.select-table-reference"
+kind = "grammar_alternative"
+target = "<view_name>, naming a common table expression"
+note = "a CTE named without an alias"
+catches = "the name resolved to anything but the CTE, or its rows changed"
+reading = "doc.sql-ref-syntax-qry-select-table-reference: view_name \"Identifies a view or a common table expression (CTE).\""
+cases = ["cases/translation/query/select-table-reference.grammar.ps.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-table-reference.t011"
+form = "db.query.select-table-reference"
+kind = "grammar_alternative"
+target = "<view_name> <table_alias>, naming a common table expression"
+note = "a CTE with a table alias"
+catches = "the CTE's rows changed under an alias"
+reading = "doc.sql-ref-syntax-qry-select-table-reference: view_name [ table_alias ]; table_alias \"Optionally specifies a label for the table_reference.\""
+cases = ["cases/translation/query/select-table-reference.grammar.ps.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-table-reference.t012"
+form = "db.query.select-table-reference"
+kind = "grammar_alternative"
+target = "( <query> ) [ <table_alias> ]"
+note = "a subquery as a table reference, with and without an alias"
+catches = "the subquery's rows or column names changed"
+reading = "doc.sql-ref-syntax-qry-select-table-reference: [LATERAL] ( query ) \"Computes a table reference using a query.\""
+cases = ["cases/translation/query/select-table-reference.grammar.ps.hand.toml#p003", "cases/translation/query/select-table-reference.grammar.ps.hand.toml#p004"]
+required = true
+
+[[obligation]]
+id = "db.query.select-table-reference.t013"
+form = "db.query.select-table-reference"
+kind = "grammar_alternative"
+target = "LATERAL ( <query> ) <table_alias>"
+note = "a LATERAL subquery that references a column of the preceding table reference, returning a row for every outer row"
+catches = "the correlation lost"
+reading = "doc.sql-ref-syntax-qry-select-table-reference: \"A query prefixed by LATERAL may reference columns exposed by a preceding table_reference in the same FROM clause.\""
+cases = ["cases/translation/query/select-table-reference.grammar.ps.hand.toml#p005"]
+required = true
+
+[[obligation]]
+id = "db.query.select-table-reference.t014"
+form = "db.query.select-table-reference"
+kind = "grammar_alternative"
+target = "LATERAL <table_valued_function> <table_alias>"
+note = "a table-valued function after LATERAL whose argument is a column of the preceding table reference"
+catches = "the function evaluated once instead of per row, or rows lost"
+reading = "doc.sql-ref-syntax-qry-select-table-reference: [LATERAL] table_valued_function_invocation \"To refer to columns exposed by a preceding table_reference in the same FROM clause you must specify LATERAL.\""
+cases = ["cases/translation/query/select-table-reference.grammar.ps.hand.toml#p006"]
+required = true
+
+[[obligation]]
+id = "db.query.select-table-reference.t015"
+form = "db.query.select-table-reference"
+kind = "error_parity"
+target = "<view_name> naming nothing"
+note = "rejected: a name that resolves to no table, view or CTE"
+catches = "rows returned where Databricks raises TABLE_OR_VIEW_NOT_FOUND"
+reading = "doc.sql-ref-syntax-qry-select-table-reference: \"If the view cannot be found Databricks raises a TABLE_OR_VIEW_NOT_FOUND error.\""
+cases = ["cases/translation/query/select-table-reference.grammar.ps.hand.toml#p007"]
+required = true
+
+[[obligation]]
+id = "db.query.select-table-reference.t016"
+form = "db.query.select-table-reference"
+kind = "grammar_alternative"
+target = "<table_name> [ <table_alias> ]"
+note = "a base table, with and without an alias"
+catches = "the table's rows changed"
+reading = "doc.sql-ref-syntax-qry-select-table-reference: table_name \"Identifies a table that may contain a temporal specification.\""
+cases = ["cases/translation/query/select-table-reference.effect.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-table-reference.t017"
+form = "db.query.select-table-reference"
+kind = "grammar_alternative"
+target = "<view_name> [ <table_alias> ], naming a view"
+note = "a view, with and without an alias"
+catches = "the view's rows changed"
+reading = "doc.sql-ref-syntax-qry-select-table-reference: view_name \"Identifies a view or a common table expression (CTE).\""
+cases = ["cases/translation/query/select-table-reference.effect.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-table-reference.t018"
+form = "db.query.select-table-reference"
+kind = "grammar_alternative"
+target = "STREAM <table_name> [ <table_alias> ] | STREAM ( <table_name> ) [ <table_alias> ] | STREAM <table_valued_function> [ <table_alias> ]"
+note = "a streaming source"
+catches = "STREAM dropped and the reference read as a batch relation"
+reading = "doc.sql-ref-syntax-qry-select-table-reference: STREAM \"Returns a table or a table valued function as a streaming source.\""
+cases = []
+required = false
+reason = "The grammar admits STREAM only before a table_name or a table-valued function, so no case built from CTEs and VALUES can write it. The page says \"Streaming sources are most commonly used in the definitions of streaming tables\", and doc.sql-ref-syntax-ddl-create-streaming-table, whose function sources are read_files and read_kafka, adds STREAM to \"any relation you want to process incrementally\" in tables that are \"stateful tables, designed to handle each row only once\". No pinned page states the rows a standalone STREAM read returns."
+
+[[obligation]]
+id = "db.query.select-orderby.t012"
+form = "db.query.select-orderby"
+kind = "grammar_alternative"
+target = "<expression> without <sort_direction> or <nulls_sort_order>"
+note = "ascending, with NULLs first"
+catches = "a descending default, or NULLs sorted last"
+reading = "doc.sql-ref-syntax-qry-select-orderby: \"If sort direction is not explicitly specified, then by default rows are sorted ascending.\" \"NULLs sort first if sort order is ASC\""
+cases = ["cases/translation/query/select-orderby.grammar.ps.hand.toml#p001"]
+required = true
+
+[[obligation]]
+id = "db.query.select-orderby.t013"
+form = "db.query.select-orderby"
+kind = "grammar_alternative"
+target = "<expression> DESC"
+note = "descending, with NULLs last"
+catches = "NULLs sorted first under DESC"
+reading = "doc.sql-ref-syntax-qry-select-orderby: \"NULLS sort last if sort order is DESC.\""
+cases = ["cases/translation/query/select-orderby.grammar.ps.hand.toml#p002"]
+required = true
+
+[[obligation]]
+id = "db.query.select-orderby.t014"
+form = "db.query.select-orderby"
+kind = "grammar_alternative"
+target = "<expression> ASC NULLS LAST"
+note = "ascending with NULLs after every value"
+catches = "NULLS LAST ignored"
+reading = "doc.sql-ref-syntax-qry-select-orderby: \"NULLS LAST: NULL values are returned last regardless of the sort order.\""
+cases = ["cases/translation/query/select-orderby.grammar.ps.hand.toml#p003"]
+required = true
+
+[[obligation]]
+id = "db.query.select-orderby.t015"
+form = "db.query.select-orderby"
+kind = "grammar_alternative"
+target = "<expression> DESC NULLS FIRST"
+note = "descending with NULLs before every value"
+catches = "NULLS FIRST ignored"
+reading = "doc.sql-ref-syntax-qry-select-orderby: \"NULLS FIRST: NULL values are returned first regardless of the sort order.\""
+cases = ["cases/translation/query/select-orderby.grammar.ps.hand.toml#p004"]
+required = true
+
+[[obligation]]
+id = "db.query.select-orderby.t016"
+form = "db.query.select-orderby"
+kind = "grammar_alternative"
+target = "<expression> [ <sort_direction> ] [ , ... ]"
+note = "two keys of opposite directions: the second orders rows the first ties"
+catches = "keys applied right to left, or one direction applied to both"
+reading = "doc.sql-ref-syntax-qry-select-orderby: \"When specifying more than one expression sorting occurs left to right.\""
+cases = ["cases/translation/query/select-orderby.grammar.ps.hand.toml#p005"]
+required = true
+
+[[obligation]]
+id = "db.query.select-orderby.t017"
+form = "db.query.select-orderby"
+kind = "grammar_alternative"
+target = "ALL"
+note = "every SELECT-list expression in the order they occur"
+catches = "ALL read as a column, or the list ordered in another order"
+reading = "doc.sql-ref-syntax-qry-select-orderby: ALL \"A shorthand equivalent to specifying all expressions in the SELECT list in the order they occur.\""
+cases = ["cases/translation/query/select-orderby.grammar.ps.hand.toml#p006"]
+required = true
+
+[[obligation]]
+id = "db.query.select-orderby.t018"
+form = "db.query.select-orderby"
+kind = "grammar_alternative"
+target = "ALL DESC NULLS FIRST"
+note = "the direction and NULL order applied to each SELECT-list expression"
+catches = "the direction applied to the first expression only"
+reading = "doc.sql-ref-syntax-qry-select-orderby: \"If sort_direction or nulls_sort_order are specified they apply to each expression.\""
+cases = ["cases/translation/query/select-orderby.grammar.ps.hand.toml#p007"]
+required = true
+
+[[obligation]]
+id = "db.query.select-orderby.t019"
+form = "db.query.select-orderby"
+kind = "grammar_alternative"
+target = "<expression> that is an INTEGER literal"
+note = "a column position in the SELECT list"
+catches = "the literal sorted as a constant"
+reading = "doc.sql-ref-syntax-qry-select-orderby: \"If the expression is a literal INTEGER value it is interpreted as a column position in the select list.\""
+cases = ["cases/translation/query/select-orderby.grammar.ps.hand.toml#p008"]
+required = true
+
+[[obligation]]
+id = "db.query.select-orderby.t020"
+form = "db.query.select-orderby"
+kind = "error_parity"
+target = "an INTEGER literal past the SELECT list"
+note = "rejected"
+catches = "rows returned where Databricks raises ORDER_BY_POS_OUT_OF_RANGE"
+reading = "doc.sql-ref-syntax-qry-select-orderby: \"If a literal INTEGER value refers to a position that is out of range, Databricks raises ORDER_BY_POS_OUT_OF_RANGE.\""
+cases = ["cases/translation/query/select-orderby.grammar.ps.hand.toml#p009"]
+required = true
+
+[[obligation]]
+id = "db.query.select-orderby.t021"
+form = "db.query.select-orderby"
+kind = "error_parity"
+target = "an <expression> of MAP type"
+note = "rejected"
+catches = "rows returned where Databricks raises DATATYPE_MISMATCH.INVALID_ORDERING_TYPE"
+reading = "doc.sql-ref-syntax-qry-select-orderby: \"If the expression has a data type that does not support ordering, such as MAP, Databricks raises DATATYPE_MISMATCH.INVALID_ORDERING_TYPE.\""
+cases = ["cases/translation/query/select-orderby.grammar.ps.hand.toml#p010"]
 required = true

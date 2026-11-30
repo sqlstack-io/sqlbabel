@@ -77,6 +77,21 @@ fn given_arguments_outside_a_rule_when_converted_then_the_refusal_is_a_type_cond
             expected_category: RefusalCategory::MissingRule,
         },
         CategoryTestCase {
+            description: "ORDER BY a position past the last output, which Databricks rejects at compile time",
+            query: "SELECT x1 AS r FROM input ORDER BY 2",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "an aggregate beside a bare column without GROUP BY, which Databricks rejects at compile time",
+            query: "SELECT s, count(*) AS n FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "a table no statement defines, a name Databricks cannot resolve",
+            query: "SELECT * FROM no_such_relation",
+            expected_category: RefusalCategory::UnresolvedName,
+        },
+        CategoryTestCase {
             description: "BOOLEAN of a DATE, which Databricks's cast rejects at compile time",
             query: "SELECT boolean(DATE'2016-07-30') AS r FROM input",
             expected_category: RefusalCategory::TypeCondition,
