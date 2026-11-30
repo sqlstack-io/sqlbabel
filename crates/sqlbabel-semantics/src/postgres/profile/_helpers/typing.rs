@@ -150,6 +150,11 @@ fn rows(csv: &'static str) -> impl Iterator<Item = HashMap<String, String>> {
     lines.map(move |line| header.iter().cloned().zip(fields(line)).collect())
 }
 
+/// Whether `pg_proc` lists a function called `name`.
+pub(crate) fn builtin_function(name: &str) -> bool {
+    overloads().contains_key(name)
+}
+
 /// Every overload of each built-in function, by name.
 fn overloads() -> &'static HashMap<String, Vec<Overload>> {
     static OVERLOADS: OnceLock<HashMap<String, Vec<Overload>>> = OnceLock::new();

@@ -453,6 +453,184 @@ fn given_an_effect_case_when_loading_then_its_shape_and_its_postgresql_scope_are
 }
 
 #[test]
+fn given_a_sql_function_in_an_effect_case_when_loading_then_only_the_case_s_own_functions_are_inside_it()
+ {
+    let test_cases = [
+        LoadTestCase {
+            description: "a SQL function the case creates may be called",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a integer)\", \"CREATE FUNCTION f(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a + 1'\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (f(1))\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a RETURN body, STRICT and a volatility stay inside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a integer)\", \"CREATE FUNCTION f(a integer) RETURNS integer IMMUTABLE STRICT RETURN a * 2\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (f(1))\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a function in another language runs code the check cannot read",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a integer)\"]\n\n[case.effect]\nstatements = [\"CREATE FUNCTION f(a integer) RETURNS integer LANGUAGE plpgsql AS 'begin return a; end'\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("whose body this check cannot read"),
+        },
+        LoadTestCase {
+            description: "a function running as its owner is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a integer)\"]\n\n[case.effect]\nstatements = [\"CREATE FUNCTION f(a integer) RETURNS integer LANGUAGE sql SECURITY DEFINER AS 'SELECT a'\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("creates a function with `SECURITY DEFINER`"),
+        },
+        LoadTestCase {
+            description: "a function setting a setting while it runs is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a integer)\"]\n\n[case.effect]\nstatements = [\"CREATE FUNCTION f(a integer) RETURNS integer LANGUAGE sql SET search_path = public AS 'SELECT a'\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("creates a function with `SET`"),
+        },
+        LoadTestCase {
+            description: "a string body calling a function off the allow-list is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a integer)\"]\n\n[case.effect]\nstatements = [\"CREATE FUNCTION f(a text) RETURNS text LANGUAGE sql AS 'SELECT pg_read_file(a)'\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("has a function body statement that calls `pg_read_file`"),
+        },
+        LoadTestCase {
+            description: "a function named like one pg_catalog holds is refused, since a call reaches the built-in first",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a integer)\"]\n\n[case.effect]\nstatements = [\"CREATE FUNCTION pg_read_file(a text) RETURNS text LANGUAGE sql AS 'SELECT a'\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("creates `pg_read_file`, which pg_catalog holds"),
+        },
+        LoadTestCase {
+            description: "a function the case does not create is still no function an effect case may call",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a integer)\", \"CREATE FUNCTION f(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a + 1'\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (g(1))\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("calls `g`, which no effect case may call"),
+        },
+        LoadTestCase {
+            description: "a qualified function outside the case's schemas is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a integer)\", \"CREATE FUNCTION f(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a + 1'\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (other.f(1))\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("calls `other.f`, which is no function the case creates"),
+        },
+        LoadTestCase {
+            description: "dropping a function the case created is inside it",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a integer)\", \"CREATE FUNCTION f(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a + 1'\"]\n\n[case.effect]\nstatements = [\"DROP FUNCTION f(integer)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "dropping a function the case did not create is outside it",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a integer)\", \"CREATE FUNCTION f(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a + 1'\"]\n\n[case.effect]\nstatements = [\"DROP FUNCTION abs(integer)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("names function `abs`, which the case does not create"),
+        },
+        LoadTestCase {
+            description: "dropping a routine the case did not create is outside it",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a integer)\"]\n\n[case.effect]\nstatements = [\"DROP ROUTINE g\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("names function `g`, which the case does not create"),
+        },
+        LoadTestCase {
+            description: "a function renamed by the case may be called by its new name",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a integer)\", \"CREATE FUNCTION f(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a + 1'\"]\n\n[case.effect]\nstatements = [\"ALTER FUNCTION f(integer) RENAME TO g\", \"INSERT INTO t VALUES (g(1))\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a function moved to a schema the case creates may be called there",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a integer)\", \"CREATE SCHEMA sc\", \"CREATE FUNCTION f(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a + 1'\"]\n\n[case.effect]\nstatements = [\"ALTER ROUTINE f SET SCHEMA sc\", \"INSERT INTO t VALUES (sc.f(1))\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "moving a function to a schema the case does not create is outside it",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a integer)\", \"CREATE FUNCTION f(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a + 1'\"]\n\n[case.effect]\nstatements = [\"ALTER FUNCTION f SET SCHEMA other\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some(
+                "moves a function to schema `other`, which the case does not create",
+            ),
+        },
+        LoadTestCase {
+            description: "a function's NULL-input behaviour may change",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a integer)\", \"CREATE FUNCTION f(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a + 1'\"]\n\n[case.effect]\nstatements = [\"ALTER FUNCTION f STRICT\", \"ALTER FUNCTION f CALLED ON NULL INPUT\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a function's settings may not change",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a integer)\", \"CREATE FUNCTION f(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a + 1'\"]\n\n[case.effect]\nstatements = [\"ALTER FUNCTION f SET search_path = public\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("alters a function's `SET`"),
+        },
+        LoadTestCase {
+            description: "a function's owner may not change",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a integer)\", \"CREATE FUNCTION f(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a + 1'\"]\n\n[case.effect]\nstatements = [\"ALTER FUNCTION f OWNER TO u\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("alters a function with OWNER TO"),
+        },
+        LoadTestCase {
+            description: "altering a function the case did not create is outside it",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a integer)\"]\n\n[case.effect]\nstatements = [\"ALTER FUNCTION lower(text) RENAME TO l\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("names function `lower`, which the case does not create"),
+        },
+        LoadTestCase {
+            description: "a BEGIN ATOMIC function in the setup may hold `;` and be called",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a integer)\", \"CREATE FUNCTION f(a integer) RETURNS integer BEGIN ATOMIC SELECT a + 1; END\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (f(1))\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a BEGIN ATOMIC function under test may hold `;`",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a integer)\"]\n\n[case.effect]\nstatements = [\"CREATE FUNCTION f(a integer) RETURNS integer BEGIN ATOMIC SELECT a + 1; END\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a BEGIN ATOMIC body running a statement the case may not run is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a integer)\"]\n\n[case.effect]\nstatements = [\"CREATE FUNCTION f(a integer) RETURNS integer BEGIN ATOMIC CREATE ROLE r; END\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("has a function body statement that is create_object ROLE"),
+        },
+        LoadTestCase {
+            description: "every statement of a BEGIN ATOMIC body is checked, not only the first",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a integer)\"]\n\n[case.effect]\nstatements = [\"CREATE FUNCTION f(a integer) RETURNS integer BEGIN ATOMIC SELECT a + 1; SELECT a + 2; COPY t FROM '/etc/passwd'; END\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("has a function body statement that is copy"),
+        },
+        LoadTestCase {
+            description: "a statement after a BEGIN ATOMIC function's END makes two statements, which `;` may not join",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a integer)\"]\n\n[case.effect]\nstatements = [\"CREATE FUNCTION f(a integer) RETURNS integer BEGIN ATOMIC SELECT a + 1; END; DROP TABLE t\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("must be one statement, without `;`"),
+        },
+        LoadTestCase {
+            description: "two statements joined by `;` are still refused on PostgreSQL",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a integer)\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1); DROP TABLE t\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("must be one statement, without `;`"),
+        },
+        LoadTestCase {
+            description: "a `;` inside a string body is still refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE TABLE t (a integer)\"]\n\n[case.effect]\nstatements = [\"CREATE FUNCTION f(a integer) RETURNS integer LANGUAGE sql AS 'SELECT a; SELECT a'\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("must be one statement, without `;`"),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            observed_problem_in(
+                "postgres",
+                (test_case.replace, test_case.with),
+                test_case.expected_problem
+            )
+            .as_deref(),
+            test_case.expected_problem,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_databricks_effect_case_when_loading_then_its_scope_is_checked_with_the_databricks_parser()
  {
     let test_cases = [
@@ -573,6 +751,28 @@ fn given_a_databricks_effect_case_when_loading_then_its_scope_is_checked_with_th
             expected_problem: Some("is a grant statement"),
         },
         LoadTestCase {
+            description: "the SQL functions a PostgreSQL case may create are still refused on Databricks",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE FUNCTION f(a INT) RETURNS INT LANGUAGE SQL RETURN a + 1\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some(
+                "is a create_function statement, which an effect case may not run",
+            ),
+        },
+        LoadTestCase {
+            description: "dropping a function, which a PostgreSQL case may do to its own, is still refused on Databricks",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"DROP FUNCTION f\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some(
+                "is a drop_function statement, which an effect case may not run",
+            ),
+        },
+        LoadTestCase {
+            description: "calling a function the case creates, which a PostgreSQL case may, is still refused on Databricks",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE FUNCTION f(a INT) RETURNS INT RETURN a + 1\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (f(1))\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("calls `f`, which no effect case may call"),
+        },
+        LoadTestCase {
             description: "a probe reads only the case's schema",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"s.t\" }]",
@@ -687,6 +887,20 @@ fn given_an_effect_case_when_its_warehouse_checks_no_effect_scope_then_it_is_ref
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",
             expected_problem: None,
+        },
+        DialectLoadTestCase {
+            description: "on Databricks, a BEGIN ATOMIC function still may not hold `;`",
+            dialect: "databricks",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE FUNCTION f(a INT) RETURNS INT BEGIN ATOMIC SELECT a + 1; END\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("must be one statement, without `;`"),
+        },
+        DialectLoadTestCase {
+            description: "on SQLite, a BEGIN ATOMIC function still may not hold `;`",
+            dialect: "sqlite",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE FUNCTION f(a INT) RETURNS INT BEGIN ATOMIC SELECT a + 1; END\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("must be one statement, without `;`"),
         },
     ];
     for test_case in test_cases {

@@ -5,8 +5,12 @@ use std::collections::BTreeSet;
 use crate::cases::models::CaseDefinition;
 use crate::constants::{SETUP_PLACEHOLDERS, SETUP_STATEMENT_STARTS};
 
-/// Problems with a case's setup statements and with the placeholders its setup and SQL name.
-pub(crate) fn setup_problems(label: &str, case: &CaseDefinition) -> Vec<String> {
+/// Problems with a case's setup statements and with the placeholders its setup and SQL name; a statement holding `;` passes only where `one_statement` reads it as one.
+pub(crate) fn setup_problems(
+    label: &str,
+    case: &CaseDefinition,
+    one_statement: &dyn Fn(&str) -> bool,
+) -> Vec<String> {
     let mut problems: Vec<String> = Vec::new();
     if !case.setup.is_empty() && !case.functions.is_empty() {
         problems.push(format!(
@@ -28,7 +32,7 @@ pub(crate) fn setup_problems(label: &str, case: &CaseDefinition) -> Vec<String> 
                 "{label}: setup statement `{statement}` is not CREATE TABLE, VIEW, TYPE or SEMANTIC VIEW, INSERT INTO, SET, UNSET or ALTER SESSION"
             ));
         }
-        if statement.contains(';') {
+        if statement.contains(';') && !one_statement(statement) {
             problems.push(format!(
                 "{label}: setup statement `{statement}` must be one statement, without `;`"
             ));

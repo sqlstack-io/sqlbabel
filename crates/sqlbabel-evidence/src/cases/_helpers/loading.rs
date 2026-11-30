@@ -48,6 +48,12 @@ pub(crate) fn load_file(
     policy: &Policy,
 ) -> Result<Vec<LoadedCase>, Vec<String>> {
     let mut problems = file_problems(relative, file, policy);
+    let warehouse = evidence_profile(policy.source_dialect);
+    let one_statement = |statement: &str| {
+        warehouse
+            .as_ref()
+            .is_ok_and(|profile| profile.one_statement_with_semicolons(statement))
+    };
     for case in &file.cases {
         if let Some(id) = &case.expected_divergence
             && !policy.divergences.contains_key(id)
@@ -69,7 +75,7 @@ pub(crate) fn load_file(
     problems.extend(
         file.cases
             .iter()
-            .flat_map(|case| case_problems(relative, case)),
+            .flat_map(|case| case_problems(relative, case, &one_statement)),
     );
     problems.extend(
         file.cases
@@ -87,9 +93,9 @@ pub(crate) fn load_file(
             .flat_map(|case| function_problems(&format!("{relative}#{}", case.id), case)),
     );
     problems.extend(
-        file.cases
-            .iter()
-            .flat_map(|case| setup_problems(&format!("{relative}#{}", case.id), case)),
+        file.cases.iter().flat_map(|case| {
+            setup_problems(&format!("{relative}#{}", case.id), case, &one_statement)
+        }),
     );
     let Some(profile) = policy.session_profiles.get(&file.session_profile) else {
         return Err(problems);
@@ -103,7 +109,6 @@ pub(crate) fn load_file(
     problems.extend(file.cases.iter().flat_map(|case| {
         profile_session_problems(&format!("{relative}#{}", case.id), case, &profiled)
     }));
-    let warehouse = evidence_profile(policy.source_dialect);
     problems.extend(warehouse.as_ref().err().cloned());
     if let Ok(profile) = &warehouse {
         problems.extend(
@@ -307,7 +312,11 @@ fn file_problems(relative: &str, file: &CaseFile, policy: &Policy) -> Vec<String
     problems
 }
 
-fn case_problems(relative: &str, case: &CaseDefinition) -> Vec<String> {
+fn case_problems(
+    relative: &str,
+    case: &CaseDefinition,
+    one_statement: &dyn Fn(&str) -> bool,
+) -> Vec<String> {
     let label = format!("{relative}#{}", case.id);
     let mut problems: Vec<String> = Vec::new();
     if !is_identifier(&case.id) {
@@ -336,7 +345,7 @@ fn case_problems(relative: &str, case: &CaseDefinition) -> Vec<String> {
         ));
     }
     if case.effect.is_some() {
-        problems.extend(effect_problems(&label, case));
+        problems.extend(effect_problems(&label, case, one_statement));
         return problems;
     }
     match (&case.expression, &case.query, case.order) {

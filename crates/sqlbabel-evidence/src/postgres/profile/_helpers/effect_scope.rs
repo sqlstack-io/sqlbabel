@@ -1,14 +1,17 @@
-//! The scope of a PostgreSQL effect case: every statement it runs is one the allow-list names, touches only objects the case creates, and calls only functions the allow-list names.
+//! The scope of a PostgreSQL effect case: every statement it runs is one the allow-list names, touches only objects the case creates, and calls only functions the allow-list names or SQL functions the case creates.
 
 use std::collections::BTreeSet;
 
 use serde_json::Value;
+use sqlbabel_semantics::postgres::profile::main::postgres_builtin_function::postgres_builtin_function;
 
 use crate::cases::models::CaseDefinition;
 use crate::postgres::profile::constants::{
-    BUILT_IN_SCHEMAS, CALL_NODES, CATALOGUE_TABLE_START, COLUMN_KIND, EFFECT_FUNCTIONS,
-    EFFECT_OBJECTS, EFFECT_SETTINGS, EFFECT_STATEMENTS, EFFECT_UTILITIES, OUTSIDE_ALTERATIONS,
-    SCHEMA_KIND, SEQUENCE_FUNCTIONS, SETTING_VERBS, UTILITY_NODE,
+    ALTER_NODE, BUILT_IN_SCHEMAS, CALL_NODES, CATALOGUE_TABLE_START, COLUMN_KIND, DROP_NODE,
+    EFFECT_FUNCTIONS, EFFECT_OBJECTS, EFFECT_SETTINGS, EFFECT_STATEMENTS, EFFECT_UTILITIES,
+    OUTSIDE_ALTERATIONS, RETURN_NODE, ROUTINE_ACTIONS, ROUTINE_ALTERATIONS, ROUTINE_KINDS,
+    ROUTINE_LANGUAGE, ROUTINE_OPTIONS, ROUTINE_RENAME_ACTION, ROUTINE_SCHEMA_ACTION, SCHEMA_KIND,
+    SEQUENCE_FUNCTIONS, SETTING_VERBS, UTILITY_NODE,
 };
 
 /// Why `case`'s setup or statements could reach outside the database it runs in, each statement read with the PostgreSQL parser.
@@ -36,6 +39,14 @@ pub(crate) fn effect_scope_problems(label: &str, case: &CaseDefinition) -> Vec<S
         .iter()
         .filter_map(|(_, tree)| created_schema(tree))
         .collect();
+    let routines: BTreeSet<String> = trees
+        .iter()
+        .flat_map(|(_, tree)| routine_names(tree))
+        .collect();
+    let scope = Reach {
+        schemas: &schemas,
+        routines: &routines,
+    };
     for (statement, tree) in &trees {
         let unknown_drop = dropped_schemas(tree)
             .into_iter()
@@ -44,7 +55,8 @@ pub(crate) fn effect_scope_problems(label: &str, case: &CaseDefinition) -> Vec<S
         if let Some(reason) = statement_problem(tree)
             .or(unknown_drop)
             .or_else(|| comment_problem(tree, &schemas))
-            .or_else(|| reach_problem(tree, &schemas))
+            .or_else(|| routine_problem(tree, scope))
+            .or_else(|| reach_problem(tree, scope))
         {
             problems.push(format!("{label}: `{statement}` {reason}"));
         }
@@ -59,6 +71,21 @@ pub(crate) fn effect_scope_problems(label: &str, case: &CaseDefinition) -> Vec<S
         }
     }
     problems
+}
+
+/// The one exemption from the no-`;` rule, since `BEGIN ATOMIC` ends each inner statement with one: one `CREATE FUNCTION` with that body, as PostgreSQL's parser reads it; widen it to no other statement.
+pub(crate) fn begin_atomic_function(statement: &str) -> bool {
+    let Ok(parsed) = sqlbabel_syntax_postgres::parse_strict(statement) else {
+        return false;
+    };
+    let [statement] = parsed.statements.as_slice() else {
+        return false;
+    };
+    serde_json::to_value(statement).is_ok_and(|tree| {
+        tree.get("create_function")
+            .and_then(|created| created.get("body"))
+            .is_some_and(|body| body.get("Statements").is_some())
+    })
 }
 
 /// Why a name written in a string, `schema.name` or `name`, could reach outside the case: a schema it does not create, or a table of the system catalogue.
@@ -163,6 +190,7 @@ fn statement_problem(tree: &Value) -> Option<String> {
         UTILITY_NODE => EFFECT_UTILITIES.contains(&object) && setting_allowed(payload),
         "create_view" => payload.get("materialized") != Some(&Value::Bool(true)),
         "select" => !payload.get("into").is_none_or(Value::is_null),
+        "create_function" => true,
         kind if EFFECT_STATEMENTS.contains(&kind) => true,
         kind => EFFECT_OBJECTS
             .iter()
@@ -212,9 +240,10 @@ fn setting_allowed(payload: &Value) -> bool {
 }
 
 /// Why a statement reaches outside the case, if it does: a name qualified by a catalogue or by a schema the case did not create, a table of the system catalogue, an alteration of owners, tablespaces or schemas, or a call the allow-list does not name.
-fn reach_problem(tree: &Value, schemas: &BTreeSet<String>) -> Option<String> {
+fn reach_problem(tree: &Value, scope: Reach<'_>) -> Option<String> {
+    let schemas = scope.schemas;
     match tree {
-        Value::Array(items) => items.iter().find_map(|item| reach_problem(item, schemas)),
+        Value::Array(items) => items.iter().find_map(|item| reach_problem(item, scope)),
         Value::Object(fields) => {
             if fields
                 .get("catalog")
@@ -251,29 +280,45 @@ fn reach_problem(tree: &Value, schemas: &BTreeSet<String>) -> Option<String> {
             }
             if let Some(action) = fields.get("action").and_then(Value::as_str)
                 && OUTSIDE_ALTERATIONS.contains(&action)
+                && !(action == ROUTINE_SCHEMA_ACTION && routine_kind(fields.get("kind")))
             {
                 return Some(format!("uses {action}, which reaches outside the case"));
             }
             if let Some(call) = CALL_NODES.iter().find_map(|node| fields.get(*node))
-                && let Some(reason) = call_problem(call, schemas)
+                && let Some(reason) = call_problem(call, scope)
             {
                 return Some(reason);
             }
             fields
                 .values()
-                .find_map(|field| reach_problem(field, schemas))
+                .find_map(|field| reach_problem(field, scope))
         }
         _ => None,
     }
 }
 
-/// Why a function call could reach outside the case: a function the allow-list does not name, or a sequence function whose sequence is no string literal naming one the case may create.
-fn call_problem(call: &Value, schemas: &BTreeSet<String>) -> Option<String> {
+/// Why a function call could reach outside the case: a function neither the allow-list names nor the case creates, a qualified function outside the case's schemas, or a sequence function whose sequence is no string literal naming one the case may create.
+fn call_problem(call: &Value, scope: Reach<'_>) -> Option<String> {
+    let schemas = scope.schemas;
     let name = call
         .get("name")
         .and_then(Value::as_str)
         .unwrap_or_default()
         .to_ascii_lowercase();
+    if name.contains('.') {
+        return match name.split('.').collect::<Vec<_>>()[..] {
+            [schema, routine] if schemas.contains(schema) && scope.routines.contains(routine) => {
+                None
+            }
+            [_, _] => Some(format!(
+                "calls `{name}`, which is no function the case creates in a schema it creates"
+            )),
+            _ => Some("names an object of another database".to_owned()),
+        };
+    }
+    if scope.routines.contains(&name) {
+        return None;
+    }
     if !EFFECT_FUNCTIONS.contains(&name.as_str()) {
         return Some(format!("calls `{name}`, which no effect case may call"));
     }
@@ -294,4 +339,181 @@ fn call_problem(call: &Value, schemas: &BTreeSet<String>) -> Option<String> {
             "calls `{name}` on a sequence no string literal names"
         )),
     }
+}
+
+/// What a statement may reach: the schemas the case creates, and the names of the SQL functions it creates or renames one to.
+#[derive(Clone, Copy)]
+struct Reach<'a> {
+    schemas: &'a BTreeSet<String>,
+    routines: &'a BTreeSet<String>,
+}
+
+/// Whether an object kind names a function: `FUNCTION` or `ROUTINE`.
+fn routine_kind(kind: Option<&Value>) -> bool {
+    kind.and_then(Value::as_str)
+        .is_some_and(|kind| ROUTINE_KINDS.contains(&kind))
+}
+
+/// The names a statement gives SQL functions: the one `CREATE FUNCTION` creates, or the new name `ALTER FUNCTION ... RENAME TO` gives, lower case.
+fn routine_names(tree: &Value) -> Vec<String> {
+    if let Some(created) = tree.get("create_function") {
+        return created.get("name").and_then(name_of).into_iter().collect();
+    }
+    let renamed = tree
+        .get("alter_object")
+        .filter(|altered| routine_kind(altered.get("kind")))
+        .filter(|altered| {
+            altered.get("action").and_then(Value::as_str) == Some(ROUTINE_RENAME_ACTION)
+        });
+    renamed
+        .and_then(|altered| altered.get("operands")?.as_array()?.last())
+        .and_then(|operand| operand.get("identifier")?.get("name")?.as_str())
+        .map(str::to_ascii_lowercase)
+        .into_iter()
+        .collect()
+}
+
+/// Why a statement that creates, alters or drops a function reaches outside the case: what `created_routine_problem` names, a function the case does not create, an alteration other than a new name, a schema the case creates or the NULL-input behaviour.
+fn routine_problem(tree: &Value, scope: Reach<'_>) -> Option<String> {
+    if let Some(created) = tree.get("create_function") {
+        return created_routine_problem(created, scope);
+    }
+    let (kind, payload) = tree.as_object()?.iter().next()?;
+    let dropped = kind == DROP_NODE;
+    if !(dropped || kind == ALTER_NODE) || !routine_kind(payload.get("kind")) {
+        return None;
+    }
+    let operands: &[Value] = payload
+        .get(if dropped { "objects" } else { "operands" })
+        .and_then(Value::as_array)
+        .map_or(&[], Vec::as_slice);
+    let named: &[Value] = match dropped {
+        true => operands,
+        false => operands.get(..1).unwrap_or_default(),
+    };
+    for object in named {
+        let name = object
+            .get("function")
+            .or_else(|| object.get("identifier"))
+            .and_then(|node| node.get("name")?.as_str())
+            .map(str::to_ascii_lowercase);
+        let Some(name) = name else {
+            return Some("names no function".to_owned());
+        };
+        let routine = name.rsplit('.').next().unwrap_or_default();
+        if !scope.routines.contains(routine) {
+            return Some(format!(
+                "names function `{name}`, which the case does not create"
+            ));
+        }
+    }
+    if dropped {
+        return None;
+    }
+    match payload.get("action").and_then(Value::as_str) {
+        Some(ROUTINE_SCHEMA_ACTION) => {
+            let schema = operands
+                .last()
+                .and_then(|operand| operand.get("identifier")?.get("name")?.as_str())
+                .map(str::to_ascii_lowercase)
+                .unwrap_or_default();
+            (!scope.schemas.contains(&schema)).then(|| {
+                format!("moves a function to schema `{schema}`, which the case does not create")
+            })
+        }
+        Some(action) if ROUTINE_ACTIONS.contains(&action) => None,
+        Some(action) => Some(format!(
+            "alters a function with {action}, which an effect case may not"
+        )),
+        None => operands.iter().skip(1).find_map(|operand| {
+            let word = option_word(operand).unwrap_or_default();
+            (!ROUTINE_ALTERATIONS.contains(&word))
+                .then(|| format!("alters a function's `{word}`, which an effect case may not"))
+        }),
+    }
+}
+
+/// Why a `CREATE FUNCTION` reaches outside the case: a name `pg_catalog` holds, which every call reaches first, a language other than SQL, an option beyond the language, body, NULL-input behaviour and volatility, or a body statement the case may not run, a plain query or `RETURN` aside, whether the body is a string or a `BEGIN ATOMIC` block.
+fn created_routine_problem(created: &Value, scope: Reach<'_>) -> Option<String> {
+    let name = created.get("name").and_then(name_of).unwrap_or_default();
+    if postgres_builtin_function(&name) {
+        return Some(format!(
+            "creates `{name}`, which pg_catalog holds and every call reaches first"
+        ));
+    }
+    let sql_body = created
+        .get("body")
+        .is_some_and(|body| body.get("Return").is_some() || body.get("Statements").is_some());
+    let language = match created.get("language").and_then(Value::as_str) {
+        Some(language) => language,
+        None if sql_body => ROUTINE_LANGUAGE,
+        None => "",
+    };
+    if !language.eq_ignore_ascii_case(ROUTINE_LANGUAGE) {
+        return Some(format!(
+            "creates a function in language `{language}`, whose body this check cannot read"
+        ));
+    }
+    let options: &[Value] = created
+        .get("options")
+        .and_then(Value::as_array)
+        .map_or(&[], Vec::as_slice);
+    if let Some(word) = options
+        .iter()
+        .map(|option| option_word(option).unwrap_or_default())
+        .find(|word| !ROUTINE_OPTIONS.contains(word))
+    {
+        return Some(format!(
+            "creates a function with `{word}`, which an effect case may not set"
+        ));
+    }
+    let body = created.get("body");
+    let statements: Vec<Value> = match body.and_then(|body| body.get("StringLiteral")) {
+        Some(Value::String(text)) => match sqlbabel_syntax_postgres::parse_strict(text) {
+            Ok(parsed) => parsed
+                .statements
+                .iter()
+                .map(|statement| serde_json::to_value(statement).unwrap_or_default())
+                .collect(),
+            Err(error) => {
+                return Some(format!(
+                    "has a function body the PostgreSQL parser cannot read: {error:?}"
+                ));
+            }
+        },
+        _ => body
+            .and_then(|body| body.get("Statements"))
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default(),
+    };
+    statements
+        .iter()
+        .find_map(|tree| body_statement_problem(tree, scope))
+}
+
+/// Why one statement of a function's body reaches outside the case: a plain query or `RETURN` runs anywhere a call does, any other statement as the case's own statements may.
+fn body_statement_problem(tree: &Value, scope: Reach<'_>) -> Option<String> {
+    let plain = tree.get(RETURN_NODE).is_some()
+        || tree
+            .get("select")
+            .is_some_and(|select| select.get("into").is_none_or(Value::is_null));
+    let kind = match plain {
+        true => None,
+        false => statement_problem(tree),
+    };
+    kind.or_else(|| routine_problem(tree, scope))
+        .or_else(|| reach_problem(tree, scope))
+        .map(|reason| format!("has a function body statement that {reason}"))
+}
+
+/// The keyword of an option written as a tuple, as `(STRICT)` or `(LANGUAGE 'sql')` are.
+fn option_word(option: &Value) -> Option<&str> {
+    option
+        .get("tuple")?
+        .get("expressions")?
+        .get(0)?
+        .get("var")?
+        .get("this")?
+        .as_str()
 }
