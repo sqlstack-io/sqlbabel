@@ -12,13 +12,15 @@ use crate::clickhouse::conversion::_helpers::support::integers::{
 };
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
 use crate::clickhouse::conversion::_helpers::support::tree::{
-    field, node_kind, outside_function, outside, refused, understood,
+    field, node_kind, outside, outside_function, refused, understood,
 };
 use crate::clickhouse::conversion::_helpers::support::typing::{coerced, holds, parsed_type};
 use crate::clickhouse::conversion::constants::{
-    ARGUMENT_ERROR, CONVERSION_RULE, DATE32_RANGE, FLOAT_WRITE_ERROR, PLAIN_FLOAT_TEXT, DATE_RANGE, DATE_TEXT_ERROR, DATE_TIME_TEXT,
-    DATETIME_RANGE, TIMESTAMP_TEXT_ERROR, FLOAT32_TEXT, FLOAT64_TEXT, NUMBER_TEXT_ERROR, OVERFLOW_ERROR,
-    SIGNED_TEXT, UNREAD_TEXT_ERROR, UNSIGNED_TEXT, WRAPPED_TEXT_DIGITS,
+    ARGUMENT_ERROR, CONVERSION_RULE, DATE_RANGE, DATE_TEXT_ERROR, DATE_TIME_TEXT, DATE32_RANGE,
+    DATETIME_RANGE, DOUBLE_EXACT_DIGITS, FLOAT_WRITE_ERROR, FLOAT32_TEXT, FLOAT64_TEXT,
+    MAX_EXPONENT_DIGITS, MAX_FLOAT_TEXT_DIGITS, MAX_INTEGER_BITS, NUMBER_TEXT_ERROR,
+    OVERFLOW_ERROR, PLAIN_FLOAT_TEXT, PLAIN_FLOAT_WHOLE, SESSION_ZONE, SIGNED_TEXT,
+    TIMESTAMP_TEXT_ERROR, UNREAD_TEXT_ERROR, UNSIGNED_TEXT, WHOLE_FLOAT_LIMIT, WRAPPED_TEXT_DIGITS,
 };
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
 
@@ -49,7 +51,10 @@ pub(crate) enum Mode {
 impl Mode {
     /// Whether the mode reads a value the target holds only inexactly as out of range.
     fn accurate(self) -> bool {
-        matches!(self, Self::Accurate | Self::AccurateNull | Self::AccurateDefault)
+        matches!(
+            self,
+            Self::Accurate | Self::AccurateNull | Self::AccurateDefault
+        )
     }
 }
 
@@ -58,7 +63,9 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     let cast = understood(payload, "cast", &["this", "to"])?;
     let to = understood(field(cast, "to"), "cast", &["data_type", "name"])?;
     let written = field(to, "name").as_str().unwrap_or_default();
-    let Some((target, nullable)) = parsed_type(written).filter(|_| field(to, "data_type").as_str() == Some("custom")) else {
+    let Some((target, nullable)) =
+        parsed_type(written).filter(|_| field(to, "data_type").as_str() == Some("custom"))
+    else {
         return Err(refused("cast", format!("no rule converts to {written}")));
     };
     let this = field(cast, "this");
@@ -92,7 +99,7 @@ pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
     })
 }
 
-/// `value` converted to `target` as `mode` converts, `default` giving the `OrDefault` value.
+/// `value` converted to `target` as `mode` converts, `default` giving the `OrDefault` value. ClickHouse rejects a default of another type, `Nullable` included, before it reads a row; and `OrDefault` converts a number accurately, so one the target holds only inexactly, such as 2.5 as an `Int32`, gives the default.
 pub(crate) fn converted(
     value: &Emitted,
     target: ClickHouseType,
@@ -106,13 +113,11 @@ pub(crate) fn converted(
     if value.data_type == ClickHouseType::Nothing {
         return Err(refuse("no rule converts a bare NULL".to_owned()));
     }
-    let zero = zero_sql(target).ok_or_else(|| {
-        refuse(format!("no rule gives the zero of {}", target.written()))
-    })?;
+    let zero = zero_sql(target)
+        .ok_or_else(|| refuse(format!("no rule gives the zero of {}", target.written())))?;
     let fallback = match (mode, default) {
         (Mode::Default | Mode::AccurateDefault, Some(default)) => {
             if default.data_type != target || default.nullable {
-                // ClickHouse rejects a default of another type, `Nullable` included, before it reads a row.
                 let _rule = site.log.rule(CONVERSION_RULE);
                 site.scope.reject(ARGUMENT_ERROR);
                 return Ok(Emitted::typed(raise(ARGUMENT_ERROR, target), target, false));
@@ -130,7 +135,6 @@ pub(crate) fn converted(
             "ClickHouse takes only text in OrNull and OrZero conversions".to_owned(),
         ));
     }
-    // OrDefault converts a number accurately: one the target holds only inexactly, such as 2.5 as an Int32, gives the default.
     let mode = match mode {
         Mode::Default => Mode::AccurateDefault,
         mode => mode,
@@ -181,7 +185,9 @@ fn zero_sql(target: ClickHouseType) -> Option<String> {
         ClickHouseType::Date32 => Some(format!("DATE '{}'", DATE32_RANGE.0)),
         ClickHouseType::DateTime => Some(format!("TIMESTAMP '{}'", DATETIME_RANGE.0)),
         ClickHouseType::Bool => Some("false".to_owned()),
-        data_type if data_type.is_number() => Some(format!("CAST(0 AS {})", data_type.duckdb_name())),
+        data_type if data_type.is_number() => {
+            Some(format!("CAST(0 AS {})", data_type.duckdb_name()))
+        }
         _ => None,
     }
 }
@@ -195,7 +201,7 @@ fn folded(value: &Emitted, target: ClickHouseType, mode: Mode) -> Option<Emitted
             let float = f64::from_bits(bits);
             let truncated = float.trunc();
             let exact = truncated == float || !mode.accurate();
-            (truncated.is_finite() && truncated.abs() < 1.0e18 && exact)
+            (truncated.is_finite() && truncated.abs() < WHOLE_FLOAT_LIMIT && exact)
                 .then_some(truncated as i128)
                 .filter(|number| (low..=high).contains(number))?
         }
@@ -226,16 +232,21 @@ fn number_conversion(
     }
     match (source, target) {
         (_, ClickHouseType::String) => match source {
-            ClickHouseType::Integer { bits, .. } if bits <= 64 => {
+            ClickHouseType::Integer { bits, .. } if bits <= MAX_INTEGER_BITS => {
                 exact(format!("CAST({sql} AS VARCHAR)"))
             }
             ClickHouseType::Float64 => exact(float_text(value)),
-            ClickHouseType::Bool | ClickHouseType::Date | ClickHouseType::Date32 | ClickHouseType::DateTime => {
-                exact(format!("CAST({sql} AS VARCHAR)"))
-            }
+            ClickHouseType::Bool
+            | ClickHouseType::Date
+            | ClickHouseType::Date32
+            | ClickHouseType::DateTime => exact(format!("CAST({sql} AS VARCHAR)")),
             _ => None,
         },
-        (_, ClickHouseType::Bool) if source.is_number() && !matches!(source, ClickHouseType::Decimal { .. }) && !mode.accurate() => {
+        (_, ClickHouseType::Bool)
+            if source.is_number()
+                && !matches!(source, ClickHouseType::Decimal { .. })
+                && !mode.accurate() =>
+        {
             exact(format!("({sql} <> 0)"))
         }
         (ClickHouseType::Bool, ClickHouseType::Integer { .. }) => exact(coerced(value, target)),
@@ -253,36 +264,50 @@ fn number_conversion(
                 )),
             }
         }
-        (ClickHouseType::Integer { bits, .. }, ClickHouseType::Float64 | ClickHouseType::Float32) => {
+        (
+            ClickHouseType::Integer { bits, .. },
+            ClickHouseType::Float64 | ClickHouseType::Float32,
+        ) => {
             let limit = match target {
                 ClickHouseType::Float64 => EXACT_DOUBLE,
                 _ => EXACT_FLOAT,
             };
             let within = bounds.is_some_and(|(low, high)| -limit <= low && high <= limit);
-            (bits <= 64 && (within || !mode.accurate())).then(|| (format!("CAST({sql} AS {duckdb})"), None))
+            (bits <= MAX_INTEGER_BITS && (within || !mode.accurate()))
+                .then(|| (format!("CAST({sql} AS {duckdb})"), None))
         }
-        (ClickHouseType::Float32, ClickHouseType::Float64) => exact(format!("CAST({sql} AS DOUBLE)")),
+        (ClickHouseType::Float32, ClickHouseType::Float64) => {
+            exact(format!("CAST({sql} AS DOUBLE)"))
+        }
         (ClickHouseType::Float64, ClickHouseType::Float32) if !mode.accurate() => {
             let (low, high) = value.bounds?;
-            (low > -1.0e38 as i128 && high < 1.0e38 as i128).then(|| (format!("CAST({sql} AS FLOAT)"), None))
+            (low > -1.0e38 as i128 && high < 1.0e38 as i128)
+                .then(|| (format!("CAST({sql} AS FLOAT)"), None))
         }
         (float, ClickHouseType::Integer { .. }) if float.is_float() => {
             let (low, high) = target.range()?;
             match mode.accurate() {
                 true => Some((
                     format!("CAST({sql} AS {duckdb})"),
-                    Some(format!("{sql} = trunc({sql}) AND {sql} BETWEEN {low} AND {high}")),
+                    Some(format!(
+                        "{sql} = trunc({sql}) AND {sql} BETWEEN {low} AND {high}"
+                    )),
                 )),
                 false => {
                     let (least, most) = value.bounds?;
-                    (low <= least && most <= high).then(|| (format!("CAST(trunc({sql}) AS {duckdb})"), None))
+                    (low <= least && most <= high)
+                        .then(|| (format!("CAST(trunc({sql}) AS {duckdb})"), None))
                 }
             }
         }
-        (float, ClickHouseType::Decimal { precision, scale }) if float.is_float() && !mode.accurate() => {
+        (float, ClickHouseType::Decimal { precision, scale })
+            if float.is_float() && !mode.accurate() =>
+        {
             let (least, most) = value.bounds?;
             let limit = 10i128.checked_pow(u32::from(precision - scale))?;
-            let scaled = 10i128.checked_pow(u32::from(scale))?.checked_mul(least.abs().max(most.abs()) + 1)?;
+            let scaled = 10i128
+                .checked_pow(u32::from(scale))?
+                .checked_mul(least.abs().max(most.abs()) + 1)?;
             (least.abs().max(most.abs()) < limit && scaled < EXACT_DOUBLE / 2).then(|| {
                 let sql = match scale {
                     0 => format!("CAST(trunc({sql}) AS {duckdb})"),
@@ -297,10 +322,14 @@ fn number_conversion(
         (ClickHouseType::Integer { .. }, ClickHouseType::Decimal { precision, scale }) => {
             let (least, most) = bounds?;
             let limit = 10i128.checked_pow(u32::from(precision - scale))?;
-            (least.abs().max(most.abs()) < limit).then(|| (format!("CAST({sql} AS {duckdb})"), None))
+            (least.abs().max(most.abs()) < limit)
+                .then(|| (format!("CAST({sql} AS {duckdb})"), None))
         }
-        (ClickHouseType::Decimal { precision, scale }, ClickHouseType::Float64) if !mode.accurate() => {
-            (precision <= 15 && scale <= precision).then(|| (format!("CAST({sql} AS DOUBLE)"), None))
+        (ClickHouseType::Decimal { precision, scale }, ClickHouseType::Float64)
+            if !mode.accurate() =>
+        {
+            (usize::from(precision) <= DOUBLE_EXACT_DIGITS && scale <= precision)
+                .then(|| (format!("CAST({sql} AS DOUBLE)"), None))
         }
         (
             ClickHouseType::Decimal { precision, scale },
@@ -310,7 +339,9 @@ fn number_conversion(
             },
         ) => (to_scale >= scale && to_precision - to_scale >= precision - scale)
             .then(|| (format!("CAST({sql} AS {duckdb})"), None)),
-        (ClickHouseType::Decimal { precision, scale }, ClickHouseType::Integer { .. }) if !mode.accurate() => {
+        (ClickHouseType::Decimal { precision, scale }, ClickHouseType::Integer { .. })
+            if !mode.accurate() =>
+        {
             let limit = 10i128.checked_pow(u32::from(precision - scale))?;
             let (low, high) = target.range()?;
             (low <= -(limit - 1) && limit - 1 <= high)
@@ -325,9 +356,9 @@ pub(crate) fn float_text(value: &Emitted) -> String {
     let x = &value.sql;
     let written = format!("regexp_replace(CAST({x} AS VARCHAR), '\\.0$', '')");
     let (least, most) = PLAIN_FLOAT_TEXT;
-    let whole = value
-        .bounds
-        .is_some_and(|(low, high)| (low >= 1 || high <= -1) && low.abs().max(high.abs()) < 999_999_999_999_999);
+    let whole = value.bounds.is_some_and(|(low, high)| {
+        (low >= 1 || high <= -1) && low.abs().max(high.abs()) < PLAIN_FLOAT_WHOLE
+    });
     match whole {
         true => written,
         false => format!(
@@ -359,24 +390,32 @@ fn from_text(
             _ => Err(refuse("no rule pads text to a FixedString".to_owned())),
         };
     }
-    if matches!(target, ClickHouseType::Date | ClickHouseType::Date32 | ClickHouseType::DateTime) {
+    if matches!(
+        target,
+        ClickHouseType::Date | ClickHouseType::Date32 | ClickHouseType::DateTime
+    ) {
         return Ok(date_from_text(value, target, (mode, fallback)));
     }
     let duckdb = target.duckdb_name();
     let x = &value.sql;
     let (pattern, unread) = match target {
-        ClickHouseType::Integer { signed, bits } if bits <= 64 => match (mode, signed) {
-            (Mode::Plain, true) => (format!("[+-]?[0-9]{{1,{WRAPPED_TEXT_DIGITS}}}"), false),
-            (Mode::Plain, false) => (format!("[+]?[0-9]{{1,{WRAPPED_TEXT_DIGITS}}}"), false),
-            (_, true) => (SIGNED_TEXT.to_owned(), false),
-            (_, false) => (UNSIGNED_TEXT.to_owned(), false),
-        },
+        ClickHouseType::Integer { signed, bits } if bits <= MAX_INTEGER_BITS => {
+            match (mode, signed) {
+                (Mode::Plain, true) => (format!("[+-]?[0-9]{{1,{WRAPPED_TEXT_DIGITS}}}"), false),
+                (Mode::Plain, false) => (format!("[+]?[0-9]{{1,{WRAPPED_TEXT_DIGITS}}}"), false),
+                (_, true) => (SIGNED_TEXT.to_owned(), false),
+                (_, false) => (UNSIGNED_TEXT.to_owned(), false),
+            }
+        }
         ClickHouseType::Float64 => (FLOAT64_TEXT.to_owned(), true),
         ClickHouseType::Float32 => (FLOAT32_TEXT.to_owned(), true),
         ClickHouseType::Decimal { precision, scale } => (
             match scale {
                 0 => format!("[+-]?[0-9]{{1,{precision}}}"),
-                _ => format!("[+-]?[0-9]{{1,{}}}([.][0-9]{{0,{scale}}})?", precision - scale),
+                _ => format!(
+                    "[+-]?[0-9]{{1,{}}}([.][0-9]{{0,{scale}}})?",
+                    precision - scale
+                ),
             },
             true,
         ),
@@ -393,7 +432,7 @@ fn from_text(
         ));
     }
     if let Some(Literal::Text(text)) = &value.literal {
-        return folded_text(text, target, (mode, fallback), &pattern, unread).ok_or_else(|| {
+        return folded_text(text, target, (mode, fallback), (&pattern, unread)).ok_or_else(|| {
             refuse(format!(
                 "no rule reads '{text}' as {} as ClickHouse does",
                 target.written()
@@ -412,7 +451,10 @@ fn from_text(
         Mode::Plain => {
             let read = match target {
                 ClickHouseType::Integer { .. } => {
-                    let range = (-(10i128.pow(WRAPPED_TEXT_DIGITS)) + 1, 10i128.pow(WRAPPED_TEXT_DIGITS) - 1);
+                    let range = (
+                        -(10i128.pow(WRAPPED_TEXT_DIGITS)) + 1,
+                        10i128.pow(WRAPPED_TEXT_DIGITS) - 1,
+                    );
                     narrowed((&format!("CAST({x} AS BIGINT)"), "BIGINT"), range, target)
                         .ok_or_else(|| refuse("no rule wraps this text's value".to_owned()))?
                 }
@@ -446,7 +488,11 @@ fn from_text(
 }
 
 /// Text read as a `Date`, `Date32` or `DateTime`: `YYYY-MM-DD[ hh:mm:ss]` of a real day and time, clamped into the type's range as ClickHouse clamps it; text without a digit, which ClickHouse reads as no date, fails as `mode` says; other text, which ClickHouse may read otherwise, raises.
-fn date_from_text(value: &Emitted, target: ClickHouseType, (mode, fallback): (Mode, &str)) -> Emitted {
+fn date_from_text(
+    value: &Emitted,
+    target: ClickHouseType,
+    (mode, fallback): (Mode, &str),
+) -> Emitted {
     let x = &value.sql;
     let duckdb = target.duckdb_name();
     let ((low, high), error) = match target {
@@ -484,8 +530,7 @@ fn folded_text(
     text: &str,
     target: ClickHouseType,
     (mode, fallback): (Mode, &str),
-    pattern: &str,
-    unread: bool,
+    (pattern, unread): (&str, bool),
 ) -> Option<Emitted> {
     let whole = whole_match(text, target, pattern)?;
     let fail = || match mode {
@@ -505,15 +550,22 @@ fn folded_text(
     }
     match target {
         ClickHouseType::Integer { .. } => {
-            let number: i128 = text.trim_start_matches('+').parse().ok()?;
+            let Ok(number) = text.trim_start_matches('+').parse::<i128>() else {
+                return None;
+            };
             let (low, high) = target.range()?;
             match ((low..=high).contains(&number), mode) {
                 (true, _) => Some(typed_integer(number, target)),
-                (false, Mode::Plain) => Some(typed_integer(wrapped_constant(number, target)?, target)),
+                (false, Mode::Plain) => {
+                    Some(typed_integer(wrapped_constant(number, target)?, target))
+                }
                 (false, _) => fail(),
             }
         }
-        ClickHouseType::Float64 => Some(float_constant(text.parse().ok()?)),
+        ClickHouseType::Float64 => match text.parse() {
+            Ok(value) => Some(float_constant(value)),
+            Err(_) => None,
+        },
         _ => Some(Emitted::typed(
             format!("CAST({} AS {})", quoted_text(text), target.duckdb_name()),
             target,
@@ -542,7 +594,9 @@ fn whole_match(text: &str, target: ClickHouseType, pattern: &str) -> Option<bool
         ClickHouseType::Float64 => {
             let body = text.trim_start_matches(['+', '-']);
             let (mantissa, exponent) = match body.split_once(['e', 'E']) {
-                Some((mantissa, exponent)) => (mantissa, Some(exponent.trim_start_matches(['+', '-']))),
+                Some((mantissa, exponent)) => {
+                    (mantissa, Some(exponent.trim_start_matches(['+', '-'])))
+                }
                 None => (body, None),
             };
             let (whole, fraction) = mantissa.split_once('.').unwrap_or((mantissa, ""));
@@ -550,10 +604,15 @@ fn whole_match(text: &str, target: ClickHouseType, pattern: &str) -> Option<bool
             Some(
                 sign_once
                     && (whole.len() + fraction.len()) >= 1
-                    && whole.len() <= 20
-                    && fraction.len() <= 20
-                    && whole.bytes().chain(fraction.bytes()).all(|byte| byte.is_ascii_digit())
-                    && exponent.is_none_or(|exponent| digits(exponent) && exponent.len() <= 2),
+                    && whole.len() <= MAX_FLOAT_TEXT_DIGITS
+                    && fraction.len() <= MAX_FLOAT_TEXT_DIGITS
+                    && whole
+                        .bytes()
+                        .chain(fraction.bytes())
+                        .all(|byte| byte.is_ascii_digit())
+                    && exponent.is_none_or(|exponent| {
+                        digits(exponent) && exponent.len() <= MAX_EXPONENT_DIGITS
+                    }),
             )
         }
         _ => None,
@@ -562,15 +621,19 @@ fn whole_match(text: &str, target: ClickHouseType, pattern: &str) -> Option<bool
 
 /// The conversion a function name makes: its target, mode, and whether it takes a scale; `None` for a name no rule converts with.
 pub(crate) fn conversion_function(name: &str) -> Option<(ClickHouseType, Mode, bool)> {
-    let (base, mode) = [
+    let mut base_mode = (name, Mode::Plain);
+    for (suffix, mode) in [
         ("OrNull", Mode::Null),
         ("OrZero", Mode::Zero),
         ("OrDefault", Mode::Default),
-    ]
-    .into_iter()
-    .find_map(|(suffix, mode)| name.strip_suffix(suffix).map(|base| (base, mode)))
-    .unwrap_or((name, Mode::Plain));
-    let integer = |signed: bool, bits: u8| Some((ClickHouseType::integer(signed, bits), mode, false));
+    ] {
+        if let Some(base) = name.strip_suffix(suffix) {
+            base_mode = (base, mode);
+        }
+    }
+    let (base, mode) = base_mode;
+    let integer =
+        |signed: bool, bits: u8| Some((ClickHouseType::integer(signed, bits), mode, false));
     let decimal = |precision: u8| {
         Some((
             ClickHouseType::Decimal {
@@ -604,7 +667,7 @@ pub(crate) fn conversion_function(name: &str) -> Option<(ClickHouseType, Mode, b
     }
 }
 
-/// A conversion call's value, `toT(x)`, `toTOrDefault(x[, default])` or `toDecimalN(x, scale[, default])`, converted.
+/// A conversion call's value, `toT(x)`, `toTOrDefault(x[, default])`, `toDecimalN(x, scale[, default])` or `toDateTime(x[, zone][, default])`, converted; a zone other than the session's UTC is refused.
 pub(crate) fn conversion_call(
     name: &str,
     (target, mode, scaled): (ClickHouseType, Mode, bool),
@@ -619,7 +682,9 @@ pub(crate) fn conversion_call(
             let (scale, rest) = rest.split_first().ok_or_else(|| refused_arguments(name))?;
             let scale = integer_literal(scale)
                 .filter(|scale| (0..=i128::from(precision)).contains(scale))
-                .ok_or_else(|| outside_function(name, "the scale is no constant ClickHouse takes".to_owned()))?;
+                .ok_or_else(|| {
+                    outside_function(name, "the scale is no constant ClickHouse takes".to_owned())
+                })?;
             (
                 ClickHouseType::Decimal {
                     precision,
@@ -628,10 +693,9 @@ pub(crate) fn conversion_call(
                 rest,
             )
         }
-        // A DateTime's zone comes before any default; the session's UTC is the one a rule reads.
         (ClickHouseType::DateTime, _) => match rest.split_first() {
             Some((zone, rest)) if zone.data_type == ClickHouseType::String => match &zone.literal {
-                Some(Literal::Text(zone)) if zone == "UTC" => (target, rest),
+                Some(Literal::Text(zone)) if zone == SESSION_ZONE => (target, rest),
                 _ => {
                     return Err(outside_function(
                         name,
@@ -651,7 +715,7 @@ pub(crate) fn conversion_call(
     converted(value, target, (mode, default), (name, site))
 }
 
-/// `accurateCast(x, 'T')`, `accurateCastOrNull(x, 'T')` or `accurateCastOrDefault(x, 'T'[, default])`.
+/// `accurateCast(x, 'T')`, `accurateCastOrNull(x, 'T')` or `accurateCastOrDefault(x, 'T'[, default])`; `accurateCast` raises for each NULL that reaches it, its type not `Nullable`.
 pub(crate) fn accurate_call(
     name: &str,
     arguments: &[Emitted],
@@ -664,17 +728,21 @@ pub(crate) fn accurate_call(
     };
     let (value, written, default) = match arguments {
         [value, written] => (value, written, None),
-        [value, written, default] if mode == Mode::AccurateDefault => (value, written, Some(default)),
+        [value, written, default] if mode == Mode::AccurateDefault => {
+            (value, written, Some(default))
+        }
         _ => return Err(refused_arguments(name)),
     };
     let Some(Literal::Text(written)) = &written.literal else {
         return Err(outside_function(name, "the type is no constant".to_owned()));
     };
     let Some((target, false)) = parsed_type(written) else {
-        return Err(outside_function(name, format!("no rule converts to {written}")));
+        return Err(outside_function(
+            name,
+            format!("no rule converts to {written}"),
+        ));
     };
     let converted = converted(value, target, (mode, default), (name, site))?;
-    // ClickHouse raises for each NULL that reaches a cast to a type that is not Nullable.
     Ok(match mode == Mode::Accurate && value.nullable {
         true => Emitted {
             sql: format!(

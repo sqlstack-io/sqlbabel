@@ -7,7 +7,9 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::clickhouse::conversion::_helpers::expressions::literals::text_constant;
 use crate::clickhouse::conversion::_helpers::expressions::operators::nothing;
 use crate::clickhouse::conversion::_helpers::functions::numbers::{exactly, integral};
-use crate::clickhouse::conversion::_helpers::support::integers::{integer_literal, narrowed, range_of, wrapped_constant};
+use crate::clickhouse::conversion::_helpers::support::integers::{
+    integer_literal, narrowed, range_of, wrapped_constant,
+};
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
 use crate::clickhouse::conversion::_helpers::support::tree::outside_function;
 use crate::clickhouse::conversion::constants::ENCODING_RULE;
@@ -27,10 +29,20 @@ pub(crate) fn encoding_call(
     Some(encoded(name, binary, arguments, site))
 }
 
-/// `hex(x)` or `bin(x)`, in upper-case hex digits or in bits.
-fn encoded(name: &str, binary: bool, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+/// `hex(x)` or `bin(x)`, in upper-case hex digits or in bits; an integer column is written at its type's full width, then every leading zero byte but the last dropped.
+fn encoded(
+    name: &str,
+    binary: bool,
+    arguments: &[Emitted],
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
     let [value] = exactly(name, arguments)?;
-    let refused = || outside_function(name, format!("no rule takes {name} of {}", value.data_type.written()));
+    let refused = || {
+        outside_function(
+            name,
+            format!("no rule takes {name} of {}", value.data_type.written()),
+        )
+    };
     let function = match binary {
         true => "bin",
         false => "hex",
@@ -43,7 +55,11 @@ fn encoded(name: &str, binary: bool, arguments: &[Emitted], site: Site<'_>) -> R
         if let Some(Literal::Text(text)) = &value.literal {
             return Ok(text_constant(&digits(text.as_bytes(), binary)));
         }
-        return Ok(Emitted::typed(format!("{function}({})", value.sql), ClickHouseType::String, value.nullable));
+        return Ok(Emitted::typed(
+            format!("{function}({})", value.sql),
+            ClickHouseType::String,
+            value.nullable,
+        ));
     }
     let bits = match value.data_type.bits() {
         Some(bits) if integral(value) => bits,
@@ -55,7 +71,10 @@ fn encoded(name: &str, binary: bool, arguments: &[Emitted], site: Site<'_>) -> R
         let bytes = u64::try_from(wrapped_constant(number, unsigned).ok_or_else(refused)?)
             .map_err(|_| refused())?
             .to_be_bytes();
-        let first = bytes.iter().position(|byte| *byte != 0).unwrap_or(bytes.len() - 1);
+        let first = bytes
+            .iter()
+            .position(|byte| *byte != 0)
+            .unwrap_or(bytes.len() - 1);
         return Ok(text_constant(&digits(&bytes[first..], binary)));
     }
     let value_bits = narrowed(
@@ -64,9 +83,10 @@ fn encoded(name: &str, binary: bool, arguments: &[Emitted], site: Site<'_>) -> R
         unsigned,
     )
     .ok_or_else(refused)?;
-    // Written at the type's full width, then every leading zero byte but the last dropped.
     let sql = match binary {
-        true => format!("regexp_replace(format('{{:0{bits}b}}', {value_bits}), '^(0{{8}})+(.{{8}})', '\\2')"),
+        true => format!(
+            "regexp_replace(format('{{:0{bits}b}}', {value_bits}), '^(0{{8}})+(.{{8}})', '\\2')"
+        ),
         false => format!(
             "regexp_replace(format('{{:0{}X}}', {value_bits}), '^(00)+(..)', '\\2')",
             bits / 4

@@ -4,10 +4,10 @@ use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::clickhouse::conversion::_helpers::support::scope::Site;
-use crate::clickhouse::conversion::_helpers::support::tree::{
-    field, outside, refused, understood,
+use crate::clickhouse::conversion::_helpers::support::tree::{field, outside, refused, understood};
+use crate::clickhouse::conversion::constants::{
+    DOUBLE_EXACT_DIGITS, LITERAL_RULE, NEGATIVE_ZERO_BITS, WHOLE_FLOAT_LIMIT,
 };
-use crate::clickhouse::conversion::constants::{DOUBLE_EXACT_DIGITS, LITERAL_RULE};
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted, Literal};
 
 /// A number or string literal: an integer in the smallest unsigned type holding it, a decimal or exponent number as `Float64`, a string as `String`.
@@ -38,10 +38,13 @@ fn number(text: &str) -> Result<Emitted, Refusal> {
     let radix = |prefix: &str, radix: u32| {
         text.strip_prefix(prefix)
             .or_else(|| text.strip_prefix(&prefix.to_ascii_uppercase()))
-            .map(|digits| u64::from_str_radix(digits, radix).ok())
+            .map(|digits| (digits, radix))
     };
-    if let Some(value) = radix("0x", 16).or_else(|| radix("0b", 2)) {
-        return value.map(|value| integer_constant(i128::from(value))).ok_or_else(unread);
+    if let Some((digits, radix)) = radix("0x", 16).or_else(|| radix("0b", 2)) {
+        return match u64::from_str_radix(digits, radix) {
+            Ok(value) => Ok(integer_constant(i128::from(value))),
+            Err(_) => Err(unread()),
+        };
     }
     if text.bytes().all(|byte| byte.is_ascii_digit()) {
         return text
@@ -60,7 +63,11 @@ fn number(text: &str) -> Result<Emitted, Refusal> {
     let plain = text
         .bytes()
         .all(|byte| byte.is_ascii_digit() || matches!(byte, b'.' | b'e' | b'E' | b'+' | b'-'));
-    match (plain, significant <= DOUBLE_EXACT_DIGITS, text.parse::<f64>()) {
+    match (
+        plain,
+        significant <= DOUBLE_EXACT_DIGITS,
+        text.parse::<f64>(),
+    ) {
         (true, true, Ok(value)) if value.is_finite() => Ok(float_constant(value)),
         _ => Err(unread()),
     }
@@ -98,7 +105,7 @@ pub(crate) fn float_constant(value: f64) -> Emitted {
         bounds: value
             .is_finite()
             .then(|| value.trunc())
-            .filter(|truncated| truncated.abs() < 1.0e18)
+            .filter(|truncated| truncated.abs() < WHOLE_FLOAT_LIMIT)
             .map(|truncated| (truncated as i128, truncated as i128)),
         ..Emitted::typed(double_sql(value), ClickHouseType::Float64, false)
     }
@@ -118,7 +125,7 @@ pub(crate) fn double_sql(value: f64) -> String {
         return "CAST('nan' AS DOUBLE)".to_owned();
     }
     if value.is_infinite() {
-        return match value > 0.0 {
+        return match value.is_sign_positive() {
             true => "CAST('inf' AS DOUBLE)".to_owned(),
             false => "CAST('-inf' AS DOUBLE)".to_owned(),
         };
@@ -132,8 +139,9 @@ pub(crate) fn double_sql(value: f64) -> String {
         .filter(u8::is_ascii_digit)
         .count();
     match (digits.contains('e'), significant <= DOUBLE_EXACT_DIGITS) {
-        // DuckDB reads `-0.0` as a decimal, which has no negative zero.
-        (false, true) if value != 0.0 || value.is_sign_positive() => format!("CAST({digits} AS DOUBLE)"),
+        (false, true) if value.to_bits() != NEGATIVE_ZERO_BITS => {
+            format!("CAST({digits} AS DOUBLE)")
+        }
         _ => format!("CAST('{digits}' AS DOUBLE)"),
     }
 }

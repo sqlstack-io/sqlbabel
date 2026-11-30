@@ -75,7 +75,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         }
         "null_safe_eq" | "null_safe_neq" => {
             let (left, right) = operands(kind, payload, site)?;
-            distinct(kind == "null_safe_neq", (left, right), site)
+            distinct(matches!(kind, "null_safe_neq"), (left, right), site)
         }
         "and" | "or" => {
             let (left, right) = operands(kind, payload, site)?;
@@ -100,7 +100,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
     }
 }
 
-/// `a IS [NOT] DISTINCT FROM b`, a `UInt8` never NULL; a float that may be NaN, which ClickHouse finds distinct from itself, is refused.
+/// `a IS [NOT] DISTINCT FROM b`, a `UInt8` never NULL; a float that may be NaN, which ClickHouse finds distinct from itself as IEEE 754 compares it and DuckDB does not, is refused.
 pub(crate) fn distinct(
     negated: bool,
     (left, right): (Emitted, Emitted),
@@ -118,7 +118,6 @@ pub(crate) fn distinct(
         (_, ClickHouseType::Nothing) => return Ok(null_test(&left, negated, site)),
         _ => {}
     }
-    // ClickHouse finds NaN distinct from NaN, as IEEE 754 compares it; DuckDB does not.
     if may_be_nan(&left) || may_be_nan(&right) {
         return Err(outside(
             kind,
@@ -137,12 +136,13 @@ pub(crate) fn distinct(
     ))
 }
 
-/// A column of the relation the block reads, or a select-list alias, which ClickHouse reads before a column of the same name.
+/// A column of the relation the block reads, or a select-list alias, which ClickHouse reads before a column of the same name; an unquoted `inf` or `nan` ClickHouse reads as a number, never as a column.
 fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let column = understood(payload, "column", &["name", "table"])?;
     let name = identifier(field(column, "name"))?;
-    // ClickHouse reads an unquoted `inf` or `nan` as a number, never as a column.
-    if field(column, "table").is_null() && field(column, "name").get("quoted") != Some(&Value::Bool(true)) {
+    if field(column, "table").is_null()
+        && field(column, "name").get("quoted") != Some(&Value::Bool(true))
+    {
         let _rule = site.log.rule(LITERAL_RULE);
         match name.to_ascii_lowercase().as_str() {
             "inf" | "infinity" => return Ok(float_constant(f64::INFINITY)),

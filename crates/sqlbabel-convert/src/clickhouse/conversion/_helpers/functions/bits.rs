@@ -34,20 +34,23 @@ pub(crate) fn bit_call(
         "bitTest" | "bitTestAll" | "bitTestAny" => test(name, arguments, site),
         "bitCount" => bit_count(name, arguments, site),
         "bitHammingDistance" => hamming(name, arguments, site),
-        _ => match reinterpreted_type(name) {
-            Some(target) => reinterpret(name, target, arguments, site),
-            None => return None,
-        },
+        _ => reinterpret(name, reinterpreted_type(name)?, arguments, site),
     };
     Some(converted)
 }
 
 /// The integers of a call, refused unless each is an integer of at most 64 bits.
-fn integers<'a, const N: usize>(name: &str, arguments: &'a [Emitted]) -> Result<&'a [Emitted; N], Refusal> {
+fn integers<'a, const N: usize>(
+    name: &str,
+    arguments: &'a [Emitted],
+) -> Result<&'a [Emitted; N], Refusal> {
     let values = exactly::<N>(name, arguments)?;
     match values.iter().all(integral) {
         true => Ok(values),
-        false => Err(outside_function(name, "no rule takes bits of these types".to_owned())),
+        false => Err(outside_function(
+            name,
+            "no rule takes bits of these types".to_owned(),
+        )),
     }
 }
 
@@ -102,19 +105,41 @@ fn bit_not(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted,
     let [value] = integers(name, arguments)?;
     let x = in_type(value, value.data_type).ok_or_else(|| refused(name))?;
     let _rule = site.log.rule(BIT_RULE);
-    Ok(Emitted::typed(format!("(~{x})"), value.data_type, value.nullable))
+    Ok(Emitted::typed(
+        format!("(~{x})"),
+        value.data_type,
+        value.nullable,
+    ))
 }
 
 /// The guards of a shift by `shift` in a type of `bits`: a negative shift raises, one of `bits` or more gives 0.
-fn shift_guards(shift: &Emitted, (low, high): (i128, i128), bits: u8, result: ClickHouseType) -> Vec<String> {
-    let mut whens = Vec::new();
+fn shift_guards(
+    shift: &Emitted,
+    (low, high): (i128, i128),
+    bits: u8,
+    result: ClickHouseType,
+) -> Vec<String> {
+    let mut whens: Vec<String> = Vec::new();
     if low < 0 {
-        whens.push(format!("WHEN {} < 0 THEN {}", shift.sql, raise(ARGUMENT_ERROR, result)));
+        whens.push(format!(
+            "WHEN {} < 0 THEN {}",
+            shift.sql,
+            raise(ARGUMENT_ERROR, result)
+        ));
     }
     if high >= i128::from(bits) {
         whens.push(format!("WHEN {} >= {bits} THEN 0", shift.sql));
     }
     whens
+}
+
+/// A constant negative shift, which raises for each row: the raise, refused for a value that may be NULL, which no rule shows ClickHouse raising for.
+fn negative_shift(shift: &Emitted, value: &Emitted, result: ClickHouseType, name: &str) -> Option<Result<Emitted, Refusal>> {
+    integer_literal(shift).filter(|shift| *shift < 0)?;
+    Some(match value.nullable {
+        true => Err(refused(name)),
+        false => Ok(Emitted::typed(raise(ARGUMENT_ERROR, result), result, false)),
+    })
 }
 
 /// `whens` around `value`, as a CASE when there are any.
@@ -138,6 +163,9 @@ fn shift_left(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitt
         _ => return Err(refused(name)),
     };
     let nullable = value.nullable || shift.nullable;
+    if let Some(negative) = negative_shift(shift, value, result, name) {
+        return negative;
+    }
     let _rule = site.log.rule(BIT_RULE);
     if low >= i128::from(bits) {
         return Ok(Emitted {
@@ -147,7 +175,8 @@ fn shift_left(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitt
     }
     let most = u32::try_from(high.clamp(0, i128::from(bits) - 1)).unwrap_or_default();
     let factor = 1i128 << most;
-    let (Some(least), Some(greatest)) = (range.0.checked_mul(factor), range.1.checked_mul(factor)) else {
+    let (Some(least), Some(greatest)) = (range.0.checked_mul(factor), range.1.checked_mul(factor))
+    else {
         return Err(refused(name));
     };
     let exact = (range.0.min(least), range.1.max(greatest));
@@ -163,8 +192,11 @@ fn shift_left(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitt
             shift.sql
         ),
     };
-    let shifted = integer_result((&wide, working), exact, result, nullable, name)?;
-    Ok(guarded(&shift_guards(shift, (low, high), bits, result), shifted))
+    let shifted = integer_result((&wide, working), exact, (result, nullable), name)?;
+    Ok(guarded(
+        &shift_guards(shift, (low, high), bits, result),
+        shifted,
+    ))
 }
 
 /// `bitShiftRight(x, n)`: `x` in the combined type shifted right arithmetically, 0 for `n` of its width or more, raising for a negative `n`.
@@ -177,6 +209,9 @@ fn shift_right(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emit
         return Err(refused(name));
     };
     let nullable = value.nullable || shift.nullable;
+    if let Some(negative) = negative_shift(shift, value, result, name) {
+        return negative;
+    }
     let _rule = site.log.rule(BIT_RULE);
     if low >= i128::from(bits) {
         return Ok(Emitted::typed("0".to_owned(), result, nullable));
@@ -191,19 +226,20 @@ fn shift_right(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emit
     ))
 }
 
-/// `bitTest(x, n)`, `bitTestAll(x, n, ...)` and `bitTestAny(x, n, ...)`: whether bit `n` of `x`, counted from 0 at its width, is set; a position outside the width raises.
+/// `bitTest(x, n)`, `bitTestAll(x, n, ...)` and `bitTestAny(x, n, ...)`: whether bit `n` of `x`, counted from 0 at its width, is set; a position outside the width raises, for each row in `bitTest` and, when it is a constant, for the whole query in `bitTestAll` and `bitTestAny`. ClickHouse rejects a signed position in `bitTestAll` and `bitTestAny` when it analyses the query, which is refused.
 fn test(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
     let (value, positions) = match arguments {
-        [value, positions @ ..] if !positions.is_empty() && (name != "bitTest" || positions.len() == 1) => {
+        [value, positions @ ..]
+            if !positions.is_empty() && (!matches!(name, "bitTest") || positions.len() == 1) =>
+        {
             (value, positions)
         }
         _ => return Err(refused(name)),
     };
-    // ClickHouse rejects a signed position in bitTestAll and bitTestAny when it analyses the query.
     let signed = positions
         .iter()
         .any(|position| position.data_type.signed() != Some(false));
-    if !integral(value) || !positions.iter().all(integral) || name != "bitTest" && signed {
+    if !integral(value) || !positions.iter().all(integral) || !matches!(name, "bitTest") && signed {
         return Err(refused(name));
     }
     let (Some(bits), Some(x)) = (value.data_type.bits(), in_type(value, value.data_type)) else {
@@ -212,8 +248,22 @@ fn test(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
     let _rule = site.log.rule(BIT_RULE);
     let mut outside: Vec<String> = Vec::new();
     let mut tests: Vec<String> = Vec::new();
+    let result = ClickHouseType::integer(false, 8);
     for position in positions {
         let (low, high) = range_of(position).ok_or_else(|| refused(name))?;
+        let constant_outside = integer_literal(position)
+            .is_some_and(|position| position < 0 || position >= i128::from(bits));
+        match (constant_outside, name, value.nullable) {
+            (false, _, _) => {}
+            (true, "bitTest", false) => {
+                return Ok(Emitted::typed(raise(ARGUMENT_ERROR, result), result, false));
+            }
+            (true, "bitTest", true) => return Err(refused(name)),
+            (true, _, _) => {
+                site.scope.reject(ARGUMENT_ERROR);
+                return Ok(Emitted::typed(raise(ARGUMENT_ERROR, result), result, false));
+            }
+        }
         if low < 0 {
             outside.push(format!("{} < 0", position.sql));
         }
@@ -231,7 +281,6 @@ fn test(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Re
     if outside.is_empty() {
         return Ok(tested);
     }
-    let result = ClickHouseType::integer(false, 8);
     Ok(Emitted::typed(
         format!(
             "CASE WHEN {} THEN {} ELSE {} END",
@@ -295,19 +344,29 @@ fn reinterpreted_type(name: &str) -> Option<ClickHouseType> {
     }
 }
 
-/// `reinterpretAsT(x)` of an integer: the bytes of `x` read as `T`, zero bytes added above a narrower `x`, the low bytes of a wider one kept.
-fn reinterpret(name: &str, target: ClickHouseType, arguments: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+/// `reinterpretAsT(x)` of an integer: the bytes of `x` read as `T`, zero bytes added above a narrower `x`, the low bytes of a wider one kept, which are `x` modulo 2^width; a value without its sign bit set needs no bytes added.
+fn reinterpret(
+    name: &str,
+    target: ClickHouseType,
+    arguments: &[Emitted],
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
     let [value] = integers(name, arguments)?;
-    let (Some(bits), Some(width), Some(range)) = (value.data_type.bits(), target.bits(), range_of(value)) else {
+    let (Some(bits), Some(width), Some(range)) =
+        (value.data_type.bits(), target.bits(), range_of(value))
+    else {
         return Err(refused(name));
     };
     let sql = match width <= bits || range.0 >= 0 {
-        // The low bytes of `x` are `x` modulo 2^width, and a value of no sign bit needs no bytes added.
         true => in_type(value, target),
         false => {
             let unsigned = ClickHouseType::integer(false, bits);
             let wide = in_type(value, unsigned).ok_or_else(|| refused(name))?;
-            narrowed((&wide, &unsigned.duckdb_name()), (0, (1i128 << bits) - 1), target)
+            narrowed(
+                (&wide, &unsigned.duckdb_name()),
+                (0, (1i128 << bits) - 1),
+                target,
+            )
         }
     }
     .ok_or_else(|| refused(name))?;

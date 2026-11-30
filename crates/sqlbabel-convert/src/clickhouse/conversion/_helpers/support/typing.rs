@@ -1,6 +1,9 @@
 //! ClickHouse types as written, the result types of its numeric operators, and values moved between DuckDB types.
 
-use crate::clickhouse::conversion::constants::MAX_DECIMAL_PRECISION;
+use crate::clickhouse::conversion::constants::{
+    DECIMAL32_PRECISION, DECIMAL64_PRECISION, MAX_DATETIME64_PRECISION, MAX_DECIMAL_PRECISION,
+    MAX_INTEGER_BITS,
+};
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted};
 
 /// The type `text` writes and whether it is `Nullable`, `LowCardinality` read through; `None` for a type no rule holds.
@@ -71,11 +74,18 @@ pub(crate) fn parsed_type(text: &str) -> Option<(ClickHouseType, bool)> {
 fn parameterised(text: &str) -> Option<(ClickHouseType, bool)> {
     let open = text.find('(')?;
     let name = text[..open].trim();
-    let arguments: Vec<&str> = text[open + 1..].strip_suffix(')')?.split(',').map(str::trim).collect();
-    let numbers: Vec<u32> = arguments
+    let arguments: Vec<&str> = text[open + 1..]
+        .strip_suffix(')')?
+        .split(',')
+        .map(str::trim)
+        .collect();
+    let Ok(numbers) = arguments
         .iter()
-        .map(|argument| argument.parse().ok())
-        .collect::<Option<_>>()?;
+        .map(|argument| argument.parse::<u32>())
+        .collect::<Result<Vec<u32>, _>>()
+    else {
+        return None;
+    };
     let decimal = |precision: u32, scale: u32| {
         (precision >= 1 && precision <= u32::from(MAX_DECIMAL_PRECISION) && scale <= precision)
             .then_some(ClickHouseType::Decimal {
@@ -83,16 +93,17 @@ fn parameterised(text: &str) -> Option<(ClickHouseType, bool)> {
                 scale: scale as u8,
             })
     };
-    let data_type = match (name.to_ascii_uppercase().as_str(), numbers.as_slice()) {
-        ("DECIMAL" | "NUMERIC", [precision]) => decimal(*precision, 0)?,
-        ("DECIMAL" | "NUMERIC", [precision, scale]) => decimal(*precision, *scale)?,
-        ("DECIMAL32", [scale]) if name == "Decimal32" => decimal(9, *scale)?,
-        ("DECIMAL64", [scale]) if name == "Decimal64" => decimal(18, *scale)?,
-        ("DECIMAL128", [scale]) if name == "Decimal128" => decimal(38, *scale)?,
-        ("FIXEDSTRING", [length]) if name == "FixedString" && *length >= 1 => {
+    let upper = name.to_ascii_uppercase();
+    let data_type = match (upper.as_str(), name, numbers.as_slice()) {
+        ("DECIMAL" | "NUMERIC", _, [precision]) => decimal(*precision, 0)?,
+        ("DECIMAL" | "NUMERIC", _, [precision, scale]) => decimal(*precision, *scale)?,
+        (_, "Decimal32", [scale]) => decimal(DECIMAL32_PRECISION, *scale)?,
+        (_, "Decimal64", [scale]) => decimal(DECIMAL64_PRECISION, *scale)?,
+        (_, "Decimal128", [scale]) => decimal(u32::from(MAX_DECIMAL_PRECISION), *scale)?,
+        (_, "FixedString", [length]) if *length >= 1 => {
             ClickHouseType::FixedString { length: *length }
         }
-        ("DATETIME64", [precision]) if name == "DateTime64" && *precision <= 6 => {
+        (_, "DateTime64", [precision]) if *precision <= MAX_DATETIME64_PRECISION => {
             ClickHouseType::DateTime64 {
                 precision: *precision as u8,
             }
@@ -121,7 +132,7 @@ pub(crate) fn arithmetic_type(
             "intDiv" => match (left, right.bits().is_some() || right.is_float()) {
                 (ClickHouseType::Float32, true) => Some(ClickHouseType::integer(true, 32)),
                 (ClickHouseType::Float64, true) => Some(ClickHouseType::integer(true, 64)),
-                (ClickHouseType::Integer { bits, .. }, _) if bits <= 64 => {
+                (ClickHouseType::Integer { bits, .. }, _) if bits <= MAX_INTEGER_BITS => {
                     Some(ClickHouseType::integer(true, bits))
                 }
                 _ => None,
@@ -143,7 +154,7 @@ pub(crate) fn arithmetic_type(
     else {
         return None;
     };
-    if left_bits > 64 || right_bits > 64 {
+    if left_bits > MAX_INTEGER_BITS || right_bits > MAX_INTEGER_BITS {
         return None;
     }
     let either_signed = left_signed || right_signed;
@@ -186,15 +197,21 @@ fn joined(left: ClickHouseType, right: ClickHouseType) -> Option<ClickHouseType>
                 signed: right_signed,
                 bits: right_bits,
             },
-        ) if left_bits <= 64 && right_bits <= 64 => {
+        ) if left_bits <= MAX_INTEGER_BITS && right_bits <= MAX_INTEGER_BITS => {
             if left_signed == right_signed {
-                return Some(ClickHouseType::integer(left_signed, left_bits.max(right_bits)));
+                return Some(ClickHouseType::integer(
+                    left_signed,
+                    left_bits.max(right_bits),
+                ));
             }
             let (signed_bits, unsigned_bits) = match left_signed {
                 true => (left_bits, right_bits),
                 false => (right_bits, left_bits),
             };
-            match (signed_bits > unsigned_bits, unsigned_bits < 64) {
+            match (
+                signed_bits > unsigned_bits,
+                unsigned_bits < MAX_INTEGER_BITS,
+            ) {
                 (true, _) => Some(ClickHouseType::integer(true, signed_bits)),
                 (false, true) => Some(ClickHouseType::integer(true, unsigned_bits * 2)),
                 (false, false) => None,

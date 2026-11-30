@@ -64,6 +64,40 @@ pub const DURATION_BUCKETS: &[(u16, u16)] = &[
 /// `roundAge`'s buckets: where each starts and the value it gives.
 pub const AGE_BUCKETS: &[(u16, u16)] = &[(1, 17), (18, 18), (25, 25), (35, 35), (45, 45), (55, 55)];
 
+/// The widest integer type most rules take, in bits: ClickHouse's 64-bit types and narrower.
+pub const MAX_INTEGER_BITS: u8 = 64;
+/// The magnitude below which conversion holds a float's whole part as an integer.
+pub const WHOLE_FLOAT_LIMIT: f64 = 1.0e18;
+/// The digits of a `Decimal32`.
+pub const DECIMAL32_PRECISION: u32 = 9;
+/// The digits of a `Decimal64`.
+pub const DECIMAL64_PRECISION: u32 = 18;
+/// The most digits after the second of a `DateTime64` a rule holds: DuckDB keeps microseconds.
+pub const MAX_DATETIME64_PRECISION: u32 = 6;
+/// The digits after the second of a millisecond.
+pub const MILLISECOND_DIGITS: u8 = 3;
+/// The length of a date written `YYYY-MM-DD`.
+pub const DATE_TEXT_LENGTH: usize = 10;
+/// The length of a time of day written `hh:mm:ss`.
+pub const CLOCK_TEXT_LENGTH: usize = 8;
+/// The most digits of a constant float's whole part or fraction conversion reads at convert time.
+pub const MAX_FLOAT_TEXT_DIGITS: usize = 20;
+/// The most digits of a constant float's exponent conversion reads at convert time.
+pub const MAX_EXPONENT_DIGITS: usize = 2;
+/// The bits of the double -0.0.
+pub const NEGATIVE_ZERO_BITS: u64 = 0x8000_0000_0000_0000;
+/// The session's time zone, the one zone a rule reads.
+pub const SESSION_ZONE: &str = "UTC";
+/// The remainder operator as the division rules name it.
+pub const REMAINDER: &str = "%";
+/// Integer division as the division rules name it.
+pub const INTEGER_DIVISION: &str = "intDiv";
+/// The greatest whole magnitude below 10^15, under which both engines write a `Float64` in plain digits.
+pub const PLAIN_FLOAT_WHOLE: i128 = 999_999_999_999_999;
+
+/// The greatest `n` whose factorial a `UInt64` holds; ClickHouse raises past it.
+pub const MAX_FACTORIAL: i128 = 20;
+
 /// The deepest tree conversion walks.
 pub const MAX_TREE_DEPTH: usize = 200;
 /// The most digits a DuckDB DECIMAL holds.
@@ -84,13 +118,15 @@ pub const DIVISION_ERROR: &str = "Division by zero";
 /// The error an argument a function rejects raises, as DuckDB's failure fragments name it.
 pub const ARGUMENT_ERROR: &str = "argument rejected: the argument is outside the function's range";
 /// The error text ClickHouse reads as no number raises.
-pub const NUMBER_TEXT_ERROR: &str = "text rejected as a number: ClickHouse reads no number of the type here";
+pub const NUMBER_TEXT_ERROR: &str =
+    "text rejected as a number: ClickHouse reads no number of the type here";
 /// The error text raises when no rule shows how ClickHouse reads it; it names no failure kind.
 pub const UNREAD_TEXT_ERROR: &str = "no rule reads this text as ClickHouse does";
 /// The error text ClickHouse reads as no date raises, as DuckDB's failure fragments name it.
 pub const DATE_TEXT_ERROR: &str = "invalid date field format: ClickHouse reads no date here";
 /// The error text ClickHouse reads as no date and time raises.
-pub const TIMESTAMP_TEXT_ERROR: &str = "invalid timestamp field format: ClickHouse reads no date and time here";
+pub const TIMESTAMP_TEXT_ERROR: &str =
+    "invalid timestamp field format: ClickHouse reads no date and time here";
 /// Text both engines read as the same date, with an optional time of day ClickHouse reads without rolling it over.
 pub const DATE_TIME_TEXT: &str =
     "[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])( ([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9])?";
@@ -105,7 +141,8 @@ pub const SIGNED_TEXT: &str = "[+-]?[0-9]+";
 /// Text ClickHouse reads as an unsigned integer there: no `-`, not even before 0.
 pub const UNSIGNED_TEXT: &str = "[+]?[0-9]+";
 /// Text both engines read as the same `Float64`, correctly rounded and finite: ClickHouse reads no `inf` or `nan` there.
-pub const FLOAT64_TEXT: &str = "[+-]?([0-9]{1,20}[.]?[0-9]{0,20}|[.][0-9]{1,20})([eE][+-]?[0-9]{1,2})?";
+pub const FLOAT64_TEXT: &str =
+    "[+-]?([0-9]{1,20}[.]?[0-9]{0,20}|[.][0-9]{1,20})([eE][+-]?[0-9]{1,2})?";
 /// Text both engines read as the same finite `Float32`.
 pub const FLOAT32_TEXT: &str = "[+-]?([0-9]{1,20}[.]?[0-9]{0,15}|[.][0-9]{1,15})([eE][+-]?[0-9])?";
 /// The error a value its target type cannot hold raises.

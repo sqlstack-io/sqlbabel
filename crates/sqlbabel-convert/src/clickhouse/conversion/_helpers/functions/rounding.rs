@@ -41,8 +41,8 @@ pub(crate) fn rounding_call(
         "roundBankers" => Rounding::Bankers,
         "trunc" | "truncate" => Rounding::Trunc,
         "roundToExp2" => return Some(round_to_exp2(name, arguments, site)),
-        "roundDuration" => return Some(bucketed(name, arguments, DURATION_BUCKETS, 16, site)),
-        "roundAge" => return Some(bucketed(name, arguments, AGE_BUCKETS, 8, site)),
+        "roundDuration" => return Some(bucketed(name, arguments, (DURATION_BUCKETS, 16), site)),
+        "roundAge" => return Some(bucketed(name, arguments, (AGE_BUCKETS, 8), site)),
         _ => return None,
     };
     Some(to_scale(name, rounding, arguments, site))
@@ -73,11 +73,14 @@ fn to_scale(
             float_to_scale(value, (scale, constant), rounding, nullable)
                 .ok_or_else(|| wrong("no rule rounds a float to a scale outside 0 to 19 per row"))
         }
-        ClickHouseType::Decimal { precision, scale: digits } => {
+        ClickHouseType::Decimal {
+            precision,
+            scale: digits,
+        } => {
             let Some(places) = constant else {
                 return Err(wrong("no rule rounds a decimal to a scale per row"));
             };
-            decimal_to_scale(value, (precision, digits), places, rounding, nullable)
+            decimal_to_scale(value, (precision, digits), (places, rounding), nullable)
                 .ok_or_else(|| wrong("no rule rounds this decimal to this scale in its type"))
         }
         _ if integral(value) => {
@@ -98,10 +101,7 @@ fn to_scale(
                 _ => same_value(value.clone(), nullable),
             })
         }
-        data_type => Err(wrong(&format!(
-            "no rule rounds {}",
-            data_type.written()
-        ))),
+        data_type => Err(wrong(&format!("no rule rounds {}", data_type.written()))),
     }
 }
 
@@ -124,7 +124,12 @@ fn float_to_scale(
         (Some(places), _) => {
             let factor = match places.unsigned_abs() > MAX_SCALE_DIGITS {
                 true => SATURATED_SCALE.to_owned(),
-                false => 10u128.pow(u32::try_from(places.unsigned_abs()).ok()?).to_string(),
+                false => {
+                    let Ok(exponent) = u32::try_from(places.unsigned_abs()) else {
+                        return None;
+                    };
+                    10u128.pow(exponent).to_string()
+                }
             };
             match places > 0 {
                 true => format!("({} / {factor})", round(&format!("{x} * {factor}"))),
@@ -152,8 +157,7 @@ fn float_to_scale(
 fn decimal_to_scale(
     value: &Emitted,
     (precision, digits): (u8, u8),
-    places: i128,
-    rounding: Rounding,
+    (places, rounding): (i128, Rounding),
     nullable: bool,
 ) -> Option<Emitted> {
     if places >= i128::from(digits) {
@@ -177,7 +181,9 @@ fn decimal_to_scale(
         }
     }
     Some(Emitted {
-        bounds: value.bounds.map(|(low, high)| (low.min(0) - 1, high.max(0) + 1)),
+        bounds: value
+            .bounds
+            .map(|(low, high)| (low.min(0) - 1, high.max(0) + 1)),
         ..Emitted::typed(
             format!("CAST({rounded} AS {})", value.data_type.duckdb_name()),
             value.data_type,
@@ -219,12 +225,11 @@ fn round_to_exp2(name: &str, arguments: &[Emitted], site: Site<'_>) -> Result<Em
     ))
 }
 
-/// `roundDuration(x)` and `roundAge(x)`: the value of the last of `buckets`, each a start and its value, that starts at or below `x`, 0 below the first, as an unsigned integer of `bits`.
+/// `roundDuration(x)` and `roundAge(x)`: the value of the last of `buckets`, each a start and its value, that starts at or below `x`, 0 below the first, as an unsigned integer of `bits`. A NULL meets no test, so a `Nullable` value tests its last bucket where an ELSE would give a NULL that bucket.
 fn bucketed(
     name: &str,
     arguments: &[Emitted],
-    buckets: &[(u16, u16)],
-    bits: u8,
+    (buckets, bits): (&[(u16, u16)], u8),
     site: Site<'_>,
 ) -> Result<Emitted, Refusal> {
     let [value] = exactly(name, arguments)?;
@@ -241,13 +246,15 @@ fn bucketed(
     let result = ClickHouseType::integer(false, bits);
     let x = &value.sql;
     let (Some(first), Some(last)) = (buckets.first(), buckets.last()) else {
-        return Err(outside_function(name, "no rule has these buckets".to_owned()));
+        return Err(outside_function(
+            name,
+            "no rule has these buckets".to_owned(),
+        ));
     };
     let mut whens = vec![format!("WHEN {x} < {} THEN 0", first.0)];
     for pair in buckets.windows(2) {
         whens.push(format!("WHEN {x} < {} THEN {}", pair[1].0, pair[0].1));
     }
-    // A NULL meets no test, where an ELSE would give it the last bucket.
     whens.push(match value.nullable {
         true => format!("WHEN {x} >= {} THEN {}", last.0, last.1),
         false => format!("ELSE {}", last.1),
@@ -255,7 +262,11 @@ fn bucketed(
     Ok(Emitted {
         bounds: Some((0, i128::from(last.1))),
         ..Emitted::typed(
-            format!("CAST(CASE {} END AS {})", whens.join(" "), result.duckdb_name()),
+            format!(
+                "CAST(CASE {} END AS {})",
+                whens.join(" "),
+                result.duckdb_name()
+            ),
             result,
             value.nullable,
         )

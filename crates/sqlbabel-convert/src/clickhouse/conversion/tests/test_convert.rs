@@ -4,19 +4,118 @@ use crate::clickhouse::analysis::main::analyze::analyze;
 use crate::clickhouse::conversion::models::ClickHouseType;
 use crate::clickhouse::conversion::tests::test_types::{ConstructTestCase, ConvertTestCase};
 
-const FIXTURE: &str = "WITH input AS (SELECT * FROM values('ordinal UInt32, x1 Int32, s String, d Float64', (1, -7, 'a', 2.5))) ";
+const FIXTURE: &str = "WITH input AS (SELECT * FROM values('ordinal UInt32, x1 Int32, s String, d Float64, \
+     n Nullable(Int8), m Decimal(9, 2)', (1, -7, 'a', 2.5, NULL, '1.25'))) ";
+
+const INT8: ClickHouseType = ClickHouseType::Integer {
+    signed: true,
+    bits: 8,
+};
+const INT32: ClickHouseType = ClickHouseType::Integer {
+    signed: true,
+    bits: 32,
+};
+const INT64: ClickHouseType = ClickHouseType::Integer {
+    signed: true,
+    bits: 64,
+};
+const UINT8: ClickHouseType = ClickHouseType::Integer {
+    signed: false,
+    bits: 8,
+};
+const UINT64: ClickHouseType = ClickHouseType::Integer {
+    signed: false,
+    bits: 64,
+};
 
 #[test]
 fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_clickhouse_does() {
-    let test_cases = [ConvertTestCase {
-        description: "Int32 + Int32 widens to Int64",
-        query: "SELECT x1 + x1 AS r FROM input ORDER BY ordinal",
-        expected_sql: &["\"x1\""],
-        expected_types: &[ClickHouseType::Integer {
-            signed: true,
-            bits: 64,
-        }],
-    }];
+    let test_cases = [
+        ConvertTestCase {
+            description: "a constant narrowed into a smaller integer wraps at convert time",
+            query: "SELECT toInt8(300) AS r FROM input ORDER BY ordinal",
+            expected_sql: &["SELECT CAST(44 AS TINYINT) AS \"r\""],
+            expected_types: &[INT8],
+        },
+        ConvertTestCase {
+            description: "an Int64 product that may leave Int64 wraps modulo 2^64 as ClickHouse wraps it",
+            query: "SELECT toInt64(x1) * toInt64(9223372036854775807) AS r FROM input ORDER BY ordinal",
+            expected_sql: &["+ 9223372036854775808) & 18446744073709551615) - 9223372036854775808 AS BIGINT)"],
+            expected_types: &[INT64],
+        },
+        ConvertTestCase {
+            description: "a float rounds half to even in its own type, a decimal half away from zero",
+            query: "SELECT round(d, 1) AS r, round(m, 1) AS q FROM input ORDER BY ordinal",
+            expected_sql: &[
+                "(round_even(\"d\" * 10, 0) / 10) AS \"r\"",
+                "CAST(round(\"m\", 1) AS DECIMAL(9, 2)) AS \"q\"",
+            ],
+            expected_types: &[
+                ClickHouseType::Float64,
+                ClickHouseType::Decimal {
+                    precision: 9,
+                    scale: 2,
+                },
+            ],
+        },
+        ConvertTestCase {
+            description: "a float remainder is x - trunc(x / y) * y, which differs from fmod at an infinite divisor",
+            query: "SELECT d % d AS r FROM input ORDER BY ordinal",
+            expected_sql: &["(\"d\" - trunc(\"d\" / \"d\") * \"d\") AS \"r\""],
+            expected_types: &[ClickHouseType::Float64],
+        },
+        ConvertTestCase {
+            description: "hex of a constant is written at its type's width at convert time",
+            query: "SELECT hex(toInt8(-1)) AS r FROM input ORDER BY ordinal",
+            expected_sql: &["SELECT 'FF' AS \"r\""],
+            expected_types: &[ClickHouseType::String],
+        },
+        ConvertTestCase {
+            description: "a default of the wrong type raises for the whole query, rows or none",
+            query: "SELECT toInt8OrDefault(s, n) AS r FROM input ORDER BY ordinal",
+            expected_sql: &["SELECT error("],
+            expected_types: &[INT8],
+        },
+        ConvertTestCase {
+            description: "a constant bit position outside the width raises for the whole query in bitTestAll",
+            query: "SELECT bitTestAll(x1, 3, 40) AS r FROM input ORDER BY ordinal",
+            expected_sql: &["SELECT error("],
+            expected_types: &[UINT8],
+        },
+        ConvertTestCase {
+            description: "a constant negative shift raises for each row without a guard",
+            query: "SELECT bitShiftLeft(x1, -1) AS r FROM input ORDER BY ordinal",
+            expected_sql: &["SELECT CAST(error('argument rejected"],
+            expected_types: &[INT32],
+        },
+        ConvertTestCase {
+            description: "a constant factorial folds, and a column's guard keeps only the branches its bounds reach",
+            query: "SELECT factorial(5) AS r, factorial(x1) AS q FROM input ORDER BY ordinal",
+            expected_sql: &["CAST(120 AS UBIGINT) AS \"r\", CAST(1 AS UBIGINT) AS \"q\""],
+            expected_types: &[UINT64, UINT64],
+        },
+        ConvertTestCase {
+            description: "text read as a Date is clamped into Date's range, and text with digits no rule reads raises",
+            query: "SELECT toDateOrNull(s) AS r FROM input ORDER BY ordinal",
+            expected_sql: &[
+                "least(greatest(CAST(\"s\" AS DATE), DATE '1970-01-01'), DATE '2149-06-06')",
+                "WHEN regexp_matches(\"s\", '[0-9]') THEN CAST(error('no rule reads this text as ClickHouse does') AS DATE)",
+            ],
+            expected_types: &[ClickHouseType::Date],
+        },
+        ConvertTestCase {
+            description: "a whole float is written without DuckDB's .0",
+            query: "SELECT toString(d) AS r FROM input ORDER BY ordinal",
+            expected_sql: &["regexp_replace(CAST(\"d\" AS VARCHAR), '\\.0$', '')"],
+            expected_types: &[ClickHouseType::String],
+        },
+        ConvertTestCase {
+            description: "an unaliased literal is named by its value, a whole float by its digits and point",
+            query: "SELECT 2.5, nan, -1 FROM input ORDER BY ordinal",
+            expected_sql: &["AS \"2.5\"", "CAST('nan' AS DOUBLE) AS \"nan\"", "AS \"-1\""],
+            expected_types: &[ClickHouseType::Float64, ClickHouseType::Float64, INT8],
+        },
+    ];
     for test_case in test_cases {
         let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
             .unwrap_or_else(|refusal| panic!("{}: refused: {refusal:?}", test_case.description));
@@ -28,7 +127,7 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_cli
                 converted.sql
             );
         }
-        let types: Vec<_> = converted
+        let types: Vec<ClickHouseType> = converted
             .columns
             .iter()
             .map(|(_, data_type)| *data_type)
@@ -39,16 +138,41 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_cli
 
 #[test]
 fn given_a_query_no_rule_covers_when_converted_then_the_refusal_names_its_construct() {
-    let test_cases = [ConstructTestCase {
-        description: "a function no rule converts",
-        query: "SELECT exp(d) AS r FROM input ORDER BY ordinal",
-        expected_construct: "function:EXP",
-    }];
+    let test_cases = [
+        ConstructTestCase {
+            description: "math stays refused: ClickHouse's exp is not correctly rounded",
+            query: "SELECT exp(d) AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:EXP",
+        },
+        ConstructTestCase {
+            description: "a time zone other than the session's UTC",
+            query: "SELECT toDateTime(s, 'Asia/Kolkata') AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:TODATETIME",
+        },
+        ConstructTestCase {
+            description: "a LIKE pattern with a backslash, which ClickHouse reads as an escape",
+            query: "SELECT s LIKE 'a\\\\%' AS r FROM input ORDER BY ordinal",
+            expected_construct: "node:like",
+        },
+        ConstructTestCase {
+            description: "greatest of a NaN, which ClickHouse orders unlike DuckDB",
+            query: "SELECT greatest(d, nan) AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:GREATEST",
+        },
+        ConstructTestCase {
+            description: "a signed bit position in bitTestAll, which ClickHouse rejects",
+            query: "SELECT bitTestAll(x1, x1) AS r FROM input ORDER BY ordinal",
+            expected_construct: "fn:BITTESTALL",
+        },
+    ];
     for test_case in test_cases {
         let refusal =
             analyze(&format!("{FIXTURE}{}", test_case.query)).expect_err(test_case.description);
         assert_eq!(
-            refusal.construct.map(|construct| construct.key()).as_deref(),
+            refusal
+                .construct
+                .map(|construct| construct.key())
+                .as_deref(),
             Some(test_case.expected_construct),
             "{}",
             test_case.description
