@@ -6,7 +6,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::operators::{as_type, common_type};
-use crate::databricks::conversion::_helpers::expressions::patterns::case_mapped;
+use crate::databricks::conversion::_helpers::expressions::patterns::lower_cased;
 use crate::databricks::conversion::_helpers::expressions::windows::{
     inlined_windows, spelled, spelled_item,
 };
@@ -28,8 +28,8 @@ use crate::databricks::conversion::_helpers::support::tree::{
 use crate::databricks::conversion::constants::{
     ALL_KEYWORD, AUTO_SUBQUERY_NAME, BINARY_COLLATION, CALENDAR_EQUALITY, COLLATION_KIND,
     CONTROL_CHARACTERS, CONTROL_ERROR, FIXTURE_RULE, FUNCTION_KIND, IDENTIFIER_NAME,
-    LAMBDA_ELEMENT, LOWER_CASE_COLLATION, LOWER_CASE_EXCEPTIONS, LOWERED_CHARACTERS, ORDER_RULE,
-    RENDERED_ELEMENTS, SELECT_RULE, SET_OPERATION_RULE, VALUES_KIND, WINDOW_KIND,
+    LAMBDA_ELEMENT, LOWER_CASE_COLLATION, ORDER_RULE, RENDERED_ELEMENTS, SELECT_RULE,
+    SET_OPERATION_RULE, VALUES_KIND, WINDOW_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
 
@@ -1163,21 +1163,7 @@ fn collated(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     }
     match name.as_str() {
         BINARY_COLLATION => Ok(key),
-        LOWER_CASE_COLLATION => {
-            let replaced = Emitted {
-                sql: LOWER_CASE_EXCEPTIONS
-                    .iter()
-                    .fold(key.sql, |sql, (from, to)| {
-                        format!("replace({sql}, '{from}', '{to}')")
-                    }),
-                literal: None,
-                ..key
-            };
-            Ok(Emitted {
-                sql: case_mapped(&replaced, "lower", LOWERED_CHARACTERS),
-                ..replaced
-            })
-        }
+        LOWER_CASE_COLLATION => Ok(lower_cased(key)),
         _ => Err(refused(
             COLLATION_KIND,
             format!("no rule orders by the collation {name}"),
