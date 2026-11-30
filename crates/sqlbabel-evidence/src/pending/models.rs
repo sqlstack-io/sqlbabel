@@ -56,6 +56,9 @@ pub struct PendingEffect {
     pub statements: Vec<String>,
     /// Each probe as a query in the source engine's SQL, in the case's order.
     pub probes: Vec<String>,
+    /// Whether the recorder keeps the rows each statement returns.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub returning: bool,
     /// The hashes of the case's parts, which the receipt repeats.
     pub parts: EffectParts,
 }

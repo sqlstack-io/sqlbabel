@@ -94,6 +94,9 @@ pub struct CaseEffect {
     /// `true` when the statements leave the state as the setup left it, such as an error that rolls back.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub unchanged: bool,
+    /// `true` when the rows each statement returns, as `RETURNING` gives them, are recorded and compared too.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub returning: bool,
     /// The probes read once after the setup and again after the statements.
     pub state: Vec<StateProbe>,
 }

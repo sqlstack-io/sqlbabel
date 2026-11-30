@@ -50,7 +50,7 @@ pub enum ReplayedStatement {
     Counted(u64),
     /// It completed and reported no count.
     Uncounted,
-    /// It completed and returned rows, which an effect case does not compare.
+    /// It completed and returned rows, which only an effect case recording them compares.
     Rows,
     /// It raised this error.
     Raised(String),
@@ -65,4 +65,6 @@ pub struct EffectReplay {
     pub before: Vec<sqlbabel_compare::values::models::ResultSet>,
     /// Each probe's rows after the statements.
     pub after: Vec<sqlbabel_compare::values::models::ResultSet>,
+    /// The rows each statement returned, where it returned rows, in statement order.
+    pub returned: Vec<Option<sqlbabel_compare::values::models::ResultSet>>,
 }

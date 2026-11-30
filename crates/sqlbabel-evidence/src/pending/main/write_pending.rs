@@ -71,6 +71,7 @@ fn pending_effect(case: &LoadedCase) -> Result<Option<PendingEffect>, EvidenceEr
     Ok(Some(PendingEffect {
         statements: effect.statements.clone(),
         probes,
+        returning: effect.returning,
         parts,
     }))
 }

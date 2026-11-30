@@ -163,11 +163,42 @@ fn given_sqlite_effect_statements_when_converted_then_duckdb_runs_them_alike_or_
             expected_refusal: "REPLACE into a table with a key",
         },
         EffectTestCase {
-            description: "RETURNING is refused",
+            description: "RETURNING names every column of `*`, a column by itself and an expression by its alias",
             setup: &["CREATE TABLE t (a INTEGER, b TEXT)"],
-            statements: &["DELETE FROM t RETURNING a"],
+            statements: &[
+                "INSERT INTO t VALUES (1, 'x') RETURNING *",
+                "UPDATE t SET a = a + 1 WHERE b = 'x' RETURNING a, a > 1 AS big",
+                "DELETE FROM t RETURNING b AS c",
+            ],
+            expected_statements: &[
+                "INSERT INTO \"t\" VALUES (1, 'x') RETURNING *",
+                "UPDATE \"t\" SET \"a\" = \"a\" + 1 WHERE \"b\" = 'x' RETURNING \"a\", CAST(\"a\" > 1 AS BIGINT) AS \"big\"",
+                "DELETE FROM \"t\" RETURNING \"b\" AS \"c\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "an unaliased RETURNING expression, which SQLite names by its text, is refused",
+            setup: &["CREATE TABLE t (a INTEGER, b TEXT)"],
+            statements: &["DELETE FROM t RETURNING a + 1"],
             expected_statements: &[],
-            expected_refusal: "returning",
+            expected_refusal: "unaliased RETURNING expression",
+        },
+        EffectTestCase {
+            description: "RETURNING on an upsert is refused",
+            setup: &["CREATE TABLE u (a INTEGER PRIMARY KEY, c TEXT)"],
+            statements: &[
+                "INSERT INTO u VALUES (1, 'z') ON CONFLICT (a) DO UPDATE SET c = excluded.c RETURNING c",
+            ],
+            expected_statements: &[],
+            expected_refusal: "RETURNING on an upsert",
+        },
+        EffectTestCase {
+            description: "two RETURNING columns of one name are refused",
+            setup: &["CREATE TABLE t (a INTEGER, b TEXT)"],
+            statements: &["DELETE FROM t RETURNING a, b AS A"],
+            expected_statements: &[],
+            expected_refusal: "two RETURNING columns named",
         },
         EffectTestCase {
             description: "an upsert on a key, reading the row it would insert as excluded",

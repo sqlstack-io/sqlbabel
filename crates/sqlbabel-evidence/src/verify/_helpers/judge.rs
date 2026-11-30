@@ -774,6 +774,21 @@ fn receipt_problem(case: &LoadedCase, loaded: &LoadedReceipt) -> Option<String> 
             effect.state.len()
         ));
     }
+    if let Some(index) = receipt.outcomes.iter().position(|outcome| {
+        let done = outcome.outcome == StatementResult::Done;
+        outcome.returned.is_some() != (effect.returning && done)
+    }) {
+        return Some(format!(
+            "the effect receipt {} the rows statement {} returned, which the case {}",
+            if effect.returning { "omits" } else { "records" },
+            index + 1,
+            if effect.returning {
+                "records"
+            } else {
+                "does not record"
+            }
+        ));
+    }
     let changed = loaded
         .probes
         .iter()
@@ -826,6 +841,7 @@ fn replayed_judgement(
         Ok(replay) => replay,
         Err(error) => return failed(format!("DuckDB failed: {error}"), provenance),
     };
+    let comparator = relied_comparator(policy, &provenance);
     let mut checked = None;
     for (index, (recorded, replayed)) in loaded
         .receipt
@@ -834,6 +850,27 @@ fn replayed_judgement(
         .zip(&replay.outcomes)
         .enumerate()
     {
+        let returned = (
+            loaded.returned.get(index).and_then(Option::as_ref),
+            replay.returned.get(index).and_then(Option::as_ref),
+        );
+        if let (Some(recorded_rows), replayed_rows) = returned {
+            let checked_rows = match replayed_rows {
+                Some(rows) => compare_with_replay(recorded_rows, rows, RowOrder::Bag, &comparator)
+                    .map_err(|mismatch| format!("the rows it returned: {mismatch}")),
+                None => Err(format!(
+                    "the source engine returned rows, but DuckDB {}",
+                    match replayed {
+                        ReplayedStatement::Raised(error) => format!("failed: {error}"),
+                        _ => "returned none".to_owned(),
+                    }
+                )),
+            };
+            if let Err(reason) = checked_rows {
+                return failed(format!("statement {}: {reason}", index + 1), provenance);
+            }
+            continue;
+        }
         match outcome_check(recorded, replayed, policy) {
             Ok(None) => {}
             Ok(Some((failure, error))) => {
@@ -853,7 +890,6 @@ fn replayed_judgement(
             Err(reason) => return failed(format!("statement {}: {reason}", index + 1), provenance),
         }
     }
-    let comparator = relied_comparator(policy, &provenance);
     let phases = loaded
         .probes
         .iter()

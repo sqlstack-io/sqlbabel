@@ -25,14 +25,15 @@ pub fn replay_effect(
             .map_err(|error| format!("the setup statement `{statement}` failed: {error}"))?;
     }
     let before = read_probes(&connection, probes)?;
-    let outcomes: Vec<ReplayedStatement> = statements
+    let (outcomes, returned): (Vec<ReplayedStatement>, Vec<_>) = statements
         .iter()
         .map(|statement| run_statement(&connection, statement))
-        .collect();
+        .unzip();
     let after = read_probes(&connection, probes)?;
     Ok(EffectReplay {
         outcomes,
         before,
         after,
+        returned,
     })
 }

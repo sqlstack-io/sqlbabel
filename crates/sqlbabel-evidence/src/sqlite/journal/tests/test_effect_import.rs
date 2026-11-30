@@ -31,6 +31,14 @@ fn given_sqlite_effect_journal_lines_when_imported_then_each_answers_only_its_ow
             expected_receipt: false,
         },
         EffectImportTestCase {
+            description: "rows a statement returned, which the case does not record, leave it pending",
+            statement: r#"{"state": "SUCCEEDED", "command": "INSERT", "affected_rows": 1, "returned": {"columns": ["a"], "rows": [["integer:2"]], "row_count": 1}}"#,
+            own_hash: true,
+            expected_effects: 0,
+            expected_pending: 1,
+            expected_receipt: false,
+        },
+        EffectImportTestCase {
             description: "an answer the recorder ran for another pending case, as after an edit to the case, leaves it pending",
             statement: r#"{"state": "SUCCEEDED", "command": "INSERT", "affected_rows": 1}"#,
             own_hash: false,

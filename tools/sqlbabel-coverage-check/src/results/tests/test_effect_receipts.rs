@@ -1,7 +1,7 @@
 use crate::results::tests::helpers::{
     DML_EFFECT_OBLIGATION, dml_form_statements, effect_receipt_problems_after, parameters_restated,
     probe_dropped, probe_file_changed, probes_restated, receipt_kept, receipt_removed,
-    setup_restated, statements_restated,
+    returned_file_changed, returned_kept, setup_restated, statements_restated,
 };
 use crate::results::tests::test_types::{EffectFormTestCase, EffectReceiptTestCase};
 
@@ -47,6 +47,16 @@ fn given_an_effect_statement_when_binding_its_receipt_then_only_a_fresh_one_of_i
             description: "a probe file other than the one it names: stale",
             change: probe_file_changed,
             expected_problem: Some("e.p0.after.arrow is not the file it names"),
+        },
+        EffectReceiptTestCase {
+            description: "the rows a statement returned, in the file the receipt names, bind",
+            change: returned_kept,
+            expected_problem: None,
+        },
+        EffectReceiptTestCase {
+            description: "a returned-rows file other than the one it names: stale",
+            change: returned_file_changed,
+            expected_problem: Some("e.s0.arrow is not the file it names"),
         },
     ];
     for test_case in test_cases {

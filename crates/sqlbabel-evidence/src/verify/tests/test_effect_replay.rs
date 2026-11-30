@@ -1,6 +1,7 @@
 use crate::verify::tests::helpers::{
-    TAMPERED_ADD_COLUMN, TAMPERED_INSERT, TWO_ERRORS, effect_round_trip, receipt_count_changed,
-    receipt_parameters_edited, receipt_probe_dropped, receipt_probes_edited, receipt_setup_edited,
+    TAMPERED_ADD_COLUMN, TAMPERED_INSERT, TAMPERED_RETURNING, TWO_ERRORS, effect_round_trip,
+    receipt_count_changed, receipt_parameters_edited, receipt_probe_dropped, receipt_probes_edited,
+    receipt_returned_changed, receipt_returned_dropped, receipt_setup_edited,
     receipt_shows_no_change, receipt_statements_edited, untouched,
 };
 use crate::verify::tests::test_types::EffectTestCase;
@@ -15,6 +16,33 @@ fn given_effect_receipts_when_verifying_then_only_a_fresh_receipt_the_replay_mat
             dropping: false,
             expected_verdict: "passed",
             expected_reason: "",
+            expected_error_check: "",
+        },
+        EffectTestCase {
+            description: "a statement whose returned rows and table effect both match passes",
+            tampered: TAMPERED_RETURNING,
+            tampering: untouched,
+            dropping: false,
+            expected_verdict: "passed",
+            expected_reason: "",
+            expected_error_check: "",
+        },
+        EffectTestCase {
+            description: "returned rows that differ fail, though the table effect matches",
+            tampered: TAMPERED_RETURNING,
+            tampering: receipt_returned_changed,
+            dropping: false,
+            expected_verdict: "failed",
+            expected_reason: "statement 1: the rows it returned",
+            expected_error_check: "",
+        },
+        EffectTestCase {
+            description: "a receipt without the rows a case records is stale",
+            tampered: TAMPERED_RETURNING,
+            tampering: receipt_returned_dropped,
+            dropping: false,
+            expected_verdict: "failed",
+            expected_reason: "omits the rows statement 1 returned",
             expected_error_check: "",
         },
         EffectTestCase {

@@ -11,7 +11,7 @@ use crate::results::models::{
     EffectReceipt, LoadedReceipt, ProbeRows, RecordedOutcome, ResultMetadata,
 };
 
-/// The receipt beside the effect outcome `metadata` in `directory`, with each probe's rows before and after the statements.
+/// The receipt beside the effect outcome `metadata` in `directory`, with each probe's rows before and after the statements and the rows each statement returned, where it records them.
 pub fn load_receipt(
     directory: &Path,
     metadata: &ResultMetadata,
@@ -28,32 +28,45 @@ pub fn load_receipt(
             receipt.case_hash
         )));
     }
+    let read = |name: String, rows: &ProbeRows| {
+        let bytes = std::fs::read(directory.join(&name))
+            .map_err(|error| invalid(format!("cannot read {name}: {error}")))?;
+        if sha256_hex(&bytes) != rows.arrow_sha256 {
+            return Err(invalid(format!(
+                "{name} does not match the hash in the receipt"
+            )));
+        }
+        let probed = ResultMetadata {
+            outcome: RecordedOutcome::Rows,
+            columns: rows.columns.clone(),
+            row_count: Some(rows.row_count),
+            arrow_sha256: Some(rows.arrow_sha256.clone()),
+            ..metadata.clone()
+        };
+        let batches = read_arrow(hash, bytes)?;
+        let profile = evidence_profile(metadata.source_dialect).map_err(invalid)?;
+        match profile.recorded_result(&probed, &batches) {
+            Some(stored) => stored,
+            None => recorded_result(hash, &probed.columns, probed.row_count, batches),
+        }
+    };
     let mut probes: Vec<(RecordedResult, RecordedResult)> = Vec::new();
     for (index, probe) in receipt.probes.iter().enumerate() {
-        let read = |phase: &str, rows: &ProbeRows| {
-            let name = format!("{hash}.p{index}.{phase}.arrow");
-            let bytes = std::fs::read(directory.join(&name))
-                .map_err(|error| invalid(format!("cannot read {name}: {error}")))?;
-            if sha256_hex(&bytes) != rows.arrow_sha256 {
-                return Err(invalid(format!(
-                    "{name} does not match the hash in the receipt"
-                )));
-            }
-            let probed = ResultMetadata {
-                outcome: RecordedOutcome::Rows,
-                columns: rows.columns.clone(),
-                row_count: Some(rows.row_count),
-                arrow_sha256: Some(rows.arrow_sha256.clone()),
-                ..metadata.clone()
-            };
-            let batches = read_arrow(hash, bytes)?;
-            let profile = evidence_profile(metadata.source_dialect).map_err(invalid)?;
-            match profile.recorded_result(&probed, &batches) {
-                Some(stored) => stored,
-                None => recorded_result(hash, &probed.columns, probed.row_count, batches),
-            }
-        };
-        probes.push((read("before", &probe.before)?, read("after", &probe.after)?));
+        probes.push((
+            read(format!("{hash}.p{index}.before.arrow"), &probe.before)?,
+            read(format!("{hash}.p{index}.after.arrow"), &probe.after)?,
+        ));
     }
-    Ok(LoadedReceipt { receipt, probes })
+    let mut returned: Vec<Option<RecordedResult>> = Vec::new();
+    for (index, outcome) in receipt.outcomes.iter().enumerate() {
+        returned.push(match &outcome.returned {
+            Some(rows) => Some(read(format!("{hash}.s{index}.arrow"), rows)?),
+            None => None,
+        });
+    }
+    Ok(LoadedReceipt {
+        receipt,
+        probes,
+        returned,
+    })
 }

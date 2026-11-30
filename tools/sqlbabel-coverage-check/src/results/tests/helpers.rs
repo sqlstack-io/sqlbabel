@@ -452,6 +452,28 @@ pub(crate) fn probe_dropped(_: &Path, receipt: &mut serde_json::Value) {
     receipt["probes"] = serde_json::json!([]);
 }
 
+/// Records the rows the statement returned in their own file, as the receipt names them.
+pub(crate) fn returned_kept(results: &Path, receipt: &mut serde_json::Value) {
+    std::fs::write(
+        results.join(format!("{EFFECT_HASH}.s0.arrow")),
+        "returned rows",
+    )
+    .expect("returned rows written");
+    receipt["outcomes"][0]["returned"] = serde_json::json!({
+        "columns": [], "row_count": 1, "arrow_sha256": content_sha256(b"returned rows")
+    });
+}
+
+/// Names returned rows whose file holds other rows.
+pub(crate) fn returned_file_changed(results: &Path, receipt: &mut serde_json::Value) {
+    returned_kept(results, receipt);
+    std::fs::write(
+        results.join(format!("{EFFECT_HASH}.s0.arrow")),
+        "other rows",
+    )
+    .expect("returned rows rewritten");
+}
+
 pub(crate) fn probe_file_changed(results: &Path, _: &mut serde_json::Value) {
     std::fs::write(
         results.join(format!("{EFFECT_HASH}.p0.after.arrow")),

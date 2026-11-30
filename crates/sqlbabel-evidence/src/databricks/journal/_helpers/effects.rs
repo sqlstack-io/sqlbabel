@@ -120,12 +120,14 @@ fn statement_outcome(statement: &JournalStatement) -> Result<StatementOutcome, S
             affected_rows: statement.affected_rows,
             command: statement.command.clone(),
             error: None,
+            returned: None,
         }),
         (FAILED, Some(error)) => Ok(StatementOutcome {
             outcome: StatementResult::Error,
             affected_rows: None,
             command: None,
             error: Some(recorded_failure(error)?),
+            returned: None,
         }),
         (state, _) => Err(format!("an effect statement ended {state}")),
     }

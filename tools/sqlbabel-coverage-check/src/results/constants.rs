@@ -20,6 +20,8 @@ pub const FUNCTION_LINKS_SUBJECT: &str = "function-links";
 pub const NOT_TRANSLATABLE_SUBJECT: &str = "not-translatable:";
 /// Statements whose declared divergence raises where the source engine returned rows, each group with its reason; optional.
 pub const DECLARED_REFUSALS_FILE: &str = "declared-refusals.toml";
+/// Where an effect receipt's statement outcome names the SHA-256 of the rows it returned, in their file `<hash>.s<index>.arrow`.
+pub const RETURNED_ARROW_POINTER: &str = "/returned/arrow_sha256";
 /// The sign-off subject prefix of a declared-refusal group.
 pub const DECLARED_REFUSAL_SUBJECT: &str = "declared-refusal:";
 /// The code prefix `sqlbabel verify` gives a statement whose declared divergence raised.

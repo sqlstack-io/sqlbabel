@@ -20,11 +20,12 @@ use crate::sqlite::journal::models::{
 };
 use crate::sqlite::profile::main::sqlite_evidence::sqlite_evidence;
 
-/// An effect result ready to write: its metadata, its receipt, and each probe's Arrow files before and after.
+/// An effect result ready to write: its metadata, its receipt, each probe's Arrow files before and after, and the Arrow file of each statement's returned rows by its index.
 struct ImportedEffect {
     metadata: ResultMetadata,
     receipt: EffectReceipt,
     probes: Vec<(Vec<u8>, Vec<u8>)>,
+    returned: Vec<(usize, Vec<u8>)>,
 }
 
 /// Writes effect case `case`'s receipt and probe Arrow files from `row`, then its metadata, so a result is never half written; or says why `row` records none.
@@ -43,6 +44,9 @@ pub(crate) fn write_effect(
             before,
         )?;
         create_new(&results.join(format!("{hash}.p{index}.after.arrow")), after)?;
+    }
+    for (index, rows) in &imported.returned {
+        create_new(&results.join(format!("{hash}.s{index}.arrow")), rows)?;
     }
     for (name, value) in [
         (format!("{hash}.effect.json"), pretty(&imported.receipt)?),
@@ -80,11 +84,32 @@ fn imported_effect(
         return Err(problem);
     }
     let base = metadata((case, row), (None, Vec::new()), (None, engine_version));
-    let outcomes = journal
-        .statements
-        .iter()
-        .map(statement_outcome)
-        .collect::<Result<Vec<StatementOutcome>, String>>()?;
+    let mut outcomes: Vec<StatementOutcome> = Vec::with_capacity(journal.statements.len());
+    let mut returned: Vec<(usize, Vec<u8>)> = Vec::new();
+    for (index, statement) in journal.statements.iter().enumerate() {
+        let mut outcome = statement_outcome(statement)?;
+        match (&statement.returned, effect.returning, outcome.outcome) {
+            (Some(rows), true, StatementResult::Done) => {
+                let (read, file) = probe_rows(rows, &base)?;
+                outcome.returned = Some(read);
+                returned.push((index, file));
+            }
+            (None, true, StatementResult::Done) => {
+                return Err(format!(
+                    "statement {} completed, but the journal records no rows it returned for a case recording them",
+                    index + 1
+                ));
+            }
+            (Some(_), _, _) => {
+                return Err(format!(
+                    "the journal records rows statement {} returned, which the case does not record",
+                    index + 1
+                ));
+            }
+            (None, _, _) => {}
+        }
+        outcomes.push(outcome);
+    }
     let mut probes: Vec<ProbeReceipt> = Vec::with_capacity(journal.before.len());
     let mut files: Vec<(Vec<u8>, Vec<u8>)> = Vec::with_capacity(journal.before.len());
     for (before, after) in journal.before.iter().zip(&journal.after) {
@@ -116,6 +141,7 @@ fn imported_effect(
         },
         receipt,
         probes: files,
+        returned,
     })
 }
 
@@ -144,6 +170,7 @@ fn statement_outcome(statement: &JournalStatement) -> Result<StatementOutcome, S
             affected_rows: statement.affected_rows,
             command: statement.command.clone(),
             error: None,
+            returned: None,
         }),
         (FAILED, Some(error)) if error.phase == STEP_PHASE => Ok(StatementOutcome {
             outcome: StatementResult::Error,
@@ -154,6 +181,7 @@ fn statement_outcome(statement: &JournalStatement) -> Result<StatementOutcome, S
                 sqlstate: None,
                 message: Some(error.message.clone()),
             }),
+            returned: None,
         }),
         (FAILED, Some(error)) => Err(format!(
             "SQLite rejected an effect statement while preparing it (code {}), not a case outcome: {}",

@@ -541,6 +541,19 @@ statements = ["INSERT INTO t VALUES (2)"]
 state = [{ table = "t" }]
 
 [[case]]
+id = "returning"
+description = "INSERT ... RETURNING adds two rows and returns them."
+columns = []
+rows = []
+setup = ["CREATE TABLE t (a integer)", "INSERT INTO t VALUES (1)"]
+tags = ["effect", "type-combination"]
+
+[case.effect]
+statements = ["INSERT INTO t VALUES (2), (5) RETURNING a"]
+returning = true
+state = [{ table = "t" }]
+
+[[case]]
 id = "add_column"
 description = "ADD COLUMN with a default fills the existing rows."
 columns = []
@@ -581,6 +594,8 @@ state = [{ table = "t" }]
 
 /// The effect case whose receipt the effect tamperings alter.
 pub(crate) const TAMPERED_INSERT: &str = "translation/dml.toml#insert";
+/// The effect case whose statement returns the rows it inserts, which its receipt records.
+pub(crate) const TAMPERED_RETURNING: &str = "translation/dml.toml#returning";
 /// The effect case whose statement adds a column, which DuckDB answers with no count.
 pub(crate) const TAMPERED_ADD_COLUMN: &str = "translation/dml.toml#add_column";
 /// The effect case whose two statements raise: a numeric overflow, then text that is no integer.
@@ -629,8 +644,21 @@ fn as_postgres_text(rows: &ResultSet) -> (ResultSet, Vec<WarehouseColumn>) {
     (ResultSet { schema, batches }, columns)
 }
 
-/// The stand-in receipt's outcome of a statement DuckDB completed: its count, or none for an `ALTER TABLE`.
-fn done_outcome(outcome: &ReplayedStatement, statement: &str) -> StatementOutcome {
+/// The stand-in receipt's outcome of a statement DuckDB completed: its count, the rows it returned with their count, or none for an `ALTER TABLE`.
+fn done_outcome(
+    outcome: &ReplayedStatement,
+    statement: &str,
+    returned: Option<ProbeRows>,
+) -> StatementOutcome {
+    if let Some(rows) = returned {
+        return StatementOutcome {
+            outcome: StatementResult::Done,
+            affected_rows: Some(rows.row_count),
+            command: statement.split_whitespace().next().map(str::to_owned),
+            error: None,
+            returned: Some(rows),
+        };
+    }
     let ReplayedStatement::Counted(count) = outcome else {
         assert_eq!(
             outcome,
@@ -642,6 +670,7 @@ fn done_outcome(outcome: &ReplayedStatement, statement: &str) -> StatementOutcom
             affected_rows: None,
             command: Some("ALTER TABLE".to_owned()),
             error: None,
+            returned: None,
         };
     };
     StatementOutcome {
@@ -649,6 +678,22 @@ fn done_outcome(outcome: &ReplayedStatement, statement: &str) -> StatementOutcom
         affected_rows: Some(*count),
         command: statement.split_whitespace().next().map(str::to_owned),
         error: None,
+        returned: None,
+    }
+}
+
+/// `rows` written as PostgreSQL text to `path`, as the receipt names them.
+fn written_rows(path: &Path, rows: &ResultSet) -> ProbeRows {
+    let (text, columns) = as_postgres_text(rows);
+    let bytes = write_arrow(path, &text);
+    ProbeRows {
+        columns,
+        row_count: text
+            .batches
+            .iter()
+            .map(RecordBatch::num_rows)
+            .sum::<usize>() as u64,
+        arrow_sha256: sha256_hex(&bytes),
     }
 }
 
@@ -669,13 +714,19 @@ fn record_effect_stand_in(case: &LoadedCase, results: &Path) {
         null_order: "nulls_last_on_asc_first_on_desc".to_owned(),
     };
     let replay = replay_effect((&setup, &statements, &probes), &settings).expect("DuckDB runs it");
+    let returning = case.effect.as_ref().is_some_and(|effect| effect.returning);
     let outcomes = replay
         .outcomes
         .iter()
         .zip(&statements)
-        .map(|(outcome, statement)| {
+        .zip(&replay.returned)
+        .enumerate()
+        .map(|(index, ((outcome, statement), rows))| {
             let ReplayedStatement::Raised(error) = outcome else {
-                return done_outcome(outcome, statement);
+                let returned = rows.as_ref().filter(|_| returning).map(|rows| {
+                    written_rows(&results.join(format!("{}.s{index}.arrow", case.hash)), rows)
+                });
+                return done_outcome(outcome, statement, returned);
             };
             StatementOutcome {
                 outcome: StatementResult::Error,
@@ -686,25 +737,17 @@ fn record_effect_stand_in(case: &LoadedCase, results: &Path) {
                     sqlstate: Some(STAND_IN_SQLSTATE.to_owned()),
                     message: Some(error.clone()),
                 }),
+                returned: None,
             }
         })
         .collect();
     let mut receipt_probes = Vec::new();
     for (index, (before, after)) in replay.before.iter().zip(&replay.after).enumerate() {
         let written = |phase: &str, rows: &ResultSet| {
-            let (text, columns) = as_postgres_text(rows);
-            let path = results.join(format!("{}.p{index}.{phase}.arrow", case.hash));
-            let bytes = write_arrow(&path, &text);
-            let row_count = text
-                .batches
-                .iter()
-                .map(RecordBatch::num_rows)
-                .sum::<usize>() as u64;
-            ProbeRows {
-                columns,
-                row_count,
-                arrow_sha256: sha256_hex(&bytes),
-            }
+            written_rows(
+                &results.join(format!("{}.p{index}.{phase}.arrow", case.hash)),
+                rows,
+            )
         };
         let before = written("before", before);
         let after = written("after", after);
@@ -801,6 +844,28 @@ pub(crate) fn receipt_probe_dropped(results: &Path, hash: &str) {
     edit_receipt(results, hash, |receipt| {
         receipt.probes.pop();
     });
+}
+
+/// Replaces the rows the first statement returned with others of the same column, leaving the table's state as recorded.
+pub(crate) fn receipt_returned_changed(results: &Path, hash: &str) {
+    let connection = duckdb::Connection::open_in_memory().expect("DuckDB opens");
+    let mut statement = connection
+        .prepare("SELECT 2 AS a UNION ALL SELECT 6")
+        .expect("the rows prepare");
+    let arrow = statement.query_arrow([]).expect("the rows run");
+    let rows = ResultSet {
+        schema: arrow.get_schema(),
+        batches: arrow.collect(),
+    };
+    let written = written_rows(&results.join(format!("{hash}.s0.arrow")), &rows);
+    edit_receipt(results, hash, |receipt| {
+        receipt.outcomes[0].returned = Some(written.clone());
+    });
+}
+
+/// Drops the rows the first statement returned from the receipt.
+pub(crate) fn receipt_returned_dropped(results: &Path, hash: &str) {
+    edit_receipt(results, hash, |receipt| receipt.outcomes[0].returned = None);
 }
 
 pub(crate) fn receipt_count_changed(results: &Path, hash: &str) {
