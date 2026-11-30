@@ -13,6 +13,8 @@ pub const TEXT_TYPE_STARTS: &[&str] = &[
     "GEOMETRY",
     "GEOGRAPHY",
 ];
+/// How Databricks marks a nested field that holds no NULL in the recorded rows, which no conversion claims.
+pub const NOT_NULL_MARKER: &str = " NOT NULL";
 /// How a decimal type starts, before its precision and scale.
 pub const DECIMAL_START: &str = "DECIMAL(";
 /// How a TIME type with a precision starts.

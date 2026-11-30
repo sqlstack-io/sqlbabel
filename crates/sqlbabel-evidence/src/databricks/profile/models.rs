@@ -9,6 +9,7 @@ use crate::databricks::profile::_helpers::effect_scope::effect_scope_problems;
 use crate::databricks::profile::_helpers::failures::databricks_kind;
 use crate::databricks::profile::_helpers::probes::databricks_probe;
 use crate::databricks::profile::_helpers::source_sql::values_source_sql;
+use crate::databricks::profile::constants::NOT_NULL_MARKER;
 use crate::dialects::types::EvidenceProfile;
 use crate::errors::EvidenceError;
 use crate::results::models::{RecordedFailure, ResultMetadata};
@@ -41,6 +42,10 @@ impl EvidenceProfile for DatabricksEvidence {
         rows: &ResultSet,
     ) -> Option<Result<RecordedResult, EvidenceError>> {
         Some(text_result(metadata, rows))
+    }
+
+    fn claimable_type(&self, type_name: &str) -> String {
+        type_name.replace(NOT_NULL_MARKER, "")
     }
 
     fn failure_kind(&self, failure: &RecordedFailure) -> Option<Option<ErrorKind>> {

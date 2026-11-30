@@ -3,8 +3,16 @@
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock, PoisonError};
 
+use serde_json::Value;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::{quoted_text, typed};
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
+use crate::databricks::conversion::_helpers::support::scope::Site;
+use crate::databricks::conversion::_helpers::support::tree::{
+    field, identifier, node_kind, refused_function, understood,
+};
 use crate::databricks::conversion::constants::{
     CONTROL_CHARACTERS, CONTROL_ERROR, RENDERED_ELEMENTS,
 };
@@ -74,6 +82,60 @@ fn named_struct(values: &[Emitted]) -> Option<Emitted> {
         fields.push((name.clone(), value.data_type));
     }
     Some(typed(
+        format!("{{{}}}", items.join(", ")),
+        struct_type(&fields),
+    ))
+}
+
+/// `struct(value, ...)`: each field named by its alias, by its bare column's name, or `colN` by its position.
+pub(crate) fn struct_call(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+    if args.is_empty() {
+        return Err(refused_function(
+            name,
+            "no rule converts an empty struct".to_owned(),
+        ));
+    }
+    let mut fields: Vec<(String, DatabricksType)> = Vec::new();
+    let mut items: Vec<String> = Vec::new();
+    for (position, arg) in (1..).zip(args) {
+        let (field_name, value) = match node_kind(arg) {
+            Some(("alias", payload)) => {
+                let alias = understood(payload, "alias", &["this", "alias"])?;
+                (
+                    identifier(field(alias, "alias"))?,
+                    expression(field(alias, "this"), site)?,
+                )
+            }
+            Some(("column", payload))
+                if payload.get("table").is_none_or(Value::is_null)
+                    && let Some(name) = payload.get("name") =>
+            {
+                (identifier(name)?, expression(arg, site)?)
+            }
+            _ => (format!("col{position}"), expression(arg, site)?),
+        };
+        if !rendered_field(value.data_type) {
+            return Err(refused_function(
+                name,
+                format!(
+                    "no rule writes a {} field as Databricks returns it",
+                    value.data_type.name()
+                ),
+            ));
+        }
+        if fields
+            .iter()
+            .any(|(seen, _)| seen.eq_ignore_ascii_case(&field_name))
+        {
+            return Err(refused_function(
+                name,
+                format!("no rule converts a struct naming `{field_name}` twice"),
+            ));
+        }
+        items.push(format!("{}: {}", quoted_text(&field_name), value.sql));
+        fields.push((field_name, value.data_type));
+    }
+    Ok(typed(
         format!("{{{}}}", items.join(", ")),
         struct_type(&fields),
     ))
