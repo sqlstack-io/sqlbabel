@@ -28,6 +28,8 @@ pub(crate) struct Scope {
     pub(crate) outputs: Vec<(String, Emitted)>,
     /// The parameters of the lambdas around the expression, innermost last, with what each reads as.
     pub(crate) parameters: Vec<(String, Emitted)>,
+    /// The SQL of the block's grouping columns in Databricks's order, which GROUPING and GROUPING_ID read; `None` unless its GROUP BY has ROLLUP, CUBE or GROUPING SETS.
+    pub(crate) grouping: Option<Vec<String>>,
 }
 
 impl Scope {
@@ -42,6 +44,7 @@ impl Scope {
             visible,
             outputs: Vec::new(),
             parameters: Vec::new(),
+            grouping: None,
         }
     }
 

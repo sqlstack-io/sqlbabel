@@ -360,6 +360,10 @@ constructs = ["node:in"]
 forms = ["db.functions.in.in.syntax"]
 
 [[link]]
+constructs = ["spelling:in_subquery"]
+forms = ["db.functions.in.in-2"]
+
+[[link]]
 constructs = ["node:is_null"]
 forms = ["db.functions.isnullop"]
 

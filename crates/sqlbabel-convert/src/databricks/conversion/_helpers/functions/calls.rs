@@ -30,7 +30,7 @@ use crate::databricks::conversion::_helpers::support::tree::{
 use crate::databricks::conversion::_helpers::support::typing::rejected_cast;
 use crate::databricks::conversion::constants::{
     AGGREGATE_RULE, AGGREGATES, ARRAY_SORT_NAME, BITMAP_BITS, CASE_RULE, CAST_FUNCTIONS, CAST_RULE,
-    COALESCE_NAME, COLLECT_ORDER, COLLECT_ORDER_ERROR, CONCAT_RULE, COUNT_NAME,
+    COALESCE_NAME, COLLECT_ORDER, COLLECT_ORDER_ERROR, CONCAT_RULE, COUNT_NAME, COUNTER_DIFF_NAME,
     DECODE_CHARSET_ARGUMENTS, DOUBLE_EXACT_DIGITS, DOUBLE_EXACT_INTEGERS, EXACT_FRACTION_STEPS,
     FLOAT_ELEMENTS, IDENTIFIER_NAME, IN_LIST_RULE, INEXACT_SUM_ERROR, LAMBDA_ELEMENT,
     LAMBDA_FUNCTIONS, MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS,
@@ -144,7 +144,8 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
                 )
             })
         }
-        "COUNTER_DIFF" => {
+        "GROUPING" | "GROUPING_ID" => grouping(&name, args, site),
+        COUNTER_DIFF_NAME => {
             arguments(args, site)?;
             Err(outside_function(&name, UNWINDOWED_COUNTER_ERROR.to_owned()))
         }
@@ -207,6 +208,53 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
             None => same_function(&name, args, site),
         },
     }
+}
+
+/// GROUPING of one grouping column as a TINYINT, or GROUPING_ID of none or all of them in order as a BIGINT: DuckDB's GROUPING of those columns, whose first is the highest bit as in Databricks.
+fn grouping(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let Some(columns) =
+        (site.scope.grouping.as_ref()).filter(|columns| site.aggregates && !columns.is_empty())
+    else {
+        return Err(refused_function(
+            name,
+            format!(
+                "no rule converts {name} outside the results of a block grouping by ROLLUP, CUBE or GROUPING SETS of columns"
+            ),
+        ));
+    };
+    let keys = Site {
+        outputs: false,
+        ..site.without_aggregates()
+    };
+    let named: Vec<String> = arguments(args, keys)?
+        .into_iter()
+        .map(|argument| argument.sql)
+        .collect();
+    let (read, data_type) = match (name, named.as_slice()) {
+        ("GROUPING", [column]) if columns.contains(column) => (&named, DatabricksType::TinyInt),
+        ("GROUPING_ID", []) => (columns, DatabricksType::BigInt),
+        ("GROUPING_ID", _) if named == *columns => (columns, DatabricksType::BigInt),
+        _ => {
+            return Err(outside_function(
+                name,
+                format!(
+                    "Databricks rejects {name} of anything but {}",
+                    match name {
+                        "GROUPING" => "one of the grouping columns",
+                        _ => "all the grouping columns in their order",
+                    }
+                ),
+            ));
+        }
+    };
+    Ok(typed(
+        format!(
+            "CAST(GROUPING({}) AS {})",
+            read.join(", "),
+            data_type.duckdb_name()
+        ),
+        data_type,
+    ))
 }
 
 /// An aggregate call: its name, arguments, set quantifier, and `OVER` clause when it is a window function.

@@ -349,6 +349,7 @@ fn convert_base(values: &[Emitted]) -> Option<Emitted> {
             format!("CAST({} AS VARCHAR)", number.sql),
             DatabricksType::String,
         ),
+        DatabricksType::Double => double_digits(&number.sql),
         _ => return None,
     };
     if captured(&from.sql) {
@@ -393,6 +394,20 @@ fn convert_base(values: &[Emitted]) -> Option<Emitted> {
         ),
         DatabricksType::String,
     ))
+}
+
+/// The part of a DOUBLE's Java text that CONV reads, up to the `.` Java always writes: the integer part where Java writes the number plainly, from 1e-3 up to 1e7, else the first significant digit of its scientific form, and `NaN` and `Infinity` spelled out.
+fn double_digits(x: &str) -> Emitted {
+    typed(
+        format!(
+            "(CASE WHEN isnan({x}) THEN 'NaN' WHEN {x} = 'infinity'::DOUBLE THEN 'Infinity' \
+             WHEN {x} = '-infinity'::DOUBLE THEN '-Infinity' \
+             ELSE (CASE WHEN {x} < 0 THEN '-' ELSE '' END) || \
+             (CASE WHEN abs({x}) >= 1e-3 AND abs({x}) < 1e7 THEN CAST(CAST(trunc(abs({x})) AS BIGINT) AS VARCHAR) \
+             WHEN {x} = 0 THEN '0' ELSE regexp_extract(CAST(abs({x}) AS VARCHAR), '[1-9]') END) || '.' END)"
+        ),
+        DatabricksType::String,
+    )
 }
 
 /// `a DIV b` of integers, or of a decimal and a decimal or an integer column: the quotient truncated toward zero as BIGINT, raising on zero and overflow.
