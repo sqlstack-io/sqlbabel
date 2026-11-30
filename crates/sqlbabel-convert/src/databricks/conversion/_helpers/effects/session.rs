@@ -106,7 +106,7 @@ fn drop_variable(
         return Err(refused(
             "utility_statement",
             format!(
-                "`{name}` is no variable the case declared, so Databricks raises an error DuckDB lacks"
+                "this script doesn't declare the variable `{name}`, so Databricks raises an error DuckDB lacks"
             ),
         ));
     }
@@ -329,7 +329,7 @@ fn declared<'a>(column: &Value, catalog: &'a Catalog) -> Result<&'a Variable, Re
     catalog.variable(&name).ok_or_else(|| {
         refused(
             "set_statement",
-            format!("`{name}` is no variable the case declared"),
+            format!("this script doesn't declare the variable `{name}`"),
         )
     })
 }
