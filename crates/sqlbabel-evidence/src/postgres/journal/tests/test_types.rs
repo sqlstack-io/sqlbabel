@@ -14,6 +14,10 @@ pub(crate) struct EffectImportTestCase {
     pub(crate) outcomes: usize,
     /// Whether the line names its own pending case's hash, else the other case's.
     pub(crate) own_hash: bool,
+    /// The line declaring that the case records the rows its statement returns, empty when it does not.
+    pub(crate) returning: &'static str,
+    /// The rows the line says the statement returned, as JSON, `null` for none.
+    pub(crate) returned: &'static str,
     pub(crate) expected_effects: usize,
     pub(crate) expected_pending: usize,
     /// Whether the receipt reads back with the case's part hashes.
