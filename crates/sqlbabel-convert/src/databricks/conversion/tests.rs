@@ -2,6 +2,8 @@
 mod test_aggregates;
 #[path = "tests/test_categories.rs"]
 mod test_categories;
+#[path = "tests/test_column_divergences.rs"]
+mod test_column_divergences;
 #[path = "tests/test_convert.rs"]
 mod test_convert;
 #[path = "tests/test_convert_effect.rs"]

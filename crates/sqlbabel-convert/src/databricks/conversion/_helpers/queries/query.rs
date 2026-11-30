@@ -66,12 +66,12 @@ pub(crate) fn defined_query(
     query(node, log, &outer, false)
 }
 
-/// The DuckDB SQL and columns of a subquery in an expression, which reads no table or column of the query around it.
+/// The DuckDB SQL and columns of a subquery in an expression, which reads no table or column of the query around it; its columns name no result column for a divergence.
 pub(crate) fn subquery(
     node: &Value,
     log: &ProvenanceLog,
 ) -> Result<(String, Vec<(String, DatabricksType)>), Refusal> {
-    query(node, log, &[], false)
+    log.without_column_divergences(|| query(node, log, &[], false))
 }
 
 /// A query: one block or a set operation of blocks, reading the common tables `outer` defines; a `top` query's results are written as Databricks returns them, a nested one's kept as DuckDB values.
