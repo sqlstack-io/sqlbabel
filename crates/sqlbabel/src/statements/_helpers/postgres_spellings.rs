@@ -287,6 +287,14 @@ pub(crate) fn postgres_token_spellings(sql: &str, inputs: &[CaseInput]) -> BTree
     keys.extend(call_keywords(&tokens));
     keys.extend(call_shapes(&tokens));
     keys.extend(join_on(&tokens));
+    keys.extend(query_commands(&tokens));
+    keys.extend(qualified_column(&tokens));
+    if tokens
+        .windows(2)
+        .any(|pair| word(&pair[0]) == Some("operator") && pair[1].kind == TokenKind::Char('('))
+    {
+        keys.insert("operator_call");
+    }
     keys.extend(argument_notations(&tokens));
     keys.extend(row_and_subquery_keys(&tokens, sql));
     for start in type_starts(&tokens) {
@@ -829,6 +837,58 @@ fn join_on(tokens: &[Token]) -> Option<&'static str> {
         }
     }
     None
+}
+
+/// The keys of the `TABLE` and `VALUES` commands where a query starts: first, after `(`, or after a set operator; elsewhere `TABLE` and `VALUES` belong to other statements, such as `CREATE TABLE` and `INSERT ... VALUES`.
+fn query_commands(tokens: &[Token]) -> Vec<&'static str> {
+    let starts_query = |position: usize| match position.checked_sub(1).map(|index| &tokens[index]) {
+        None => true,
+        Some(before) if before.kind == TokenKind::Char('(') => true,
+        Some(before) => word(before).is_some_and(|word| {
+            ["union", "intersect", "except", "all", "distinct"].contains(&word)
+        }),
+    };
+    tokens
+        .iter()
+        .enumerate()
+        .filter(|(position, _)| starts_query(*position))
+        .filter_map(|(_, token)| match word(token) {
+            Some("table") => Some("table_command"),
+            Some("values") => Some("values_command"),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Words after which `a.b` names a relation, a type or a target rather than a column.
+const NOT_COLUMN_BEFORE: &[&str] = &[
+    "from", "join", "only", "lateral", "table", "into", "update", "as",
+];
+
+/// The key of a column qualified by its relation, `relation.column`: two names joined by a dot, not part of a longer dotted name or a call, and not where a relation, type or target is named.
+fn qualified_column(tokens: &[Token]) -> Option<&'static str> {
+    let name = |token: &Token| word(token).is_some() || token.kind == TokenKind::QuotedIdent;
+    let kind_at = |position: Option<usize>| {
+        position
+            .and_then(|index| tokens.get(index))
+            .map(|token| token.kind)
+    };
+    (1..tokens.len().saturating_sub(1))
+        .filter(|dot| tokens[*dot].kind == TokenKind::Char('.'))
+        .any(|dot| {
+            let before = dot.checked_sub(2);
+            name(&tokens[dot - 1])
+                && name(&tokens[dot + 1])
+                && !matches!(
+                    kind_at(before),
+                    Some(TokenKind::Char('.' | ',') | TokenKind::Typecast)
+                )
+                && !before
+                    .and_then(|index| word(&tokens[index]))
+                    .is_some_and(|word| NOT_COLUMN_BEFORE.contains(&word))
+                && !matches!(kind_at(Some(dot + 2)), Some(TokenKind::Char('.' | '(')))
+        })
+        .then_some("qualified_column")
 }
 
 /// The keys of how calls name their arguments: every argument named with `=>` or `:=`, or positional arguments before named ones.
