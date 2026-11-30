@@ -280,6 +280,8 @@ pub const ANY_VALUE_NAME: &str = "ANY_VALUE";
 pub const CURRENT_TIMEZONE_NAME: &str = "CURRENT_TIMEZONE";
 /// The zone DuckDB's session runs in, as it was set.
 pub const DUCKDB_SESSION_ZONE: &str = "current_setting('TimeZone')";
+/// The struct constructor, whose field names come from its arguments' aliases, columns and positions.
+pub const STRUCT_NAME: &str = "STRUCT";
 /// The divergence of MAX_BY and MIN_BY, which break a tie on their ordering in an order neither engine defines.
 pub const PICK_TIES: &str = "max_by_ties";
 /// What MAX_BY or MIN_BY raises where rows tie on an ordering that decides the result.
