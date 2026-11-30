@@ -1,0 +1,623 @@
+# How a recorded ClickHouse statement's constructs link to catalogue forms in coverage/syntax-clickhouse,
+# for the result-matching measure. Function calls link by name to the function forms whose grammar
+# calls that name. This file links everything else. A [[link]] applies when the statement uses every
+# one of its constructs. A [[no_form]] construct is part of other forms' grammar and names no form
+# itself. Every construct a recorded statement uses must be accounted for here or by a function name,
+# or the checker fails. The spelling keys come from ClickHouse's own lexer: `=` and `==`, `!=` and
+# `<>`, `<=>` and IS NOT DISTINCT FROM, [GLOBAL] [NOT] IN and the other NOT forms, a quantified
+# comparison, how a tuple is written, and each kind of literal. A reviewer reads this file in full
+# before a figure is published.
+
+# The query shell every case runs in: one SELECT from the input fixture, its result columns
+# aliased, ordered by the fixture's ordinal.
+[[link]]
+constructs = ["node:select"]
+forms = ["ch.query.select.select-join-on-using"]
+
+[[link]]
+constructs = ["clause:where"]
+forms = ["ch.query.select.select-join-on-using"]
+
+[[link]]
+constructs = ["clause:order_by"]
+forms = ["ch.query.select.order-by"]
+
+[[link]]
+constructs = ["node:alias"]
+forms = ["ch.expressions.syntax.alias"]
+
+[[link]]
+constructs = ["node:star"]
+forms = ["ch.expressions.syntax.asterisk"]
+
+[[no_form]]
+constructs = ["node:table", "node:column", "node:subquery", "node:var"]
+reason = "The input relation, a column reference, a subquery and EXTRACT's date part are part of the grammar of the SELECT, EXISTS, IN, quantified comparison and EXTRACT forms that hold them."
+
+# The arithmetic operators. A minus between two operands is subtraction, before one is negation.
+[[link]]
+constructs = ["node:add"]
+forms = ["ch.expressions.operator.addition-and-subtraction-operators"]
+
+[[link]]
+constructs = ["node:sub"]
+forms = ["ch.expressions.operator.addition-and-subtraction-operators.addition-and-subtraction-operators"]
+
+[[link]]
+constructs = ["node:mul"]
+forms = ["ch.expressions.operator.multiplication-and-division-operators"]
+
+[[link]]
+constructs = ["node:div"]
+forms = ["ch.expressions.operator.multiplication-and-division-operators.multiplication-and-division-operators"]
+
+[[link]]
+constructs = ["node:mod"]
+forms = ["ch.expressions.operator.multiplication-and-division-operators-2"]
+
+[[link]]
+constructs = ["node:neg"]
+forms = ["ch.expressions.operator.numeric-negation-operator"]
+
+[[link]]
+constructs = ["node:concat"]
+forms = ["ch.expressions.operator.concat"]
+
+# Comparisons. `=` and `==`, `!=` and `<>`, and `<=>` and IS NOT DISTINCT FROM are one node each and
+# separate forms, told apart by the operator's spelling.
+[[link]]
+constructs = ["node:eq", "spelling:op_eq"]
+forms = ["ch.expressions.operator.equals-function"]
+
+[[link]]
+constructs = ["node:eq", "spelling:op_eq_eq"]
+forms = ["ch.expressions.operator.equals-function.equals-function"]
+
+[[link]]
+constructs = ["node:neq", "spelling:op_bang_eq"]
+forms = ["ch.expressions.operator.bang"]
+
+[[link]]
+constructs = ["node:neq", "spelling:op_lt_gt"]
+forms = ["ch.expressions.operator.notequals-function"]
+
+[[link]]
+constructs = ["node:null_safe_eq", "spelling:op_spaceship"]
+forms = ["ch.expressions.operator.null-safe-equals"]
+
+[[link]]
+constructs = ["node:null_safe_eq", "spelling:is_not_distinct_from"]
+forms = ["ch.expressions.operator.is-not-distinct-from"]
+
+[[link]]
+constructs = ["node:gt"]
+forms = ["ch.expressions.operator.greater-function"]
+
+[[link]]
+constructs = ["node:gte"]
+forms = ["ch.expressions.operator.greaterorequals-function"]
+
+[[link]]
+constructs = ["node:lt"]
+forms = ["ch.expressions.operator.less-function"]
+
+[[link]]
+constructs = ["node:lte"]
+forms = ["ch.expressions.operator.lessorequals-function"]
+
+# A comparison with ALL or ANY and a subquery, by its operator.
+[[link]]
+constructs = ["spelling:all_subquery", "spelling:op_eq"]
+forms = ["ch.expressions.operator.all"]
+
+[[link]]
+constructs = ["spelling:all_subquery", "spelling:op_bang_eq"]
+forms = ["ch.expressions.operator.all.notin-subquery-function"]
+
+[[link]]
+constructs = ["spelling:any_subquery", "spelling:op_eq"]
+forms = ["ch.expressions.operator.any"]
+
+[[link]]
+constructs = ["spelling:any_subquery", "spelling:op_bang_eq"]
+forms = ["ch.expressions.operator.any.notin-subquery-function"]
+
+# `not(x)` reads as the NOT node, not as a call; the catalogue documents NOT only as this function.
+[[link]]
+constructs = ["node:not"]
+forms = ["ch.functions.logical.not"]
+
+[[link]]
+constructs = ["node:exists"]
+forms = ["ch.expressions.operator.exists"]
+
+# IN, LIKE, ILIKE and BETWEEN, each a node whether or not NOT or GLOBAL comes before it, told apart
+# by the keywords written. The IN form's synopsis takes GLOBAL and NOT, so every IN links to it.
+[[link]]
+constructs = ["node:in", "spelling:in"]
+forms = ["ch.expressions.operator.in", "ch.expressions.operator.in.in-function"]
+
+[[link]]
+constructs = ["node:in", "spelling:not_in"]
+forms = ["ch.expressions.operator.in", "ch.expressions.operator.not-in"]
+
+[[link]]
+constructs = ["node:in", "spelling:global_in"]
+forms = ["ch.expressions.operator.in", "ch.expressions.operator.global-in"]
+
+[[link]]
+constructs = ["node:in", "spelling:global_not_in"]
+forms = ["ch.expressions.operator.in", "ch.expressions.operator.global-not-in"]
+
+[[link]]
+constructs = ["node:like", "spelling:like"]
+forms = ["ch.expressions.operator.like"]
+
+[[link]]
+constructs = ["node:like", "spelling:not_like"]
+forms = ["ch.expressions.operator.not-like"]
+
+[[link]]
+constructs = ["node:i_like", "spelling:ilike"]
+forms = ["ch.expressions.operator.ilike"]
+
+[[link]]
+constructs = ["node:between", "spelling:between"]
+forms = ["ch.expressions.operator.between-and"]
+
+[[link]]
+constructs = ["node:between", "spelling:not_between"]
+forms = ["ch.expressions.operator.not-between-and"]
+
+[[link]]
+constructs = ["node:is_null"]
+forms = ["ch.expressions.operator.is-null", "ch.expressions.operator.is-not-null"]
+
+# CASE, searched or simple, and the conditional operator, which the tree reads as a call of if().
+[[link]]
+constructs = ["node:case"]
+forms = ["ch.expressions.operator.case-when-then-end"]
+
+[[no_form]]
+constructs = ["spelling:case_searched", "spelling:case_simple"]
+reason = "Both CASE shapes, with and without an operand, are the one CASE form's grammar, which links by node:case."
+
+[[link]]
+constructs = ["spelling:op_question"]
+forms = ["ch.expressions.operator.colon"]
+
+# Lambdas, subscripts, intervals, arrays and tuples.
+[[link]]
+constructs = ["node:lambda"]
+forms = ["ch.expressions.operator.arrow"]
+
+[[link]]
+constructs = ["node:subscript", "spelling:subscript_index"]
+forms = ["ch.expressions.operator.subscript"]
+
+[[link]]
+constructs = ["node:subscript", "spelling:subscript_key"]
+forms = ["ch.expressions.type.map.map-subscript"]
+
+[[link]]
+constructs = ["node:interval"]
+forms = ["ch.expressions.type.special-data-types.interval"]
+
+[[link]]
+constructs = ["node:array"]
+forms = ["ch.expressions.operator.subscript-dot", "ch.expressions.syntax.compound-literal"]
+
+[[link]]
+constructs = ["node:tuple", "spelling:tuple_parens"]
+forms = ["ch.expressions.operator.dot.tuple-creation-operator", "ch.expressions.syntax.compound-literal"]
+
+[[link]]
+constructs = ["node:tuple", "spelling:tuple_call"]
+forms = ["ch.expressions.type.tuple.tuple"]
+
+# Literals. A literal's node names no form; its lexical spelling does. ClickHouse documents x'...'
+# and b'...' with the numeric literals.
+[[no_form]]
+constructs = ["node:literal", "node:boolean", "spelling:number"]
+reason = "A literal's node, TRUE and FALSE, and the tree's number mark are part of every form that takes a value; the literal's spelling key, read from the token, links the lexical form."
+
+[[link]]
+constructs = ["node:null"]
+forms = ["ch.expressions.syntax.null"]
+
+[[link]]
+constructs = ["spelling:string"]
+forms = ["ch.expressions.syntax.string-literal"]
+
+[[link]]
+constructs = ["spelling:heredoc"]
+forms = ["ch.expressions.syntax.heredoc"]
+
+[[link]]
+constructs = ["spelling:integer"]
+forms = ["ch.expressions.syntax.numeric-literal"]
+
+[[link]]
+constructs = ["spelling:decimal"]
+forms = ["ch.expressions.syntax.numeric-literal"]
+
+[[link]]
+constructs = ["spelling:exponent"]
+forms = ["ch.expressions.syntax.numeric-literal"]
+
+[[link]]
+constructs = ["spelling:hex_number"]
+forms = ["ch.expressions.syntax.numeric-literal"]
+
+[[link]]
+constructs = ["spelling:binary_number"]
+forms = ["ch.expressions.syntax.numeric-literal"]
+
+[[link]]
+constructs = ["spelling:float_word"]
+forms = ["ch.expressions.syntax.numeric-literal"]
+
+[[link]]
+constructs = ["spelling:hex_string"]
+forms = ["ch.expressions.syntax.numeric-literal"]
+
+[[link]]
+constructs = ["spelling:binary_string"]
+forms = ["ch.expressions.syntax.numeric-literal"]
+
+[[link]]
+constructs = ["spelling:quoted_identifier"]
+forms = ["ch.expressions.syntax.quoted-identifier"]
+
+[[link]]
+constructs = ["spelling:comment"]
+forms = ["ch.expressions.syntax.comments"]
+
+# CAST, written as a call or with `::`, and the type it names. A type key is the type's name upper
+# case, linked to each type form that documents that name as a whole spelling, not only as the first
+# word of a longer alias such as TINYINT SIGNED. The String page and its alias list both document
+# VARCHAR, TEXT and the BLOB names. TIME is the Time type on 26.1 (`CAST('12:34:56' AS TIME)` is
+# Time), not the integer alias the integer page still lists.
+[[link]]
+constructs = ["node:cast"]
+forms = ["ch.functions.type-conversion.cast-cast-as"]
+
+[[link]]
+constructs = ["syntax:double_colon_cast"]
+forms = ["ch.functions.type-conversion.cast-cast-as"]
+
+[[link]]
+constructs = ["cast:AGGREGATEFUNCTION"]
+forms = ["ch.expressions.type.aggregatefunction"]
+
+[[link]]
+constructs = ["cast:ARRAY"]
+forms = ["ch.expressions.type.array.array-type"]
+
+[[link]]
+constructs = ["cast:BFLOAT16"]
+forms = ["ch.expressions.type.float"]
+
+[[link]]
+constructs = ["cast:BIGINT"]
+forms = ["ch.expressions.type.int-uint"]
+
+[[link]]
+constructs = ["cast:BIT"]
+forms = ["ch.expressions.type.int-uint.integer-aliases"]
+
+[[link]]
+constructs = ["cast:BLOB"]
+forms = ["ch.expressions.type.string", "ch.expressions.type.string.string-aliases"]
+
+[[link]]
+constructs = ["cast:BOOL"]
+forms = ["ch.expressions.type.boolean"]
+
+[[link]]
+constructs = ["cast:BYTE"]
+forms = ["ch.expressions.type.int-uint.integer-aliases"]
+
+[[link]]
+constructs = ["cast:BYTEA"]
+forms = ["ch.expressions.type.string"]
+
+[[link]]
+constructs = ["cast:CHAR"]
+forms = ["ch.expressions.type.string", "ch.expressions.type.string.string-aliases"]
+
+[[link]]
+constructs = ["cast:CHARACTER"]
+forms = ["ch.expressions.type.string"]
+
+[[link]]
+constructs = ["cast:DATE"]
+forms = ["ch.expressions.type.date"]
+
+[[link]]
+constructs = ["cast:DATE32"]
+forms = ["ch.expressions.type.date32"]
+
+[[link]]
+constructs = ["cast:DATETIME"]
+forms = ["ch.expressions.type.datetime"]
+
+[[link]]
+constructs = ["cast:DATETIME64"]
+forms = ["ch.expressions.type.datetime64"]
+
+[[link]]
+constructs = ["cast:DECIMAL"]
+forms = ["ch.expressions.type.decimal"]
+
+[[link]]
+constructs = ["cast:DECIMAL128"]
+forms = ["ch.expressions.type.decimal"]
+
+[[link]]
+constructs = ["cast:DECIMAL256"]
+forms = ["ch.expressions.type.decimal"]
+
+[[link]]
+constructs = ["cast:DECIMAL32"]
+forms = ["ch.expressions.type.decimal"]
+
+[[link]]
+constructs = ["cast:DECIMAL64"]
+forms = ["ch.expressions.type.decimal"]
+
+[[link]]
+constructs = ["cast:DOUBLE"]
+forms = ["ch.expressions.type.float"]
+
+[[link]]
+constructs = ["cast:DYNAMIC"]
+forms = ["ch.expressions.type.dynamic"]
+
+[[link]]
+constructs = ["cast:ENUM"]
+forms = ["ch.expressions.type.enum"]
+
+[[link]]
+constructs = ["cast:ENUM16"]
+forms = ["ch.expressions.type.enum"]
+
+[[link]]
+constructs = ["cast:ENUM8"]
+forms = ["ch.expressions.type.enum"]
+
+[[link]]
+constructs = ["cast:FIXEDSTRING"]
+forms = ["ch.expressions.type.fixedstring"]
+
+[[link]]
+constructs = ["cast:FLOAT"]
+forms = ["ch.expressions.type.float"]
+
+[[link]]
+constructs = ["cast:FLOAT32"]
+forms = ["ch.expressions.type.float"]
+
+[[link]]
+constructs = ["cast:FLOAT64"]
+forms = ["ch.expressions.type.float"]
+
+[[link]]
+constructs = ["cast:GEOMETRY"]
+forms = ["ch.expressions.type.geo"]
+
+[[link]]
+constructs = ["cast:INT"]
+forms = ["ch.expressions.type.int-uint"]
+
+[[link]]
+constructs = ["cast:INT1"]
+forms = ["ch.expressions.type.int-uint.integer-aliases"]
+
+[[link]]
+constructs = ["cast:INT128"]
+forms = ["ch.expressions.type.int-uint"]
+
+[[link]]
+constructs = ["cast:INT16"]
+forms = ["ch.expressions.type.int-uint"]
+
+[[link]]
+constructs = ["cast:INT256"]
+forms = ["ch.expressions.type.int-uint"]
+
+[[link]]
+constructs = ["cast:INT32"]
+forms = ["ch.expressions.type.int-uint"]
+
+[[link]]
+constructs = ["cast:INT64"]
+forms = ["ch.expressions.type.int-uint"]
+
+[[link]]
+constructs = ["cast:INT8"]
+forms = ["ch.expressions.type.int-uint"]
+
+[[link]]
+constructs = ["cast:INTEGER"]
+forms = ["ch.expressions.type.int-uint.integer-aliases"]
+
+[[link]]
+constructs = ["cast:IPV4"]
+forms = ["ch.expressions.type.ipv4"]
+
+[[link]]
+constructs = ["cast:IPV6"]
+forms = ["ch.expressions.type.ipv6"]
+
+[[link]]
+constructs = ["cast:LINESTRING"]
+forms = ["ch.expressions.type.geo"]
+
+[[link]]
+constructs = ["cast:LONGBLOB"]
+forms = ["ch.expressions.type.string", "ch.expressions.type.string.string-aliases"]
+
+[[link]]
+constructs = ["cast:LONGTEXT"]
+forms = ["ch.expressions.type.string", "ch.expressions.type.string.string-aliases"]
+
+[[link]]
+constructs = ["cast:LOWCARDINALITY"]
+forms = ["ch.expressions.type.lowcardinality"]
+
+[[link]]
+constructs = ["cast:MAP"]
+forms = ["ch.expressions.type.map.map"]
+
+[[link]]
+constructs = ["cast:MEDIUMBLOB"]
+forms = ["ch.expressions.type.string", "ch.expressions.type.string.string-aliases"]
+
+[[link]]
+constructs = ["cast:MEDIUMINT"]
+forms = ["ch.expressions.type.int-uint.integer-aliases"]
+
+[[link]]
+constructs = ["cast:MEDIUMTEXT"]
+forms = ["ch.expressions.type.string", "ch.expressions.type.string.string-aliases"]
+
+[[link]]
+constructs = ["cast:MULTILINESTRING"]
+forms = ["ch.expressions.type.geo"]
+
+[[link]]
+constructs = ["cast:MULTIPOLYGON"]
+forms = ["ch.expressions.type.geo"]
+
+[[link]]
+constructs = ["cast:NCHAR"]
+forms = ["ch.expressions.type.string"]
+
+[[link]]
+constructs = ["cast:NESTED"]
+forms = ["ch.expressions.type.nested-data-structures"]
+
+[[link]]
+constructs = ["cast:NULLABLE"]
+forms = ["ch.expressions.type.nullable"]
+
+[[link]]
+constructs = ["cast:NVARCHAR"]
+forms = ["ch.expressions.type.string"]
+
+[[link]]
+constructs = ["cast:POINT"]
+forms = ["ch.expressions.type.geo"]
+
+[[link]]
+constructs = ["cast:POLYGON"]
+forms = ["ch.expressions.type.geo"]
+
+[[link]]
+constructs = ["cast:QBIT"]
+forms = ["ch.expressions.type.qbit"]
+
+[[link]]
+constructs = ["cast:REAL"]
+forms = ["ch.expressions.type.float"]
+
+[[link]]
+constructs = ["cast:RING"]
+forms = ["ch.expressions.type.geo"]
+
+[[link]]
+constructs = ["cast:SET"]
+forms = ["ch.expressions.type.int-uint.integer-aliases"]
+
+[[link]]
+constructs = ["cast:SIGNED"]
+forms = ["ch.expressions.type.int-uint.integer-aliases"]
+
+[[link]]
+constructs = ["cast:SIMPLEAGGREGATEFUNCTION"]
+forms = ["ch.expressions.type.simpleaggregatefunction"]
+
+[[link]]
+constructs = ["cast:SINGLE"]
+forms = ["ch.expressions.type.float"]
+
+[[link]]
+constructs = ["cast:SMALLINT"]
+forms = ["ch.expressions.type.int-uint"]
+
+[[link]]
+constructs = ["cast:STRING"]
+forms = ["ch.expressions.type.string"]
+
+[[link]]
+constructs = ["cast:TEXT"]
+forms = ["ch.expressions.type.string", "ch.expressions.type.string.string-aliases"]
+
+[[link]]
+constructs = ["cast:TIME"]
+forms = ["ch.expressions.type.time"]
+
+[[link]]
+constructs = ["cast:TIME64"]
+forms = ["ch.expressions.type.time64"]
+
+[[link]]
+constructs = ["cast:TINYBLOB"]
+forms = ["ch.expressions.type.string", "ch.expressions.type.string.string-aliases"]
+
+[[link]]
+constructs = ["cast:TINYINT"]
+forms = ["ch.expressions.type.int-uint"]
+
+[[link]]
+constructs = ["cast:TINYTEXT"]
+forms = ["ch.expressions.type.string", "ch.expressions.type.string.string-aliases"]
+
+[[link]]
+constructs = ["cast:TUPLE"]
+forms = ["ch.expressions.type.tuple.tuple-type"]
+
+[[link]]
+constructs = ["cast:UINT128"]
+forms = ["ch.expressions.type.int-uint"]
+
+[[link]]
+constructs = ["cast:UINT16"]
+forms = ["ch.expressions.type.int-uint"]
+
+[[link]]
+constructs = ["cast:UINT256"]
+forms = ["ch.expressions.type.int-uint"]
+
+[[link]]
+constructs = ["cast:UINT32"]
+forms = ["ch.expressions.type.int-uint"]
+
+[[link]]
+constructs = ["cast:UINT64"]
+forms = ["ch.expressions.type.int-uint"]
+
+[[link]]
+constructs = ["cast:UINT8"]
+forms = ["ch.expressions.type.int-uint"]
+
+[[link]]
+constructs = ["cast:UNSIGNED"]
+forms = ["ch.expressions.type.int-uint.integer-aliases"]
+
+[[link]]
+constructs = ["cast:UUID"]
+forms = ["ch.expressions.type.uuid"]
+
+[[link]]
+constructs = ["cast:VARCHAR"]
+forms = ["ch.expressions.type.string", "ch.expressions.type.string.string-aliases"]
+
+[[link]]
+constructs = ["cast:VARCHAR2"]
+forms = ["ch.expressions.type.string"]
+
+[[link]]
+constructs = ["cast:VARIANT"]
+forms = ["ch.expressions.type.variant"]

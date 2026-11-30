@@ -19,7 +19,7 @@ fn given_a_clickhouse_journal_line_when_imported_then_only_case_outcomes_are_rec
     let failed = |code: i64, name: &str, message: &str| json!({"state": "FAILED", "error": {"code": code, "name": name, "message": message}});
     let test_cases = [
         ImportTestCase {
-            description: "rows are recorded as text, read back by their canonical type, and a second import leaves them",
+            description: "rows are recorded as text under their canonical type name, read back by it, and a second import leaves them",
             fields: json!({
                 "state": "SUCCEEDED",
                 "columns": [{"name": "r", "type_name": "Nullable(Decimal(9, 2))"}],
@@ -100,7 +100,7 @@ fn given_a_clickhouse_journal_line_when_imported_then_only_case_outcomes_are_rec
                 "rows": [["[1, 2]"]],
                 "row_count": 1,
             }),
-            expected_import: pending("unknown ClickHouse type Array(UInt8)"),
+            expected_import: pending("unknown ClickHouse type ARRAY(UINT8)"),
         },
     ];
     for test_case in test_cases {

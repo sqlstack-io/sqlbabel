@@ -16,6 +16,7 @@ use crate::clickhouse::journal::constants::{
     CLICKHOUSE_CONNECTOR, FAILED, IMPORTER, OTHER_OUTCOME_CODES, SUCCEEDED,
 };
 use crate::clickhouse::journal::models::{JournalColumn, JournalFailure, JournalRow};
+use crate::clickhouse::profile::_helpers::type_names::canonical_type;
 use crate::clickhouse::profile::constants::{CODE_KINDS, PARSE_TEXT_CODE};
 use crate::clickhouse::profile::main::clickhouse_evidence::clickhouse_evidence;
 use crate::constants::{EVIDENCE_FORMAT, METADATA_EXTENSION};
@@ -145,11 +146,12 @@ fn metadata(
     }
 }
 
+/// `column` as stored: its type under the canonical name the profile and the policy read, `Nullable(Decimal(9, 2))` as `DECIMAL(9,2)`, which a conversion's claimed types name.
 fn warehouse_column(column: &JournalColumn) -> WarehouseColumn {
     WarehouseColumn {
         name: column.name.clone(),
         type_code: None,
-        type_name: column.type_name.clone(),
+        type_name: canonical_type(&column.type_name),
         precision: None,
         scale: None,
         internal_size: None,

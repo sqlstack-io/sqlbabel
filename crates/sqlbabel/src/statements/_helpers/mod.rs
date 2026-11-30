@@ -1,3 +1,4 @@
+pub(crate) mod clickhouse_spellings;
 pub(crate) mod constructs;
 pub(crate) mod outcomes;
 pub(crate) mod postgres_effect_spellings;
