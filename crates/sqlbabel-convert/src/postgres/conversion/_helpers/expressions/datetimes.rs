@@ -746,9 +746,7 @@ fn make_interval(args: &[Emitted]) -> Result<Emitted, Refusal> {
         let value = match index {
             SECONDS_FIELD => number_literal::<f64>(arg.literal.as_ref())
                 .map(|secs| (secs * MICROS_PER_SECOND as f64).round_ties_even())
-                .filter(|micros| {
-                    (-9.223_372_036_854_775_808e18..9.223_372_036_854_775_808e18).contains(micros)
-                })
+                .filter(|micros| (I64_MIN_FLOAT..-I64_MIN_FLOAT).contains(micros))
                 .map(|micros| micros as i128),
             _ => literal_integer(arg).map(i128::from),
         };
@@ -834,6 +832,9 @@ fn make_interval(args: &[Emitted]) -> Result<Emitted, Refusal> {
     };
     Ok(typed(sql, PostgresType::Interval))
 }
+
+/// The least 64-bit integer, -2^63, which a double holds exactly; PostgreSQL's `FLOAT8_FITS_IN_INT64` takes a double from it up to its negation.
+const I64_MIN_FLOAT: f64 = i64::MIN as f64;
 
 /// A term of a sum `make_interval` builds: its SQL and its value when a literal, `None` when it is 0.
 type Term = Option<(String, Option<i128>)>;
