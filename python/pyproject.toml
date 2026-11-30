@@ -13,6 +13,11 @@ dynamic = ["version"]
 # The `sqlbabel` command, as a native executable built from the same sources.
 dependencies = ["sqlbabel-cli==0.40.0"]  # x-release-please-version
 
+[project.optional-dependencies]
+# `register_functions` runs Python functions only on the duckdb release SQLBabel links; it must
+# equal PINNED_DUCKDB_VERSION in python_runtime/constants.py.
+runtime = ["duckdb==2.0.0"]
+
 [tool.maturin]
 manifest-path = "../crates/sqlbabel-python/Cargo.toml"
 python-source = "src"

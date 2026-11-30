@@ -121,8 +121,10 @@ the command line.
 `register_functions(*, connection, functions, handlers)` registers a project's
 [Python functions](/docs/project/#functions) in a DuckDB connection, so the converted SQL that
 calls them runs. Pass the conversion's `report["python_functions"]` as `functions`, and one
-handler per function in `handlers`, keyed by the name the report lists. Here the project holds
-the `label` function from [Functions](/docs/project/#functions) and sets `python_runtime = true`:
+handler per function in `handlers`, keyed by the name the report lists. It needs the duckdb
+release SQLBabel links, which the `runtime` extra installs: `pip install "sqlbabel[runtime]"`. Here
+the project holds the `label` function from [Functions](/docs/project/#functions) and sets
+`python_runtime = true`:
 
 {/* example: python-functions python */}
 ```python
@@ -142,8 +144,11 @@ for macro in conversion.macros:
 connection.execute(conversion.sql).fetchall()  # [('Shipped',)]
 ```
 
-The report names each function as Snowflake resolves it, so `label` is listed as `LABEL`. Each
-entry of `python_functions` has these fields:
+The report names each function as Snowflake resolves it, so `label` is listed as `LABEL`. A
+function declared in `schema` under its qualified name, such as `ANALYTICS.DEV.SHOUT`, is called as
+`analytics.dev.shout(...)`, or as `dev.shout(...)` when the session's `DATABASE` is `ANALYTICS`, and
+is listed under that name. A qualified call to a function `schema` does not declare is refused with
+the name. Each entry of `python_functions` has these fields:
 
 | Field | Meaning |
 |-------|---------|

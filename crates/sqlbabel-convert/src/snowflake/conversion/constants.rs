@@ -679,6 +679,8 @@ pub const WINDOW_AGGREGATE: &str = "rule.window_aggregate";
 pub const AVG_NAME: &str = "AVG";
 /// The node kind of a plain call.
 pub const CALL_KIND: &str = "function";
+/// The node kind of a call written with a qualifier, such as `dev.shout(x)`.
+pub const METHOD_CALL_KIND: &str = "method_call";
 /// The call the RLIKE operator is converted as, proven by recorded RLIKE and REGEXP_LIKE pairs.
 pub const REGEXP_LIKE_NAME: &str = "REGEXP_LIKE";
 /// The node kind of an aggregate call.

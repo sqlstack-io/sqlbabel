@@ -10,6 +10,15 @@ pub const CASE_ONLY_MATCH: &str = "only without regard to case";
 pub const CASE_ONLY_MATCH_HELP: &str = "Snowflake folds unquoted names to upper case, so declare \
     the relation or column in a source file as the SQL resolves it (`ORDERS` for `FROM orders`), or \
     quote the name in the SQL to keep its case";
+/// How an unresolved qualified function call's reason ends when no schema function has its name.
+pub const UNKNOWN_FUNCTION_SUFFIX: &str =
+    "` is not in the schema; declare it under its qualified name, such as `DATABASE.SCHEMA.NAME`";
+/// How an unresolved qualified function call's reason ends when it names functions in several databases.
+pub const AMBIGUOUS_FUNCTION_SUFFIX: &str =
+    " in the schema; call it by its full name, or set the session's DATABASE, to pick one";
+/// The help for an unresolved qualified function call, replacing SBL0004's own.
+pub const FUNCTION_NAME_HELP: &str = "declare the function in the project's `functions/` folder, or \
+    in the schema's functions, under the qualified name the call resolves to";
 /// The words of an unresolved name's reason when two result columns share a name.
 pub const REPEATED_RESULT_NAME: &str = "repeats an earlier result column's name";
 /// The label of an unaliased item Snowflake names after its text.

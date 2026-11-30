@@ -4,21 +4,41 @@ from __future__ import annotations
 
 import datetime
 import re
+import tomllib
 from decimal import Decimal
+from pathlib import Path
+from typing import Any
 
 import duckdb
 import pytest
 
 import sqlbabel
 from sqlbabel import RegistrationError
+from sqlbabel.python_runtime.constants import PINNED_DUCKDB_VERSION
 from tests.unit.python.src.sqlbabel.python_runtime.main._test_types import (
     CallTestCase,
     CrossingTestCase,
+    QualifiedCallTestCase,
+    QualifiedRefusalTestCase,
     RegistrationTestCase,
+    RuntimeExtraTestCase,
     VolatilityTestCase,
 )
 from tests.unit.python.src.sqlbabel.python_runtime.main.helpers import function, never_called
 
+_SHOUT: dict[str, Any] = {
+    "language": "python",
+    "arguments": [["TEXT", "VARCHAR"]],
+    "returns": "VARCHAR",
+}
+_QUALIFIED_SCHEMA: dict[str, Any] = {
+    "relations": {"ORDERS": [["STATUS", "VARCHAR"]]},
+    "functions": {"ANALYTICS.DEV.SHOUT": _SHOUT, "ANALYTICS.PROD.SHOUT": _SHOUT},
+}
+_HANDLERS: dict[str, Any] = {
+    "ANALYTICS.DEV.SHOUT": lambda text: None if text is None else text.upper() + "!",
+    "ANALYTICS.PROD.SHOUT": lambda text: None if text is None else "prod " + text,
+}
 _ZONED: datetime.datetime = datetime.datetime(2026, 1, 1, 10, 0, 0, 500, tzinfo=datetime.UTC)
 
 
@@ -245,3 +265,133 @@ def test_given_a_function_the_runtime_cannot_honour_when_registered_then_it_refu
     assert connection.execute(
         "SELECT count(*) FROM duckdb_functions() WHERE function_name IN ('F', 'G')"
     ).fetchone() == (0,)
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        QualifiedCallTestCase(
+            description="a call by database, schema and name runs its handler, NULL included",
+            sql="SELECT analytics.dev.shout(status) AS loud FROM orders",
+            session={},
+            bind_check=False,
+            expected_rows=(("COMPLETED!",), (None,)),
+        ),
+        QualifiedCallTestCase(
+            description="the bind check binds the qualified call too",
+            sql="SELECT analytics.dev.shout(status) AS loud FROM orders",
+            session={},
+            bind_check=True,
+            expected_rows=(("COMPLETED!",), (None,)),
+        ),
+        QualifiedCallTestCase(
+            description="a same-name function in another schema runs its own handler",
+            sql="SELECT analytics.prod.shout(status) AS loud FROM orders",
+            session={},
+            bind_check=False,
+            expected_rows=(("prod completed",), (None,)),
+        ),
+        QualifiedCallTestCase(
+            description="a quoted schema folded by the session runs once, as it is written once",
+            sql='SELECT analytics."dev".shout(status) AS loud FROM orders',
+            session={"QUOTED_IDENTIFIERS_IGNORE_CASE": "TRUE"},
+            bind_check=False,
+            expected_rows=(("COMPLETED!",), (None,)),
+        ),
+        QualifiedCallTestCase(
+            description="a call by schema and name takes the session's database",
+            sql="SELECT dev.shout(status) AS loud FROM orders",
+            session={"DATABASE": "ANALYTICS"},
+            bind_check=False,
+            expected_rows=(("COMPLETED!",), (None,)),
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_qualified_call_to_a_project_function_when_converted_and_registered_then_it_runs(
+    test_case: QualifiedCallTestCase,
+) -> None:
+    conversion: sqlbabel.Conversion = sqlbabel.convert(
+        sql=test_case.sql,
+        options=sqlbabel.ConvertOptions(
+            no_config=True,
+            schema=_QUALIFIED_SCHEMA,
+            session=test_case.session,
+            python_runtime=True,
+            bind_check=test_case.bind_check,
+        ),
+    )
+    connection: duckdb.DuckDBPyConnection = duckdb.connect()
+    connection.execute(
+        'CREATE TABLE "ORDERS" AS SELECT * FROM (VALUES (\'completed\'), (NULL)) AS v("STATUS")'
+    )
+    sqlbabel.register_functions(
+        connection=connection,
+        functions=conversion.report["python_functions"],
+        handlers=_HANDLERS,
+    )
+    for macro in conversion.macros:
+        connection.execute(macro)
+
+    assert conversion.converted, conversion.report["refusals"]
+    assert tuple(connection.execute(conversion.sql).fetchall()) == test_case.expected_rows
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        QualifiedRefusalTestCase(
+            description="a call to a function the schema does not declare refuses, naming it",
+            sql="SELECT analytics.staging.shout(status) AS loud FROM orders",
+            expected_refusal="the function `ANALYTICS.STAGING.SHOUT` is not in the schema",
+        ),
+        QualifiedRefusalTestCase(
+            description="a call by schema and name matching two databases refuses, naming both",
+            sql="SELECT dev.shout(status) AS loud FROM orders",
+            expected_refusal="function `DEV.SHOUT` matches `ANALYTICS.DEV.SHOUT`, `OTHER.DEV.SHOUT`",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_qualified_call_no_schema_function_answers_when_converting_then_it_refuses_naming_it(
+    test_case: QualifiedRefusalTestCase,
+) -> None:
+    conversion: sqlbabel.Conversion = sqlbabel.convert(
+        sql=test_case.sql,
+        options=sqlbabel.ConvertOptions(
+            no_config=True,
+            schema={
+                **_QUALIFIED_SCHEMA,
+                "functions": {**_QUALIFIED_SCHEMA["functions"], "OTHER.DEV.SHOUT": _SHOUT},
+            },
+            python_runtime=True,
+            bind_check=False,
+        ),
+    )
+    reasons: str = str([refusal["reason"] for refusal in conversion.report["refusals"]])
+
+    assert not conversion.converted
+    assert test_case.expected_refusal in reasons
+    assert "METHOD" not in reasons.upper()
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RuntimeExtraTestCase(
+            description="the runtime extra pins the duckdb register_functions checks for",
+            extra="runtime",
+            expected_requirements=(f"duckdb=={PINNED_DUCKDB_VERSION}",),
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_the_package_extras_when_read_then_they_pin_the_duckdb_the_runtime_needs(
+    test_case: RuntimeExtraTestCase,
+) -> None:
+    pyproject: Path = Path(__file__).resolve().parents[7] / "python" / "pyproject.toml"
+    extras: dict[str, list[str]] = tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"][
+        "optional-dependencies"
+    ]
+
+    assert tuple(extras[test_case.extra]) == test_case.expected_requirements

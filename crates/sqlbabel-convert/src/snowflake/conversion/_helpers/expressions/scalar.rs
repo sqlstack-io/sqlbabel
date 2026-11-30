@@ -36,6 +36,7 @@ use crate::snowflake::conversion::_helpers::expressions::ordered_aggregates::{
 use crate::snowflake::conversion::_helpers::expressions::predicates::{
     between, exists, in_predicate, null_test,
 };
+use crate::snowflake::conversion::_helpers::expressions::project_functions::qualified_call;
 use crate::snowflake::conversion::_helpers::expressions::result_types::result_type;
 use crate::snowflake::conversion::_helpers::expressions::semi_structured::{
     variant_path, variant_subscript,
@@ -66,10 +67,11 @@ use crate::snowflake::conversion::_helpers::support::tree::{
     function_construct, node_construct, node_kind, payload_object, require_understood,
 };
 use crate::snowflake::conversion::constants::{
-    AGGREGATE_CALL_KIND, ARRAY_LITERAL_KIND, CALL_KIND, IFF_NAME, NONDETERMINISTIC_FUNCTIONS,
-    OBJECT_CONSTANT_KIND, RLIKE_PAIR, SUBQUERY_READS_LAMBDA, SYSTEM_TYPEOF_NAME,
-    TYPE_SUFFIX_UNREMOVED, VARIANT_HELD_UNREAD, VOLATILE_SUBQUERY_IN_LAMBDA,
+    AGGREGATE_CALL_KIND, ARRAY_LITERAL_KIND, CALL_KIND, IFF_NAME, METHOD_CALL_KIND,
+    NONDETERMINISTIC_FUNCTIONS, OBJECT_CONSTANT_KIND, RLIKE_PAIR, SUBQUERY_READS_LAMBDA,
+    SYSTEM_TYPEOF_NAME, TYPE_SUFFIX_UNREMOVED, VARIANT_HELD_UNREAD, VOLATILE_SUBQUERY_IN_LAMBDA,
 };
+use crate::snowflake::conversion::main::_qualified_call_key::qualified_call_key;
 
 /// One scalar expression, located; VARIANT-held values refused, collected refusals as placeholders.
 pub(crate) fn convert_expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
@@ -256,7 +258,17 @@ fn calls_volatile(node: &Value, context: &Context<'_>) -> bool {
             let called = (kind == CALL_KIND || kind == AGGREGATE_CALL_KIND)
                 .then(|| call_name(value))
                 .is_some_and(|name| volatile_call(&name, context));
-            called || calls_volatile(value, context)
+            let qualified = kind == METHOD_CALL_KIND
+                && value
+                    .as_object()
+                    .and_then(|call| {
+                        qualified_call_key(
+                            call,
+                            (context.schema, context.options.current_database.as_ref()),
+                        )
+                    })
+                    .is_some_and(|(_, key)| key.is_ok_and(|key| volatile_call(&key, context)));
+            called || qualified || calls_volatile(value, context)
         }),
         Value::Array(items) => items.iter().any(|item| calls_volatile(item, context)),
         _ => false,
@@ -406,6 +418,7 @@ fn convert_kind(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
             "an aggregate is not allowed here".to_owned(),
         )),
         "within_group" => within_group(payload, site, None),
+        METHOD_CALL_KIND => qualified_call(payload, site),
         other => Err(missing(
             node_construct(other),
             format!("no rule converts node:{other}"),
