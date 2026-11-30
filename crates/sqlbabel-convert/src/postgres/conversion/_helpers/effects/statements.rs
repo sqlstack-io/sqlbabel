@@ -10,7 +10,7 @@ use crate::postgres::conversion::_helpers::effects::objects::{
     alter, create_object, create_table, create_view, drop_object,
 };
 use crate::postgres::conversion::_helpers::effects::rows::{
-    delete, execute, insert, prepare, select_into, truncate, update,
+    delete, execute, insert, merge, prepare, select_into, truncate, update,
 };
 use crate::postgres::conversion::_helpers::effects::session::utility;
 use crate::postgres::conversion::_helpers::support::tree::{node_kind, refused};
@@ -53,6 +53,7 @@ fn converted(
         "update" => update(payload, (catalog, log)),
         "delete" => delete(payload, (catalog, log)),
         "truncate" => truncate(payload, (catalog, log)),
+        "merge" => merge(payload, (catalog, log)),
         "select" if !payload.get("into").is_none_or(Value::is_null) => {
             select_into(payload, (catalog, log))
         }
