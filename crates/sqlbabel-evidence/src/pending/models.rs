@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use sqlbabel_policy::policy::models::SessionValue;
 
-use crate::cases::models::{CaseBinding, EffectParts};
+use crate::cases::models::{CaseBinding, ClockBound, EffectParts};
 
 /// One case for the recorder to run, written as `<hash>.json`.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
@@ -49,6 +49,9 @@ pub struct PendingCase {
     /// The values the recorder binds to the SQL's parameter markers, each by marker.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub bindings: Vec<CaseBinding>,
+    /// The clock bound of a query that reads the clock: the recorder reads the engine's clock just before and after it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clock: Option<ClockBound>,
 }
 
 /// What the recorder runs for an effect case after its setup: each probe, each statement, then each probe again.

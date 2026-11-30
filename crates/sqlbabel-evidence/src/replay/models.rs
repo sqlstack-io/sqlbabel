@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 
 use serde::Serialize;
+use sqlbabel_compare::values::models::ResultSet;
 
 /// The DuckDB session a case replays in.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -11,6 +12,17 @@ pub struct ReplaySettings {
     pub time_zone: String,
     /// DuckDB's `default_null_order`.
     pub null_order: String,
+}
+
+/// A clock case's replay: its rows and DuckDB's clock read just before and after the query.
+#[derive(Clone, Debug)]
+pub struct ClockedReplay {
+    /// The query's rows.
+    pub rows: ResultSet,
+    /// Microseconds since 1970-01-01 00:00:00 UTC just before the query.
+    pub before_micros: i64,
+    /// Microseconds since 1970-01-01 00:00:00 UTC just after the query.
+    pub after_micros: i64,
 }
 
 /// A Python function a replay registers in DuckDB before its statement runs.

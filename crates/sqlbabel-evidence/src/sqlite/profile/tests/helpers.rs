@@ -44,6 +44,7 @@ pub(crate) fn read(type_name: &str, cells: &[Option<&str>]) -> Result<Vec<String
         error: None,
         source_dialect: EvidenceDialect::Sqlite,
         result_format: None,
+        clock: None,
     };
     let schema = Arc::new(Schema::new(vec![Field::new("r", DataType::Utf8, true)]));
     let batch = RecordBatch::try_new(

@@ -37,6 +37,20 @@ fn given_case_file_when_loading_then_format_and_policy_rules_are_enforced() {
             ),
         },
         LoadTestCase {
+            description: "a clock bound on a case that keeps no values is rejected",
+            replace: "tags = [\"null\", \"empty\"]",
+            with: "tags = [\"null\", \"empty\"]\nclock = \"statement\"\nvalues = false",
+            expected_problem: Some(
+                "a clock bound is only for an expression or query whose values are compared",
+            ),
+        },
+        LoadTestCase {
+            description: "a clock bound is read only as `statement`",
+            replace: "tags = [\"null\", \"empty\"]",
+            with: "tags = [\"null\", \"empty\"]\nclock = \"transaction\"",
+            expected_problem: Some("unknown variant `transaction`"),
+        },
+        LoadTestCase {
             description: "an unknown category is rejected",
             replace: "category = \"string\"",
             with: "category = \"dates\"",
