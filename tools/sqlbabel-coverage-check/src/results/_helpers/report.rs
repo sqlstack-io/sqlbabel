@@ -115,10 +115,10 @@ fn effect_forms(files: &ResultsFiles) -> BTreeSet<&str> {
         .collect()
 }
 
-/// The forms each statement counts for: an uncredited one none, a refused one only for the forms its refusal names, a refused or differing one also for its shells when no other form it names takes it, any other for its forms other than shells, and a cited case also for the cited and shell forms its obligations name unless its refusal names other forms.
+/// The forms each statement counts for: an uncredited one none, a refused one only for the forms its refusal names, a refused or differing one also for its shells when no other form it names takes it, any other for its forms other than shells, and a cited case also for the cited and shell forms its obligations name unless its refusal names other forms; a statement `charged` names counts only for the forms charged to it.
 pub(crate) fn link_all<'a>(
     statements: &'a [RecordedStatement],
-    functions: &FunctionIndex,
+    (functions, charged): (&FunctionIndex, &BTreeMap<&str, BTreeSet<String>>),
     files: &ResultsFiles,
 ) -> Result<Links<'a>, Vec<String>> {
     let cited = cited_cases(files);
@@ -163,6 +163,9 @@ pub(crate) fn link_all<'a>(
                     .flatten()
                     .cloned(),
             );
+        }
+        if let Some(charged) = charged.get(statement.reference.as_str()) {
+            forms.retain(|form| charged.contains(form));
         }
         if links.insert(&statement.reference, forms).is_some() {
             return Err(vec![format!(
@@ -336,6 +339,7 @@ pub(crate) fn assemble(
             statement.outcome.recorded() && !with_forms.contains(statement.reference.as_str())
         }),
         function_links_sha256: functions.sha256,
+        policy_sha256: files.policy_sha256.clone(),
         statement_outcomes: statements
             .iter()
             .map(|statement| (statement.reference.clone(), statement.outcome))

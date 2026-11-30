@@ -12,6 +12,7 @@ use crate::results::constants::{BASELINE_FILE, PROBLEMS_PRINTED, WORK_PRINTED};
 use crate::results::main::diff_results::diff_results;
 use crate::results::main::effect_receipt_problems::effect_receipt_problems;
 use crate::results::main::load_results_files::load_results_files;
+use crate::results::main::load_tolerance::load_tolerance;
 use crate::results::main::measure_results::measure_results;
 use crate::results::main::microsecond_receipt_problems::microsecond_receipt_problems;
 use crate::results::main::results_baseline::results_baseline;
@@ -234,9 +235,9 @@ fn translation_directory(root: &Path) -> PathBuf {
     root.parent().unwrap_or(Path::new(".")).join(name)
 }
 
-/// The measure of `statements` over the cases under `cases`, or without them the files alone.
+/// The measure of `statements`, judged under `policy`, over the cases under `cases`, or without them the files alone.
 pub(crate) fn results(
-    (statements, cases): (Option<&Path>, &Path),
+    (statements, policy, cases): (Option<&Path>, Option<&Path>, &Path),
     (write_baseline, report_path, against): (bool, Option<&Path>, Option<&Path>),
     common: &Common,
 ) -> Result<ExitCode, ExitCode> {
@@ -250,7 +251,7 @@ pub(crate) fn results(
     let coverage = load_coverage(&common.root, common.evidence.as_deref())
         .map_err(|problems| fail(&problems))?;
     let directory: PathBuf = translation_directory(&common.root);
-    let files =
+    let mut files =
         load_results_files((&directory, cases), &coverage).map_err(|problems| fail(&problems))?;
     let Some(statements) = statements else {
         say(&format!(
@@ -259,6 +260,11 @@ pub(crate) fn results(
         ));
         return Ok(ExitCode::SUCCESS);
     };
+    let Some(policy) = policy else {
+        return Err(fail(&["a measure of statements needs --policy".to_owned()]));
+    };
+    (files.tolerance, files.policy_sha256) =
+        load_tolerance(policy).map_err(|problems| fail(&problems))?;
     let recorded: StatementsFile = read_json(statements).map_err(|problem| fail(&[problem]))?;
     let suite: &Path = cases.parent().unwrap_or(cases);
     let mut unbound = microsecond_receipt_problems(&recorded.statements, suite);

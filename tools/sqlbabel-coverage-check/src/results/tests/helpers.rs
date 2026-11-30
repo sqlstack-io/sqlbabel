@@ -323,6 +323,15 @@ pub(crate) fn measure_linked(
     links: &str,
     (obligations, retired): (&str, &str),
 ) -> Result<ResultsReport, Vec<String>> {
+    measure_tolerant(statements, (links, obligations, retired), &[])
+}
+
+/// As `measure_linked`, with `tolerance` as the constructs the policy lets differ within ULPs.
+pub(crate) fn measure_tolerant(
+    statements: Vec<RecordedStatement>,
+    (links, obligations, retired): (&str, &str, &str),
+    tolerance: &[&str],
+) -> Result<ResultsReport, Vec<String>> {
     let directory = tempfile::tempdir().expect("directory");
     let root = tree(directory.path());
     let translation = directory.path().join("translation");
@@ -331,7 +340,8 @@ pub(crate) fn measure_linked(
     write(&translation, "retired-obligations.toml", retired);
     count_if_cases(directory.path());
     let coverage = load_coverage(&root, None).expect("coverage loads");
-    let files = load_results_files((&translation, &directory.path().join("cases")), &coverage)?;
+    let mut files = load_results_files((&translation, &directory.path().join("cases")), &coverage)?;
+    files.tolerance = tolerance.iter().map(|key| (*key).to_owned()).collect();
     measure_results(
         &coverage,
         &files,

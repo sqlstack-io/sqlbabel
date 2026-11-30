@@ -189,9 +189,6 @@ impl UncreditedReason {
 pub struct FormLink {
     pub constructs: Vec<String>,
     pub forms: Vec<String>,
-    /// Whether a statement matching only within ULPs skips this link, counting neither for nor against its forms.
-    #[serde(default)]
-    pub except_within_ulps: bool,
     /// Whether the forms are shells: grammar most statements wrap other forms in, such as identifiers. A shell form is credited only by the cases its own required obligations cite, and blamed only for a refusal of its own constructs, of the whole statement, or of a statement that links no other form.
     #[serde(default)]
     pub shell: bool,
@@ -386,6 +383,10 @@ pub struct ResultsFiles {
     pub retired: BTreeSet<String>,
     /// Each form `argument-types.toml` lists, with the type families its first argument takes; empty without the file.
     pub argument_types: BTreeMap<String, BTreeSet<String>>,
+    /// The constructs of the policy's divergences that let a result differ within ULPs: a statement matching only within ULPs counts for the forms they reach and neither for nor against its other forms. Empty until a policy is read, which charges every linked form.
+    pub tolerance: BTreeSet<String>,
+    /// SHA-256 of the policy file `tolerance` comes from; empty without one.
+    pub policy_sha256: String,
 }
 
 /// `argument-types.toml`: for function names several forms share, the type families each form's first argument takes, so a typed call links only to its own forms.
@@ -518,6 +519,8 @@ pub struct ResultsReport {
     pub unlinked_statements: Vec<String>,
     /// SHA-256 of the function-name index, which a `function-links` sign-off names.
     pub function_links_sha256: String,
+    /// SHA-256 of the policy file whose ULP divergences name the constructs a within-ULP match is charged to.
+    pub policy_sha256: String,
     pub form_results: Vec<FormResult>,
     pub statement_outcomes: BTreeMap<String, StatementOutcome>,
     pub obligations: ObligationTally,

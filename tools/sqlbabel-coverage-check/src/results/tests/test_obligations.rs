@@ -11,7 +11,7 @@ use crate::results::models::{ObligationState, ResultState, ResultsBaseline, Stat
 use crate::results::tests::helpers::{
     CITED_IFF, COUNT_IF_CASE, DIVERGED, DIVERGENCE, LINKS, citing, copy_folder, count_if_cases,
     declared, declared_signoff, declared_state, iff_obligation, measure_linked,
-    measure_obligations, obligation, statement, tree,
+    measure_obligations, measure_tolerant, obligation, statement, tree,
 };
 use crate::results::tests::test_types::{
     CitedFormTestCase, DeclaredRefusalTestCase, ObligationDiffTestCase, ObligationLoadTestCase,
@@ -334,11 +334,11 @@ fn given_obligations_when_measuring_then_a_form_matches_only_when_every_required
 }
 
 #[test]
-fn given_a_link_excepting_within_ulps_when_measuring_obligations_then_a_within_ulps_case_meets_none_of_its_form()
+fn given_a_case_matching_within_ulps_charged_elsewhere_when_measuring_obligations_then_it_counts_neither_for_nor_against()
  {
     let test_cases = [
         ObligationStateTestCase {
-            description: "excepted: a cited case matching only within ULPs leaves the obligation unmet",
+            description: "the only cited case matches within ULPs charged to IFF: the obligation stays unmet",
             cited_outcome: StatementOutcome::MatchingWithinUlps,
             other_outcome: StatementOutcome::Matching,
             obligations: obligation(1, &citing(COUNT_IF_CASE)),
@@ -346,26 +346,52 @@ fn given_a_link_excepting_within_ulps_when_measuring_obligations_then_a_within_u
             expected_states: vec![ObligationState::Unmet],
         },
         ObligationStateTestCase {
-            description: "excepted: an exactly matching cited case still meets it",
+            description: "an exactly matching cited case meets it",
             cited_outcome: StatementOutcome::Matching,
             other_outcome: StatementOutcome::Matching,
             obligations: obligation(1, &citing(COUNT_IF_CASE)),
             expected_form: ResultState::Matching,
             expected_states: vec![ObligationState::Met],
         },
+        ObligationStateTestCase {
+            description: "cited beside an exactly matching case: that case alone meets it",
+            cited_outcome: StatementOutcome::MatchingWithinUlps,
+            other_outcome: StatementOutcome::Matching,
+            obligations: obligation(
+                1,
+                &format!(
+                    "cases = [\"cases/{COUNT_IF_CASE}\", \"cases/{MATCHING}\"]\nrequired = true"
+                ),
+            ),
+            expected_form: ResultState::Matching,
+            expected_states: vec![ObligationState::Met],
+        },
+        ObligationStateTestCase {
+            description: "cited beside a differing case: that case alone fails it",
+            cited_outcome: StatementOutcome::MatchingWithinUlps,
+            other_outcome: StatementOutcome::Differs,
+            obligations: obligation(
+                1,
+                &format!(
+                    "cases = [\"cases/{COUNT_IF_CASE}\", \"cases/{MATCHING}\"]\nrequired = true"
+                ),
+            ),
+            expected_form: ResultState::Differs,
+            expected_states: vec![ObligationState::Unmet],
+        },
     ];
-    let links = format!(
-        "{LINKS}[[link]]\nconstructs = [\"fn:COUNT_IF\"]\nforms = [\"sf.functions.count-if\"]\n\
-         except_within_ulps = true\n"
-    );
     for test_case in test_cases {
-        let report = measure_linked(
+        let report = measure_tolerant(
             vec![
                 statement(MATCHING, test_case.other_outcome, &["fn:COUNT_IF"]),
-                statement(COUNT_IF_CASE, test_case.cited_outcome, &["fn:COUNT_IF"]),
+                statement(
+                    COUNT_IF_CASE,
+                    test_case.cited_outcome,
+                    &["fn:IFF", "fn:COUNT_IF"],
+                ),
             ],
-            &links,
-            (&test_case.obligations, ""),
+            (LINKS, &test_case.obligations, ""),
+            &["fn:IFF"],
         )
         .expect("measures");
         let form = report
@@ -547,10 +573,12 @@ fn given_obligations_when_running_the_results_command_then_the_json_reports_each
             ],
         });
         write(directory.path(), "statements.json", &statements.to_string());
+        write(directory.path(), "policy.toml", "");
         let report_path = directory.path().join("report.json");
         let exit = results(
             (
                 Some(&directory.path().join("statements.json")),
+                Some(&directory.path().join("policy.toml")),
                 &directory.path().join("cases"),
             ),
             (true, Some(&report_path), None),
@@ -702,7 +730,7 @@ fn given_stale_local_cases_when_the_named_roots_lack_them_then_the_results_comma
         std::fs::create_dir_all(pinned.join("empty")).expect("empty root");
         std::fs::create_dir_all(pinned.join("convert/empty")).expect("empty root");
         let exit = results(
-            (None, &directory.path().join(test_case.cases)),
+            (None, None, &directory.path().join(test_case.cases)),
             (false, None, None),
             &Common {
                 root,
@@ -716,11 +744,11 @@ fn given_stale_local_cases_when_the_named_roots_lack_them_then_the_results_comma
 }
 
 #[test]
-fn given_results_arguments_when_parsing_then_both_case_roots_are_required() {
+fn given_results_arguments_when_parsing_then_both_case_roots_and_the_policy_are_required() {
     let test_cases = [
         ResultsArgumentsTestCase {
             description: "statements with both roots parse",
-            arguments: &["s.json", "--evidence", "e", "--cases", "c"],
+            arguments: &["s.json", "--policy", "p", "--evidence", "e", "--cases", "c"],
             expected_parses: true,
         },
         ResultsArgumentsTestCase {
@@ -730,12 +758,12 @@ fn given_results_arguments_when_parsing_then_both_case_roots_are_required() {
         },
         ResultsArgumentsTestCase {
             description: "no --cases is refused, not read from the working directory",
-            arguments: &["s.json", "--evidence", "e"],
+            arguments: &["s.json", "--policy", "p", "--evidence", "e"],
             expected_parses: false,
         },
         ResultsArgumentsTestCase {
             description: "no --evidence is refused, not read from the coverage root",
-            arguments: &["s.json", "--cases", "c"],
+            arguments: &["s.json", "--policy", "p", "--cases", "c"],
             expected_parses: false,
         },
         ResultsArgumentsTestCase {
@@ -746,6 +774,24 @@ fn given_results_arguments_when_parsing_then_both_case_roots_are_required() {
         ResultsArgumentsTestCase {
             description: "statements with --files-only is refused",
             arguments: &["s.json", "--files-only", "--evidence", "e", "--cases", "c"],
+            expected_parses: false,
+        },
+        ResultsArgumentsTestCase {
+            description: "statements without --policy are refused",
+            arguments: &["s.json", "--evidence", "e", "--cases", "c"],
+            expected_parses: false,
+        },
+        ResultsArgumentsTestCase {
+            description: "--policy with --files-only is refused",
+            arguments: &[
+                "--files-only",
+                "--policy",
+                "p",
+                "--evidence",
+                "e",
+                "--cases",
+                "c",
+            ],
             expected_parses: false,
         },
     ];

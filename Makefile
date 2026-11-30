@@ -551,13 +551,15 @@ translation-files: gate-build
 	$(GATE_DIR)/syntax-coverage results --files-only $(SQLITE_RESULTS_ROOTS)
 	uv run python -m scripts.build_translation_obligations_sqlite --check --cases $(call convert_dir,sqlite,cases)
 
-# The result-matching measure over the statements verify wrote; see verify-recorded.
+# The result-matching measure over the statements verify wrote, under the policy verify judged them
+# by; see verify-recorded.
 translation-results: gate-build
 	@if git show $(RESULTS_BASE):coverage/translation/results-baseline.json > $(RESULTS_BASE_FILE) 2>/dev/null; \
 	  then against="--against $(RESULTS_BASE_FILE)"; \
 	  else echo "translation-results: $(RESULTS_BASE) has no baseline; checking the committed one only"; against=; fi; \
 	  $(GATE_DIR)/syntax-coverage results \
-	    $(TRANSLATION_STATEMENTS) $(RESULTS_ROOTS) --report $(TRANSLATION_REPORT) $$against
+	    $(TRANSLATION_STATEMENTS) $(RESULTS_ROOTS) --policy crates/sqlbabel-policy/policy.toml \
+	    --report $(TRANSLATION_REPORT) $$against
 
 # Compiles DuckShop and DuckShop 10K at SQLBUILD_REF with sqlbuild SQLBUILD_VERSION, as CI does.
 # Skipped when DUCKSHOP_DIR already holds that revision.
