@@ -37,4 +37,5 @@ class RegistrationTestCase:
     description: str
     abi: str
     duckdb_version: str
+    handler_names: tuple[str, ...]
     expected_message: str

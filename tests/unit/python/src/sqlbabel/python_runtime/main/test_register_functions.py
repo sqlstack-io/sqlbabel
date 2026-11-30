@@ -209,13 +209,22 @@ def test_given_a_function_s_volatility_when_registered_then_duckdb_may_fold_only
             description="an unknown ABI is refused by name",
             abi="scalar-v2",
             duckdb_version=duckdb.__version__,
+            handler_names=("F", "G"),
             expected_message="function F: unknown ABI `scalar-v2`",
         ),
         RegistrationTestCase(
             description="another duckdb release is refused",
             abi="scalar-v1",
             duckdb_version="1.4.0",
+            handler_names=("F", "G"),
             expected_message="duckdb 1.4.0 is installed; SQLBabel's runtime needs 2.0.0",
+        ),
+        RegistrationTestCase(
+            description="a function without a handler is refused by name",
+            abi="scalar-v1",
+            duckdb_version=duckdb.__version__,
+            handler_names=("G",),
+            expected_message="function F: no handler",
         ),
     ),
     ids=lambda case: case.description,
@@ -229,10 +238,10 @@ def test_given_a_function_the_runtime_cannot_honour_when_registered_then_it_refu
     with pytest.raises(RegistrationError, match=re.escape(test_case.expected_message)):
         sqlbabel.register_functions(
             connection=connection,
-            functions=[function(abi=test_case.abi)],
-            handlers={"F": never_called},
+            functions=[{**function(abi="scalar-v1"), "name": "G"}, function(abi=test_case.abi)],
+            handlers=dict.fromkeys(test_case.handler_names, never_called),
         )
 
     assert connection.execute(
-        "SELECT count(*) FROM duckdb_functions() WHERE function_name = 'F'"
+        "SELECT count(*) FROM duckdb_functions() WHERE function_name IN ('F', 'G')"
     ).fetchone() == (0,)

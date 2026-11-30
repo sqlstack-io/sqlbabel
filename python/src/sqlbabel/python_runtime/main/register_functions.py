@@ -22,7 +22,10 @@ from sqlbabel.python_runtime.types import Handler
 def register_functions(
     *, connection: Any, functions: Sequence[Mapping[str, Any]], handlers: Mapping[str, Handler]
 ) -> None:
-    """Register each of a report's `python_functions` by its handler, as converted SQL calls it."""
+    """Register a report's `python_functions` by their handlers, as converted SQL calls them.
+
+    Registers none if one has an unknown ABI or no handler.
+    """
     import duckdb
 
     if duckdb.__version__ != PINNED_DUCKDB_VERSION:
@@ -35,6 +38,11 @@ def register_functions(
         abi: str = function["abi"]
         if abi not in (SCALAR_ABI, VARIANT_ABI):
             raise RegistrationError(f"function {name}: unknown ABI `{abi}`")
+        if name not in handlers:
+            raise RegistrationError(f"function {name}: no handler")
+    for function in functions:
+        name = function["name"]
+        abi = function["abi"]
         arguments: list[str] = list(function["arguments"])
         declared: str = function["returns"]
         returns: str = (

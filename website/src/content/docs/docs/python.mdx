@@ -115,6 +115,53 @@ overrides and settings apply, and its `sqlbabel.toml` is read unless `config` or
 choose otherwise. Without `project`, the current folder is the project, as it is on
 the command line.
 
+## Running Python functions
+
+`register_functions(*, connection, functions, handlers)` registers a project's
+[Python functions](/docs/project/#functions) in a DuckDB connection, so the converted SQL that
+calls them runs. Pass the conversion's `report["python_functions"]` as `functions`, and one
+handler per function in `handlers`, keyed by the name the report lists. Here the project holds
+the `label` function from [Functions](/docs/project/#functions) and sets `python_runtime = true`:
+
+{/* example: python-functions python */}
+```python
+import duckdb
+import sqlbabel
+
+conversion = sqlbabel.convert(sql="SELECT label('shipped') AS label")
+conversion.report["python_functions"][0]["name"]  # 'LABEL'
+connection = duckdb.connect()
+sqlbabel.register_functions(
+    connection=connection,
+    functions=conversion.report["python_functions"],
+    handlers={"LABEL": lambda status: None if status is None else status.title()},
+)
+for macro in conversion.macros:
+    connection.execute(macro)
+connection.execute(conversion.sql).fetchall()  # [('Shipped',)]
+```
+
+The report names each function as Snowflake resolves it, so `label` is listed as `LABEL`. Each
+entry of `python_functions` has these fields:
+
+| Field | Meaning |
+|-------|---------|
+| `name` | The function's name, as the converted SQL calls it. |
+| `abi` | How values cross: `scalar-v1`, or `variant-json-v1` for a `VARIANT` result, which crosses as JSON text. |
+| `arguments` | The DuckDB types of its arguments. |
+| `returns` | The DuckDB type of its result. |
+| `volatility` | `volatile` or `immutable`. |
+| `null_input` | `called`, or `returns_null` to return NULL without calling the handler when an argument is NULL. |
+
+A `NUMBER` of scale 0 reaches the handler as an `int`, and one with a scale as a `Decimal`. A
+value in any other shape than the declared type raises `CrossingError` when the SQL runs, as the
+[`python_value_crossing`](/docs/known-differences/#python_value_crossing) known difference
+describes. DuckDB reports it as an invalid input error:
+
+```text
+Invalid Input Error: Python exception occurred while executing the UDF: CrossingError: 'python_value_crossing: a Python int 7 returned as VARCHAR'
+```
+
 ## Diagnostics
 
 `Diagnostic` has `code`, `name`, `alias`, `severity`, `message`, `span`, `label`, `notes` and
@@ -127,3 +174,7 @@ SQL.
 Where the command line exits 2, the functions raise `SqlBabelError`, a `ValueError`: for example,
 for input that holds no SQL statement, a `schema` that is not a valid mapping, or a
 `max_call_depth` above `512`.
+
+`register_functions` raises `RegistrationError`, a `ValueError`, and registers none of the
+functions when one has an unknown `abi` or no handler, or when the installed duckdb is not 2.0.0,
+the release SQLBabel links. The message names the function, such as `function LABEL: no handler`.
