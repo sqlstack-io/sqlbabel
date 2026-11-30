@@ -163,19 +163,53 @@ fn json_value(name: &str, value: &Emitted, target: PostgresType) -> Result<Emitt
 pub(crate) fn collected(
     name: &str,
     args: &[Emitted],
-    (written, filter, plain): (&[Value], Option<&str>, bool),
+    (written, filter, distinct, windowed): (&[Value], Option<&str>, bool, bool),
     site: Site<'_>,
 ) -> Option<Result<Emitted, Refusal>> {
     if !COLLECTED_AGGREGATES.contains(&name) {
         return None;
     }
-    if !plain {
+    if windowed {
         return Some(Err(refused_function(
             name,
-            format!("no rule converts {name} with DISTINCT or over a window"),
+            format!("no rule converts {name} over a window"),
         )));
     }
-    Some(order(name, written, filter, site).and_then(|order| collect(name, args, &order, site)))
+    Some(
+        order(name, written, filter, site).and_then(|order| match distinct {
+            false => collect(name, args, &order, site),
+            true => distinct_string_agg(name, args, &order),
+        }),
+    )
+}
+
+/// `string_agg(DISTINCT)` with a literal separator, ordered by its value alone, so its order has no ties; every other DISTINCT call is refused.
+fn distinct_string_agg(
+    name: &str,
+    args: &[Emitted],
+    order: &Order<'_>,
+) -> Result<Emitted, Refusal> {
+    if let ("string_agg", [value, separator]) = (name, args)
+        && is_text_like(value)
+        && matches!(separator.literal, Some(Literal::Text(_)))
+    {
+        let x = text_sql(value);
+        if order.ties(&[("v", &x)], None).is_none() {
+            let body = format!(
+                "string_agg(DISTINCT {x}, {}{}){}",
+                text_sql(separator),
+                order.clause,
+                order.rows(None)
+            );
+            return Ok(typed(body, PostgresType::Text));
+        }
+    }
+    Err(refused_function(
+        name,
+        format!(
+            "no rule converts {name} with DISTINCT but string_agg with a literal separator ordered by its value alone"
+        ),
+    ))
 }
 
 /// One collected aggregate over its converted arguments.
