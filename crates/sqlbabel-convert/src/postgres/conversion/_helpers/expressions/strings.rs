@@ -12,10 +12,12 @@ use crate::postgres::conversion::_helpers::support::tree::{
 };
 use crate::postgres::conversion::constants::{
     ASCII_LOWER, ASCII_UPPER, BIGINT_BITS_MASK, C_COLLATIONS, CHARACTER_LIMIT_ERROR,
-    CHARACTER_NUMBER_ERROR, FIELD_POSITION_ERROR, FIRST_SURROGATE, FORMAT_ARGUMENTS_ERROR,
-    INITCAP_WORDS, INTEGER_BITS_MASK, INTEGER_OVERFLOW_ERROR, LAST_SURROGATE, LENGTH_LIMIT_ERROR,
+    CHARACTER_NUMBER_ERROR, DOTTED_IDENTIFIERS, FIELD_POSITION_ERROR, FIRST_SURROGATE,
+    FORMAT_ARGUMENTS_ERROR, IDENTIFIER_WORD, INITCAP_WORDS, INTEGER_BITS_MASK,
+    INTEGER_OVERFLOW_ERROR, INVALID_IDENTIFIER_ERROR, LAST_SURROGATE, LENGTH_LIMIT_ERROR,
     MAX_CODE_POINT, MAX_PADDED_LENGTH, MAX_REPEATED_BYTES, NEGATIVE_SUBSTRING_ERROR, NFC_FORM,
-    STRING_FUNCTION_RULE, STRING_FUNCTIONS, UNREAD_UNISTR_ERROR,
+    PLAIN_IDENTIFIER, QUOTED_KEYWORDS, SCANNER_SPACES, STRING_FUNCTION_RULE, STRING_FUNCTIONS,
+    UNREAD_IDENTIFIER_ERROR, UNREAD_UNISTR_ERROR,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -284,8 +286,99 @@ fn string_call(name: &str, args: &[Emitted]) -> Result<Emitted, Refusal> {
                 "VARCHAR",
             )),
         },
+        ("quote_ident", [x]) if is_text_like(x) => text(quote_ident(x, &s[0])),
+        ("parse_ident", [x]) if is_text_like(x) => parse_ident(args, x, &s[0]),
+        ("parse_ident", [x, _]) if is_text_like(x) => Err(refused_function(
+            name,
+            "no rule converts parse_ident's strict argument".to_owned(),
+        )),
         _ => Err(wrong(name, args)),
     }
+}
+
+/// `text` as `quote_ident` shows it: as it is when a plain identifier and no quoted keyword, else in double quotes with each double quote doubled.
+fn quoted_identifier(text: &str) -> String {
+    let plain = text.starts_with(|c: char| c.is_ascii_lowercase() || c == '_')
+        && text
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+        && !QUOTED_KEYWORDS.contains(&text);
+    match plain {
+        true => text.to_owned(),
+        false => format!("\"{}\"", text.replace('"', "\"\"")),
+    }
+}
+
+/// `quote_ident(x)`, folded for a literal.
+fn quote_ident(x: &Emitted, sql: &str) -> String {
+    if let Some(value) = literal_text(x) {
+        return quoted_text(&quoted_identifier(value));
+    }
+    let keywords: Vec<String> = QUOTED_KEYWORDS
+        .iter()
+        .map(|word| quoted_text(word))
+        .collect();
+    format!(
+        "(CASE WHEN regexp_full_match({sql}, '{PLAIN_IDENTIFIER}') AND {sql} NOT IN ({}) \
+         THEN {sql} ELSE '\"' || replace({sql}, '\"', '\"\"') || '\"' END)",
+        keywords.join(", ")
+    )
+}
+
+/// The parts of unquoted identifiers joined by dots, ASCII capitals made small; `None` for text that is not one.
+fn plain_identifiers(text: &str) -> Option<Vec<String>> {
+    text.split('.')
+        .map(|part| {
+            let word = part.trim_matches(SCANNER_SPACES);
+            let start = |c: char| c.is_ascii_alphabetic() || c == '_' || !c.is_ascii();
+            let valid = word.starts_with(start)
+                && word
+                    .chars()
+                    .all(|c| start(c) || c.is_ascii_digit() || c == '$');
+            valid.then(|| word.to_ascii_lowercase())
+        })
+        .collect()
+}
+
+/// `parse_ident(x)` of unquoted identifiers, raising as PostgreSQL does for text that is none; folded for a literal, and a column's double quote raises unread.
+fn parse_ident(args: &[Emitted], x: &Emitted, sql: &str) -> Result<Emitted, Refusal> {
+    if let Some(value) = literal_text(x) {
+        if value.contains('"') {
+            return Err(refused_function(
+                "parse_ident",
+                UNREAD_IDENTIFIER_ERROR.to_owned(),
+            ));
+        }
+        let sql = match plain_identifiers(value) {
+            Some(parts) => {
+                let parts: Vec<String> = parts.iter().map(|part| quoted_text(part)).collect();
+                format!("CAST([{}] AS VARCHAR[])", parts.join(", "))
+            }
+            None => format!(
+                "CAST(error({}) AS VARCHAR[])",
+                rejected(INVALID_IDENTIFIER_ERROR)
+            ),
+        };
+        return Ok(typed(sql, PostgresType::TextArray));
+    }
+    let lower = ascii_case("w", ASCII_UPPER, ASCII_LOWER);
+    let checks = [
+        (
+            format!("strpos({sql}, '\"') > 0"),
+            quoted_text(UNREAD_IDENTIFIER_ERROR),
+        ),
+        (
+            format!("NOT regexp_full_match({sql}, '{DOTTED_IDENTIFIERS}')"),
+            rejected(INVALID_IDENTIFIER_ERROR),
+        ),
+    ];
+    let body = format!(
+        "list_transform(regexp_extract_all({sql}, '{IDENTIFIER_WORD}'), lambda w: {lower})"
+    );
+    Ok(typed(
+        guarded(args, &checks, &body, "VARCHAR[]"),
+        PostgresType::TextArray,
+    ))
 }
 
 /// `initcap(x)`: in each run of ASCII letters and digits the first upper case and the rest lower, every other character kept.
