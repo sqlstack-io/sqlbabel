@@ -238,6 +238,8 @@ pub const UNREAD_JSON_ERROR: &str = "no rule reads this text as PostgreSQL reads
 /// The error of text holding a control whose JSON escape DuckDB writes otherwise than PostgreSQL.
 pub const UNREAD_JSON_TEXT_ERROR: &str =
     "no rule writes this text's controls as PostgreSQL's JSON escapes them";
+/// Several relations in FROM: joined by a comma, CROSS, ON, USING or NATURAL, inner or outer, their merged columns taking the value PostgreSQL takes.
+pub const JOIN_RULE: &str = "rule.postgres.join";
 /// Subqueries as values, EXISTS, IN, ANY, SOME and ALL tests and ARRAY(...), and rows compared element by element.
 pub const SUBQUERY_RULE: &str = "rule.postgres.subquery";
 /// The relation and column names a subquery's rows take where converted SQL reads them.

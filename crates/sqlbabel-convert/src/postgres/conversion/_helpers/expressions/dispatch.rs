@@ -163,22 +163,50 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
         Value::Null => None,
         table => Some(identifier(table)?),
     };
-    if let Some(qualifier) = &qualifier
-        && site.scope.relation.as_deref() != Some(qualifier.as_str())
-    {
-        return Err(refused(
-            "column",
-            format!("`{qualifier}.{name}` names no relation the query reads"),
-        ));
-    }
-    let input = site
-        .scope
-        .column(&name)
-        .map(|(written, data_type)| Emitted {
-            sql: quoted(written),
-            data_type: *data_type,
-            literal: None,
-        });
+    let joined = !site.scope.joined.is_empty();
+    let input = match &qualifier {
+        Some(qualifier) if joined => match site.scope.qualified(qualifier, &name) {
+            None => {
+                return Err(refused(
+                    "column",
+                    format!("`{qualifier}.{name}` names no relation the query reads"),
+                ));
+            }
+            Some(column) => column.map(|(written, data_type)| Emitted {
+                sql: format!("{}.{}", quoted(qualifier), quoted(written)),
+                data_type: *data_type,
+                literal: None,
+            }),
+        },
+        Some(qualifier) if site.scope.relation.as_deref() != Some(qualifier.as_str()) => {
+            return Err(refused(
+                "column",
+                format!("`{qualifier}.{name}` names no relation the query reads"),
+            ));
+        }
+        None if joined && site.scope.ambiguous(&name) => {
+            return Err(outside(
+                "column",
+                format!(
+                    "PostgreSQL rejects `{name}` as ambiguous: more than one joined column has the name"
+                ),
+            ));
+        }
+        None if joined => site
+            .scope
+            .row
+            .iter()
+            .find(|(column, _)| *column == name)
+            .map(|(_, emitted)| emitted.clone()),
+        _ => site
+            .scope
+            .column(&name)
+            .map(|(written, data_type)| Emitted {
+                sql: quoted(written),
+                data_type: *data_type,
+                literal: None,
+            }),
+    };
     let output = match (site.outputs, &qualifier) {
         (true, None) => site.scope.output(&name).map(|(_, emitted)| emitted),
         _ => None,
@@ -190,6 +218,12 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
             ..output.clone()
         }),
         (Some(input), None) => match (site.aggregates, &site.scope.groups) {
+            (true, Some(_)) if joined && qualifier.is_some() => Err(refused(
+                "column",
+                format!(
+                    "no rule checks the qualified column `{name}` against the GROUP BY of a join"
+                ),
+            )),
             (true, Some(groups)) if !groups.contains(&name) => Err(outside(
                 "column",
                 format!(

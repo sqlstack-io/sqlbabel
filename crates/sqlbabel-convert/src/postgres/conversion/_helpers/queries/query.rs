@@ -11,6 +11,7 @@ use crate::postgres::conversion::_helpers::expressions::json::jsonb_text;
 use crate::postgres::conversion::_helpers::expressions::operators::{
     boolean, coerced, common_type, json_compared,
 };
+use crate::postgres::conversion::_helpers::queries::joins::from_scope;
 use crate::postgres::conversion::_helpers::queries::sets::{lateral, position, set_call};
 use crate::postgres::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::postgres::conversion::_helpers::support::tree::{
@@ -68,6 +69,7 @@ pub(crate) fn block(
             "group_by",
             "having",
             "windows",
+            "joins",
         ],
     )?;
     let _rule = log.rule(SELECT_RULE);
@@ -87,7 +89,11 @@ pub(crate) fn block(
             .iter()
             .map(|table| (table.name.clone(), table.columns.clone())),
     );
-    let mut scope = from(field(select, "from"), &readable)?;
+    let mut scope = from_scope(
+        (field(select, "from"), field(select, "joins")),
+        &readable,
+        log,
+    )?;
     scope.tables = readable;
     let groups = group_keys(field(select, "group_by"), &scope)?;
     let aggregated = groups.is_some()
@@ -164,15 +170,14 @@ pub(crate) fn block(
         })
         .collect();
     sql.push_str(&items.join(", "));
-    if let Some(relation) = &scope.relation {
-        let relation = quoted(relation);
-        match &set {
-            Some(_) => sql.push_str(&format!(
-                " FROM (SELECT *, row_number() OVER () AS {} FROM {relation}) AS {relation}",
-                quoted(SET_ROW)
-            )),
-            None => sql.push_str(&format!(" FROM {relation}")),
-        }
+    match (&scope.from, &set, &scope.relation) {
+        (Some(from), Some(_), Some(relation)) => sql.push_str(&format!(
+            " FROM (SELECT *, row_number() OVER () AS {} FROM {from}) AS {}",
+            quoted(SET_ROW),
+            quoted(relation)
+        )),
+        (Some(from), _, _) => sql.push_str(&format!(" FROM {from}")),
+        (None, _, _) => {}
     }
     if let Some(item) = &set {
         sql.push_str(&format!(", {}", lateral(&item.source)));
@@ -188,7 +193,15 @@ pub(crate) fn block(
         sql.push_str(&format!(" WHERE {}", boolean(&condition, "where")?));
     }
     if let Some(groups) = &groups {
-        let keys: Vec<String> = groups.iter().map(|name| quoted(name)).collect();
+        let keys: Vec<String> = groups
+            .iter()
+            .map(
+                |name| match scope.row.iter().find(|(column, _)| column == name) {
+                    Some((_, emitted)) => emitted.sql.clone(),
+                    None => quoted(name),
+                },
+            )
+            .collect();
         sql.push_str(&format!(" GROUP BY {}", keys.join(", ")));
     }
     let having_site = having;
@@ -477,40 +490,6 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
     })
 }
 
-/// The relation the block reads: none, or one common table by name.
-fn from(node: &Value, tables: &[(String, Columns)]) -> Result<Scope, Refusal> {
-    if node.is_null() {
-        return Ok(Scope::default());
-    }
-    let from = understood(node, "from", &["expressions"])?;
-    let [source] = list(from, "expressions") else {
-        return Err(refused(
-            "from",
-            "no rule converts a FROM of several relations".to_owned(),
-        ));
-    };
-    let Some(("table", table)) = node_kind(source) else {
-        let kind = node_kind(source).map_or("from", |(kind, _)| kind);
-        return Err(refused(kind, format!("no rule reads FROM a {kind}")));
-    };
-    let table = understood(table, "table", &["name"])?;
-    let name = identifier(field(table, "name"))?;
-    let Some((defined, columns)) = tables.iter().find(|(table, _)| *table == name) else {
-        return Err(refused(
-            "table",
-            format!("`{name}` is no relation the statement defines"),
-        ));
-    };
-    Ok(Scope {
-        relation: Some(defined.clone()),
-        columns: columns.clone(),
-        outputs: Vec::new(),
-        groups: None,
-        windows: Vec::new(),
-        tables: Vec::new(),
-    })
-}
-
 /// The block's named windows by name: `WINDOW w AS (...)`.
 fn named_windows(node: &Value) -> Result<Vec<(String, Value)>, Refusal> {
     let mut windows: Vec<(String, Value)> = Vec::new();
@@ -612,6 +591,10 @@ fn projected(item: &Value, site: Site<'_>) -> Result<Vec<(String, Emitted)>, Ref
             let alias = understood(payload, "alias", &["this", "alias"])?;
             let name = identifier(field(alias, "alias"))?;
             vec![(name, expression(field(alias, "this"), site)?)]
+        }
+        Some(("star", payload)) if !site.scope.row.is_empty() => {
+            understood(payload, "star", &[])?;
+            site.scope.row.clone()
         }
         Some(("star", payload)) => {
             understood(payload, "star", &[])?;
