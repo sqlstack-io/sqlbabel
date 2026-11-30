@@ -139,7 +139,9 @@ engine-free:
 	  if grep -E '^(duckdb|libduckdb-sys) ' <<<"$$tree"; then \
 	    echo "sqlbabel-convert reaches DuckDB's engine" >&2; exit 1; \
 	  fi
-	cargo test --locked -q -p sqlbabel-blocks --lib checking::
+	@out="$$(cargo test --locked -q -p sqlbabel-blocks --lib checking:: 2>&1)"; status=$$?; \
+	  echo "$$out"; [ "$$status" -eq 0 ] || exit 1; \
+	  grep -q '^running [1-9]' <<<"$$out" || { echo "no checking test ran without the engine" >&2; exit 1; }
 
 # Fails when DuckDB compiled into a distribution lacks its json extension, which the checking
 # engine's helper macros need: the sqlbabel wheel and the sqlbabel-cli wheel both bundle DuckDB.
