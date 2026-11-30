@@ -324,6 +324,56 @@ fn given_obligations_when_measuring_then_a_form_matches_only_when_every_required
 }
 
 #[test]
+fn given_a_link_excepting_within_ulps_when_measuring_obligations_then_a_within_ulps_case_meets_none_of_its_form()
+ {
+    let test_cases = [
+        ObligationStateTestCase {
+            description: "excepted: a cited case matching only within ULPs leaves the obligation unmet",
+            cited_outcome: StatementOutcome::MatchingWithinUlps,
+            other_outcome: StatementOutcome::Matching,
+            obligations: obligation(1, &citing(COUNT_IF_CASE)),
+            expected_form: ResultState::UnmetObligations,
+            expected_states: vec![ObligationState::Unmet],
+        },
+        ObligationStateTestCase {
+            description: "excepted: an exactly matching cited case still meets it",
+            cited_outcome: StatementOutcome::Matching,
+            other_outcome: StatementOutcome::Matching,
+            obligations: obligation(1, &citing(COUNT_IF_CASE)),
+            expected_form: ResultState::Matching,
+            expected_states: vec![ObligationState::Met],
+        },
+    ];
+    let links = format!(
+        "{LINKS}[[link]]\nconstructs = [\"fn:COUNT_IF\"]\nforms = [\"sf.functions.count-if\"]\n\
+         except_within_ulps = true\n"
+    );
+    for test_case in test_cases {
+        let report = measure_linked(
+            vec![
+                statement(MATCHING, test_case.other_outcome, &["fn:COUNT_IF"]),
+                statement(COUNT_IF_CASE, test_case.cited_outcome, &["fn:COUNT_IF"]),
+            ],
+            &links,
+            (&test_case.obligations, ""),
+        )
+        .expect("measures");
+        let form = report
+            .form_results
+            .iter()
+            .find(|form| form.id == "sf.functions.count-if")
+            .expect("form");
+        let states: Vec<ObligationState> = report.obligation_states.values().copied().collect();
+        assert_eq!(
+            (form.state, states),
+            (test_case.expected_form, test_case.expected_states.clone()),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_grammar_form_no_key_tells_apart_when_measuring_then_only_its_listed_obligations_cases_link_it()
  {
     let test_cases = [

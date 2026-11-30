@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.37.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.36.0...v0.37.0) (2026-11-30)
+
+
+### Features
+
+* **sqlite:** convert SQLite JSON, dates, printf and DDL, DML and transaction statements ([c82dfc9](https://github.com/sqlstack-io/sqlbabel/commit/c82dfc9452e2b091e81351ff4b02806780ae23dc))
+
 ## [0.36.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.35.0...v0.36.0) (2026-11-29)
 
 

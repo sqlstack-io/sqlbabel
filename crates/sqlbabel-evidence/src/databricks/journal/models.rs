@@ -40,6 +40,55 @@ pub struct JournalRow {
     /// `ARROW_STREAM` for rows decoded from Arrow chunks, whose links no field holds; absent for JSON.
     #[serde(default)]
     pub result_format: Option<String>,
+    /// For an effect case, whose setup and probes succeeded: each statement's outcome and each probe's rows before and after them.
+    #[serde(default)]
+    pub effect: Option<JournalEffect>,
+    /// The client that ran the statements, such as the SQL connector whose one session an effect case needs; absent for the statement API.
+    #[serde(default)]
+    pub connector: Option<String>,
+}
+
+/// What an effect case's statements did and the state its probes read, as the statement API answered.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JournalEffect {
+    /// The hash of the pending case the recorder ran, which covers its setup, statements, probes and session parameters.
+    pub case_hash: String,
+    /// Each statement's outcome, in order.
+    pub statements: Vec<JournalStatement>,
+    /// Each probe's rows after the setup, in the case's order.
+    pub before: Vec<JournalProbe>,
+    /// Each probe's rows after the statements, in the case's order.
+    pub after: Vec<JournalProbe>,
+}
+
+/// One effect statement as the statement API answered it.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JournalStatement {
+    /// `SUCCEEDED` or `FAILED`.
+    pub state: String,
+    /// The statement's kind, such as `INSERT`, for succeeded statements.
+    #[serde(default)]
+    pub command: Option<String>,
+    /// The affected rows the result reported, absent when it reported none.
+    #[serde(default)]
+    pub affected_rows: Option<u64>,
+    /// The error, for failed statements.
+    #[serde(default)]
+    pub error: Option<JournalFailure>,
+}
+
+/// One probe's rows as the statement API returned them.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JournalProbe {
+    /// The result columns.
+    pub columns: Vec<JournalColumn>,
+    /// The rows as text cells, NULL as null.
+    pub rows: Vec<Vec<Option<String>>>,
+    /// How many rows the API returned.
+    pub row_count: usize,
 }
 
 /// One result column of a Databricks recording journal.
@@ -77,6 +126,8 @@ pub struct ImportSummary {
     pub rows: usize,
     /// Results written with a warehouse error.
     pub errors: usize,
+    /// Effect receipts written.
+    pub effects: usize,
     /// Statements whose case already has a result, left untouched.
     pub already_recorded: usize,
     /// Statements answering no pending case.
@@ -92,6 +143,8 @@ pub enum RowImport {
     Rows,
     /// Wrote a result with a warehouse error.
     Error,
+    /// Wrote an effect receipt.
+    Effect,
     /// The case already has a result, left untouched.
     AlreadyRecorded,
     /// The case stays pending: the statement's answer is not a case outcome, for this reason.

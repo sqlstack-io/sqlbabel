@@ -13,9 +13,10 @@ use crate::databricks::conversion::_helpers::support::tree::{
     refused_function, understood,
 };
 use crate::databricks::conversion::constants::{
-    AGGREGATES, CUME_DIST_NAME, CURRENT_ROW, FRACTION_WINDOWS, INTEGER_WINDOWS, MAX_WINDOW_COUNT,
-    NTH_VALUE_NAME, NTILE_NAME, OFFSET_WINDOWS, QUERY_BLOCK_FIELD, RANGE_FRAME, RANK_WINDOWS,
-    ROWS_FRAME, SELECT_LIST_FIELD, WINDOW_CLAUSE_FIELD, WINDOW_NAME_FIELD, WINDOW_RULE,
+    AGGREGATES, CUME_DIST_NAME, CURRENT_ROW, FRACTION_WINDOWS, FRAME_KIND, INTEGER_WINDOWS,
+    MAX_WINDOW_COUNT, NTH_VALUE_NAME, NTILE_NAME, OFFSET_WINDOWS, QUERY_BLOCK_FIELD, RANGE_FRAME,
+    RANK_WINDOWS, ROWS_FRAME, SELECT_LIST_FIELD, WINDOW_CLAUSE_FIELD, WINDOW_NAME_FIELD,
+    WINDOW_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -630,15 +631,15 @@ fn written_frame(frame: Option<&Value>, name: &str) -> Result<String, Refusal> {
         ));
     };
     let unsupported = || {
-        refused_function(
-            name,
+        refused(
+            FRAME_KIND,
             format!(
                 "no rule converts {name} over a frame other than ROWS with literal bounds or RANGE \
                  without offsets, from no later than it ends"
             ),
         )
     };
-    let frame = understood(frame, "frame", &["kind", "kind_text", "start", "end"])?;
+    let frame = understood(frame, FRAME_KIND, &["kind", "kind_text", "start", "end"])?;
     let kind = match field(frame, "kind").as_str() {
         Some("Rows") => ROWS_FRAME,
         Some("Range") => RANGE_FRAME,

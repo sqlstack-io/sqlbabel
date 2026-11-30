@@ -22,6 +22,12 @@ file lists only what differs.
   `scripts/build_translation_obligations_databricks.py`; `make translation-files` fails when the
   committed file differs from its build. Boundary cases are not cited, because the case generator
   records no boundary subkind; the report lists them as uncited.
+- `grammar-obligations.toml`: obligations of the query forms every case's shell uses (`select`,
+  `select-table-reference`, `select-orderby`), one per documented alternative of the form's own
+  grammar, each quoting its pinned page. They are written before any case and reviewed
+  independently; the build merges them into `obligations/query.toml` only while
+  `reviews/results.toml` signs the file's SHA-256 (subject `grammar-obligations`), and cites the
+  cases tagged `grammar:<key>`. A required one no case is tagged for is held.
 - `retired-obligations.toml`: empty.
 - `results-baseline.json`: every statement's outcome and every form's state, as the checker last
   measured them.
