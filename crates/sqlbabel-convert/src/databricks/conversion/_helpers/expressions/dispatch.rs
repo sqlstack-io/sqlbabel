@@ -7,7 +7,7 @@ use crate::databricks::conversion::_helpers::expressions::bitwise::{
     bitwise, bitwise_not, concat_operator, plus, shift, truth_test,
 };
 use crate::databricks::conversion::_helpers::expressions::literals::{
-    boolean, cast, literal, negated, null, try_cast,
+    boolean, cast, literal, negated, null, quoted_text, try_cast, typed,
 };
 use crate::databricks::conversion::_helpers::expressions::operators::{
     arithmetic, between, case, comparison, division, in_list, logical, not, null_test,
@@ -22,8 +22,10 @@ use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     field, identifier, node_kind, quoted, refused, understood,
 };
-use crate::databricks::conversion::constants::{COLLATION_KIND, COLUMN_RULE, INDEX_RULE};
-use crate::databricks::conversion::models::{DatabricksType, Emitted};
+use crate::databricks::conversion::constants::{
+    COLLATION_KIND, COLUMN_RULE, INDEX_RULE, STRUCT_RULE,
+};
+use crate::databricks::conversion::models::{DatabricksType, Emitted, StructField};
 
 /// `node` as DuckDB SQL with its Databricks type, or the refusal of the first unhandled part.
 pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
@@ -79,6 +81,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "extract" => extract(payload, site),
         "window_function" => window(payload, site),
         "subscript" => subscript(payload, site),
+        "dot" => field_access(payload, site),
         COLLATION_KIND => collate(payload, site),
         _ => Err(refused(kind, format!("no rule converts {kind}"))),
     }
@@ -135,6 +138,37 @@ fn subscript(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
             ),
         )
     })
+}
+
+/// `value.field` of a struct: the one field whose name matches in any case, as Databricks resolves it.
+fn field_access(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let dot = understood(payload, "dot", &["this", "field"])?;
+    let value = expression(field(dot, "this"), site)?;
+    let name = identifier(field(dot, "field"))?;
+    let _rule = site.log.rule(STRUCT_RULE);
+    let DatabricksType::Struct(fields) = value.data_type else {
+        return Err(refused(
+            "dot",
+            format!("no rule reads a field of a {}", value.data_type.name()),
+        ));
+    };
+    let named: Vec<&StructField> = fields
+        .iter()
+        .filter(|field| field.name.eq_ignore_ascii_case(&name))
+        .collect();
+    match named.as_slice() {
+        [found] => Ok(typed(
+            format!("struct_extract({}, {})", value.sql, quoted_text(found.name)),
+            found.data_type,
+        )),
+        _ => Err(refused(
+            "dot",
+            format!(
+                "`{name}` names no single field of a {}",
+                value.data_type.name()
+            ),
+        )),
+    }
 }
 
 /// A column of the relation the block reads, or in `ORDER BY` one of the block's outputs.

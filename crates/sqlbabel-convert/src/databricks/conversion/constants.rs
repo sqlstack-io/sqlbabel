@@ -276,6 +276,8 @@ pub const COLLECT_ORDER_ERROR: &str =
 pub const ORDERED_PICKS: &[&str] = &["FIRST", "FIRST_VALUE", "LAST", "LAST_VALUE"];
 /// ANY_VALUE, which returns any one of its group's values.
 pub const ANY_VALUE_NAME: &str = "ANY_VALUE";
+/// The struct constructor, whose field names come from its arguments' aliases, columns and positions.
+pub const STRUCT_NAME: &str = "STRUCT";
 /// The divergence of MAX_BY and MIN_BY, which break a tie on their ordering in an order neither engine defines.
 pub const PICK_TIES: &str = "max_by_ties";
 /// What MAX_BY or MIN_BY raises where rows tie on an ordering that decides the result.

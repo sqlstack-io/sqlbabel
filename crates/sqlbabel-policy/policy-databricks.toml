@@ -139,6 +139,31 @@ duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: a JSON object of each field's text in declared order, a NULL field as null."
 
 [[comparator.type_equality]]
+snowflake = "STRUCT<x1: INT>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON object of each field's text in declared order, a NULL field as null."
+
+[[comparator.type_equality]]
+snowflake = "STRUCT<x1: INT NOT NULL>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON object of each field's text in declared order, a NULL field as null."
+
+[[comparator.type_equality]]
+snowflake = "STRUCT<x1: STRING NOT NULL>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON object of each field's text in declared order, a NULL field as null."
+
+[[comparator.type_equality]]
+snowflake = "STRUCT<x1: INT, x2: STRING NOT NULL>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON object of each field's text in declared order, a NULL field as null."
+
+[[comparator.type_equality]]
+snowflake = "STRUCT<col1: INT NOT NULL, label: STRING NOT NULL>"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: a JSON object of each field's text in declared order, a NULL field as null."
+
+[[comparator.type_equality]]
 snowflake = "VOID"
 duckdb = "VARCHAR"
 reason = "A VOID column holds only NULLs, which DuckDB writes as a VARCHAR column of NULLs."

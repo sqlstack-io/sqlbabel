@@ -24,6 +24,7 @@ use crate::databricks::conversion::_helpers::functions::numbers::decimal_average
 use crate::databricks::conversion::_helpers::functions::rewrites::small_integer;
 use crate::databricks::conversion::_helpers::functions::rewrites::{applied, rewrite};
 use crate::databricks::conversion::_helpers::functions::strings::search;
+use crate::databricks::conversion::_helpers::functions::structs::struct_call;
 use crate::databricks::conversion::_helpers::functions::units::{bare_unit_rejection, unit_call};
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
@@ -41,8 +42,9 @@ use crate::databricks::conversion::constants::{
     MIN_LIST_ARGUMENTS, MODE_TIES, MODE_TIES_ERROR, MOMENT_ORDER, MOMENT_SPREAD,
     NANOS_TIMESTAMP_ERROR, ORDER_FREE_READERS, ORDERED_PICKS, ORDERING_FUNCTIONS, PERCENTILE_NAME,
     PICK_COUNT_EMPTY_ERROR, PICK_ORDER, PICK_ORDER_ERROR, PICK_TIES, PICK_TIES_ERROR, RANGE_NAME,
-    SAME_FUNCTION_RULE, SAME_FUNCTIONS, SAMPLE_MOMENTS, STRING_AGG_FUNCTION, TIME_DIFF_NAME,
-    UNIT_ARGUMENTS, UNIT_FUNCTIONS, UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
+    SAME_FUNCTION_RULE, SAME_FUNCTIONS, SAMPLE_MOMENTS, STRING_AGG_FUNCTION, STRUCT_NAME,
+    STRUCT_RULE, TIME_DIFF_NAME, UNIT_ARGUMENTS, UNIT_FUNCTIONS, UNWINDOWED_COUNTER_ERROR,
+    WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal, Signature};
 
@@ -84,6 +86,10 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
     }
     if name == ANY_VALUE_NAME && !distinct {
         return any_pick(&name, args, site);
+    }
+    if name == STRUCT_NAME && !distinct {
+        let _rule = site.log.rule(STRUCT_RULE);
+        return struct_call(&name, args, site);
     }
     if aggregated {
         let call = Aggregate {
