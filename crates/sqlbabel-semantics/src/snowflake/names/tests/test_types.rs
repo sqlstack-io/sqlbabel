@@ -8,3 +8,8 @@ pub(crate) struct ResolveNameTestCase {
     pub(crate) name: (Option<&'static str>, &'static str),
     pub(crate) expected_outcome: Result<&'static str, &'static str>,
 }
+pub(crate) struct FunctionKeyTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) parts: &'static [&'static str],
+    pub(crate) expected_outcome: Result<&'static str, &'static str>,
+}

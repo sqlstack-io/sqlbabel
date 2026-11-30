@@ -39,3 +39,26 @@ class RegistrationTestCase:
     duckdb_version: str
     handler_names: tuple[str, ...]
     expected_message: str
+
+
+@dataclass(frozen=True)
+class QualifiedCallTestCase:
+    description: str
+    sql: str
+    session: Mapping[str, str]
+    bind_check: bool
+    expected_rows: tuple[tuple[Any, ...], ...]
+
+
+@dataclass(frozen=True)
+class QualifiedRefusalTestCase:
+    description: str
+    sql: str
+    expected_refusal: str
+
+
+@dataclass(frozen=True)
+class RuntimeExtraTestCase:
+    description: str
+    extra: str
+    expected_requirements: tuple[str, ...]

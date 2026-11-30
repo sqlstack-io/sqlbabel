@@ -9,6 +9,7 @@ use sqlbabel_blocks::semi_structured::main::json_guarded::json_guarded;
 use sqlbabel_diagnostics::classification::models::Construct;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::constants::NEEDS_DIVERGENCE;
+use sqlbabel_diagnostics::refusals::main::missing::missing;
 use sqlbabel_diagnostics::refusals::main::outside_conditions::outside_conditions;
 use sqlbabel_diagnostics::refusals::main::refused_divergence::refused_divergence;
 use sqlbabel_diagnostics::refusals::models::Refusal;
@@ -17,15 +18,41 @@ use sqlbabel_semantics::snowflake::typing::models::SnowflakeType;
 use crate::snowflake::conversion::_helpers::expressions::scalar::convert_expression;
 use crate::snowflake::conversion::_helpers::support::scope::{Context, Emitted};
 use crate::snowflake::conversion::_helpers::support::site::Site;
+use crate::snowflake::conversion::_helpers::support::tree::{
+    function_construct, list, node_construct, payload_object, require_understood,
+};
+use crate::snowflake::conversion::main::_qualified_call_key::qualified_call_key;
 
 use crate::snowflake::conversion::constants::{
-    PROJECT_FUNCTION_CALL, SEMI_STRUCTURED_HOLDING, USER_OVERRIDE_RULE,
+    METHOD_CALL_KIND, PROJECT_FUNCTION_CALL, SEMI_STRUCTURED_HOLDING, USER_OVERRIDE_RULE,
 };
 use crate::snowflake::conversion::main::override_macro_name::override_macro_name;
 use crate::snowflake::conversion::models::UserOverride;
 use sqlbabel_policy::policy::constants::{PROJECT_UDF, PYTHON_VALUE_CROSSING, USER_OVERRIDE};
 use sqlbabel_semantics::schemas::models::{FunctionLanguage, FunctionTraits};
 use sqlbabel_semantics::snowflake::typing::types::{FunctionReturns, FunctionSpec};
+
+/// A call written with its schema, and maybe database, such as `analytics.dev.shout(x)`: the project function the schema declares under that name.
+pub(crate) fn qualified_call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let construct = node_construct(METHOD_CALL_KIND);
+    let call = payload_object(payload, &construct)?;
+    let context = site.context;
+    let lookup = (context.schema, context.options.current_database.as_ref());
+    let (written, key) = qualified_call_key(call, lookup).ok_or_else(|| {
+        missing(
+            construct.clone(),
+            format!("no rule converts node:{METHOD_CALL_KIND}"),
+        )
+    })?;
+    let construct = function_construct(&written);
+    require_understood(call, &["this", "method", "args"], &construct)?;
+    let key = key.map_err(|refusal| Refusal {
+        construct: Some(construct.clone()),
+        ..refusal
+    })?;
+    let spec = &context.schema.functions[&key];
+    project_call((&key, spec), list(call, "args"), &construct, site)
+}
 
 /// A scalar project function call: arguments coerced to the parameters, the result to its type.
 pub(crate) fn project_call(
