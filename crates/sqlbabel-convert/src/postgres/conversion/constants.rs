@@ -1310,7 +1310,9 @@ pub const WIDENED_TYPES: &[(
     ),
 ];
 /// The objects a `DROP` converts.
-pub const DROPPED_KINDS: &[&str] = &["TABLE", "VIEW", "SEQUENCE", "SCHEMA", "INDEX"];
+pub const DROPPED_KINDS: &[&str] = &["TABLE", "VIEW", "SEQUENCE", "SCHEMA", "INDEX", "TYPE"];
+/// The kind a `CREATE TYPE` or `DROP TYPE` names.
+pub const TYPE_KIND: &str = "TYPE";
 /// The kind a `DROP SCHEMA` names.
 pub const SCHEMA_KIND: &str = "SCHEMA";
 /// The one setting an effect case sets on DuckDB, as the parser folds it.
@@ -1327,6 +1329,8 @@ pub const INDEXES_PROBE: &str = "indexes";
 pub const SESSION_PROBE: &str = "session";
 /// The probe of a table's or view's comments.
 pub const COMMENTS_PROBE: &str = "comments";
+/// The catalogue probe of named types: each enum's labels in order, as PostgreSQL's probe also lists a composite's attributes.
+pub const TYPES_PROBE: &str = "types";
 /// The schema an unqualified name reaches: PostgreSQL's `public`, DuckDB's `main`.
 pub const DEFAULT_SCHEMAS: (&str, &str) = ("public", "main");
 /// The index method DuckDB's indexes share with PostgreSQL's default.
