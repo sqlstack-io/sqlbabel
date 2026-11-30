@@ -218,13 +218,21 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
             ..output.clone()
         }),
         (Some(input), None) => match (site.aggregates, &site.scope.groups) {
-            (true, Some(_)) if joined && qualifier.is_some() => Err(refused(
-                "column",
-                format!(
-                    "no rule checks the qualified column `{name}` against the GROUP BY of a join"
-                ),
-            )),
-            (true, Some(groups)) if !groups.contains(&name) => Err(outside(
+            (true, Some(groups))
+                if joined
+                    && !site
+                        .scope
+                        .identity(qualifier.as_deref(), &name)
+                        .is_some_and(|identity| groups.contains(&identity)) =>
+            {
+                Err(outside(
+                    "column",
+                    format!(
+                        "PostgreSQL rejects `{name}` outside an aggregate unless the query groups by it"
+                    ),
+                ))
+            }
+            (true, Some(groups)) if !joined && !groups.contains(&name) => Err(outside(
                 "column",
                 format!(
                     "PostgreSQL rejects `{name}` outside an aggregate unless the query groups by it"

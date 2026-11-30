@@ -18,8 +18,8 @@ use crate::postgres::conversion::_helpers::support::tree::{
     Payload, digits_value, field, flag, identifier, list, node_kind, quoted, refused, understood,
 };
 use crate::postgres::conversion::constants::{
-    AGGREGATE_NAMES, FIXTURE_RULE, GROUP_RULE, MAX_DECIMAL_PRECISION, ORDER_RULE, SELECT_RULE,
-    SET_ROW, SUBQUERY_COLUMN,
+    AGGREGATE_NAMES, FIXTURE_RULE, GROUP_RULE, MAX_DECIMAL_PRECISION, MERGED_KEY, ORDER_RULE,
+    SELECT_RULE, SET_ROW, SUBQUERY_COLUMN,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -195,12 +195,15 @@ pub(crate) fn block(
     if let Some(groups) = &groups {
         let keys: Vec<String> = groups
             .iter()
-            .map(
-                |name| match scope.row.iter().find(|(column, _)| column == name) {
-                    Some((_, emitted)) => emitted.sql.clone(),
-                    None => quoted(name),
-                },
-            )
+            .map(|key| match key.strip_prefix(MERGED_KEY) {
+                _ if scope.joined.is_empty() => quoted(key),
+                Some(name) => scope
+                    .row
+                    .iter()
+                    .find(|(column, _)| column == name)
+                    .map_or_else(|| quoted(name), |(_, emitted)| emitted.sql.clone()),
+                None => key.clone(),
+            })
             .collect();
         sql.push_str(&format!(" GROUP BY {}", keys.join(", ")));
     }
@@ -512,6 +515,9 @@ fn group_keys(node: &Value, scope: &Scope) -> Result<Option<Vec<String>>, Refusa
     let mut names: Vec<String> = Vec::new();
     for key in list(group_by, "expressions") {
         let column = match node_kind(key) {
+            Some(("column", column)) if !scope.joined.is_empty() => {
+                understood(column, "column", &["name", "table"])?
+            }
             Some(("column", column)) => understood(column, "column", &["name"])?,
             _ => {
                 return Err(refused(
@@ -521,7 +527,19 @@ fn group_keys(node: &Value, scope: &Scope) -> Result<Option<Vec<String>>, Refusa
             }
         };
         let name = identifier(field(column, "name"))?;
-        let Some((written, data_type)) = scope.column(&name) else {
+        let qualifier = match field(column, "table") {
+            Value::Null => None,
+            table => Some(identifier(table)?),
+        };
+        let found = match &qualifier {
+            Some(qualifier) => scope.qualified(qualifier, &name).flatten(),
+            None => scope.column(&name),
+        };
+        let identity = match scope.joined.is_empty() {
+            true => found.map(|(written, _)| written.clone()),
+            false => scope.identity(qualifier.as_deref(), &name),
+        };
+        let (Some((_, data_type)), Some(written)) = (found, identity) else {
             return Err(refused(
                 "group_by",
                 format!("`{name}` names no input column, and no rule reads it as an output name"),
@@ -545,8 +563,8 @@ fn group_keys(node: &Value, scope: &Scope) -> Result<Option<Vec<String>>, Refusa
                 ),
             ));
         }
-        if !names.contains(written) {
-            names.push(written.clone());
+        if !names.contains(&written) {
+            names.push(written);
         }
     }
     Ok(Some(names))
@@ -709,6 +727,9 @@ fn case_shadowed_column(key: &Value, site: Site<'_>) -> Option<String> {
     let Some(("column", column)) = node_kind(key) else {
         return None;
     };
+    if !site.scope.joined.is_empty() {
+        return None;
+    }
     let name = column.as_object().and_then(column_name)?;
     site.scope
         .outputs

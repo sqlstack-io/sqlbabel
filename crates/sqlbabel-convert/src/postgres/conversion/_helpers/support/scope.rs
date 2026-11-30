@@ -2,6 +2,8 @@
 
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
+use crate::postgres::conversion::_helpers::support::tree::quoted;
+use crate::postgres::conversion::constants::MERGED_KEY;
 use crate::postgres::conversion::models::{Emitted, PostgresType};
 
 /// A relation's columns: the name as defined, and the PostgreSQL type.
@@ -28,6 +30,8 @@ pub(crate) struct Scope {
     pub(crate) joined: Vec<(String, Columns)>,
     /// For a block reading joined relations, the joined row's columns in `*` order with their DuckDB SQL: each merged `USING` column once, then the others.
     pub(crate) row: Vec<(String, Emitted)>,
+    /// For a block reading joined relations, the names of its merged `USING` columns, which only a bare name reads.
+    pub(crate) merged: Vec<String>,
 }
 
 impl Scope {
@@ -55,6 +59,25 @@ impl Scope {
             (Some(column), None) => Some(column),
             _ => None,
         })
+    }
+
+    /// Which column of a joined block `qualifier.name` or a bare `name` reads, as `GROUP BY` compares them: a merged column by its name, any other by its DuckDB SQL; `None` when it reads none or several.
+    pub(crate) fn identity(&self, qualifier: Option<&str>, name: &str) -> Option<String> {
+        match qualifier {
+            Some(qualifier) => self
+                .qualified(qualifier, name)
+                .flatten()
+                .map(|(written, _)| format!("{}.{}", quoted(qualifier), quoted(written))),
+            None if self.ambiguous(name) => None,
+            None if self.merged.iter().any(|merged| merged == name) => {
+                Some(format!("{MERGED_KEY}{name}"))
+            }
+            None => self
+                .row
+                .iter()
+                .find(|(column, _)| column == name)
+                .map(|(_, emitted)| emitted.sql.clone()),
+        }
     }
 
     /// Whether more than one of the columns the block reads is called `name`, which PostgreSQL rejects as ambiguous.
