@@ -7,6 +7,7 @@ use crate::clickhouse::conversion::_helpers::expressions::conversions::{
     accurate_call, conversion_call, conversion_function, same_value,
 };
 use crate::clickhouse::conversion::_helpers::expressions::dispatch::{distinct, expression};
+use crate::clickhouse::conversion::_helpers::expressions::strings::concat_call;
 use crate::clickhouse::conversion::_helpers::expressions::literals::{condition, predicate};
 use crate::clickhouse::conversion::_helpers::expressions::operators::{
     ZeroDivisor, arithmetic, comparison, conditional, divide, integer_division, logical, negate,
@@ -142,6 +143,7 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
             }
             conditional(&branches, otherwise, site, &name)
         }
+        "concat" => concat_call(&name, &arguments, site),
         "accurateCast" | "accurateCastOrNull" | "accurateCastOrDefault" => {
             accurate_call(&name, &arguments, site)
         }

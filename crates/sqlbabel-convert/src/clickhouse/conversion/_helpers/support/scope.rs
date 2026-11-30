@@ -1,5 +1,7 @@
 //! What an expression can see: the columns of the relation it reads and the aliases defined before it.
 
+use std::cell::RefCell;
+
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 
 use crate::clickhouse::conversion::models::{ClickHouseType, Emitted};
@@ -26,6 +28,8 @@ pub(crate) struct Scope {
     pub(crate) columns: Vec<Column>,
     /// The aliases the select list defines, each with what it stands for; ClickHouse reads them anywhere in the block.
     pub(crate) aliases: Vec<(String, Emitted)>,
+    /// The error ClickHouse raises when it analyses the block, before it reads a row, when a rule found one.
+    pub(crate) rejection: RefCell<Option<&'static str>>,
 }
 
 impl Scope {
@@ -36,6 +40,11 @@ impl Scope {
             (Some(column), None) => Some(column),
             _ => None,
         }
+    }
+
+    /// Records that ClickHouse rejects the block with `message` when it analyses it, whatever its rows.
+    pub(crate) fn reject(&self, message: &'static str) {
+        self.rejection.borrow_mut().get_or_insert(message);
     }
 
     /// What the alias `name` stands for, compared exactly.

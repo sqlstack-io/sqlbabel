@@ -112,6 +112,8 @@ pub const CODE_KINDS: &[(i64, ErrorKind)] = &[
     (407, ErrorKind::NumericOverflow),
     (321, ErrorKind::NumericOverflow),
     (69, ErrorKind::InvalidArgument),
+    (12, ErrorKind::InvalidArgument),
+    (349, ErrorKind::InvalidArgument),
     (36, ErrorKind::InvalidArgument),
     (43, ErrorKind::Compilation),
     (42, ErrorKind::Compilation),
