@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.41.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.40.0...v0.41.0) (2026-11-30)
+
+
+### Features
+
+* **databricks:** convert more functions, collations, GROUP BY positions and pipelines ([#344](https://github.com/sqlstack-io/sqlbabel/issues/344)) ([14ea156](https://github.com/sqlstack-io/sqlbabel/commit/14ea156e5c19115da2e7ae014b3c868a0e823e83))
+
+
+### Bug Fixes
+
+* **blocks:** refuse a requested bind check when built without DuckDB ([#347](https://github.com/sqlstack-io/sqlbabel/issues/347)) ([45ee8bf](https://github.com/sqlstack-io/sqlbabel/commit/45ee8bf060709d60cd3c47cc71193337499e5e09))
+* **convert:** resolve qualified calls to project functions ([#343](https://github.com/sqlstack-io/sqlbabel/issues/343)) ([156d4a2](https://github.com/sqlstack-io/sqlbabel/commit/156d4a20e3f0a78c5ab4a93226ed69565b4f25a5))
+* **sqlite:** convert bound parameters with --bind and bindings ([#348](https://github.com/sqlstack-io/sqlbabel/issues/348)) ([b1dbe70](https://github.com/sqlstack-io/sqlbabel/commit/b1dbe70e28cb8250d7134965b521bee09c1bfd8d))
+
 ## [0.40.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.39.0...v0.40.0) (2026-11-30)
 
 
