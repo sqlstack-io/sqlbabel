@@ -1,0 +1,13 @@
+# Statements a declared divergence makes DuckDB raise on where Snowflake returned rows, each raise
+# the converted SQL's loud failure in place of a wrong value. A group sets its statements aside from
+# its forms' state once a reviewer signs it off in reviews/results.toml.
+
+[[declared]]
+id = "any-value-float-zero"
+divergence = "any_value_float_zero"
+reason = "Snowflake's ANY_VALUE of a FLOAT group holding a zero can return a zero whose sign no row holds; the converted SQL raises for a FLOAT group holding a zero of either sign, naming MIN or MAX as the deterministic alternative, rather than return a zero of the other sign."
+statements = [
+  "aggregate/signed_zero_ties.toml#any_value_one_zero_or_nan",
+  "aggregate/signed_zero_ties.toml#any_value_signed_zeros",
+  "generated/hazards/named_aggregates__aggregate.toml#fn_any_value_0_float_negative_zero",
+]

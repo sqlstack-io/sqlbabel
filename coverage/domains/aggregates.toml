@@ -12,7 +12,7 @@ rows = "group"
 template = "ANY_VALUE({0})"
 query = "SELECT g, {expression} AS r FROM input GROUP BY g ORDER BY g"
 category = "aggregate"
-divergences = { mixed = "any_value_choice", null_beside_value = "any_value_choice", duplicates = "any_value_choice" }
+divergences = { "float.negative_zero" = "any_value_float_zero" }
 row_groups = true
 
 [[rule.form]]

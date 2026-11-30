@@ -1230,11 +1230,10 @@ fn aggregate_evidence() -> tempfile::TempDir {
     );
     let cases = directory.path().join("cases/aggregate");
     std::fs::create_dir_all(&cases).expect("cases directory");
-    std::fs::copy(
-        cases_dir().join("aggregate/aggregates_batch2.toml"),
-        cases.join("aggregates_batch2.toml"),
-    )
-    .expect("case copied");
+    for file in ["aggregates_batch2.toml", "signed_zero_ties.toml"] {
+        std::fs::copy(cases_dir().join("aggregate").join(file), cases.join(file))
+            .expect("case copied");
+    }
     copy_files(&results_dir(), &directory.path().join("evidence/results"));
     directory
 }
