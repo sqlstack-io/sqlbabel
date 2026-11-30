@@ -163,17 +163,11 @@ fn json_value(name: &str, value: &Emitted, target: PostgresType) -> Result<Emitt
 pub(crate) fn collected(
     name: &str,
     args: &[Emitted],
-    (written, filter, distinct, windowed): (&[Value], Option<&str>, bool, bool),
+    (written, filter, distinct): (&[Value], Option<&str>, bool),
     site: Site<'_>,
 ) -> Option<Result<Emitted, Refusal>> {
     if !COLLECTED_AGGREGATES.contains(&name) {
         return None;
-    }
-    if windowed {
-        return Some(Err(refused_function(
-            name,
-            format!("no rule converts {name} over a window"),
-        )));
     }
     Some(
         order(name, written, filter, site).and_then(|order| match distinct {
