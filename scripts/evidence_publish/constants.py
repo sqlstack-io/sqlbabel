@@ -54,6 +54,7 @@ SYNTAX_DIALECTS: tuple[str, ...] = (
     "sqlite",
     "bigquery",
     "databricks",
+    "clickhouse",
 )
 SYNTAX_COPIED: tuple[tuple[str, str], ...] = (("cases", "cases"), ("mapped-cases", "mapped-cases"))
 COPIED: tuple[tuple[str, str], ...] = (

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.38.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.37.0...v0.38.0) (2026-11-30)
+
+
+### Features
+
+* **databricks:** record and convert DDL, DML and session effects ([#335](https://github.com/sqlstack-io/sqlbabel/issues/335)) ([26545d0](https://github.com/sqlstack-io/sqlbabel/commit/26545d0d2e85cbd5209017b00ca246b4cbc9e405))
+
 ## [0.37.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.36.0...v0.37.0) (2026-11-30)
 
 
