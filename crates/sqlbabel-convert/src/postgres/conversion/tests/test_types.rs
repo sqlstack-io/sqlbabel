@@ -50,3 +50,11 @@ pub(crate) struct EffectTestCase {
     /// A fragment of the refusal's reason; empty when the statements convert.
     pub(crate) expected_refusal: &'static str,
 }
+
+/// A query over the fixture and the function calls its conversion records, each with its arguments' type families.
+pub(crate) struct RecordedCallTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    /// Each call written `NAME(FAMILY, ...)`, sorted.
+    pub(crate) expected_calls: &'static [&'static str],
+}

@@ -8,6 +8,8 @@ pub const BASELINE_FORMAT: &str = "sqlbabel-translation-results/1";
 pub const LINKS_FILE: &str = "form-links.toml";
 /// Forms DuckDB has no meaningful equivalent for, with their reasons.
 pub const NOT_TRANSLATABLE_FILE: &str = "not-translatable.toml";
+/// The type families of the first argument of function forms that share a name, in the translation directory; optional.
+pub const ARGUMENT_TYPES_FILE: &str = "argument-types.toml";
 /// The reviewers' sign-offs of the links and the list.
 pub const RESULTS_REVIEW_FILE: &str = "reviews/results.toml";
 /// The committed outcomes the gate compares with.

@@ -1,6 +1,7 @@
 //! Function calls: the scalar functions DuckDB computes as PostgreSQL does, and function-style casts.
 
 use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ShapeArgument;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::expressions::arrays::array_function;
@@ -27,8 +28,9 @@ use crate::postgres::conversion::_helpers::support::tree::{
     field, list, outside_function, refused_function, understood,
 };
 use crate::postgres::conversion::constants::{
-    AGGREGATE_NAMES, CAST_FUNCTIONS, CAST_RULE, NUMBER_FUNCTION_RULE, SAME_FUNCTION_RULE,
-    SEQUENCE_RULE, TYPE_OF_RULE, UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT, WINDOW_ONLY_FUNCTIONS,
+    AGGREGATE_NAMES, ARGUMENT_CONSTRUCT, CAST_FUNCTIONS, CAST_RULE, NUMBER_FUNCTION_RULE,
+    SAME_FUNCTION_RULE, SEQUENCE_RULE, TYPE_OF_RULE, UUID_VARIANT_DIGIT, UUID_VERSION_DIGIT,
+    WINDOW_ONLY_FUNCTIONS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -71,12 +73,42 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         .iter()
         .map(|argument| expression(argument, site))
         .collect::<Result<_, _>>()?;
+    site.log
+        .enter(&format!("fn:{}", name.to_ascii_uppercase()), false);
+    for (index, argument) in args.iter().enumerate() {
+        site.log.enter(ARGUMENT_CONSTRUCT, false);
+        site.log
+            .leave(Some(shape_argument(argument)), (index, Some(index)));
+    }
+    let converted = known_function(&name, &args, site);
+    let argument = match &converted {
+        Ok(emitted) => Some(shape_argument(emitted)),
+        Err(_) => None,
+    };
+    site.log
+        .leave(argument, (std::ptr::from_ref(payload) as usize, None));
+    converted
+}
+
+/// A converted argument as a shape records it: its type's name without a length or precision, and whether it is a literal.
+fn shape_argument(argument: &Emitted) -> ShapeArgument {
+    let name = argument.data_type.name();
+    ShapeArgument {
+        family: name.split('(').next().unwrap_or_default().to_owned(),
+        literal: argument.literal.is_some(),
+        source: None,
+    }
+}
+
+/// A scalar function, a function-style cast or `mod` over its converted arguments.
+fn known_function(name: &str, args: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let name = name.to_owned();
     if let Some((_, target)) = CAST_FUNCTIONS
         .iter()
         .find(|(function, _)| *function == name)
     {
         let _rule = site.log.rule(CAST_RULE);
-        return match args.as_slice() {
+        return match args {
             [value] => cast_value(value, *target).ok_or_else(|| {
                 outside_function(
                     &name,
@@ -102,25 +134,25 @@ pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         pattern_function,
         string_function,
     ] {
-        if let Some(converted) = function(&name, &args, site) {
+        if let Some(converted) = function(&name, args, site) {
             return converted;
         }
     }
     match name.as_str() {
         "abs" | "@" | "coalesce" | "greatest" | "least" | "nullif" => {
-            same_function(&name, &args, site)
+            same_function(&name, args, site)
         }
-        "uuid_extract_version" => uuid_version(&args, site),
-        "pg_typeof" => type_of(&args, site),
-        "nextval" | "currval" => sequence_value(&name, &args, site),
-        "mod" => match args.as_slice() {
+        "uuid_extract_version" => uuid_version(args, site),
+        "pg_typeof" => type_of(args, site),
+        "nextval" | "currval" => sequence_value(&name, args, site),
+        "mod" => match args {
             [left, right] => divide("mod", left.clone(), right.clone(), site),
             _ => Err(refused_function(
                 &name,
                 "mod takes two arguments".to_owned(),
             )),
         },
-        _ => number_function(&name, &args, site),
+        _ => number_function(&name, args, site),
     }
 }
 

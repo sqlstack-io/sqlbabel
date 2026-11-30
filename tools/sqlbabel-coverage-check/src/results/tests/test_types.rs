@@ -67,6 +67,14 @@ pub(crate) struct DiffTestCase {
     pub(crate) expected_regression: bool,
 }
 
+/// A matching `LENGTH` statement's calls and argument types, and the forms it credits or the problem.
+pub(crate) struct TypedCallTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) calls: &'static [(&'static str, &'static [&'static str])],
+    pub(crate) argument_types: &'static str,
+    pub(crate) expected_forms: Result<&'static [&'static str], &'static str>,
+}
+
 /// The keys of one statement calling SUM, REGR_SYY, EXTRACT or CURRENT_DATE, and the forms it credits.
 pub(crate) struct CallShapeTestCase {
     pub(crate) description: &'static str,

@@ -14,6 +14,12 @@ separately from syntax coverage, and every figure comes from the checker.
   rest, and lists the constructs that name no form of their own. A `[[link]]` with
   `except_within_ulps = true` skips statements matching only within ULPs: they count neither for
   nor against its forms, while every other statement it links still does.
+- `argument-types.toml` (optional): for a function name several forms share, the type families
+  each form's first argument takes (`[[form]]` with `id` and `first`), as the dialect's converter
+  names them. A statement recording its calls with their argument types links a call only to the
+  listed forms whose families hold its first argument; a form the file does not list, and a call
+  the statement records no types for, still link by name. The families are part of the
+  function-links index the review signs.
 - `not-translatable.toml`: forms with no meaningful DuckDB translation, in groups, each with its
   reason. A group leaves the denominator only once a reviewer signs it off in
   `reviews/results.toml`, which binds its reason and forms by SHA-256.

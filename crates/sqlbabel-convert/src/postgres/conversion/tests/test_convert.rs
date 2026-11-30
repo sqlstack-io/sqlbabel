@@ -4,8 +4,10 @@ use sqlbabel_diagnostics::refusals::models::RefusalCategory;
 
 use crate::postgres::analysis::main::analyze::analyze;
 use crate::postgres::conversion::models::PostgresType;
+use crate::postgres::conversion::tests::helpers::recorded_calls;
 use crate::postgres::conversion::tests::test_types::{
-    CategoryTestCase, ConstructTestCase, ConvertTestCase, DivergenceTestCase, RefuseTestCase,
+    CategoryTestCase, ConstructTestCase, ConvertTestCase, DivergenceTestCase, RecordedCallTestCase,
+    RefuseTestCase,
 };
 
 const FIXTURE: &str = "WITH input AS (SELECT * FROM (VALUES (1, CAST(-7 AS integer), CAST('a' AS text), \
@@ -526,6 +528,31 @@ fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_t
         let refused = analyze(&format!("{FIXTURE}{}", test_case.query)).is_err();
         assert_eq!(
             refused, test_case.expected_refused,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_function_calls_when_converted_then_each_records_its_arguments_type_families() {
+    let test_cases = [
+        RecordedCallTestCase {
+            description: "length of text and of bytea record their own families, so each links to its own form",
+            query: "SELECT length(s) AS a, length(CAST(s AS bytea)) AS b FROM input",
+            expected_calls: &["LENGTH(BYTEA)", "LENGTH(TEXT)"],
+        },
+        RecordedCallTestCase {
+            description: "a nested call records the outer call with the inner call's result type",
+            query: "SELECT upper(lower(s)) AS a FROM input",
+            expected_calls: &["LOWER(TEXT)", "UPPER(TEXT)"],
+        },
+    ];
+
+    for test_case in test_cases {
+        assert_eq!(
+            recorded_calls(&format!("{FIXTURE}{}", test_case.query)),
+            test_case.expected_calls,
             "{}",
             test_case.description
         );
