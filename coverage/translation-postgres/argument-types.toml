@@ -1,0 +1,240 @@
+# For function names several PostgreSQL forms share, the type families each form's first argument
+# takes, as the PostgreSQL converter names them (an array's family starts with `_`; UNKNOWN is an
+# untyped NULL, which PostgreSQL resolves to text). A call whose first argument has a family links
+# only to the forms listing it; a statement that records no call of the name links by name alone.
+
+[[form]]
+id = "pg.functions.array.unnest"
+first = ["_INT4", "_TEXT"]
+
+[[form]]
+id = "pg.functions.binarystring.bit-count"
+first = ["BYTEA"]
+
+[[form]]
+id = "pg.functions.binarystring.bit-length"
+first = ["BYTEA"]
+
+[[form]]
+id = "pg.functions.binarystring.btrim"
+first = ["BYTEA"]
+
+[[form]]
+id = "pg.functions.binarystring.get-bit"
+first = ["BYTEA"]
+
+[[form]]
+id = "pg.functions.binarystring.length"
+first = ["BYTEA"]
+
+[[form]]
+id = "pg.functions.binarystring.ltrim"
+first = ["BYTEA"]
+
+[[form]]
+id = "pg.functions.binarystring.md5"
+first = ["BYTEA"]
+
+[[form]]
+id = "pg.functions.binarystring.octet-length"
+first = ["BYTEA"]
+
+[[form]]
+id = "pg.functions.binarystring.overlay-placing-from"
+first = ["BYTEA"]
+
+[[form]]
+id = "pg.functions.binarystring.position-in"
+first = ["BYTEA"]
+
+[[form]]
+id = "pg.functions.binarystring.reverse"
+first = ["BYTEA"]
+
+[[form]]
+id = "pg.functions.binarystring.rtrim"
+first = ["BYTEA"]
+
+[[form]]
+id = "pg.functions.binarystring.set-bit"
+first = ["BYTEA"]
+
+[[form]]
+id = "pg.functions.binarystring.substr"
+first = ["BYTEA"]
+
+[[form]]
+id = "pg.functions.binarystring.substring"
+first = ["BYTEA"]
+
+[[form]]
+id = "pg.functions.binarystring.trim"
+first = ["BYTEA"]
+
+[[form]]
+id = "pg.functions.binarystring.trim-from"
+first = ["BYTEA"]
+
+[[form]]
+id = "pg.functions.bitstring.bit-count"
+first = ["BIT", "VARBIT"]
+
+[[form]]
+id = "pg.functions.bitstring.bit-length"
+first = ["BIT", "VARBIT"]
+
+[[form]]
+id = "pg.functions.bitstring.get-bit"
+first = ["BIT", "VARBIT"]
+
+[[form]]
+id = "pg.functions.bitstring.length"
+first = ["BIT", "VARBIT"]
+
+[[form]]
+id = "pg.functions.bitstring.octet-length"
+first = ["BIT", "VARBIT"]
+
+[[form]]
+id = "pg.functions.bitstring.overlay-placing-from"
+first = ["BIT", "VARBIT"]
+
+[[form]]
+id = "pg.functions.bitstring.position-in"
+first = ["BIT", "VARBIT"]
+
+[[form]]
+id = "pg.functions.bitstring.set-bit"
+first = ["BIT", "VARBIT"]
+
+[[form]]
+id = "pg.functions.bitstring.substring"
+first = ["BIT", "VARBIT"]
+
+[[form]]
+id = "pg.functions.datetime.age"
+first = ["TIMESTAMP", "TIMESTAMPTZ", "DATE"]
+
+[[form]]
+id = "pg.functions.datetime.to-timestamp"
+first = ["INT2", "INT4", "INT8", "NUMERIC", "FLOAT4", "FLOAT8", "UNKNOWN"]
+
+[[form]]
+id = "pg.functions.formatting.to-timestamp"
+first = ["TEXT", "VARCHAR", "BPCHAR", "NAME", "UNKNOWN"]
+
+[[form]]
+id = "pg.functions.geometry.length"
+first = ["LSEG", "PATH"]
+
+[[form]]
+id = "pg.functions.info.age"
+first = ["XID"]
+
+[[form]]
+id = "pg.functions.matching.substring"
+first = ["TEXT", "VARCHAR", "BPCHAR", "NAME", "UNKNOWN"]
+
+[[form]]
+id = "pg.functions.math.trunc"
+first = ["INT2", "INT4", "INT8", "NUMERIC", "FLOAT4", "FLOAT8"]
+
+[[form]]
+id = "pg.functions.net.trunc"
+first = ["MACADDR", "MACADDR8"]
+
+[[form]]
+id = "pg.functions.range.lower"
+first = ["INT4RANGE", "INT8RANGE", "NUMRANGE", "TSRANGE", "TSTZRANGE", "DATERANGE", "INT4MULTIRANGE", "INT8MULTIRANGE", "NUMMULTIRANGE", "TSMULTIRANGE", "TSTZMULTIRANGE", "DATEMULTIRANGE"]
+
+[[form]]
+id = "pg.functions.range.unnest"
+first = ["INT4MULTIRANGE", "INT8MULTIRANGE", "NUMMULTIRANGE", "TSMULTIRANGE", "TSTZMULTIRANGE", "DATEMULTIRANGE"]
+
+[[form]]
+id = "pg.functions.range.upper"
+first = ["INT4RANGE", "INT8RANGE", "NUMRANGE", "TSRANGE", "TSTZRANGE", "DATERANGE", "INT4MULTIRANGE", "INT8MULTIRANGE", "NUMMULTIRANGE", "TSMULTIRANGE", "TSTZMULTIRANGE", "DATEMULTIRANGE"]
+
+[[form]]
+id = "pg.functions.string.bit-length"
+first = ["TEXT", "VARCHAR", "BPCHAR", "NAME", "UNKNOWN"]
+
+[[form]]
+id = "pg.functions.string.btrim"
+first = ["TEXT", "VARCHAR", "BPCHAR", "NAME", "UNKNOWN"]
+
+[[form]]
+id = "pg.functions.string.length"
+first = ["TEXT", "VARCHAR", "BPCHAR", "NAME", "UNKNOWN"]
+
+[[form]]
+id = "pg.functions.string.lower"
+first = ["TEXT", "VARCHAR", "BPCHAR", "NAME", "UNKNOWN"]
+
+[[form]]
+id = "pg.functions.string.ltrim"
+first = ["TEXT", "VARCHAR", "BPCHAR", "NAME", "UNKNOWN"]
+
+[[form]]
+id = "pg.functions.string.md5"
+first = ["TEXT", "VARCHAR", "BPCHAR", "NAME", "UNKNOWN"]
+
+[[form]]
+id = "pg.functions.string.octet-length"
+first = ["TEXT", "VARCHAR", "BPCHAR", "NAME", "UNKNOWN"]
+
+[[form]]
+id = "pg.functions.string.overlay-placing-from"
+first = ["TEXT", "VARCHAR", "BPCHAR", "NAME", "UNKNOWN"]
+
+[[form]]
+id = "pg.functions.string.position-in"
+first = ["TEXT", "VARCHAR", "BPCHAR", "NAME", "UNKNOWN"]
+
+[[form]]
+id = "pg.functions.string.reverse"
+first = ["TEXT", "VARCHAR", "BPCHAR", "NAME", "UNKNOWN"]
+
+[[form]]
+id = "pg.functions.string.rtrim"
+first = ["TEXT", "VARCHAR", "BPCHAR", "NAME", "UNKNOWN"]
+
+[[form]]
+id = "pg.functions.string.substr"
+first = ["TEXT", "VARCHAR", "BPCHAR", "NAME", "UNKNOWN"]
+
+[[form]]
+id = "pg.functions.string.substring"
+first = ["TEXT", "VARCHAR", "BPCHAR", "NAME", "UNKNOWN"]
+
+[[form]]
+id = "pg.functions.string.substring-from"
+first = ["TEXT", "VARCHAR", "BPCHAR", "NAME", "UNKNOWN"]
+
+[[form]]
+id = "pg.functions.string.substring-from-for"
+first = ["TEXT", "VARCHAR", "BPCHAR", "NAME", "UNKNOWN"]
+
+[[form]]
+id = "pg.functions.string.substring-similar-escape"
+first = ["TEXT", "VARCHAR", "BPCHAR", "NAME", "UNKNOWN"]
+
+[[form]]
+id = "pg.functions.string.trim"
+first = ["TEXT", "VARCHAR", "BPCHAR", "NAME", "UNKNOWN"]
+
+[[form]]
+id = "pg.functions.string.trim-from"
+first = ["TEXT", "VARCHAR", "BPCHAR", "NAME", "UNKNOWN"]
+
+[[form]]
+id = "pg.functions.string.upper"
+first = ["TEXT", "VARCHAR", "BPCHAR", "NAME", "UNKNOWN"]
+
+[[form]]
+id = "pg.functions.textsearch.length"
+first = ["TSVECTOR"]
+
+[[form]]
+id = "pg.functions.textsearch.unnest"
+first = ["TSVECTOR"]

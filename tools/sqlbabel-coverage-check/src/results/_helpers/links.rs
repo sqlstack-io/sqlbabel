@@ -8,7 +8,7 @@ use crate::results::constants::{
     CALL, CALL_BARE, CALL_NAMED, CALL_OVER, CALL_PREFIXES, FUNCTION_PREFIX, FUNCTIONS_FAMILY,
     STATEMENT_REFUSAL,
 };
-use crate::results::models::{LinksFile, RecordedStatement, StatementOutcome};
+use crate::results::models::{LinksFile, RecordedCall, RecordedStatement, StatementOutcome};
 
 /// A function form a call links to, and the call-shape key prefix its syntax needs.
 pub(crate) type FunctionForm = (String, &'static str);
@@ -16,6 +16,8 @@ pub(crate) type FunctionForm = (String, &'static str);
 /// Function forms by the upper-case name their grammar calls, and the SHA-256 of that index.
 pub(crate) struct FunctionIndex {
     pub(crate) forms: BTreeMap<String, Vec<FunctionForm>>,
+    /// The type families a form's first argument takes, for the forms `argument-types.toml` lists.
+    pub(crate) first: BTreeMap<String, BTreeSet<String>>,
     pub(crate) sha256: String,
 }
 
@@ -87,8 +89,11 @@ fn keyword_arguments(call: &str) -> bool {
     arguments.contains(" FROM ") || arguments.contains(" IN ")
 }
 
-/// Every catalogued function form under the name its grammar calls, its reading's where one parses.
-pub(crate) fn function_index(coverage: &SyntaxCoverage) -> FunctionIndex {
+/// Every catalogued function form under the name its grammar calls, its reading's where one parses, with the first-argument families `first` lists.
+pub(crate) fn function_index(
+    coverage: &SyntaxCoverage,
+    first: &BTreeMap<String, BTreeSet<String>>,
+) -> FunctionIndex {
     let readings: BTreeMap<&str, &str> = coverage
         .readings
         .iter()
@@ -123,16 +128,38 @@ pub(crate) fn function_index(coverage: &SyntaxCoverage) -> FunctionIndex {
             .collect();
         text.push_str(&format!("{name} {}\n", ids.join(",")));
     }
+    for (id, families) in first {
+        let families: Vec<&str> = families.iter().map(String::as_str).collect();
+        text.push_str(&format!("first {id} {}\n", families.join(",")));
+    }
     FunctionIndex {
         sha256: content_sha256(text.as_bytes()),
         forms,
+        first: first.clone(),
     }
 }
 
-/// The forms `construct` links to in a statement using `used`, and whether anything accounts for it; a statement matching only `within_ulps` skips links that except it.
+/// Whether the statement's `calls` of `name` fit form `id`: some call's first argument is a family the form takes, or the form lists none, or the statement records no call of `name`.
+fn calls_fit(id: &str, name: &str, calls: &[RecordedCall], functions: &FunctionIndex) -> bool {
+    let Some(families) = functions.first.get(id) else {
+        return true;
+    };
+    let mut typed = false;
+    let mut fits = false;
+    for call in calls.iter().filter(|call| call.name == name) {
+        typed = true;
+        fits |= call
+            .arguments
+            .first()
+            .is_some_and(|family| families.contains(family));
+    }
+    !typed || fits
+}
+
+/// The forms `construct` links to in a statement using `used` and making `calls`, and whether anything accounts for it; a statement matching only `within_ulps` skips links that except it.
 fn construct_forms(
     construct: &str,
-    (used, within_ulps): (&BTreeSet<&str>, bool),
+    (used, within_ulps, calls): (&BTreeSet<&str>, bool, &[RecordedCall]),
     functions: &FunctionIndex,
     links: &LinksFile,
 ) -> (BTreeSet<String>, bool) {
@@ -144,7 +171,8 @@ fn construct_forms(
     for (id, shape) in named.into_iter().flatten() {
         accounted = true;
         let name = &construct[FUNCTION_PREFIX.len()..];
-        if used.contains(format!("{shape}{name}").as_str()) {
+        if used.contains(format!("{shape}{name}").as_str()) && calls_fit(id, name, calls, functions)
+        {
             forms.insert(id.clone());
         }
     }
@@ -178,6 +206,7 @@ pub(crate) fn link_statement(
 ) -> StatementLinks {
     let used: BTreeSet<&str> = statement.constructs.iter().map(String::as_str).collect();
     let within_ulps = statement.outcome == StatementOutcome::MatchingWithinUlps;
+    let calls = statement.calls.as_slice();
     let mut forms: BTreeSet<String> = BTreeSet::new();
     let mut unaccounted: Vec<String> = Vec::new();
     for construct in &statement.constructs {
@@ -188,7 +217,7 @@ pub(crate) fn link_statement(
             continue;
         }
         let (linked, accounted) =
-            construct_forms(construct, (&used, within_ulps), functions, links);
+            construct_forms(construct, (&used, within_ulps, calls), functions, links);
         forms.extend(linked);
         if !accounted {
             unaccounted.push(construct.clone());
@@ -200,7 +229,15 @@ pub(crate) fn link_statement(
     for key in &statement.refused {
         let mut met_with_refused = used.clone();
         met_with_refused.insert(key.as_str());
-        named.extend(construct_forms(key, (&met_with_refused, within_ulps), functions, links).0);
+        named.extend(
+            construct_forms(
+                key,
+                (&met_with_refused, within_ulps, calls),
+                functions,
+                links,
+            )
+            .0,
+        );
     }
     let whole_refusal = whole || named.is_empty();
     let refused_forms: BTreeSet<String> = match whole_refusal {

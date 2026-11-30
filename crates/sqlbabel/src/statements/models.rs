@@ -49,6 +49,16 @@ pub struct Statement {
     /// An effect case's parts and counts, which its receipt must repeat; absent for a query case.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub effect: Option<EffectCitation>,
+    /// The function calls conversion recorded, each with its arguments' types, which link a call to the form of its overload; absent when it recorded none.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub calls: Vec<Call>,
+}
+
+/// One function call as conversion recorded it: its upper-case name and its arguments' type families, in order.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+pub struct Call {
+    pub name: String,
+    pub arguments: Vec<String>,
 }
 
 /// What an effect case's receipt must name: the SHA-256 of each part of the case, and how many statements and probes it has.

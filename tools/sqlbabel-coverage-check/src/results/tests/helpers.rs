@@ -16,7 +16,7 @@ use crate::results::main::load_results_files::load_results_files;
 use crate::results::main::measure_results::measure_results;
 use crate::results::main::microsecond_receipt_problems::microsecond_receipt_problems;
 use crate::results::models::{
-    EffectCitation, RecordedStatement, ResultState, ResultsBaseline, ResultsReport,
+    EffectCitation, RecordedCall, RecordedStatement, ResultState, ResultsBaseline, ResultsReport,
     StatementOutcome, StatementsFile,
 };
 
@@ -108,6 +108,7 @@ pub(crate) fn statement(
         constructs: with_call_shapes(constructs),
         microsecond_receipt: None,
         effect: None,
+        calls: Vec::new(),
     }
 }
 
@@ -155,6 +156,75 @@ pub(crate) fn measure(
             statements,
         },
     )
+}
+
+/// The `LENGTH` forms a typed call tells apart: text and geometry.
+pub(crate) const LENGTH_FORMS: [(&str, &str); 2] = [
+    ("sf.functions.length", "LENGTH( <text> )"),
+    ("sf.functions.length-geometry", "LENGTH( <geometric_type> )"),
+];
+
+/// The `LENGTH` forms a matching statement making `calls` credits, given `argument_types` as `argument-types.toml`'s text, or the problems loading it.
+pub(crate) fn typed_credits(
+    calls: &[(&str, &[&str])],
+    argument_types: &str,
+) -> Result<Vec<&'static str>, Vec<String>> {
+    let directory = tempfile::tempdir().expect("directory");
+    let root = tree(directory.path());
+    let catalogue = root.join("catalogue/functions.toml");
+    let forms: String = LENGTH_FORMS
+        .iter()
+        .map(|(id, grammar)| call_form(id, grammar))
+        .collect();
+    let text = std::fs::read_to_string(&catalogue).expect("catalogue");
+    std::fs::write(&catalogue, format!("{text}{forms}")).expect("catalogue written");
+    let translation = directory.path().join("translation");
+    for (name, text) in [
+        ("form-links.toml", LINKS),
+        ("not-translatable.toml", ""),
+        ("reviews/results.toml", ""),
+        ("obligations/functions.toml", ""),
+        ("argument-types.toml", argument_types),
+    ] {
+        write(&translation, name, text);
+    }
+    std::fs::create_dir_all(directory.path().join("cases")).expect("cases root");
+    let coverage = load_coverage(&root, None).expect("coverage loads");
+    let files = load_results_files((&translation, &directory.path().join("cases")), &coverage)?;
+    let statement = RecordedStatement {
+        calls: calls
+            .iter()
+            .map(|(name, arguments)| RecordedCall {
+                name: (*name).to_owned(),
+                arguments: arguments
+                    .iter()
+                    .map(|family| (*family).to_owned())
+                    .collect(),
+            })
+            .collect(),
+        ..statement("f.toml#c", StatementOutcome::Matching, &["fn:LENGTH"])
+    };
+    let report = measure_results(
+        &coverage,
+        &files,
+        &StatementsFile {
+            format: STATEMENTS_FORMAT.to_owned(),
+            statements: vec![statement],
+        },
+    )?;
+    Ok(LENGTH_FORMS
+        .iter()
+        .map(|(id, _)| *id)
+        .filter(|id| credited(&report, id))
+        .collect())
+}
+
+/// Whether a statement links to the form `id` in `report`.
+fn credited(report: &ResultsReport, id: &str) -> bool {
+    report
+        .form_results
+        .iter()
+        .any(|form| form.id == id && form.statements > 0)
 }
 
 /// No translation file text, for a fixture that writes none.
