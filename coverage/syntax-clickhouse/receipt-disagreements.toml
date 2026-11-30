@@ -1,0 +1,3397 @@
+# ClickHouse receipts the parser contradicts today, which the syntax gate tolerates until fixed.
+#
+# `make check-syntax` fails on any receipted case the parser contradicts that this file does
+# not list, whatever the case's mark or expectation: a syntax error the parser accepts, or a
+# statement the engine parsed that the parser rejects. It also fails on an entry the parser
+# now agrees with, and on an entry the target branch's copy does not have, so the file only
+# shrinks: each grammar fix deletes its own entries. Case keys are listed under their form;
+# other_receipts_contradicted lists receipts no obligation judges by their full id.
+
+other_receipts_contradicted = [
+]
+
+[syntax_errors_accepted]
+"ch.ddl.alter.column.add-column" = [
+  "k70b7bfb71c98",
+]
+"ch.ddl.alter.column.alter-table-add-drop" = [
+  "k0b4f1f47ddf8",
+  "k37cf078ef4de",
+  "k4cf988481ebc",
+  "k52482f9737f5",
+  "k5b87a689d970",
+  "k9b43d1215aae",
+]
+"ch.ddl.alter.column.alter-table-materialize-column" = [
+  "k138ede4bcfea",
+  "k27424f2e4e76",
+  "k6205cb6e549e",
+  "k65ffa3722f40",
+  "k67611e74cb63",
+  "k9e8f9f9576e9",
+  "kcd3dad6fcc24",
+  "kdaafe7620411",
+  "kdfe8513dc22d",
+  "kf873ac6cb6f9",
+  "kfe41e30c83a3",
+]
+"ch.ddl.alter.column.alter-table-modify-column" = [
+  "k0bf8887b9001",
+  "k2f890d16c6db",
+  "k3cf53e82cfb1",
+  "k9e3213ca1454",
+  "ka474336a7536",
+]
+"ch.ddl.alter.column.alter-table-modify-column.modify-column-modify-setting" = [
+  "k01c27fb819a2",
+  "k0293e5918dc2",
+  "k8f0faa1f00e3",
+  "kf8e7e172dd85",
+]
+"ch.ddl.alter.column.alter-table-modify-column.modify-column-reset-setting" = [
+  "k64a1142e26c8",
+  "k80c76814642c",
+  "k82caea4a3be1",
+  "ka473b47689ad",
+]
+"ch.ddl.alter.column.clear-column-in-partition" = [
+  "k27d06ac80a63",
+  "k50d7fd763559",
+  "k5199609e75d1",
+  "k7ab73abfda06",
+  "k7c3cc23aa076",
+  "k9688771690d4",
+  "kc458e4699f90",
+]
+"ch.ddl.alter.column.comment-column" = [
+  "k19e550007f08",
+  "k49487a55801b",
+  "k787a34550f6f",
+  "ka1fc8b195908",
+]
+"ch.ddl.alter.column.drop-column" = [
+  "k6f43ebabdfcf",
+]
+"ch.ddl.alter.column.modify-column-alter-column" = [
+  "k1fd3da00edb3",
+  "k3e432e18859d",
+  "k7b0f2b6e6f0c",
+  "k849f2be28c70",
+  "k89b5f2c6e311",
+  "k90f8dd1bf5b3",
+  "k94853b933602",
+  "kb1d2e484ff49",
+  "kb74129833355",
+  "kc096f7f23243",
+  "ke035eed02aad",
+  "kef1fd9a505a0",
+]
+"ch.ddl.alter.column.rename-column-to" = [
+  "k8091d5d435d4",
+]
+"ch.ddl.alter.comment" = [
+  "k006219bde737",
+  "k0f6703ce8e34",
+  "k517980f4130d",
+  "k76bac40ea6c7",
+  "kcd13afc3f1b3",
+  "ke444753a26ed",
+]
+"ch.ddl.alter.constraint.add-constraint-check" = [
+  "k08b3828ae40c",
+  "k0c06b3db1254",
+  "k1090c19fe207",
+  "k10a789760ddb",
+  "k1989b896ad8c",
+  "k2fd47969a864",
+  "k3d6376ec19e8",
+  "k3e65d3588d49",
+  "k485c8c86ab20",
+  "k4a467882a7d2",
+  "k6c20ffb52c1d",
+  "kba63828d9de7",
+]
+"ch.ddl.alter.constraint.drop-constraint" = [
+  "k111669a3340c",
+  "k132c64ab245f",
+  "k1684a322245c",
+  "k2d37a6999844",
+  "k8f34d72db302",
+  "kb90244d34ba3",
+  "ke067e9a1af21",
+  "ke65fb0ec0906",
+  "ke8db2723a3e4",
+]
+"ch.ddl.alter.database-comment" = [
+  "k1b6342380e4b",
+  "k2585c61b9b2a",
+  "k3265e7eddb25",
+  "k338ba16c6afe",
+  "k5e906785aefa",
+  "k8384dca0dd84",
+  "k96425882aac1",
+  "ka79ff0230734",
+  "kbd65b2bba540",
+  "kcf495d66e0a1",
+  "kd2a9dd0df185",
+  "ke0efd77f8942",
+  "kecdcd6dc40db",
+]
+"ch.ddl.alter.named-collection" = [
+  "k11757a469b0a",
+  "k192dc5b9c371",
+  "k2e0be25d2ab9",
+  "k30b2235b35ed",
+  "k4d50f2a1c5e9",
+  "k5417469a5107",
+  "k6563ea71b917",
+  "k6d4734e3dae8",
+  "k71aa2c8b1233",
+  "k97bb82f548b1",
+  "kca4043d98826",
+  "ke9802cd70dd6",
+  "ked106237f41e",
+  "kf10a65360d66",
+]
+"ch.ddl.alter.order-by" = [
+  "k294c1ab35e78",
+  "k3171eee3a7df",
+  "k667fb32c3812",
+  "k8180b45ad0ac",
+  "k998e7f5b3fb3",
+  "kd73b2cf71320",
+  "kd8d390f69bfe",
+  "kd9fd7b7e2901",
+]
+"ch.ddl.alter.partition.attach-partition-from" = [
+  "k008fa8d9baa6",
+  "k095d64c95a47",
+  "k5f62fc215b78",
+  "k95b9625d9392",
+  "kaa475dff7d19",
+  "kf648b72d3383",
+]
+"ch.ddl.alter.partition.attach-partition-part" = [
+  "k0f4f384b2dd3",
+  "k4c6d68674def",
+  "k55927d650a9f",
+  "k6b4d13e53c11",
+  "k7287dce1fc21",
+  "k8374bd03ecac",
+  "kcdd9ae11f4cb",
+  "ke7c2e3ce02fa",
+]
+"ch.ddl.alter.partition.clear-column-in-partition" = [
+  "k0818725f7975",
+  "k08aef5da82d4",
+  "k36a370793202",
+  "k65c452bb3103",
+  "k6fd79f138861",
+  "k87f05861deb3",
+  "k8cd84a398ee2",
+  "kcbaac24ce47d",
+  "kde6601bbc805",
+]
+"ch.ddl.alter.partition.clear-index-in-partition" = [
+  "k06a08f29241c",
+  "k13254280816c",
+  "k38c21f3a14b4",
+  "k3be681ac9cc9",
+  "k9623c71eee29",
+  "ka7189836ede3",
+  "kacaec82f0d1f",
+  "kae04904b0c7a",
+  "kc7569b29c836",
+  "kea0e8b551e17",
+]
+"ch.ddl.alter.partition.delete-where" = [
+  "k55e193a7d2d1",
+  "k9051f20da316",
+  "k90f25ca966e5",
+  "kaac561dec296",
+  "kccbbf9f642bb",
+]
+"ch.ddl.alter.partition.detach-partition-part" = [
+  "k24f000c52d82",
+  "k30f0d5975b6d",
+  "k348683a69537",
+  "k4311d2ceaec4",
+  "k5441bfd5379f",
+  "k7a005e4748e1",
+  "kad02ce3bef00",
+  "kbe7415fb10e1",
+  "kc7e37481bfc3",
+  "kfb3daf64e5d3",
+]
+"ch.ddl.alter.partition.drop-detached-partition-part" = [
+  "k079d9f16e2c5",
+  "k3de090ce12c2",
+  "k76078e665ea5",
+  "k7f8cc6b2635f",
+  "kba75b1ab39ab",
+  "kc1c927be5c72",
+  "kc65e00ebd678",
+  "kd36b16e95742",
+  "kde325b472dd4",
+  "kde3bef628a67",
+  "kee312b93a6a5",
+]
+"ch.ddl.alter.partition.drop-partition-part" = [
+  "k014cab77766a",
+  "k3e18b8935bac",
+  "k5420fb4ebdd4",
+  "k7d59bb8d92a8",
+  "k9ba4a0777784",
+  "k9e4b77b084f3",
+  "kd411840f7df0",
+  "kd69835f8fb46",
+  "ke4e7530e747b",
+]
+"ch.ddl.alter.partition.fetch-partition-part-from" = [
+  "k20206b2d26b9",
+  "k21d5a7b8542c",
+  "k396c7af9ec21",
+  "k41ac52a09a5a",
+  "k6f098acd6785",
+  "k9ed293512b7e",
+  "kb335984be25a",
+  "kc9ad20e2c763",
+  "ke100b7fc5a12",
+  "ke71fb59808e0",
+  "ke87c3f2b7ffc",
+  "kf1ded501a3e3",
+]
+"ch.ddl.alter.partition.forget-partition" = [
+  "k06950bc09f33",
+  "k271343cda9de",
+  "kefb159c36051",
+  "kf27966956a9e",
+]
+"ch.ddl.alter.partition.freeze" = [
+  "k525bc4ef9169",
+  "kcedf4665fc99",
+  "kf0e7002dc79c",
+  "kf78e0ebde1a0",
+]
+"ch.ddl.alter.partition.move-partition-part-to" = [
+  "k0d9442a43184",
+  "k2b742a666123",
+  "k5a3d8ef3c337",
+  "k5bd323206366",
+  "k6dc5b8a27c6e",
+  "k836bd4389b09",
+  "k8bb5254f7247",
+  "k8c81c2aaec60",
+  "ka097404eb603",
+  "kbb1b9ec180eb",
+  "kbfabd55e988e",
+  "ke0702046bb39",
+  "kf37779a1263e",
+]
+"ch.ddl.alter.partition.move-partition-to-table" = [
+  "k0f644fc56a69",
+  "k246421422eb7",
+  "k275563e8f289",
+  "k315b107c8ab8",
+  "k4393841f2940",
+  "k45da8153c113",
+  "k83f46405009e",
+  "k8a9cf31ecbf2",
+  "ka05764103b91",
+  "kd18cb293b8b8",
+]
+"ch.ddl.alter.partition.replace-partition-from" = [
+  "k3ee618344bf6",
+  "k5b1b9e8c6360",
+  "k7d503dfb2bf1",
+  "k8437a98d5719",
+  "kf4081eb77908",
+]
+"ch.ddl.alter.partition.rewrite-parts" = [
+  "k4f2d0dc2b293",
+  "k7420edb316f5",
+  "k838cf17b3554",
+  "ka909ef3cee0d",
+  "ka97fd8e4d797",
+  "kfaf46087c3ad",
+]
+"ch.ddl.alter.partition.unfreeze-with-name" = [
+  "k1e3a05ec1e01",
+  "k2444e474eb13",
+  "k3221e3b7514e",
+  "k4ab2263d56af",
+  "k6373d35c8ee4",
+  "ka52115486990",
+  "kf694c83871b8",
+]
+"ch.ddl.alter.partition.update-where" = [
+  "k5887bfecdbf4",
+  "k74ec53ab1328",
+  "kb163a9773374",
+  "kb9ff936f480b",
+  "kc6d06918d9e0",
+]
+"ch.ddl.alter.projection.add-projection-select" = [
+  "k5e0561b911d9",
+  "k87f02b68ca04",
+  "ke57a4a178ae6",
+]
+"ch.ddl.alter.projection.clear-projection" = [
+  "k12dbbf475449",
+  "k1a5d364f9543",
+  "k3e2d223674ee",
+  "k80dd72a8b798",
+  "k9a8e793dcb1c",
+  "kb42fc59cc1c5",
+  "kd988b2da05d2",
+  "kde3f2ffc636e",
+  "ke12577045fbb",
+  "ke467b60f8940",
+  "kf501fd656741",
+]
+"ch.ddl.alter.projection.drop-projection" = [
+  "k1b07c4274c82",
+  "k3621cdbf1ecd",
+  "k5040bcee1562",
+  "k7766ee2c9c39",
+  "k794f31ae99f4",
+  "ka0016b21e24d",
+  "kd8506be7ddaf",
+  "kf2e6fd2df37f",
+]
+"ch.ddl.alter.projection.materialize-projection" = [
+  "k0bf01834460a",
+  "k499c7fccd609",
+  "k69d718cfe380",
+  "k6d76ea950e9a",
+  "k6f3bd9cf1ed7",
+  "ka152eb6c289e",
+  "kaa27e4296ef0",
+  "kb574d39678a6",
+  "kda2dd4c8fde5",
+]
+"ch.ddl.alter.sample-by.modify-sample-by" = [
+  "k130db7cf30f0",
+  "k13f1c5c04b5d",
+  "k2010a5ff4a6b",
+  "k516b88366788",
+  "kab565a7af392",
+  "kfd02646406ba",
+  "kffaef9a72d7e",
+]
+"ch.ddl.alter.sample-by.remove-sample-by" = [
+  "k0b08a65ad26e",
+  "k1908be7ce361",
+  "k22d0c8e26b93",
+  "k57875e1ee50f",
+  "k6d3061e03d9b",
+  "k79b00b37f1cb",
+  "k8388a0696f57",
+]
+"ch.ddl.alter.setting.alter-table-modify-reset" = [
+  "k2fb2490b6187",
+  "k3ca0138d0537",
+  "k432a6637473d",
+  "k8b5ac4f7c0e9",
+  "k99c54f397386",
+  "kd91b2192e3c8",
+]
+"ch.ddl.alter.setting.modify-setting" = [
+  "k78172c327aee",
+  "k926647034f06",
+  "kcd1c3603394f",
+  "kf5792ffcf25b",
+]
+"ch.ddl.alter.setting.reset-setting" = [
+  "k145de3981a5c",
+  "k465e07c22f50",
+  "k67d28efc575e",
+]
+"ch.ddl.alter.skipping-index.add-index-type" = [
+  "k1f01d1a308a8",
+  "k3bc44b801861",
+  "k4622a8e0adcc",
+  "k58ee88bb4289",
+  "k58ee990860ed",
+  "k65c3cef3bd79",
+  "k795eb66eb5bd",
+  "k8e91987e7f4f",
+  "k962fcfee0497",
+  "kaae620631488",
+  "kc5bd7423820f",
+  "kdbfc12e469c2",
+  "kdc9c6ea5f25f",
+  "ke876fcf44f28",
+  "kf18a269e4118",
+  "kf78488d2d8f0",
+  "kff7dc6d090dd",
+]
+"ch.ddl.alter.skipping-index.clear-index" = [
+  "k0753157db8f2",
+  "k079fb84da802",
+  "k421c4fe41845",
+  "k838ef0c958e0",
+  "ka71cd2b03f28",
+  "kbc4d25d146bf",
+  "kfd562836bec0",
+  "kfe8a1f3ae321",
+]
+"ch.ddl.alter.skipping-index.drop-index" = [
+  "k08f746e922a0",
+  "k0b5b5fec094d",
+  "k0e102fe04895",
+  "k237cb16c7cde",
+  "k401bebac2e42",
+  "ke54b8199aa5c",
+  "ke56641762c4b",
+]
+"ch.ddl.alter.skipping-index.materialize-index" = [
+  "k03172ec4cde4",
+  "k054a3eeb6877",
+  "k26e5528d34c6",
+  "k7cbe5a76db61",
+  "kabf4cb083fee",
+  "kb2331dbafec7",
+  "kb4e5f552a31d",
+  "kedaf5919ab96",
+  "kf11da343ef0b",
+]
+"ch.ddl.alter.statistics.add-statistics-type" = [
+  "k0d1dfdd8960b",
+  "k0ef2a5fa8452",
+  "k1bb51c0dbb59",
+  "k312214acc4f0",
+  "k36b7c7721242",
+  "k4ec3a995e99d",
+  "k9a418f2e1b06",
+  "k9e7d2f79e934",
+  "ke417d61fbb8f",
+  "kf090eb8264a5",
+  "kfdf34aafb2cb",
+]
+"ch.ddl.alter.statistics.clear-statistics" = [
+  "ka06d1c8a1996",
+  "kc173cf0bde6d",
+  "kc7206f1c0904",
+  "kd0c2f0669253",
+  "kdd6a8dcc361e",
+  "kddc127df5129",
+  "kea8e7105d706",
+]
+"ch.ddl.alter.statistics.drop-statistics" = [
+  "k2412fd291f4f",
+  "k2cea289f0ed2",
+  "k6af9e6660a36",
+  "k836471a7cd17",
+  "k9a66332ef9d4",
+  "kcd994e0f2cdc",
+]
+"ch.ddl.alter.statistics.materialize-statistics-all" = [
+  "k3420fbc68bec",
+  "k390102b8d6ec",
+  "k651e57152c80",
+  "k8876eae33f85",
+  "k9b3e6a74be8e",
+  "kba69e75059ec",
+  "kd960d40a74c4",
+]
+"ch.ddl.alter.statistics.modify-statistics-type" = [
+  "k0c8533755e46",
+  "k312501fc2b1e",
+  "k5bf5d976ded5",
+  "k77fa5673e2df",
+  "k815c4fff54ef",
+  "k8391c495665c",
+  "k83e91fef042e",
+  "ka3247865a0c5",
+]
+"ch.ddl.alter.ttl.modify-ttl" = [
+  "k25538eeb7407",
+  "k58e95876b42a",
+  "k728be824243f",
+  "k9336506e2eed",
+  "ka9de88e5b9fb",
+  "ke2a48bed5335",
+]
+"ch.ddl.alter.ttl.remove-ttl" = [
+  "k321d55aa2062",
+  "k3d3fc3aa7f48",
+  "k5b92a1cf2f82",
+  "k736802463dfd",
+  "kba740ad7f1f6",
+  "kbcec0ccd1371",
+]
+"ch.ddl.alter.view" = [
+  "k1e6b0773c4ad",
+  "k57de7a6be617",
+  "k69706759c638",
+  "k77d523ea9e93",
+  "k91a758c9e7c9",
+  "kbf8d5023b0ca",
+  "ke9bbe37dbfa5",
+  "kf658b65add20",
+]
+"ch.ddl.attach.database" = [
+  "k02e630ad57fd",
+  "k122048947d3b",
+  "k315cd907bfda",
+  "k41a0da482284",
+  "k536e59f1dfb6",
+  "k6517c1ec71a9",
+  "kb25f583199fc",
+  "kbaa225c04123",
+  "ke80e98b324f8",
+  "kf0318db2d0d3",
+]
+"ch.ddl.attach.dictionary" = [
+  "k08bca05d4997",
+  "k1733ef4af7f5",
+  "k1e3dd523c960",
+  "k3307ad8253f2",
+  "k8d7a9b29a611",
+  "k91137233b01a",
+  "kcb9685393de4",
+  "kdabf66443046",
+  "kf683ccc5cfc3",
+]
+"ch.ddl.attach.table" = [
+  "k000a0cabe7be",
+  "k0b3724b76a6b",
+  "k315117727ede",
+  "k6000593d09b8",
+  "k9d9f59830838",
+  "kc16c9196e990",
+  "kc5c924ef34cf",
+  "kca055ada9f9a",
+  "kce0a0f34ac36",
+]
+"ch.ddl.attach.table-as-replicated" = [
+  "k3846ad1f6a60",
+  "k840dcbbe2fdd",
+  "k89fdd9017c49",
+  "k9bc1fbb296c5",
+  "kd0d76a34378e",
+  "kdacc8a035463",
+  "kf9c681616096",
+]
+"ch.ddl.attach.table-from-type1" = [
+  "k03b294d8060b",
+  "k3e9585e4edae",
+  "k641715eec615",
+  "k65b63f2ead34",
+  "k6b3c417101ea",
+  "k730869c88d64",
+  "k830afcfec86c",
+  "kc6acb61fa2db",
+  "kda4174efd595",
+]
+"ch.ddl.attach.table-uuid-type1" = [
+  "k037e585d55f9",
+  "k07a22996372c",
+  "k1e180e8d6780",
+  "k2fcc603fb73b",
+  "k5e2b387a1d66",
+  "k910620589d5e",
+  "kc01227f4a87b",
+  "kc2114823a91b",
+  "kc6cabbf32230",
+  "kd42156bf370f",
+  "kd8c55b333c4f",
+]
+"ch.ddl.create.database.database" = [
+  "k320635c6b939",
+]
+"ch.ddl.create.database.database-engine-comment" = [
+  "kb54aa11df515",
+]
+"ch.ddl.create.dictionary" = [
+  "k01da0eb44330",
+  "k04c5b0c203d3",
+  "k07f0ec49ad04",
+  "k0beb9eeac566",
+  "k0ef47922bd90",
+  "k0fd0a69e252e",
+  "k114ae10e595b",
+  "k11d22c0e6cfd",
+  "k1554390ce8ed",
+  "k160542ca220b",
+  "k1ab9b8211b8d",
+  "k1f0e0f809deb",
+  "k1fcb28580e58",
+  "k2d8115728fdb",
+  "k344fa9c56b89",
+  "k384dd5c01652",
+  "k395318ddab53",
+  "k39c768e7d889",
+  "k3cb354d7bdd1",
+  "k3cebc3c43a8a",
+  "k3eab138c5283",
+  "k3fbb9c336b1b",
+  "k4282c21f9309",
+  "k428b9c3fab89",
+  "k44b658c12e42",
+  "k4dbb24b80841",
+  "k537a7555d424",
+  "k5b70d720a955",
+  "k5e469cc608f3",
+  "k638828865f4a",
+  "k64034c7265d9",
+  "k657354e27bfc",
+  "k66dc92cf2cb4",
+  "k6ab216aa70d4",
+  "k6ad04e0413b0",
+  "k715d20d33bf7",
+  "k71edec69de84",
+  "k794874ddeb98",
+  "k7e0a85ee42b3",
+  "k827cc660ad05",
+  "k8360a58dea41",
+  "k86299231497a",
+  "k8c25aee9f882",
+  "k8ddca7db9d2d",
+  "k924e96edf82e",
+  "k931c04eb63b0",
+  "k9593f23a4f4c",
+  "k97a220f10ca1",
+  "k9fa4c50c339a",
+  "ka98b6cc643a0",
+  "kacce9744907a",
+  "kad96e5667f69",
+  "kaf329ee6b0fc",
+  "kc44a83f4cef1",
+  "kca10736aa7e4",
+  "kcc38e3b6bfe4",
+  "kcf9b164537d6",
+  "kd2678fe98dd8",
+  "kd63cbbab80da",
+  "kd65014658fff",
+  "ke6a7c7ec5281",
+  "kf14253dd9acb",
+  "kf89d28b8a667",
+  "kf8d28318ffc2",
+  "kfb737fbcfd74",
+  "kfc01b64c9edb",
+]
+"ch.ddl.create.function" = [
+  "k8642a05d123c",
+  "k9c4ef7c18a91",
+]
+"ch.ddl.create.named-collection" = [
+  "k13b33f975838",
+  "k39c359f91003",
+  "k40430b17f698",
+  "k6124a4e58536",
+  "k6a22ed80406c",
+  "k6e5520ba069e",
+  "k7b3025f193db",
+  "k846194259c62",
+  "k84a94ea3c2ae",
+  "k8d654a1e49f3",
+  "ka714364d0a22",
+  "kacc94d8d3e68",
+  "kc361b356cf39",
+  "kc5ece0431a0a",
+  "keb9b00169c1d",
+  "kfd0eaf7b4dda",
+]
+"ch.ddl.create.table.assume" = [
+  "k06a8a275ca5e",
+  "k07529eab7f4d",
+  "k1f37407524b3",
+  "k21d8f232047f",
+  "k58a4f3fc1694",
+  "k7bee38ecb444",
+  "kda6a84eb9af9",
+]
+"ch.ddl.create.table.codec" = [
+  "k05f2ddd3612a",
+  "k2c1e7e36f2ff",
+  "k704f5eca22d3",
+  "kfd371edeb788",
+]
+"ch.ddl.create.table.create-replace-table" = [
+  "k3477a9d28425",
+  "k531bcfed2302",
+  "k92e7fe8e0b0a",
+]
+"ch.ddl.create.table.create-table-as" = [
+  "k5eafbe275225",
+]
+"ch.ddl.create.table.create-table-as-alter" = [
+  "k21937b842af4",
+  "k3e7b6291589c",
+  "k6ff69519cd27",
+  "kc147733e66f7",
+  "kf9e7eed06d65",
+]
+"ch.ddl.create.table.create-table-as.from-a-table-function" = [
+  "k9cb95ac47079",
+]
+"ch.ddl.create.table.create-table-clone-as" = [
+  "k601502139618",
+]
+"ch.ddl.create.table.create-table-constraint-check" = [
+  "k23a4f29c6235",
+  "k4ea523213f5f",
+  "k56077b98ef27",
+  "kd9ce7c8caa97",
+  "kf2f7926433fb",
+  "kfc291cac70d7",
+]
+"ch.ddl.create.table.create-table-engine" = [
+  "k0bf7b4424985",
+  "k0daf76a4a324",
+  "k0ef9c1498135",
+  "kd11c62b515ca",
+  "kd423baa0354a",
+]
+"ch.ddl.create.table.create-table-engine-as" = [
+  "k76e8730284b1",
+]
+"ch.ddl.create.table.create-table-engine-comment" = [
+  "k31e80c2aecda",
+  "k971f5998a5ee",
+  "k9e163bebe5fd",
+  "kc1428a6549bf",
+  "kc9adb6e1b5db",
+]
+"ch.ddl.create.table.create-table-engine-primary" = [
+  "k6f8b8c84aea4",
+  "k9e3ae5c4d3d1",
+  "kab3ce7b4e492",
+  "kd4da54045872",
+  "kd8db81058fe3",
+]
+"ch.ddl.create.table.create-table-primary-key" = [
+  "k13d0e844c59e",
+  "k55e3a78c1a7c",
+  "k76f0705f53b6",
+  "kc67fad842f9a",
+  "kf9b74c85625b",
+]
+"ch.ddl.create.table.create-temporary-table" = [
+  "k1b6477621790",
+  "k2cb15b288b5a",
+  "k992c127048c8",
+  "kaae99fb805ba",
+  "kc581141bee0e",
+  "kca757e35bf30",
+  "kd4b2e2d31048",
+]
+"ch.ddl.create.view.alter-table-modify-refresh" = [
+  "k45b83192cd8d",
+  "k4b2a58a502d1",
+  "k59bf8be06206",
+  "k63f7f85bfd33",
+  "k7a73859fc9f6",
+  "kbe73aba08a8f",
+  "kc26b4d2da257",
+]
+"ch.ddl.create.view.alter-table-modify-sql" = [
+  "k008e021052ad",
+  "k1df886251182",
+  "k2dc9f924d088",
+  "k802369344e11",
+  "k8b9cb124b7c2",
+  "k9bac7fcdaf79",
+  "k9dacdd3630f3",
+  "kb34ccb04a7f7",
+  "kb78b0de65a18",
+  "kd5bafe9d37d1",
+  "kf62c3d9d1da7",
+]
+"ch.ddl.create.view.create-materialized-view-as" = [
+  "k0503985c2354",
+  "k14a0174b5025",
+  "k171cb1b7dbc9",
+  "k1ba07b99694c",
+  "k39863466bd98",
+  "k409842623e02",
+  "k5d5c5275d028",
+  "k65c33a07e8e7",
+  "k80b1027459d1",
+  "k84e2764144e6",
+  "k90d69aaa74c5",
+  "k950eb6f93c8f",
+  "k9bc74da7e38e",
+  "ka1b1ea3bc6d7",
+  "ka491db1ab03e",
+  "ka8d05c8cdb8e",
+  "kae7542397f65",
+  "kaf5b23781f6e",
+  "kb42f93349137",
+  "kc386007f0401",
+  "kc899e346580f",
+  "kcd45a3166bf8",
+  "kd0b2ca63540c",
+  "kfe8e8f0bac16",
+]
+"ch.ddl.create.view.create-materialized-view-refresh" = [
+  "k0676220647c8",
+  "k074ed17e2f92",
+  "k08937d5913fe",
+  "k0e91d6a3afd8",
+  "k0e9ccf50b9b4",
+  "k12cc9c2a9d15",
+  "k133c465aee75",
+  "k1c910c3f77ae",
+  "k1f3115674886",
+  "k24d7ea45a42d",
+  "k294243171652",
+  "k2de24709f851",
+  "k2e801a9bda04",
+  "k2f1b89047e93",
+  "k3cf1bc09dd3e",
+  "k404cf70d1261",
+  "k46b543f424f3",
+  "k4e9ba33d35cb",
+  "k52019db63c54",
+  "k5b46322788a1",
+  "k68572acfbfcc",
+  "k75508cac534b",
+  "k75e5a22b9934",
+  "k7e8149ecc187",
+  "k81f61b383bb6",
+  "k83fc9e1e8904",
+  "k897ab6eb803a",
+  "k9b91db0f018a",
+  "ka5801da13625",
+  "kaccc2d3e157b",
+  "kacd387c75cf7",
+  "kb4cb09d985f8",
+  "kb4d82a29607f",
+  "kb527405cfa93",
+  "kba79292b209e",
+  "kbfa9a9273b6c",
+  "kc9f57e9bb937",
+  "kd638538e99b2",
+  "kd6ba8888f202",
+  "kdbf418af790c",
+  "ke2ac1ef06775",
+  "ke3f52419109b",
+  "ke6f3a0a9e91b",
+  "kfc7a3d0b4913",
+]
+"ch.ddl.create.view.create-temporary-view-as" = [
+  "k11994dee2063",
+  "k308d36e1de5a",
+  "k4583fe68483c",
+  "k75635679f89e",
+  "k8ff7a4d35c42",
+  "kb29bd98f11fb",
+  "kb64270cbe5ba",
+  "kb949a865f31d",
+]
+"ch.ddl.create.view.create-view-as-select" = [
+  "k84ed486dbed3",
+  "kb2463110b28d",
+]
+"ch.ddl.create.view.create-view-as-select.parameterized-view" = [
+  "k2b74549c983e",
+  "k3ac539b35dd3",
+  "k3cad3f7679b9",
+  "k409777aeecfd",
+  "kbe834dfe464a",
+  "kc4ac26677068",
+]
+"ch.ddl.create.view.create-window-view-as" = [
+  "k0352a9bf064f",
+  "k09e7ab782603",
+  "k162a2e6c854e",
+  "k27f3bb87de31",
+  "k380bd043d897",
+  "k41bf07ac2939",
+  "k457cfd41b07d",
+  "k4a60b74e2d29",
+  "k575c4efffd4f",
+  "k59e498dd2e7a",
+  "k60fe9bf88dcc",
+  "k71cba83defb2",
+  "k867a582837ee",
+  "ka1ec458a4a84",
+  "kc095a01a7d7d",
+  "kcf8c51282590",
+  "kd029a71481e4",
+  "kd7f13f186067",
+  "kd9bd703e4959",
+  "kda0387188206",
+  "kf1bf02e58817",
+  "kf5693f9c8521",
+]
+"ch.ddl.create.view.watch" = [
+  "k117e9575c764",
+  "k7b18fb03292e",
+  "k8d29619e8be1",
+  "k9f837dcdc46a",
+  "ka0e1d77199b8",
+  "ke81c5096e614",
+]
+"ch.ddl.detach" = [
+  "k1ad7c332c453",
+  "k4275ee21fb37",
+  "k43168685ba66",
+  "k565d622c1a6d",
+  "k73703bf23c4c",
+  "k85eefa6b6e9c",
+  "k96652d2ed785",
+  "kd12a5c49312d",
+  "kfc65030eefac",
+]
+"ch.ddl.dictionaries.create-dictionary-array-array" = [
+  "k03e255bdcd3d",
+  "k0b24a71f8fc9",
+  "k0ded45c03a6a",
+  "k0dfb8b826edb",
+  "k10b6bb8b48f4",
+  "k1f374177addf",
+  "k2952856e6b2b",
+  "k2ce6a12c416e",
+  "k2ee0eec3a2a9",
+  "k319e8bfa084e",
+  "k36efa0eede51",
+  "k3dd79c469f8c",
+  "k4a586827e214",
+  "k5080f7322e2c",
+  "k5211fb2cd2ce",
+  "k5e3fb631189a",
+  "k5e90b4270a44",
+  "k6cc0d8c58dc1",
+  "k6fbbd2b92875",
+  "k7f127f0cc289",
+  "k82185f4244a6",
+  "k8b67d245c978",
+  "k987d8617143e",
+  "kb5cf8ecf5971",
+  "kc17ccf38053c",
+  "kc75912a406ef",
+  "kcf4a0c600791",
+  "kd29deb2cf445",
+  "kd3692d3dd581",
+  "kd589b068a4a2",
+  "ke085c0c17814",
+  "kec066c74fee2",
+  "kf4cb83da21d8",
+  "kf50cdee1897c",
+  "kf6ca258ffce0",
+  "kf75877e27d85",
+  "kfa9b5426bf33",
+  "kfde7ee023a00",
+]
+"ch.ddl.dictionaries.create-dictionary-id-uint64" = [
+  "k1a398e80641b",
+  "k6580cdfd3e98",
+  "k76ce4cd0123b",
+  "k8a8a0a0ff149",
+  "ka1fb5ee731af",
+  "kb1f3d6d70827",
+  "kc172a3d3735a",
+  "kc5a272d748b8",
+  "kf067194ccbf9",
+  "kf98b84bbdfde",
+]
+"ch.ddl.dictionaries.create-dictionary-id-uint64.numeric-key" = [
+  "k1f9e2b948c43",
+  "k29edb049f15d",
+  "k3331d2d9eaae",
+  "k504e2a500704",
+  "k7ba8b70b38bc",
+  "ke9484d8802c1",
+  "keb7e10e3cf87",
+  "ked70b0c03aab",
+  "kf118dd1d8392",
+]
+"ch.ddl.dictionaries.create-dictionary-layout-layout-type" = [
+  "k08cd5f24a429",
+  "k26c7925b2bf8",
+  "k2ba496dfa64c",
+  "k2e6dec690e45",
+  "k4f496e2c2eae",
+  "k6596b9f6d83e",
+  "k7796842c1136",
+  "kbdfd349af41a",
+  "kc1d71c16fbad",
+  "kca423aec72bb",
+  "keb89ace42017",
+]
+"ch.ddl.dictionaries.create-dictionary-lifetime" = [
+  "k09ef490c2ac2",
+  "k391c611eff26",
+  "k678b409a63e6",
+  "k918fe22d1bdb",
+  "kb90c652d8893",
+  "kdb47186028aa",
+  "kf7d22485f031",
+  "kf906b4e9c120",
+]
+"ch.ddl.dictionaries.create-dictionary-primary-key" = [
+  "k0a030bfbba93",
+  "k0f098f1a7f37",
+  "k3034d4c96d38",
+  "k512eca2b6659",
+  "k5751be4353bb",
+  "k61f14ca9e48c",
+  "k686e6f9cdca4",
+  "k6a04010e3ebc",
+  "k6b2c67d3cf10",
+  "k72e0c7845061",
+  "k753396a7c20f",
+  "k9a55a3699a0b",
+  "k9a5a6b127f63",
+  "ka353f2183dbf",
+  "ka858bc703a32",
+  "kb7670d5ac094",
+  "kcc304fde53a0",
+  "kd2c65b455e09",
+  "kf61da3b3af4e",
+  "kfebc4e84bd71",
+]
+"ch.ddl.dictionaries.create-dictionary-source-source-type" = [
+  "k09f61ecd7935",
+  "k0e82df4310c4",
+  "k32cf8e8fa3f2",
+  "k3552087cc4be",
+  "k5033d9b6e2ec",
+  "k5ae5a30c1da7",
+  "k5b63567d1a1b",
+  "k80ce39fdee6d",
+  "k8d173b637c1c",
+  "kb6394131c92a",
+  "kd06d85f9d93e",
+  "kdde59c5c0f54",
+  "kefa581dbef16",
+  "kfb1a263e9108",
+  "kff7dae758760",
+]
+"ch.ddl.dictionaries.create-dictionary-string-string" = [
+  "k098c9e013640",
+  "k20e0a8bdc549",
+  "k2f6ecaf285eb",
+  "k35f7157319f4",
+  "k3bd930a8815e",
+  "k4e67fd378d8b",
+  "k55ce2a1acb8d",
+  "k5977b8ca1417",
+  "k6a24f6b0e1d3",
+  "k6b7dc3893a3a",
+  "k6c3aed0eda0c",
+  "k6f94b2f36167",
+  "k7b0befc135de",
+  "ka4159263d990",
+  "kaca601234926",
+  "kaffa5d871618",
+  "kb318074bca9f",
+  "kc38d07caf250",
+  "kcb4bbd00b851",
+  "kce38a1b9728c",
+  "kd15749f2dc11",
+  "kd6590b7d26d7",
+  "ke31c87afa897",
+  "ke5ac5d886f83",
+  "kebcb72087455",
+  "kf241d761313c",
+]
+"ch.ddl.dictionaries.create-dictionary-string-uint32" = [
+  "k1e223930fe3a",
+  "k338ea6e6f865",
+  "k6a9b87a6c980",
+  "k73e2c45b8fe1",
+  "k82ac35ce6694",
+  "k831c341027c6",
+  "k978498d44200",
+  "k989d99d96427",
+  "ka6b623a12044",
+  "kcd93c9ebea6c",
+  "kde1e9e1ddb29",
+  "kf475d0cfa631",
+]
+"ch.ddl.dictionaries.layout-cache-size-in-cells" = [
+  "k248340e71799",
+  "k66f964a702ee",
+  "k8e1aab4cfa2a",
+  "kc29af9850879",
+  "kcac276254e9b",
+  "kf83b6158d2cb",
+]
+"ch.ddl.dictionaries.layout-complex-key-hashed" = [
+  "k160269374b22",
+  "k1957a7d40ea9",
+  "k2d72cd87f6a1",
+  "k436f4008db2b",
+  "k544a0cdd8202",
+  "k59b06495d778",
+  "k5ef8f6b33e3d",
+  "kc41b7148d13f",
+  "kc8e01e3c2f87",
+]
+"ch.ddl.dictionaries.layout-complex-key-hashed-array" = [
+  "k0b6811333ecb",
+  "k76e9cfd7566e",
+  "k9c4737315843",
+  "ke2b11929b54a",
+]
+"ch.ddl.dictionaries.layout-complex-key-sparse-hashed" = [
+  "k1030d33d359b",
+  "k45c888093103",
+  "k58489c38786a",
+  "k62f3611133da",
+  "k7e087358515f",
+  "k87d8ab077359",
+  "kad8a92a0d3d4",
+  "kd44f3bb12753",
+]
+"ch.ddl.dictionaries.layout-direct" = [
+  "k5b79b8acfcda",
+  "kceafcb86949a",
+  "kfecc0f7bd17f",
+]
+"ch.ddl.dictionaries.layout-flat-initial-array-size-max-array-size" = [
+  "k018d0ac6a590",
+  "k499b914049a3",
+  "k544fb2bf8134",
+  "k588314a2aad9",
+  "ka23d8b97f929",
+  "kca9cb238d037",
+  "kef3d21f399ed",
+  "kfc7080f4bb07",
+]
+"ch.ddl.dictionaries.layout-hashed" = [
+  "k39121b58793d",
+  "k4698d5f1d40d",
+  "kf06d8047a7f6",
+]
+"ch.ddl.dictionaries.layout-hashed-array" = [
+  "kafc332a6b1fd",
+  "kd95211ad4212",
+  "kdac83edf94b5",
+  "kec0e62c224a4",
+]
+"ch.ddl.dictionaries.layout-hashed.hashed" = [
+  "k2570eaa61e6e",
+  "k66a5223f308e",
+  "k6f6ece39f1bb",
+  "kb1a9a0b12d1a",
+  "kc33a527d003c",
+]
+"ch.ddl.dictionaries.layout-sparse-hashed" = [
+  "k0c6a14d95ded",
+  "k2603308f9aa7",
+  "k297415c89dac",
+  "k4ff607052cfe",
+  "k5f039ac2ba30",
+  "kc9a053b7a4e4",
+  "ke004aa66dcdb",
+  "kf850e350220f",
+]
+"ch.ddl.dictionaries.lifetime-min-max" = [
+  "k453e58e562ee",
+  "k52427758710c",
+  "k5d09b5f6b0cc",
+  "ka121f9e27237",
+  "kd45361b61a46",
+  "ke8bbf6ff18c0",
+]
+"ch.ddl.dictionaries.source-clickhouse" = [
+  "k0ba2a2e15831",
+  "k53c3aca54479",
+  "k7aba21f9d426",
+  "k8027f62765c4",
+  "k868870d35a48",
+  "kdf27960e657f",
+  "ke61d57d68cb6",
+  "ke9cff731ac80",
+]
+"ch.ddl.dictionaries.source-clickhouse-query" = [
+  "k12381582f7b9",
+  "k44ceea03868c",
+  "k641c756be02b",
+  "k7e27b0511c51",
+  "k99e90a6d6259",
+  "kc27e1f8e17ee",
+  "kd63a6836e55f",
+]
+"ch.ddl.dictionaries.source-file" = [
+  "k0d613053cbc9",
+  "k3e2dadf5601e",
+  "k4f7913a41778",
+  "k74332d09555a",
+  "kaa3108774700",
+  "kcb2d317d0c0c",
+  "kfeff60cc845d",
+]
+"ch.ddl.dictionaries.source-file-settings" = [
+  "k131b05ea97fb",
+  "k1fa46dafa7fe",
+  "k2b9d114aee0f",
+  "k4b698165b888",
+  "k538e2bb0ebf9",
+  "k8739357d8c76",
+  "k9fa56768779a",
+  "ka9f538e1f620",
+  "kaf8f9a629f37",
+  "kc75afd07fba0",
+  "kd09dd0dba513",
+  "kf9efcd0e6035",
+]
+"ch.ddl.dictionaries.source-odbc" = [
+  "k4e32c32ff534",
+  "k532f480b6d49",
+  "k76a82ddb26a1",
+  "k8f5781d53293",
+  "ka130c1e30efb",
+  "ka804446008f8",
+  "kb715e2dc0087",
+  "kd3e78b3fae49",
+  "kf0b4141d88fb",
+  "kf59b2061304c",
+]
+"ch.ddl.drop.database" = [
+  "k77a3d1dd94f1",
+]
+"ch.ddl.drop.dictionary" = [
+  "k5f0d3da35b38",
+  "k75b9d35da322",
+  "k9624e9397ace",
+  "k9d8458ac6dc3",
+  "kd5b9210ca283",
+  "kfc0654c16ae3",
+]
+"ch.ddl.drop.function" = [
+  "k9fc35e28358d",
+]
+"ch.ddl.drop.named-collection" = [
+  "k251ec5a4a4b3",
+  "k45cd8550917a",
+  "k6939f91b68cd",
+  "kbdbf1272bdcc",
+  "ke148d627aea3",
+  "ke62b48ab1a1a",
+  "kf28386750e7a",
+  "kfff7ecd80b2a",
+]
+"ch.ddl.drop.policy-on" = [
+  "k08d17e004195",
+  "k0a10b062da72",
+  "k15811fa1dbe0",
+  "k193021d4473a",
+  "k1cc06ccd3015",
+  "k27bd885f0ff6",
+  "k4d26a9e5809d",
+  "k521a047bbd1d",
+  "k843b9fcf1055",
+  "k9e463d1b2d47",
+  "kbc631e97d62c",
+  "kc281c7fc219d",
+  "kc857d306ec74",
+  "ke04d9d4c03db",
+]
+"ch.ddl.drop.profile" = [
+  "k72b6fc811edc",
+  "k7f7c2001e3c4",
+  "k9cd05ad59dc6",
+  "ka039af2717a7",
+  "kaeaf628abab7",
+  "kbc3d5e7c2996",
+  "kc9bb45a52c5f",
+  "ke029cd5b00ab",
+]
+"ch.ddl.drop.quota" = [
+  "k1b231cd61bed",
+  "k1d98973797f2",
+  "k24510ea341b5",
+  "k2f63fdf600fa",
+  "k6390e5bee161",
+  "kab421602467b",
+  "kc778fcf4e56a",
+  "kdabee14db7e3",
+]
+"ch.ddl.drop.role" = [
+  "k0f018dbbc54e",
+  "k19e0c5ef70a9",
+  "k5a9437bd627a",
+  "k6f030500bc03",
+  "kb3e05358aa18",
+  "kcbd87946b135",
+  "kccae23872529",
+  "kcea7c86ef858",
+]
+"ch.ddl.drop.user" = [
+  "k158a7dd5172c",
+  "k1abb5776be0f",
+  "k3173c73eede6",
+  "k5db8eaf139e0",
+  "k9c52668eab40",
+  "kbad2140b2505",
+  "ke291425ca5be",
+  "kea2580117e0c",
+]
+"ch.ddl.exchange.dictionaries-and" = [
+  "k1799dc87f68c",
+  "k439c758e9c93",
+  "k448acd422b6d",
+  "k52ab66426ac9",
+  "k6cfb4e3930b4",
+  "k714751aef38a",
+  "k97efe38c7abf",
+  "kbea1ac87f3d2",
+  "kf247229285f9",
+]
+"ch.ddl.rename.database-to" = [
+  "k0b8d6bf4ec9e",
+  "k0fecf7863283",
+  "k45c5fdc30c9a",
+  "k6c97d8791f35",
+  "k9c9c949d1984",
+  "kd0456485a697",
+  "kd274ba9e310a",
+]
+"ch.ddl.rename.dictionary-to" = [
+  "k05348bb90ed5",
+  "k2c8da138e16b",
+  "k549e125e1e5e",
+  "k5697d14c0d5a",
+  "k5d2b24a3bc80",
+  "k615d63c55887",
+  "k6199bd05264c",
+  "k6fea045bea4e",
+  "kafc0150b965a",
+]
+"ch.ddl.rename.to" = [
+  "k0b0c2a1632c6",
+  "k4eb8466e2ee8",
+  "k5e464c5841ba",
+  "k61393ba1bbb8",
+  "k70fda721ca6a",
+  "k86bfba91479b",
+  "kb64ebdc8c119",
+  "kb97ca258a0fc",
+  "kf4b919b1b9b8",
+]
+"ch.ddl.truncate.database" = [
+  "k16bfd15d7eb2",
+  "k3f55e7c01a16",
+  "k727160768933",
+  "ka3775361e0f0",
+  "kc6fb0f0558e8",
+  "kf74730d43fe2",
+]
+"ch.ddl.truncate.tables-from" = [
+  "k41deea0384aa",
+  "k72dbd5fa6948",
+  "k73eb9279ce7f",
+  "k7b1eb2c77e38",
+  "k89817b0cf6ac",
+  "k93d37b80e00b",
+  "k962743bb299f",
+  "kdc2518887aba",
+  "ke7ddd4fa8a3f",
+  "ked55ca461d7b",
+]
+"ch.ddl.undrop" = [
+  "k0b735406dc5f",
+  "k33b55985b3d6",
+  "k50f56e537485",
+  "k6905fed1335e",
+  "k985cea0204b6",
+  "kcca5d5397263",
+  "kd6c2c9bea5ed",
+  "kdb9ad1bf4903",
+  "kecf9f634e43b",
+  "kfbd202b00922",
+]
+"ch.dml.alter.apply-deleted-mask" = [
+  "k5dac4b283844",
+  "k8084b0bbb6fe",
+  "k827503f851a3",
+  "k8eb772cd1d44",
+  "k960d3d1eb132",
+  "kcf397f988a0f",
+  "ke858b9e4808a",
+  "kefba99b62d05",
+  "kfb8226f671da",
+]
+"ch.dml.alter.delete" = [
+  "k55e193a7d2d1",
+  "k9051f20da316",
+  "k90f25ca966e5",
+  "kaac561dec296",
+  "kccbbf9f642bb",
+]
+"ch.dml.alter.update" = [
+  "k5887bfecdbf4",
+  "k74ec53ab1328",
+  "kb163a9773374",
+  "kb9ff936f480b",
+  "kc6d06918d9e0",
+]
+"ch.dml.insert-into.format" = [
+  "k61b6548b055b",
+]
+"ch.dml.insert-into.function" = [
+  "k31bbf0d9b3dc",
+  "k57c18751f9b0",
+  "k689ce7b1c0a0",
+]
+"ch.dml.insert-into.settings-format" = [
+  "k3b376cf5e3d3",
+]
+"ch.dml.update" = [
+  "k1097f1b3371e",
+  "k2865cdce65c4",
+  "k38022e0cc14a",
+  "k38ba9f353a93",
+  "k3d5f93147632",
+  "k49ddc37f2d1c",
+  "k61d632e532c4",
+  "k62a84a697477",
+  "kb05d670e905f",
+  "kbd30ba722253",
+  "kcfc05519fdca",
+  "kde4fe38f750e",
+  "ke4cf16cd8ba6",
+  "ke5ae233ac3cf",
+]
+"ch.expressions.syntax.alias" = [
+  "kc3d796b3ea87",
+]
+"ch.functions.aggregate.approx-top-k.approx-top-count" = [
+  "k7a6b4d084177",
+]
+"ch.functions.aggregate.approx-top-k.approx-top-k" = [
+  "k07750e713500",
+]
+"ch.functions.aggregate.estimatecompressionratio" = [
+  "kdc691c4a5c6c",
+]
+"ch.functions.aggregate.exponentialtimedecayedcount" = [
+  "kd27ac7f5ce69",
+]
+"ch.functions.aggregate.grouparray.array-agg" = [
+  "kee59a8d5b1bc",
+]
+"ch.functions.aggregate.grouparray.grouparray" = [
+  "k943b1c6a6d7a",
+]
+"ch.functions.aggregate.grouparrayinsertat" = [
+  "k92e597466cc9",
+]
+"ch.functions.aggregate.grouparraylast" = [
+  "k38fd6ba52de2",
+]
+"ch.functions.aggregate.grouparraymovingavg" = [
+  "k415010e3eac6",
+]
+"ch.functions.aggregate.grouparraymovingsum" = [
+  "ke67e7a2cf8df",
+]
+"ch.functions.aggregate.grouparraysample" = [
+  "kc53678b3e349",
+]
+"ch.functions.aggregate.grouparraysorted" = [
+  "kf3a99802c9ba",
+]
+"ch.functions.aggregate.groupuniqarray" = [
+  "k1d347631b360",
+]
+"ch.functions.aggregate.parametric.histogram" = [
+  "kb8021ed7fb9e",
+]
+"ch.functions.aggregate.quantile.median" = [
+  "k59d699acfd7b",
+]
+"ch.functions.aggregate.quantile.quantile" = [
+  "ked0a3964b64e",
+]
+"ch.functions.aggregate.quantiledd.mediandd" = [
+  "ka03cbeb47be8",
+]
+"ch.functions.aggregate.quantiledd.quantiledd" = [
+  "kfd977e39b7a3",
+]
+"ch.functions.aggregate.quantileexact.medianexact" = [
+  "kb71eb4b5479e",
+]
+"ch.functions.aggregate.quantileexact.quantileexact" = [
+  "k2af4018bbfd7",
+]
+"ch.functions.aggregate.quantileexactexclusive" = [
+  "kcf9793a8fe37",
+]
+"ch.functions.aggregate.quantileexacthigh.medianexacthigh" = [
+  "kb47598650ea5",
+]
+"ch.functions.aggregate.quantileexacthigh.quantileexacthigh" = [
+  "kfbb92837a2f3",
+]
+"ch.functions.aggregate.quantileexactinclusive" = [
+  "k5702dc1c2434",
+]
+"ch.functions.aggregate.quantileexactlow.medianexactlow" = [
+  "k2f2ee7bbcaad",
+]
+"ch.functions.aggregate.quantileexactlow.quantileexactlow" = [
+  "k6f124c31166b",
+]
+"ch.functions.aggregate.quantilegk.mediangk" = [
+  "kf368066dd338",
+]
+"ch.functions.aggregate.quantilegk.quantilegk" = [
+  "k1585d1cf3724",
+]
+"ch.functions.aggregate.quantiles" = [
+  "ke6aa1edf4582",
+]
+"ch.functions.aggregate.quantilesexactexclusive" = [
+  "k6ea2646b23fb",
+]
+"ch.functions.aggregate.quantilesexactinclusive" = [
+  "k48ffa737adf3",
+]
+"ch.functions.aggregate.quantilesgk" = [
+  "kdfdec5fc888a",
+]
+"ch.functions.aggregate.quantiletdigest.mediantdigest" = [
+  "kdd434980d3b9",
+]
+"ch.functions.aggregate.quantiletdigest.quantiletdigest" = [
+  "kd5cb747f5ed7",
+]
+"ch.functions.aggregate.quantiletiming.mediantiming" = [
+  "k8d5ad48959bc",
+]
+"ch.functions.aggregate.quantiletiming.quantiletiming" = [
+  "k5c784b66b88e",
+]
+"ch.functions.aggregate.topk" = [
+  "k15c6951e6bfe",
+  "k85064f57c90b",
+  "k8f12246f7db2",
+]
+"ch.functions.aggregate.uniqcombined" = [
+  "k70bc453c1520",
+]
+"ch.functions.aggregate.uniqcombined64" = [
+  "k749753695593",
+]
+"ch.functions.table" = [
+  "kdac83cca9fe7",
+]
+"ch.functions.window" = [
+  "k429bdb84a93c",
+  "kcf774a3e6b7d",
+]
+"ch.functions.window.cume-dist" = [
+  "k20e45471f80b",
+]
+"ch.functions.window.dense-rank" = [
+  "k15801223c7f7",
+  "kb3919620a274",
+]
+"ch.functions.window.first-value" = [
+  "k7ea181343c54",
+  "kd5aaad619ccd",
+]
+"ch.functions.window.lag" = [
+  "k7e6443cb0fae",
+]
+"ch.functions.window.laginframe" = [
+  "k5133fae86ed7",
+  "k904b39b01f02",
+]
+"ch.functions.window.last-value" = [
+  "k77bbce978e88",
+  "kbe359e4214a1",
+]
+"ch.functions.window.lead" = [
+  "kb6e291a30f7a",
+]
+"ch.functions.window.leadinframe" = [
+  "k02fc3cfd5cd8",
+  "k3effa7822082",
+]
+"ch.functions.window.nth-value" = [
+  "k85632c957d01",
+  "kf2ab44e6bcb3",
+]
+"ch.functions.window.percent-rank" = [
+  "k5cb595f9e367",
+]
+"ch.functions.window.rank" = [
+  "k0033f7b37f54",
+  "k9873c054e514",
+]
+"ch.functions.window.row-number" = [
+  "k08c9fd830b44",
+  "k225bc7a62b37",
+]
+"ch.query.select.apply-modifier" = [
+  "kedb5ecb53084",
+]
+"ch.query.select.except-modifier" = [
+  "ka4f81f977aac",
+]
+"ch.query.select.join.paste-join" = [
+  "k7d92358c4a8c",
+]
+"ch.query.select.replace-modifier" = [
+  "k01f61c25ca3c",
+]
+"ch.query.select.select-join-on-using" = [
+  "k5aa4ca97cbe7",
+]
+"ch.query.select.union" = [
+  "k7a2a6b4b5724",
+  "k9abd207bdba4",
+]
+"ch.security_admin.alter.quota" = [
+  "k03dd889643f5",
+  "k041a52b2d40a",
+  "k0817fcf0ccdb",
+  "k24a413e66e44",
+  "k25b798ede8e8",
+  "k26d944d34e3b",
+  "k3b79d6cb16ef",
+  "k4b7858f04e36",
+  "k4fe61c6c7df1",
+  "k58a265d51e2c",
+  "k5ec03662eab5",
+  "k6745be6a9628",
+  "k6762f737a77e",
+  "k67bf8b8d56de",
+  "k6ad160dfa9ab",
+  "k6c09b29f5359",
+  "k6def9df9df55",
+  "k71e09f4154cc",
+  "k751b38c2b162",
+  "k791593b3566b",
+  "k85474d257748",
+  "k9b9838fa699a",
+  "k9d775e028324",
+  "ka790f7495c6e",
+  "ka7e87e0013f9",
+  "kadc3b59f0788",
+  "kc29de9768a52",
+  "kcdec30ffc33f",
+  "kce686c477bcb",
+  "kd262629fbe3a",
+  "kd77acfb8e4de",
+  "kdee298614df2",
+  "ke8b0befd8664",
+  "ke9e762ed63a6",
+  "keb5502f84985",
+  "keebb5a438306",
+  "kff494d0d97d1",
+]
+"ch.security_admin.alter.role" = [
+  "k096837a54592",
+  "k0dce789eed70",
+  "k12b8312a90dc",
+  "k1b3e52fa3fc4",
+  "k1ba3e2d33ba5",
+  "k2571a91b738c",
+  "k305130e2cbf2",
+  "k3cbc5efe5a65",
+  "k50a80ea34df6",
+  "k53caacfa262b",
+  "k579556b63c2a",
+  "k62f417d56922",
+  "k6823d38cddcb",
+  "k689767723cb4",
+  "k87a2ec5be06e",
+  "k8aab6ad68894",
+  "k8b8873b356ce",
+  "k8caacbbb18b3",
+  "k92219b8c9862",
+  "k95c6d9f15fd2",
+  "k9933d515e3bc",
+  "kad162d12c8ea",
+  "kaf0a69a6dcab",
+  "kc33066cce290",
+  "kd14a84b6a09c",
+  "kdb677267527d",
+  "kdc1b3a9637b1",
+  "ke1f4f21cff52",
+  "kf7d9b4dfb0b9",
+]
+"ch.security_admin.alter.row-policy" = [
+  "k065a0bbd7a99",
+  "k0a4d3aff5364",
+  "k0f922e241c0e",
+  "k16f8f8c6a269",
+  "k1fb03f6bdeec",
+  "k2b01911e7303",
+  "k301a3742f7e1",
+  "k34013051a53f",
+  "k375b37bf390e",
+  "k38cd78f61d5f",
+  "k3aaea887789c",
+  "k45aacec173c6",
+  "k4e12f96371cb",
+  "k5b013ae8552b",
+  "k5cd1cef75980",
+  "k60e7499d060b",
+  "k74ed6548b951",
+  "k7860e4c73367",
+  "k7f0f7da3d558",
+  "k8709a8233f2c",
+  "k8f326bcd374f",
+  "k97404d621d41",
+  "k9cfd0cfda005",
+  "ka48e05718879",
+  "kacd2eec9140d",
+  "kad6c617e346d",
+  "kafd2a840441a",
+  "kafd982551668",
+  "kb0c54a9f9874",
+  "kb1efa3b94552",
+  "kc926d9a08d10",
+  "kcc4cab3f1347",
+  "kd127d43f7bf2",
+  "kd18004924564",
+  "kd217a7ce903e",
+  "kd2a48c92a682",
+  "kd5e707429484",
+  "kdd3a50f4d315",
+  "kefcd86c4099c",
+  "kf1d91f2756ad",
+  "kfd09c41f0220",
+]
+"ch.security_admin.alter.settings-profile" = [
+  "k0704d8af0022",
+  "k12b816f44403",
+  "k1ce84d2914f0",
+  "k1d1d693ac89a",
+  "k228033bd9609",
+  "k2d17fe632aa8",
+  "k3064db1a8efe",
+  "k329baec1591f",
+  "k340cf09d13d1",
+  "k36585522746d",
+  "k3fd7e89be79a",
+  "k4a1abe11fb85",
+  "k571db4b3522e",
+  "k6471116d0af3",
+  "k6cfe136bd80a",
+  "k6df7374948d2",
+  "k731467ca5009",
+  "k7484629974e1",
+  "k76fefc1cc13e",
+  "k7802c24caf01",
+  "k83eea9cfbac3",
+  "k8566a2aa9c0f",
+  "k8aea54797b28",
+  "k92530e603b31",
+  "k9422f8e7a18a",
+  "k97de0f92a7de",
+  "k99a8daa43e0b",
+  "k9c34d0050a5f",
+  "ka0568aaf1453",
+  "ka1c18526672e",
+  "kb068324a6ca8",
+  "kb2eb447aef26",
+  "kbc6e19ce714f",
+  "kc485a99e2a64",
+  "kd37b0f966ee5",
+  "kd659cba0c253",
+  "kdb39630a4e26",
+  "ke117cc48d99e",
+  "ke7279e451468",
+  "kec2d2d4f8210",
+  "kec9471a9ded8",
+  "kf389f3120f49",
+  "kfe4038b1452e",
+]
+"ch.security_admin.alter.user" = [
+  "k02abd478bd23",
+  "k0513f5b53500",
+  "k05765b217fef",
+  "k068ff2ad52d2",
+  "k13b19a7cc67b",
+  "k14d0fd946708",
+  "k17d2e0941c0d",
+  "k185fb1df9dbc",
+  "k18b8388c259a",
+  "k1cb5ae788aad",
+  "k1f0a0160e56e",
+  "k1f532a27f260",
+  "k22ee97902752",
+  "k22f96148527e",
+  "k2446f453b5f3",
+  "k259737d01fe1",
+  "k266aff8c993f",
+  "k278ab79fa467",
+  "k2c2ac293a054",
+  "k2d24d6c4c2d5",
+  "k305ae2fa35ea",
+  "k30ce96058ae5",
+  "k36144bc0799e",
+  "k3639cca9ef8e",
+  "k365bcf1982b5",
+  "k371b369538ae",
+  "k3740a6c95153",
+  "k3bfa5cc260ed",
+  "k3c70f6f38f54",
+  "k3e7bd46f4c9f",
+  "k3e8f0a4ed200",
+  "k429384c545df",
+  "k434fb34182c8",
+  "k43806ebd2578",
+  "k45a4292628f7",
+  "k47c741fc909b",
+  "k48978f1d0f2e",
+  "k49b9824b3dea",
+  "k4ae311ff3f26",
+  "k4cb37883577d",
+  "k4cfb591344ed",
+  "k503e9fcad7d7",
+  "k543758225152",
+  "k5595168fa13a",
+  "k56d1bbe0b0fd",
+  "k5845e96f2681",
+  "k5b0796747013",
+  "k5b54563e067d",
+  "k5c1c87f62e40",
+  "k5f542af4b4c1",
+  "k6138b08a3c5f",
+  "k614e2ef0b356",
+  "k61cdc8c149fa",
+  "k63413538c074",
+  "k65e5c5347ce0",
+  "k65eb58481ba3",
+  "k698def5348a8",
+  "k6e7540ce4d95",
+  "k7afd6cd6b827",
+  "k7b9e915c4c57",
+  "k7bc358bea2f4",
+  "k7e7b080c5519",
+  "k7fe5e3153199",
+  "k843b2fbcb78e",
+  "k8471bbd59776",
+  "k87166dc20491",
+  "k8812130294e9",
+  "k88218922d953",
+  "k8d9e2dab0de7",
+  "k8f0eaf74e50c",
+  "k8fc7a9b1914c",
+  "k90d126f9d061",
+  "k90fbb66dcfee",
+  "k925e71abbb32",
+  "k94025a03de77",
+  "k9528bb88fdbc",
+  "k96a11c4f6d4c",
+  "k9a14e780cfaa",
+  "k9b43f6239bfd",
+  "ka389000296e9",
+  "ka4c8a5c7dd70",
+  "ka644db810a95",
+  "kb23e7f3e9f03",
+  "kb8bd3ee0d0b2",
+  "kb8c0081942fc",
+  "kb9886cec94d4",
+  "kbaab17c72737",
+  "kc2f7e5eae0f9",
+  "kcca8b20d2ede",
+  "kccce717de020",
+  "kd39a1faa784b",
+  "kd81dd2d89323",
+  "kdde8e19bfbd2",
+  "kde4fbe5a5257",
+  "ke145a3e65469",
+  "ke2816d498858",
+  "ke34de9030f77",
+  "ke4c520fada0d",
+  "ke65d918a34f8",
+  "ke6a5b6a87d03",
+  "ke9b3cefbca91",
+  "kea85cc3c8217",
+  "kea9b1aaa4cd2",
+  "kebeeaa6e131e",
+  "kee914e13c72c",
+  "kf129d63436fb",
+  "kfb7279ff2d76",
+  "kfce1ea4fff50",
+  "kfd889b80087f",
+  "kfee8fcdcdd68",
+]
+"ch.security_admin.check-grant" = [
+  "k04688fa27328",
+  "k0bec545c4fb5",
+  "k0d962c09f23d",
+  "k0e1c1208a1b2",
+  "k20102dd54583",
+  "k205bc5c3e51a",
+  "k508b29473951",
+  "k8359c317e749",
+  "k90210c9d4013",
+  "k97373ca9a823",
+  "k9a4d0a1351cd",
+  "kc281714691f6",
+  "kca943b72f78a",
+  "ke4bef86a91ce",
+  "ke6c601bf5784",
+  "kee18ea15413f",
+  "kf13af849f8a9",
+]
+"ch.security_admin.create.quota" = [
+  "k03143648d4b8",
+  "k0e22a40fa660",
+  "k160fb0c34a7d",
+  "k187628fcf558",
+  "k30e97b1eb35f",
+  "k399213c1dd79",
+  "k3a8a7725acd8",
+  "k48e11e57d49c",
+  "k4dd75d724f82",
+  "k4ebd03695095",
+  "k5009099755fb",
+  "k5b7ceee0dc0a",
+  "k65a16f1b0fb5",
+  "k65b92038bc95",
+  "k68823f4d1385",
+  "k691c14c3711f",
+  "k6de6b6c2d739",
+  "k7b8e88afce51",
+  "k91823e12a494",
+  "k98a6ea8605d1",
+  "k9cfed1d1b796",
+  "ka355f95b8705",
+  "kb1ea2987f3c0",
+  "kb792afd75945",
+  "kc0417b8ca4ff",
+  "kc66eaf102dcf",
+  "kc7b544e8751c",
+  "kce5fd52e380e",
+  "kd335ac4b13c0",
+  "kd583152c2ebd",
+  "kd66318b93683",
+  "ke35eb674c59b",
+  "ke6f9a010bc73",
+  "keec374eb6284",
+  "kf57bb693844a",
+  "kf7fb7d208199",
+  "kfb69e7bad350",
+]
+"ch.security_admin.create.role" = [
+  "k069d7e174e54",
+  "k0f44af136227",
+  "k1349f5c19972",
+  "k158fd6c30eeb",
+  "k1884bac39e86",
+  "k2571b9f64d84",
+  "k2b3909f6ba5a",
+  "k2c7e99cfd0ca",
+  "k2f2d239a5e31",
+  "k317e13652920",
+  "k6d8b1c79d4c5",
+  "k6fc2fa8774bf",
+  "k70a029904804",
+  "k795e1918741e",
+  "k8132ec954e73",
+  "k868d9edde5e9",
+  "k92b9033f1ad2",
+  "kcb7666adfd52",
+  "ke01a1b54e8a1",
+  "kfb1bd5de540e",
+  "kfc861c824bc6",
+]
+"ch.security_admin.create.row-policy" = [
+  "k1a36b90bf2c8",
+  "k1acd1afc3f41",
+  "k1b0d67a1da6e",
+  "k22503195c4f7",
+  "k245ab109178c",
+  "k26dc4b4f005c",
+  "k2a0da4cb040b",
+  "k2da7ad270ef7",
+  "k2f54db9b664b",
+  "k423777ebdb0c",
+  "k452a0d14ba93",
+  "k494d090fc608",
+  "k4e68675378f1",
+  "k523418e9902b",
+  "k5ff6c4bc3736",
+  "k69ffbb485784",
+  "k6dc930afc607",
+  "k77f65bcebec9",
+  "k78897e636184",
+  "k7f7463ff20c6",
+  "k86553efa9a04",
+  "k86b2db92acb6",
+  "k98762dcaab10",
+  "k998835003688",
+  "k9b6f599e8295",
+  "ka1c4e5361ab6",
+  "ka5da9b426151",
+  "ka8b949b5b56a",
+  "kb1ea80446482",
+  "kb36fc9801fe1",
+  "kccfd9e0cdc22",
+  "kd1200bb68d62",
+  "kd614909d4e8b",
+  "kdfee0daba93d",
+  "keeb00a239be8",
+  "kf147d5eb0de8",
+  "kf3b4e78c9d92",
+  "kf57be49cded1",
+  "kf715c7481e15",
+  "kfe3a9c853cf4",
+]
+"ch.security_admin.create.settings-profile" = [
+  "k07cb1408a291",
+  "k0c38d582ae93",
+  "k0e04211ef4d8",
+  "k104f22e88730",
+  "k11086d2dfd3f",
+  "k16ca017a5615",
+  "k208bc0ce49e1",
+  "k255deed892bf",
+  "k2c7e7b8dee4e",
+  "k2d213b1c6a52",
+  "k2efff08382bb",
+  "k3f49c00a83e1",
+  "k403db1b6610a",
+  "k487e87db71ed",
+  "k4c7d9e9620dc",
+  "k520abf6d4e69",
+  "k5892c97753ae",
+  "k58d4aa96e940",
+  "k5a00c50ac4d4",
+  "k5a0bd118d55c",
+  "k67fd89e565a7",
+  "k7018469918b7",
+  "k735208b39d5a",
+  "k74e28dcb7cd6",
+  "k7d435da99962",
+  "k868f3e9bef42",
+  "k879dab81f5d6",
+  "k8f74fb99f332",
+  "k942db57bc4b1",
+  "k968ad29a4952",
+  "k9a1557641e4a",
+  "kb771f1ff0dae",
+  "kc9a6e025f229",
+  "kce1a4e08917c",
+  "kd515871be46d",
+]
+"ch.security_admin.create.user" = [
+  "k01637e116e40",
+  "k0350c91c320e",
+  "k03feb6439ff3",
+  "k04c2c067e597",
+  "k0658212f9d71",
+  "k06b9c3856a06",
+  "k0842d7b4c34f",
+  "k0b1c00ef55dd",
+  "k0cabe04141d5",
+  "k1198312a51ae",
+  "k16da34d90a41",
+  "k183e166f9c77",
+  "k1cd7cb97be9e",
+  "k1d30571ef4c8",
+  "k1e5b19ca2b26",
+  "k247d633fc217",
+  "k276a2663d77e",
+  "k27b8395ed5bb",
+  "k2d4e1c409706",
+  "k31bfe9e54b90",
+  "k31d43c0d114f",
+  "k3d37f46ea3d2",
+  "k4f8bca1e8853",
+  "k5364475e7df4",
+  "k53a47dc53cae",
+  "k5717e7a492ce",
+  "k5930d4661ecb",
+  "k59b26ccd506e",
+  "k5a7ab483e1d1",
+  "k5db73dcf6e0f",
+  "k5df76358f52b",
+  "k5f5688474db4",
+  "k67ad6acb210f",
+  "k6d005eac4c42",
+  "k6fc9b89aa281",
+  "k719ce5719d0b",
+  "k73003957cf46",
+  "k7333340945d7",
+  "k76d171c09a85",
+  "k776e6bf4c0fe",
+  "k789e3ccc92a5",
+  "k795c809066f6",
+  "k79f27f824d17",
+  "k7d99b5ec9a89",
+  "k8070c3db40b1",
+  "k8082029b5513",
+  "k81439ad2466f",
+  "k84b04bd93440",
+  "k8662f4ef4f93",
+  "k86bb08eaab82",
+  "k870eb23de225",
+  "k89d7de6069e3",
+  "k8aaa757242ce",
+  "k913345197f8a",
+  "k9144a67c48a9",
+  "k94461f2f23e7",
+  "ka913b43a5487",
+  "kaa53351d188f",
+  "kaf6e3b435329",
+  "kb9fd47fe4118",
+  "kbae872f2c474",
+  "kbca76d18ae19",
+  "kbf4082cab938",
+  "kbf95d1207cda",
+  "kc0c283896146",
+  "kc71e0a011581",
+  "kc75ff3bbe98a",
+  "kc9d895dd532b",
+  "kca29e6b4b64f",
+  "kcc6408c60e62",
+  "kcc98b78c9c87",
+  "kcf1863eab4ab",
+  "kd00f51a82bf0",
+  "kd89d97eade27",
+  "kdeb09d8d6346",
+  "kded3b77f07eb",
+  "ke5aecc5178e0",
+  "kee7685f984f7",
+  "kf26bdc22774b",
+  "kf451cb3b4261",
+  "kf47f359377de",
+  "kf75531ecd93c",
+  "kf83fb1441690",
+  "kfad23c74e486",
+  "kfb8c4ecadcbd",
+  "kfe8e23fb10ca",
+]
+"ch.security_admin.execute-as.execute-as" = [
+  "k0ec3dd71cda3",
+  "k526bb7cb432d",
+]
+"ch.security_admin.execute-as.execute-as.syntax" = [
+  "k0edd490f3736",
+  "k11e2a610a54d",
+  "k296514ec193e",
+]
+"ch.security_admin.execute-as.grant-impersonate-on-to" = [
+  "k0990fb417486",
+  "k4fc748dee0c0",
+  "kb1fe9d680480",
+  "kb7a572c29f85",
+  "kf14c4773d09f",
+]
+"ch.security_admin.execute-as.grant-impersonate-on-to.syntax" = [
+  "k3a593b6ca0f7",
+  "k5869fe15f513",
+  "kad18e10efc5d",
+  "kf5ca018de888",
+]
+"ch.security_admin.grant.cluster-on-to" = [
+  "k0f5557a5f416",
+  "k16a9dd1fb3c5",
+  "kad96352aeff5",
+  "kd5204f7591b1",
+  "ke5ddaa04caf3",
+]
+"ch.security_admin.grant.current-grants-on-on" = [
+  "k0064a4757775",
+  "k0e5ed2a9ab14",
+  "k1032598d82e2",
+  "k278a0c535d82",
+  "k2b98e1cca67f",
+  "k31b23b01259f",
+  "k33086e0b776e",
+  "k38615131f775",
+  "k6725b01f9acb",
+  "k6d0fb46598ed",
+  "k740a5fd3c998",
+  "k7586537e9816",
+  "k78af31a933b6",
+  "k7ab6f55ae2d7",
+  "k7f278bc941ca",
+  "k80e289bcccda",
+  "k8dc604f215ea",
+  "k8e72144470b7",
+  "ka9f4590c1aea",
+  "kb0412480671e",
+  "kb6426bb3a478",
+  "kb6f14addc886",
+  "kb76a732a0ba2",
+  "kbbc38c04a478",
+  "kc65cdbd6f18f",
+  "kcd22dfbf64e3",
+  "kd4da55a33709",
+  "kdcc6f9510873",
+  "kfb12565d0a0b",
+  "kfe76283010ba",
+]
+"ch.security_admin.grant.on-to-current-user" = [
+  "k02914e080282",
+  "k0f3c39dc61b1",
+  "k186cdb4c22c9",
+  "k1a32bc43e97a",
+  "k21bf57238983",
+  "k241c4615a4f5",
+  "k2ef41719e5e6",
+  "k3266865533bf",
+  "k4f306d275edb",
+  "k5cda555da7a9",
+  "k62fca15997dd",
+  "k64e9224f4517",
+  "k78b41f66b521",
+  "k7e0a5a118420",
+  "k896b84110d82",
+  "kb38ab81a90be",
+  "kc00a741d6eff",
+  "kc5a15fc0c87b",
+  "kd49f099d1465",
+  "kda254558b888",
+  "kdb2469fb6df5",
+  "kde9b7a7689b9",
+  "ke2eda3989193",
+  "ke7dedfc837e6",
+]
+"ch.security_admin.grant.read-on-to" = [
+  "k0d101b37cdd7",
+  "k0f06cab41daf",
+  "k10253a7007d7",
+  "k14784e615440",
+  "k39c81481f276",
+  "k5c72ae98fb20",
+  "kb7a117e3afdf",
+  "kdca695ca4654",
+]
+"ch.security_admin.grant.to-current-user" = [
+  "k0249b90c8f6c",
+  "k3b78000823f0",
+  "k4571288bf99f",
+  "k48850c422277",
+  "k7043acaec0f6",
+  "k900a84b52967",
+  "k98eb31aeb5fd",
+  "kbd69cdd65ad9",
+  "ke7427be234a9",
+  "kf1438e821eb0",
+]
+"ch.security_admin.move" = [
+  "k0838035f546b",
+  "k1c050d4376a4",
+  "k4d774b467fbc",
+  "k63660beac505",
+  "k89fbd7639286",
+  "ka1d39679af02",
+  "ka7930de4f8fa",
+  "ke00691a14451",
+  "kea50a6b1f582",
+  "kf57bdd7939b5",
+]
+"ch.security_admin.revoke.from-current-user-all-all" = [
+  "k06400f50c3a7",
+  "k0ce4cc74205a",
+  "k1aad1a65d395",
+  "k1e2d72b5eeba",
+  "k215be30b736c",
+  "k4c7fac7c23ab",
+  "k903d35d9f388",
+  "kbf5ac09920a3",
+  "kc1f97be27d29",
+  "kc8db6ca5fb00",
+  "kdf98af4e2187",
+  "keaa129b428ca",
+]
+"ch.security_admin.revoke.on-from-current-user-all" = [
+  "k0251213b8773",
+  "k0922a3482816",
+  "k0a5ac856ac02",
+  "k1593e359eb28",
+  "k2f16fe25673c",
+  "k3012cb744717",
+  "k381566bc132f",
+  "k3c2ed567030f",
+  "k52b0d1c95bf6",
+  "k5429c18eccd0",
+  "k57c48f22aeaa",
+  "k7cb156874d0e",
+  "k8573883a95d9",
+  "k9124a8790172",
+  "kb21d5e0f81ac",
+  "kb625935a6785",
+  "kc4a11ef17afc",
+  "kd0b99cce27e1",
+  "kd1e5a492aa2f",
+  "kd58f74e5897e",
+  "kd60bd00ddd05",
+  "kd99a57725732",
+  "kf3a6b9705a2b",
+]
+"ch.security_admin.set-role.default-role-none-all" = [
+  "k11648e889dd7",
+  "k45737132e72a",
+  "k7288db4352b8",
+  "k865e772ba751",
+  "k8f3ad0efc61f",
+  "k9b1d79202203",
+  "kcff003925966",
+  "ke39ba2399ba9",
+]
+"ch.security_admin.set-role.role-default-none-all" = [
+  "k0ad9c79b32d1",
+  "k700a24d06625",
+  "keef7168aa020",
+]
+"ch.transaction_session.set.set" = [
+  "k11bf274ab82f",
+  "k361f3f7dad7c",
+]
+"ch.transaction_session.set.set-3" = [
+  "k2992d15897b5",
+]
+"ch.transaction_session.set.set.setting-query-parameters" = [
+  "k6e191d2e7647",
+]
+"ch.transaction_session.set.set.syntax" = [
+  "k38f26e7b0358",
+]
+"ch.transaction_session.transactions.begin-transaction" = [
+  "ka8402858d4f1",
+]
+"ch.transaction_session.transactions.start-transaction" = [
+  "k39f17ec6ebcf",
+]
+"ch.transaction_session.use" = [
+  "k658fc758ccfd",
+  "kb3c2ed23b44e",
+]
+"ch.utility.check-table" = [
+  "k1297651894ae",
+  "k133b5e3fdccc",
+  "k17bb9a63c6e7",
+  "k1fa74e7a5f7e",
+  "k21c6b34d6567",
+  "k2b1f128fb2ef",
+  "k2debf6e5f8bc",
+  "k5626f489524c",
+  "k67af889bb510",
+  "k7489fca74b92",
+  "k825004f3c6dd",
+  "k9095e3c5f8c3",
+  "k95bd9ff536c8",
+  "kb12e6a9e6997",
+  "kc7b272caf9c5",
+  "kcf488e1bf814",
+  "ke67592d28c27",
+]
+"ch.utility.check-table.check-all-tables" = [
+  "k5c17eb1e9a40",
+  "k5d9fedd85f95",
+  "kb7151be0cd32",
+]
+"ch.utility.exists" = [
+  "k03b2f3608de7",
+  "k1f9b4eacb711",
+  "k6171b0667568",
+  "k67e35341fda5",
+  "k6fe1ed0210d4",
+  "k990de47862b5",
+  "kb1ce38655e60",
+  "kf00fcfb68d7d",
+]
+"ch.utility.explain.explain" = [
+  "k0c2c728d3a81",
+  "k1b25a9693418",
+  "k25a561086363",
+  "k6fb7de4ed954",
+  "k81de022b5548",
+  "ka1ec43e7a4d7",
+  "ka42f134d4d23",
+  "ka9144ac92b0c",
+  "kb1ad856ac7cf",
+  "kc24bdeaba0df",
+  "kd3d0392bf9fe",
+  "kd72f64e77c79",
+  "kdb4f9c2a1e51",
+  "kebd9be88c9f7",
+  "kee0e1c52226a",
+]
+"ch.utility.explain.explain-syntax-select-from" = [
+  "k05120f6cace2",
+  "k12776c8920ea",
+  "k12fd215215cc",
+  "k1ba414fc524e",
+  "k20dfa7913fb5",
+  "k2e052684401d",
+  "k32bbb63c5c6d",
+  "k369ba9b7931c",
+  "k393924ab9fb7",
+  "k3a7c212261f4",
+  "k414fa50dba5f",
+  "k46673dd48f2a",
+  "k4efad258bcbf",
+  "k520be24430c7",
+  "k64e952e7dea9",
+  "k7affd393f162",
+  "k84d13fb9d9de",
+  "k871cd6dad460",
+  "k873ff71fac8b",
+  "k8eedf4e4ea1c",
+  "k9db9aa1135ec",
+  "ka3fad4e955fc",
+  "kb205dff5eb68",
+  "kb6f032f9fd36",
+  "kb8e78dd162a5",
+  "kbfb2e55e517c",
+  "kc64203aeb083",
+  "kcf1b6cd20390",
+  "kd604768b042f",
+  "ke7757fc4f767",
+  "ke9be3d789619",
+  "kee4f139563f2",
+  "kef301b33bf82",
+  "kfacb446acd1f",
+  "kfff935c53f82",
+]
+"ch.utility.kill.mutation-where" = [
+  "k2e9c485f34de",
+  "k3d0ee82d5a03",
+  "k54af3a747d39",
+  "kee31e1d69268",
+]
+"ch.utility.kill.query-where" = [
+  "kd22569336c34",
+]
+"ch.utility.optimize.table" = [
+  "k82b2c495b92d",
+  "keab394b9ee35",
+]
+"ch.utility.optimize.table-deduplicate-by-columns" = [
+  "k13b7c37cae5e",
+  "kde7810be51d5",
+  "kfb18d5e8ed7f",
+]
+"ch.utility.optimize.table-deduplicate-by-columns-2" = [
+  "k05f3ad28a19a",
+  "k0abd6080af6e",
+  "k4bc83e271e5a",
+  "k50c6c06e99c5",
+  "k5586e59205bd",
+  "k65b3c971552a",
+  "k6db94ffd41c8",
+  "k7be0fde3b642",
+  "kb54f0762bdec",
+  "kc8e7a8d98b4b",
+]
+"ch.utility.optimize.table-deduplicate-by-columns.by-expression" = [
+  "k022d15536ff7",
+  "k620725b52fe6",
+  "k8173dd3d9981",
+  "k9e14cb0c2294",
+  "kf4d6cec3cd45",
+  "kf537f9f5770d",
+]
+"ch.utility.optimize.table-deduplicate-by-except" = [
+  "k5bf8b0c38391",
+  "k782ddded3358",
+  "kf95eb0caf19a",
+]
+"ch.utility.optimize.table-deduplicate-by-except.by-expression" = [
+  "k1371f99885a6",
+  "k3b0f04aa8037",
+  "k4c082347f2ca",
+  "k51de6c111982",
+  "ke33cdb018c3e",
+  "kf236846fb409",
+  "kff1ad79ea5a5",
+]
+"ch.utility.optimize.table-deduplicate-by.by-expression" = [
+  "k27926c2e1ace",
+  "k35b6469dfab7",
+  "k589f6d5dd4b8",
+  "k7c11daedff9c",
+  "k80abb9838d91",
+  "kcc776a1c4d33",
+]
+"ch.utility.parallel-with" = [
+  "k62141e521bd1",
+  "ka5d58cd69b92",
+]
+"ch.utility.show.access" = [
+  "k45ea7f3cadc6",
+]
+"ch.utility.show.cluster" = [
+  "k3339f3a1f873",
+  "k8f68b7504129",
+]
+"ch.utility.show.clusters" = [
+  "k0102e3928d00",
+  "kd38a764065af",
+  "kddf4da92a9f7",
+  "kf1c167ac6fc2",
+]
+"ch.utility.show.columns-from-in" = [
+  "k210c4d8b11db",
+  "k34ff5ac4199c",
+  "k47202240a9d8",
+  "k4d3d98c8c691",
+  "k575cf331e412",
+  "k5a0d69acdaaf",
+  "k90e3ebf054fc",
+  "k977dcc96af4b",
+  "kbd716d0a109e",
+  "kc2ce4cd0ba15",
+  "kc588aa865ef1",
+  "kc6450446e155",
+  "kd30af39e8339",
+  "kdcf385731e50",
+  "kdeb24f13f588",
+  "ked2368dc48cd",
+]
+"ch.utility.show.create-policy-on" = [
+  "k1b77a788f612",
+  "k4fb5a8b3e7ba",
+  "k6415ea6156a7",
+  "ka98ea3c76eec",
+  "kcd6ecb387a50",
+  "kce11a67f4a68",
+  "ke38355b7235d",
+]
+"ch.utility.show.create-profile" = [
+  "k0fb9abe489dc",
+  "kf0d04a3fa711",
+]
+"ch.utility.show.create-quota" = [
+  "k8e06ee71dee6",
+  "k963fd2a417c0",
+]
+"ch.utility.show.create-role" = [
+  "k5ef27ba7b54b",
+  "kac51d10e27b0",
+]
+"ch.utility.show.create-user" = [
+  "k610be88a6404",
+  "k80aa0d47ae58",
+]
+"ch.utility.show.databases" = [
+  "k0e2a96eef44a",
+  "k1338a0464346",
+  "k39e4e5cb62ec",
+  "k9b5a9c06997e",
+  "ka0f4d7de96e3",
+  "ka2d30c486bc9",
+  "kcbbc97d6ddc0",
+  "kd2ee5673cb0f",
+]
+"ch.utility.show.dictionaries" = [
+  "k04e5ec01460d",
+  "k091d93730e07",
+  "k20010379d87a",
+  "k3839e90fd9df",
+  "k7610ba906b68",
+  "k7fe0315f1ecf",
+  "k8222bb2ae2a1",
+  "ka852ce8ef945",
+  "kf9c28fd92303",
+]
+"ch.utility.show.engines" = [
+  "k0a09950a9a04",
+  "k631690d4cec9",
+  "k6b6ecbcb069e",
+  "k953e7fa98861",
+]
+"ch.utility.show.functions" = [
+  "kaa51efb132d1",
+  "kf90da5cc6b85",
+]
+"ch.utility.show.grants" = [
+  "k3eb09ecaaba5",
+  "k505d102230ba",
+]
+"ch.utility.show.index-indexes-indices-keys" = [
+  "k002abd5d387f",
+  "k0bf7ae0a77ef",
+  "k0eee98311f89",
+  "k29031ddfb2e4",
+  "k5c0da36caaab",
+  "k62bb37d58ad3",
+  "kb50d65767870",
+  "kc6c72f577242",
+  "kf9b7eefff828",
+  "kfcd66b621b5d",
+]
+"ch.utility.show.merges" = [
+  "k0bc43c50c520",
+  "ka8c591f7900f",
+  "kd80446aeb5bb",
+  "kf2f7dcaaaba7",
+]
+"ch.utility.show.policies" = [
+  "k0af1539bfa3a",
+  "kd5f0185c8315",
+  "kd88e42bd28d0",
+]
+"ch.utility.show.processlist" = [
+  "k47304f045f08",
+  "k7b1ea82782fc",
+  "ka69ba7b51549",
+  "kc2c566454780",
+]
+"ch.utility.show.setting" = [
+  "ka92f9fcac004",
+  "kc9200465f16c",
+  "kd95674e6143d",
+]
+"ch.utility.show.settings-like-ilike" = [
+  "k5c8bf88339d8",
+  "k662bf496df74",
+  "k786c7f19529c",
+  "kcedd943739f4",
+]
+"ch.utility.show.show-filesystem-caches" = [
+  "k9bed10c91a50",
+  "kcfb3c3fe540b",
+]
+"ch.utility.show.table-temporary-table-dictionary" = [
+  "k0ea31ddf35cb",
+  "k26c95a56f0aa",
+  "k4d8836e2ae20",
+  "k5e1c35516334",
+  "k5fa8e5e89a38",
+  "k7c5e4ad467ed",
+  "k9a122b0ef018",
+  "kc5fe166ac3e9",
+  "kd1b762710e93",
+  "kd901396bc7a7",
+]
+"ch.utility.show.tables" = [
+  "k1b13c2fb1c5b",
+  "k2f07681652af",
+  "k315f40ecb767",
+  "k34d2508debf8",
+  "k7892358fac52",
+  "k8017c741d36e",
+  "kc02fbf892d35",
+  "kce65a7b49e7d",
+  "kdf6064353f2d",
+  "kfa21454acfde",
+]
+"ch.utility.system.cancel-view" = [
+  "k00e0fb196711",
+  "k0558f0d5d8c1",
+  "k31cd74f04f34",
+  "k53a9fbf069bc",
+  "k572df07e98c4",
+  "k85cf5ee5b181",
+]
+"ch.utility.system.clear-compiled-expression-cache" = [
+  "k0d74c3c8833c",
+  "k1103cf403278",
+  "k7f4764f6c88a",
+  "k8e98ffe6dfda",
+]
+"ch.utility.system.clear-dns-cache" = [
+  "k64d18f3d2266",
+  "k9c9ae5e1ed00",
+  "ka47ebfd68368",
+]
+"ch.utility.system.clear-drop-format-schema" = [
+  "k341c04c1d02d",
+  "k447dfcca8baf",
+  "ka0ddb4d54a01",
+  "kc613c3dab834",
+  "ke44343a67381",
+  "kfd77dd3293d4",
+]
+"ch.utility.system.clear-filesystem-cache" = [
+  "k075d7e94c2f5",
+  "k12ac13f1143f",
+  "k20dd18681cf8",
+  "k6bb6a8a5cad8",
+  "k7175fc2ef1b4",
+]
+"ch.utility.system.clear-iceberg-metadata-cache" = [
+  "k0f32c5b4c031",
+  "k55e0d9b42e19",
+  "k649449283356",
+  "kd09ab600078b",
+]
+"ch.utility.system.clear-mark-cache" = [
+  "k3f39c44f2bc3",
+  "k86def6f4cca0",
+]
+"ch.utility.system.clear-query-cache" = [
+  "k0836201913c3",
+  "k7f8f05c006b7",
+  "ke47c439ee2eb",
+]
+"ch.utility.system.clear-query-condition-cache" = [
+  "k7bad5d1ee7ea",
+  "kd61cf239c798",
+  "kfc9b6e9a03b4",
+]
+"ch.utility.system.clear-text-index-caches" = [
+  "k06b87749d41d",
+  "k716453e84b46",
+  "k750fb711d5f8",
+  "ka7f00c010015",
+  "kb3e5c292bf61",
+  "kbece8c7b8446",
+  "kcd615ad6fe7c",
+  "kd8a6f29b8168",
+]
+"ch.utility.system.clear-uncompressed-cache" = [
+  "k12d6455d890c",
+  "k782180d9de4f",
+]
+"ch.utility.system.drop-database-replica" = [
+  "k69f1ae1d0c93",
+  "k6c90cfdc3135",
+  "ke18d21c0eb15",
+]
+"ch.utility.system.drop-database-replica-from" = [
+  "k56d3caea466f",
+  "k57edfe0d6033",
+  "k726ed1c57611",
+  "k8ac469595102",
+  "kbddeec3776d3",
+  "kcf202ad8687c",
+  "kf68e4c5cc5cb",
+]
+"ch.utility.system.drop-database-replica-from.system-drop-database-replica" = [
+  "k244c1c0c0fa9",
+  "k43466dcb4f79",
+  "k78828c55f827",
+  "k94a649d0a365",
+  "kf64eab91a4bc",
+]
+"ch.utility.system.drop-filesystem-cache" = [
+  "k2d933271b281",
+  "k3f89fd8fe180",
+  "k72afeb795670",
+  "k8d82340e0118",
+  "kb0f7aa891112",
+]
+"ch.utility.system.drop-replica" = [
+  "k9072d0a38b9e",
+  "kd9efec8692c2",
+]
+"ch.utility.system.drop-replica-from-database" = [
+  "k6a66af185704",
+  "k846686faf9e2",
+  "kb99008a291dd",
+  "ke126e1532f0b",
+  "kff16a29980d9",
+  "kff7846710efe",
+]
+"ch.utility.system.drop-replica-from-table" = [
+  "k05f41c4e5d1e",
+  "k2718eff184d1",
+  "k3973cf74dc99",
+  "k677cb621ffd4",
+  "k76cf12d152a3",
+  "k87d87a980f4e",
+  "kbe01d21ef000",
+]
+"ch.utility.system.drop-replica-from-zkpath" = [
+  "k41de0bd37173",
+  "k8663963147a6",
+  "k9f0078e57cda",
+  "kdd3cf086483e",
+]
+"ch.utility.system.flush-distributed" = [
+  "k04e572ac3681",
+  "k0812f6c3436b",
+  "k1e5f061cb2c4",
+  "k253a11cec535",
+  "k29c1d528b822",
+  "k2d61a4a164c4",
+  "k4e38bb9857df",
+  "k654e908d7fb7",
+  "kcf70e4067a3c",
+]
+"ch.utility.system.flush-logs" = [
+  "k011653bcf1c0",
+  "k3f2af639f7ed",
+  "k418348098714",
+  "k58e06cb4a97b",
+  "k9ad7cca8f920",
+  "kb42cdd871e5d",
+  "kb61393a3bf15",
+  "kc311cb4f4496",
+  "kde7ab02b8de6",
+  "ke5569b3c7b2c",
+  "ke77d1cc5feb0",
+  "kfb9190f6f99d",
+]
+"ch.utility.system.instrument-add-function-handler" = [
+  "k1a78aabe696a",
+  "k8cba140d07d1",
+  "k8eb3d2521c4f",
+  "k905d6ec65244",
+  "kd4da5b2ca0b3",
+  "kdb03abadfa69",
+]
+"ch.utility.system.instrument-remove" = [
+  "k465b04fe2fe1",
+  "k4af72a4badfe",
+  "k5f6ab1cb4528",
+  "k7a300b553cf8",
+  "k9a57496e78f0",
+  "kd50304e384f4",
+  "kf2effb1af8c6",
+]
+"ch.utility.system.kill" = [
+  "kd621c1a7169f",
+]
+"ch.utility.system.load-primary-key" = [
+  "k11e3e2a1b3e6",
+  "k1ecc34acd7be",
+  "k1f3be179d958",
+  "k57f540844f65",
+  "kd9ba04df0540",
+  "ke7d3e1ea45cb",
+]
+"ch.utility.system.load-primary-key-all" = [
+  "k4706219ab227",
+  "k6d0e22c9ee99",
+  "ke41e5388bccc",
+]
+"ch.utility.system.refresh-view" = [
+  "k481fc532d9f9",
+  "k514f92b9ba59",
+  "kc0be739025d3",
+  "kc9dc7a26b700",
+  "kdeca5703c5a4",
+]
+"ch.utility.system.reload-asynchronous-metrics" = [
+  "k0240af0ad8ee",
+  "k3c57162c1ccc",
+  "k45dcf9749dd6",
+  "k9a87d870652e",
+  "ke3eb3e8c138f",
+  "ked409f06f796",
+]
+"ch.utility.system.reload-config" = [
+  "k2eebbdf71940",
+  "k379701f93759",
+  "k3ad006cec4f5",
+  "k44d391ba5bb5",
+  "k84a3ec2203e5",
+]
+"ch.utility.system.reload-dictionaries" = [
+  "k1c063dff0cec",
+  "k4f8ddbe3a832",
+  "kb91cfa335e98",
+  "ke6d2ff47abe5",
+]
+"ch.utility.system.reload-dictionary" = [
+  "k06bf872f41a2",
+  "k2a3ebf803a16",
+  "k4163aba10ec1",
+  "k4f09b233185b",
+  "k7b64f0a3a698",
+  "kd2a386869dc8",
+  "kea1dfba63a7e",
+]
+"ch.utility.system.reload-embedded-dictionaries" = [
+  "k63c7cdca3875",
+  "k7aacc1b4d7a9",
+]
+"ch.utility.system.reload-function" = [
+  "k6a927f0117f2",
+  "k6b06bf0ac75d",
+  "k7bb91fb3ebf6",
+  "k904867704b18",
+  "kc1b20c32fb0e",
+  "kc24d18976f8e",
+]
+"ch.utility.system.reload-functions" = [
+  "k0cad2b461562",
+  "k2b91ddf1cae3",
+  "k42c2d0ea660e",
+  "ke10de7bd0f73",
+]
+"ch.utility.system.reload-model" = [
+  "k1cfbc5ab8c2c",
+  "k3cc5baff3dbc",
+  "k4d03e12fba24",
+  "k6204cc16e088",
+  "k825dd6d7893b",
+  "kd517185d34cb",
+]
+"ch.utility.system.reload-models" = [
+  "k94ad56730d43",
+  "k9c89b07889db",
+  "k9cc3c1c74648",
+  "kacdbad267b7e",
+]
+"ch.utility.system.reload-users" = [
+  "k3939dad60ff8",
+  "k3bd9aa507aa3",
+  "k98337097080d",
+  "kd78e232b6741",
+]
+"ch.utility.system.restart-replica" = [
+  "k000bed1716c5",
+  "k0a08c135fc0d",
+  "k3a02c3435c7d",
+  "k44b7ef9d071c",
+  "k7f91c4353882",
+  "k82e31d1cb0b6",
+  "k8ccd664e5562",
+  "ka99cd422b88e",
+  "kc114f3af6d9d",
+]
+"ch.utility.system.restart-replicas" = [
+  "k2a1ebac70ec5",
+  "k2c301db0816a",
+]
+"ch.utility.system.restore-database-replica" = [
+  "k087d7f8ddf2f",
+  "k1878fcdb25ee",
+  "k7f6c19d5b8c6",
+  "k9abba1e48b84",
+  "k9e2744fbe2f3",
+  "kb6e93348b13e",
+  "kc5713e2725ec",
+  "kdf00903a4c73",
+  "ke0067a659501",
+  "ke40dcbff4a15",
+]
+"ch.utility.system.restore-replica" = [
+  "k34c05ca5167a",
+  "k45d372dc5708",
+  "k4e110f1b6480",
+  "k7b98a2d5ac72",
+  "kb81f2d48ba40",
+  "kbb8326e64f49",
+  "kdc61c6e7409a",
+  "kdfb12ea2db2c",
+]
+"ch.utility.system.restore-replica.system-restore-database-replica" = [
+  "k0dd2a4090952",
+  "k2925e6bf4a8b",
+  "k3b1c955dc454",
+]
+"ch.utility.system.start-distributed-sends" = [
+  "k1728c0e05fa4",
+  "k40ab4b61d08e",
+  "k464e47627507",
+  "k51b38389c27e",
+  "k658db27bcb2e",
+  "k68ba1a043f7e",
+  "ke15de814f005",
+  "kf238ad352dcc",
+  "kfe60413a5712",
+]
+"ch.utility.system.start-fetches" = [
+  "k04e6e568a459",
+  "k7a415b458b93",
+  "k93d471c5bc6c",
+  "ka556abc9d082",
+  "kce70369aa862",
+  "kcf1e21591add",
+  "kd9aca92285f2",
+  "kde14f6432abb",
+]
+"ch.utility.system.start-listen" = [
+  "k00f0a5174128",
+  "k2f5d965603aa",
+  "k6327a8ec09c5",
+  "k80ee7f595b6a",
+  "k93394e717eb5",
+  "k9a0492d0d64b",
+  "ka73495865f2c",
+  "kcbc447be4cec",
+  "ke13382908026",
+  "ke5843583e68f",
+  "ked86392d18de",
+]
+"ch.utility.system.start-merges" = [
+  "k1ac79d307972",
+  "k365e1ea48a3b",
+  "k3bb7d37f97fb",
+  "k3c5cd573a401",
+  "k5d029738a69a",
+  "k96b5e71d7f4e",
+  "ka142ba616b59",
+  "ka2e6467b0ea2",
+  "kb4135e3f518a",
+  "kc0d240095222",
+  "kc1625ad7ab15",
+  "kc20d50a0cd34",
+  "kccb6b996d064",
+  "kd7c453ce4787",
+  "keaa2767a1ffa",
+]
+"ch.utility.system.start-moves" = [
+  "k1aed12a2c376",
+  "k54c33d29d9fc",
+  "k64914f803f22",
+  "k650612e6956f",
+  "k6e9dec9066f7",
+  "kad6ce697853a",
+  "kf7d125fc055e",
+]
+"ch.utility.system.start-pulling-replication-log" = [
+  "k3679867f5e6e",
+  "k4229215c7459",
+  "k87924caabf69",
+  "k8b5c2d6e9219",
+  "k8b9fc1612788",
+  "kb92c779ee6b0",
+  "kbb8ad137d422",
+  "kbbcb89bbf976",
+  "kee06a0ea379d",
+  "kf74b3e8145be",
+]
+"ch.utility.system.start-replicated-sends" = [
+  "k494900f5aa3f",
+  "k6abd33d99ed0",
+  "k81962c090518",
+  "k8261a24f9a73",
+  "k8359a66515cf",
+  "k8b5c735c1cc5",
+  "ke32802efb344",
+  "kec8cfc394995",
+  "kf52bf60ae600",
+]
+"ch.utility.system.start-replication-queues" = [
+  "k0cc39ba4de5c",
+  "k1b79c92023ef",
+  "k1ce686dfb9c3",
+  "k609df00198a9",
+  "k6912fcdee9bd",
+  "k93977f293b8c",
+  "kd9c286dd1b8e",
+  "kf86ee03ca570",
+  "kf90139722a66",
+]
+"ch.utility.system.start-ttl-merges" = [
+  "k083dc1b6e723",
+  "k5dd44f64ea05",
+  "k61ca8c7903f8",
+  "k7d4011086c52",
+  "kcbf5a9c1aa36",
+  "kcff1b58ff75e",
+  "kda37d9ce6110",
+  "ke5b636c301d6",
+]
+"ch.utility.system.start-view" = [
+  "k0ba77c171da1",
+  "k147a65a6d50a",
+  "kaec3fadcfe7f",
+  "kca6fc14376de",
+  "kf07d9f73fd30",
+]
+"ch.utility.system.start-views" = [
+  "k00d1fda176cd",
+  "k69baf35f020b",
+  "k7760282f95a7",
+  "k8db79bc2e479",
+  "k901f096b2189",
+  "k9cce920d2f04",
+  "kba6a5f2d4dcd",
+]
+"ch.utility.system.stop-distributed-sends" = [
+  "k1c40e6aef8c4",
+  "k48e81650f28e",
+  "k53b49f1dbb1e",
+  "k74678c863080",
+  "k8780fcd187ad",
+  "ka09cb71fb3ba",
+  "kadcd02b94374",
+  "kb3ba1cfe9cf8",
+]
+"ch.utility.system.stop-fetches" = [
+  "k013c7091dfe4",
+  "k8cb793857577",
+  "kbd8ef1fad984",
+  "kd53cf44b18f5",
+  "kd594de7e738f",
+  "kf0d7076f83da",
+  "kf47a27289040",
+]
+"ch.utility.system.stop-listen" = [
+  "k0e90c131eb6f",
+  "k0e9ee5e98c00",
+  "k59ec39797d32",
+  "k5ad6672f2b4a",
+  "k75cb1b5b7dec",
+  "k8c4c1e346f3a",
+  "k901e5301502b",
+  "k9bc2e127ce70",
+  "kbc44259cfff0",
+  "kd815141a75bf",
+]
+"ch.utility.system.stop-merges" = [
+  "k01aae4815647",
+  "k147be4358cae",
+  "k16427374bec4",
+  "k4df3de8cf975",
+  "k5b67f2ddb30b",
+  "k6f23e3c172e9",
+  "k73612d3f8723",
+  "k9e03f2ad6c94",
+  "kacb589938aaf",
+  "kd1ad051ec44b",
+  "kdfaf83ce4d3d",
+  "ke6336649fe94",
+  "keffddcfad5e2",
+  "kf69c5683a331",
+]
+"ch.utility.system.stop-moves" = [
+  "k492a7bc7c07a",
+  "k4ffdfa335334",
+  "ka098fa26ce8d",
+  "kadae5249b47a",
+  "kc2768c8e450c",
+  "kd3ed83d32887",
+]
+"ch.utility.system.stop-pulling-replication-log" = [
+  "k336a1044af16",
+  "k6c538bb24b82",
+  "k786404eb0464",
+  "k7b6b2c86da43",
+  "k8b55bed1cb5d",
+  "kbb4531ac1265",
+  "kd4f46779f8cd",
+  "kd6c245715b16",
+  "kfc1881c5f38f",
+]
+"ch.utility.system.stop-replicated-sends" = [
+  "k0a7f4ea60bb7",
+  "k263185cdd94d",
+  "k26a758a9bc2a",
+  "k5879630e2e28",
+  "k5bdcf8dc4e62",
+  "k6dd847620a06",
+  "k9dd1c51ff565",
+  "ka7f5ceb00ba6",
+]
+"ch.utility.system.stop-replication-queues" = [
+  "k0051895a5437",
+  "k232b48a4c244",
+  "k2a86bf657bfe",
+  "k2e6d1571cf68",
+  "k8f724020f634",
+  "kab036bc59f40",
+  "kef2042406503",
+  "kff4abd3f3424",
+]
+"ch.utility.system.stop-ttl-merges" = [
+  "k08cc8eb45046",
+  "k0be0a3af6b09",
+  "k15b374d92599",
+  "k39c5ec9bb222",
+  "k3faebc17a20b",
+  "k82d21d278104",
+  "k8efee29c5256",
+]
+"ch.utility.system.stop-view" = [
+  "k17788283705d",
+  "k884739b33eab",
+  "kb509090971d8",
+  "kc97f540b4bc7",
+  "kd9b9bd48241c",
+]
+"ch.utility.system.stop-views" = [
+  "k367277cebd07",
+  "k70974db5a3c9",
+  "ka399cd28bf24",
+  "kf80498a136f2",
+  "kfa703f069849",
+]
+"ch.utility.system.sync-database-replica" = [
+  "k6b3b836ef5ae",
+  "kc532c726109e",
+  "ke33edaf5ba88",
+]
+"ch.utility.system.sync-file-cache" = [
+  "k296c6d31143e",
+  "k5519e6f1a190",
+  "k64eb431e8c94",
+  "k6e63136feaa2",
+  "kbbe924813462",
+  "kbf01374b40a5",
+]
+"ch.utility.system.sync-replica" = [
+  "k33b696f363d1",
+  "k5914c1d35116",
+  "k6794afcf9ee5",
+  "k6e66abf2ccda",
+  "k6ffdfa59dacd",
+  "k8098af26c60c",
+  "k96c3a96b789c",
+  "kcd4ee2526783",
+  "kf4087f5ad679",
+]
+"ch.utility.system.unfreeze" = [
+  "k102ae23fb358",
+  "k23a69616abc8",
+  "k91017e1d39d9",
+  "kb940a0f7d76f",
+  "kfafc38bbe391",
+]
+"ch.utility.system.unload-primary-key" = [
+  "k10a3df7aff0c",
+  "k55f5a9b0f086",
+  "kda2eb07e6e1a",
+  "ke896c99d1e67",
+  "kfad12f1f4c3e",
+]
+"ch.utility.system.unload-primary-key-all" = [
+  "k05f255e500e7",
+  "k99ad83119276",
+]
+"ch.utility.system.wait-loading-parts" = [
+  "k117d5c03e3f7",
+  "k2056b67b8be8",
+  "k2b2b8479767d",
+  "k33e7ad5ccdd8",
+  "k41f5f39730f4",
+  "k4627a080f1e4",
+  "k66fd7cc8b0d5",
+  "k953a92170bfe",
+  "kac1fe9f4080f",
+  "kea4e3a5f716b",
+]
+"ch.utility.system.wait-view" = [
+  "k21eaaed00fab",
+  "k55b28856b3ba",
+  "k68776b483ea7",
+  "k6e6231cd06cf",
+  "kfd4c7c87ac77",
+]
+
+[parsed_cases_refused]
+"ch.ddl.alter.column.alter-table-modify-column" = [
+  "k11174c2432ef",
+  "k43abced47a6b",
+  "k631b42223630",
+  "k765569df776a",
+  "k844c0fe6e14b",
+  "kc5eab5862038",
+  "kdf83bcfb7078",
+]
+"ch.ddl.alter.column.alter-table-modify-column.modify-column-modify-setting" = [
+  "k00a43b705683",
+  "k20fd145e31e4",
+  "k333f220dc53a",
+  "k3a05ac284831",
+  "k3ae4305cf528",
+  "k4b84cd1c4ba4",
+  "k4ddb9ca57da5",
+  "k6ffe420d9486",
+  "k74e4f9e2a77a",
+  "kc201585be0bd",
+]
+"ch.ddl.alter.column.alter-table-modify-column.modify-column-reset-setting" = [
+  "k09ff4c0d24d3",
+  "k1e9b435bea9b",
+  "k30bff8371379",
+  "k5c7b5c67e52f",
+  "k678e8a2e6cf9",
+  "k67ea8b5c57ce",
+  "k8a3317c68ecf",
+  "k9b324fe55796",
+  "kd28bc89d3eaf",
+  "kfd4361385069",
+]
+"ch.ddl.alter.projection.add-projection-select" = [
+  "k113f99ec0a35",
+  "k1e09372f1500",
+  "k292e811b4ecc",
+  "k41390ba782d2",
+  "k41f6cd15399d",
+  "k4cab9e78faa9",
+  "k58262de599a5",
+  "k6c0ba6315c74",
+  "k6cffbc83e1b0",
+  "k88f2491946bf",
+  "k943e16c4e750",
+  "kc9ace283a0b5",
+  "kcb742f84b3b6",
+  "kd59eb5a6711b",
+  "ke608e369e158",
+  "kf48c8599ad2d",
+]
+"ch.ddl.alter.view" = [
+  "k10f530f2b6f2",
+  "k5b686f6143e6",
+]
+"ch.ddl.create.table.create-table-as" = [
+  "kfb20d68d91dd",
+]
+"ch.ddl.create.table.create-table-clone-as" = [
+  "k026e98f219ec",
+  "k2237a37e0bfb",
+  "k580c063996ec",
+  "k58fefa97512c",
+  "k5ee4eef693c2",
+  "k71908b8878cb",
+  "k7dfc52a888a5",
+  "ka744c54914f6",
+  "kc2929bc73731",
+  "kd539a4ef6194",
+  "kfc3449c98ee2",
+]
+"ch.ddl.create.view.create-view-as-select" = [
+  "k0126243e93d5",
+  "k228ee4f88c68",
+  "k2ad525b91ea4",
+  "k4af93e826947",
+  "k5ff9bc045a5d",
+  "k64c9fd955332",
+  "k806bbc0a0173",
+  "k9f81423ceb8a",
+  "kfe920e40b97a",
+]
+"ch.dml.insert-into.from-infile" = [
+  "k1d0d9d77ee6b",
+  "k201f820526e5",
+  "k2ac681624f49",
+  "k48b1cd8319da",
+  "k56347dd97724",
+  "k97cd60ad77a1",
+  "ka2c5844aa660",
+  "ka9c3f36f7331",
+  "kcfdfa5750c40",
+  "keb8af7d83197",
+  "kf0c2448f2f01",
+]
+"ch.expressions.operator.all" = [
+  "k7ad9316c2053",
+  "kdd5c6e4e0b58",
+  "kff9c06364c54",
+]
+"ch.expressions.operator.all.notin-subquery-function" = [
+  "k776fbed993cb",
+  "k9a65d6418e87",
+  "k9e82acf09839",
+]
+"ch.expressions.operator.any" = [
+  "k7a69ab4e1709",
+  "kb5dec6f27fba",
+  "kfb99d1aad3d3",
+]
+"ch.expressions.operator.any.notin-subquery-function" = [
+  "k950d6de678a4",
+  "kb9197db40bc6",
+  "kc582f95a1bc5",
+]
+"ch.functions.table.view" = [
+  "k2f6ce5aab43c",
+  "kc74aaddda0d4",
+  "kf909c497e990",
+]
+"ch.query.select.offset.subscript" = [
+  "k772dddaca299",
+  "kc90ef26b07f1",
+]
+"ch.utility.describe-table" = [
+  "ke92fdc01652f",
+]
+"ch.utility.kill.query-where" = [
+  "k484daf15f308",
+]
+"ch.utility.parallel-with" = [
+  "k1ba0c182fe92",
+  "k25c1391db8b1",
+  "k340c17af3724",
+  "keb612e7f89bb",
+]
