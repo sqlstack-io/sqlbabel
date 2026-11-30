@@ -7,7 +7,9 @@ use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
-use crate::databricks::conversion::_helpers::expressions::literals::{cast_value, typed};
+use crate::databricks::conversion::_helpers::expressions::literals::{
+    cast_value, quoted_text, typed,
+};
 use crate::databricks::conversion::_helpers::expressions::operators::{
     as_type, common_type, conditional, membership,
 };
@@ -22,8 +24,8 @@ use crate::databricks::conversion::_helpers::functions::rewrites::{applied, rewr
 use crate::databricks::conversion::_helpers::functions::units::unit_call;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
-    constant_text, field, flag, identifier_parts, list, node_kind, outside, outside_function,
-    refused, refused_function, understood,
+    Payload, constant_text, field, flag, identifier_parts, list, node_kind, outside,
+    outside_function, refused, refused_function, understood,
 };
 use crate::databricks::conversion::_helpers::support::typing::rejected_cast;
 use crate::databricks::conversion::constants::{
@@ -940,12 +942,16 @@ pub(crate) fn within_group(payload: &Value, site: Site<'_>) -> Result<Emitted, R
     let function = match name.as_str() {
         "PERCENTILE_CONT" => "percentile_cont",
         "PERCENTILE_DISC" => "percentile_disc",
+        "LISTAGG" | "STRING_AGG" => "string_agg",
         _ => return Err(refusal(&format!("no rule converts {name} WITHIN GROUP"))),
     };
     if !site.aggregates {
         return Err(refusal(&format!(
             "no rule converts {name} where an aggregate cannot appear"
         )));
+    }
+    if function == "string_agg" {
+        return string_within_group(&name, call, within, site);
     }
     if !matches!(field(call, "set_quantifier").as_str(), None | Some("none")) {
         return Err(refusal(&format!(
@@ -995,5 +1001,77 @@ pub(crate) fn within_group(payload: &Value, site: Site<'_>) -> Result<Emitted, R
             value.sql
         ),
         DatabricksType::Double,
+    ))
+}
+
+/// `LISTAGG` or `STRING_AGG(x[, d]) WITHIN GROUP (ORDER BY x [DESC])` of a STRING with a literal delimiter, ordered by the aggregated value itself so that ties cannot reorder the text: NULLs skipped, NULL without a value, no delimiter written as `''`.
+fn string_within_group(
+    name: &str,
+    call: &Payload,
+    within: &Payload,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
+    let refusal = |reason: String| refused(WITHIN_GROUP_KIND, reason);
+    let distinct = match field(call, "set_quantifier").as_str() {
+        None | Some("none" | "all") => "",
+        Some("distinct") => "DISTINCT ",
+        Some(other) => {
+            return Err(refusal(format!(
+                "no rule reads the set quantifier `{other}` of {name}"
+            )));
+        }
+    };
+    let (value, delimiter) = match (list(call, "args"), flag(call, "from_separator")) {
+        ([value], false) => (value, String::new()),
+        ([value, delimiter], false) => match constant_text(delimiter) {
+            Some(delimiter) => (value, delimiter),
+            None => {
+                return Err(refusal(format!(
+                    "only {name} of a literal delimiter converts"
+                )));
+            }
+        },
+        _ => {
+            return Err(refusal(format!(
+                "only {name} of a value and an optional delimiter converts"
+            )));
+        }
+    };
+    let [ordered] = list(within, "order_by") else {
+        return Err(refusal(format!("only {name} of one order key converts")));
+    };
+    let ordered = match node_kind(ordered) {
+        Some(("ordered", payload)) => payload,
+        _ => ordered,
+    };
+    let Some(ordered) = ordered.as_object() else {
+        return Err(refusal(format!("no rule reads the order key of {name}")));
+    };
+    let inner = site.without_aggregates();
+    let value = expression(value, inner)?;
+    let key = expression(field(ordered, "this"), inner)?;
+    if value.data_type != DatabricksType::String {
+        return Err(refusal(format!(
+            "no rule converts {name} of {}",
+            value.data_type.name()
+        )));
+    }
+    if key.sql != value.sql {
+        return Err(refusal(format!(
+            "only {name} ordered by its own value converts: ties in another key leave the order of the text to the engine"
+        )));
+    }
+    let _rule = site.log.rule(AGGREGATE_RULE);
+    let direction = match flag(ordered, "desc") {
+        true => " DESC",
+        false => "",
+    };
+    Ok(typed(
+        format!(
+            "string_agg({distinct}{x}, {} ORDER BY {x}{direction})",
+            quoted_text(&delimiter),
+            x = value.sql,
+        ),
+        DatabricksType::String,
     ))
 }

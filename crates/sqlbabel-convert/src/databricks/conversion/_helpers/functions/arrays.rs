@@ -173,21 +173,30 @@ pub(crate) fn sequence_rewrite(name: &str) -> Option<Rewrite> {
     (name == "SEQUENCE").then_some(sequence as Rewrite)
 }
 
-/// `SEQUENCE(start, stop[, step])` of INT or of BIGINT bounds: every value from `start` to `stop` inclusive, by 1 or -1 toward `stop` without a step; a step of 0 only when the bounds are equal; a step away from `stop`, or more elements than an array holds, rejected.
+/// `SEQUENCE(start, stop[, step])` of INT or BIGINT bounds, BIGINT when any is: every value from `start` to `stop` inclusive, by 1 or -1 toward `stop` without a step; a step of 0 only when the bounds are equal; a step away from `stop`, or more elements than an array holds, rejected.
 fn sequence(values: &[Emitted]) -> Option<Emitted> {
     let (start, stop, step) = match values {
         [start, stop] => (start, stop, None),
         [start, stop, step] => (start, stop, Some(step)),
         _ => return None,
     };
-    let bound = start.data_type;
-    let integral = |value: &Emitted| value.data_type == bound;
-    if !matches!(bound, DatabricksType::Int | DatabricksType::BigInt)
-        || !integral(stop)
-        || !step.is_none_or(integral)
-    {
+    let integral = |value: &Emitted| {
+        matches!(
+            value.data_type,
+            DatabricksType::Int | DatabricksType::BigInt
+        )
+    };
+    if !integral(start) || !integral(stop) || !step.is_none_or(integral) {
         return None;
     }
+    let bound = match [start, stop]
+        .into_iter()
+        .chain(step)
+        .any(|value| value.data_type == DatabricksType::BigInt)
+    {
+        true => DatabricksType::BigInt,
+        false => DatabricksType::Int,
+    };
     let (x, y) = (&start.sql, &stop.sql);
     let (nulls, by) = match step {
         None => (
@@ -201,7 +210,7 @@ fn sequence(values: &[Emitted]) -> Option<Emitted> {
     Some(typed(
         format!(
             "CASE WHEN {x} IS NULL OR {y} IS NULL{nulls} THEN NULL \
-             WHEN {x} = {y} THEN [{x}] \
+             WHEN {x} = {y} THEN [CAST({x} AS {scalar})] \
              WHEN {by} = 0 OR ({by} > 0) <> ({x} < {y}) \
              THEN CAST(error('{ARGUMENT_REJECTED}: {SEQUENCE_STEP_ERROR}') AS {name}) \
              WHEN (CAST({y} AS HUGEINT) - {x}) // {by} + 1 > {SEQUENCE_LIMIT} \

@@ -680,6 +680,28 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::Date, DatabricksType::Timestamp],
         },
         ConvertTestCase {
+            description: "LISTAGG DISTINCT WITHIN GROUP ordered by its own value, and STRING_AGG without a delimiter",
+            query: "SELECT listagg(DISTINCT s, '|') WITHIN GROUP (ORDER BY s DESC) AS l, \
+                    string_agg(s) WITHIN GROUP (ORDER BY s) AS g FROM input",
+            expected_sql: &[
+                "string_agg(DISTINCT \"s\", '|' ORDER BY \"s\" DESC) AS \"l\"",
+                "string_agg(\"s\", '' ORDER BY \"s\") AS \"g\"",
+            ],
+            expected_types: &[DatabricksType::String, DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "SEQUENCE of an INT start and a BIGINT stop widens to ARRAY<BIGINT>",
+            query: "SELECT sequence(x1, CAST(x1 AS BIGINT)) AS r FROM input",
+            expected_sql: &["THEN [CAST(\"x1\" AS BIGINT)]", "AS BIGINT)) END"],
+            expected_types: &[DatabricksType::Array(Element::BigInt)],
+        },
+        ConvertTestCase {
+            description: "a MAP of a NULL value takes the other values' type",
+            query: "SELECT map(s, x1, 'b', NULL) AS m FROM input",
+            expected_sql: &["map([\"s\", 'b'], [\"x1\", NULL])"],
+            expected_types: &[DatabricksType::Map(Element::String, Element::Int)],
+        },
+        ConvertTestCase {
             description: "PERCENTILE_DISC WITHIN GROUP in descending order of an INT as DOUBLE",
             query: "SELECT percentile_disc(0.875) WITHIN GROUP (ORDER BY x1 DESC) AS r FROM input",
             expected_sql: &[
@@ -1357,6 +1379,16 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             description: "nested repeat counts whose product RE2 rejects",
             query: "SELECT regexp_like(s, '(?:a{1000}){2}') AS r FROM input",
             expected_reason: "REGEXP_LIKE",
+        },
+        RefuseTestCase {
+            description: "LISTAGG ordered by another key, whose ties leave the order of the text to the engine",
+            query: "SELECT listagg(s, ',') WITHIN GROUP (ORDER BY x1) AS r FROM input",
+            expected_reason: "ordered by its own value",
+        },
+        RefuseTestCase {
+            description: "LISTAGG of an INT, which Databricks casts to text",
+            query: "SELECT listagg(x1, ',') WITHIN GROUP (ORDER BY x1) AS r FROM input",
+            expected_reason: "LISTAGG of INT",
         },
         RefuseTestCase {
             description: "PERCENTILE_CONT of a fraction in steps both engines need not interpolate alike",

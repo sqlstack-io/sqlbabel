@@ -32,9 +32,9 @@ use crate::databricks::conversion::_helpers::support::tree::{outside_function, r
 use crate::databricks::conversion::_helpers::support::typing::{recorded_rejection, wider_integer};
 use crate::databricks::conversion::constants::{
     COLUMN_PATTERN, DATE_FUNCTION_RULE, DIGEST_ERROR, FLOAT_ELEMENT_FUNCTIONS, FLOAT_ELEMENTS,
-    FUNCTION_DIVERGENCES, INDEX_RULE, INT_COUNT_ERROR, MAP_RULE, NUMBER_FUNCTION_RULE, REGEX_RULE,
-    REWRITE_RULE, SEQUENCE_RULE, SHA2_DEFAULT_BITS, SHA2_MISSING_BITS, SHA2_SHA256_BITS,
-    STRING_FUNCTION_RULE,
+    FUNCTION_DIVERGENCES, INDEX_RULE, INT_COUNT_ERROR, MAP_RULE, NULL_TYPED_FUNCTIONS,
+    NUMBER_FUNCTION_RULE, REGEX_RULE, REWRITE_RULE, SEQUENCE_RULE, SHA2_DEFAULT_BITS,
+    SHA2_MISSING_BITS, SHA2_SHA256_BITS, STRING_FUNCTION_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -108,7 +108,7 @@ pub(crate) fn applied(
     let untyped = values
         .iter()
         .any(|value| value.data_type == DatabricksType::Null);
-    if untyped && rule != REWRITE_RULE {
+    if untyped && rule != REWRITE_RULE && !NULL_TYPED_FUNCTIONS.contains(&name) {
         return Err(refused_function(
             name,
             format!("no rule types {name} of a bare NULL"),
