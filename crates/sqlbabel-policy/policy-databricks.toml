@@ -134,6 +134,11 @@ duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: a JSON object of each key's and value's text in insertion order, a NULL value as null."
 
 [[comparator.type_equality]]
+snowflake = "VOID"
+duckdb = "VARCHAR"
+reason = "A VOID column holds only NULLs, which DuckDB writes as a VARCHAR column of NULLs."
+
+[[comparator.type_equality]]
 snowflake = "TIMESTAMP_NTZ"
 duckdb = "TIMESTAMP"
 reason = "Both are wall-clock timestamps with microsecond precision and no zone."

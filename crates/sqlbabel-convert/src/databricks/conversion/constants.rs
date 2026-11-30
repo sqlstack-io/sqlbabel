@@ -314,8 +314,10 @@ pub const COLUMN_PATTERN: &str = "regex_column_pattern";
 pub const MAP_RULE: &str = "rule.databricks.map";
 /// Functions whose rewrite types a bare NULL argument itself, as the common type of its other arguments: the `map(...)` constructor, whose NULL keys raise and whose NULL values take the other values' type.
 pub const NULL_TYPED_FUNCTIONS: [&str; 1] = ["MAP"];
-/// SEQUENCE of integer bounds, raising where Databricks rejects the step or the length.
-pub const SEQUENCE_RULE: &str = "rule.databricks.sequence";
+/// SEQUENCE of integer bounds and ARRAY_REPEAT, raising where Databricks rejects the step or the length.
+pub const ARRAY_LENGTH_RULE: &str = "rule.databricks.array_length";
+/// RAISE_ERROR and ASSERT_TRUE, raising the query's own message with DuckDB's `error()`.
+pub const RAISE_RULE: &str = "rule.databricks.raise";
 /// What a raise for a NULL map key says after the rejected-argument fragment.
 pub const MAP_NULL_KEY_ERROR: &str = "a map key is NULL";
 /// What a raise for a map key given twice says after the rejected-argument fragment.
@@ -816,10 +818,12 @@ pub const LAMBDA_FUNCTIONS: &[&str] = &[
 pub const LAMBDA_ELEMENT: &str = "element";
 /// What SEQUENCE raises for a step of 0 between different bounds, or a step away from the stop, as ILLEGAL_SEQUENCE_BOUNDARIES.
 pub const SEQUENCE_STEP_ERROR: &str = "the step does not reach the stop of the sequence";
-/// What SEQUENCE raises for more elements than an array holds, as COLLECTION_SIZE_LIMIT_EXCEEDED.
-pub const SEQUENCE_SIZE_ERROR: &str = "the sequence has more elements than an array holds";
+/// What ASSERT_TRUE without a message raises; Databricks names the assertion in its own SQL spelling, which no rule writes.
+pub const ASSERTION_MESSAGE: &str = "the assertion is not true";
+/// What SEQUENCE and ARRAY_REPEAT raise for more elements than an array holds, as COLLECTION_SIZE_LIMIT_EXCEEDED.
+pub const ARRAY_LENGTH_ERROR: &str = "the array would hold more elements than an array holds";
 /// The most elements a Databricks array holds: Spark's MAX_ROUNDED_ARRAY_LENGTH, Int.MaxValue - 15.
-pub const SEQUENCE_LIMIT: i64 = 2_147_483_632;
+pub const ARRAY_LENGTH_LIMIT: i64 = 2_147_483_632;
 /// The lambda parameter of an element's 1-based place, such as ARRAY_DISTINCT's.
 pub const LAMBDA_INDEX: &str = "slot";
 /// The parameter name of the text joined so far in the lambdas that join array elements.
@@ -920,6 +924,11 @@ const ARGUMENT: FailureMode = FailureMode {
     kind: ErrorKind::InvalidArgument,
     snowflake: &[],
 };
+/// An error the query raises on purpose with its own message.
+const USER_RAISED_FAILURE: FailureMode = FailureMode {
+    kind: ErrorKind::UserRaised,
+    snowflake: &[],
+};
 /// How each rule's DuckDB SQL may fail as Databricks does; Databricks errors carry no Snowflake code.
 pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (ARITHMETIC_RULE, &[OVERFLOW]),
@@ -941,7 +950,8 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (NUMBER_FUNCTION_RULE, &[OVERFLOW, DIVISION, ARGUMENT]),
     (INDEX_RULE, &[ARGUMENT]),
     (MAP_RULE, &[ARGUMENT]),
-    (SEQUENCE_RULE, &[ARGUMENT]),
+    (ARRAY_LENGTH_RULE, &[ARGUMENT]),
+    (RAISE_RULE, &[USER_RAISED_FAILURE]),
     (
         CAST_RULE,
         &[

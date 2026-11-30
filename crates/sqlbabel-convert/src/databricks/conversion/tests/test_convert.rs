@@ -503,7 +503,8 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_sql: &[
                 "md5(from_hex('0102')) AS \"m\"",
                 "CAST(octet_length(from_hex('0102')) AS INTEGER) AS \"n\"",
-                "CASE WHEN \"x1\" IS NULL THEN NULL ELSE list_transform(range(",
+                "CASE WHEN \"x1\" IS NULL THEN NULL WHEN \"x1\" > 2147483632 THEN",
+                "ELSE list_transform(range(",
             ],
             expected_types: &[
                 DatabricksType::String,
@@ -688,6 +689,30 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
                 "string_agg(\"s\", '' ORDER BY \"s\") AS \"g\"",
             ],
             expected_types: &[DatabricksType::String, DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "a NULL result column, VOID in Databricks, is written as text NULLs",
+            query: "SELECT NULL AS r FROM input",
+            expected_sql: &["SELECT CAST(NULL AS VARCHAR) AS \"r\""],
+            expected_types: &[DatabricksType::Null],
+        },
+        ConvertTestCase {
+            description: "RAISE_ERROR raises the user's message, null for NULL, as the query's own error",
+            query: "SELECT raise_error(s) AS r FROM input",
+            expected_sql: &["CAST(error('raised by the query: ' || coalesce(\"s\", 'null')) AS VARCHAR) AS \"r\""],
+            expected_types: &[DatabricksType::Null],
+        },
+        ConvertTestCase {
+            description: "ASSERT_TRUE is NULL for a true condition and raises its message for a false or NULL one",
+            query: "SELECT assert_true(x1 > 0, s) AS r FROM input",
+            expected_sql: &["THEN NULL ELSE error('raised by the query: ' || coalesce(\"s\", 'null')) END)"],
+            expected_types: &[DatabricksType::Null],
+        },
+        ConvertTestCase {
+            description: "ARRAY_REPEAT rejects a count past the most elements an array holds",
+            query: "SELECT array_repeat(s, x1) AS r FROM input",
+            expected_sql: &["WHEN \"x1\" > 2147483632 THEN CAST(error('argument rejected: "],
+            expected_types: &[DatabricksType::Array(Element::String)],
         },
         ConvertTestCase {
             description: "SEQUENCE of an INT start and a BIGINT stop widens to ARRAY<BIGINT>",
@@ -1381,6 +1406,11 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             expected_reason: "REGEXP_LIKE",
         },
         RefuseTestCase {
+            description: "ASSERT_TRUE of a condition that is no BOOLEAN, which Databricks rejects",
+            query: "SELECT assert_true(x1) AS r FROM input",
+            expected_reason: "ASSERT_TRUE of (INT)",
+        },
+        RefuseTestCase {
             description: "LISTAGG ordered by another key, whose ties leave the order of the text to the engine",
             query: "SELECT listagg(s, ',') WITHIN GROUP (ORDER BY x1) AS r FROM input",
             expected_reason: "ordered by its own value",
@@ -1429,11 +1459,6 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             description: "a column spelled in another case, which names the result differently",
             query: "SELECT X1 FROM input",
             expected_reason: "spelled unlike",
-        },
-        RefuseTestCase {
-            description: "a NULL result column, VOID in Databricks",
-            query: "SELECT NULL AS r FROM input",
-            expected_reason: "VOID result column",
         },
         RefuseTestCase {
             description: "a string compared with a DOUBLE, whose reading of the text no rule shows",

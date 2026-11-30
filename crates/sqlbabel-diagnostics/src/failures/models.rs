@@ -34,6 +34,8 @@ pub enum ErrorKind {
     Compilation,
     /// A row a table's NOT NULL, UNIQUE, PRIMARY KEY or CHECK constraint refuses.
     ConstraintViolation,
+    /// An error the query raises on purpose with its own message, as Databricks' RAISE_ERROR and ASSERT_TRUE.
+    UserRaised,
 }
 
 impl ErrorKind {
@@ -53,6 +55,7 @@ impl ErrorKind {
             Self::InvalidArgument => "invalid_argument",
             Self::Compilation => "compilation",
             Self::ConstraintViolation => "constraint_violation",
+            Self::UserRaised => "user_raised",
         }
     }
 }

@@ -1,11 +1,16 @@
 //! The kinds of recorded Databricks errors, read from their error class.
 
-use sqlbabel_diagnostics::failures::models::ErrorKind;
+use sqlbabel_diagnostics::failures::models::{ErrorKind, FailureMode};
+use sqlbabel_diagnostics::provenance::models::Provenance;
+use sqlbabel_policy::policy::main::load_policy::load_policy;
 
 use crate::databricks::profile::main::databricks_evidence::databricks_evidence;
-use crate::databricks::profile::tests::test_types::FailureKindTestCase;
+use crate::databricks::profile::tests::test_types::{FailureKindTestCase, UserRaisedTestCase};
 use crate::dialects::types::EvidenceProfile;
 use crate::results::models::RecordedFailure;
+use crate::verify::_helpers::error_check::error_check;
+use crate::verify::models::ErrorCheck;
+use crate::verify::types::FailureModes;
 
 #[test]
 fn given_a_recorded_databricks_error_when_read_then_its_class_names_the_kind() {
@@ -118,6 +123,78 @@ fn given_a_recorded_databricks_error_when_read_then_its_class_names_the_kind() {
             databricks_evidence().failure_kind(&failure),
             Some(test_case.expected_kind),
             "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_recorded_user_raised_error_when_duckdb_fails_then_only_its_own_raise_agrees() {
+    let policy = load_policy(
+        &std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../sqlbabel-policy/policy-databricks.toml"),
+    )
+    .expect("the Databricks policy loads");
+    let raise_rule = "rule.databricks.raise";
+    let failure_modes: FailureModes = [(
+        raise_rule.to_owned(),
+        vec![FailureMode {
+            kind: ErrorKind::UserRaised,
+            snowflake: &[],
+        }],
+    )]
+    .into();
+    let provenance = Provenance {
+        rules: [raise_rule.to_owned()].into(),
+        ..Provenance::default()
+    };
+    let recorded = RecordedFailure {
+        errno: None,
+        sqlstate: Some("P0001".to_owned()),
+        message: Some("[USER_RAISED_EXCEPTION] boom SQLSTATE: P0001".to_owned()),
+    };
+    let test_cases = [
+        UserRaisedTestCase {
+            description: "the converted query's own raise of the message agrees",
+            error: "Invalid Input Error: raised by the query: boom",
+            expected_agrees: true,
+        },
+        UserRaisedTestCase {
+            description: "a bind error of the converted query is no match",
+            error: "Binder Error: Referenced column \"x1\" not found in FROM clause!",
+            expected_agrees: false,
+        },
+        UserRaisedTestCase {
+            description: "a parse error of the converted query is no match",
+            error: "Parser Error: syntax error at or near \"raise_error\"",
+            expected_agrees: false,
+        },
+        UserRaisedTestCase {
+            description: "a function DuckDB lacks is no match",
+            error: "Catalog Error: Scalar Function with name raise_error does not exist!",
+            expected_agrees: false,
+        },
+        UserRaisedTestCase {
+            description: "another argument rejection is no match, though it is an invalid argument",
+            error: "Invalid Input Error: argument rejected: the step does not reach the stop of the sequence",
+            expected_agrees: false,
+        },
+    ];
+    for test_case in test_cases {
+        let check = error_check(
+            (&recorded, test_case.error),
+            &provenance,
+            (&policy, &failure_modes),
+        );
+        assert_eq!(
+            matches!(
+                check,
+                ErrorCheck::Agrees {
+                    kind: ErrorKind::UserRaised
+                }
+            ),
+            test_case.expected_agrees,
+            "{}: {check:?}",
             test_case.description
         );
     }

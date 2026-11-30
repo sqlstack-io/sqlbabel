@@ -5,7 +5,7 @@ use crate::databricks::conversion::_helpers::expressions::operators::{as_type, c
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
 use crate::databricks::conversion::_helpers::support::typing::wider_integer;
 use crate::databricks::conversion::constants::{
-    JOINED, LAMBDA_ELEMENT, LAMBDA_INDEX, LAMBDA_TOTAL, SEQUENCE_LIMIT, SEQUENCE_SIZE_ERROR,
+    ARRAY_LENGTH_ERROR, ARRAY_LENGTH_LIMIT, JOINED, LAMBDA_ELEMENT, LAMBDA_INDEX, LAMBDA_TOTAL,
     SEQUENCE_STEP_ERROR,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted};
@@ -30,7 +30,6 @@ pub(crate) fn array_rewrite(name: &str) -> Option<Rewrite> {
         "ARRAY_UNION" => array_union,
         "SORT_ARRAY" => sort_array,
         "ARRAY_SORT" => array_sort,
-        "ARRAY_REPEAT" => array_repeat,
         "ARRAY_POSITION" => array_position,
         "ARRAY_REMOVE" => array_remove,
         "ARRAY_EXCEPT" => array_except,
@@ -168,9 +167,14 @@ fn filtered_by(values: &[Emitted], found: &str) -> Option<Emitted> {
     ))
 }
 
-/// The rewrite of `SEQUENCE`, whose rejected steps raise, `None` for any other function.
-pub(crate) fn sequence_rewrite(name: &str) -> Option<Rewrite> {
-    (name == "SEQUENCE").then_some(sequence as Rewrite)
+/// The rewrites of `SEQUENCE` and `ARRAY_REPEAT`, which raise for a rejected step or more elements than an array holds; `None` for any other function.
+pub(crate) fn array_length_rewrite(name: &str) -> Option<Rewrite> {
+    let rewrite: Rewrite = match name {
+        "SEQUENCE" => sequence,
+        "ARRAY_REPEAT" => array_repeat,
+        _ => return None,
+    };
+    Some(rewrite)
 }
 
 /// `SEQUENCE(start, stop[, step])` of INT or BIGINT bounds, BIGINT when any is: every value from `start` to `stop` inclusive, by 1 or -1 toward `stop` without a step; a step of 0 only when the bounds are equal; a step away from `stop`, or more elements than an array holds, rejected.
@@ -213,8 +217,8 @@ fn sequence(values: &[Emitted]) -> Option<Emitted> {
              WHEN {x} = {y} THEN [CAST({x} AS {scalar})] \
              WHEN {by} = 0 OR ({by} > 0) <> ({x} < {y}) \
              THEN CAST(error('{ARGUMENT_REJECTED}: {SEQUENCE_STEP_ERROR}') AS {name}) \
-             WHEN (CAST({y} AS HUGEINT) - {x}) // {by} + 1 > {SEQUENCE_LIMIT} \
-             THEN CAST(error('{ARGUMENT_REJECTED}: {SEQUENCE_SIZE_ERROR}') AS {name}) \
+             WHEN (CAST({y} AS HUGEINT) - {x}) // {by} + 1 > {ARRAY_LENGTH_LIMIT} \
+             THEN CAST(error('{ARGUMENT_REJECTED}: {ARRAY_LENGTH_ERROR}') AS {name}) \
              ELSE list_transform(range(CAST((CAST({y} AS HUGEINT) - {x}) // {by} + 1 AS BIGINT)), \
              lambda {LAMBDA_ELEMENT}: CAST(CAST({x} AS HUGEINT) + CAST({LAMBDA_ELEMENT} AS HUGEINT) * {by} AS {scalar})) END",
             scalar = element.scalar().duckdb_name(),
@@ -453,16 +457,19 @@ pub(crate) fn element(value: &Emitted) -> Option<Element> {
     }
 }
 
-/// `ARRAY_REPEAT(x, n)` by an INT count: empty for `n` of zero or less, NULL for a NULL `n`.
+/// `ARRAY_REPEAT(x, n)` by an INT count: empty for `n` of zero or less, NULL for a NULL `n`, rejected for more elements than an array holds.
 fn array_repeat(values: &[Emitted]) -> Option<Emitted> {
     let [value, count] = values else { return None };
     if count.data_type != DatabricksType::Int {
         return None;
     }
     let element = known(Element::of(value.data_type)?)?;
+    let name = DatabricksType::Array(element).duckdb_name();
     Some(typed(
         format!(
-            "CASE WHEN {n} IS NULL THEN NULL ELSE list_transform(range(greatest(CAST({n} AS BIGINT), 0)), \
+            "CASE WHEN {n} IS NULL THEN NULL WHEN {n} > {ARRAY_LENGTH_LIMIT} \
+             THEN CAST(error('{ARGUMENT_REJECTED}: {ARRAY_LENGTH_ERROR}') AS {name}) \
+             ELSE list_transform(range(greatest(CAST({n} AS BIGINT), 0)), \
              lambda {LAMBDA_ELEMENT}: {x}) END",
             n = count.sql,
             x = value.sql
