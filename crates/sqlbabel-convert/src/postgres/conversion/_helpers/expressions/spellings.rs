@@ -7,7 +7,7 @@ use crate::postgres::conversion::_helpers::support::scope::Scope;
 use crate::postgres::conversion::_helpers::support::tree::{
     field, identifier, node_kind, outside, refused, understood,
 };
-use crate::postgres::conversion::constants::CATALOG_SCHEMA;
+use crate::postgres::conversion::constants::{CATALOG_SCHEMA, NAMED_PARAMETERS};
 
 /// The tree `node` means in its plain spelling, `None` when it has none: `pg_catalog.f(...)` is `f(...)`, as the search path reads `pg_catalog` first; `f(a => x)` is `f(x)`, its arguments in the order of its parameters; `x OPERATOR(pg_catalog.op) y` is `x op y`; and `(relation).column` is `relation.column` where `relation` names a relation the block reads and no column.
 pub(crate) fn plain_spelling(node: &Value, scope: &Scope) -> Result<Option<Value>, Refusal> {
@@ -52,122 +52,6 @@ fn catalog_call(call: &Value) -> Option<Value> {
     Some(json!({ "function": call }))
 }
 
-/// Each overload of a built-in function that declares its parameter names, as PostgreSQL 18's `pg_proc` lists them for the functions a rule converts: its name, its parameters without a default, then its parameters with one.
-const NAMED_PARAMETERS: &[(&str, &[&str], &[&str])] = &[
-    ("array_sort", &["array", "descending"], &[]),
-    ("array_sort", &["array", "descending", "nulls_first"], &[]),
-    ("json_strip_nulls", &["target"], &["strip_in_arrays"]),
-    ("jsonb_strip_nulls", &["target"], &["strip_in_arrays"]),
-    ("make_date", &["year", "month", "day"], &[]),
-    (
-        "make_interval",
-        &[],
-        &["years", "months", "weeks", "days", "hours", "mins", "secs"],
-    ),
-    ("make_time", &["hour", "min", "sec"], &[]),
-    (
-        "make_timestamp",
-        &["year", "month", "mday", "hour", "min", "sec"],
-        &[],
-    ),
-    (
-        "make_timestamptz",
-        &["year", "month", "mday", "hour", "min", "sec"],
-        &[],
-    ),
-    (
-        "make_timestamptz",
-        &["year", "month", "mday", "hour", "min", "sec", "timezone"],
-        &[],
-    ),
-    ("parse_ident", &["str"], &["strict"]),
-    ("regexp_count", &["string", "pattern"], &[]),
-    ("regexp_count", &["string", "pattern", "start"], &[]),
-    (
-        "regexp_count",
-        &["string", "pattern", "start", "flags"],
-        &[],
-    ),
-    ("regexp_instr", &["string", "pattern"], &[]),
-    ("regexp_instr", &["string", "pattern", "start"], &[]),
-    ("regexp_instr", &["string", "pattern", "start", "N"], &[]),
-    (
-        "regexp_instr",
-        &["string", "pattern", "start", "N", "endoption"],
-        &[],
-    ),
-    (
-        "regexp_instr",
-        &["string", "pattern", "start", "N", "endoption", "flags"],
-        &[],
-    ),
-    (
-        "regexp_instr",
-        &[
-            "string",
-            "pattern",
-            "start",
-            "N",
-            "endoption",
-            "flags",
-            "subexpr",
-        ],
-        &[],
-    ),
-    ("regexp_like", &["string", "pattern"], &[]),
-    ("regexp_like", &["string", "pattern", "flags"], &[]),
-    ("regexp_match", &["string", "pattern"], &[]),
-    ("regexp_match", &["string", "pattern", "flags"], &[]),
-    ("regexp_matches", &["string", "pattern"], &[]),
-    ("regexp_matches", &["string", "pattern", "flags"], &[]),
-    ("regexp_replace", &["string", "pattern", "replacement"], &[]),
-    (
-        "regexp_replace",
-        &["string", "pattern", "replacement", "flags"],
-        &[],
-    ),
-    (
-        "regexp_replace",
-        &["string", "pattern", "replacement", "start"],
-        &[],
-    ),
-    (
-        "regexp_replace",
-        &["string", "pattern", "replacement", "start", "N"],
-        &[],
-    ),
-    (
-        "regexp_replace",
-        &["string", "pattern", "replacement", "start", "N", "flags"],
-        &[],
-    ),
-    ("regexp_split_to_array", &["string", "pattern"], &[]),
-    (
-        "regexp_split_to_array",
-        &["string", "pattern", "flags"],
-        &[],
-    ),
-    ("regexp_split_to_table", &["string", "pattern"], &[]),
-    (
-        "regexp_split_to_table",
-        &["string", "pattern", "flags"],
-        &[],
-    ),
-    ("regexp_substr", &["string", "pattern"], &[]),
-    ("regexp_substr", &["string", "pattern", "start"], &[]),
-    ("regexp_substr", &["string", "pattern", "start", "N"], &[]),
-    (
-        "regexp_substr",
-        &["string", "pattern", "start", "N", "flags"],
-        &[],
-    ),
-    (
-        "regexp_substr",
-        &["string", "pattern", "start", "N", "flags", "subexpr"],
-        &[],
-    ),
-];
-
 /// `f(x, b => y)` as `f(x, y)`: PostgreSQL places each named argument at its parameter and calls the one overload whose parameters the arguments fill. A parameter left out before a later one takes its default; only `make_interval` declares defaults before its last parameter, each the integer 0. `None` when no argument is named.
 fn positional_call(call: &Value) -> Result<Option<Value>, Refusal> {
     let Some(args) = call.get("args").and_then(Value::as_array) else {
@@ -200,7 +84,7 @@ fn positional_call(call: &Value) -> Result<Option<Value>, Refusal> {
         None => call.get("name").and_then(Value::as_str),
         Some(_) => None,
     };
-    let Some(name) = name.filter(|name| NAMED_PARAMETERS.iter().any(|(f, _, _)| f == name)) else {
+    let Some(name) = name.filter(|name| names_parameters(name)) else {
         return Err(refused(
             "named_argument",
             "no rule knows the parameter names of this function".to_owned(),
@@ -325,4 +209,11 @@ fn field_selection(dot: &Value, scope: &Scope) -> Result<Option<Value>, Refusal>
         "name": field(dot, "field"),
         "table": { "name": relation, "quoted": false },
     } })))
+}
+
+/// Whether `name` is a built-in function a rule knows the parameter names of.
+fn names_parameters(name: &str) -> bool {
+    NAMED_PARAMETERS
+        .iter()
+        .any(|(function, _, _)| *function == name)
 }

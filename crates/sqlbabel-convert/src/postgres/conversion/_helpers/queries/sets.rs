@@ -13,8 +13,8 @@ use crate::postgres::conversion::_helpers::support::tree::{
     field, list, node_kind, outside_function, quoted, refused, refused_function, understood,
 };
 use crate::postgres::conversion::constants::{
-    JSON_RULE, ONE_DIGITS, PATTERN_RULE, SET_ELEMENT, SET_FUNCTIONS, SET_POSITION, SET_RELATION,
-    SET_RULE, SPLIT_SETS,
+    GENERATE_SERIES, JSON_RULE, ONE_DIGITS, PATTERN_RULE, SET_ELEMENT, SET_FUNCTIONS, SET_POSITION,
+    SET_RELATION, SET_RULE, SPLIT_SETS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -68,7 +68,7 @@ fn source(name: &str, call: &Value, site: Site<'_>) -> Result<(String, Emitted),
         let no_series = |value: &Emitted| {
             matches!(value.data_type, T::Text | T::Boolean) || value.data_type.element().is_some()
         };
-        match name == "generate_series" && !args.iter().any(no_series) {
+        match name == GENERATE_SERIES && !args.iter().any(no_series) {
             true => refused_function(name, reason),
             false => outside_function(name, reason),
         }

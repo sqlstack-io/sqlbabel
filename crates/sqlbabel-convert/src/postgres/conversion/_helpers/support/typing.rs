@@ -7,7 +7,8 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::support::tree::{field, understood};
 use crate::postgres::conversion::constants::{
-    ARRAY_TYPE, CHARACTER_TYPE, DOUBLE_EXACT_DIGITS, MAX_DECIMAL_PRECISION, VARYING_BITS_TYPE,
+    ARRAY_TYPE, CHARACTER_TYPE, DOUBLE_EXACT_DIGITS, MAX_DECIMAL_PRECISION,
+    MAX_TIMESTAMP_PRECISION, VARYING_BITS_TYPE,
 };
 use crate::postgres::conversion::models::PostgresType;
 
@@ -50,15 +51,13 @@ impl CastTarget {
     }
 }
 
-/// The cast target a serialised data type names, or a refusal for a type no rule maps. An array type is read as PostgreSQL reads it, ignoring its sizes and count of dimensions: `int[3]` and `int[][]` are `int[]`.
 /// For `timestamp(p)` or `timestamp(p) with time zone` with `p` from 0 to 6: the type without its precision, and `p`.
 pub(crate) fn timestamp_precision(payload: &Value) -> Option<(PostgresType, u32)> {
     if payload.get("data_type").and_then(Value::as_str) != Some("timestamp") {
         return None;
     }
-    let digits = u32::try_from(payload.get("precision")?.as_u64()?)
-        .ok()
-        .filter(|digits| *digits <= 6)?;
+    let precision = payload.get("precision")?.as_u64()?;
+    let digits = (0..=MAX_TIMESTAMP_PRECISION).find(|digits| u64::from(*digits) == precision)?;
     let data_type = match payload.get("timezone").and_then(Value::as_bool) {
         Some(true) => PostgresType::Timestamptz,
         _ => PostgresType::Timestamp,
@@ -66,6 +65,7 @@ pub(crate) fn timestamp_precision(payload: &Value) -> Option<(PostgresType, u32)
     Some((data_type, digits))
 }
 
+/// The cast target a serialised data type names, or a refusal for a type no rule maps. An array type is read as PostgreSQL reads it, ignoring its sizes and count of dimensions: `int[3]` and `int[][]` are `int[]`.
 pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
     let name = node
         .get("data_type")
