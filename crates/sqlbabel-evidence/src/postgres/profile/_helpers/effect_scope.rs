@@ -6,9 +6,9 @@ use serde_json::Value;
 
 use crate::cases::models::CaseDefinition;
 use crate::postgres::profile::constants::{
-    BUILT_IN_SCHEMAS, CALL_NODES, CATALOGUE_TABLE_START, EFFECT_FUNCTIONS, EFFECT_OBJECTS,
-    EFFECT_SETTINGS, EFFECT_STATEMENTS, EFFECT_UTILITIES, OUTSIDE_ALTERATIONS, SCHEMA_KIND,
-    SEQUENCE_FUNCTIONS, SETTING_VERBS, UTILITY_NODE,
+    BUILT_IN_SCHEMAS, CALL_NODES, CATALOGUE_TABLE_START, COLUMN_KIND, EFFECT_FUNCTIONS,
+    EFFECT_OBJECTS, EFFECT_SETTINGS, EFFECT_STATEMENTS, EFFECT_UTILITIES, OUTSIDE_ALTERATIONS,
+    SCHEMA_KIND, SEQUENCE_FUNCTIONS, SETTING_VERBS, UTILITY_NODE,
 };
 
 /// Why `case`'s setup or statements could reach outside the database it runs in, each statement read with the PostgreSQL parser.
@@ -43,6 +43,7 @@ pub(crate) fn effect_scope_problems(label: &str, case: &CaseDefinition) -> Vec<S
             .map(|schema| format!("drops schema `{schema}`, which the case does not create"));
         if let Some(reason) = statement_problem(tree)
             .or(unknown_drop)
+            .or_else(|| comment_problem(tree, &schemas))
             .or_else(|| reach_problem(tree, &schemas))
         {
             problems.push(format!("{label}: `{statement}` {reason}"));
@@ -75,6 +76,37 @@ fn name_problem(name: &str, schemas: &BTreeSet<String>) -> Option<String> {
     object
         .starts_with(CATALOGUE_TABLE_START)
         .then(|| "names a table of the system catalogue".to_owned())
+}
+
+/// Why a `COMMENT ON` statement could reach outside the case: its relation, written as a dotted name rather than a table, in another database, in a schema the case does not create, or in the system catalogue.
+fn comment_problem(tree: &Value, schemas: &BTreeSet<String>) -> Option<String> {
+    let comment = tree.get("comment")?;
+    let Some(mut parts) = comment.get("this").and_then(dotted_name) else {
+        return Some("comments on no named relation".to_owned());
+    };
+    if comment.get("kind").and_then(Value::as_str) == Some(COLUMN_KIND) {
+        parts.pop();
+    }
+    match parts.len() {
+        1 | 2 => name_problem(&parts.join("."), schemas),
+        _ => Some("names an object of another database".to_owned()),
+    }
+}
+
+/// The parts of a dotted name, `schema.table.column`, lower case; `None` for any other node.
+fn dotted_name(node: &Value) -> Option<Vec<String>> {
+    if let Some(dot) = node.get("dot") {
+        let mut parts = dotted_name(dot.get("this")?)?;
+        parts.push(
+            dot.get("field")?
+                .get("name")?
+                .as_str()?
+                .to_ascii_lowercase(),
+        );
+        return Some(parts);
+    }
+    let name = node.get("identifier")?.get("name")?.as_str()?;
+    Some(vec![name.to_ascii_lowercase()])
 }
 
 /// The schema a `CREATE SCHEMA` statement creates: never with `IF NOT EXISTS`, which may find one already there, and never a schema every database has.

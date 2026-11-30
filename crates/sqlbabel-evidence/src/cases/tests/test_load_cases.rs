@@ -297,6 +297,48 @@ fn given_an_effect_case_when_loading_then_its_shape_and_its_postgresql_scope_are
             expected_problem: None,
         },
         LoadTestCase {
+            description: "a comment on a column of a table in a schema the case creates is read by a comments probe of that table",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA sc\", \"CREATE TABLE sc.t (a integer)\"]\n\n[case.effect]\nstatements = [\"COMMENT ON COLUMN sc.t.a IS 'x'\"]\nstate = [{ catalogue = \"comments\", table = \"sc.t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a comments probe reads one table",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA sc\", \"CREATE TABLE sc.t (a integer)\"]\n\n[case.effect]\nstatements = [\"COMMENT ON TABLE sc.t IS 'x'\"]\nstate = [{ catalogue = \"comments\" }]",
+            expected_problem: Some("needs its table and no names"),
+        },
+        LoadTestCase {
+            description: "a comments probe names no objects besides its table",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA sc\", \"CREATE TABLE sc.t (a integer)\"]\n\n[case.effect]\nstatements = [\"COMMENT ON TABLE sc.t IS 'x'\"]\nstate = [{ catalogue = \"comments\", table = \"sc.t\", names = [\"a\"] }]",
+            expected_problem: Some("needs its table and no names"),
+        },
+        LoadTestCase {
+            description: "a comment on a relation in a schema the case does not create is outside it",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA sc\", \"CREATE TABLE sc.t (a integer)\"]\n\n[case.effect]\nstatements = [\"COMMENT ON COLUMN other.t.a IS 'x'\"]\nstate = [{ table = \"sc.t\" }]",
+            expected_problem: Some("names schema `other`, which the case does not create"),
+        },
+        LoadTestCase {
+            description: "a comment on a table of the system catalogue is outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA sc\", \"CREATE TABLE sc.t (a integer)\"]\n\n[case.effect]\nstatements = [\"COMMENT ON TABLE pg_class IS 'x'\"]\nstate = [{ table = \"sc.t\" }]",
+            expected_problem: Some("names a table of the system catalogue"),
+        },
+        LoadTestCase {
+            description: "a comment on a relation of another database is outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA sc\", \"CREATE TABLE sc.t (a integer)\"]\n\n[case.effect]\nstatements = [\"COMMENT ON TABLE db.sc.t IS 'x'\"]\nstate = [{ table = \"sc.t\" }]",
+            expected_problem: Some("names an object of another database"),
+        },
+        LoadTestCase {
+            description: "a comment on an object other than a table, view or column is no statement an effect case runs",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA sc\", \"CREATE TABLE sc.t (a integer)\"]\n\n[case.effect]\nstatements = [\"COMMENT ON SCHEMA sc IS 'x'\"]\nstate = [{ table = \"sc.t\" }]",
+            expected_problem: Some("is comment SCHEMA, which an effect case may not run"),
+        },
+        LoadTestCase {
             description: "a function that runs SQL text is no function an effect case may call",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t SELECT ts_stat('SELECT 1')\"]\nstate = [{ table = \"t\" }]",

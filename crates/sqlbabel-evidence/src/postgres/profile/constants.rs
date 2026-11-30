@@ -136,7 +136,7 @@ pub const EFFECT_STATEMENTS: &[&str] = &[
     "prepare",
     "execute",
 ];
-/// The object kinds an effect case may create, alter or drop: `create_object`, `alter_object` and `drop_object` nodes.
+/// The object kinds an effect case may create, alter, drop or comment on: `create_object`, `alter_object`, `drop_object` and `comment` nodes.
 pub const EFFECT_OBJECTS: &[(&str, &[&str])] = &[
     ("create_object", &["INDEX", "SEQUENCE", "SCHEMA", "TYPE"]),
     (
@@ -147,7 +147,10 @@ pub const EFFECT_OBJECTS: &[(&str, &[&str])] = &[
         "drop_object",
         &["TABLE", "VIEW", "INDEX", "SEQUENCE", "SCHEMA", "TYPE"],
     ),
+    ("comment", &["TABLE", "VIEW", "COLUMN"]),
 ];
+/// The object kind of a column comment, whose name ends with the column after its relation.
+pub const COLUMN_KIND: &str = "COLUMN";
 /// The utility statements an effect case may run: transactions, prepared statements, and SET, RESET and SHOW of a named setting.
 pub const EFFECT_UTILITIES: &[&str] = &[
     "BEGIN",

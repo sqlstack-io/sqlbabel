@@ -7,7 +7,7 @@ use sqlbabel_syntax::{Expression, ExpressionWalk};
 
 use crate::postgres::conversion::_helpers::effects::catalog::Catalog;
 use crate::postgres::conversion::_helpers::effects::objects::{
-    alter, create_object, create_table, create_view, drop_object,
+    alter, comment, create_object, create_table, create_view, drop_object,
 };
 use crate::postgres::conversion::_helpers::effects::rows::{
     delete, execute, insert, merge, prepare, select_into, truncate, update,
@@ -49,6 +49,7 @@ fn converted(
         "create_object" => create_object(payload, (catalog, log)),
         "alter_object" => alter(payload, (catalog, log)),
         "drop_object" => drop_object(payload, (catalog, log)),
+        "comment" => comment(payload, (catalog, log)),
         "insert" => insert(payload, (catalog, log)),
         "update" => update(payload, (catalog, log)),
         "delete" => delete(payload, (catalog, log)),

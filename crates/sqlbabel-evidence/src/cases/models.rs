@@ -164,6 +164,8 @@ pub enum CatalogueKind {
     Types,
     /// Named session settings, as the engine reports them.
     Session,
+    /// A table's or view's comments, its own and its columns': each with its column's name, the relation's own with an empty name.
+    Comments,
 }
 
 impl CatalogueKind {
@@ -177,6 +179,7 @@ impl CatalogueKind {
             Self::Sequences => "sequences",
             Self::Types => "types",
             Self::Session => "session",
+            Self::Comments => "comments",
         }
     }
 }
