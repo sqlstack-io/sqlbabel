@@ -222,6 +222,9 @@ pub const SET_FUNCTIONS: &[&str] = &[
     "jsonb_array_elements",
     "json_array_elements_text",
     "jsonb_array_elements_text",
+    "regexp_matches",
+    "regexp_split_to_table",
+    "string_to_table",
 ];
 /// The lateral source a set-returning call becomes, and its element and position columns.
 pub const SET_RELATION: &str = "set";
@@ -397,8 +400,11 @@ pub const SHARED_BYTEA_FUNCTIONS: &[&str] = &[
     "overlay",
     "reverse",
 ];
-/// The regular expression functions [`PATTERN_RULE`] converts.
+/// The regular expression and text-splitting functions [`PATTERN_RULE`] converts as scalars.
 pub const REGEX_FUNCTIONS: &[&str] = &[
+    "regexp_match",
+    "regexp_split_to_array",
+    "string_to_array",
     "regexp_like",
     "regexp_count",
     "regexp_instr",
@@ -412,8 +418,24 @@ pub const REGEX_ARITY: &[(&str, usize)] = &[
     ("regexp_instr", 7),
     ("regexp_substr", 6),
     ("regexp_replace", 6),
+    ("regexp_match", 3),
+    ("regexp_matches", 3),
+    ("regexp_split_to_array", 3),
+    ("regexp_split_to_table", 3),
+    ("string_to_array", 3),
+    ("string_to_table", 3),
     ("substring", 2),
 ];
+/// The set-returning forms of [`REGEX_FUNCTIONS`]' lists, and the list each unnests.
+pub const SPLIT_SETS: &[(&str, &str)] = &[
+    ("regexp_matches", "regexp_match"),
+    ("regexp_split_to_table", "regexp_split_to_array"),
+    ("string_to_table", "string_to_array"),
+];
+/// The anchors a pattern splitting text may not hold: RE2 splits at an empty match where `^` or `$` stands, which PostgreSQL skips.
+pub const SPLIT_ANCHORS: &[char] = &['^', '$'];
+/// [`PATTERN_OPERATOR_TEST`] with [`SPLIT_ANCHORS`], as an RE2 test of a splitting pattern a column holds.
+pub const SPLIT_PATTERN_TEST: &str = r"[\\\[\]{}()|*+?^$]";
 /// The operators that match a regular expression or a prefix.
 pub const PATTERN_OPERATORS: &[&str] = &["~", "~*", "!~", "!~*", "^@"];
 /// The most levels deep a statement may nest before conversion refuses it.
