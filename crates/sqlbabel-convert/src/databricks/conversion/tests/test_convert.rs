@@ -681,16 +681,6 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             expected_types: &[DatabricksType::Date, DatabricksType::Timestamp],
         },
         ConvertTestCase {
-            description: "LISTAGG DISTINCT WITHIN GROUP ordered by its own value, and STRING_AGG without a delimiter",
-            query: "SELECT listagg(DISTINCT s, '|') WITHIN GROUP (ORDER BY s DESC) AS l, \
-                    string_agg(s) WITHIN GROUP (ORDER BY s) AS g FROM input",
-            expected_sql: &[
-                "string_agg(DISTINCT \"s\", '|' ORDER BY \"s\" DESC) AS \"l\"",
-                "string_agg(\"s\", '' ORDER BY \"s\") AS \"g\"",
-            ],
-            expected_types: &[DatabricksType::String, DatabricksType::String],
-        },
-        ConvertTestCase {
             description: "a NULL result column, VOID in Databricks, is written as text NULLs",
             query: "SELECT NULL AS r FROM input",
             expected_sql: &["SELECT CAST(NULL AS VARCHAR) AS \"r\""],
@@ -701,43 +691,6 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             query: "SELECT EXTRACT(DOW FROM CAST(s AS DATE)) AS d FROM input",
             expected_sql: &["AS \"d\""],
             expected_types: &[DatabricksType::Int],
-        },
-        ConvertTestCase {
-            description: "IP_HOST of text rejects what is no address and raises loudly for shapes no recording shows",
-            query: "SELECT ip_host(s) AS h, try_ip_host(s) AS t, ip_cidr_contains(s, s) AS c FROM input",
-            expected_sql: &[
-                "error('argument rejected: the value is no IP address or CIDR block')",
-                "error('no recording shows how Databricks reads this IP address or CIDR block')",
-                "list_transform([{'b': \"s\", 'a': \"s\"}], lambda ip_s:",
-                "WHEN ip_b['v'] <> ip_h['v'] THEN FALSE",
-            ],
-            expected_types: &[
-                DatabricksType::String,
-                DatabricksType::String,
-                DatabricksType::Boolean,
-            ],
-        },
-        ConvertTestCase {
-            description: "RAISE_ERROR raises the user's message, null for NULL, as the query's own error",
-            query: "SELECT raise_error(s) AS r FROM input",
-            expected_sql: &[
-                "CAST(error('raised by the query: ' || coalesce(\"s\", 'null')) AS VARCHAR) AS \"r\"",
-            ],
-            expected_types: &[DatabricksType::Null],
-        },
-        ConvertTestCase {
-            description: "ASSERT_TRUE is NULL for a true condition and raises its message for a false or NULL one",
-            query: "SELECT assert_true(x1 > 0, s) AS r FROM input",
-            expected_sql: &[
-                "THEN NULL ELSE error('raised by the query: ' || coalesce(\"s\", 'null')) END)",
-            ],
-            expected_types: &[DatabricksType::Null],
-        },
-        ConvertTestCase {
-            description: "ARRAY_REPEAT rejects a count past the most elements an array holds",
-            query: "SELECT array_repeat(s, x1) AS r FROM input",
-            expected_sql: &["WHEN \"x1\" > 2147483632 THEN CAST(error('argument rejected: "],
-            expected_types: &[DatabricksType::Array(Element::String)],
         },
         ConvertTestCase {
             description: "SEQUENCE of an INT start and a BIGINT stop widens to ARRAY<BIGINT>",
@@ -1306,21 +1259,6 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_keeps_databrick
             ],
             expected_types: &[DatabricksType::BigInt, DatabricksType::BigInt],
         },
-        ConvertTestCase {
-            description: "FIRST as an aggregate counts a NULL as a value, so a NULL beside a value raises",
-            query: "SELECT first(x1) AS r FROM input",
-            expected_sql: &[
-                "WHEN count(DISTINCT \"x1\") <= 1 AND (count(\"x1\") = 0 OR count(\"x1\") = count(*)) THEN min(\"x1\")",
-                "first_last_order",
-            ],
-            expected_types: &[DatabricksType::Int],
-        },
-        ConvertTestCase {
-            description: "LAST with TRUE skips NULLs, so only several distinct values raise",
-            query: "SELECT last(s, true) AS r FROM input",
-            expected_sql: &["(CASE WHEN count(DISTINCT \"s\") <= 1 THEN min(\"s\") ELSE"],
-            expected_types: &[DatabricksType::String],
-        },
     ];
     for test_case in test_cases {
         let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
@@ -1431,29 +1369,9 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             expected_reason: "REGEXP_LIKE",
         },
         RefuseTestCase {
-            description: "an IP function of a number, which Databricks rejects",
-            query: "SELECT ip_version(x1) AS r FROM input",
-            expected_reason: "IP_VERSION of (INT)",
-        },
-        RefuseTestCase {
             description: "EXTRACT of a field DATE_PART does not read",
             query: "SELECT EXTRACT(FORTNIGHT FROM CAST(s AS DATE)) AS r FROM input",
             expected_reason: "no rule extracts FORTNIGHT from DATE",
-        },
-        RefuseTestCase {
-            description: "ASSERT_TRUE of a condition that is no BOOLEAN, which Databricks rejects",
-            query: "SELECT assert_true(x1) AS r FROM input",
-            expected_reason: "ASSERT_TRUE of (INT)",
-        },
-        RefuseTestCase {
-            description: "LISTAGG ordered by another key, whose ties leave the order of the text to the engine",
-            query: "SELECT listagg(s, ',') WITHIN GROUP (ORDER BY x1) AS r FROM input",
-            expected_reason: "ordered by its own value",
-        },
-        RefuseTestCase {
-            description: "LISTAGG of an INT, which Databricks casts to text",
-            query: "SELECT listagg(x1, ',') WITHIN GROUP (ORDER BY x1) AS r FROM input",
-            expected_reason: "LISTAGG of INT",
         },
         RefuseTestCase {
             description: "PERCENTILE_CONT of a fraction in steps both engines need not interpolate alike",

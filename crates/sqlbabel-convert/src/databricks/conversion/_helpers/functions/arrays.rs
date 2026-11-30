@@ -6,7 +6,7 @@ use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
 use crate::databricks::conversion::_helpers::support::typing::wider_integer;
 use crate::databricks::conversion::constants::{
     ARRAY_LENGTH_ERROR, ARRAY_LENGTH_LIMIT, JOINED, LAMBDA_ELEMENT, LAMBDA_INDEX, LAMBDA_TOTAL,
-    SEQUENCE_STEP_ERROR,
+    SEQUENCE_SPAN_ERROR, SEQUENCE_STEP_ERROR,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted};
 use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
@@ -217,10 +217,14 @@ fn sequence(values: &[Emitted]) -> Option<Emitted> {
              WHEN {x} = {y} THEN [CAST({x} AS {scalar})] \
              WHEN {by} = 0 OR ({by} > 0) <> ({x} < {y}) \
              THEN CAST(error('{ARGUMENT_REJECTED}: {SEQUENCE_STEP_ERROR}') AS {name}) \
+             WHEN CAST({y} AS HUGEINT) - {x} NOT BETWEEN {} AND {} \
+             THEN CAST(error('{SEQUENCE_SPAN_ERROR}') AS {name}) \
              WHEN (CAST({y} AS HUGEINT) - {x}) // {by} + 1 > {ARRAY_LENGTH_LIMIT} \
              THEN CAST(error('{ARGUMENT_REJECTED}: {ARRAY_LENGTH_ERROR}') AS {name}) \
              ELSE list_transform(range(CAST((CAST({y} AS HUGEINT) - {x}) // {by} + 1 AS BIGINT)), \
              lambda {LAMBDA_ELEMENT}: CAST(CAST({x} AS HUGEINT) + CAST({LAMBDA_ELEMENT} AS HUGEINT) * {by} AS {scalar})) END",
+            i64::MIN,
+            i64::MAX,
             scalar = element.scalar().duckdb_name(),
         ),
         DatabricksType::Array(element),

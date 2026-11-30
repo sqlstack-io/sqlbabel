@@ -37,7 +37,8 @@ use crate::databricks::conversion::constants::{
     MIN_LIST_ARGUMENTS, MODE_TIES, MODE_TIES_ERROR, NANOS_TIMESTAMP_ERROR, ORDER_FREE_READERS,
     ORDERED_PICKS, ORDERING_FUNCTIONS, PERCENTILE_NAME, PICK_COUNT_EMPTY_ERROR, PICK_ORDER,
     PICK_ORDER_ERROR, PICK_TIES, PICK_TIES_ERROR, RANGE_NAME, SAME_FUNCTION_RULE, SAME_FUNCTIONS,
-    UNIT_ARGUMENTS, UNIT_FUNCTIONS, UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
+    STRING_AGG_FUNCTION, UNIT_ARGUMENTS, UNIT_FUNCTIONS, UNWINDOWED_COUNTER_ERROR,
+    WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal, Signature};
 
@@ -1018,7 +1019,7 @@ pub(crate) fn within_group(payload: &Value, site: Site<'_>) -> Result<Emitted, R
     let function = match name.as_str() {
         "PERCENTILE_CONT" => "percentile_cont",
         "PERCENTILE_DISC" => "percentile_disc",
-        "LISTAGG" | "STRING_AGG" => "string_agg",
+        "LISTAGG" | "STRING_AGG" => STRING_AGG_FUNCTION,
         _ => return Err(refusal(&format!("no rule converts {name} WITHIN GROUP"))),
     };
     if !site.aggregates {
@@ -1026,7 +1027,7 @@ pub(crate) fn within_group(payload: &Value, site: Site<'_>) -> Result<Emitted, R
             "no rule converts {name} where an aggregate cannot appear"
         )));
     }
-    if function == "string_agg" {
+    if function == STRING_AGG_FUNCTION {
         return string_within_group(&name, call, within, site);
     }
     if !matches!(field(call, "set_quantifier").as_str(), None | Some("none")) {

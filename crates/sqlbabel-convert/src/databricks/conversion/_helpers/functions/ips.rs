@@ -5,7 +5,8 @@ use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 use crate::databricks::conversion::_helpers::expressions::literals::typed;
 use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
 use crate::databricks::conversion::constants::{
-    IP_ADDRESS_CHARACTERS, IP_GROUP, IP_INVALID_ERROR, IP_PREFIX, IP_SHAPE_ERROR, IPV4_ADDRESS,
+    IP_ADDRESS_CHARACTERS, IP_BLANK, IP_GROUP, IP_INVALID_ERROR, IP_PADDING, IP_PREFIX,
+    IP_SHAPE_ERROR, IPV4_ADDRESS,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted};
 
@@ -140,7 +141,7 @@ fn parsed(a: &str) -> String {
     );
     format!(
         "(CASE WHEN contains({a}, '%') OR (contains({a}, '.') AND contains({a}, ':')) \
-         OR ({a} <> trim({a}) AND trim({a}) <> '') THEN {unknown} \
+         OR (regexp_matches({a}, '{IP_PADDING}') AND NOT regexp_full_match({a}, '{IP_BLANK}')) THEN {unknown} \
          WHEN {a} = '' OR NOT regexp_full_match({a}, '{IP_ADDRESS_CHARACTERS}') THEN {rejected} \
          WHEN regexp_full_match({a}, '{IPV4_ADDRESS}') THEN CASE WHEN list_max(list_transform({octets}, lambda o: CAST(o AS INTEGER))) <= 255 \
          THEN {} ELSE {rejected} END \
@@ -180,6 +181,7 @@ fn read(s: &Emitted, accepts: Accepts) -> String {
          WHEN ip_a['k'] <> 0 THEN {{'k': ip_a['k'], 'v': 0, 'n': ip_a['n'], 'p': NULL::INTEGER}} \
          WHEN NOT contains({x}, '/') THEN {{'k': {plain}, 'v': ip_a['v'], 'n': ip_a['n'], 'p': NULL::INTEGER}} \
          WHEN {block} = 1 THEN {{'k': 1, 'v': 0, 'n': ip_a['n'], 'p': NULL::INTEGER}} \
+         WHEN length({x}) - length(replace({x}, '/', '')) > 1 THEN {{'k': 2, 'v': 0, 'n': ip_a['n'], 'p': NULL::INTEGER}} \
          WHEN regexp_full_match({prefix}, '{IP_PREFIX}') AND CAST({prefix} AS INTEGER) <= CASE WHEN ip_a['v'] = 4 THEN 32 ELSE 128 END \
          THEN {{'k': 0, 'v': ip_a['v'], 'n': ip_a['n'], 'p': CAST({prefix} AS INTEGER)}} \
          ELSE {{'k': 2, 'v': 0, 'n': ip_a['n'], 'p': NULL::INTEGER}} END)[1]"

@@ -251,6 +251,21 @@ fn given_a_databricks_string_column_no_number_reads_when_running_then_duckdb_rai
             expected_mention: "argument rejected: the unit is none of",
         },
         RunErrorTestCase {
+            description: "IP_CIDR of a block with a second slash raises rather than reading the text before it",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('10.1.2.3/8/9' AS STRING)) AS input(s)) SELECT ip_cidr(s) AS r FROM input",
+            expected_mention: "no recording shows how Databricks reads this IP address or CIDR block",
+        },
+        RunErrorTestCase {
+            description: "TRY_IP_HOST of an address ending in a newline raises rather than giving NULL, as Databricks's trimming is unrecorded",
+            sql: "WITH input AS (SELECT * FROM VALUES (CONCAT('1.2.3.4', CHAR(10))) AS input(s)) SELECT try_ip_host(s) AS r FROM input",
+            expected_mention: "no recording shows how Databricks reads this IP address or CIDR block",
+        },
+        RunErrorTestCase {
+            description: "SEQUENCE of BIGINT bounds further apart than BIGINT holds raises",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST(-9000000000000000000 AS BIGINT), CAST(9000000000000000000 AS BIGINT)) AS input(a, b)) SELECT sequence(a, b, b) AS r FROM input",
+            expected_mention: "no recording shows SEQUENCE of bounds further apart than BIGINT holds",
+        },
+        RunErrorTestCase {
             description: "SUM raises where Databricks's cast of the text to DOUBLE rejects it",
             sql: "WITH input AS (SELECT * FROM VALUES (CAST('x' AS STRING)) AS input(s)) SELECT sum(s) AS r FROM input",
             expected_mention: "the text cast to DOUBLE holds no number",

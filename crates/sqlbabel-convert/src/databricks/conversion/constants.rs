@@ -122,6 +122,10 @@ pub const IP_SHAPE_ERROR: &str =
 pub const IP_ADDRESS_CHARACTERS: &str = "[0-9A-Fa-f:.%/]+";
 /// An IPv4 address of four decimal octets without leading zeros.
 pub const IPV4_ADDRESS: &str = r"(0|[1-9][0-9]{0,2})(\.(0|[1-9][0-9]{0,2})){3}";
+/// Text an IP function reads that starts or ends with whitespace or a control character, whose trimming no recording shows.
+pub const IP_PADDING: &str = r"^[\s\pZ\pC]|[\s\pZ\pC]$";
+/// Text of whitespace and control characters only, which no reading takes as an address.
+pub const IP_BLANK: &str = r"[\s\pZ\pC]*";
 /// One IPv6 group of up to four hexadecimal digits.
 pub const IP_GROUP: &str = "[0-9A-Fa-f]{1,4}";
 /// A CIDR prefix length: a decimal without leading zeros.
@@ -252,6 +256,8 @@ pub const PICK_TIES_ERROR: &str = "max_by_ties: MAX_BY or MIN_BY over rows of se
 /// What MAX_BY or MIN_BY with a count raises over no ordering value, which no recording shows.
 pub const PICK_COUNT_EMPTY_ERROR: &str =
     "no recording shows what MAX_BY or MIN_BY with a count returns over no ordering value";
+/// DuckDB's aggregate that LISTAGG and STRING_AGG within a group convert to.
+pub const STRING_AGG_FUNCTION: &str = "string_agg";
 /// The divergence of MODE without its deterministic flag, which breaks a tie in an order neither engine defines.
 pub const MODE_TIES: &str = "mode_ties";
 /// What MODE without its deterministic flag raises where several values are the most frequent.
@@ -838,6 +844,9 @@ pub const LAMBDA_FUNCTIONS: &[&str] = &[
 ];
 /// The parameter name of the lambdas array rewrites emit.
 pub const LAMBDA_ELEMENT: &str = "element";
+/// What SEQUENCE raises for bounds further apart than BIGINT holds, where Databricks's 64-bit length arithmetic overflows and no recording shows the result.
+pub const SEQUENCE_SPAN_ERROR: &str =
+    "no recording shows SEQUENCE of bounds further apart than BIGINT holds";
 /// What SEQUENCE raises for a step of 0 between different bounds, or a step away from the stop, as ILLEGAL_SEQUENCE_BOUNDARIES.
 pub const SEQUENCE_STEP_ERROR: &str = "the step does not reach the stop of the sequence";
 /// What ASSERT_TRUE without a message raises; Databricks names the assertion in its own SQL spelling, which no rule writes.
