@@ -335,6 +335,16 @@ fn given_a_query_clause_no_rule_reads_as_databricks_does_when_converted_then_it_
             expected_reason: "a GROUP BY key outside its GROUPING SETS",
         },
         RefuseTestCase {
+            description: "DECODE of a key of another type than the value, or INT columns as results",
+            query: "SELECT decode(x1, 'a', 1) AS r, decode(x1, 1, x1) AS c FROM input",
+            expected_reason: "no rule converts DECODE of (INT, STRING, INT)",
+        },
+        RefuseTestCase {
+            description: "NOT of NOT IN a subquery, which no recording shows",
+            query: "SELECT NOT (x1 NOT IN (SELECT y FROM VALUES (1) AS t(y))) AS r FROM input",
+            expected_reason: "NOT of NOT IN a subquery",
+        },
+        RefuseTestCase {
             description: "a RANGE frame with a literal offset over a STRING key, even of 0",
             query: "SELECT sum(x1) OVER (ORDER BY s RANGE BETWEEN 0 PRECEDING AND CURRENT ROW) AS r FROM input",
             expected_reason: "over a frame other than",
@@ -370,6 +380,24 @@ fn given_a_query_clause_no_rule_reads_as_databricks_does_when_converted_then_it_
 #[test]
 fn given_grouping_filtering_or_paging_clauses_when_converted_then_duckdb_reads_the_same_rows() {
     let test_cases = [
+        ConvertTestCase {
+            description: "DECODE matches a NULL key to a NULL value, and returns integer literal results as BIGINT",
+            query: "SELECT decode(x1, NULL, 'null', 1, 'one', 'other') AS r, decode(s, 'a', 1, 'b', 2) AS n FROM input",
+            expected_sql: &[
+                "(CASE WHEN \"x1\" IS NOT DISTINCT FROM NULL THEN 'null' WHEN \"x1\" IS NOT DISTINCT FROM 1 THEN 'one' ELSE 'other' END) AS \"r\"",
+                "WHEN \"s\" IS NOT DISTINCT FROM 'a' THEN CAST(1 AS BIGINT)",
+            ],
+            expected_types: &[DatabricksType::String, DatabricksType::BigInt],
+        },
+        ConvertTestCase {
+            description: "NOT IN a subquery and NOT of IN one read a NULL answer as FALSE, in the select list and in a filter",
+            query: "SELECT x1 NOT IN (SELECT y FROM VALUES (1), (NULL) AS t(y)) AS r FROM input WHERE NOT (x1 IN (SELECT y FROM VALUES (2) AS t(y)))",
+            expected_sql: &[
+                "SELECT coalesce(\"x1\" NOT IN (SELECT",
+                "WHERE coalesce(\"x1\" NOT IN (SELECT",
+            ],
+            expected_types: &[DatabricksType::Boolean],
+        },
         ConvertTestCase {
             description: "ORDER BY under UTF8_LCASE orders by the lower case Spark gives each code point, and UTF8_BINARY by the string",
             query: "SELECT s FROM input ORDER BY s COLLATE utf8_lcase DESC, lower(s) COLLATE UTF8_BINARY",

@@ -30,8 +30,9 @@ pub const BOOLEAN_RULE: &str = "rule.databricks.boolean";
 pub const NULL_TEST_RULE: &str = "rule.databricks.null_test";
 /// `[NOT] BETWEEN` on values of one type family.
 pub const BETWEEN_RULE: &str = "rule.databricks.between";
-/// Why NOT IN a subquery refuses: a filter's top-level NOT IN is a null-aware anti join, three-valued, while elsewhere IN a subquery is two-valued, and no recording shows which a negation gets.
-pub const IN_SUBQUERY_NEGATED: &str = "no rule converts NOT IN a subquery, which Databricks answers null-aware in a filter and as a plain existence test elsewhere";
+/// Why NOT of NOT IN a subquery refuses: NOT IN reads a NULL answer as FALSE, and no recording shows what a negation of it gives.
+pub const IN_SUBQUERY_NEGATED: &str =
+    "no rule converts NOT of NOT IN a subquery, which no recording shows";
 /// The most fraction digits Java's DecimalFormat writes for an integer, as FORMAT_NUMBER does past them.
 pub const JAVA_FRACTION_DIGITS: u32 = 340;
 /// What FORMAT_NUMBER of a DECIMAL raises for more places than [`JAVA_FRACTION_DIGITS`], which no recording shows.

@@ -184,8 +184,13 @@ pub(crate) fn logical(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emi
 /// `NOT` on a boolean.
 pub(crate) fn not(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let not = understood(payload, "not", &["this"])?;
-    if tests_subquery(field(not, "this")) {
-        return Err(refused("in", IN_SUBQUERY_NEGATED.to_owned()));
+    if let Some(test) = subquery_test(field(not, "this")) {
+        let test = understood(test, "in", &["this", "expressions", "not", "query"])?;
+        if flag(test, "not") {
+            return Err(refused("in", IN_SUBQUERY_NEGATED.to_owned()));
+        }
+        let operand = expression(field(test, "this"), site)?;
+        return in_subquery(operand, field(test, "query"), true, site);
     }
     let operand = expression(field(not, "this"), site)?;
     let _rule = site.log.rule(BOOLEAN_RULE);
@@ -234,10 +239,7 @@ pub(crate) fn in_list(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
     let test = understood(payload, "in", &["this", "expressions", "not", "query"])?;
     let operand = expression(field(test, "this"), site)?;
     if let Some(query) = test.get("query").filter(|query| !query.is_null()) {
-        if flag(test, "not") {
-            return Err(refused("in", IN_SUBQUERY_NEGATED.to_owned()));
-        }
-        return in_subquery(operand, query, site);
+        return in_subquery(operand, query, flag(test, "not"), site);
     }
     let mut values = vec![operand];
     for item in list(test, "expressions") {
@@ -247,17 +249,24 @@ pub(crate) fn in_list(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusa
     membership(&values, flag(test, "not"))
 }
 
-/// Whether `node`, inside its parentheses, is `IN` a subquery.
-fn tests_subquery(node: &Value) -> bool {
+/// The `[NOT] IN` a subquery `node` is inside its parentheses, `None` for anything else.
+fn subquery_test(node: &Value) -> Option<&Value> {
     match node_kind(node) {
-        Some(("paren", payload)) => payload.get("this").is_some_and(tests_subquery),
-        Some(("in", payload)) => payload.get("query").is_some_and(|query| !query.is_null()),
-        _ => false,
+        Some(("paren", payload)) => payload.get("this").and_then(subquery_test),
+        Some(("in", payload)) if payload.get("query").is_some_and(|query| !query.is_null()) => {
+            Some(payload)
+        }
+        _ => None,
     }
 }
 
-/// `IN` a subquery that reads nothing of the query around it, whose one column has the operand's type: TRUE where a row matches, else FALSE, never NULL, as Databricks answers it with an existence join.
-fn in_subquery(operand: Emitted, query: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+/// `IN`, or with `negated` `NOT IN`, a subquery that reads nothing of the query around it, whose one column has the operand's type: the SQL test with a NULL answer read as FALSE, as Databricks answers both in a filter and in the select list.
+fn in_subquery(
+    operand: Emitted,
+    query: &Value,
+    negated: bool,
+    site: Site<'_>,
+) -> Result<Emitted, Refusal> {
     let query = match node_kind(query) {
         Some(("subquery", payload)) => field(understood(payload, "subquery", &["this"])?, "this"),
         _ => query,
@@ -281,7 +290,14 @@ fn in_subquery(operand: Emitted, query: &Value, site: Site<'_>) -> Result<Emitte
     }
     let _rule = site.log.rule(IN_LIST_RULE);
     Ok(typed(
-        format!("coalesce({} IN ({sql}), false)", operand.sql),
+        format!(
+            "coalesce({}{} IN ({sql}), false)",
+            operand.sql,
+            match negated {
+                true => " NOT",
+                false => "",
+            }
+        ),
         DatabricksType::Boolean,
     ))
 }
@@ -450,6 +466,64 @@ pub(crate) fn conditional(values: &[Emitted]) -> Option<Emitted> {
         format!("(CASE WHEN {} THEN {then} ELSE {otherwise} END)", test.sql),
         common.unwrap_or(DatabricksType::Boolean),
     ))
+}
+
+/// `DECODE(x, key, result, ..., [default])` as a CASE on `x IS NOT DISTINCT FROM key`, a NULL key matching a NULL `x`: keys of `x`'s type, and STRING results or integer literals, which Databricks returns as BIGINT; NULL where no key matches and no default is given.
+pub(crate) fn decoded(values: &[Emitted]) -> Option<Emitted> {
+    let (value, rest) = values.split_first()?;
+    if matches!(rest, [] | [_]) || value.data_type == DatabricksType::Null {
+        return None;
+    }
+    let (pairs, default) = match rest.len() % 2 {
+        0 => (rest, None),
+        _ => rest
+            .split_last()
+            .map(|(default, pairs)| (pairs, Some(default)))?,
+    };
+    let results: Vec<&Emitted> = pairs
+        .chunks(2)
+        .filter_map(|pair| pair.get(1))
+        .chain(default)
+        .collect();
+    let null = |result: &Emitted| result.data_type == DatabricksType::Null;
+    let integer_literal = |result: &Emitted| {
+        result.data_type.is_integral() && matches!(result.literal, Some(Literal::Number(_)))
+    };
+    let target = if results.iter().all(|result| null(result)) {
+        return None;
+    } else if results
+        .iter()
+        .all(|result| null(result) || result.data_type == DatabricksType::String)
+    {
+        DatabricksType::String
+    } else if results
+        .iter()
+        .all(|result| null(result) || integer_literal(result))
+    {
+        DatabricksType::BigInt
+    } else {
+        return None;
+    };
+    let mut sql = "(CASE".to_owned();
+    for pair in pairs.chunks(2) {
+        let [key, result] = pair else {
+            return None;
+        };
+        if key.data_type != value.data_type && !null(key) {
+            return None;
+        }
+        sql.push_str(&format!(
+            " WHEN {} IS NOT DISTINCT FROM {} THEN {}",
+            value.sql,
+            key.sql,
+            as_type(result, target)
+        ));
+    }
+    if let Some(default) = default {
+        sql.push_str(&format!(" ELSE {}", as_type(default, target)));
+    }
+    sql.push_str(" END)");
+    Some(typed(sql, target))
 }
 
 /// The type a list of values compares or unifies as: one shared type, the widest integer, or DOUBLE for integers beside a DOUBLE.
