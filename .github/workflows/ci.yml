@@ -134,6 +134,7 @@ jobs:
               exit 0
             fi
           done
+          echo "::error title=Infrastructure failure::No Ubuntu mirror served valgrind (the runner's own, archive.ubuntu.com, mirrors.edge.kernel.org). This is an infrastructure failure, not a failure of the change; rerun the job once a mirror answers."
           exit 1
       # One gate build serves every step: check-ci, the Rust tests, the Python tests and the replay.
       - name: Run static checks and tests
