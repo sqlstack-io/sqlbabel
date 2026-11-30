@@ -86,6 +86,8 @@ jobs:
       REPLAY: ${{ needs.changes.outputs.replay }}
       # The Python tests and the replay take the module and binary from check-merge's gate build.
       PYTHON_MODULE_BUILD: gate-build
+      # Noble's only valgrind version; the instruction-count guard runs under it.
+      VALGRIND_VERSION: "1:3.22.0-0ubuntu3"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -122,8 +124,6 @@ jobs:
       # must match, and noble's only valgrind version. A warm cache installs without the network.
       - name: Name the valgrind package cache
         id: valgrind-key
-        env:
-          VALGRIND_VERSION: "1:3.22.0-0ubuntu3"
         run: echo "key=valgrind-debs-${ImageOS}-${ImageVersion}-${VALGRIND_VERSION}" >> "${GITHUB_OUTPUT}"
       - name: Restore the valgrind packages
         id: valgrind-cache
@@ -133,7 +133,6 @@ jobs:
           key: ${{ steps.valgrind-key.outputs.key }}
       - name: Install valgrind
         env:
-          VALGRIND_VERSION: "1:3.22.0-0ubuntu3"
           CACHE_HIT: ${{ steps.valgrind-cache.outputs.cache-hit }}
         run: |
           debs="${HOME}/.cache/valgrind-debs"
@@ -143,7 +142,7 @@ jobs:
           }
           # Downloads valgrind and the packages it needs that the image lacks, then installs them.
           download_and_install() {
-            rm -rf "${debs}" && mkdir -p "${debs}/partial"
+            sudo rm -rf "${debs}" && mkdir -p "${debs}/partial"
             for attempt in 1 2; do
               if sudo apt-get update "${apt_options[@]}" &&
                 sudo apt-get install -y --download-only --no-install-recommends "${apt_options[@]}" \
@@ -157,6 +156,10 @@ jobs:
             done
             return 1
           }
+          if valgrind --version 2> /dev/null; then
+            echo "valgrind source: the runner image"
+            exit 0
+          fi
           if [[ "${CACHE_HIT}" == "true" ]] && install_debs; then
             echo "valgrind source: package cache"
             exit 0
