@@ -57,9 +57,23 @@ use crate::cli::constants::{
 };
 use crate::cli::main::convert_report::convert_report;
 use sqlbabel_convert::databricks::analysis::main::analyze::analyze as analyze_databricks;
+use sqlbabel_convert::databricks::analysis::main::analyze_effect::analyze_effect as analyze_databricks_effect;
 use sqlbabel_convert::postgres::analysis::main::analyze::analyze as analyze_postgres;
+use sqlbabel_convert::postgres::analysis::main::analyze_effect::analyze_effect as analyze_postgres_effect;
 use sqlbabel_convert::snowflake::analysis::main::with_divergence_help::with_divergence_help;
 use sqlbabel_convert::sqlite::analysis::main::analyze::analyze as analyze_sqlite;
+use sqlbabel_convert::sqlite::analysis::main::analyze_effect::analyze_effect as analyze_sqlite_effect;
+use sqlbabel_diagnostics::provenance::models::Provenance;
+use sqlbabel_parse::databricks::parse::main::parse::parse as parse_databricks;
+use sqlbabel_parse::databricks::scan::main::scan::scan as scan_databricks;
+use sqlbabel_parse::databricks::scan::models::TokenKind as DatabricksToken;
+use sqlbabel_parse::postgres::parse::main::parse::parse as parse_postgres;
+use sqlbabel_parse::postgres::scan::main::scan::scan as scan_postgres;
+use sqlbabel_parse::postgres::scan::models::TokenKind as PostgresToken;
+use sqlbabel_parse::sqlite::parse::main::parse::parse as parse_sqlite;
+use sqlbabel_parse::sqlite::scan::main::scan::scan as scan_sqlite;
+use sqlbabel_parse::sqlite::scan::models::TokenKind as SqliteToken;
+use sqlbabel_syntax::{Expression, Parsed};
 
 /// What allows a known difference that the configuration does not allow, in `convert --json`.
 const ALLOWED_BY_DEFAULT: &str = "default";
@@ -73,6 +87,96 @@ const ERROR_MARK: &str = "error";
 const STDIN_PATH: &str = "-";
 /// How diagnostics name standard input.
 const STDIN_NAME: &str = "<stdin>";
+
+/// DuckDB SQL and the rules used, or the first refusal.
+type ScriptConversion = Result<(String, Provenance), Refusal>;
+
+/// How `convert` reads a script in one dialect: its statements as its scanner separates them and its parser reads them, its query rules and its effect rules.
+struct ScriptRules {
+    /// The text of each statement, between the separators the dialect's scanner reads.
+    statements: fn(&str) -> Vec<String>,
+    /// The statements of `sql` as the parser reads them whole, or the parser's message.
+    parsed: fn(&str) -> Result<Parsed, String>,
+    /// The DuckDB SQL of one query.
+    query: fn(&str) -> ScriptConversion,
+    /// The DuckDB SQL of statements run in order, each knowing what the ones before it defined.
+    effects: fn(&[String]) -> ScriptConversion,
+}
+
+const DATABRICKS_SCRIPTS: ScriptRules = ScriptRules {
+    statements: |sql| {
+        separated(
+            sql,
+            scan_databricks(sql).iter().map(|token| {
+                (
+                    token.start,
+                    token.end,
+                    token.kind == DatabricksToken::Char(';'),
+                )
+            }),
+        )
+    },
+    parsed: |sql| parse_databricks(sql).map_err(|error| error.message),
+    query: |sql| analyze_databricks(sql).map(|converted| (converted.sql, converted.provenance)),
+    effects: |statements| {
+        analyze_databricks_effect((&[], statements), &[]).map(|converted| {
+            (
+                effect_sql(converted.setup, converted.statements),
+                converted.provenance,
+            )
+        })
+    },
+};
+
+const POSTGRES_SCRIPTS: ScriptRules = ScriptRules {
+    statements: |sql| {
+        separated(
+            sql,
+            scan_postgres(sql).iter().map(|token| {
+                (
+                    token.start,
+                    token.end,
+                    token.kind == PostgresToken::Char(';'),
+                )
+            }),
+        )
+    },
+    parsed: |sql| parse_postgres(sql).map_err(|error| error.message),
+    query: |sql| analyze_postgres(sql).map(|converted| (converted.sql, converted.provenance)),
+    effects: |statements| {
+        analyze_postgres_effect((&[], statements), &[]).map(|converted| {
+            (
+                effect_sql(converted.setup, converted.statements),
+                converted.provenance,
+            )
+        })
+    },
+};
+
+const SQLITE_SCRIPTS: ScriptRules = ScriptRules {
+    statements: |sql| {
+        separated(
+            sql,
+            scan_sqlite(sql).iter().map(|token| {
+                (
+                    token.start,
+                    token.end,
+                    token.kind == SqliteToken::Op("SEMI"),
+                )
+            }),
+        )
+    },
+    parsed: |sql| parse_sqlite(sql).map_err(|error| error.message),
+    query: |sql| analyze_sqlite(sql).map(|converted| (converted.sql, converted.provenance)),
+    effects: |statements| {
+        analyze_sqlite_effect((&[], statements), &[]).map(|converted| {
+            (
+                effect_sql(converted.setup, converted.statements),
+                converted.provenance,
+            )
+        })
+    },
+};
 
 pub(crate) fn convert_command(
     arguments: &ConvertArguments,
@@ -776,8 +880,8 @@ pub(crate) fn databricks_report(
     if snowflake_options {
         return Err(DATABRICKS_OPTIONS_ERROR.to_owned());
     }
-    let (converted_sql, divergences, refusals) = match analyze_databricks(sql) {
-        Ok(converted) => (converted.sql, converted.provenance.divergences, Vec::new()),
+    let (converted_sql, divergences, refusals) = match script_conversion(sql, &DATABRICKS_SCRIPTS) {
+        Ok((sql, provenance)) => (sql, provenance.divergences, Vec::new()),
         Err(refusal) => (String::new(), BTreeMap::new(), vec![refusal]),
     };
     let policy = databricks_policy();
@@ -829,8 +933,8 @@ pub(crate) fn postgres_report(
     if snowflake_options {
         return Err(POSTGRES_OPTIONS_ERROR.to_owned());
     }
-    let (converted_sql, refusals) = match analyze_postgres(sql) {
-        Ok(converted) => (converted.sql, Vec::new()),
+    let (converted_sql, refusals) = match script_conversion(sql, &POSTGRES_SCRIPTS) {
+        Ok((sql, _)) => (sql, Vec::new()),
         Err(refusal) => (String::new(), vec![refusal]),
     };
     Ok(ConvertReport {
@@ -862,8 +966,8 @@ pub(crate) fn sqlite_report(
     if snowflake_options {
         return Err(SQLITE_OPTIONS_ERROR.to_owned());
     }
-    let (converted_sql, refusals) = match analyze_sqlite(sql) {
-        Ok(converted) => (converted.sql, Vec::new()),
+    let (converted_sql, refusals) = match script_conversion(sql, &SQLITE_SCRIPTS) {
+        Ok((sql, _)) => (sql, Vec::new()),
         Err(refusal) => (String::new(), vec![refusal]),
     };
     Ok(ConvertReport {
@@ -877,6 +981,67 @@ pub(crate) fn sqlite_report(
             .collect(),
         ..empty_report()
     })
+}
+
+/// `sql` as DuckDB SQL: one statement by the query rules, or, where those refuse a statement that is no query, and for a script of several statements, by the effect rules with one catalog across the statements. Only input the parser reads whole, into the statements the separators split, takes the effect rules; any other input is refused by the query rules as before.
+fn script_conversion(sql: &str, rules: &ScriptRules) -> ScriptConversion {
+    let parsed = match (rules.parsed)(sql) {
+        Ok(parsed) if parsed.gaps.is_empty() => parsed,
+        Ok(_) | Err(_) => return (rules.query)(sql),
+    };
+    let statements = (rules.statements)(sql);
+    if statements.len() > 1 && parsed.statements.len() == statements.len() {
+        return (rules.effects)(&statements);
+    }
+    match (rules.query)(sql) {
+        Err(_) if statements.len() == 1 && one_effect(&parsed) => (rules.effects)(&statements),
+        converted => converted,
+    }
+}
+
+/// The text of each statement of `sql` from its `tokens`, each a byte range and whether it separates statements; a statement holds at least one other token.
+fn separated(sql: &str, tokens: impl Iterator<Item = (usize, usize, bool)>) -> Vec<String> {
+    let mut statements: Vec<String> = Vec::new();
+    let mut open: Option<(usize, usize)> = None;
+    for (start, end, separator) in tokens {
+        match (separator, open) {
+            (true, Some((first, last))) => {
+                statements.push(sql[first..last].to_owned());
+                open = None;
+            }
+            (true, None) => {}
+            (false, Some((first, _))) => open = Some((first, end)),
+            (false, None) => open = Some((start, end)),
+        }
+    }
+    if let Some((first, last)) = open {
+        statements.push(sql[first..last].to_owned());
+    }
+    statements
+}
+
+/// Whether a script parsed into one statement that is no query.
+fn one_effect(parsed: &Parsed) -> bool {
+    matches!(parsed.statements.as_slice(), [statement] if !matches!(
+        statement,
+        Expression::Select(_)
+            | Expression::Union(_)
+            | Expression::Intersect(_)
+            | Expression::Except(_)
+            | Expression::Subquery(_)
+            | Expression::Values(_)
+            | Expression::PipeOperator(_)
+            | Expression::With(_)
+    ))
+}
+
+/// The DuckDB statements of a script the effect rules converted, in the order they run.
+fn effect_sql(setup: Vec<String>, statements: Vec<String>) -> String {
+    setup
+        .into_iter()
+        .chain(statements)
+        .collect::<Vec<_>>()
+        .join(";\n")
 }
 
 /// A refusal as `convert` reports it, with its diagnostic.

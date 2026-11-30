@@ -325,6 +325,22 @@ jobs:
           converted="$(echo "SELECT 1 AS total" | "${bin}/sqlbabel" convert --no-config)"
           echo "${converted}"
           grep -qx 'SELECT CAST(1 AS DECIMAL(1, 0)) AS "TOTAL"' <<< "${converted}"
+          # A script of statements in each other dialect, each reading what the one before it defined;
+          # an insert into a table no statement defines stays refused.
+          for dialect in databricks postgres sqlite; do
+            script="$(printf 'CREATE TABLE t (a INT);\nINSERT INTO t VALUES (1)\n' | "${bin}/sqlbabel" convert --no-config --dialect "${dialect}")"
+            echo "${script}"
+            grep -q '^CREATE TABLE "t" ("a" [A-Z]*);$' <<< "${script}"
+            grep -qx 'INSERT INTO "t" VALUES (1)' <<< "${script}"
+            set +e
+            echo 'INSERT INTO t VALUES (1)' | "${bin}/sqlbabel" convert --no-config --dialect "${dialect}"
+            status=$?
+            set -e
+            if [[ ${status} -ne 1 ]]; then
+              echo "${dialect}: an insert into an undefined table should be refused with exit 1" >&2
+              exit 1
+            fi
+          done
           # A file converted in a project folder, with no sqlbabel.toml in it: the built-in policy.
           mkdir readme-smoke && cd readme-smoke
           printf "SELECT customer_id, SUM(total) AS revenue\nFROM orders\nGROUP BY customer_id\n" > query.sql

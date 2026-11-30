@@ -1,5 +1,5 @@
-use crate::helpers::{convert_outcome, databricks_column, run_convert};
-use crate::test_types::{ChainValueTestCase, ConvertTestCase, RunErrorTestCase};
+use crate::helpers::{convert_outcome, convert_streams, databricks_column, run_convert};
+use crate::test_types::{ChainValueTestCase, ConvertTestCase, RunErrorTestCase, ScriptTestCase};
 
 #[test]
 fn given_a_databricks_string_column_where_a_number_is_wanted_when_running_then_duckdb_reads_it_as_databricks_casts_it()
@@ -358,6 +358,78 @@ fn given_databricks_sql_when_converting_with_the_dialect_then_proven_forms_conve
             run_convert(test_case.sql, test_case.flags, test_case.mention),
             test_case.expected_outcome,
             "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_script_of_statements_when_converting_with_a_dialect_then_each_reads_what_the_ones_before_it_defined()
+ {
+    let test_cases = [
+        ScriptTestCase {
+            description: "a databricks table created, then a row inserted into it",
+            dialect: "databricks",
+            sql: "CREATE TABLE t (a INT); INSERT INTO t VALUES (1)",
+            expected_stdout: "CREATE TABLE \"t\" (\"a\" INTEGER);\nINSERT INTO \"t\" VALUES (1)\n",
+            expected_mention: "sqlbabel convert: done, converted\n",
+        },
+        ScriptTestCase {
+            description: "a databricks insert into a table the script never defines, whose column types are unknown",
+            dialect: "databricks",
+            sql: "INSERT INTO t VALUES (1)",
+            expected_stdout: "",
+            expected_mention: "can't convert TABLE yet",
+        },
+        ScriptTestCase {
+            description: "a script cut off inside a comment after its first statement is refused whole, not converted in part",
+            dialect: "databricks",
+            sql: "CREATE TABLE t (a INT); INSERT INTO t VALUES (1) /* unclosed; DELETE FROM t",
+            expected_stdout: "",
+            expected_mention: "Unclosed bracketed comment",
+        },
+        ScriptTestCase {
+            description: "a postgres table created, then a row inserted into it",
+            dialect: "postgres",
+            sql: "CREATE TABLE t (a INT); INSERT INTO t VALUES (1)",
+            expected_stdout: "CREATE TABLE \"t\" (\"a\" INTEGER);\nINSERT INTO \"t\" VALUES (1)\n",
+            expected_mention: "sqlbabel convert: done, converted\n",
+        },
+        ScriptTestCase {
+            description: "a postgres insert into a table the script never defines, whose column types are unknown",
+            dialect: "postgres",
+            sql: "INSERT INTO t VALUES (1)",
+            expected_stdout: "",
+            expected_mention: "can't convert TABLE yet",
+        },
+        ScriptTestCase {
+            description: "a sqlite table created, then a row inserted into it",
+            dialect: "sqlite",
+            sql: "CREATE TABLE t (a INT); INSERT INTO t VALUES (1)",
+            expected_stdout: "CREATE TABLE \"t\" (\"a\" BIGINT);\nINSERT INTO \"t\" VALUES (1)\n",
+            expected_mention: "sqlbabel convert: done, converted\n",
+        },
+        ScriptTestCase {
+            description: "a sqlite insert into a table the script never defines, whose column types are unknown",
+            dialect: "sqlite",
+            sql: "INSERT INTO t VALUES (1)",
+            expected_stdout: "",
+            expected_mention: "can't convert INSERT yet",
+        },
+    ];
+    for test_case in test_cases {
+        let (stdout, stderr) = convert_streams(
+            test_case.sql,
+            &["--no-config", "--dialect", test_case.dialect],
+        );
+        assert_eq!(
+            stdout, test_case.expected_stdout,
+            "{}",
+            test_case.description
+        );
+        assert!(
+            stderr.contains(test_case.expected_mention),
+            "{}: {stderr}",
             test_case.description
         );
     }

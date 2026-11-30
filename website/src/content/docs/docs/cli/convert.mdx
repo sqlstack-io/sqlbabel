@@ -84,6 +84,27 @@ error[SBL0002]: SQLBabel can't convert TO_CHAR yet
 sqlbabel convert: refused, 1 refusal
 ```
 
+## Converting statements
+
+With `--dialect databricks`, `--dialect postgres` or `--dialect sqlite`, input that isn't a single
+query converts statement by statement, in order, under the same terms. Each statement reads the
+tables the statements before it created, so an `INSERT` converts only after the `CREATE TABLE` of
+its table.
+
+{/* example: no-inputs */}
+```console
+$ echo "CREATE TABLE orders (id INT, total DECIMAL(12, 2)); INSERT INTO orders VALUES (1, 2.50)" | sqlbabel convert --dialect databricks
+CREATE TABLE "orders" ("id" INTEGER, "total" DECIMAL(12, 2));
+INSERT INTO "orders" VALUES (1, CAST(CAST(2.50 AS DECIMAL(3, 2)) AS DECIMAL(12, 2)))
+sqlbabel convert: done, converted
+$ echo "INSERT INTO orders VALUES (1, 2.50)" | sqlbabel convert --dialect databricks
+error[SBL0002]: SQLBabel can't convert TABLE yet
+ --> <stdin>
+  |
+  = note: `orders` is no table or view the case's statements define
+sqlbabel convert: refused, 1 refusal
+```
+
 ## Refusals
 
 A refused statement prints its refusals instead, each as a coded diagnostic, and `convert` exits 1.
