@@ -201,7 +201,17 @@ function renderStatus() {
 	else if (status[stop] === 'skipped' && $('.pg-body[data-stage="parse"]').innerHTML) [tone, text] = ['bad', '✕ Stopped before Parse'];
 	$('#pg-statusbar').className = `pg-statusbar ${tone}`;
 	$('#pg-verdict').textContent = text;
-	const problems = $('#pg-problems').querySelectorAll('.terminal').length;
+	const terminals = $('#pg-problems').querySelectorAll('.terminal');
+	const problems = terminals.length;
+	// A problem that points into the SQL opens it in the editor.
+	for (const terminal of terminals) {
+		const at = terminal.textContent.match(/--> query\.sql:(\d+):(\d+)/);
+		if (!at || terminal.dataset.line) continue;
+		[terminal.dataset.line, terminal.dataset.column] = [at[1], at[2]];
+		terminal.classList.add('jump');
+		terminal.tabIndex = 0;
+		terminal.title = 'Show in the editor';
+	}
 	const count = $('#pg-problem-count');
 	count.textContent = problems;
 	count.hidden = !problems;
@@ -283,6 +293,8 @@ function paintEditor() {
 	// `underlined` ends with a line break of its own, after the text's last line.
 	marks.innerHTML = byLine(html.slice(0, -1));
 	if (focused) marks.children[text.slice(0, sqlBox.selectionStart).split('\n').length - 1]?.classList.add('cur');
+	// A line with an underline shows it in the gutter too.
+	for (const mark of marks.querySelectorAll('mark')) mark.closest('.ln').classList.add(mark.classList.contains('warn') ? 'has-warn' : 'has-error');
 	marks.items = kept;
 	syncEditor();
 }
@@ -299,6 +311,8 @@ let latest = null;
 // The helper macros the translated statement calls, created before it runs.
 let latestSetup = [];
 let latestRaises = {};
+// The Snowflake type of each column the translated statement returns, in order.
+let latestTypes = [];
 
 // The helper macro definitions a translation calls, folded away above its SQL.
 function helperMacros(setup) {
@@ -360,7 +374,7 @@ async function run() {
 	const checks = report.checks;
 	add(checks.diagnostics, 'error');
 	const findings = (checks.findings ?? []).map((finding) => {
-		const text = rendered({ code: finding.code, message: finding.message, span: finding.span }, chars).replace('class="bad"', 'class="warn"');
+		const text = rendered({ code: finding.code, message: finding.message, span: finding.span }, chars).replaceAll('class="bad"', 'class="warn"');
 		spans.push({ kind: 'warn', span: finding.span, text });
 		return terminal(text);
 	});
@@ -374,7 +388,7 @@ async function run() {
 	const translate = report.translate;
 	// Valid SQL that SQLBabel declines to translate is not an error in the SQL: shown in amber, not red.
 	const refused = parse.status === 'pass' && checks.status === 'pass' && translate.status === 'fail';
-	const tone = (html) => (refused ? html.replace('class="bad"', 'class="warn"') : html);
+	const tone = (html) => (refused ? html.replaceAll('class="bad"', 'class="warn"') : html);
 	for (const diagnostic of translate.diagnostics ?? [])
 		spans.push({ kind: refused ? 'warn' : 'error', span: diagnostic.span, text: tone(rendered(diagnostic, chars)) });
 	let problems = '';
@@ -401,6 +415,7 @@ async function run() {
 		latest = statements[0].sql;
 		latestSetup = statements[0].setup ?? [];
 		latestRaises = statements[0].raises ?? {};
+		latestTypes = (statements[0].columns ?? []).map((column) => column.type);
 		if (duckdb) execute();
 		else showDuckDBLoading();
 	} else if (translate.status === 'pass') {
@@ -604,7 +619,8 @@ async function execute() {
 			const own = described ? Array.from(described.getChild('column_name').toArray(), String) : [];
 			if (ticket !== running) return;
 			const columns = fields.map((_, index) => Array.from(result.getChildAt(index).toArray()));
-			const { html: table, rows } = resultTable(own.length === fields.length ? own : fields, columns);
+			const types = latestTypes.length === fields.length ? latestTypes : null;
+			const { html: table, rows } = resultTable(own.length === fields.length ? own : fields, columns, types);
 			setStage('run', 'pass', table, `${rows} row${rows === 1 ? '' : 's'} · ${elapsed.toFixed(0)} ms`);
 			$('#pg-meta').textContent = `DuckDB ${duckdb.version} in your browser`;
 		} finally {
@@ -839,6 +855,88 @@ sqlBox.addEventListener('mousemove', (event) => {
 	tip.style.top = `${event.clientY + 18}px`;
 });
 sqlBox.addEventListener('mouseleave', () => (tip.hidden = true));
+
+// A problem opens in the editor with its span selected: from its line and column to the end of
+// its underline. Selecting the problem's text to copy it does not.
+function showProblem(terminal) {
+	const chars = Array.from(sqlBox.value);
+	let start = Number(terminal.dataset.column) - 1;
+	for (const line of sqlBox.value.split('\n').slice(0, terminal.dataset.line - 1)) start += Array.from(line).length + 1;
+	start = Math.min(start, chars.length);
+	const end = Math.min(Math.max(start, marks.items?.find((item) => item.span.start === start)?.span.end ?? start), chars.length);
+	const offset = (n) => chars.slice(0, n).join('').length;
+	sqlBox.focus();
+	sqlBox.setSelectionRange(offset(start), offset(end));
+}
+$('#pg-problems').addEventListener('click', (event) => {
+	const terminal = event.target.closest('.terminal.jump');
+	if (terminal && !getSelection().toString()) showProblem(terminal);
+});
+$('#pg-problems').addEventListener('keydown', (event) => {
+	if (event.key === 'Enter' && event.target.matches('.terminal.jump')) showProblem(event.target);
+});
+
+// Editor keys: brackets and quotes close themselves, Tab and Shift+Tab indent, and Ctrl+/ (⌘/ on
+// a Mac) comments lines out. Escape then Tab leaves the editor. Each edit goes through
+// `insertText`, so undo takes it back.
+const PAIRS = { '(': ')', '[': ']', '{': '}', "'": "'", '"': '"' };
+const insert = (text) => document.execCommand('insertText', false, text);
+// Rewrites the lines the selection touches, keeping the selection on the same text.
+function editLines(change) {
+	const { selectionStart: start, selectionEnd: end, value } = sqlBox;
+	const from = value.lastIndexOf('\n', start - 1) + 1;
+	const last = end > start && value[end - 1] === '\n' ? end - 1 : end;
+	const to = value.indexOf('\n', last) < 0 ? value.length : value.indexOf('\n', last);
+	const lines = value.slice(from, to).split('\n');
+	const changed = change(lines);
+	if (changed.join('\n') === lines.join('\n')) return;
+	sqlBox.setSelectionRange(from, to);
+	insert(changed.join('\n'));
+	const first = Math.max(from, start + changed[0].length - lines[0].length);
+	sqlBox.setSelectionRange(first, start === end ? first : end + changed.join('\n').length - (to - from));
+}
+const outdent = (line) => line.replace(/^( {1,4}|\t)/, '');
+function toggleComment(lines) {
+	const filled = lines.filter((line) => line.trim());
+	if (filled.length && filled.every((line) => /^\s*--/.test(line))) return lines.map((line) => line.replace(/^(\s*)-- ?/, '$1'));
+	const indent = Math.min(...filled.map((line) => line.match(/^\s*/)[0].length));
+	return lines.map((line) => (line.trim() ? `${line.slice(0, indent)}-- ${line.slice(indent)}` : line));
+}
+let escaped = false;
+sqlBox.addEventListener('keydown', (event) => {
+	const leaving = escaped;
+	escaped = event.key === 'Escape';
+	if (event.isComposing || event.altKey) return;
+	const { selectionStart: start, selectionEnd: end, value } = sqlBox;
+	const [before, after] = [value[start - 1] ?? '', value[end] ?? ''];
+	if ((event.metaKey || event.ctrlKey) && event.key === '/') {
+		event.preventDefault();
+		editLines(toggleComment);
+	} else if (event.metaKey || event.ctrlKey) {
+		return;
+	} else if (event.key === 'Tab' && !leaving) {
+		event.preventDefault();
+		if (event.shiftKey || value.slice(start, end).includes('\n')) editLines((lines) => lines.map(event.shiftKey ? outdent : (line) => `    ${line}`));
+		else insert(' '.repeat(4 - ((start - value.lastIndexOf('\n', start - 1) - 1) % 4)));
+	} else if (start === end && after === event.key && ")]}'\"".includes(event.key)) {
+		// Typing the closing bracket or quote already after the caret steps over it.
+		event.preventDefault();
+		sqlBox.setSelectionRange(start + 1, start + 1);
+	} else if (event.key in PAIRS && start !== end) {
+		event.preventDefault();
+		insert(event.key + value.slice(start, end) + PAIRS[event.key]);
+		sqlBox.setSelectionRange(start + 1, end + 1);
+	} else if (event.key in PAIRS && /^[\s)\]},;]?$/.test(after) && !(PAIRS[event.key] === event.key && /[\w'"]/.test(before))) {
+		// Only before a space, a closing bracket or the end; a quote only where one could start.
+		event.preventDefault();
+		insert(event.key + PAIRS[event.key]);
+		sqlBox.setSelectionRange(start + 1, start + 1);
+	} else if (event.key === 'Backspace' && start === end && PAIRS[before] && PAIRS[before] === after) {
+		event.preventDefault();
+		sqlBox.setSelectionRange(start - 1, start + 1);
+		document.execCommand('delete');
+	}
+});
 
 const params = new URLSearchParams(location.search);
 if (params.get('sql') !== null) sqlBox.value = params.get('sql');
