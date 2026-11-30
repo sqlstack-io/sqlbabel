@@ -10,7 +10,7 @@ use crate::databricks::conversion::_helpers::support::scope::{
     Columns, Relation, Scope, Site, column_read, named,
 };
 use crate::databricks::conversion::_helpers::support::tree::{
-    field, flag, identifier, list, quoted, refused, understood,
+    field, flag, identifier, list, node_kind, quoted, refused, understood,
 };
 use crate::databricks::conversion::constants::{
     FUNCTION_KIND, JOIN_RULE, LATERAL_VIEW_NAME, RANGE_NAME,
@@ -91,6 +91,89 @@ pub(crate) fn joined(
     Ok((scope, sql))
 }
 
+/// A relation of a FROM list written `LATERAL`, as the LATERAL VIEW it pairs rows like, or `None` for any other relation: `LATERAL generator(...) [AS] name(columns)` pairs each row with every row its generator returns for it, and `LATERAL (SELECT expression AS column, ...) AS name` with the one row the expressions give for it.
+pub(crate) fn comma_lateral(node: &Value) -> Result<Option<Value>, Refusal> {
+    match node_kind(node) {
+        Some(("lateral", lateral)) => generator_lateral(lateral).map(Some),
+        Some(("subquery", subquery))
+            if subquery.get("lateral").and_then(Value::as_bool) == Some(true) =>
+        {
+            let subquery = understood(
+                subquery,
+                "subquery",
+                &["this", "alias", "alias_explicit_as", "lateral"],
+            )?;
+            if field(subquery, "alias").is_null() {
+                return Err(refused(
+                    "subquery",
+                    "no rule names a LATERAL subquery without an alias".to_owned(),
+                ));
+            }
+            Ok(Some(json!({
+                "this": field(subquery, "this"),
+                "table_alias": field(subquery, "alias"),
+                "column_aliases": [],
+                "outer": false,
+            })))
+        }
+        _ => Ok(None),
+    }
+}
+
+/// `LATERAL generator(...) [AS] name(columns)` as `LATERAL VIEW generator(...) name AS columns`.
+fn generator_lateral(lateral: &Value) -> Result<Value, Refusal> {
+    let lateral = understood(
+        lateral,
+        "lateral",
+        &[
+            "this",
+            "alias",
+            "alias_quoted",
+            "alias_explicit_as",
+            "column_aliases",
+            "column_aliases_quoted",
+        ],
+    )?;
+    let name = |name: &Value, quoted: &Value| json!({ "name": name, "quoted": quoted.as_bool().unwrap_or(false) });
+    let table_alias = match field(lateral, "alias") {
+        Value::Null => Value::Null,
+        alias => name(alias, field(lateral, "alias_quoted")),
+    };
+    let quoting = list(lateral, "column_aliases_quoted");
+    let column_aliases: Vec<Value> = list(lateral, "column_aliases")
+        .iter()
+        .enumerate()
+        .map(|(at, alias)| name(alias, quoting.get(at).unwrap_or(&Value::Null)))
+        .collect();
+    Ok(json!({
+        "this": field(lateral, "this"),
+        "table_alias": table_alias,
+        "column_aliases": column_aliases,
+        "outer": false,
+    }))
+}
+
+/// The DuckDB SQL and columns of a LATERAL subquery's `SELECT expression AS column, ...`, read in the scope of the relations before it. A FROM, any other clause, or an output without AS is refused.
+fn projection(select: &Value, site: Site<'_>) -> Result<(String, Columns), Refusal> {
+    let select = understood(select, "select", &["expressions"])?;
+    let mut items: Vec<String> = Vec::new();
+    let mut columns: Columns = Vec::new();
+    for item in list(select, "expressions") {
+        let Some(("alias", alias)) = node_kind(item) else {
+            return Err(refused(
+                "subquery",
+                "no rule names an output of a LATERAL subquery written without AS".to_owned(),
+            ));
+        };
+        let alias = understood(alias, "alias", &["this", "alias"])?;
+        let name = identifier(field(alias, "alias"))?;
+        let emitted = expression(field(alias, "this"), site)?;
+        items.push(format!("{} AS {}", emitted.sql, quoted(&name)));
+        columns.push((name, emitted.data_type));
+    }
+    Ok((format!("SELECT {}", items.join(", ")), columns))
+}
+
 /// Refuses `name` when the scope already reads a relation by it.
 fn unnamed(scope: &Scope, name: &str) -> Result<(), Refusal> {
     let named = scope.relations.iter().any(|relation| {
@@ -108,7 +191,7 @@ fn unnamed(scope: &Scope, name: &str) -> Result<(), Refusal> {
     }
 }
 
-/// `LATERAL VIEW [OUTER] generator(...) name AS columns`: each row joined with the rows its generator returns, or with OUTER one row of NULLs where it returns none. RANGE and RANGE_OUTER are refused: RANGE is a table function, not a generator, so Databricks rejects it here.
+/// `LATERAL VIEW [OUTER] generator(...) name AS columns`: each row joined with the rows its generator returns, or with OUTER one row of NULLs where it returns none; a LATERAL subquery from a FROM list joins each row with its one projected row. RANGE and RANGE_OUTER are refused: RANGE is a table function, not a generator, so Databricks rejects it here.
 fn lateral(
     scope: Scope,
     sql: String,
@@ -150,12 +233,21 @@ fn lateral(
             "no rule converts RANGE in a LATERAL VIEW, where it is no generator".to_owned(),
         ));
     }
-    let generated = generated(field(view, "this"), list(view, "column_aliases"), site)?;
-    let outer = flag(view, "outer") || generated.outer;
+    let (sql_of, columns, outer) = match node_kind(field(view, "this")) {
+        Some(("select", select)) => {
+            let (sql, columns) = projection(select, site)?;
+            (sql, columns, false)
+        }
+        _ => {
+            let generated = generated(field(view, "this"), list(view, "column_aliases"), site)?;
+            let outer = flag(view, "outer") || generated.outer;
+            (generated.sql, generated.columns, outer)
+        }
+    };
     let source = Source {
-        sql: format!("({}) AS {}", generated.sql, quoted(&name)),
+        sql: format!("({sql_of}) AS {}", quoted(&name)),
         name,
-        columns: generated.columns,
+        columns,
     };
     let joined = match outer {
         true => format!("{sql} LEFT JOIN LATERAL {} ON TRUE", source.sql),

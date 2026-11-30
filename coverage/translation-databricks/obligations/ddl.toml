@@ -1,0 +1,411 @@
+# Translation obligations of family ddl: per form, the generated cases' type
+# combinations, NULL arguments and error parity, and the effect cases, each met by its
+# one case. Written by scripts/build_translation_obligations_databricks.py from the
+# published cases' tags; boundary cases are uncited. See README.md.
+
+[[obligation]]
+id = "db.ddl.alter-table.t001"
+form = "db.ddl.alter-table"
+kind = "effect"
+target = "no input"
+note = "ALTER TABLE RENAME TO renames the table, its rows kept."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.alter-table-add-constraint.t001"
+form = "db.ddl.alter-table-add-constraint"
+kind = "effect"
+target = "no input"
+note = "ADD CONSTRAINT PRIMARY KEY is information only: a repeated key is stored."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-add-constraint.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.alter-table-drop-constraint.t001"
+form = "db.ddl.alter-table-drop-constraint"
+kind = "effect"
+target = "no input"
+note = "DROP CONSTRAINT of the primary key, then another added, the rows kept."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-drop-constraint.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.alter-table-drop-constraint.t002"
+form = "db.ddl.alter-table-drop-constraint"
+kind = "effect"
+target = "no input"
+note = "DROP CONSTRAINT IF EXISTS of an absent name changes nothing."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-drop-constraint.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.ddl.alter-table-manage-column.add.t001"
+form = "db.ddl.alter-table-manage-column.add"
+kind = "effect"
+target = "no input"
+note = "ADD COLUMNS adds two columns, which an insert then fills."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-manage-column.add.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.alter-table-manage-column.alter-change-comment-first.t001"
+form = "db.ddl.alter-table-manage-column.alter-change-comment-first"
+kind = "effect"
+target = "no input"
+note = "ALTER COLUMN SET NOT NULL then DROP NOT NULL, after which a NULL is stored."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-manage-column.alter-change-comment-first.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.alter-table-manage-column.alter-change-comment-first.t002"
+form = "db.ddl.alter-table-manage-column.alter-change-comment-first"
+kind = "effect"
+target = "no input"
+note = "ALTER COLUMN SET DEFAULT fills an omitted column until DROP DEFAULT."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-manage-column.alter-change-comment-first.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.ddl.alter-table-manage-column.alter-change-comment-first.t003"
+form = "db.ddl.alter-table-manage-column.alter-change-comment-first"
+kind = "effect"
+target = "no input"
+note = "CHANGE COLUMN COMMENT leaves the rows alone."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-manage-column.alter-change-comment-first.toml#e003"]
+required = true
+
+[[obligation]]
+id = "db.ddl.alter-table-manage-column.alter-table-add-column.t001"
+form = "db.ddl.alter-table-manage-column.alter-table-add-column"
+kind = "effect"
+target = "no input"
+note = "ADD COLUMN reads NULL in every existing row until an update fills it."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-manage-column.alter-table-add-column.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.alter-table-manage-column.alter-table-add-column.t002"
+form = "db.ddl.alter-table-manage-column.alter-table-add-column"
+kind = "effect"
+target = "no input"
+note = "DROP COLUMN on a table with column mapping."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-manage-column.alter-table-add-column.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.ddl.alter-table-manage-column.drop.t001"
+form = "db.ddl.alter-table-manage-column.drop"
+kind = "effect"
+target = "no input"
+note = "DROP COLUMNS drops two columns on a table with column mapping."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-manage-column.drop.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.alter-table-manage-column.drop.t002"
+form = "db.ddl.alter-table-manage-column.drop"
+kind = "effect"
+target = "no input"
+note = "DROP COLUMN IF EXISTS of an absent column changes nothing."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-manage-column.drop.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.ddl.alter-table-manage-column.rename-column-to-to.t001"
+form = "db.ddl.alter-table-manage-column.rename-column-to-to"
+kind = "effect"
+target = "no input"
+note = "RENAME COLUMN on a table with column mapping, an insert naming the new name."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-table-manage-column.rename-column-to-to.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.alter-view.t001"
+form = "db.ddl.alter-view"
+kind = "effect"
+target = "no input"
+note = "ALTER VIEW RENAME TO renames the view."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-view.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.alter-view.t002"
+form = "db.ddl.alter-view"
+kind = "effect"
+target = "no input"
+note = "ALTER VIEW AS replaces the view's query."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/alter-view.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.ddl.cluster-by.t001"
+form = "db.ddl.cluster-by"
+kind = "effect"
+target = "no input"
+note = "CLUSTER BY a column, then rows inserted."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/cluster-by.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.comment.t001"
+form = "db.ddl.comment"
+kind = "effect"
+target = "no input"
+note = "COMMENT ON TABLE sets the table's comment."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/comment.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.comment.t002"
+form = "db.ddl.comment"
+kind = "effect"
+target = "no input"
+note = "COMMENT ON TABLE with an escaped quote."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/comment.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.ddl.create-table-constraint.foreign-key-references.t001"
+form = "db.ddl.create-table-constraint.foreign-key-references"
+kind = "effect"
+target = "no input"
+note = "A named primary key is information only: a repeated key is stored."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-table-constraint.foreign-key-references.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.create-table-like.t001"
+form = "db.ddl.create-table-like"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE LIKE copies the columns and none of the rows."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-table-like.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.create-table-using.t001"
+form = "db.ddl.create-table-using"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE with columns, then rows inserted into it."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-table-using.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.create-table-using.t002"
+form = "db.ddl.create-table-using"
+kind = "effect"
+target = "no input"
+note = "CREATE OR REPLACE TABLE AS a query replaces a table's columns and rows."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-table-using.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.ddl.create-table-using.t003"
+form = "db.ddl.create-table-using"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE IF NOT EXISTS leaves an existing table alone."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-table-using.toml#e003"]
+required = true
+
+[[obligation]]
+id = "db.ddl.create-table-using.t004"
+form = "db.ddl.create-table-using"
+kind = "effect"
+target = "no input"
+note = "CREATE TABLE USING DELTA, then rows inserted into it."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-table-using.toml#e004"]
+required = true
+
+[[obligation]]
+id = "db.ddl.create-view.view-as.t001"
+form = "db.ddl.create-view.view-as"
+kind = "effect"
+target = "no input"
+note = "CREATE VIEW over a filter, read through an insert."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-view.view-as.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.create-view.view-as.t002"
+form = "db.ddl.create-view.view-as"
+kind = "effect"
+target = "no input"
+note = "CREATE OR REPLACE VIEW replaces a view's query."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-view.view-as.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.ddl.create-view.view-as.t003"
+form = "db.ddl.create-view.view-as"
+kind = "effect"
+target = "no input"
+note = "CREATE VIEW with a column list names the view's columns."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/create-view.view-as.toml#e003"]
+required = true
+
+[[obligation]]
+id = "db.ddl.drop-table.table.t001"
+form = "db.ddl.drop-table.table"
+kind = "effect"
+target = "no input"
+note = "DROP TABLE drops a table no view reads."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-table.table.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.drop-table.table.t002"
+form = "db.ddl.drop-table.table"
+kind = "effect"
+target = "no input"
+note = "DROP TABLE IF EXISTS of an absent table changes nothing."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-table.table.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.ddl.drop-view.t001"
+form = "db.ddl.drop-view"
+kind = "effect"
+target = "no input"
+note = "DROP VIEW drops the view, its table kept."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-view.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.drop-view.t002"
+form = "db.ddl.drop-view"
+kind = "effect"
+target = "no input"
+note = "DROP VIEW IF EXISTS of an absent view changes nothing."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/drop-view.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.ddl.partition.t001"
+form = "db.ddl.partition"
+kind = "effect"
+target = "no input"
+note = "PARTITIONED BY the last column, then rows in two partitions."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/partition.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.tblproperties.set-tblproperties.t001"
+form = "db.ddl.tblproperties.set-tblproperties"
+kind = "effect"
+target = "no input"
+note = "SET TBLPROPERTIES of the user's own key leaves the rows alone."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/tblproperties.set-tblproperties.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.tblproperties.set-tblproperties.t002"
+form = "db.ddl.tblproperties.set-tblproperties"
+kind = "effect"
+target = "no input"
+note = "SET TBLPROPERTIES turns column defaults on, and a default then fills an omitted column."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/tblproperties.set-tblproperties.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.ddl.tblproperties.tblproperties.t001"
+form = "db.ddl.tblproperties.tblproperties"
+kind = "effect"
+target = "no input"
+note = "TBLPROPERTIES of the user's own key, then rows inserted."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/tblproperties.tblproperties.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.tblproperties.unset-tblproperties.t001"
+form = "db.ddl.tblproperties.unset-tblproperties"
+kind = "effect"
+target = "no input"
+note = "UNSET TBLPROPERTIES IF EXISTS of a set key and an absent one leaves the rows alone."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/tblproperties.unset-tblproperties.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.ddl.truncate-table.t001"
+form = "db.ddl.truncate-table"
+kind = "effect"
+target = "no input"
+note = "TRUNCATE TABLE removes every row."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/ddl/truncate-table.toml#e001"]
+required = true

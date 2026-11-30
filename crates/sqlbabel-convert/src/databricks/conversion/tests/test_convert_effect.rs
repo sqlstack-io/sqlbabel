@@ -1,0 +1,464 @@
+//! Databricks effect statements converted to DuckDB, and the ones refused because Databricks rejects or stores them otherwise.
+
+use crate::databricks::analysis::main::analyze_effect::analyze_effect;
+use crate::databricks::conversion::models::EffectProbe;
+use crate::databricks::conversion::tests::test_types::{EffectTestCase, ProbeTestCase};
+
+#[test]
+fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_are_refused() {
+    let test_cases = [
+        EffectTestCase {
+            description: "a NULL is stored as its column's type",
+            setup: &["CREATE TABLE t (a INT NOT NULL, b STRING) USING DELTA"],
+            statements: &["INSERT INTO t VALUES (1, 'x'), (2, NULL)"],
+            expected_statements: &["INSERT INTO \"t\" VALUES (1, 'x'), (2, CAST(NULL AS VARCHAR))"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "an integer literal is stored in a wider integer and in a decimal it fits",
+            setup: &["CREATE TABLE t (a BIGINT, b DECIMAL(5,2))"],
+            statements: &["INSERT INTO t VALUES (7, 3)"],
+            expected_statements: &[
+                "INSERT INTO \"t\" VALUES (CAST(7 AS BIGINT), CAST(3 AS DECIMAL(5, 2)))",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "an integer literal too wide for the decimal's whole digits is refused",
+            setup: &["CREATE TABLE t (b DECIMAL(3,2))"],
+            statements: &["INSERT INTO t VALUES (12)"],
+            expected_statements: &[],
+            expected_refusal: "no rule stores a INT in a DECIMAL(3,2) column",
+        },
+        EffectTestCase {
+            description: "a fraction stored in an integer column is refused, as Databricks casts it by its own rules",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &["INSERT INTO t VALUES (1.5)"],
+            expected_statements: &[],
+            expected_refusal: "no rule stores a DECIMAL(2,1) in a INT column",
+        },
+        EffectTestCase {
+            description: "DEFAULT converts on a table whose columns may have defaults",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING) TBLPROPERTIES ('delta.feature.allowColumnDefaults' = 'supported')",
+            ],
+            statements: &[
+                "ALTER TABLE t ALTER COLUMN b SET DEFAULT 'd'",
+                "INSERT INTO t VALUES (1, DEFAULT)",
+                "UPDATE t SET b = DEFAULT WHERE a = 1",
+            ],
+            expected_statements: &[
+                "ALTER TABLE \"t\" ALTER COLUMN \"b\" SET DEFAULT 'd'",
+                "INSERT INTO \"t\" VALUES (1, DEFAULT)",
+                "UPDATE \"t\" SET \"b\" = DEFAULT WHERE (\"a\" = 1)",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "DEFAULT in VALUES on a table without column defaults stores NULL, as Databricks's recording shows",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["INSERT INTO t VALUES (4, DEFAULT)"],
+            expected_statements: &["INSERT INTO \"t\" VALUES (4, DEFAULT)"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a column default without the defaults feature is refused, as Databricks rejects it",
+            setup: &["CREATE TABLE t (a INT, b STRING DEFAULT 'd')"],
+            statements: &["INSERT INTO t (a) VALUES (1)"],
+            expected_statements: &[],
+            expected_refusal: "allowColumnDefaults",
+        },
+        EffectTestCase {
+            description: "INSERT OVERWRITE deletes every row, then inserts",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["INSERT OVERWRITE t SELECT a + 1 AS a, b FROM t"],
+            expected_statements: &[
+                "DELETE FROM \"t\"; INSERT INTO \"t\" SELECT (\"a\" + 1) AS \"a\", \"b\" AS \"b\" FROM \"t\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "each MERGE clause reads what Databricks lets it read, the target under its alias",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE s (a INT, b STRING)",
+            ],
+            statements: &[
+                "MERGE INTO t AS g USING s ON g.a = s.a WHEN MATCHED AND s.b IS NULL THEN DELETE \
+                 WHEN MATCHED THEN UPDATE SET b = s.b WHEN NOT MATCHED THEN INSERT (a, b) VALUES (s.a, s.b) \
+                 WHEN NOT MATCHED BY SOURCE THEN DELETE",
+            ],
+            expected_statements: &[
+                "MERGE INTO \"t\" AS \"g\" USING \"s\" ON (\"g\".\"a\" = \"s\".\"a\") \
+                 WHEN MATCHED AND (\"s\".\"b\" IS NULL) THEN DELETE \
+                 WHEN MATCHED THEN UPDATE SET \"b\" = \"s\".\"b\" \
+                 WHEN NOT MATCHED THEN INSERT (\"a\", \"b\") VALUES (\"s\".\"a\", \"s\".\"b\") \
+                 WHEN NOT MATCHED BY SOURCE THEN DELETE",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a not-matched insert reading the target is refused, as the target has no row there",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING)",
+                "CREATE TABLE s (a INT, b STRING)",
+            ],
+            statements: &[
+                "MERGE INTO t USING s ON t.a = s.a WHEN NOT MATCHED THEN INSERT (a, b) VALUES (s.a, t.b)",
+            ],
+            expected_statements: &[],
+            expected_refusal: "`t.b` names no column",
+        },
+        EffectTestCase {
+            description: "columns are renamed and dropped on a table with column mapping, and the table renamed",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING) TBLPROPERTIES ('delta.columnMapping.mode' = 'name')",
+            ],
+            statements: &[
+                "ALTER TABLE t ADD COLUMN c INT",
+                "ALTER TABLE t RENAME COLUMN b TO z",
+                "ALTER TABLE t DROP COLUMN c",
+                "ALTER TABLE t RENAME TO u",
+            ],
+            expected_statements: &[
+                "ALTER TABLE \"t\" ADD COLUMN \"c\" INTEGER",
+                "ALTER TABLE \"t\" RENAME COLUMN \"b\" TO \"z\"",
+                "ALTER TABLE \"t\" DROP COLUMN \"c\"",
+                "ALTER TABLE \"t\" RENAME TO \"u\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a parenthesized drop of a missing column with IF EXISTS changes nothing; CHANGE COLUMN comments as ALTER COLUMN does, a backslash-escaped quote kept",
+            setup: &[
+                "CREATE TABLE t (a INT, b STRING) TBLPROPERTIES ('delta.columnMapping.mode' = 'name')",
+            ],
+            statements: &[
+                "ALTER TABLE t DROP COLUMNS IF EXISTS (z)",
+                "ALTER TABLE t CHANGE COLUMN b COMMENT 'a\\'b'",
+            ],
+            expected_statements: &["CHECKPOINT", "COMMENT ON COLUMN \"t\".\"b\" IS 'a''b'"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a named primary key on NOT NULL columns is information only, dropped and added again by name",
+            setup: &["CREATE TABLE t (a INT NOT NULL, b STRING, CONSTRAINT k PRIMARY KEY (a))"],
+            statements: &[
+                "ALTER TABLE t DROP CONSTRAINT k",
+                "ALTER TABLE t DROP CONSTRAINT IF EXISTS k",
+                "ALTER TABLE t ADD CONSTRAINT j PRIMARY KEY (a)",
+            ],
+            expected_statements: &["CHECKPOINT", "CHECKPOINT", "CHECKPOINT"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a clustering column the table lacks is refused, as Databricks rejects it",
+            setup: &[],
+            statements: &["CREATE TABLE t (a INT, b INT) CLUSTER BY (zzz)"],
+            expected_statements: &[],
+            expected_refusal: "`zzz` is no column of the table",
+        },
+        EffectTestCase {
+            description: "a table both partitioned and clustered is refused, as Databricks rejects it",
+            setup: &[],
+            statements: &["CREATE TABLE t (a INT, b INT) PARTITIONED BY (b) CLUSTER BY (a)"],
+            expected_statements: &[],
+            expected_refusal: "both partitioned and clustered",
+        },
+        EffectTestCase {
+            description: "dropping a partition column is refused, also after it is renamed",
+            setup: &[
+                "CREATE TABLE t (a INT, b INT) PARTITIONED BY (b) TBLPROPERTIES ('delta.columnMapping.mode' = 'name')",
+            ],
+            statements: &[
+                "ALTER TABLE t RENAME COLUMN b TO c",
+                "ALTER TABLE t DROP COLUMN c",
+            ],
+            expected_statements: &[],
+            expected_refusal: "partitions, clusters or keys the table",
+        },
+        EffectTestCase {
+            description: "dropping a clustering column is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b INT) CLUSTER BY (a) TBLPROPERTIES ('delta.columnMapping.mode' = 'name')",
+            ],
+            statements: &["ALTER TABLE t DROP COLUMN a"],
+            expected_statements: &[],
+            expected_refusal: "partitions, clusters or keys the table",
+        },
+        EffectTestCase {
+            description: "dropping NOT NULL or the column of a primary key is refused",
+            setup: &[
+                "CREATE TABLE t (a INT NOT NULL, b INT, CONSTRAINT k PRIMARY KEY (a)) TBLPROPERTIES ('delta.columnMapping.mode' = 'name')",
+            ],
+            statements: &["ALTER TABLE t ALTER COLUMN a DROP NOT NULL"],
+            expected_statements: &[],
+            expected_refusal: "is a primary key column",
+        },
+        EffectTestCase {
+            description: "a primary key column is dropped once its constraint is",
+            setup: &[
+                "CREATE TABLE t (a INT NOT NULL, b INT, CONSTRAINT k PRIMARY KEY (a)) TBLPROPERTIES ('delta.columnMapping.mode' = 'name')",
+            ],
+            statements: &[
+                "ALTER TABLE t DROP CONSTRAINT k",
+                "ALTER TABLE t DROP COLUMN a",
+            ],
+            expected_statements: &["CHECKPOINT", "ALTER TABLE \"t\" DROP COLUMN \"a\""],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a primary key on a nullable column is refused, as Databricks rejects it",
+            setup: &["CREATE TABLE t (a INT, CONSTRAINT k PRIMARY KEY (a))"],
+            statements: &["INSERT INTO t VALUES (1)"],
+            expected_statements: &[],
+            expected_refusal: "`a` is no NOT NULL column",
+        },
+        EffectTestCase {
+            description: "a second primary key is refused, as Databricks rejects it",
+            setup: &["CREATE TABLE t (a INT NOT NULL, CONSTRAINT k PRIMARY KEY (a))"],
+            statements: &["ALTER TABLE t ADD CONSTRAINT j PRIMARY KEY (a)"],
+            expected_statements: &[],
+            expected_refusal: "rejects a second",
+        },
+        EffectTestCase {
+            description: "dropping a constraint the table lacks, without IF EXISTS, is refused",
+            setup: &["CREATE TABLE t (a INT NOT NULL)"],
+            statements: &["ALTER TABLE t DROP CONSTRAINT k"],
+            expected_statements: &[],
+            expected_refusal: "`k` is no constraint of `t`",
+        },
+        EffectTestCase {
+            description: "dropping a column without column mapping is refused, as Databricks rejects it",
+            setup: &["CREATE TABLE t (a INT, b STRING)"],
+            statements: &["ALTER TABLE t DROP COLUMN b"],
+            expected_statements: &[],
+            expected_refusal: "names no columns by name in its files",
+        },
+        EffectTestCase {
+            description: "dropping a table a view may read is refused, as Databricks binds the view when created",
+            setup: &["CREATE TABLE t (a INT)", "CREATE VIEW v AS SELECT a FROM t"],
+            statements: &["DROP TABLE t"],
+            expected_statements: &[],
+            expected_refusal: "a view may read the table",
+        },
+        EffectTestCase {
+            description: "a property of the user's own changes nothing DuckDB stores, LIKE copies the columns",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &[
+                "COMMENT ON TABLE t IS 'k'",
+                "ALTER TABLE t SET TBLPROPERTIES ('note' = 'x')",
+                "CREATE TABLE u LIKE t",
+            ],
+            expected_statements: &[
+                "COMMENT ON TABLE \"t\" IS 'k'",
+                "CHECKPOINT",
+                "CREATE TABLE \"u\" (\"a\" INTEGER)",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a reserved property key is refused, as no rule shows what it changes",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &["ALTER TABLE t SET TBLPROPERTIES ('delta.appendOnly' = 'true')"],
+            expected_statements: &[],
+            expected_refusal: "`delta.appendOnly`",
+        },
+        EffectTestCase {
+            description: "partition columns that are not the last ones are refused",
+            setup: &["CREATE TABLE t (a INT, b INT) PARTITIONED BY (a)"],
+            statements: &["INSERT INTO t VALUES (1, 2)"],
+            expected_statements: &[],
+            expected_refusal: "partition columns that are not the last ones",
+        },
+        EffectTestCase {
+            description: "a session variable is a DuckDB variable of its declared type, its default kept",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &[
+                "DECLARE VARIABLE x INT DEFAULT 1",
+                "SET VAR x = x + 1",
+                "INSERT INTO t VALUES (x)",
+                "SET VARIABLE x = DEFAULT",
+                "DROP TEMPORARY VARIABLE x",
+            ],
+            expected_statements: &[
+                "SET VARIABLE x = 1",
+                "SET VARIABLE x = (CAST(getvariable('x') AS INTEGER) + 1)",
+                "INSERT INTO \"t\" VALUES (CAST(getvariable('x') AS INTEGER))",
+                "SET VARIABLE x = 1",
+                "RESET VARIABLE x",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "SET VAR of a list from a query sets each variable from its column of the one row",
+            setup: &[],
+            statements: &[
+                "DECLARE VARIABLE x INT",
+                "DECLARE VARIABLE y STRING",
+                "SET VAR (x, y) = (SELECT 2 AS p, 'b' AS q)",
+            ],
+            expected_statements: &[
+                "SET VARIABLE x = CAST(NULL AS INTEGER)",
+                "SET VARIABLE y = CAST(NULL AS VARCHAR)",
+                "SET VARIABLE x = (SELECT \"p\" FROM (SELECT 2 AS \"p\", 'b' AS \"q\") AS \"sqlbabel_set_row\"); \
+                 SET VARIABLE y = (SELECT \"q\" FROM (SELECT 2 AS \"p\", 'b' AS \"q\") AS \"sqlbabel_set_row\")",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "SET TIMEZONE = takes a zone name without quotes",
+            setup: &[],
+            statements: &["SET TIMEZONE = Asia/Tokyo"],
+            expected_statements: &["SET TimeZone = 'Asia/Tokyo'"],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a quoted SET TIMEZONE = value is refused, as Databricks reads the quotes as part of the zone",
+            setup: &[],
+            statements: &["SET TIMEZONE = 'Asia/Tokyo'"],
+            expected_statements: &[],
+            expected_refusal: "reads the quotes as part of the zone",
+        },
+        EffectTestCase {
+            description: "a zone name both read alike is set, an offset refused",
+            setup: &[],
+            statements: &["SET TIME ZONE 'America/New_York'", "SET TIME ZONE '+02:00'"],
+            expected_statements: &[],
+            expected_refusal: "`+02:00` is no zone name",
+        },
+        EffectTestCase {
+            description: "a rolled-back insert into a table committed through the catalog",
+            setup: &[
+                "CREATE TABLE t (a INT) TBLPROPERTIES ('delta.feature.catalogManaged' = 'supported')",
+            ],
+            statements: &["BEGIN TRANSACTION", "INSERT INTO t VALUES (1)", "ROLLBACK"],
+            expected_statements: &[
+                "BEGIN TRANSACTION",
+                "INSERT INTO \"t\" VALUES (1)",
+                "ROLLBACK",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a transaction writing a table not committed through the catalog is refused, as Databricks rejects it",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &["BEGIN TRANSACTION", "INSERT INTO t VALUES (1)", "COMMIT"],
+            expected_statements: &[],
+            expected_refusal: "does not commit through the catalog",
+        },
+        EffectTestCase {
+            description: "DDL inside a transaction is refused, as Databricks runs none there",
+            setup: &[],
+            statements: &["BEGIN TRANSACTION", "CREATE TABLE t (a INT)", "COMMIT"],
+            expected_statements: &[],
+            expected_refusal: "no DDL",
+        },
+        EffectTestCase {
+            description: "a transaction left open is refused, as the probes would read inside it",
+            setup: &[],
+            statements: &["BEGIN TRANSACTION"],
+            expected_statements: &[],
+            expected_refusal: "inside an open transaction",
+        },
+    ];
+    for test_case in test_cases {
+        let setup: Vec<String> = test_case
+            .setup
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let statements: Vec<String> = test_case
+            .statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        let converted = analyze_effect((&setup, &statements), &[]);
+        let converted_statements: Vec<String> = converted
+            .as_ref()
+            .map_or_else(|_| Vec::new(), |converted| converted.statements.clone());
+        let reason: String = converted
+            .as_ref()
+            .map_or_else(|refusal| refusal.reason.clone(), |_| String::new());
+        let expected_statements: Vec<String> = test_case
+            .expected_statements
+            .iter()
+            .map(|sql| (*sql).to_owned())
+            .collect();
+        assert_eq!(
+            (
+                converted_statements,
+                reason.contains(test_case.expected_refusal),
+                reason.is_empty()
+            ),
+            (
+                expected_statements,
+                true,
+                test_case.expected_refusal.is_empty()
+            ),
+            "{}: {reason}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_effect_probes_when_converted_then_each_reads_what_the_databricks_probe_reads() {
+    let test_cases = [
+        ProbeTestCase {
+            description: "a table's rows, sorted by every column",
+            catalogue: None,
+            table: Some("t"),
+            names: &[],
+            expected_setup: "",
+            expected_probe: "SELECT * FROM \"t\" ORDER BY ALL",
+        },
+        ProbeTestCase {
+            description: "the session time zone, named as the Databricks probe names it",
+            catalogue: Some("session"),
+            table: None,
+            names: &["timezone"],
+            expected_setup: "SET TimeZone = 'Etc/UTC'",
+            expected_probe: "SELECT 'timezone' AS name, current_setting('TimeZone') AS value",
+        },
+        ProbeTestCase {
+            description: "a probe kind the Databricks profile does not read is refused",
+            catalogue: Some("sequences"),
+            table: None,
+            names: &[],
+            expected_setup: "",
+            expected_probe: "",
+        },
+        ProbeTestCase {
+            description: "a table named with a schema is refused",
+            catalogue: None,
+            table: Some("s.t"),
+            names: &[],
+            expected_setup: "",
+            expected_probe: "",
+        },
+    ];
+    for test_case in test_cases {
+        let probe = EffectProbe {
+            catalogue: test_case.catalogue.map(str::to_owned),
+            table: test_case.table.map(str::to_owned),
+            names: test_case
+                .names
+                .iter()
+                .map(|name| (*name).to_owned())
+                .collect(),
+        };
+        let converted: (String, String) = analyze_effect((&[], &[]), &[probe])
+            .map(|converted| (converted.setup.concat(), converted.probes.concat()))
+            .unwrap_or_default();
+        assert_eq!(
+            converted,
+            (
+                test_case.expected_setup.to_owned(),
+                test_case.expected_probe.to_owned()
+            ),
+            "{}",
+            test_case.description
+        );
+    }
+}

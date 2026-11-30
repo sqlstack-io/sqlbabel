@@ -12,22 +12,22 @@ use crate::databricks::conversion::_helpers::queries::generators::{
     SelectGenerator, generated, select_generator, selected,
 };
 use crate::databricks::conversion::_helpers::queries::grouping::{
-    aggregates, group_by, not_positional,
+    aggregates, group_by, not_positional, ungrouped_column,
 };
-use crate::databricks::conversion::_helpers::queries::joins::{Source, joined};
+use crate::databricks::conversion::_helpers::queries::joins::{Source, comma_lateral, joined};
 use crate::databricks::conversion::_helpers::queries::partitioning::partitioning;
 use crate::databricks::conversion::_helpers::queries::pivots::{pivoted, unpivoted};
 use crate::databricks::conversion::_helpers::support::scope::{Columns, Scope, Site, column_read};
 use crate::databricks::conversion::_helpers::support::tree::{
     Payload, constant_text, digits_value, field, flag, identifier, identifier_parts, list,
-    node_kind, outside, quoted, refused, understood,
+    node_kind, outside, quoted, refused, understood, unresolved_node,
 };
 use crate::databricks::conversion::constants::{
     ALL_KEYWORD, AUTO_SUBQUERY_NAME, CALENDAR_EQUALITY, CONTROL_CHARACTERS, CONTROL_ERROR,
     FIXTURE_RULE, FUNCTION_KIND, IDENTIFIER_NAME, LAMBDA_ELEMENT, ORDER_RULE, RENDERED_ELEMENTS,
     SELECT_RULE, SET_OPERATION_RULE, VALUES_KIND, WINDOW_KIND,
 };
-use crate::databricks::conversion::models::{DatabricksType, Element, Emitted};
+use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
 
 /// A common table expression: its name as written, its DuckDB definition and its columns.
 #[derive(Clone)]
@@ -43,6 +43,23 @@ pub(crate) fn statement(
     log: &ProvenanceLog,
 ) -> Result<(String, Vec<(String, DatabricksType)>), Refusal> {
     query(node, log, &[], true)
+}
+
+/// The DuckDB SQL of a query reading the tables and views an effect case defined, by name and columns, and its columns; its values stay DuckDB values, for a statement to store.
+pub(crate) fn defined_query(
+    node: &Value,
+    log: &ProvenanceLog,
+    defined: &[(String, Columns)],
+) -> Result<(String, Columns), Refusal> {
+    let outer: Vec<Table> = defined
+        .iter()
+        .map(|(name, columns)| Table {
+            name: name.clone(),
+            sql: String::new(),
+            columns: columns.clone(),
+        })
+        .collect();
+    query(node, log, &outer, false)
 }
 
 /// A query: one block or a set operation of blocks, reading the common tables `outer` defines; a `top` query's results are written as Databricks returns them, a nested one's kept as DuckDB values.
@@ -129,6 +146,13 @@ fn select(
     let tables: Vec<Table> = outer.iter().chain(&own).cloned().collect();
     let (mut scope, source) = from(select, &tables, log)?;
     let items = list(select, "expressions");
+    if field(select, "group_by").is_null() && ungrouped_column(items) {
+        return Err(outside(
+            "select",
+            "an aggregate beside a column read outside any aggregate, without GROUP BY, which Databricks rejects"
+                .to_owned(),
+        ));
+    }
     let generator = select_generator(items)?;
     let (source, mut generated_columns, tie) =
         generator_source(select, generator, source, (&scope, log))?;
@@ -716,8 +740,18 @@ fn from(
         }
     };
     let mut rest: Vec<(Source, Option<&Value>)> = Vec::new();
+    let mut views: Vec<Value> = Vec::new();
     for comma in commas {
-        rest.push((source(comma, tables, log)?, None));
+        match comma_lateral(comma)? {
+            Some(view) => views.push(view),
+            None if !views.is_empty() => {
+                return Err(refused(
+                    "lateral",
+                    "no rule converts a relation after a LATERAL one in a FROM list".to_owned(),
+                ));
+            }
+            None => rest.push((source(comma, tables, log)?, None)),
+        }
     }
     for join in joins {
         let Some(payload) = join.as_object() else {
@@ -725,8 +759,8 @@ fn from(
         };
         rest.push((source(field(payload, "this"), tables, log)?, Some(join)));
     }
-    let laterals = list(select, "lateral_views");
-    let (scope, sql) = joined(source(first, tables, log)?, rest, laterals, log)?;
+    views.extend(list(select, "lateral_views").iter().cloned());
+    let (scope, sql) = joined(source(first, tables, log)?, rest, &views, log)?;
     Ok((scope, Some(sql)))
 }
 
@@ -745,7 +779,7 @@ fn source(node: &Value, tables: &[Table], log: &ProvenanceLog) -> Result<Source,
                 .rev()
                 .find(|table| table.name.eq_ignore_ascii_case(&name))
             else {
-                return Err(refused(
+                return Err(unresolved_node(
                     "table",
                     format!("`{name}` is no relation the statement defines"),
                 ));
@@ -1032,41 +1066,113 @@ pub(crate) fn ordering(orders: &[Value], site: Site<'_>) -> Result<String, Refus
     let mut items: Vec<String> = Vec::new();
     for ordered in orders {
         let ordered = understood(ordered, "ordered", &["this", "desc", "nulls_first"])?;
-        let key = not_positional(expression(field(ordered, "this"), site)?, "order_by")?;
-        if let DatabricksType::Array(_) = key.data_type {
-            return Err(refused(
-                "order_by",
-                "no rule orders by an array as Databricks does".to_owned(),
-            ));
+        for key in keys(field(ordered, "this"), orders.len() == 1, site)? {
+            items.push(item(key, ordered)?);
         }
-        if let DatabricksType::Map(..) = key.data_type {
-            return Err(outside(
-                "order_by",
-                "Databricks rejects ordering by a map".to_owned(),
-            ));
-        }
-        if key.data_type == DatabricksType::CalendarInterval {
-            return Err(refused(
-                "order_by",
-                "Databricks does not order an INTERVAL of months, days and microseconds".to_owned(),
-            ));
-        }
-        let desc = flag(ordered, "desc");
-        let nulls_first = field(ordered, "nulls_first").as_bool().unwrap_or(!desc);
-        items.push(format!(
-            "{}{}{}",
-            key.sql,
-            match desc {
-                true => " DESC",
-                false => " ASC",
-            },
-            match nulls_first {
-                true => " NULLS FIRST",
-                false => " NULLS LAST",
-            }
-        ));
     }
     Ok(items.join(", "))
+}
+
+/// The keys one ordering item names: in a block's ORDER BY, a lone unquoted `ALL` names every output and an INTEGER literal one output by its position.
+fn keys(this: &Value, alone: bool, site: Site<'_>) -> Result<Vec<Emitted>, Refusal> {
+    let outputs = &site.scope.outputs;
+    if site.outputs && alone && bare_all(this)? {
+        let named = |name: &String| name.eq_ignore_ascii_case(ALL_KEYWORD);
+        if site.scope.visible.iter().any(|(name, _)| named(name))
+            || outputs.iter().any(|(name, _)| named(name))
+        {
+            return Err(refused(
+                "order_by",
+                "`ALL` also names a column, which no recording shows Databricks choosing between"
+                    .to_owned(),
+            ));
+        }
+        return (1..=outputs.len())
+            .map(|position| positioned(site.scope, position))
+            .collect();
+    }
+    let key = expression(this, site)?;
+    match (&key.literal, key.data_type) {
+        (Some(Literal::Number(text)), DatabricksType::Int) if site.outputs => {
+            match digits_value(text)
+                .filter(|position| (1..=outputs.len() as u64).contains(position))
+            {
+                Some(position) => Ok(vec![positioned(site.scope, position as usize)?]),
+                None => Err(outside(
+                    "order_by",
+                    format!(
+                        "position {text} is outside the {} columns the query returns, which Databricks rejects",
+                        outputs.len()
+                    ),
+                )),
+            }
+        }
+        _ => Ok(vec![not_positional(key, "order_by")?]),
+    }
+}
+
+/// Whether `this` is the unquoted, unqualified word `ALL`.
+fn bare_all(this: &Value) -> Result<bool, Refusal> {
+    let Some(("column", payload)) = node_kind(this) else {
+        return Ok(false);
+    };
+    let column = understood(payload, "column", &["name", "table"])?;
+    let name = field(column, "name");
+    Ok(field(column, "table").is_null()
+        && name.pointer("/identifier/quoted").and_then(Value::as_bool) != Some(true)
+        && identifier(name)?.eq_ignore_ascii_case(ALL_KEYWORD))
+}
+
+/// The output at `position`, counted from 1, as DuckDB's positional key, refused when the query returns it as text.
+fn positioned(scope: &Scope, position: usize) -> Result<Emitted, Refusal> {
+    let (name, output) = &scope.outputs[position - 1];
+    if output.data_type.is_interval() {
+        return Err(refused(
+            "order_by",
+            format!("`{name}` is an interval output, which the query returns as Databricks's text"),
+        ));
+    }
+    Ok(Emitted {
+        sql: position.to_string(),
+        literal: None,
+        ..output.clone()
+    })
+}
+
+/// One ordering item of `key`, with its null ordering written out as Databricks applies it.
+fn item(key: Emitted, ordered: &Payload) -> Result<String, Refusal> {
+    if let DatabricksType::Array(_) = key.data_type {
+        return Err(refused(
+            "order_by",
+            "no rule orders by an array as Databricks does".to_owned(),
+        ));
+    }
+    if let DatabricksType::Map(..) = key.data_type {
+        return Err(outside(
+            "order_by",
+            "Databricks rejects ordering by a map".to_owned(),
+        ));
+    }
+    if key.data_type == DatabricksType::CalendarInterval {
+        return Err(refused(
+            "order_by",
+            "Databricks does not order an INTERVAL of months, days and microseconds".to_owned(),
+        ));
+    }
+    let desc = flag(ordered, "desc");
+    let nulls_first = field(ordered, "nulls_first").as_bool().unwrap_or(!desc);
+    Ok(format!(
+        "{}{}{}",
+        key.sql,
+        match desc {
+            true => " DESC",
+            false => " ASC",
+        },
+        match nulls_first {
+            true => " NULLS FIRST",
+            false => " NULLS LAST",
+        }
+    ))
 }
 
 /// Whether a `LIMIT` clause is `LIMIT ALL`, which keeps every row.

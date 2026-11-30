@@ -1,7 +1,7 @@
 # Translation obligations of family functions: per form, the generated cases' type
-# combinations, NULL arguments and error parity, each met by its one case. Written by
-# scripts/build_translation_obligations_databricks.py from the published cases' tags;
-# boundary cases are uncited. See README.md.
+# combinations, NULL arguments and error parity, and the effect cases, each met by its
+# one case. Written by scripts/build_translation_obligations_databricks.py from the
+# published cases' tags; boundary cases are uncited. See README.md.
 
 [[obligation]]
 id = "db.functions.abs.t001"

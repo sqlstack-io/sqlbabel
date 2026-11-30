@@ -130,8 +130,8 @@ fn report_lines(report: &ResultsReport) -> Vec<String> {
         report.capture_statements.len()
     ));
     lines.push(format!(
-        "effect receipt gap: {} DDL, DML, session and utility forms need a receipt of a \
-         statement's effect, which is not built",
+        "effect receipt gap: {} DDL, DML, session and utility forms need a recorded receipt of a \
+         statement's effect",
         report.effect_receipt_forms.len()
     ));
 

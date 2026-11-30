@@ -1,0 +1,202 @@
+# Translation obligations of family dml: per form, the generated cases' type
+# combinations, NULL arguments and error parity, and the effect cases, each met by its
+# one case. Written by scripts/build_translation_obligations_databricks.py from the
+# published cases' tags; boundary cases are uncited. See README.md.
+
+[[obligation]]
+id = "db.dml.delete-from.t001"
+form = "db.dml.delete-from"
+kind = "effect"
+target = "no input"
+note = "DELETE with a filter."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/delete-from.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.dml.delete-from.t002"
+form = "db.dml.delete-from"
+kind = "effect"
+target = "no input"
+note = "DELETE of every row."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/delete-from.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.dml.delete-from.t003"
+form = "db.dml.delete-from"
+kind = "effect"
+target = "no input"
+note = "DELETE matching no row changes nothing."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/delete-from.toml#e003"]
+required = true
+
+[[obligation]]
+id = "db.dml.insert-into.into.t001"
+form = "db.dml.insert-into.into"
+kind = "effect"
+target = "no input"
+note = "INSERT INTO with a column list in another order."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert-into.into.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.dml.insert-into.into.t002"
+form = "db.dml.insert-into.into"
+kind = "effect"
+target = "no input"
+note = "INSERT INTO TABLE from a query over another table."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert-into.into.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.dml.insert-into.into.t003"
+form = "db.dml.insert-into.into"
+kind = "effect"
+target = "no input"
+note = "INSERT INTO BY NAME matches the query's columns by name."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert-into.into.toml#e003"]
+required = true
+
+[[obligation]]
+id = "db.dml.insert-into.into.t004"
+form = "db.dml.insert-into.into"
+kind = "effect"
+target = "no input"
+note = "INSERT INTO from a query that returns no row changes nothing."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert-into.into.toml#e004"]
+required = true
+
+[[obligation]]
+id = "db.dml.insert-into.overwrite-into.t001"
+form = "db.dml.insert-into.overwrite-into"
+kind = "effect"
+target = "no input"
+note = "INSERT OVERWRITE replaces every row with the values."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert-into.overwrite-into.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.dml.insert-into.overwrite-into.t002"
+form = "db.dml.insert-into.overwrite-into"
+kind = "effect"
+target = "no input"
+note = "INSERT OVERWRITE TABLE from a query over another table."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert-into.overwrite-into.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.dml.insert-into.values-default.t001"
+form = "db.dml.insert-into.values-default"
+kind = "effect"
+target = "no input"
+note = "DEFAULT in VALUES stores the column's default."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert-into.values-default.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.dml.insert-into.values-default.t002"
+form = "db.dml.insert-into.values-default"
+kind = "effect"
+target = "no input"
+note = "DEFAULT for a column without a default stores NULL."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert-into.values-default.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.dml.insert-into.values-default.t003"
+form = "db.dml.insert-into.values-default"
+kind = "effect"
+target = "no input"
+note = "DEFAULT on a table without the column defaults feature."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/insert-into.values-default.toml#e003"]
+required = true
+
+[[obligation]]
+id = "db.dml.merge-into.t001"
+form = "db.dml.merge-into"
+kind = "effect"
+target = "no input"
+note = "MERGE updates matched rows and inserts the rest."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/merge-into.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.dml.merge-into.t002"
+form = "db.dml.merge-into"
+kind = "effect"
+target = "no input"
+note = "MERGE deletes matched rows and updates the target rows no source row matches."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/merge-into.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.dml.merge-into.t003"
+form = "db.dml.merge-into"
+kind = "effect"
+target = "no input"
+note = "MERGE with UPDATE SET * and INSERT *."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/merge-into.toml#e003"]
+required = true
+
+[[obligation]]
+id = "db.dml.update.t001"
+form = "db.dml.update"
+kind = "effect"
+target = "no input"
+note = "UPDATE with a filter."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/update.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.dml.update.t002"
+form = "db.dml.update"
+kind = "effect"
+target = "no input"
+note = "UPDATE of every row."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/update.toml#e002"]
+required = true
+
+[[obligation]]
+id = "db.dml.update.t003"
+form = "db.dml.update"
+kind = "effect"
+target = "no input"
+note = "UPDATE matching no row changes nothing."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/update.toml#e003"]
+required = true
