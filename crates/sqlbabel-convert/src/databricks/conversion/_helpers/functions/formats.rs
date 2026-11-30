@@ -9,8 +9,8 @@ use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
 use crate::databricks::conversion::constants::{
     DATE_PATTERN_LETTERS, DEFAULT_DECIMAL, FORMAT_NUMBER_MAX_PLACES, FORMAT_NUMBER_PLACES_UNREAD,
     FORMAT_NUMBER_UNREAD, JAVA_ASCII_WHITESPACE, LAMBDA_ELEMENT, MAX_DECIMAL_PRECISION,
-    NUMBER_FORMAT_MISMATCH_ERROR, NUMBER_FORMAT_OVERFLOW_ERROR, UNFORMATTED_YEAR_ERROR,
-    UNREAD_NUMBER_TEXT_ERROR, ZERO_FORMAT_ERROR,
+    NUMBER_FORMAT_MISMATCH_ERROR, NUMBER_FORMAT_OVERFLOW_ERROR, TIME_EPOCH_DATE,
+    TIME_PATTERN_LETTERS, UNFORMATTED_YEAR_ERROR, UNREAD_NUMBER_TEXT_ERROR, ZERO_FORMAT_ERROR,
 };
 use crate::databricks::conversion::models::{
     DatabricksType, DigitRun, Emitted, Literal, NumberFormat,
@@ -320,7 +320,7 @@ fn number_read(text: &Emitted, format: &NumberFormat, try_: bool) -> Option<Emit
     ))
 }
 
-/// `DATE_FORMAT(x, pattern)` of a date, timestamp or, with `text`, text: `x` written by the pattern, raising past year 9999.
+/// `DATE_FORMAT(x, pattern)` of a date, timestamp, TIME under a pattern of the time of day or, with `text`, text: `x` written by the pattern, raising past year 9999.
 fn date_format(values: &[Emitted], text: bool) -> Option<Emitted> {
     let [value, pattern] = values else {
         return None;
@@ -328,14 +328,19 @@ fn date_format(values: &[Emitted], text: bool) -> Option<Emitted> {
     let Some(Literal::Text(pattern)) = &pattern.literal else {
         return None;
     };
+    let time = value.data_type == DatabricksType::Time;
     let value = match value.data_type {
         DatabricksType::Date | DatabricksType::Timestamp | DatabricksType::TimestampNtz => {
             value.clone()
         }
         DatabricksType::String if text => cast_value(value, DatabricksType::Timestamp)?,
+        DatabricksType::Time if text => typed(
+            format!("({TIME_EPOCH_DATE} + {})", value.sql),
+            DatabricksType::TimestampNtz,
+        ),
         _ => return None,
     };
-    let format = strftime_format(pattern)?;
+    let format = strftime_format(pattern, time)?;
     Some(typed(
         format!(
             "(CASE WHEN {x} IS NULL THEN NULL WHEN year({x}) BETWEEN 1 AND 9999 THEN strftime({x}, {}) \
@@ -348,8 +353,8 @@ fn date_format(values: &[Emitted], text: bool) -> Option<Emitted> {
     ))
 }
 
-/// The Java pattern `pattern` as a `strftime` format, `None` for a letter, count or symbol outside those it writes alike.
-fn strftime_format(pattern: &str) -> Option<String> {
+/// The Java pattern `pattern` as a `strftime` format, `None` for a letter, count or symbol outside those it writes alike, or with `time` for a letter outside the time of day.
+fn strftime_format(pattern: &str, time: bool) -> Option<String> {
     let characters: Vec<char> = pattern.chars().collect();
     let mut format = String::new();
     let mut at = 0;
@@ -391,6 +396,9 @@ fn strftime_format(pattern: &str) -> Option<String> {
             let (_, written) = DATE_PATTERN_LETTERS
                 .iter()
                 .find(|(java, _)| *java == letters)?;
+            if time && !TIME_PATTERN_LETTERS.contains(&letters.as_str()) {
+                return None;
+            }
             format.push_str(written);
             continue;
         }
