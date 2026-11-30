@@ -621,6 +621,16 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
             expected_category: RefusalCategory::TypeCondition,
         },
         CategoryTestCase {
+            description: "to_timestamp of text and its format template, which PostgreSQL has and no rule converts",
+            query: "SELECT to_timestamp(s, 'YYYY-MM-DD') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "to_timestamp of an integer and a template, which PostgreSQL has no overload for",
+            query: "SELECT to_timestamp(x1, 'YYYY') AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
             description: "json_to_record in a select list, whose row type PostgreSQL cannot determine there",
             query: "SELECT json_to_record(CAST('{\"a\": 1}' AS json)) AS r FROM input",
             expected_category: RefusalCategory::TypeCondition,

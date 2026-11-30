@@ -7,6 +7,7 @@ use crate::postgres::conversion::_helpers::expressions::literals::{
     double_constant, quoted_text, typed,
 };
 use crate::postgres::conversion::_helpers::expressions::operators::coerced;
+use crate::postgres::conversion::_helpers::expressions::strings::is_text_like;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     outside_function, outside_syntax, refused_function,
@@ -1223,6 +1224,12 @@ pub(crate) fn datetime_function(
             [seconds] if seconds.data_type.is_float() || seconds.data_type.is_exact() => {
                 let _rule = site.log.rule(DATETIME_RULE);
                 to_timestamp(seconds)
+            }
+            [text, template] if is_text_like(text) && is_text_like(template) => {
+                Err(refused_function(
+                    name,
+                    "no rule converts to_timestamp of a text and its format template".to_owned(),
+                ))
             }
             _ => wrong(),
         }),
