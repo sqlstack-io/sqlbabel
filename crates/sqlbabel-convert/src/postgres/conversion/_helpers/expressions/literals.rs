@@ -6,6 +6,9 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use crate::postgres::conversion::_helpers::expressions::bitstrings::{
     bit_literal, cast_bits, may_be_empty_bits,
 };
+use crate::postgres::conversion::_helpers::expressions::datetimes::{
+    epoch_side, rounded_timestamp,
+};
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::json::cast_from_json;
 use crate::postgres::conversion::_helpers::expressions::texts::{read_text, text_value};
@@ -14,7 +17,7 @@ use crate::postgres::conversion::_helpers::support::tree::{
     field, node_kind, outside, refused, understood,
 };
 use crate::postgres::conversion::_helpers::support::typing::{
-    CastTarget, as_numeric, cast_target, refused_cast, same_cast,
+    CastTarget, as_numeric, cast_target, refused_cast, same_cast, timestamp_precision,
 };
 use crate::postgres::conversion::constants::{
     CAST_RULE, DOUBLE_EXACT_DIGITS, DOUBLE_ZERO, EMPTY_BITS_CONSTRUCT, EMPTY_BITS_DIVERGENCE,
@@ -231,6 +234,26 @@ pub(crate) fn null(site: Site<'_>) -> Emitted {
 /// `CAST(x AS T)` and `x::T`: folded for a literal, performed when DuckDB converts the value alike.
 pub(crate) fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
     let cast = understood(payload, "cast", &["this", "to"])?;
+    if let Some((data_type, digits)) = timestamp_precision(field(cast, "to")) {
+        let source = expression(field(cast, "this"), site)?;
+        let _rule = site.log.rule(CAST_RULE);
+        let target = CastTarget::Exact(data_type);
+        let whole = cast_value(&source, target).ok_or_else(|| {
+            refused_cast(
+                target,
+                format!(
+                    "no rule shows DuckDB casts {} to {} as PostgreSQL does",
+                    source.data_type.name(),
+                    target.name()
+                ),
+            )
+        })?;
+        let side = epoch_side(source.literal.as_ref(), &whole.sql);
+        return Ok(typed(
+            rounded_timestamp(&whole.sql, (data_type, digits), side),
+            data_type,
+        ));
+    }
     let target = cast_target(field(cast, "to"))?;
     if let Some(text) = written_number(field(cast, "this")) {
         let _literal = site.log.rule(LITERAL_RULE);

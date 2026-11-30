@@ -51,6 +51,21 @@ impl CastTarget {
 }
 
 /// The cast target a serialised data type names, or a refusal for a type no rule maps. An array type is read as PostgreSQL reads it, ignoring its sizes and count of dimensions: `int[3]` and `int[][]` are `int[]`.
+/// For `timestamp(p)` or `timestamp(p) with time zone` with `p` from 0 to 6: the type without its precision, and `p`.
+pub(crate) fn timestamp_precision(payload: &Value) -> Option<(PostgresType, u32)> {
+    if payload.get("data_type").and_then(Value::as_str) != Some("timestamp") {
+        return None;
+    }
+    let digits = u32::try_from(payload.get("precision")?.as_u64()?)
+        .ok()
+        .filter(|digits| *digits <= 6)?;
+    let data_type = match payload.get("timezone").and_then(Value::as_bool) {
+        Some(true) => PostgresType::Timestamptz,
+        _ => PostgresType::Timestamp,
+    };
+    Some((data_type, digits))
+}
+
 pub(crate) fn cast_target(node: &Value) -> Result<CastTarget, Refusal> {
     let name = node
         .get("data_type")
