@@ -1,7 +1,9 @@
 //! Effect journal lines imported as receipts, and the lines that leave a case pending.
 
+use crate::postgres::journal::_helpers::outcomes::recorded_failure;
+use crate::postgres::journal::models::JournalFailure;
 use crate::postgres::journal::tests::helpers::effect_import;
-use crate::postgres::journal::tests::test_types::EffectImportTestCase;
+use crate::postgres::journal::tests::test_types::{EffectImportTestCase, RecordedFailureTestCase};
 
 #[test]
 fn given_effect_journal_lines_when_imported_then_each_answers_only_its_own_case() {
@@ -40,6 +42,52 @@ fn given_effect_journal_lines_when_imported_then_each_answers_only_its_own_case(
                 false,
                 test_case.expected_receipt
             ),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_postgres_errors_when_recorded_then_only_the_case_s_own_classes_are_outcomes() {
+    let test_cases = [
+        RecordedFailureTestCase {
+            description: "a DROP of an object another one uses raises 2BP01, which the case's objects alone cause",
+            sqlstate: "2BP01",
+            expected_recorded: Some("2BP01"),
+        },
+        RecordedFailureTestCase {
+            description: "a shared class, division by zero, still records",
+            sqlstate: "22012",
+            expected_recorded: Some("22012"),
+        },
+        RecordedFailureTestCase {
+            description: "an aborted transaction's 25P02 stays no outcome",
+            sqlstate: "25P02",
+            expected_recorded: None,
+        },
+        RecordedFailureTestCase {
+            description: "a serialization failure's 40001 stays no outcome",
+            sqlstate: "40001",
+            expected_recorded: None,
+        },
+        RecordedFailureTestCase {
+            description: "the recording account's missing privilege, 42501, stays no outcome",
+            sqlstate: "42501",
+            expected_recorded: None,
+        },
+    ];
+    for test_case in test_cases {
+        let failure = JournalFailure {
+            sqlstate: test_case.sqlstate.to_owned(),
+            message: "the message".to_owned(),
+        };
+        let recorded = recorded_failure(&failure)
+            .ok()
+            .and_then(|recorded| recorded.sqlstate);
+        assert_eq!(
+            recorded.as_deref(),
+            test_case.expected_recorded,
             "{}",
             test_case.description
         );

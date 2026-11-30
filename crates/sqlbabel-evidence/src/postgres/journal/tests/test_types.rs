@@ -1,3 +1,10 @@
+/// One PostgreSQL error answering a statement, and the SQLSTATE it records as the statement's outcome, `None` when it is no outcome.
+pub(crate) struct RecordedFailureTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sqlstate: &'static str,
+    pub(crate) expected_recorded: Option<&'static str>,
+}
+
 /// One effect journal import: how many statement outcomes the journal line holds, and what importing it wrote.
 pub(crate) struct EffectImportTestCase {
     pub(crate) description: &'static str,

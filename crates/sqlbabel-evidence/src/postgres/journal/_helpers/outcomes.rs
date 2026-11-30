@@ -19,7 +19,8 @@ use crate::dialects::types::EvidenceProfile;
 use crate::errors::EvidenceError;
 use crate::pending::models::PendingCase;
 use crate::postgres::journal::constants::{
-    FAILED, IMPORTER, POSTGRES_CONNECTOR, SQLSTATE_CLASS_LENGTH, SQLSTATE_LENGTH, SUCCEEDED,
+    FAILED, IMPORTER, POSTGRES_CONNECTOR, POSTGRES_RECORDABLE_SQLSTATE_CLASSES,
+    SQLSTATE_CLASS_LENGTH, SQLSTATE_LENGTH, SUCCEEDED,
 };
 use crate::postgres::journal::models::{JournalColumn, JournalFailure, JournalRow};
 use crate::postgres::profile::main::postgres_evidence::postgres_evidence;
@@ -91,7 +92,12 @@ pub(crate) fn imported(
 pub(crate) fn recorded_failure(error: &JournalFailure) -> Result<RecordedFailure, String> {
     let state = &error.sqlstate;
     let recordable = state.len() == SQLSTATE_LENGTH
-        && RECORDABLE_SQLSTATE_CLASSES.contains(&&state[..SQLSTATE_CLASS_LENGTH])
+        && [
+            RECORDABLE_SQLSTATE_CLASSES,
+            POSTGRES_RECORDABLE_SQLSTATE_CLASSES,
+        ]
+        .concat()
+        .contains(&&state[..SQLSTATE_CLASS_LENGTH])
         && !SESSION_DEPENDENT_SQLSTATES.contains(&state.as_str());
     if !recordable {
         return Err(format!(
