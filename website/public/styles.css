@@ -1070,7 +1070,7 @@ footer a {
 
 .pg-split {
 	display: grid;
-	grid-template-columns: minmax(0, 11fr) minmax(0, 13fr);
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 	height: 380px;
 }
 
@@ -1121,52 +1121,57 @@ footer a {
 	display: none;
 }
 
-.pg-gutter {
-	flex: none;
-	width: 44px;
-	padding: 16px 12px 40px 0;
-	overflow: hidden;
-	color: var(--faint);
-	font: 12.5px/1.7 var(--font-mono);
-	text-align: right;
-	user-select: none;
+/* Code wraps; each line keeps one number, in the gutter beside its first row. */
+.pg-editor .pg-marks,
+.pg-lines {
+	counter-reset: line;
 }
 
-.pg-gutter span {
-	display: block;
+.pg-marks .ln,
+.pg-lines .ln {
+	position: relative;
+	min-height: 1.7em;
+	counter-increment: line;
+}
+
+.pg-marks .ln::before,
+.pg-lines .ln::before {
+	content: counter(line);
+	position: absolute;
+	top: 0;
+	left: -44px;
+	width: 32px;
+	color: var(--faint);
+	text-align: right;
 }
 
 .pg-editor {
-	display: flex;
+	position: relative;
 	overflow: hidden;
 }
 
-.pg-text {
-	position: relative;
-	flex: 1;
-	min-width: 0;
-}
-
 /* The textarea's own text is transparent; the layer under it draws the same text with syntax
-   colours and underlines, so the caret and selection stay the textarea's. */
+   colours and underlines, so the caret and selection stay the textarea's. Both wrap alike. */
 .pg-editor textarea,
 .pg-editor .pg-marks {
 	position: absolute;
 	top: 0;
 	left: 0;
 	margin: 0;
-	padding: 16px 18px 16px 8px;
+	padding: 16px 18px 16px 52px;
 	border: 0;
 	font: 12.5px/1.7 var(--font-mono);
 	tab-size: 4;
-	white-space: pre;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
 }
 
 .pg-editor textarea {
 	width: 100%;
 	height: 100%;
 	resize: none;
-	overflow: auto;
+	overflow-x: hidden;
+	overflow-y: auto;
 	background: transparent;
 	color: transparent;
 	-webkit-text-fill-color: transparent;
@@ -1179,6 +1184,9 @@ footer a {
 }
 
 .pg-editor .pg-marks {
+	/* Half a pixel of slack: the layer measures a row in coloured pieces, whose rounding can add up
+	   to a hair over a row the textarea fits exactly, and would wrap it a word early. */
+	padding-right: 17.5px;
 	overflow: hidden;
 	color: var(--code-fg);
 	pointer-events: none;
@@ -1378,24 +1386,22 @@ footer a {
 	background: var(--code-bg);
 }
 
-.pg-code {
-	display: flex;
-	min-width: max-content;
-}
-
-.pg-code .pg-gutter {
-	padding-bottom: 16px;
-}
-
-.pg-code pre {
+.pg-lines {
 	margin: 0;
-	padding: 16px 18px 16px 8px;
+	padding: 16px 18px 16px 52px;
 	color: var(--code-fg);
 	font: 12.5px/1.7 var(--font-mono);
-	white-space: pre;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
 }
 
-.pg-code + .pg-code {
+/* A wrapped line of the translation continues indented under its start. */
+.pg-lines .ln {
+	padding-left: 4ch;
+	text-indent: -4ch;
+}
+
+.pg-lines + .pg-lines {
 	border-top: 1px dashed var(--inner-line);
 }
 

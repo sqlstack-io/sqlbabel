@@ -102,7 +102,6 @@ const strictBox = $('#pg-strict');
 const zoneBox = $('#pg-zone');
 const allowList = $('#pg-allow-list');
 const tomlBox = $('#pg-toml');
-const gutter = $('#pg-gutter');
 const out = $('#pg-out');
 
 // Every known difference, with whether the defaults allow it, from the engine; `allowed` holds each
@@ -223,9 +222,28 @@ function showOutput(html, kind) {
 	out.innerHTML = html;
 	$('#pg-out-kind').textContent = kind ?? '';
 }
-const numbered = (sql) =>
-	`<div class="pg-code"><div class="pg-gutter" aria-hidden="true">${sql.split('\n').map((_, i) => `<span>${i + 1}</span>`).join('')}</div>` +
-	`<pre>${highlight(sql)}</pre></div>`;
+// SQL one line per block, so a long line wraps under its own line number.
+const numbered = (sql) => `<pre class="pg-lines">${sql.split('\n').map((line) => `<div class="ln">${highlight(line)}</div>`).join('')}</pre>`;
+
+// The editor layer's HTML as one block per line, as `numbered` lays out SQL; a mark or colour still
+// open at a line break closes before it and opens again after it.
+function byLine(html) {
+	const open = [];
+	let out = '<div class="ln">';
+	for (const part of html.split(/(<[^>]+>|\n)/)) {
+		if (part === '\n') {
+			const closing = open.map((tag) => `</${tag.match(/^<(\w+)/)[1]}>`).reverse().join('');
+			out += `${closing}</div><div class="ln">${open.join('')}`;
+		} else if (part.startsWith('</')) {
+			open.pop();
+			out += part;
+		} else if (part.startsWith('<')) {
+			open.push(part);
+			out += part;
+		} else out += part;
+	}
+	return `${out}</div>`;
+}
 const emptyOutput = (title, ...lines) =>
 	`<div class="pg-empty-out"><b>${title}</b>${lines.map((line) => `<span>${line}</span>`).join('')}</div>`;
 
@@ -234,20 +252,18 @@ const terminal = (html) => `<pre class="terminal">${html}</pre>`;
 // Underlines every span in the editor; overlapping spans keep the first.
 function underline(chars, items) {
 	const { html, items: kept } = underlined(chars, items, highlight);
-	marks.innerHTML = html;
+	// `underlined` ends with a line break of its own, after the text's last line.
+	marks.innerHTML = byLine(html.slice(0, -1));
 	marks.items = kept;
-	gutter.innerHTML = chars.join('').split('\n').map((_, i) => `<span>${i + 1}</span>`).join('');
 	syncEditor();
 }
 
-// The coloured layer and the line numbers follow the textarea's scroll, and the layer covers only
-// the textarea's text area, not its scroll bars.
+// The coloured layer follows the textarea's scroll, and stops short of its scroll bar, so both wrap
+// at exactly the same width (the layer takes its edges from the pane, not a rounded pixel width).
 function syncEditor() {
-	marks.style.width = `${sqlBox.clientWidth}px`;
-	marks.style.height = `${sqlBox.clientHeight}px`;
+	marks.style.right = `${sqlBox.offsetWidth - sqlBox.clientWidth}px`;
+	marks.style.bottom = `${sqlBox.offsetHeight - sqlBox.clientHeight}px`;
 	marks.scrollTop = sqlBox.scrollTop;
-	marks.scrollLeft = sqlBox.scrollLeft;
-	gutter.scrollTop = sqlBox.scrollTop;
 }
 
 let latest = null;
@@ -701,7 +717,7 @@ function loadExample(key) {
 	sqlBox.value = EXAMPLES[key];
 	setActiveExample(key);
 	showView('sql');
-	sqlBox.scrollTop = sqlBox.scrollLeft = 0;
+	sqlBox.scrollTop = 0;
 }
 
 examplesBox.addEventListener('click', (event) => {
