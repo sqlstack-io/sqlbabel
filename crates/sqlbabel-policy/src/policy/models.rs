@@ -47,6 +47,9 @@ pub enum EvidenceDialect {
     Postgres,
     /// SQLite: input rows as a `VALUES` list of literals named by the `WITH` clause, each value keeping its own storage class.
     Sqlite,
+    /// ClickHouse: input rows as a `values()` table function with the declared column types, named by the `WITH` clause.
+    #[serde(rename = "clickhouse")]
+    ClickHouse,
 }
 
 impl EvidenceDialect {
@@ -57,6 +60,7 @@ impl EvidenceDialect {
             Self::Databricks => "databricks",
             Self::Postgres => "postgres",
             Self::Sqlite => "sqlite",
+            Self::ClickHouse => "clickhouse",
         }
     }
 
