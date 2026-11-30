@@ -138,7 +138,7 @@ fn given_recorded_cases_when_verify_writes_translation_statements_then_each_outc
         },
         TranslationStatementTestCase {
             description: "refused as a whole statement",
-            id: "any_value_with_aggregates",
+            id: "order_by_aggregate_alias_shadows_grouped_column",
             expected_outcome: "refused",
             expected_codes: &["SBL0004"],
             expected_refused: &["statement"],
@@ -197,7 +197,7 @@ fn given_recorded_cases_when_verify_writes_translation_statements_then_each_outc
                 .is_some_and(|reference| reference.starts_with("aggregate/"))
         })
         .count();
-    assert_eq!(aggregates, 50);
+    assert_eq!(aggregates, 56);
 }
 
 #[test]
