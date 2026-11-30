@@ -1,0 +1,330 @@
+//! The relations a query block reads: none, one relation, a comma list of them, or a chain of joins.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
+use crate::postgres::conversion::_helpers::expressions::operators::boolean;
+use crate::postgres::conversion::_helpers::support::scope::{Columns, Scope, Site};
+use crate::postgres::conversion::_helpers::support::tree::{
+    field, identifier, list, node_kind, outside, quoted, refused, understood,
+};
+use crate::postgres::conversion::constants::JOIN_RULE;
+use crate::postgres::conversion::models::{Emitted, PostgresType};
+
+/// One `FROM` item: its DuckDB SQL, the name that qualifies its columns, and its columns.
+struct Item {
+    sql: String,
+    name: String,
+    columns: Columns,
+}
+
+/// How a join combines its sides: DuckDB's join words, and whether PostgreSQL merges the columns both sides name.
+struct Kind {
+    words: &'static str,
+    natural: bool,
+    outer: Merge,
+}
+
+/// Which side a merged `USING` column takes its value from.
+#[derive(Clone, Copy)]
+enum Merge {
+    Left,
+    Right,
+    Either,
+}
+
+/// The scope of a block's `FROM` clause and joins over the relations `tables` defines; a join's `ON` condition reads the relations joined so far.
+pub(crate) fn from_scope(
+    (from, joins): (&Value, &Value),
+    tables: &[(String, Columns)],
+    log: &ProvenanceLog,
+) -> Result<Scope, Refusal> {
+    if from.is_null() {
+        return Ok(Scope::default());
+    }
+    let from = understood(from, "from", &["expressions"])?;
+    let items = list(from, "expressions");
+    let joins: &[Value] = joins.as_array().map_or(&[], Vec::as_slice);
+    if let ([source], []) = (items, joins) {
+        let item = item(source, tables)?;
+        return Ok(Scope {
+            relation: Some(item.name),
+            columns: item.columns,
+            from: Some(item.sql),
+            ..Scope::default()
+        });
+    }
+    if items.len() > 1 && !joins.is_empty() {
+        return Err(refused(
+            "join",
+            "no rule converts a FROM list beside a JOIN, whose ON reads only its side of the comma"
+                .to_owned(),
+        ));
+    }
+    let _rule = log.rule(JOIN_RULE);
+    let mut scope = Scope::default();
+    let mut sql = String::new();
+    for source in items {
+        let item = item(source, tables)?;
+        sql = match sql.is_empty() {
+            true => item.sql.clone(),
+            false => format!("{sql}, {}", item.sql),
+        };
+        let row = unmerged(&scope.row, &item);
+        add(&mut scope, item, row)?;
+    }
+    for join in joins {
+        sql = joined(join, sql, &mut scope, (tables, log))?;
+    }
+    scope.from = Some(sql);
+    Ok(scope)
+}
+
+/// `FROM` SQL `left` joined to the next relation as `join` says, `scope` then reading both sides.
+fn joined(
+    join: &Value,
+    left: String,
+    scope: &mut Scope,
+    (tables, log): (&[(String, Columns)], &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let join = understood(
+        join,
+        "join",
+        &[
+            "this",
+            "kind",
+            "on",
+            "using",
+            "use_inner_keyword",
+            "use_outer_keyword",
+        ],
+    )?;
+    let kind = join_kind(field(join, "kind").as_str().unwrap_or_default())?;
+    let item = item(field(join, "this"), tables)?;
+    let on = field(join, "on");
+    let using: Vec<String> = match kind.natural {
+        true => common_names(&scope.row, &item.columns),
+        false => list(join, "using")
+            .iter()
+            .map(identifier)
+            .collect::<Result<_, _>>()?,
+    };
+    if kind.words == "CROSS JOIN" || kind.natural {
+        if !on.is_null() || !list(join, "using").is_empty() {
+            return Err(refused(
+                "join",
+                "no rule converts a CROSS or NATURAL join with a condition".to_owned(),
+            ));
+        }
+    } else if on.is_null() == using.is_empty() {
+        return Err(refused(
+            "join",
+            "no rule converts a join without exactly one of ON and USING".to_owned(),
+        ));
+    }
+    let condition = match on {
+        Value::Null => None,
+        on => {
+            let mut reading = scope.clone();
+            let row = unmerged(&scope.row, &item);
+            add(
+                &mut reading,
+                Item {
+                    sql: item.sql.clone(),
+                    name: item.name.clone(),
+                    columns: item.columns.clone(),
+                },
+                row,
+            )?;
+            let condition = expression(
+                on,
+                Site {
+                    log,
+                    scope: &reading,
+                    outputs: false,
+                    aggregates: false,
+                    windows: false,
+                    filter: true,
+                },
+            )?;
+            Some(boolean(&condition, "join")?)
+        }
+    };
+    let (merged, keys) = merged(&using, &scope.row, &item, kind.outer)?;
+    let sql = match (condition, keys.is_empty(), kind.words) {
+        (_, _, "CROSS JOIN") | (None, true, "JOIN") => format!("{left} CROSS JOIN {}", item.sql),
+        (Some(condition), _, words) => format!("{left} {words} {} ON {condition}", item.sql),
+        (None, true, words) => format!("{left} {words} {} ON TRUE", item.sql),
+        (None, false, words) => format!("{left} {words} {} ON {}", item.sql, keys.join(" AND ")),
+    };
+    let mut row = merged;
+    row.extend(
+        unmerged(&scope.row, &item)
+            .into_iter()
+            .filter(|(name, _)| !using.contains(name)),
+    );
+    add(scope, item, row)?;
+    Ok(sql)
+}
+
+/// DuckDB's words for the join kind `kind`; the kinds PostgreSQL has no syntax for are refused.
+fn join_kind(kind: &str) -> Result<Kind, Refusal> {
+    let (words, natural, outer) = match kind {
+        "Inner" => ("JOIN", false, Merge::Left),
+        "Left" => ("LEFT JOIN", false, Merge::Left),
+        "Right" => ("RIGHT JOIN", false, Merge::Right),
+        "Full" => ("FULL JOIN", false, Merge::Either),
+        "Cross" => ("CROSS JOIN", false, Merge::Left),
+        "Natural" => ("JOIN", true, Merge::Left),
+        "NaturalLeft" => ("LEFT JOIN", true, Merge::Left),
+        "NaturalRight" => ("RIGHT JOIN", true, Merge::Right),
+        "NaturalFull" => ("FULL JOIN", true, Merge::Either),
+        other => {
+            return Err(refused(
+                "join",
+                format!("no rule converts a join of kind {other}"),
+            ));
+        }
+    };
+    Ok(Kind {
+        words,
+        natural,
+        outer,
+    })
+}
+
+/// The names both sides' columns share, in the left row's order, as a NATURAL join merges them.
+fn common_names(left: &[(String, Emitted)], right: &Columns) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    for (name, _) in left {
+        if right.iter().any(|(column, _)| column == name) && !names.contains(name) {
+            names.push(name.clone());
+        }
+    }
+    names
+}
+
+/// The merged column of each name in `using`, in that order, and the equality of the two sides each joins on. Each side must hold the name once, and both its type; PostgreSQL takes the left value of an inner or left join, the right of a right join, and the one that is not NULL of a full join.
+fn merged(
+    using: &[String],
+    left: &[(String, Emitted)],
+    item: &Item,
+    merge: Merge,
+) -> Result<(Vec<(String, Emitted)>, Vec<String>), Refusal> {
+    let mut merged: Vec<(String, Emitted)> = Vec::new();
+    let mut keys: Vec<String> = Vec::new();
+    for name in using {
+        let mut on_left = left.iter().filter(|(column, _)| column == name);
+        let mut on_right = item.columns.iter().filter(|(column, _)| column == name);
+        let (Some((_, left)), None, Some((_, data_type)), None) = (
+            on_left.next(),
+            on_left.next(),
+            on_right.next(),
+            on_right.next(),
+        ) else {
+            return Err(outside(
+                "join",
+                format!(
+                    "PostgreSQL merges the column `{name}` only where each side of the join has exactly one"
+                ),
+            ));
+        };
+        if left.data_type != *data_type
+            || matches!(data_type, PostgresType::Json | PostgresType::JsonText)
+        {
+            return Err(refused(
+                "join",
+                format!(
+                    "no rule merges `{name}` of {} and {}, which PostgreSQL compares by its own rule for the pair",
+                    left.data_type.name(),
+                    data_type.name()
+                ),
+            ));
+        }
+        let right = format!("{}.{}", quoted(&item.name), quoted(name));
+        keys.push(format!("{} = {right}", left.sql));
+        let sql = match merge {
+            Merge::Left => left.sql.clone(),
+            Merge::Right => right,
+            Merge::Either => format!("COALESCE({}, {right})", left.sql),
+        };
+        merged.push((
+            name.clone(),
+            Emitted {
+                sql,
+                data_type: *data_type,
+                literal: None,
+            },
+        ));
+    }
+    Ok((merged, keys))
+}
+
+/// The row of `left` followed by `item`'s columns, each read through its relation's name.
+fn unmerged(left: &[(String, Emitted)], item: &Item) -> Vec<(String, Emitted)> {
+    let mut row = left.to_vec();
+    for (name, data_type) in &item.columns {
+        row.push((
+            name.clone(),
+            Emitted {
+                sql: format!("{}.{}", quoted(&item.name), quoted(name)),
+                data_type: *data_type,
+                literal: None,
+            },
+        ));
+    }
+    row
+}
+
+/// `scope` reading `item` too, its joined row now `row`; a relation name given twice is refused, as PostgreSQL rejects it.
+fn add(scope: &mut Scope, item: Item, row: Vec<(String, Emitted)>) -> Result<(), Refusal> {
+    if scope.joined.iter().any(|(name, _)| *name == item.name) {
+        return Err(outside(
+            "join",
+            format!(
+                "PostgreSQL rejects the relation name `{}` given more than once in FROM",
+                item.name
+            ),
+        ));
+    }
+    scope.joined.push((item.name, item.columns));
+    scope.columns = row
+        .iter()
+        .map(|(name, emitted)| (name.clone(), emitted.data_type))
+        .collect();
+    scope.row = row;
+    Ok(())
+}
+
+/// One `FROM` item: a relation the statement defines, by its name or an alias.
+fn item(source: &Value, tables: &[(String, Columns)]) -> Result<Item, Refusal> {
+    let Some(("table", table)) = node_kind(source) else {
+        let kind = node_kind(source).map_or("from", |(kind, _)| kind);
+        return Err(refused(kind, format!("no rule reads FROM a {kind}")));
+    };
+    let table = understood(table, "table", &["name", "alias", "alias_explicit_as"])?;
+    let name = identifier(field(table, "name"))?;
+    let Some((defined, columns)) = tables.iter().find(|(table, _)| *table == name) else {
+        return Err(refused(
+            "table",
+            format!("`{name}` is no relation the statement defines"),
+        ));
+    };
+    Ok(match field(table, "alias") {
+        Value::Null => Item {
+            sql: quoted(defined),
+            name: defined.clone(),
+            columns: columns.clone(),
+        },
+        alias => {
+            let alias = identifier(alias)?;
+            Item {
+                sql: format!("{} AS {}", quoted(defined), quoted(&alias)),
+                name: alias,
+                columns: columns.clone(),
+            }
+        }
+    })
+}

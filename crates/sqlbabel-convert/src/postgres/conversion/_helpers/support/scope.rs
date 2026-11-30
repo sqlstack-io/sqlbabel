@@ -22,6 +22,12 @@ pub(crate) struct Scope {
     pub(crate) windows: Vec<(String, serde_json::Value)>,
     /// The relations the statement defines, by name, which a subquery of the block may read.
     pub(crate) tables: Vec<(String, Columns)>,
+    /// The `FROM` clause as DuckDB SQL, without the keyword; `None` without one.
+    pub(crate) from: Option<String>,
+    /// For a block reading joined relations, each relation by the name that qualifies its columns; empty otherwise, `relation` then naming the one relation.
+    pub(crate) joined: Vec<(String, Columns)>,
+    /// For a block reading joined relations, the joined row's columns in `*` order with their DuckDB SQL: each merged `USING` column once, then the others.
+    pub(crate) row: Vec<(String, Emitted)>,
 }
 
 impl Scope {
@@ -32,6 +38,32 @@ impl Scope {
             (Some(column), None) => Some(column),
             _ => None,
         }
+    }
+
+    /// The column `name` of the joined relation `qualifier`, compared exactly.
+    pub(crate) fn qualified(
+        &self,
+        qualifier: &str,
+        name: &str,
+    ) -> Option<Option<&(String, PostgresType)>> {
+        let (_, columns) = self
+            .joined
+            .iter()
+            .find(|(relation, _)| relation == qualifier)?;
+        let mut found = columns.iter().filter(|(column, _)| *column == name);
+        Some(match (found.next(), found.next()) {
+            (Some(column), None) => Some(column),
+            _ => None,
+        })
+    }
+
+    /// Whether more than one of the columns the block reads is called `name`, which PostgreSQL rejects as ambiguous.
+    pub(crate) fn ambiguous(&self, name: &str) -> bool {
+        self.columns
+            .iter()
+            .filter(|(column, _)| *column == name)
+            .nth(1)
+            .is_some()
     }
 
     /// The block's one output called `name`, compared exactly.
