@@ -16,7 +16,7 @@ use crate::results::tests::helpers::{
 use crate::results::tests::test_types::{
     CitedFormTestCase, DeclaredRefusalTestCase, ObligationDiffTestCase, ObligationLoadTestCase,
     ObligationStateTestCase, ObligationsCliTestCase, ResultsArgumentsTestCase,
-    ResultsRootsTestCase,
+    ResultsRootsTestCase, ShellLinkTestCase,
 };
 
 /// The statement under COUNT_IF's form that matches Snowflake, cited by no obligation.
@@ -870,6 +870,170 @@ fn given_declared_refusals_when_measuring_then_only_signed_raises_of_the_named_d
                 .unwrap_or_default()
                 .contains(test_case.expected_problem),
             "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_shell_link_when_measuring_then_only_its_cited_cases_credit_it_and_no_refusal_lands_on_no_form()
+ {
+    use StatementOutcome::{Differs, Matching, Refused};
+    const IDENTIFIER: &[&str] = &["spelling:identifier"];
+    const WITH_SELECT: &[&str] = &["spelling:identifier", "node:select"];
+    const WITH_COLUMN: &[&str] = &["spelling:identifier", "node:column"];
+    let cited = iff_obligation(1, "t001");
+    let test_cases = [
+        ShellLinkTestCase {
+            description: "its cited case matches, and a refusal naming another form's construct leaves it matching",
+            links: "",
+            obligations: cited.clone(),
+            cited: (Matching, &[]),
+            other: (Refused, WITH_SELECT, &["node:select"]),
+            expected_state: Some(ResultState::Matching),
+            expected_problem: "",
+        },
+        ShellLinkTestCase {
+            description: "a match of another form's case does not credit it, so a cited case refused for another form leaves it unmeasured",
+            links: "",
+            obligations: cited.clone(),
+            cited: (Refused, &["node:select"]),
+            other: (Matching, WITH_SELECT, &[]),
+            expected_state: Some(ResultState::Unmeasured),
+            expected_problem: "",
+        },
+        ShellLinkTestCase {
+            description: "a refusal of its own construct refuses it",
+            links: "",
+            obligations: cited.clone(),
+            cited: (Matching, &[]),
+            other: (Refused, WITH_SELECT, &["spelling:identifier"]),
+            expected_state: Some(ResultState::Refused),
+            expected_problem: "",
+        },
+        ShellLinkTestCase {
+            description: "a refusal of the whole statement refuses it",
+            links: "",
+            obligations: cited.clone(),
+            cited: (Matching, &[]),
+            other: (Refused, WITH_SELECT, &["statement"]),
+            expected_state: Some(ResultState::Refused),
+            expected_problem: "",
+        },
+        ShellLinkTestCase {
+            description: "a refusal naming no form, of a statement linking no other form, refuses it",
+            links: "",
+            obligations: cited.clone(),
+            cited: (Matching, &[]),
+            other: (Refused, WITH_COLUMN, &["node:column"]),
+            expected_state: Some(ResultState::Refused),
+            expected_problem: "",
+        },
+        ShellLinkTestCase {
+            description: "a refusal naming no form, of a statement linking another form, refuses that form instead",
+            links: "",
+            obligations: cited.clone(),
+            cited: (Matching, &[]),
+            other: (
+                Refused,
+                &["spelling:identifier", "node:column", "node:select"],
+                &["node:column"],
+            ),
+            expected_state: Some(ResultState::Matching),
+            expected_problem: "",
+        },
+        ShellLinkTestCase {
+            description: "a statement that differs and links no other form counts against it",
+            links: "",
+            obligations: cited.clone(),
+            cited: (Matching, &[]),
+            other: (Differs, IDENTIFIER, &[]),
+            expected_state: Some(ResultState::Differs),
+            expected_problem: "",
+        },
+        ShellLinkTestCase {
+            description: "a statement that differs and links another form counts against that form",
+            links: "",
+            obligations: cited.clone(),
+            cited: (Matching, &[]),
+            other: (Differs, WITH_SELECT, &[]),
+            expected_state: Some(ResultState::Matching),
+            expected_problem: "",
+        },
+        ShellLinkTestCase {
+            description: "its only cited case refused whole: it does not match",
+            links: "",
+            obligations: cited.clone(),
+            cited: (Refused, &[]),
+            other: (Matching, WITH_SELECT, &[]),
+            expected_state: Some(ResultState::Refused),
+            expected_problem: "",
+        },
+        ShellLinkTestCase {
+            description: "its only cited case differs: it does not match",
+            links: "",
+            obligations: cited.clone(),
+            cited: (Differs, &[]),
+            other: (Matching, WITH_SELECT, &[]),
+            expected_state: Some(ResultState::Differs),
+            expected_problem: "",
+        },
+        ShellLinkTestCase {
+            description: "a shell form with no required obligation citing a case is a load error",
+            links: "",
+            obligations: String::new(),
+            cited: (Matching, &[]),
+            other: (Matching, WITH_SELECT, &[]),
+            expected_state: None,
+            expected_problem: "shell link: sf.functions.iff has no required obligation citing a case",
+        },
+        ShellLinkTestCase {
+            description: "a form linked both as a shell and not is a load error",
+            links: "[[link]]\nconstructs = [\"node:window_function\"]\nforms = [\"sf.functions.iff\"]\n",
+            obligations: cited.clone(),
+            cited: (Matching, &[]),
+            other: (Matching, WITH_SELECT, &[]),
+            expected_state: None,
+            expected_problem: "sf.functions.iff is a shell form in another link",
+        },
+    ];
+    for test_case in test_cases {
+        let (cited_outcome, cited_refused) = test_case.cited;
+        let mut cited = statement(
+            "translation/functions/iff.toml#t001",
+            cited_outcome,
+            WITH_SELECT,
+        );
+        cited.refused = cited_refused.iter().map(|key| (*key).to_owned()).collect();
+        let (other_outcome, other_constructs, other_refused) = test_case.other;
+        let mut other = statement(
+            "translation/functions/count-if.toml#t009",
+            other_outcome,
+            other_constructs,
+        );
+        other.refused = other_refused.iter().map(|key| (*key).to_owned()).collect();
+        let links = format!(
+            "{LINKS}[[link]]\nconstructs = [\"spelling:identifier\"]\nforms = [\"sf.functions.iff\"]\nshell = true\n{}",
+            test_case.links
+        );
+        let measured = measure_linked(vec![cited, other], &links, (&test_case.obligations, ""));
+        let state = measured.as_ref().ok().map(|report| {
+            report
+                .form_results
+                .iter()
+                .find(|form| form.id == "sf.functions.iff")
+                .expect("form")
+                .state
+        });
+        let problems = measured.err().unwrap_or_default().join("; ");
+        assert_eq!(
+            state, test_case.expected_state,
+            "{}: {problems}",
+            test_case.description
+        );
+        assert!(
+            problems.contains(test_case.expected_problem),
+            "{}: {problems}",
             test_case.description
         );
     }

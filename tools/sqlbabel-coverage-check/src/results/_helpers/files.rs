@@ -50,7 +50,7 @@ fn is_slug(id: &str) -> bool {
         })
 }
 
-/// Every problem with the links: malformed keys, unknown forms, a construct both linked and not, or a cited form also linked by key.
+/// Every problem with the links: malformed keys, unknown forms, a construct both linked and not, a form in shell and other links, or a cited form also linked by key.
 fn check_links(links: &LinksFile, catalogued: &BTreeSet<&str>) -> Vec<String> {
     let mut problems: Vec<String> = Vec::new();
     let mut linked: BTreeSet<&str> = BTreeSet::new();
@@ -89,6 +89,19 @@ fn check_links(links: &LinksFile, catalogued: &BTreeSet<&str>) -> Vec<String> {
             if !seen.insert(construct) {
                 problems.push(format!("no_form: {construct} listed twice"));
             }
+        }
+    }
+    let shells = shell_forms(links);
+    for link in links.links.iter().filter(|link| !link.shell) {
+        for form in link
+            .forms
+            .iter()
+            .filter(|form| shells.contains(form.as_str()))
+        {
+            problems.push(format!(
+                "link {}: {form} is a shell form in another link; a form's links are all shells or none",
+                link.constructs.join(" + ")
+            ));
         }
     }
     let keyed: BTreeSet<&str> = links
@@ -319,17 +332,32 @@ pub(crate) fn cited_forms(links: &LinksFile) -> BTreeSet<&str> {
         .collect()
 }
 
-/// A problem for each cited form that no required obligation of its own cites a case for.
+/// The forms of `[[link]]` entries marked `shell`.
+pub(crate) fn shell_forms(links: &LinksFile) -> BTreeSet<&str> {
+    links
+        .links
+        .iter()
+        .filter(|link| link.shell)
+        .flat_map(|link| link.forms.iter().map(String::as_str))
+        .collect()
+}
+
+/// A problem for each cited or shell form that no required obligation of its own cites a case for, as only those cases credit it.
 fn uncited_forms(links: &LinksFile, obligations: &[TranslationObligation]) -> Vec<String> {
     let citing: BTreeSet<&str> = obligations
         .iter()
         .filter(|obligation| obligation.required && !obligation.cases.is_empty())
         .map(|obligation| obligation.form.as_str())
         .collect();
-    cited_forms(links)
-        .difference(&citing)
-        .map(|form| format!("cited_forms: {form} has no required obligation citing a case"))
-        .collect()
+    let cited = cited_forms(links)
+        .into_iter()
+        .filter(|form| !citing.contains(form))
+        .map(|form| format!("cited_forms: {form} has no required obligation citing a case"));
+    let shells = shell_forms(links)
+        .into_iter()
+        .filter(|form| !citing.contains(form))
+        .map(|form| format!("shell link: {form} has no required obligation citing a case"));
+    cited.chain(shells).collect()
 }
 
 /// The SHA-256 a group's sign-off binds: its reason, then each form on its own line.
