@@ -6,7 +6,7 @@ use sqlbabel_syntax::guard::main::is_guard_error::is_guard_error;
 use sqlbabel_syntax::{CallMode, Dialect, Expression, ExpressionWalk, ParseOptions, Parsed};
 
 use crate::check::models::{LocalFailure, LocalVerdict};
-use crate::formats::constants::SNOWFLAKE_DIALECT;
+use crate::formats::constants::{CLICKHOUSE_DEPTH_EXCEEDED, SNOWFLAKE_DIALECT};
 use crate::formats::main::content_sha256::content_sha256;
 use crate::formats::main::current_dialect::current_dialect;
 use crate::formats::models::LocalParser;
@@ -105,6 +105,14 @@ fn sqlite_verdict(sql: &str) -> LocalVerdict {
     )
 }
 
+/// SQLBabel's strict ClickHouse verdict: its depth checks fail it, any other refusal rejects.
+fn clickhouse_verdict(sql: &str) -> LocalVerdict {
+    native_verdict(
+        sqlbabel_syntax_clickhouse::parse_strict(sql)
+            .map_err(|error| error.message == CLICKHOUSE_DEPTH_EXCEEDED),
+    )
+}
+
 /// The verdict of each dialect's local parser, or none when the dialect has no parser yet.
 pub(crate) fn local_verdict(parser: LocalParser) -> Option<fn(&str) -> LocalVerdict> {
     match parser {
@@ -115,6 +123,7 @@ pub(crate) fn local_verdict(parser: LocalParser) -> Option<fn(&str) -> LocalVerd
         LocalParser::Databricks => Some(databricks_verdict),
         LocalParser::SqlServer => Some(sqlserver_verdict),
         LocalParser::Sqlite => Some(sqlite_verdict),
+        LocalParser::ClickHouse => Some(clickhouse_verdict),
         LocalParser::None => None,
     }
 }
@@ -157,6 +166,9 @@ pub(crate) fn local_statements(parser: LocalParser) -> Option<Statements> {
             Ok(_) | Err(_) => None,
         }),
         LocalParser::Sqlite => Some(|sql| gap_free(sqlbabel_syntax_sqlite::parse_strict(sql))),
+        LocalParser::ClickHouse => {
+            Some(|sql| gap_free(sqlbabel_syntax_clickhouse::parse_strict(sql)))
+        }
         LocalParser::None => None,
     }
 }
