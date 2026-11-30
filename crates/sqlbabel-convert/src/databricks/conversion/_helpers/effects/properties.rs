@@ -12,18 +12,46 @@ use crate::databricks::conversion::constants::{
     COLUMN_MAPPING_PROPERTY, DELTA_FORMAT, FEATURE_SUPPORTED, RESERVED_PROPERTY_PREFIXES,
 };
 
-/// The table features a `CREATE TABLE`'s properties turn on, and its partition columns.
+/// The table features a `CREATE TABLE`'s properties turn on, and its partition and clustering columns.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Features {
     pub(crate) defaults: bool,
     pub(crate) catalog_managed: bool,
     pub(crate) column_mapping: bool,
     pub(crate) partitioned: Vec<String>,
+    pub(crate) clustered: Vec<String>,
 }
 
 impl Features {
+    /// The table's partition and clustering columns, refusing a layout Databricks rejects: both kinds at once, or a clustering column the table lacks; then refusing partition columns that are not the last ones.
+    pub(crate) fn layout(&self, columns: &[Column]) -> Result<Vec<String>, Refusal> {
+        if !self.partitioned.is_empty() && !self.clustered.is_empty() {
+            return Err(refused(
+                "cluster_by_columns_property",
+                "Databricks rejects a table both partitioned and clustered".to_owned(),
+            ));
+        }
+        if let Some(missing) = self
+            .clustered
+            .iter()
+            .find(|named| !has_column(columns, named))
+        {
+            return Err(refused(
+                "cluster_by_columns_property",
+                format!("`{missing}` is no column of the table, which Databricks rejects"),
+            ));
+        }
+        self.partitioned_last(columns)?;
+        Ok(self
+            .partitioned
+            .iter()
+            .chain(&self.clustered)
+            .map(|named| named.to_ascii_lowercase())
+            .collect())
+    }
+
     /// Refuses partition columns that are not the table's last columns in order: Databricks may move them last, which changes the column order `SELECT *` reads.
-    pub(crate) fn partitioned_last(&self, columns: &[Column]) -> Result<(), Refusal> {
+    fn partitioned_last(&self, columns: &[Column]) -> Result<(), Refusal> {
         let tail = columns.len().checked_sub(self.partitioned.len());
         let last = tail.is_some_and(|start| {
             columns[start..]
@@ -58,6 +86,13 @@ impl Features {
         }
         Ok(())
     }
+}
+
+/// Whether one of `columns` is called `named`, compared without case.
+fn has_column(columns: &[Column], named: &str) -> bool {
+    columns
+        .iter()
+        .any(|column| column.name.eq_ignore_ascii_case(named))
 }
 
 /// Whether `key` is a property of the user's own, which Databricks stores and nothing reads: lower-case words joined by dots, under no prefix Databricks reserves.
@@ -117,6 +152,9 @@ pub(crate) fn properties(nodes: &[Value]) -> Result<Features, Refusal> {
                         "cluster_by_columns_property",
                         "no rule converts CLUSTER BY without columns".to_owned(),
                     ));
+                }
+                for column in list(clustered, "columns") {
+                    features.clustered.push(identifier(column)?);
                 }
             }
             Some(("properties", listed)) => {

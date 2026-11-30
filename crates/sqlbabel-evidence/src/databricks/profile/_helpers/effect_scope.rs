@@ -4,8 +4,9 @@ use serde_json::Value;
 
 use crate::cases::models::CaseDefinition;
 use crate::databricks::profile::constants::{
-    CALL_NODES, EFFECT_FUNCTIONS, EFFECT_SETTINGS, EFFECT_STATEMENTS, EFFECT_UTILITIES,
-    FORMAT_PROPERTY, SET_NODE, TABLE_FORMAT, TABLE_PROPERTIES, UTILITY_NODE,
+    ALTER_TABLE_ACTIONS, ALTER_VIEW_ACTIONS, CALL_NODES, COMMENT_KINDS, EFFECT_FUNCTIONS,
+    EFFECT_SETTINGS, EFFECT_STATEMENTS, EFFECT_UTILITIES, FORMAT_PROPERTY, SET_NODE, TABLE_FORMAT,
+    TABLE_PROPERTIES, UTILITY_NODE,
 };
 
 /// Why `case`'s setup, statements or probes could reach outside the one schema it runs in, each statement read with the Databricks parser.
@@ -54,6 +55,10 @@ fn statement_problem(tree: &Value) -> Option<String> {
         UTILITY_NODE => EFFECT_UTILITIES.contains(&keywords),
         SET_NODE => setting_allowed(payload),
         "create_table" => properties_allowed(payload),
+        "comment" => COMMENT_KINDS.contains(&keywords),
+        "insert" => payload.get("directory").is_none_or(Value::is_null),
+        "alter_table" => actions_allowed(payload, ALTER_TABLE_ACTIONS),
+        "alter_view" => actions_allowed(payload, ALTER_VIEW_ACTIONS),
         kind => EFFECT_STATEMENTS.contains(&kind),
     };
     match (allowed, kind.as_str()) {
@@ -66,8 +71,28 @@ fn statement_problem(tree: &Value) -> Option<String> {
             "creates a table with a location, or a format other than Delta, which reaches files outside the case"
                 .to_owned(),
         ),
+        (false, "comment") => Some(format!("comments on a {keywords}, outside the case's tables")),
+        (false, "insert") => Some("writes files to a directory outside the case".to_owned()),
+        (false, "alter_table" | "alter_view") => Some(
+            "runs an action other than changing columns, the name, properties, keys or the query, which may reach outside the case"
+                .to_owned(),
+        ),
         (false, kind) => Some(format!("is a {kind} statement, which an effect case may not run")),
     }
+}
+
+/// Whether every action of an `ALTER TABLE` or `ALTER VIEW` is one `allowed` names.
+fn actions_allowed(payload: &Value, allowed: &[&str]) -> bool {
+    let actions: &[Value] = payload
+        .get("actions")
+        .and_then(Value::as_array)
+        .map_or(&[], Vec::as_slice);
+    actions.iter().all(|action| {
+        action
+            .as_object()
+            .and_then(|fields| fields.keys().next())
+            .is_some_and(|name| allowed.contains(&name.as_str()))
+    })
 }
 
 /// Whether every item of a `SET` sets the time zone or a session variable.

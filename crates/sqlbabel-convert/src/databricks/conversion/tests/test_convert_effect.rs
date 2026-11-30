@@ -152,6 +152,62 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
+            description: "a clustering column the table lacks is refused, as Databricks rejects it",
+            setup: &[],
+            statements: &["CREATE TABLE t (a INT, b INT) CLUSTER BY (zzz)"],
+            expected_statements: &[],
+            expected_refusal: "`zzz` is no column of the table",
+        },
+        EffectTestCase {
+            description: "a table both partitioned and clustered is refused, as Databricks rejects it",
+            setup: &[],
+            statements: &["CREATE TABLE t (a INT, b INT) PARTITIONED BY (b) CLUSTER BY (a)"],
+            expected_statements: &[],
+            expected_refusal: "both partitioned and clustered",
+        },
+        EffectTestCase {
+            description: "dropping a partition column is refused, also after it is renamed",
+            setup: &[
+                "CREATE TABLE t (a INT, b INT) PARTITIONED BY (b) TBLPROPERTIES ('delta.columnMapping.mode' = 'name')",
+            ],
+            statements: &[
+                "ALTER TABLE t RENAME COLUMN b TO c",
+                "ALTER TABLE t DROP COLUMN c",
+            ],
+            expected_statements: &[],
+            expected_refusal: "partitions, clusters or keys the table",
+        },
+        EffectTestCase {
+            description: "dropping a clustering column is refused",
+            setup: &[
+                "CREATE TABLE t (a INT, b INT) CLUSTER BY (a) TBLPROPERTIES ('delta.columnMapping.mode' = 'name')",
+            ],
+            statements: &["ALTER TABLE t DROP COLUMN a"],
+            expected_statements: &[],
+            expected_refusal: "partitions, clusters or keys the table",
+        },
+        EffectTestCase {
+            description: "dropping NOT NULL or the column of a primary key is refused",
+            setup: &[
+                "CREATE TABLE t (a INT NOT NULL, b INT, CONSTRAINT k PRIMARY KEY (a)) TBLPROPERTIES ('delta.columnMapping.mode' = 'name')",
+            ],
+            statements: &["ALTER TABLE t ALTER COLUMN a DROP NOT NULL"],
+            expected_statements: &[],
+            expected_refusal: "is a primary key column",
+        },
+        EffectTestCase {
+            description: "a primary key column is dropped once its constraint is",
+            setup: &[
+                "CREATE TABLE t (a INT NOT NULL, b INT, CONSTRAINT k PRIMARY KEY (a)) TBLPROPERTIES ('delta.columnMapping.mode' = 'name')",
+            ],
+            statements: &[
+                "ALTER TABLE t DROP CONSTRAINT k",
+                "ALTER TABLE t DROP COLUMN a",
+            ],
+            expected_statements: &["CHECKPOINT", "ALTER TABLE \"t\" DROP COLUMN \"a\""],
+            expected_refusal: "",
+        },
+        EffectTestCase {
             description: "a primary key on a nullable column is refused, as Databricks rejects it",
             setup: &["CREATE TABLE t (a INT, CONSTRAINT k PRIMARY KEY (a))"],
             statements: &["INSERT INTO t VALUES (1)"],

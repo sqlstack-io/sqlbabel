@@ -79,7 +79,7 @@ pub const ERROR_CLASS_KINDS: &[(&str, ErrorKind)] = &[
     ("INVALID_URL", ErrorKind::InvalidArgument),
 ];
 
-/// The statements an effect case may run, by the parser's node: tables, views and functions of the case's schema, their rows, and session variables.
+/// The statements an effect case may run, by the parser's node: tables and views of the case's schema, their rows, and session variables.
 pub const EFFECT_STATEMENTS: &[&str] = &[
     "create_table",
     "create_view",
@@ -94,9 +94,23 @@ pub const EFFECT_STATEMENTS: &[&str] = &[
     "truncate",
     "comment",
     "declare",
-    "create_function",
-    "drop_function",
 ];
+/// What `COMMENT ON` an effect case may comment: a table of the case's schema. A column target parses without its schema, so a qualified column could reach outside the case; a schema, catalog, volume or connection is outside it.
+pub const COMMENT_KINDS: &[&str] = &["TABLE"];
+/// The `ALTER TABLE` actions an effect case may run, by the parser's name: columns, the name, properties and informational keys; a location, an owner or a partition location reaches outside the case.
+pub const ALTER_TABLE_ACTIONS: &[&str] = &[
+    "AddColumn",
+    "DropColumn",
+    "RenameColumn",
+    "RenameTable",
+    "AlterColumn",
+    "SetTableProperties",
+    "UnsetTableProperties",
+    "AddConstraint",
+    "DropConstraint",
+];
+/// The `ALTER VIEW` actions an effect case may run: renaming it and replacing its query; an owner is outside the case.
+pub const ALTER_VIEW_ACTIONS: &[&str] = &["Rename", "AsSelect"];
 /// The parser's node of a statement it keeps by its keywords, whose `kind` names it.
 pub const UTILITY_NODE: &str = "utility_statement";
 /// The statements kept by their keywords that an effect case may run: transactions and dropping a session variable.

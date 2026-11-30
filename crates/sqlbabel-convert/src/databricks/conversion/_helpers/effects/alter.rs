@@ -5,7 +5,7 @@ use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::databricks::conversion::_helpers::effects::catalog::{
-    Catalog, object_name, plain_name, stored, value,
+    Catalog, Relation, object_name, plain_name, stored, value,
 };
 use crate::databricks::conversion::_helpers::effects::objects::{
     column_definition, column_sql, key_columns,
@@ -105,6 +105,14 @@ fn add_column(
     Ok(sql)
 }
 
+/// Whether `column` is one of the table's primary key columns.
+fn keyed(relation: &Relation, column: &str) -> bool {
+    relation
+        .primary_key
+        .as_ref()
+        .is_some_and(|(_, columns)| columns.iter().any(|keyed| keyed == column))
+}
+
 /// Refuses dropping or renaming a column of a table without column mapping, which Databricks rejects with an error DuckDB has no counterpart of.
 fn mapped(catalog: &Catalog, table: &str, kind: &str) -> Result<(), Refusal> {
     catalog.unviewed(kind, None)?;
@@ -132,6 +140,14 @@ fn drop_column(
         return Ok(INERT_STATEMENT.to_owned());
     }
     let column = relation.column(&column)?.name.clone();
+    if relation.layout.contains(&column) || keyed(relation, &column) {
+        return Err(refused(
+            "drop_column",
+            format!(
+                "`{column}` partitions, clusters or keys the table, and Databricks does not drop it"
+            ),
+        ));
+    }
     if relation.columns.len() == 1 {
         return Err(refused(
             "drop_column",
@@ -167,6 +183,15 @@ fn rename_column(
     for column in &mut relation.columns {
         if column.name == old {
             column.name.clone_from(&new);
+        }
+    }
+    let keys = relation
+        .primary_key
+        .iter_mut()
+        .flat_map(|(_, columns)| columns);
+    for named in relation.layout.iter_mut().chain(keys) {
+        if *named == old {
+            named.clone_from(&new);
         }
     }
     Ok(format!(
@@ -227,6 +252,15 @@ fn alter_column(
     let action = field(change, "action");
     let (sql, not_null, default) = match (action.as_str(), action.as_object()) {
         (Some("SetNotNull"), _) => (format!("{head} SET NOT NULL"), true, column.default.clone()),
+        (Some("DropNotNull"), _) if keyed(relation, &column.name) => {
+            return Err(refused(
+                "alter_column",
+                format!(
+                    "`{}` is a primary key column, which Databricks keeps NOT NULL",
+                    column.name
+                ),
+            ));
+        }
         (Some("DropNotNull"), _) => (
             format!("{head} DROP NOT NULL"),
             false,
@@ -357,8 +391,8 @@ fn drop_constraint(
     let relation = catalog.relation_mut(table)?;
     let held = relation
         .primary_key
-        .as_deref()
-        .is_some_and(|key| key.eq_ignore_ascii_case(&name));
+        .as_ref()
+        .is_some_and(|(key, _)| key.eq_ignore_ascii_case(&name));
     match (held, field(drop, "if_exists") == &Value::Bool(true)) {
         (true, _) => relation.primary_key = None,
         (false, true) => {}

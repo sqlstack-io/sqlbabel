@@ -461,6 +461,48 @@ fn given_a_databricks_effect_case_when_loading_then_its_scope_is_checked_with_th
             expected_problem: Some("is CREATE MATERIALIZED VIEW, which an effect case may not run"),
         },
         LoadTestCase {
+            description: "a comment on a schema is outside the case's tables",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"COMMENT ON SCHEMA other IS 'x'\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("comments on a SCHEMA"),
+        },
+        LoadTestCase {
+            description: "a comment on a column may name another schema's table",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"COMMENT ON COLUMN other.t.a IS 'x'\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("comments on a COLUMN"),
+        },
+        LoadTestCase {
+            description: "an insert into a directory writes files outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT OVERWRITE DIRECTORY '/tmp/x' USING parquet SELECT 1\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("writes files to a directory"),
+        },
+        LoadTestCase {
+            description: "a table's location reaches outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"ALTER TABLE t SET LOCATION '/mnt/x'\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("runs an action other than"),
+        },
+        LoadTestCase {
+            description: "a table's owner is outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"ALTER TABLE t OWNER TO u\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("runs an action other than"),
+        },
+        LoadTestCase {
+            description: "a view's owner is outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"ALTER VIEW v OWNER TO u\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("runs an action other than"),
+        },
+        LoadTestCase {
+            description: "a function may run code outside the case",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"CREATE FUNCTION f() RETURNS INT RETURN 1\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("which an effect case may not run"),
+        },
+        LoadTestCase {
             description: "the setup is checked too",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\nsetup = [\"GRANT SELECT ON TABLE t TO u\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"t\" }]",

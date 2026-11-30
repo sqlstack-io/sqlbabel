@@ -42,8 +42,10 @@ pub(crate) struct Relation {
     pub(crate) catalog_managed: bool,
     /// Whether its columns may be dropped and renamed: `delta.columnMapping.mode` is `name`.
     pub(crate) column_mapping: bool,
-    /// The name of its informational primary key, when it has one.
-    pub(crate) primary_key: Option<String>,
+    /// Its informational primary key's name and columns, when it has one.
+    pub(crate) primary_key: Option<(String, Vec<String>)>,
+    /// Its partition or clustering columns, which Databricks does not let a table drop.
+    pub(crate) layout: Vec<String>,
 }
 
 /// A session variable the case declared: its name, type and default as DuckDB SQL of that type.
