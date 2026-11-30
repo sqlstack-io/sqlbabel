@@ -112,6 +112,29 @@ const KEYWORDS = new Set(
 		'decimal varchar integer bigint double boolean struct list').split(' '),
 );
 const TOKEN = /(--[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|('(?:[^']|'')*'?)|("(?:[^"]|"")*"?)|([A-Za-z_][A-Za-z0-9_$]*)|(\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|([()[\]{}])/g;
+// A name as Snowflake resolves it: unquoted names fold to upper case, quoted ones keep their case.
+function nameKey(word, quoted) {
+	if (word) return word.toUpperCase();
+	if (quoted && quoted.length > 1 && quoted.endsWith('"')) return quoted.slice(1, -1).replaceAll('""', '"');
+	return null;
+}
+
+// The key of the name the caret (a UTF-16 index into `text`) touches, or null inside a string or
+// a comment or away from any name.
+export function nameAt(text, caret) {
+	let found = null;
+	for (const match of text.matchAll(TOKEN)) {
+		const start = match.index;
+		const end = start + match[0].length;
+		if (start > caret) break;
+		if (caret > end) continue;
+		const [, comment, string, quoted, word] = match;
+		if ((comment || string) && caret > start && caret < end) return null;
+		found ??= nameKey(word, quoted);
+	}
+	return found;
+}
+
 export function highlight(text, offset = 0, info = bracketInfo(Array.from(text))) {
 	let html = '';
 	let at = 0;
@@ -129,7 +152,11 @@ export function highlight(text, offset = 0, info = bracketInfo(Array.from(text))
 		} else {
 			const call = word && /^\s*\(/.test(text.slice(at));
 			const kind = comment ? 'cm' : string ? 'str' : quoted ? 'id' : number ? 'num' : word && KEYWORDS.has(word.toLowerCase()) ? 'kw' : call ? 'fn' : '';
-			html += kind ? `<span class="${kind}">${escape(token)}</span>` : escape(token);
+			// Each name carries its key, so every use of the name under the caret can be marked.
+			const key = nameKey(word, quoted);
+			const classes = [kind, key !== null && key === info.word ? 'occ' : ''].filter(Boolean).join(' ');
+			const attributes = (classes ? ` class="${classes}"` : '') + (key === null ? '' : ` data-w="${escape(key)}"`);
+			html += attributes ? `<span${attributes}>${escape(token)}</span>` : escape(token);
 		}
 		position += Array.from(token).length;
 	}

@@ -1268,6 +1268,20 @@ footer a {
 	color: var(--error);
 }
 
+/* Every use of the name under the caret, and the caret's line, while a pane has the caret. The
+   line's colour is opaque, so its shadows can widen it over the gutter without doubling up. */
+.pg-window .occ {
+	border-radius: 2px;
+	background: color-mix(in srgb, var(--foreground) 14%, transparent);
+}
+
+.pg-marks .ln.cur,
+.pg-lines .ln.cur {
+	--pg-line: color-mix(in srgb, var(--foreground) 5%, var(--code-bg));
+	background: var(--pg-line);
+	box-shadow: -52px 0 0 var(--pg-line), 18px 0 0 var(--pg-line);
+}
+
 .pg-window .bm,
 .pg-window .bh {
 	border-radius: 2px;

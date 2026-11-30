@@ -5,7 +5,7 @@
 import { DUCKDB_DIR, DUCKDB_EXTENSIONS, DUCKDB_WASM_BYTES } from './duckdb-version.js';
 import { ENGINE_DIR, ENGINE_WASM_BYTES } from './engine-version.js';
 import { EXAMPLE_GROUPS, EXAMPLES, ROWS, SOURCES, stopLabel } from './examples.js';
-import { bracketInfo, escape, highlight, previewLimit, rendered, resultTable, underlined } from './spans.js';
+import { bracketInfo, escape, highlight, nameAt, previewLimit, rendered, resultTable, underlined } from './spans.js';
 
 const here = (path) => new URL(path, import.meta.url).href;
 const ENGINE_WASM = here(`${ENGINE_DIR}sqlbabel_wasm_bg.wasm`);
@@ -275,10 +275,14 @@ function paintEditor() {
 	const chars = Array.from(text);
 	const items = painted.text === text ? painted.items : [];
 	const caret = sqlBox.selectionStart === sqlBox.selectionEnd ? Array.from(text.slice(0, sqlBox.selectionStart)).length : -1;
-	const info = bracketInfo(chars, document.activeElement === sqlBox ? caret : -1);
+	const focused = document.activeElement === sqlBox;
+	const info = bracketInfo(chars, focused ? caret : -1);
+	// While the editor has the caret: every use of the name under it, and the caret's line.
+	info.word = focused && caret >= 0 ? nameAt(text, sqlBox.selectionStart) : null;
 	const { html, items: kept } = underlined(chars, items, (run, at) => highlight(run, at, info));
 	// `underlined` ends with a line break of its own, after the text's last line.
 	marks.innerHTML = byLine(html.slice(0, -1));
+	if (focused) marks.children[text.slice(0, sqlBox.selectionStart).split('\n').length - 1]?.classList.add('cur');
 	marks.items = kept;
 	syncEditor();
 }
@@ -732,14 +736,22 @@ const textBefore = (node, offset, within) => {
 document.addEventListener('selectionchange', () => {
 	const selection = getSelection();
 	const pre = selection.focusNode?.parentElement?.closest('.pg-lines') ?? (selection.focusNode?.closest?.('.pg-lines') || null);
-	if (!pre || !out.contains(pre)) return clear('bm');
+	for (const name of ['bm', 'occ', 'cur']) clear(name);
+	if (!pre || !out.contains(pre)) return;
 	const { focusNode, focusOffset } = selection;
 	const line = (focusNode.nodeType === 1 ? focusNode : focusNode.parentElement).closest('.ln');
+	line?.classList.add('cur');
+	if (selection.isCollapsed) {
+		// The name the caret is in or touches, as the editor finds it, and every use of it.
+		const element = focusNode.nodeType === 1 ? focusNode : focusNode.parentElement;
+		const sibling = focusNode.nodeType !== 3 ? null : focusOffset === focusNode.length ? focusNode.nextSibling : focusOffset === 0 ? focusNode.previousSibling : null;
+		const name = element.closest('[data-w]') ?? (sibling?.nodeType === 1 && sibling.matches('[data-w]') ? sibling : null);
+		if (name) for (const use of pre.querySelectorAll('[data-w]')) if (use.dataset.w === name.dataset.w) use.classList.add('occ');
+	}
 	if (line) {
 		const number = [...pre.children].indexOf(line) + 1;
 		$('#pg-pos').textContent = `Ln ${number}, Col ${textBefore(focusNode, focusOffset, line) + 1}`;
 	}
-	clear('bm');
 	if (!selection.isCollapsed) return;
 	const caret = textBefore(focusNode, focusOffset, pre);
 	// The bracket just before the caret wins, as in the editor.
