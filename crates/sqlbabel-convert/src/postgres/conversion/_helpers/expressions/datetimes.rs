@@ -15,15 +15,16 @@ use crate::postgres::conversion::constants::{
     CLOCK_FIELD_DIGITS, CLOCK_MAX_FIELDS, CLOCK_MIN_FIELDS, CLOCK_UNITS, DATE_FIELD_ERROR,
     DATE_RANGE, DATE_RANGE_ERROR, DATE_TEXT_LENGTH, DATETIME_RULE, DATETIME_STAR, DAYS_PER_MONTH,
     DIVISION_ERROR, DUCKDB_LAST_EPOCH_SECONDS, DUCKDB_LAST_YEAR, EPOCH_SECONDS_RANGE,
-    HOURS_PER_DAY, INTERVAL_AFTER_NEGATIVE, INTERVAL_MINUS_ONE, INTERVAL_RANGE_ERROR,
-    INTERVAL_TEXT_ERROR, INTERVAL_UNITS, INTERVAL_WORDS, ISO_INTERVAL_TEXT, LAST_YEAR_BC,
-    MAKE_INTERVAL_FIELDS, MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MINUTE, MICROS_PER_SECOND,
-    MICROSECOND_DIGITS, MIN_TIMESTAMP_MICROS, MINUTES_PER_HOUR, MONTH_STRIDE_ERROR,
-    NAN_TIMESTAMP_ERROR, ORIGIN_RANGE_ERROR, PLAIN_DATE_TEXT, PLAIN_INTERVAL_TEXT, PLAIN_TIME_TEXT,
-    PLAIN_TIMESTAMP_TEXT, PLAIN_TIMESTAMPTZ_TEXT, POSTGRES_EPOCH_SECONDS, SECONDS_FIELD,
-    SECONDS_PER_DAY, SECONDS_PER_MINUTE, STRIDE_ERROR, TIME_FIELD_ERROR, TIMESTAMP_RANGE_ERROR,
-    TIMESTAMP_SPAN_DAYS, TIMESTAMP_SPAN_MONTHS, UNREAD_DATETIME_ERROR, UNREAD_DAYS_ERROR,
-    UNREAD_STAMP_ERROR, UNREAD_ZONE_ERROR, UTC_ZONE, ZONE_NAME_TEXT,
+    HOURS_PER_DAY, INFINITE_AGE_ERROR, INTERVAL_AFTER_NEGATIVE, INTERVAL_MINUS_ONE,
+    INTERVAL_RANGE_ERROR, INTERVAL_TEXT_ERROR, INTERVAL_UNITS, INTERVAL_WORDS, ISO_INTERVAL_TEXT,
+    LAST_YEAR_BC, MAKE_INTERVAL_FIELDS, MICROS_PER_DAY, MICROS_PER_HOUR, MICROS_PER_MINUTE,
+    MICROS_PER_SECOND, MICROSECOND_DIGITS, MIN_TIMESTAMP_MICROS, MINUTES_PER_HOUR,
+    MONTH_STRIDE_ERROR, NAN_TIMESTAMP_ERROR, ORIGIN_RANGE_ERROR, PLAIN_DATE_TEXT,
+    PLAIN_INTERVAL_TEXT, PLAIN_TIME_TEXT, PLAIN_TIMESTAMP_TEXT, PLAIN_TIMESTAMPTZ_TEXT,
+    POSTGRES_EPOCH_SECONDS, SECONDS_FIELD, SECONDS_PER_DAY, SECONDS_PER_MINUTE, STRIDE_ERROR,
+    TIME_FIELD_ERROR, TIMESTAMP_RANGE_ERROR, TIMESTAMP_SPAN_DAYS, TIMESTAMP_SPAN_MONTHS,
+    UNREAD_DATETIME_ERROR, UNREAD_DAYS_ERROR, UNREAD_STAMP_ERROR, UNREAD_ZONE_ERROR, UTC_ZONE,
+    ZONE_NAME_TEXT,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType, Scaling};
 
@@ -914,6 +915,99 @@ fn number_literal<T: std::str::FromStr>(literal: Option<&Literal>) -> Option<T> 
     Some(value)
 }
 
+/// `age(a, b)` or `age(b)`, from midnight of the current date, of timestamps of one type: DuckDB's `age` gives PostgreSQL's years, months, days and time, and raises for an infinite argument, whose infinite interval it cannot hold, unless the argument is a finite literal. `None` for a type PostgreSQL has no `age` of; a refusal for dates and for mixed types, which PostgreSQL casts in the session's zone.
+fn age(args: &[Emitted], site: Site<'_>) -> Option<Result<Emitted, Refusal>> {
+    use PostgresType as T;
+    let unknown = |value: &Emitted| {
+        value.data_type == T::Null
+            || (value.data_type == T::Text && matches!(value.literal, Some(Literal::Text(_))))
+    };
+    let to = match args
+        .iter()
+        .find(|value| !unknown(value))
+        .map(|value| value.data_type)
+    {
+        None => T::Timestamptz,
+        Some(stamp @ (T::Timestamp | T::Timestamptz)) => stamp,
+        Some(T::Date) => {
+            return Some(Err(refused_function(
+                "age",
+                "no rule casts a date to timestamptz in the session's zone as PostgreSQL does"
+                    .to_owned(),
+            )));
+        }
+        Some(_) => return None,
+    };
+    let mut values: Vec<(String, bool)> = Vec::new();
+    for value in args {
+        let text = match &value.literal {
+            Some(Literal::Text(text)) => Some(text.as_str()),
+            _ => None,
+        };
+        let finite = text.is_some_and(|text| !INFINITIES.contains(&text));
+        let read = match value.data_type {
+            T::Null => (format!("CAST(NULL AS {})", to.duckdb_name()), true),
+            data_type if data_type == to => (value.sql.clone(), finite_literal(&value.sql, to)),
+            _ if unknown(value) => match text.and_then(|text| datetime_literal(text, to)) {
+                Some(read) => (read.sql, finite),
+                None => {
+                    return Some(Err(refused_function(
+                        "age",
+                        format!(
+                            "no rule reads this text as a {} as PostgreSQL does",
+                            to.name()
+                        ),
+                    )));
+                }
+            },
+            T::Date | T::Timestamp | T::Timestamptz => {
+                return Some(Err(refused_function(
+                    "age",
+                    format!(
+                        "no rule casts {} to {} in the session's zone as PostgreSQL does",
+                        value.data_type.name(),
+                        to.name()
+                    ),
+                )));
+            }
+            _ => return None,
+        };
+        values.push(read);
+    }
+    let _rule = site.log.rule(DATETIME_RULE);
+    let call = match values.as_slice() {
+        [(b, _)] if to == T::Timestamp => format!("age({b})"),
+        [(b, _)] => format!("age(CAST(current_date AS TIMESTAMPTZ), {b})"),
+        [(a, _), (b, _)] => format!("age({a}, {b})"),
+        _ => return None,
+    };
+    let checks: Vec<String> = values
+        .iter()
+        .filter(|(_, finite)| !finite)
+        .map(|(sql, _)| format!("isinf({sql})"))
+        .collect();
+    let sql = match checks.is_empty() {
+        true => call,
+        false => format!(
+            "(CASE WHEN {} THEN CAST(error('{INFINITE_AGE_ERROR}') AS INTERVAL) ELSE {call} END)",
+            checks.join(" OR ")
+        ),
+    };
+    Some(Ok(typed(sql, T::Interval)))
+}
+
+/// Whether `sql` is the literal `datetime_literal` writes of a finite `to`, such as `TIMESTAMP '2024-01-31 00:00'`.
+fn finite_literal(sql: &str, to: PostgresType) -> bool {
+    let prefix = format!("{} '", to.duckdb_name());
+    sql.strip_prefix(&prefix)
+        .and_then(|rest| rest.strip_suffix('\''))
+        .is_some_and(|text| {
+            !text.contains('\'')
+                && !INFINITIES.contains(&text)
+                && datetime_literal(text, to).is_some_and(|read| read.sql == sql)
+        })
+}
+
 /// `current_date`, `current_timestamp`, `localtimestamp` or `localtime` written without parentheses: the start of the transaction in the session's zone, as DuckDB's keywords of the same names read it.
 pub(crate) fn clock_value(name: &str, site: Site<'_>) -> Result<Emitted, Refusal> {
     let data_type = match name {
@@ -977,6 +1071,10 @@ pub(crate) fn datetime_function(
                     PostgresType::Boolean,
                 ))
             }
+            _ => wrong(),
+        }),
+        "age" => Some(match args {
+            [_] | [_, _] => age(args, site).unwrap_or_else(wrong),
             _ => wrong(),
         }),
         "make_date" => Some(match args {
