@@ -88,6 +88,7 @@ fn imported_effect(
             row_count: None,
             arrow_sha256: None,
             result_format: None,
+            clock: None,
             ..base
         },
         receipt,

@@ -31,6 +31,19 @@ pub struct JournalRow {
     /// For an effect case, whose setup and probes succeeded: each statement's outcome and each probe's rows before and after them.
     #[serde(default)]
     pub effect: Option<JournalEffect>,
+    /// For a clock case: the server's clock read in separate statements just before and after the query.
+    #[serde(default)]
+    pub clock: Option<JournalClock>,
+}
+
+/// The server's `clock_timestamp()` read just before and after a clock case's query, as microseconds since 1970-01-01 00:00:00 UTC.
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct JournalClock {
+    /// The reading just before the query.
+    pub before_micros: i64,
+    /// The reading just after the query.
+    pub after_micros: i64,
 }
 
 /// What an effect case's statements did and the state its probes read, as the server answered.

@@ -173,6 +173,7 @@ pub(crate) fn metadata(
         error,
         source_dialect: EvidenceDialect::Sqlite,
         result_format: None,
+        clock: None,
     }
 }
 

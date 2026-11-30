@@ -21,6 +21,7 @@ use crate::constants::MICROSECOND_RESULTS_DIR;
 use crate::dialects::main::evidence_profile::evidence_profile;
 use crate::replay::main::replay_effect::replay_effect;
 use crate::replay::main::replay_on_engine::replay_on_engine;
+use crate::replay::main::replay_reading_clock::replay_reading_clock;
 use crate::replay::models::{ReplaySettings, ReplayedStatement};
 use crate::results::main::load_receipt::load_receipt;
 use crate::results::main::load_result::load_result;
@@ -28,6 +29,7 @@ use crate::results::models::{
     EffectReceipt, LoadedReceipt, RecordedFailure, RecordedOutcome, SessionDefaults,
     StatementOutcome, StatementResult, StoredResult,
 };
+use crate::verify::_helpers::clock_check::clock_problem;
 use crate::verify::_helpers::compile_errors::rejected_at_compile_time;
 use crate::verify::_helpers::compile_errors::undeclared_compile_error;
 use crate::verify::_helpers::error_check::error_check;
@@ -337,7 +339,23 @@ fn judge_converted(
             .map_or_else(String::new, |profile| profile.duckdb_time_zone.clone()),
         null_order: policy.comparator.null_order.duckdb_setting().to_owned(),
     };
-    let replayed = replay_on_engine((&setup, &duckdb_sql), python.as_deref(), &settings);
+    let (replayed, readings) = match (case.clock, python.as_deref()) {
+        (None, _) => (
+            replay_on_engine((&setup, &duckdb_sql), python.as_deref(), &settings),
+            None,
+        ),
+        (Some(_), Some(python)) if !python.functions.is_empty() => (
+            Err("no clock bound reads a replay through Python functions".to_owned()),
+            None,
+        ),
+        (Some(_), _) => match replay_reading_clock((&setup, &duckdb_sql), &settings) {
+            Ok(clocked) => (
+                Ok(clocked.rows),
+                Some((clocked.before_micros, clocked.after_micros)),
+            ),
+            Err(error) => (Err(error), None),
+        },
+    };
     let layout = layout_failure(
         &laid_out,
         (&setup, &duckdb_sql),
@@ -353,7 +371,17 @@ fn judge_converted(
             (policy, &comparator),
             (divergence, &provenance, &raises),
         ),
-        None => replayed_verdict(case, (stored, replayed), &comparator, &raises),
+        None => match (&stored.rows, &replayed, readings) {
+            (Some(recorded), Ok(rows), Some((before, after))) => match clock_problem(
+                (recorded, stored.metadata.clock.as_ref()),
+                (rows, before, after),
+                (&settings.time_zone, case.order, &comparator),
+            ) {
+                Some(reason) => Verdict::Failed { reason },
+                None => Verdict::Passed,
+            },
+            _ => replayed_verdict(case, (stored, replayed), &comparator, &raises),
+        },
     };
     let verdict = match (verdict, &stored.rows) {
         (

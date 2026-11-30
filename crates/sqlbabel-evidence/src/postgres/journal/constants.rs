@@ -12,3 +12,7 @@ pub const FAILED: &str = "FAILED";
 pub const SQLSTATE_LENGTH: usize = 5;
 /// The length of a SQLSTATE's class.
 pub const SQLSTATE_CLASS_LENGTH: usize = 2;
+/// How the type text of a time or timestamp column starts, its precision in parentheses after the word when declared.
+pub const CLOCK_TYPE_STARTS: &[&str] = &["timestamp", "time"];
+/// The fractional-second digits PostgreSQL keeps when a time or timestamp declares none.
+pub const MICROSECOND_DIGITS: u8 = 6;

@@ -19,12 +19,15 @@ use crate::dialects::types::EvidenceProfile;
 use crate::errors::EvidenceError;
 use crate::pending::models::PendingCase;
 use crate::postgres::journal::constants::{
-    FAILED, IMPORTER, POSTGRES_CONNECTOR, SQLSTATE_CLASS_LENGTH, SQLSTATE_LENGTH, SUCCEEDED,
+    CLOCK_TYPE_STARTS, FAILED, IMPORTER, MICROSECOND_DIGITS, POSTGRES_CONNECTOR,
+    SQLSTATE_CLASS_LENGTH, SQLSTATE_LENGTH, SUCCEEDED,
 };
 use crate::postgres::journal::models::{JournalColumn, JournalFailure, JournalRow};
 use crate::postgres::profile::main::postgres_evidence::postgres_evidence;
 use crate::results::main::content_sha256::content_sha256;
-use crate::results::models::{RecordedFailure, RecordedOutcome, ResultMetadata, WarehouseColumn};
+use crate::results::models::{
+    ClockReadings, RecordedFailure, RecordedOutcome, ResultMetadata, WarehouseColumn,
+};
 
 /// A result ready to write: its metadata and, for rows, its Arrow file.
 pub(crate) struct Imported {
@@ -67,7 +70,10 @@ pub(crate) fn imported(
         (SUCCEEDED, None) => {
             let (arrow, rows) = text_arrow((&row.columns, &row.rows), row.row_count)?;
             let digest = Some(content_sha256(&arrow));
-            let metadata = metadata((case, row), None, (digest, server_version));
+            let metadata = ResultMetadata {
+                clock: clock_readings(case, row)?,
+                ..metadata((case, row), None, (digest, server_version))
+            };
             if let Some(Err(error)) = postgres_evidence().recorded_result(&metadata, &rows) {
                 return Err(error.to_string());
             }
@@ -84,6 +90,43 @@ pub(crate) fn imported(
             })
         }
         (state, _) => Err(format!("the statement ended {state}")),
+    }
+}
+
+/// A clock case's readings, with each column's fractional-second digits as its type text writes them; `None` for any other case, and an error where a clock case lacks its readings or another case has some.
+fn clock_readings(case: &PendingCase, row: &JournalRow) -> Result<Option<ClockReadings>, String> {
+    match (case.clock, row.clock) {
+        (None, None) => Ok(None),
+        (Some(_), Some(clock)) if clock.before_micros <= clock.after_micros => {
+            Ok(Some(ClockReadings {
+                before_micros: clock.before_micros,
+                after_micros: clock.after_micros,
+                precisions: row.columns.iter().map(clock_precision).collect(),
+            }))
+        }
+        (Some(_), Some(_)) => {
+            Err("the clock reading after the query is before the one before it".to_owned())
+        }
+        (Some(_), None) => Err("the clock case has no clock readings".to_owned()),
+        (None, Some(_)) => Err("a case without a clock bound has clock readings".to_owned()),
+    }
+}
+
+/// The fractional-second digits of a time or timestamp column, from its type text such as `timestamp(3) with time zone`, six when it names none; `None` for any other column.
+fn clock_precision(column: &JournalColumn) -> Option<u8> {
+    let text = column.type_text.as_str();
+    if !CLOCK_TYPE_STARTS
+        .iter()
+        .any(|start| text.starts_with(start))
+    {
+        return None;
+    }
+    match text.split_once('(') {
+        None => Some(MICROSECOND_DIGITS),
+        Some((_, rest)) => rest
+            .split_once(')')
+            .and_then(|(digits, _)| digits.parse::<u8>().ok())
+            .filter(|digits| *digits <= MICROSECOND_DIGITS),
     }
 }
 
@@ -143,6 +186,7 @@ pub(crate) fn metadata(
         error,
         source_dialect: EvidenceDialect::Postgres,
         result_format: None,
+        clock: None,
     }
 }
 

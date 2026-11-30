@@ -49,6 +49,7 @@ fn case(inputs: &[(&str, &[&str])]) -> LoadedCase {
         source_dialect: Default::default(),
         effect: None,
         bindings: Vec::new(),
+        clock: None,
     }
 }
 

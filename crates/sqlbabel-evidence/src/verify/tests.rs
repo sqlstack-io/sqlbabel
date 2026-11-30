@@ -1,5 +1,7 @@
 #[path = "tests/helpers.rs"]
 mod helpers;
+#[path = "tests/test_clock_check.rs"]
+mod test_clock_check;
 #[path = "tests/test_compile_errors.rs"]
 mod test_compile_errors;
 #[path = "tests/test_divergence_error.rs"]

@@ -360,6 +360,7 @@ fn record_stand_in(pending: &PendingCase, results: &Path) {
         error: None,
         source_dialect: EvidenceDialect::default(),
         result_format: None,
+        clock: None,
     };
     std::fs::write(
         results.join(format!("{}.json", pending.case_hash)),
@@ -512,6 +513,7 @@ pub(crate) fn compile_error_judgement_for(
         source_dialect: Default::default(),
         effect: None,
         bindings: Vec::new(),
+        clock: None,
     };
     let recorded = RecordedFailure {
         errno: Some(1003),
@@ -800,6 +802,7 @@ fn record_effect_stand_in(case: &LoadedCase, results: &Path) {
         error: None,
         source_dialect: EvidenceDialect::Postgres,
         result_format: None,
+        clock: None,
     };
     std::fs::write(
         results.join(format!("{}.json", case.hash)),

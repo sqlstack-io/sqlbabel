@@ -171,6 +171,7 @@ fn expand(
         setup_sql: &hashed_setup,
         effect: case.effect.as_ref(),
         bindings: &case.bindings,
+        clock: case.clock,
     });
     LoadedCase {
         reference: String::new(),
@@ -200,6 +201,7 @@ fn expand(
         source_dialect: dialect,
         effect: case.effect.clone(),
         bindings: case.bindings.clone(),
+        clock: case.clock,
     }
 }
 
@@ -321,6 +323,16 @@ fn case_problems(relative: &str, case: &CaseDefinition) -> Vec<String> {
     {
         problems.push(format!(
             "{label}: column names must be lower-case identifiers other than `{ORDINAL_COLUMN}` and `{VALUE_COLUMN}`"
+        ));
+    }
+    if case.clock.is_some()
+        && (case.effect.is_some()
+            || case.expected_divergence.is_some()
+            || case.values == Some(false)
+            || case.compile_error)
+    {
+        problems.push(format!(
+            "{label}: a clock bound is only for an expression or query whose values are compared, without an expected divergence"
         ));
     }
     if case.effect.is_some() {
