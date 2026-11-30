@@ -242,6 +242,10 @@ pub const UNREAD_JSON_TEXT_ERROR: &str =
 pub const JOIN_RULE: &str = "rule.postgres.join";
 /// How a joined block's `GROUP BY` keys a merged `USING` column, which no qualified name reads.
 pub const MERGED_KEY: &str = "merged:";
+/// The name PostgreSQL gives a `VALUES` list in FROM without an alias.
+pub const VALUES_RELATION: &str = "*VALUES*";
+/// The schema of PostgreSQL's built-in functions and operators, which the search path reads first.
+pub const CATALOG_SCHEMA: &str = "pg_catalog";
 /// Subqueries as values, EXISTS, IN, ANY, SOME and ALL tests and ARRAY(...), and rows compared element by element.
 pub const SUBQUERY_RULE: &str = "rule.postgres.subquery";
 /// The relation and column names a subquery's rows take where converted SQL reads them.

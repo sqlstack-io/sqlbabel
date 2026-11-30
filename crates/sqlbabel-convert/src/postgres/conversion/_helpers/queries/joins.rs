@@ -6,12 +6,12 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::operators::boolean;
-use crate::postgres::conversion::_helpers::queries::query::block;
+use crate::postgres::conversion::_helpers::queries::query::{block, values_rows};
 use crate::postgres::conversion::_helpers::support::scope::{Columns, Scope, Site};
 use crate::postgres::conversion::_helpers::support::tree::{
     field, identifier, list, node_kind, outside, quoted, refused, understood,
 };
-use crate::postgres::conversion::constants::JOIN_RULE;
+use crate::postgres::conversion::constants::{JOIN_RULE, VALUES_RELATION};
 use crate::postgres::conversion::models::{Emitted, PostgresType};
 
 /// One `FROM` item: its DuckDB SQL, the name that qualifies its columns, and its columns.
@@ -345,7 +345,7 @@ fn item(
     })
 }
 
-/// `(SELECT ...) AS alias`: a query block over the relations `tables` defines, each of whose columns is named by an alias, a column or `*`, as PostgreSQL names them.
+/// `(SELECT ...) AS alias [(names)]` over the relations `tables` defines, each of whose columns is named by an alias, a column or `*`, as PostgreSQL names them; or `(VALUES ...) [AS alias [(names)]]`, whose columns PostgreSQL names `column1`, `column2`, ... unless renamed.
 fn derived(
     subquery: &Value,
     (tables, log): (&[(String, Columns)], &ProvenanceLog),
@@ -353,47 +353,93 @@ fn derived(
     let subquery = understood(
         subquery,
         "subquery",
-        &["this", "alias", "alias_explicit_as"],
+        &["this", "alias", "alias_explicit_as", "column_aliases"],
     )?;
+    let renamed: Vec<String> = list(subquery, "column_aliases")
+        .iter()
+        .map(identifier)
+        .collect::<Result<_, _>>()?;
     let alias = match field(subquery, "alias") {
-        Value::Null => {
+        Value::Null => None,
+        alias => Some(identifier(alias)?),
+    };
+    let (sql, columns) = match node_kind(field(subquery, "this")) {
+        Some(("select", select)) if alias.is_some() => {
+            let unnamed = select
+                .get("expressions")
+                .and_then(Value::as_array)
+                .is_some_and(|items| {
+                    items.iter().any(|item| {
+                        !matches!(node_kind(item), Some(("alias" | "column" | "star", _)))
+                    })
+                });
+            if unnamed {
+                return Err(refused(
+                    "subquery",
+                    "no rule names a subquery's unaliased result column as PostgreSQL does"
+                        .to_owned(),
+                ));
+            }
+            let (sql, columns) = block(select, log, tables, false)?;
+            (format!("({sql})"), columns)
+        }
+        Some(("values", values)) => {
+            let values = understood(values, "values", &["expressions"])?;
+            let width = list(values, "expressions")
+                .first()
+                .and_then(|row| row.get("expressions"))
+                .and_then(Value::as_array)
+                .map_or(0, Vec::len);
+            let names: Vec<String> = (1..=width).map(|index| format!("column{index}")).collect();
+            let (rows, columns) = values_rows(values, &names, (log, true))?;
+            let quoted_names: Vec<String> = names.iter().map(|name| quoted(name)).collect();
+            (
+                format!(
+                    "(SELECT * FROM (VALUES {rows}) AS v({}))",
+                    quoted_names.join(", ")
+                ),
+                columns,
+            )
+        }
+        Some(("select", _)) => {
             return Err(refused(
                 "subquery",
                 "no rule converts a subquery in FROM without an alias".to_owned(),
             ));
         }
-        alias => identifier(alias)?,
+        _ => {
+            return Err(refused(
+                "subquery",
+                "no rule converts a subquery in FROM that is no SELECT or VALUES".to_owned(),
+            ));
+        }
     };
-    let Some(("select", select)) = node_kind(field(subquery, "this")) else {
-        return Err(refused(
+    if renamed.len() > columns.len() {
+        return Err(outside(
             "subquery",
-            "no rule converts a subquery in FROM that is no SELECT".to_owned(),
-        ));
-    };
-    let unnamed = select
-        .get("expressions")
-        .and_then(Value::as_array)
-        .is_some_and(|items| {
-            items
-                .iter()
-                .any(|item| !matches!(node_kind(item), Some(("alias" | "column" | "star", _))))
-        });
-    if unnamed {
-        return Err(refused(
-            "subquery",
-            "no rule names a subquery's unaliased result column as PostgreSQL does".to_owned(),
+            format!(
+                "PostgreSQL rejects {} column aliases for {} columns",
+                renamed.len(),
+                columns.len()
+            ),
         ));
     }
-    let (sql, columns) = block(select, log, tables, false)?;
-    Ok(Item {
-        sql: format!("({sql}) AS {}", quoted(&alias)),
-        name: alias,
-        columns: columns
-            .into_iter()
-            .map(|(name, data_type)| match data_type {
+    let columns: Columns = columns
+        .into_iter()
+        .enumerate()
+        .map(|(index, (name, data_type))| {
+            let name = renamed.get(index).cloned().unwrap_or(name);
+            match data_type {
                 PostgresType::Null => (name, PostgresType::Text),
                 data_type => (name, data_type),
-            })
-            .collect(),
+            }
+        })
+        .collect();
+    let name = alias.unwrap_or_else(|| VALUES_RELATION.to_owned());
+    let quoted_names: Vec<String> = columns.iter().map(|(column, _)| quoted(column)).collect();
+    Ok(Item {
+        sql: format!("{sql} AS {}({})", quoted(&name), quoted_names.join(", ")),
+        name,
+        columns,
     })
 }
