@@ -10,7 +10,7 @@ pub const PYTHON_RUNTIME_FILES: &[(&str, &str)] = &[
     ("sqlbabel/python_runtime/__init__.py", include_str!("../../../../python/src/sqlbabel/python_runtime/__init__.py")),
     ("sqlbabel/python_runtime/constants.py", include_str!("../../../../python/src/sqlbabel/python_runtime/constants.py")),
     ("sqlbabel/python_runtime/exceptions.py", include_str!("../../../../python/src/sqlbabel/python_runtime/exceptions.py")),
-    ("sqlbabel/python_runtime/models.py", include_str!("../../../../python/src/sqlbabel/python_runtime/models.py")),
+    ("sqlbabel/python_runtime/types.py", include_str!("../../../../python/src/sqlbabel/python_runtime/types.py")),
     ("sqlbabel/python_runtime/_helpers/__init__.py", include_str!("../../../../python/src/sqlbabel/python_runtime/_helpers/__init__.py")),
     ("sqlbabel/python_runtime/_helpers/crossing.py", include_str!("../../../../python/src/sqlbabel/python_runtime/_helpers/crossing.py")),
     ("sqlbabel/python_runtime/main/__init__.py", include_str!("../../../../python/src/sqlbabel/python_runtime/main/__init__.py")),

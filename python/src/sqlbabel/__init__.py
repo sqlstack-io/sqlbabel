@@ -1,4 +1,4 @@
-"""Check Snowflake SQL and convert it into DuckDB SQL, as the sqlbabel command line does, and run its Python functions."""
+"""Check and convert Snowflake SQL into DuckDB SQL as the command line does; run its functions."""
 
 from __future__ import annotations
 

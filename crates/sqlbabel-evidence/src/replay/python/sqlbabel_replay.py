@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from sqlbabel.python_runtime.main.register_functions import register_functions
-from sqlbabel.python_runtime.models import Handler
+from sqlbabel.python_runtime.types import Handler
 
 RESULT_TABLE: str = "result"
 TEXT_ENCODING: str = "utf-8"
@@ -49,7 +49,7 @@ def replay(request: Mapping[str, Any]) -> None:
         connection.execute("SET threads = 1")
         for statement in request["setup"]:
             connection.execute(statement)
-        register_functions(connection, functions, handlers)
+        register_functions(connection=connection, functions=functions, handlers=handlers)
         try:
             connection.execute(f"CREATE TABLE {RESULT_TABLE} AS {request['sql']}")
         except duckdb.Error as error:

@@ -13,4 +13,4 @@ class CrossingError(ValueError):
 
 
 class RegistrationError(ValueError):
-    """A function the runtime cannot register: an unknown ABI, or a duckdb release it does not link."""
+    """A function the runtime can't register: an unknown ABI or another duckdb release."""

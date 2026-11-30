@@ -10,19 +10,22 @@ from collections.abc import Sequence
 from typing import Any
 
 from sqlbabel.python_runtime.constants import (
+    BOOLEAN_TYPE,
     DECIMAL_PREFIX,
     DOUBLE_TYPE,
+    EXPONENT_MARK,
     LARGEST_EXACT_FLOAT_INTEGER,
     TEXT_ENCODING,
     TEXT_LEAVES,
+    VARCHAR_TYPE,
     VARIANT_ABI,
     WHOLE_SCALE_SUFFIX,
 )
 from sqlbabel.python_runtime.exceptions import CrossingError
-from sqlbabel.python_runtime.models import Handler
+from sqlbabel.python_runtime.types import Handler
 
 
-def wrapped(handler: Handler, *, abi: str, arguments: Sequence[str], returns: str) -> Handler:
+def wrapped(*, handler: Handler, abi: str, arguments: Sequence[str], returns: str) -> Handler:
     """`handler` with arguments read as Snowflake passes them and its result checked."""
     whole: list[bool] = [is_whole_number(argument) for argument in arguments]
 
@@ -34,12 +37,12 @@ def wrapped(handler: Handler, *, abi: str, arguments: Sequence[str], returns: st
         result: Any = handler(*passed)
         if abi == VARIANT_ABI:
             return variant_text(result)
-        checked: Any = scalar_result(result, returns)
+        checked: Any = scalar_result(result=result, returns=returns)
         if checked is not None and returns.upper() == DOUBLE_TYPE:
             return repr(float(checked))
         return checked
 
-    call.__signature__ = inspect.Signature(  # ty: ignore[unresolved-attribute]
+    call.__dict__["__signature__"] = inspect.Signature(
         [
             inspect.Parameter(f"argument_{index}", inspect.Parameter.POSITIONAL_ONLY)
             for index in range(len(arguments))
@@ -54,7 +57,7 @@ def is_whole_number(duckdb_type: str) -> bool:
     return upper.startswith(DECIMAL_PREFIX) and upper.endswith(WHOLE_SCALE_SUFFIX)
 
 
-def scalar_result(result: Any, returns: str) -> Any:
+def scalar_result(*, result: Any, returns: str) -> Any:
     """`result` when it crosses into `returns` as recorded, else raise."""
     if result is None:
         return None
@@ -62,12 +65,12 @@ def scalar_result(result: Any, returns: str) -> Any:
     is_int: bool = isinstance(result, int) and not isinstance(result, bool)
     crosses: bool = (
         isinstance(result, str)
-        if upper == "VARCHAR"
+        if upper == VARCHAR_TYPE
         else isinstance(result, bool)
-        if upper == "BOOLEAN"
+        if upper == BOOLEAN_TYPE
         else isinstance(result, float) or (is_int and abs(result) <= LARGEST_EXACT_FLOAT_INTEGER)
-        if upper == "DOUBLE"
-        else is_int or exact_decimal(result, upper)
+        if upper == DOUBLE_TYPE
+        else is_int or exact_decimal(result=result, duckdb_type=upper)
         if upper.startswith(DECIMAL_PREFIX)
         else False
     )
@@ -76,7 +79,7 @@ def scalar_result(result: Any, returns: str) -> Any:
     return result
 
 
-def exact_decimal(result: Any, duckdb_type: str) -> bool:
+def exact_decimal(*, result: Any, duckdb_type: str) -> bool:
     """Whether `result` is a finite Decimal within `duckdb_type`'s scale."""
     if not isinstance(result, decimal.Decimal) or not result.is_finite():
         return False
@@ -99,7 +102,7 @@ def variant_text(value: Any) -> str:
         raise CrossingError("a Python datetime with a time zone in a VARIANT")
     if isinstance(value, datetime.datetime) and value.microsecond == 0:
         raise CrossingError("a Python datetime without a fraction of a second in a VARIANT")
-    if isinstance(value, decimal.Decimal) and "E" in str(value).upper():
+    if isinstance(value, decimal.Decimal) and EXPONENT_MARK in str(value).upper():
         raise CrossingError("a Python Decimal in exponent form in a VARIANT")
     if isinstance(value, TEXT_LEAVES):
         return json.dumps(str(value), ensure_ascii=False)

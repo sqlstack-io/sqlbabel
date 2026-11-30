@@ -16,13 +16,13 @@ from sqlbabel.python_runtime.constants import (
     VARIANT_ABI,
 )
 from sqlbabel.python_runtime.exceptions import RegistrationError
-from sqlbabel.python_runtime.models import Handler
+from sqlbabel.python_runtime.types import Handler
 
 
 def register_functions(
-    connection: Any, functions: Sequence[Mapping[str, Any]], handlers: Mapping[str, Handler]
+    *, connection: Any, functions: Sequence[Mapping[str, Any]], handlers: Mapping[str, Handler]
 ) -> None:
-    """Register each function of a report's `python_functions` by its handler, as the converted SQL calls it."""
+    """Register each of a report's `python_functions` by its handler, as converted SQL calls it."""
     import duckdb
 
     if duckdb.__version__ != PINNED_DUCKDB_VERSION:
@@ -42,7 +42,7 @@ def register_functions(
         )
         connection.create_function(
             name,
-            wrapped(handlers[name], abi=abi, arguments=arguments, returns=declared),
+            wrapped(handler=handlers[name], abi=abi, arguments=arguments, returns=declared),
             [duckdb.sqltype(argument) for argument in arguments],
             duckdb.sqltype(returns),
             type="native",
