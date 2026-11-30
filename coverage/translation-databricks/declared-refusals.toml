@@ -16,10 +16,8 @@ statements = [
 [[declared]]
 id = "first-last-order"
 divergence = "first_last_order"
-reason = "FIRST, LAST and ANY_VALUE return the value of a row neither engine orders; the converted SQL raises where the group gives several values rather than pick another one."
+reason = "FIRST and LAST return the value of a row neither engine orders; the converted SQL raises where the group gives several values rather than pick another one."
 statements = [
-  "translation/functions/any-value.toml#t001_types_1",
-  "translation/functions/any-value.toml#t002_types_2",
   "translation/functions/first-value.toml#t001_types_1",
   "translation/functions/first-value.toml#t002_types_2",
   "translation/functions/first.toml#t001_types_1",

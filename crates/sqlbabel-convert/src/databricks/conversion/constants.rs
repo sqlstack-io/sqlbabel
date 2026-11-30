@@ -273,7 +273,9 @@ pub const COLLECT_ORDER: &str = "collect_list_order";
 pub const COLLECT_ORDER_ERROR: &str =
     "collect_list_order: COLLECT_LIST or ARRAY_AGG of several distinct values in no defined order";
 /// FIRST and LAST as aggregates, in each spelling, whose value depends on the order rows arrive.
-pub const ORDERED_PICKS: &[&str] = &["FIRST", "FIRST_VALUE", "LAST", "LAST_VALUE", "ANY_VALUE"];
+pub const ORDERED_PICKS: &[&str] = &["FIRST", "FIRST_VALUE", "LAST", "LAST_VALUE"];
+/// ANY_VALUE, which returns any one of its group's values.
+pub const ANY_VALUE_NAME: &str = "ANY_VALUE";
 /// The divergence of MAX_BY and MIN_BY, which break a tie on their ordering in an order neither engine defines.
 pub const PICK_TIES: &str = "max_by_ties";
 /// What MAX_BY or MIN_BY raises where rows tie on an ordering that decides the result.
@@ -293,8 +295,8 @@ pub const OWN_AGGREGATES: &[&str] = &["REGR_COUNT", PERCENTILE_NAME, "MAX_BY", "
 /// The divergence of FIRST and LAST as aggregates, whose row order neither engine defines.
 pub const PICK_ORDER: &str = "first_last_order";
 /// What FIRST or LAST raises where the rows of a group give several values.
-pub const PICK_ORDER_ERROR: &str =
-    "first_last_order: FIRST or LAST over rows giving several values in no defined order";
+pub const PICK_ORDER_ERROR: &str = "first_last_order: FIRST or LAST over rows giving several values in no defined order; \
+     MIN_BY, MAX_BY or ARRAY_SORT of the collected values picks one deterministically";
 /// The functions whose result an array's element order cannot change, so a COLLECT_LIST passed straight in needs no check.
 pub const ORDER_FREE_READERS: &[&str] = &[
     "SIZE",

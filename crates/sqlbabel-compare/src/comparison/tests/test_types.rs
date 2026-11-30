@@ -27,6 +27,16 @@ pub(crate) struct ColumnToleranceTestCase {
     pub(crate) expected_mismatch: Option<MismatchKind>,
 }
 
+/// A recording and replay against the members query's result, which lists each group's values in column 1.
+pub(crate) struct MembersTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) recorded: Vec<TestColumn>,
+    pub(crate) replayed: Vec<TestColumn>,
+    pub(crate) members: Vec<TestColumn>,
+    pub(crate) order: RowOrder,
+    pub(crate) expected_mismatch: Option<MismatchKind>,
+}
+
 pub(crate) struct RecordingsTestCase {
     pub(crate) description: &'static str,
     pub(crate) stored: Vec<TestColumn>,

@@ -2,8 +2,8 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use arrow::array::{
-    ArrayRef, Date32Array, Decimal128Array, Float64Array, Int64Array, StringArray,
-    TimestampMicrosecondArray, TimestampNanosecondArray,
+    ArrayRef, Date32Array, Decimal128Array, Float64Array, Int64Array, Int64Builder, ListBuilder,
+    StringArray, TimestampMicrosecondArray, TimestampNanosecondArray,
 };
 use arrow::datatypes::{Field, Schema};
 use arrow::record_batch::RecordBatch;
@@ -13,9 +13,10 @@ use sqlbabel_policy::policy::models::{
 };
 
 use crate::comparison::main::compare_recordings::compare_recordings;
+use crate::comparison::main::compare_with_members::compare_with_members;
 use crate::comparison::main::compare_with_replay::compare_with_replay;
 use crate::comparison::models::{MismatchKind, RecordedColumn, RecordedResult, RowOrder};
-use crate::comparison::tests::test_types::TestColumn;
+use crate::comparison::tests::test_types::{MembersTestCase, TestColumn};
 use crate::values::models::ResultSet;
 
 pub(crate) fn int64(values: &[Option<i64>]) -> ArrayRef {
@@ -179,4 +180,26 @@ pub(crate) fn recordings_mismatch(
     compare_recordings(&recorded(stored), &recorded(fresh), RowOrder::Ordered)
         .err()
         .map(|mismatch| mismatch.kind)
+}
+
+/// A list column of 64-bit integers, one list or NULL per row.
+pub(crate) fn int64_lists(lists: &[Option<&[Option<i64>]>]) -> ArrayRef {
+    let mut builder = ListBuilder::new(Int64Builder::new());
+    builder.extend(lists.iter().map(|list| list.map(<[Option<i64>]>::to_vec)));
+    Arc::new(builder.finish())
+}
+
+/// The mismatch of `test_case`, its column 1 a member column, under an exact comparator.
+pub(crate) fn members_mismatch(test_case: &MembersTestCase) -> Option<MismatchKind> {
+    compare_with_members(
+        (
+            &recorded(&test_case.recorded),
+            &result_set(&test_case.replayed),
+            &result_set(&test_case.members),
+        ),
+        test_case.order,
+        &comparator(0),
+    )
+    .err()
+    .map(|mismatch| mismatch.kind)
 }

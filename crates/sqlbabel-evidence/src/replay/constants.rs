@@ -59,3 +59,7 @@ pub const SELECT_ITEMS: &str = "select_list";
 pub const COUNT_COLUMN: &str = "Count";
 /// The one column DuckDB answers a statement with when it changes no rows and reports no count.
 pub const SUCCESS_COLUMN: &str = "Success";
+/// DuckDB's aggregate returning any one of a group's values, which a members query replaces.
+pub const MEMBER_FUNCTION: &str = "any_value";
+/// DuckDB's aggregate collecting a group's values, NULLs among them, that a members query calls instead.
+pub const MEMBERS_FUNCTION: &str = "list";

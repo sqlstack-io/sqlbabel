@@ -6,6 +6,7 @@ use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_policy::policy::constants::ANY_VALUE_CHOICE;
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::{
@@ -31,17 +32,17 @@ use crate::databricks::conversion::_helpers::support::tree::{
 };
 use crate::databricks::conversion::_helpers::support::typing::rejected_cast;
 use crate::databricks::conversion::constants::{
-    AGGREGATE_RULE, AGGREGATES, ARRAY_SORT_NAME, BITMAP_BITS, BITMAP_POSITION_ERROR, CASE_RULE,
-    CAST_FUNCTIONS, CAST_RULE, COALESCE_NAME, COLLECT_ORDER, COLLECT_ORDER_ERROR, CONCAT_RULE,
-    COUNT_NAME, COUNTER_DIFF_NAME, DECODE_CHARSET_ARGUMENTS, DEVIATIONS, DOUBLE_EXACT_DIGITS,
-    DOUBLE_EXACT_INTEGERS, EXACT_FRACTION_STEPS, FLOAT_ELEMENTS, IDENTIFIER_NAME, IN_LIST_RULE,
-    INEXACT_SUM_ERROR, LAMBDA_ELEMENT, LAMBDA_FUNCTIONS, LAMBDA_INDEX, LAMBDA_TOTAL,
-    MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS, MIN_LIST_ARGUMENTS, MODE_TIES,
-    MODE_TIES_ERROR, MOMENT_ORDER, MOMENT_SPREAD, NANOS_TIMESTAMP_ERROR, ORDER_FREE_READERS,
-    ORDERED_PICKS, ORDERING_FUNCTIONS, PERCENTILE_NAME, PICK_COUNT_EMPTY_ERROR, PICK_ORDER,
-    PICK_ORDER_ERROR, PICK_TIES, PICK_TIES_ERROR, RANGE_NAME, SAME_FUNCTION_RULE, SAME_FUNCTIONS,
-    SAMPLE_MOMENTS, STRING_AGG_FUNCTION, TIME_DIFF_NAME, UNIT_ARGUMENTS, UNIT_FUNCTIONS,
-    UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
+    AGGREGATE_RULE, AGGREGATES, ANY_VALUE_NAME, ARRAY_SORT_NAME, BITMAP_BITS,
+    BITMAP_POSITION_ERROR, CASE_RULE, CAST_FUNCTIONS, CAST_RULE, COALESCE_NAME, COLLECT_ORDER,
+    COLLECT_ORDER_ERROR, CONCAT_RULE, COUNT_NAME, COUNTER_DIFF_NAME, DECODE_CHARSET_ARGUMENTS,
+    DEVIATIONS, DOUBLE_EXACT_DIGITS, DOUBLE_EXACT_INTEGERS, EXACT_FRACTION_STEPS, FLOAT_ELEMENTS,
+    IDENTIFIER_NAME, IN_LIST_RULE, INEXACT_SUM_ERROR, LAMBDA_ELEMENT, LAMBDA_FUNCTIONS,
+    LAMBDA_INDEX, LAMBDA_TOTAL, MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS,
+    MIN_LIST_ARGUMENTS, MODE_TIES, MODE_TIES_ERROR, MOMENT_ORDER, MOMENT_SPREAD,
+    NANOS_TIMESTAMP_ERROR, ORDER_FREE_READERS, ORDERED_PICKS, ORDERING_FUNCTIONS, PERCENTILE_NAME,
+    PICK_COUNT_EMPTY_ERROR, PICK_ORDER, PICK_ORDER_ERROR, PICK_TIES, PICK_TIES_ERROR, RANGE_NAME,
+    SAME_FUNCTION_RULE, SAME_FUNCTIONS, SAMPLE_MOMENTS, STRING_AGG_FUNCTION, TIME_DIFF_NAME,
+    UNIT_ARGUMENTS, UNIT_FUNCTIONS, UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal, Signature};
 
@@ -80,6 +81,9 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
     };
     if ORDERED_PICKS.contains(&name.as_str()) && !distinct {
         return ordered_pick(&name, args, site);
+    }
+    if name == ANY_VALUE_NAME && !distinct {
+        return any_pick(&name, args, site);
     }
     if aggregated {
         let call = Aggregate {
@@ -314,6 +318,36 @@ fn aggregate_filter(name: &str, filter: &Value, site: Site<'_>) -> Result<String
 
 /// `FIRST`, `LAST` or a `_VALUE` spelling as an aggregate: the value where every row of the group gives the same one, NULLs counted unless the second argument is TRUE; elsewhere it raises, relying on first_last_order.
 fn ordered_pick(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let (value, ignore_nulls) = picked(name, args, site)?;
+    site.log.divergence(PICK_ORDER, &format!("fn:{name}"));
+    let x = &value.sql;
+    let single = match ignore_nulls {
+        true => format!("count(DISTINCT {x}) <= 1"),
+        false => format!("count(DISTINCT {x}) <= 1 AND (count({x}) = 0 OR count({x}) = count(*))"),
+    };
+    Ok(typed(
+        format!(
+            "(CASE WHEN {single} THEN min({x}) ELSE {raise} END)",
+            raise = raised(PICK_ORDER_ERROR)
+        ),
+        value.data_type,
+    ))
+}
+
+/// `ANY_VALUE` as an aggregate: any one of the group's values, NULL among them unless the second argument is TRUE, relying on any_value_choice.
+fn any_pick(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let (value, ignore_nulls) = picked(name, args, site)?;
+    site.log.divergence(ANY_VALUE_CHOICE, &format!("fn:{name}"));
+    let x = &value.sql;
+    let sql = match ignore_nulls {
+        true => format!("any_value({x}) FILTER (WHERE {x} IS NOT NULL)"),
+        false => format!("any_value({x})"),
+    };
+    Ok(typed(sql, value.data_type))
+}
+
+/// The argument of a FIRST, LAST or ANY_VALUE aggregate, converted, and whether its second argument skips NULLs.
+fn picked(name: &str, args: &[Value], site: Site<'_>) -> Result<(Emitted, bool), Refusal> {
     if !site.aggregates {
         return Err(refused_function(
             name,
@@ -364,19 +398,7 @@ fn ordered_pick(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, R
             ),
         ));
     }
-    site.log.divergence(PICK_ORDER, &format!("fn:{name}"));
-    let x = &value.sql;
-    let single = match ignore_nulls {
-        true => format!("count(DISTINCT {x}) <= 1"),
-        false => format!("count(DISTINCT {x}) <= 1 AND (count({x}) = 0 OR count({x}) = count(*))"),
-    };
-    Ok(typed(
-        format!(
-            "(CASE WHEN {single} THEN min({x}) ELSE {raise} END)",
-            raise = raised(PICK_ORDER_ERROR)
-        ),
-        value.data_type,
-    ))
+    Ok((value, ignore_nulls))
 }
 
 /// An aggregate of one argument or `COUNT(*)`, typed as Databricks types it: an INT SUM as BIGINT, COUNT_IF 0 over NULLs, a DOUBLE SUM only where every order of addition is exact, relying on float_sum_order.

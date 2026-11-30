@@ -55,7 +55,10 @@ pub(crate) fn compare_rows(
     Ok(())
 }
 
-fn decoded(result: &ResultSet, rules: &RowRules) -> Result<Vec<Vec<CanonicalValue>>, Mismatch> {
+pub(crate) fn decoded(
+    result: &ResultSet,
+    rules: &RowRules,
+) -> Result<Vec<Vec<CanonicalValue>>, Mismatch> {
     let rows = canonical_rows(result).map_err(|detail| Mismatch {
         kind: MismatchKind::Unsupported,
         detail,
@@ -74,7 +77,7 @@ fn normalised_row(row: Vec<CanonicalValue>, rules: &RowRules) -> Vec<CanonicalVa
         .collect()
 }
 
-fn normalised(value: CanonicalValue, index: usize, rules: &RowRules) -> CanonicalValue {
+pub(crate) fn normalised(value: CanonicalValue, index: usize, rules: &RowRules) -> CanonicalValue {
     match value {
         CanonicalValue::Text(text) if rules.json_columns.get(index).copied().unwrap_or(false) => {
             CanonicalValue::Text(compact_json(&text))
@@ -115,7 +118,7 @@ fn without_zone_label(value: CanonicalValue) -> CanonicalValue {
     }
 }
 
-fn values_match(
+pub(crate) fn values_match(
     expected: &CanonicalValue,
     actual: &CanonicalValue,
     column: usize,

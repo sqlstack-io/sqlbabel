@@ -7,9 +7,12 @@ const ERROR_ENDING: &str = ", never a different value.";
 
 const VALUE_ENDING: &str = ", with no error.";
 
-const ENDINGS: [(DivergenceFailure, &str); 2] = [
+const MEMBER_ENDING: &str = ", never a value outside the group.";
+
+const ENDINGS: [(DivergenceFailure, &str); 3] = [
     (DivergenceFailure::Loud, ERROR_ENDING),
     (DivergenceFailure::Value, VALUE_ENDING),
+    (DivergenceFailure::Member, MEMBER_ENDING),
 ];
 
 /// The known differences the built-in defaults refuse: every other one is allowed.

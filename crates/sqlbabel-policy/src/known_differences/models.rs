@@ -27,6 +27,7 @@ impl KnownDifference {
         match self.failure {
             DivergenceFailure::Value => "a different value",
             DivergenceFailure::Loud => "an error",
+            DivergenceFailure::Member => "another of the group's values",
         }
     }
 
