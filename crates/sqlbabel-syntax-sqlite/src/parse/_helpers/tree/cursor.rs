@@ -36,6 +36,16 @@ pub(crate) fn is_nm(token: &Token) -> bool {
     is_idj(token) || token.kind == TokenKind::String
 }
 
+/// `id`: `ID` or `INDEXED`.
+pub(crate) fn is_id_or_indexed(token: &Token) -> bool {
+    is_id(token) || token.kind == TokenKind::Keyword("INDEXED")
+}
+
+/// The text of `token` as written, quotes included.
+pub(crate) fn written<'sql>(sql: &'sql str, token: &Token) -> &'sql str {
+    &sql[token.start..token.end]
+}
+
 /// A name token as an identifier; a quoted name or a string used as a name is marked quoted.
 pub(crate) fn identifier(token: &Token) -> Identifier {
     match token.kind {
@@ -55,6 +65,10 @@ pub(crate) struct Parser<'sql> {
     pub(crate) opaque: bool,
     /// An action's error SQLite raises once the token at this index, which triggered the action, is taken.
     pub(crate) pending: Option<(ParseError, usize)>,
+    /// The token at which SQLite fails with an error the parser does not report, so later checks are silent.
+    pub(crate) halted: Option<usize>,
+    /// A check SQLite makes only once the whole statement has parsed, as when it codes it.
+    pub(crate) late: Option<ParseError>,
 }
 
 impl<'sql> Parser<'sql> {
@@ -67,6 +81,8 @@ impl<'sql> Parser<'sql> {
             gaps: Vec::new(),
             opaque: false,
             pending: None,
+            halted: None,
+            late: None,
         }
     }
 
@@ -90,6 +106,11 @@ impl<'sql> Parser<'sql> {
 
     pub(crate) fn kw(&self, token: &str) -> bool {
         self.kw_at(0, token)
+    }
+
+    /// Whether the current token is a keyword whose grammar token is in `tokens`.
+    pub(crate) fn kw_in(&self, tokens: &[&str]) -> bool {
+        matches!(self.kind_at(0), Some(TokenKind::Keyword(found)) if tokens.contains(&found))
     }
 
     /// Whether the token `offset` ahead is the punctuation or operator `token`.
@@ -181,9 +202,30 @@ impl<'sql> Parser<'sql> {
 
     /// Holds an action's error until the token at the cursor is taken, as SQLite reduces then shifts.
     pub(crate) fn defer(&mut self, error: ParseError) {
-        if self.pending.is_none() {
+        if self.pending.is_none() && !self.halted_before() {
             self.pending = Some((error, self.at));
         }
+    }
+
+    /// Holds a build.c check's error as `defer` does; a later error at the same token replaces it.
+    pub(crate) fn defer_latest(&mut self, error: ParseError) {
+        if self.pending.as_ref().is_none_or(|(_, at)| *at == self.at) && !self.halted_before() {
+            self.pending = Some((error, self.at));
+        }
+    }
+
+    /// Records that SQLite fails here with an error it does not class as syntax, replacing one at this token.
+    pub(crate) fn halt(&mut self) {
+        if self.halted_before() || self.pending.as_ref().is_some_and(|(_, at)| *at < self.at) {
+            return;
+        }
+        self.pending = None;
+        self.halted = Some(self.at);
+    }
+
+    /// Whether SQLite has already failed before the cursor with an error the parser does not report.
+    pub(crate) fn halted_before(&self) -> bool {
+        self.halted.is_some_and(|at| at < self.at)
     }
 
     /// The depth limit's refusal at the cursor, a guard rather than a syntax verdict.

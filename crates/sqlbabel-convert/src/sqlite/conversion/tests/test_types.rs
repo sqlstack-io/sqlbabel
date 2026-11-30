@@ -23,3 +23,13 @@ pub(crate) struct RefuseTestCase {
     pub(crate) statement: &'static str,
     pub(crate) expected_construct: &'static str,
 }
+
+/// An effect case's SQLite setup and statements, and the DuckDB statements they convert to, or the refusal text that stops them.
+pub(crate) struct EffectTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) setup: &'static [&'static str],
+    pub(crate) statements: &'static [&'static str],
+    pub(crate) expected_statements: &'static [&'static str],
+    /// Empty when the case converts.
+    pub(crate) expected_refusal: &'static str,
+}

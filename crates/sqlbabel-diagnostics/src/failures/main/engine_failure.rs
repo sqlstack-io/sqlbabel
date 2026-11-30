@@ -1,9 +1,10 @@
 //! `engine_failure`: the kind of a DuckDB error message.
 
 use crate::failures::constants::{
-    DUCKDB_MESSAGE_KINDS, ERROR_TAG_PREFIX, RAISE_ID_MARKER, SNOWFLAKE_ERRORS,
+    CONSTRAINT_ERROR_PREFIX, DUCKDB_MESSAGE_KINDS, ERROR_TAG_PREFIX, RAISE_ID_MARKER,
+    SNOWFLAKE_ERRORS,
 };
-use crate::failures::models::DuckdbFailure;
+use crate::failures::models::{DuckdbFailure, ErrorKind};
 
 /// A building block's tagged Snowflake error when the message has one, else DuckDB's own kind.
 pub fn engine_failure(message: &str) -> Option<DuckdbFailure> {
@@ -19,6 +20,12 @@ pub fn engine_failure(message: &str) -> Option<DuckdbFailure> {
                 kind: *kind,
                 snowflake: Some(*code),
             });
+    }
+    if message.starts_with(CONSTRAINT_ERROR_PREFIX) {
+        return Some(DuckdbFailure {
+            kind: ErrorKind::ConstraintViolation,
+            snowflake: None,
+        });
     }
     DUCKDB_MESSAGE_KINDS
         .iter()

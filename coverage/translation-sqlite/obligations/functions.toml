@@ -1,5 +1,5 @@
 # Translation obligations of family functions: per form, the generated cases' storage-class
-# combinations and NULL arguments, each met by its one case. Written by
+# combinations and NULL arguments, and the effect cases, each met by its one case. Written by
 # scripts/build_translation_obligations_sqlite.py from the published cases' tags;
 # boundary cases are uncited. See README.md.
 
@@ -529,6 +529,1282 @@ note = "total with NULL arguments."
 catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
 reading = "the storage classes the generator gave the arguments the page names"
 cases = ["cases/translation/functions/aggregate.total.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.datetime.date.t001"
+form = "sl.functions.datetime.date"
+kind = "type_combination"
+target = "text"
+note = "date with fixed arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/datetime.date.toml#t001_types_fixed"]
+required = true
+
+[[obligation]]
+id = "sl.functions.datetime.date.t002"
+form = "sl.functions.datetime.date"
+kind = "null_argument"
+target = "text"
+note = "date with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/datetime.date.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.datetime.datetime.t001"
+form = "sl.functions.datetime.datetime"
+kind = "type_combination"
+target = "text"
+note = "datetime with fixed arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/datetime.datetime.toml#t001_types_fixed"]
+required = true
+
+[[obligation]]
+id = "sl.functions.datetime.datetime.t002"
+form = "sl.functions.datetime.datetime"
+kind = "null_argument"
+target = "text"
+note = "datetime with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/datetime.datetime.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.datetime.julianday.t001"
+form = "sl.functions.datetime.julianday"
+kind = "type_combination"
+target = "text"
+note = "julianday with fixed arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/datetime.julianday.toml#t001_types_fixed"]
+required = true
+
+[[obligation]]
+id = "sl.functions.datetime.julianday.t002"
+form = "sl.functions.datetime.julianday"
+kind = "null_argument"
+target = "text"
+note = "julianday with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/datetime.julianday.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.datetime.modifiers.t001"
+form = "sl.functions.datetime.modifiers"
+kind = "type_combination"
+target = "text"
+note = "datetime with day, hour, minute, second, month and year modifiers; a month past the 31st runs into the next month."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/datetime.modifiers.toml#h001_units"]
+required = true
+
+[[obligation]]
+id = "sl.functions.datetime.modifiers.t002"
+form = "sl.functions.datetime.modifiers"
+kind = "type_combination"
+target = "text"
+note = "date with start of, end of and weekday modifiers."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/datetime.modifiers.toml#h002_start_end_weekday"]
+required = true
+
+[[obligation]]
+id = "sl.functions.datetime.modifiers.t003"
+form = "sl.functions.datetime.modifiers"
+kind = "type_combination"
+target = "integer"
+note = "datetime of numbers read as Unix seconds and by auto."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/datetime.modifiers.toml#h003_unixepoch_auto"]
+required = true
+
+[[obligation]]
+id = "sl.functions.datetime.modifiers.t004"
+form = "sl.functions.datetime.modifiers"
+kind = "null_argument"
+target = "text"
+note = "modifiers over NULL, a modifier SQLite applies to no time, and text SQLite reads as no time."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/datetime.modifiers.toml#h004_null_and_unknown"]
+required = true
+
+[[obligation]]
+id = "sl.functions.datetime.strftime.t001"
+form = "sl.functions.datetime.strftime"
+kind = "type_combination"
+target = "text"
+note = "strftime with every conversion DuckDB writes alike or the rule writes itself."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/datetime.strftime.toml#h001_conversions"]
+required = true
+
+[[obligation]]
+id = "sl.functions.datetime.time.t001"
+form = "sl.functions.datetime.time"
+kind = "type_combination"
+target = "text"
+note = "time with fixed arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/datetime.time.toml#t001_types_fixed"]
+required = true
+
+[[obligation]]
+id = "sl.functions.datetime.time.t002"
+form = "sl.functions.datetime.time"
+kind = "null_argument"
+target = "text"
+note = "time with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/datetime.time.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.datetime.timediff.t001"
+form = "sl.functions.datetime.timediff"
+kind = "type_combination"
+target = "text, text"
+note = "timediff of times apart, both ways, with fractional seconds."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/datetime.timediff.toml#h001_apart"]
+required = true
+
+[[obligation]]
+id = "sl.functions.datetime.unixepoch.t001"
+form = "sl.functions.datetime.unixepoch"
+kind = "type_combination"
+target = "text"
+note = "unixepoch with fixed arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/datetime.unixepoch.toml#t001_types_fixed"]
+required = true
+
+[[obligation]]
+id = "sl.functions.datetime.unixepoch.t002"
+form = "sl.functions.datetime.unixepoch"
+kind = "null_argument"
+target = "text"
+note = "unixepoch with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/datetime.unixepoch.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json.t001"
+form = "sl.functions.json.json"
+kind = "type_combination"
+target = "text"
+note = "json with fixed arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json.toml#t001_types_fixed"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json.t002"
+form = "sl.functions.json.json"
+kind = "null_argument"
+target = "text"
+note = "json with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-array.t001"
+form = "sl.functions.json.json-array"
+kind = "type_combination"
+target = "integer, integer"
+note = "json_array with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-array.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-array.t002"
+form = "sl.functions.json.json-array"
+kind = "type_combination"
+target = "real, real"
+note = "json_array with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-array.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-array.t003"
+form = "sl.functions.json.json-array"
+kind = "type_combination"
+target = "text, text"
+note = "json_array with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-array.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-array.t004"
+form = "sl.functions.json.json-array"
+kind = "null_argument"
+target = "integer, integer"
+note = "json_array with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-array.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-array-insert.t001"
+form = "sl.functions.json.json-array-insert"
+kind = "type_combination"
+target = "text, text, integer"
+note = "json_array_insert with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-array-insert.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-array-insert.t002"
+form = "sl.functions.json.json-array-insert"
+kind = "type_combination"
+target = "text, text, real"
+note = "json_array_insert with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-array-insert.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-array-insert.t003"
+form = "sl.functions.json.json-array-insert"
+kind = "type_combination"
+target = "text, text, text"
+note = "json_array_insert with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-array-insert.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-array-insert.t004"
+form = "sl.functions.json.json-array-insert"
+kind = "null_argument"
+target = "text, text, integer"
+note = "json_array_insert with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-array-insert.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-array-length.t001"
+form = "sl.functions.json.json-array-length"
+kind = "type_combination"
+target = "text"
+note = "json_array_length with fixed arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-array-length.toml#t001_types_fixed"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-array-length.t002"
+form = "sl.functions.json.json-array-length"
+kind = "null_argument"
+target = "text"
+note = "json_array_length with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-array-length.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-each.t001"
+form = "sl.functions.json.json-each"
+kind = "type_combination"
+target = "text"
+note = "json_each of arrays of integers beside the documents' rows; a NULL document gives no rows."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-each.toml#h001_arrays"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-error-position.t001"
+form = "sl.functions.json.json-error-position"
+kind = "type_combination"
+target = "text"
+note = "json_error_position with fixed arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-error-position.toml#t001_types_fixed"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-error-position.t002"
+form = "sl.functions.json.json-error-position"
+kind = "null_argument"
+target = "text"
+note = "json_error_position with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-error-position.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-extract.t001"
+form = "sl.functions.json.json-extract"
+kind = "type_combination"
+target = "text, text"
+note = "json_extract with fixed arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-extract.toml#t001_types_fixed"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-extract.t002"
+form = "sl.functions.json.json-extract"
+kind = "null_argument"
+target = "text, text"
+note = "json_extract with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-extract.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-group-array.t001"
+form = "sl.functions.json.json-group-array"
+kind = "type_combination"
+target = "integer"
+note = "json_group_array with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-group-array.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-group-array.t002"
+form = "sl.functions.json.json-group-array"
+kind = "type_combination"
+target = "real"
+note = "json_group_array with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-group-array.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-group-array.t003"
+form = "sl.functions.json.json-group-array"
+kind = "type_combination"
+target = "text"
+note = "json_group_array with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-group-array.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-group-array.t004"
+form = "sl.functions.json.json-group-array"
+kind = "null_argument"
+target = "integer"
+note = "json_group_array with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-group-array.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-group-object.t001"
+form = "sl.functions.json.json-group-object"
+kind = "type_combination"
+target = "text, integer"
+note = "json_group_object with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-group-object.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-group-object.t002"
+form = "sl.functions.json.json-group-object"
+kind = "type_combination"
+target = "text, real"
+note = "json_group_object with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-group-object.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-group-object.t003"
+form = "sl.functions.json.json-group-object"
+kind = "type_combination"
+target = "text, text"
+note = "json_group_object with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-group-object.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-group-object.t004"
+form = "sl.functions.json.json-group-object"
+kind = "null_argument"
+target = "text, integer"
+note = "json_group_object with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-group-object.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-insert.t001"
+form = "sl.functions.json.json-insert"
+kind = "type_combination"
+target = "text, text, integer"
+note = "json_insert with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-insert.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-insert.t002"
+form = "sl.functions.json.json-insert"
+kind = "type_combination"
+target = "text, text, real"
+note = "json_insert with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-insert.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-insert.t003"
+form = "sl.functions.json.json-insert"
+kind = "type_combination"
+target = "text, text, text"
+note = "json_insert with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-insert.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-insert.t004"
+form = "sl.functions.json.json-insert"
+kind = "null_argument"
+target = "text, text, integer"
+note = "json_insert with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-insert.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-object.t001"
+form = "sl.functions.json.json-object"
+kind = "type_combination"
+target = "text, integer"
+note = "json_object with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-object.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-object.t002"
+form = "sl.functions.json.json-object"
+kind = "type_combination"
+target = "text, real"
+note = "json_object with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-object.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-object.t003"
+form = "sl.functions.json.json-object"
+kind = "type_combination"
+target = "text, text"
+note = "json_object with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-object.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-object.t004"
+form = "sl.functions.json.json-object"
+kind = "null_argument"
+target = "text, integer"
+note = "json_object with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-object.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-patch.t001"
+form = "sl.functions.json.json-patch"
+kind = "type_combination"
+target = "text, text"
+note = "json_patch with fixed arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-patch.toml#t001_types_fixed"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-patch.t002"
+form = "sl.functions.json.json-patch"
+kind = "null_argument"
+target = "text, text"
+note = "json_patch with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-patch.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-pretty.t001"
+form = "sl.functions.json.json-pretty"
+kind = "type_combination"
+target = "text"
+note = "json_pretty with fixed arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-pretty.toml#t001_types_fixed"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-pretty.t002"
+form = "sl.functions.json.json-pretty"
+kind = "null_argument"
+target = "text"
+note = "json_pretty with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-pretty.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-quote.t001"
+form = "sl.functions.json.json-quote"
+kind = "type_combination"
+target = "integer"
+note = "json_quote with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-quote.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-quote.t002"
+form = "sl.functions.json.json-quote"
+kind = "type_combination"
+target = "real"
+note = "json_quote with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-quote.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-quote.t003"
+form = "sl.functions.json.json-quote"
+kind = "type_combination"
+target = "text"
+note = "json_quote with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-quote.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-quote.t004"
+form = "sl.functions.json.json-quote"
+kind = "null_argument"
+target = "integer"
+note = "json_quote with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-quote.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-remove.t001"
+form = "sl.functions.json.json-remove"
+kind = "type_combination"
+target = "text, text"
+note = "json_remove with fixed arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-remove.toml#t001_types_fixed"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-remove.t002"
+form = "sl.functions.json.json-remove"
+kind = "null_argument"
+target = "text, text"
+note = "json_remove with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-remove.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-replace.t001"
+form = "sl.functions.json.json-replace"
+kind = "type_combination"
+target = "text, text, integer"
+note = "json_replace with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-replace.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-replace.t002"
+form = "sl.functions.json.json-replace"
+kind = "type_combination"
+target = "text, text, real"
+note = "json_replace with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-replace.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-replace.t003"
+form = "sl.functions.json.json-replace"
+kind = "type_combination"
+target = "text, text, text"
+note = "json_replace with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-replace.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-replace.t004"
+form = "sl.functions.json.json-replace"
+kind = "null_argument"
+target = "text, text, integer"
+note = "json_replace with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-replace.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-set.t001"
+form = "sl.functions.json.json-set"
+kind = "type_combination"
+target = "text, text, integer"
+note = "json_set with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-set.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-set.t002"
+form = "sl.functions.json.json-set"
+kind = "type_combination"
+target = "text, text, real"
+note = "json_set with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-set.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-set.t003"
+form = "sl.functions.json.json-set"
+kind = "type_combination"
+target = "text, text, text"
+note = "json_set with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-set.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-set.t004"
+form = "sl.functions.json.json-set"
+kind = "null_argument"
+target = "text, text, integer"
+note = "json_set with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-set.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-tree.t001"
+form = "sl.functions.json.json-tree"
+kind = "type_combination"
+target = "text"
+note = "json_tree of nested arrays: every element, the root without a key."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-tree.toml#h001_nested_arrays"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-type.t001"
+form = "sl.functions.json.json-type"
+kind = "type_combination"
+target = "text"
+note = "json_type with fixed arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-type.toml#t001_types_fixed"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-type.t002"
+form = "sl.functions.json.json-type"
+kind = "null_argument"
+target = "text"
+note = "json_type with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-type.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-valid.t001"
+form = "sl.functions.json.json-valid"
+kind = "type_combination"
+target = "text"
+note = "json_valid with fixed arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-valid.toml#t001_types_fixed"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.json-valid.t002"
+form = "sl.functions.json.json-valid"
+kind = "null_argument"
+target = "text"
+note = "json_valid with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.json-valid.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb.t001"
+form = "sl.functions.json.jsonb"
+kind = "type_combination"
+target = "text"
+note = "jsonb with fixed arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb.toml#t001_types_fixed"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb.t002"
+form = "sl.functions.json.jsonb"
+kind = "null_argument"
+target = "text"
+note = "jsonb with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-array.t001"
+form = "sl.functions.json.jsonb-array"
+kind = "type_combination"
+target = "integer, integer"
+note = "jsonb_array with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-array.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-array.t002"
+form = "sl.functions.json.jsonb-array"
+kind = "type_combination"
+target = "real, real"
+note = "jsonb_array with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-array.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-array.t003"
+form = "sl.functions.json.jsonb-array"
+kind = "type_combination"
+target = "text, text"
+note = "jsonb_array with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-array.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-array.t004"
+form = "sl.functions.json.jsonb-array"
+kind = "null_argument"
+target = "integer, integer"
+note = "jsonb_array with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-array.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-array-insert.t001"
+form = "sl.functions.json.jsonb-array-insert"
+kind = "type_combination"
+target = "text, text, integer"
+note = "jsonb_array_insert with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-array-insert.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-array-insert.t002"
+form = "sl.functions.json.jsonb-array-insert"
+kind = "type_combination"
+target = "text, text, real"
+note = "jsonb_array_insert with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-array-insert.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-array-insert.t003"
+form = "sl.functions.json.jsonb-array-insert"
+kind = "type_combination"
+target = "text, text, text"
+note = "jsonb_array_insert with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-array-insert.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-array-insert.t004"
+form = "sl.functions.json.jsonb-array-insert"
+kind = "null_argument"
+target = "text, text, integer"
+note = "jsonb_array_insert with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-array-insert.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-each.t001"
+form = "sl.functions.json.jsonb-each"
+kind = "type_combination"
+target = "text"
+note = "jsonb_each with fixed arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-each.toml#t001_types_fixed"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-each.t002"
+form = "sl.functions.json.jsonb-each"
+kind = "null_argument"
+target = "text"
+note = "jsonb_each with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-each.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-extract.t001"
+form = "sl.functions.json.jsonb-extract"
+kind = "type_combination"
+target = "text, text"
+note = "jsonb_extract with fixed arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-extract.toml#t001_types_fixed"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-extract.t002"
+form = "sl.functions.json.jsonb-extract"
+kind = "null_argument"
+target = "text, text"
+note = "jsonb_extract with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-extract.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-group-array.t001"
+form = "sl.functions.json.jsonb-group-array"
+kind = "type_combination"
+target = "integer"
+note = "jsonb_group_array with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-group-array.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-group-array.t002"
+form = "sl.functions.json.jsonb-group-array"
+kind = "type_combination"
+target = "real"
+note = "jsonb_group_array with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-group-array.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-group-array.t003"
+form = "sl.functions.json.jsonb-group-array"
+kind = "type_combination"
+target = "text"
+note = "jsonb_group_array with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-group-array.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-group-array.t004"
+form = "sl.functions.json.jsonb-group-array"
+kind = "null_argument"
+target = "integer"
+note = "jsonb_group_array with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-group-array.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-group-object.t001"
+form = "sl.functions.json.jsonb-group-object"
+kind = "type_combination"
+target = "text, integer"
+note = "jsonb_group_object with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-group-object.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-group-object.t002"
+form = "sl.functions.json.jsonb-group-object"
+kind = "type_combination"
+target = "text, real"
+note = "jsonb_group_object with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-group-object.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-group-object.t003"
+form = "sl.functions.json.jsonb-group-object"
+kind = "type_combination"
+target = "text, text"
+note = "jsonb_group_object with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-group-object.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-group-object.t004"
+form = "sl.functions.json.jsonb-group-object"
+kind = "null_argument"
+target = "text, integer"
+note = "jsonb_group_object with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-group-object.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-insert.t001"
+form = "sl.functions.json.jsonb-insert"
+kind = "type_combination"
+target = "text, text, integer"
+note = "jsonb_insert with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-insert.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-insert.t002"
+form = "sl.functions.json.jsonb-insert"
+kind = "type_combination"
+target = "text, text, real"
+note = "jsonb_insert with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-insert.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-insert.t003"
+form = "sl.functions.json.jsonb-insert"
+kind = "type_combination"
+target = "text, text, text"
+note = "jsonb_insert with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-insert.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-insert.t004"
+form = "sl.functions.json.jsonb-insert"
+kind = "null_argument"
+target = "text, text, integer"
+note = "jsonb_insert with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-insert.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-object.t001"
+form = "sl.functions.json.jsonb-object"
+kind = "type_combination"
+target = "text, integer"
+note = "jsonb_object with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-object.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-object.t002"
+form = "sl.functions.json.jsonb-object"
+kind = "type_combination"
+target = "text, real"
+note = "jsonb_object with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-object.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-object.t003"
+form = "sl.functions.json.jsonb-object"
+kind = "type_combination"
+target = "text, text"
+note = "jsonb_object with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-object.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-object.t004"
+form = "sl.functions.json.jsonb-object"
+kind = "null_argument"
+target = "text, integer"
+note = "jsonb_object with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-object.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-patch.t001"
+form = "sl.functions.json.jsonb-patch"
+kind = "type_combination"
+target = "text, text"
+note = "jsonb_patch with fixed arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-patch.toml#t001_types_fixed"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-patch.t002"
+form = "sl.functions.json.jsonb-patch"
+kind = "null_argument"
+target = "text, text"
+note = "jsonb_patch with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-patch.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-remove.t001"
+form = "sl.functions.json.jsonb-remove"
+kind = "type_combination"
+target = "text, text"
+note = "jsonb_remove with fixed arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-remove.toml#t001_types_fixed"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-remove.t002"
+form = "sl.functions.json.jsonb-remove"
+kind = "null_argument"
+target = "text, text"
+note = "jsonb_remove with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-remove.toml#t002_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-replace.t001"
+form = "sl.functions.json.jsonb-replace"
+kind = "type_combination"
+target = "text, text, integer"
+note = "jsonb_replace with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-replace.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-replace.t002"
+form = "sl.functions.json.jsonb-replace"
+kind = "type_combination"
+target = "text, text, real"
+note = "jsonb_replace with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-replace.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-replace.t003"
+form = "sl.functions.json.jsonb-replace"
+kind = "type_combination"
+target = "text, text, text"
+note = "jsonb_replace with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-replace.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-replace.t004"
+form = "sl.functions.json.jsonb-replace"
+kind = "null_argument"
+target = "text, text, integer"
+note = "jsonb_replace with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-replace.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-set.t001"
+form = "sl.functions.json.jsonb-set"
+kind = "type_combination"
+target = "text, text, integer"
+note = "jsonb_set with integer arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-set.toml#t001_types_integer"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-set.t002"
+form = "sl.functions.json.jsonb-set"
+kind = "type_combination"
+target = "text, text, real"
+note = "jsonb_set with real arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-set.toml#t002_types_real"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-set.t003"
+form = "sl.functions.json.jsonb-set"
+kind = "type_combination"
+target = "text, text, text"
+note = "jsonb_set with text arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-set.toml#t003_types_text"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-set.t004"
+form = "sl.functions.json.jsonb-set"
+kind = "null_argument"
+target = "text, text, integer"
+note = "jsonb_set with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-set.toml#t004_null"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-tree.t001"
+form = "sl.functions.json.jsonb-tree"
+kind = "type_combination"
+target = "text"
+note = "jsonb_tree with fixed arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-tree.toml#t001_types_fixed"]
+required = true
+
+[[obligation]]
+id = "sl.functions.json.jsonb-tree.t002"
+form = "sl.functions.json.jsonb-tree"
+kind = "null_argument"
+target = "text"
+note = "jsonb_tree with NULL arguments."
+catches = "a NULL argument returning a value, or raising where SQLite returns NULL"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/json.jsonb-tree.toml#t002_null"]
 required = true
 
 [[obligation]]
@@ -1976,6 +3252,28 @@ required = true
 id = "sl.functions.scalar.format.t001"
 form = "sl.functions.scalar.format"
 kind = "type_combination"
+target = "integer, text"
+note = "format of integer and text columns, NULLs written as SQLite writes them."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.format.toml#h001_arguments"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.format.t002"
+form = "sl.functions.scalar.format"
+kind = "type_combination"
+target = "integer"
+note = "format of constant arguments with widths, flags, precision and too few arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.format.toml#h002_constants"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.format.t003"
+form = "sl.functions.scalar.format"
+kind = "type_combination"
 target = "text"
 note = "format with fixed arguments."
 catches = "the arguments' storage classes read another way, or the result stored in another class"
@@ -1984,7 +3282,7 @@ cases = ["cases/translation/functions/scalar.format.toml#t001_types_fixed"]
 required = true
 
 [[obligation]]
-id = "sl.functions.scalar.format.t002"
+id = "sl.functions.scalar.format.t004"
 form = "sl.functions.scalar.format"
 kind = "null_argument"
 target = "text"
@@ -2702,6 +4000,28 @@ required = true
 id = "sl.functions.scalar.printf.t001"
 form = "sl.functions.scalar.printf"
 kind = "type_combination"
+target = "integer, text"
+note = "printf of integer and text columns, NULLs written as SQLite writes them."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.printf.toml#h001_arguments"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.printf.t002"
+form = "sl.functions.scalar.printf"
+kind = "type_combination"
+target = "integer"
+note = "printf of constant arguments with widths, flags, precision and too few arguments."
+catches = "the arguments' storage classes read another way, or the result stored in another class"
+reading = "the storage classes the generator gave the arguments the page names"
+cases = ["cases/translation/functions/scalar.printf.toml#h002_constants"]
+required = true
+
+[[obligation]]
+id = "sl.functions.scalar.printf.t003"
+form = "sl.functions.scalar.printf"
+kind = "type_combination"
 target = "text"
 note = "printf with fixed arguments."
 catches = "the arguments' storage classes read another way, or the result stored in another class"
@@ -2710,7 +4030,7 @@ cases = ["cases/translation/functions/scalar.printf.toml#t001_types_fixed"]
 required = true
 
 [[obligation]]
-id = "sl.functions.scalar.printf.t002"
+id = "sl.functions.scalar.printf.t004"
 form = "sl.functions.scalar.printf"
 kind = "null_argument"
 target = "text"

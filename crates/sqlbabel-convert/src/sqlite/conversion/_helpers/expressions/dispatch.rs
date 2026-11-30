@@ -3,25 +3,27 @@
 use serde_json::Value;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
-use crate::sqlite::conversion::_helpers::aggregates::{aggregate_node, window};
-use crate::sqlite::conversion::_helpers::functions::call;
-use crate::sqlite::conversion::_helpers::numbers::{
-    arithmetic_number, leading_number_sql, number_text,
-};
-use crate::sqlite::conversion::_helpers::operators::{
+use crate::sqlite::conversion::_helpers::expressions::functions::call;
+use crate::sqlite::conversion::_helpers::expressions::json::arrow;
+use crate::sqlite::conversion::_helpers::expressions::operators::{
     arithmetic, between, bitwise, comparison, concatenation, equality, in_list, is, pattern,
 };
-use crate::sqlite::conversion::_helpers::relations::subquery_value;
-use crate::sqlite::conversion::_helpers::scope::Site;
-use crate::sqlite::conversion::_helpers::tree::{
+use crate::sqlite::conversion::_helpers::queries::aggregates::{aggregate_node, window};
+use crate::sqlite::conversion::_helpers::queries::relations::subquery_value;
+use crate::sqlite::conversion::_helpers::support::numbers::{
+    arithmetic_number, leading_number_sql, number_text,
+};
+use crate::sqlite::conversion::_helpers::support::scope::Site;
+use crate::sqlite::conversion::_helpers::support::tree::{
     field, flag, identifier, list, node_kind, outside, refused, understood,
 };
-use crate::sqlite::conversion::_helpers::values::{
+use crate::sqlite::conversion::_helpers::support::values::{
     literal_emitted, literal_sql, literal_value, reads_alike, real_text, single, writes_alike,
 };
 use crate::sqlite::conversion::constants::{
-    ASCII_LOWER, ASCII_UPPER, CAST_RULE, COLUMN_RULE, INTEGER_REAL_LIMIT, LITERAL_RULE, LOGIC_RULE,
-    NULL_SAFE_NEQ_KIND, NUMBER_TEXT_RULE, TEXT_RULE, WHOLE_REAL_LIMIT,
+    ASCII_LOWER, ASCII_UPPER, CAST_RULE, COLUMN_RULE, INTEGER_REAL_LIMIT, JSON_ARROW_KIND,
+    JSON_DOUBLE_ARROW_KIND, LITERAL_RULE, LOGIC_RULE, NULL_SAFE_NEQ_KIND, NUMBER_TEXT_RULE,
+    TEXT_RULE, WHOLE_REAL_LIMIT,
 };
 use crate::sqlite::conversion::models::{Collation, Emitted, Literal, StorageClass};
 
@@ -49,7 +51,7 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "column" => column(payload, site),
         "paren" => expression(this(payload, kind)?, site),
         "neg" => negation(payload, site),
-        "pos" => expression(this(payload, kind)?, site),
+        "pos" => unary_plus(this(payload, kind)?, site),
         "not" => not(payload, site),
         "bitwise_not" => {
             let operand = expression(this(payload, kind)?, site)?;
@@ -98,6 +100,12 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "bitwise_and" | "bitwise_or" | "bitwise_left_shift" | "bitwise_right_shift" => {
             let (left, right) = operands(payload, kind, site)?;
             bitwise(kind, &left, &right, site)
+        }
+        JSON_ARROW_KIND | JSON_DOUBLE_ARROW_KIND => {
+            let payload = understood(payload, kind, &["this", "expression"])?;
+            let document = expression(field(payload, "this"), site)?;
+            let path = expression(field(payload, "expression"), site)?;
+            arrow(kind, &document, &path, site)
         }
         "function" => call(payload, site),
         "aggregate_function" => aggregate_node(payload, site),
@@ -544,7 +552,7 @@ pub(crate) fn one_class(values: &[&Emitted], kind: &str) -> Result<StorageClass,
 }
 
 /// The affinity SQLite gives a declared type name, by the rules of its section 3.1.
-fn affinity(to: &Value) -> Result<StorageClass, Refusal> {
+pub(crate) fn affinity(to: &Value) -> Result<StorageClass, Refusal> {
     let to = understood(
         to,
         "data_type",
@@ -633,6 +641,14 @@ fn cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
         affinity: true,
         collation: None,
         ..converted
+    })
+}
+
+/// `+x`: its operand without affinity, as sqlite3ExprAffinity has no TK_UPLUS arm, which is how a query strips a column's.
+fn unary_plus(operand: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    Ok(Emitted {
+        affinity: false,
+        ..expression(operand, site)?
     })
 }
 

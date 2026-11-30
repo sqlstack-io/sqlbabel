@@ -1,0 +1,92 @@
+# Translation obligations of family transaction_session: per form, the generated cases' storage-class
+# combinations and NULL arguments, and the effect cases, each met by its one case. Written by
+# scripts/build_translation_obligations_sqlite.py from the published cases' tags;
+# boundary cases are uncited. See README.md.
+
+[[obligation]]
+id = "sl.transaction_session.begin-stmt.t001"
+form = "sl.transaction_session.begin-stmt"
+kind = "effect"
+target = "no input"
+note = "BEGIN and COMMIT keep the change."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/begin-stmt.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.transaction_session.begin-stmt.t002"
+form = "sl.transaction_session.begin-stmt"
+kind = "effect"
+target = "no input"
+note = "BEGIN IMMEDIATE TRANSACTION."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/begin-stmt.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.transaction_session.begin-stmt.t003"
+form = "sl.transaction_session.begin-stmt"
+kind = "effect"
+target = "no input"
+note = "BEGIN DEFERRED."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/begin-stmt.toml#e003"]
+required = true
+
+[[obligation]]
+id = "sl.transaction_session.commit-stmt.t001"
+form = "sl.transaction_session.commit-stmt"
+kind = "effect"
+target = "no input"
+note = "END TRANSACTION commits."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/commit-stmt.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.transaction_session.commit-stmt.t002"
+form = "sl.transaction_session.commit-stmt"
+kind = "effect"
+target = "no input"
+note = "COMMIT TRANSACTION commits."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/commit-stmt.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.transaction_session.rollback-stmt.t001"
+form = "sl.transaction_session.rollback-stmt"
+kind = "effect"
+target = "no input"
+note = "ROLLBACK undoes the change."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/rollback-stmt.toml#e001"]
+required = true
+
+[[obligation]]
+id = "sl.transaction_session.rollback-stmt.t002"
+form = "sl.transaction_session.rollback-stmt"
+kind = "effect"
+target = "no input"
+note = "ROLLBACK TRANSACTION undoes it too."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/rollback-stmt.toml#e002"]
+required = true
+
+[[obligation]]
+id = "sl.transaction_session.rollback-stmt.t003"
+form = "sl.transaction_session.rollback-stmt"
+kind = "effect"
+target = "no input"
+note = "ROLLBACK undoes a CREATE TABLE."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count, error kind or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/transaction_session/rollback-stmt.toml#e003"]
+required = true

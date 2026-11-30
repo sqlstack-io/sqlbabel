@@ -32,6 +32,8 @@ pub enum ErrorKind {
     InvalidArgument,
     /// A statement that does not compile.
     Compilation,
+    /// A row a table's NOT NULL, UNIQUE, PRIMARY KEY or CHECK constraint refuses.
+    ConstraintViolation,
 }
 
 impl ErrorKind {
@@ -50,6 +52,7 @@ impl ErrorKind {
             Self::StringTooLong => "string_too_long",
             Self::InvalidArgument => "invalid_argument",
             Self::Compilation => "compilation",
+            Self::ConstraintViolation => "constraint_violation",
         }
     }
 }
