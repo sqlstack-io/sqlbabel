@@ -37,16 +37,28 @@ fn given_a_sqlite_case_binding_parameters_when_converted_and_replayed_then_duckd
     };
     let connection = duckdb::Connection::open_in_memory().expect("DuckDB opens");
     for statement in &setup {
-        connection.execute_batch(statement).expect("the statement prepares");
+        connection
+            .execute_batch(statement)
+            .expect("the statement prepares");
     }
     let row: (i64, String, Vec<u8>) = connection
-        .query_row(&sql, [], |found| Ok((found.get(0)?, found.get(1)?, found.get(2)?)))
+        .query_row(&sql, [], |found| {
+            Ok((found.get(0)?, found.get(1)?, found.get(2)?))
+        })
         .expect("the prepared statement runs with the case's values");
 
-    assert_eq!(row, (3, "abx".to_owned(), vec![0x00, 0xff]), "{setup:?} {sql}");
+    assert_eq!(
+        row,
+        (3, "abx".to_owned(), vec![0x00, 0xff]),
+        "{setup:?} {sql}"
+    );
     assert_eq!(
         converter.source_types(&cases[0]),
-        Some(vec!["INTEGER".to_owned(), "TEXT".to_owned(), "BLOB".to_owned()])
+        Some(vec![
+            "INTEGER".to_owned(),
+            "TEXT".to_owned(),
+            "BLOB".to_owned()
+        ])
     );
 }
 

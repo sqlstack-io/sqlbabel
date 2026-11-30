@@ -22,9 +22,9 @@ use crate::sqlite::conversion::_helpers::support::values::{
     writes_alike,
 };
 use crate::sqlite::conversion::constants::{
-    ASCII_LOWER, ASCII_UPPER, BOUND_PARAMETER_KIND, CAST_RULE, COLUMN_RULE, INTEGER_REAL_LIMIT, JSON_ARROW_KIND,
-    JSON_DOUBLE_ARROW_KIND, LITERAL_RULE, LOGIC_RULE, NULL_SAFE_NEQ_KIND, NUMBER_TEXT_RULE, PARAMETER_RULE,
-    TEXT_RULE, WHOLE_REAL_LIMIT,
+    ASCII_LOWER, ASCII_UPPER, BOUND_PARAMETER_KIND, CAST_RULE, COLUMN_RULE, INTEGER_REAL_LIMIT,
+    JSON_ARROW_KIND, JSON_DOUBLE_ARROW_KIND, LITERAL_RULE, LOGIC_RULE, NULL_SAFE_NEQ_KIND,
+    NUMBER_TEXT_RULE, PARAMETER_RULE, TEXT_RULE, WHOLE_REAL_LIMIT,
 };
 use crate::sqlite::conversion::models::{Collation, Emitted, Literal, StorageClass};
 
@@ -133,7 +133,10 @@ fn bound_parameter(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         }
     };
     let Some(number) = field(payload, "number").as_u64() else {
-        return Err(refused("parameter", "the parameter has no number".to_owned()));
+        return Err(refused(
+            "parameter",
+            "the parameter has no number".to_owned(),
+        ));
     };
     let _rule = site.log.rule(PARAMETER_RULE);
     Ok(Emitted::of(format!("${number}"), class))

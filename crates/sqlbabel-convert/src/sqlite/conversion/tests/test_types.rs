@@ -33,3 +33,15 @@ pub(crate) struct EffectTestCase {
     /// Empty when the case converts.
     pub(crate) expected_refusal: &'static str,
 }
+
+/// A statement and the values bound to its markers, the DuckDB SQL and typed values it converts to, and its result columns' classes; or, when `expected_refusal` is set, the refusal text that stops it.
+pub(crate) struct ParameterTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) bindings: &'static [(&'static str, &'static str)],
+    pub(crate) expected_sql: &'static str,
+    pub(crate) expected_values: &'static [&'static str],
+    pub(crate) expected_classes: &'static [StorageClass],
+    /// Empty when the statement converts.
+    pub(crate) expected_refusal: &'static str,
+}

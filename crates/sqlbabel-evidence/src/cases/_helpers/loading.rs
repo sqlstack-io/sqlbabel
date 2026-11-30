@@ -78,9 +78,11 @@ pub(crate) fn load_file(
                 .iter()
                 .flat_map(|case| profile.effect_problems(&format!("{relative}#{}", case.id), case)),
         );
-        problems.extend(file.cases.iter().flat_map(|case| {
-            profile.binding_problems(&format!("{relative}#{}", case.id), case)
-        }));
+        problems.extend(
+            file.cases.iter().flat_map(|case| {
+                profile.binding_problems(&format!("{relative}#{}", case.id), case)
+            }),
+        );
     }
     let (Ok(warehouse), true) = (warehouse, problems.is_empty()) else {
         return Err(problems);

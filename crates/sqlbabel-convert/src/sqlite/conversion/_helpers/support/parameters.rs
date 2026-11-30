@@ -75,7 +75,10 @@ pub(crate) fn bind_parameters(
         };
         let (class, sql) = bound_value(value, log)?;
         values.push(sql);
-        numbers.insert(*number, (u32::try_from(values.len()).unwrap_or(u32::MAX), class));
+        numbers.insert(
+            *number,
+            (u32::try_from(values.len()).unwrap_or(u32::MAX), class),
+        );
     }
     rewrite(node, &numbering, &numbers)?;
     Ok(values)
@@ -191,18 +194,28 @@ fn rewrite(
     numbers: &BTreeMap<u32, (u32, StorageClass)>,
 ) -> Result<(), Refusal> {
     let marker = match node_kind(node) {
-        Some(("placeholder", payload)) => Some(match payload.get("index").and_then(Value::as_u64) {
-            Some(index) => u32::try_from(index).ok(),
-            None => numbering.anonymous,
-        }),
+        Some(("placeholder", payload)) => {
+            Some(match payload.get("index").and_then(Value::as_u64) {
+                Some(index) => u32::try_from(index).ok(),
+                None => numbering.anonymous,
+            })
+        }
         Some(("parameter", payload)) => {
             let sigil = match payload.get("style").and_then(Value::as_str) {
                 Some("Colon") => ":",
                 Some("At") => "@",
                 Some("Dollar") => "$",
-                _ => return Err(refused("parameter", "the marker style is not SQLite's".to_owned())),
+                _ => {
+                    return Err(refused(
+                        "parameter",
+                        "the marker style is not SQLite's".to_owned(),
+                    ));
+                }
             };
-            let name = payload.get("name").and_then(Value::as_str).unwrap_or_default();
+            let name = payload
+                .get("name")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
             let marker = format!("{sigil}{name}");
             Some(
                 numbering

@@ -18,7 +18,12 @@ fn bound_case(id: &str, query: &str, bindings: &str) -> String {
     )
 }
 
-fn loaded(cases: &str) -> (tempfile::TempDir, Result<Vec<crate::cases::models::LoadedCase>, EvidenceError>) {
+fn loaded(
+    cases: &str,
+) -> (
+    tempfile::TempDir,
+    Result<Vec<crate::cases::models::LoadedCase>, EvidenceError>,
+) {
     let directory = tempfile::tempdir().expect("temporary directory");
     let cases_dir = directory.path().join("cases").join("translation");
     std::fs::create_dir_all(&cases_dir).expect("cases directory");
@@ -43,8 +48,14 @@ fn given_two_cases_running_one_query_with_other_values_when_a_journal_answers_on
     let [integer, text] = cases.as_slice() else {
         panic!("the form holds two cases");
     };
-    assert_eq!(integer.source_sql, text.source_sql, "the two cases send the same SQL");
-    assert_ne!(integer.hash, text.hash, "the bound value is part of the case hash");
+    assert_eq!(
+        integer.source_sql, text.source_sql,
+        "the two cases send the same SQL"
+    );
+    assert_ne!(
+        integer.hash, text.hash,
+        "the bound value is part of the case hash"
+    );
     let root = directory.path();
     let (results, pending) = (root.join("results"), root.join("pending"));
     std::fs::create_dir_all(&results).expect("results directory");
@@ -107,10 +118,15 @@ fn given_bindings_the_recorder_cannot_bind_when_cases_load_then_loading_fails_na
     for (description, case, expected) in test_cases {
         let (_directory, cases) = loaded(&case);
         match cases {
-            Err(EvidenceError::InvalidCases(problems)) => assert!(
-                problems.iter().any(|problem| problem.contains("form.toml#t001") && problem.contains(expected)),
-                "{description}: {problems:?}"
-            ),
+            Err(EvidenceError::InvalidCases(problems)) => {
+                assert!(
+                    problems
+                        .iter()
+                        .any(|problem| problem.contains("form.toml#t001")
+                            && problem.contains(expected)),
+                    "{description}: {problems:?}"
+                )
+            }
             other => panic!("{description}: {other:?}"),
         }
     }

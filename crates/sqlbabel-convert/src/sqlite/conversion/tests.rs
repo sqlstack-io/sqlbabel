@@ -8,7 +8,7 @@ mod test_convert_effect;
 mod test_dates;
 #[path = "tests/test_json.rs"]
 mod test_json;
-#[path = "tests/test_types.rs"]
-mod test_types;
 #[path = "tests/test_parameters.rs"]
 mod test_parameters;
+#[path = "tests/test_types.rs"]
+mod test_types;
