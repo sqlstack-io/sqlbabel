@@ -54,6 +54,9 @@ pub enum EvidenceDialect {
     Bigquery,
     /// DuckDB → BigQuery: DuckDB source SQL, whose BigQuery conversion is recorded on BigQuery.
     Duckdb,
+    /// ClickHouse: input rows as a `values()` table function with the declared column types, named by the `WITH` clause.
+    #[serde(rename = "clickhouse")]
+    ClickHouse,
 }
 
 impl EvidenceDialect {
@@ -66,6 +69,7 @@ impl EvidenceDialect {
             Self::Sqlite => "sqlite",
             Self::Bigquery => "bigquery",
             Self::Duckdb => "duckdb",
+            Self::ClickHouse => "clickhouse",
         }
     }
 
@@ -78,6 +82,7 @@ impl EvidenceDialect {
             Self::Sqlite => "SQLite",
             Self::Bigquery => "BigQuery",
             Self::Duckdb => "DuckDB",
+            Self::ClickHouse => "ClickHouse",
         }
     }
 
