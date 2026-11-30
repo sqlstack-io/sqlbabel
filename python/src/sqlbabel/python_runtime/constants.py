@@ -7,7 +7,6 @@ import decimal
 
 SCALAR_ABI: str = "scalar-v1"
 VARIANT_ABI: str = "variant-json-v1"
-ABIS: frozenset[str] = frozenset({SCALAR_ABI, VARIANT_ABI})
 CROSSING_DIVERGENCE: str = "python_value_crossing"
 TEXT_HOLDING: str = "VARCHAR"
 """The type VARIANT and FLOAT results cross as; the converted SQL casts it, and DuckDB reads a returned NaN as NULL."""

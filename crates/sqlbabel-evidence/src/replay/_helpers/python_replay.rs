@@ -8,7 +8,7 @@ use sqlbabel_compare::values::models::ResultSet;
 
 use crate::replay::constants::{
     PYTHON_REPLAY_DATABASE, PYTHON_REPLAY_ERROR, PYTHON_REPLAY_REQUEST, PYTHON_REPLAY_RESULT,
-    PYTHON_REPLAY_SCRIPT, PYTHON_RUNTIME_SOURCE,
+    PYTHON_REPLAY_SCRIPT, PYTHON_REPLAY_SOURCE, PYTHON_RUNTIME_FILES,
 };
 use crate::replay::main::engine_version::engine_version;
 use crate::replay::models::{PythonReplay, ReplaySettings};
@@ -35,7 +35,14 @@ pub(crate) fn python_replay(
         "duckdb_version": engine_version().map_err(|error| error.to_string())?,
         "sql": sql,
     });
-    std::fs::write(&script, PYTHON_RUNTIME_SOURCE).map_err(failed)?;
+    for (path, source) in PYTHON_RUNTIME_FILES {
+        let file = directory.path().join(path);
+        if let Some(folder) = file.parent() {
+            std::fs::create_dir_all(folder).map_err(failed)?;
+        }
+        std::fs::write(&file, source).map_err(failed)?;
+    }
+    std::fs::write(&script, PYTHON_REPLAY_SOURCE).map_err(failed)?;
     std::fs::write(&request, body.to_string()).map_err(failed)?;
     let output = Command::new(&python.interpreter)
         .arg(&script)

@@ -12,5 +12,5 @@ class CrossingError(ValueError):
         super().__init__(f"'{CROSSING_DIVERGENCE}: {detail}'")
 
 
-class RuntimeSetupError(ValueError):
-    """A function the runtime cannot register: an unknown ABI or another duckdb release."""
+class RegistrationError(ValueError):
+    """A function the runtime cannot register: an unknown ABI, or a duckdb release it does not link."""
