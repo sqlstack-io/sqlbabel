@@ -31,6 +31,7 @@ use crate::databricks::conversion::_helpers::functions::numbers::{
 };
 use crate::databricks::conversion::_helpers::functions::regexes::regex_rewrite;
 use crate::databricks::conversion::_helpers::functions::strings::{digest, string_rewrite};
+use crate::databricks::conversion::_helpers::functions::structs::struct_rewrite;
 use crate::databricks::conversion::_helpers::functions::urls::url_rewrite;
 use crate::databricks::conversion::_helpers::functions::vectors::vector_rewrite;
 use crate::databricks::conversion::_helpers::functions::zones::zone_rewrite;
@@ -42,6 +43,7 @@ use crate::databricks::conversion::constants::{
     FLOAT_ELEMENT_FUNCTIONS, FLOAT_ELEMENTS, FUNCTION_DIVERGENCES, INDEX_RULE, INT_COUNT_ERROR,
     IP_RULE, MAP_RULE, NULL_TYPED_FUNCTIONS, NUMBER_FUNCTION_RULE, RAISE_RULE, REGEX_RULE,
     REWRITE_RULE, SHA2_DEFAULT_BITS, SHA2_MISSING_BITS, SHA2_SHA256_BITS, STRING_FUNCTION_RULE,
+    STRUCT_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, Literal};
 
@@ -53,7 +55,7 @@ type Family = fn(&str) -> Option<Rewrite>;
 
 /// The rule and rewrite of the function `name`, `None` when no rewrite handles it.
 pub(crate) fn rewrite(name: &str) -> Option<(&'static str, Rewrite)> {
-    let families: [(&str, Family); 21] = [
+    let families: [(&str, Family); 22] = [
         (REWRITE_RULE, own_rewrite),
         (REWRITE_RULE, array_rewrite),
         (DATE_FUNCTION_RULE, date_rewrite),
@@ -72,6 +74,7 @@ pub(crate) fn rewrite(name: &str) -> Option<(&'static str, Rewrite)> {
         (NUMBER_FUNCTION_RULE, vector_rewrite),
         (INDEX_RULE, index_rewrite),
         (MAP_RULE, map_rewrite),
+        (STRUCT_RULE, struct_rewrite),
         (ARRAY_LENGTH_RULE, array_length_rewrite),
         (RAISE_RULE, raise_rewrite),
         (IP_RULE, ip_rewrite),

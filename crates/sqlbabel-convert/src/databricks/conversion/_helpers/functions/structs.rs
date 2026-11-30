@@ -1,0 +1,118 @@
+//! Structs: `named_struct(...)`, the interned STRUCT types and a struct written as Databricks returns it.
+
+use std::collections::HashMap;
+use std::sync::{Mutex, OnceLock, PoisonError};
+
+use crate::databricks::conversion::_helpers::expressions::literals::{quoted_text, typed};
+use crate::databricks::conversion::_helpers::functions::rewrites::Rewrite;
+use crate::databricks::conversion::constants::{
+    CONTROL_CHARACTERS, CONTROL_ERROR, RENDERED_ELEMENTS,
+};
+use crate::databricks::conversion::models::{
+    DatabricksType, Element, Emitted, Literal, StructField,
+};
+
+/// The rewrite of the struct function `name`, `None` when no rewrite handles it.
+pub(crate) fn struct_rewrite(name: &str) -> Option<Rewrite> {
+    match name {
+        "NAMED_STRUCT" => Some(named_struct),
+        _ => None,
+    }
+}
+
+/// The STRUCT type of `fields` in order; each distinct shape is interned once for the process.
+pub(crate) fn struct_type(fields: &[(String, DatabricksType)]) -> DatabricksType {
+    type Shapes = HashMap<Vec<(String, DatabricksType)>, &'static [StructField]>;
+    static SHAPES: OnceLock<Mutex<Shapes>> = OnceLock::new();
+    let mut shapes = SHAPES
+        .get_or_init(Mutex::default)
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
+    let interned: &'static [StructField] = shapes.entry(fields.to_vec()).or_insert_with(|| {
+        let leaked: Vec<StructField> = fields
+            .iter()
+            .map(|(name, data_type)| StructField {
+                name: Box::leak(name.clone().into_boxed_str()),
+                data_type: *data_type,
+            })
+            .collect();
+        Box::leak(leaked.into_boxed_slice())
+    });
+    DatabricksType::Struct(interned)
+}
+
+/// Whether DuckDB writes a field of `data_type` as Databricks writes it inside a struct.
+fn rendered_field(data_type: DatabricksType) -> bool {
+    data_type == DatabricksType::Null
+        || Element::of(data_type).is_some_and(|element| RENDERED_ELEMENTS.contains(&element))
+}
+
+/// Whether DuckDB writes every field of `fields` as Databricks writes it.
+pub(crate) fn rendered_fields(fields: &[StructField]) -> bool {
+    fields.iter().all(|field| rendered_field(field.data_type))
+}
+
+/// `named_struct(name1, value1, ...)`: constant names distinct in any case, and values DuckDB writes as Databricks does.
+fn named_struct(values: &[Emitted]) -> Option<Emitted> {
+    if values.is_empty() || !values.len().is_multiple_of(2) {
+        return None;
+    }
+    let mut fields: Vec<(String, DatabricksType)> = Vec::new();
+    let mut items: Vec<String> = Vec::new();
+    for pair in values.chunks(2) {
+        let (Some(Literal::Text(name)), value) = (&pair[0].literal, &pair[1]) else {
+            return None;
+        };
+        if !rendered_field(value.data_type)
+            || fields
+                .iter()
+                .any(|(seen, _)| seen.eq_ignore_ascii_case(name))
+        {
+            return None;
+        }
+        items.push(format!("{}: {}", quoted_text(name), value.sql));
+        fields.push((name.clone(), value.data_type));
+    }
+    Some(typed(
+        format!("{{{}}}", items.join(", ")),
+        struct_type(&fields),
+    ))
+}
+
+/// A struct as Databricks returns it: a JSON object of each field's text in order, a NULL field as `null`.
+pub(crate) fn struct_text(value: &str, fields: &[StructField]) -> String {
+    let member =
+        |field: &StructField| format!("struct_extract({value}, {})", quoted_text(field.name));
+    let parts: Vec<String> = fields
+        .iter()
+        .map(|field| {
+            let name = serde_json::to_string(field.name).unwrap_or_default();
+            format!(
+                "{} || coalesce(CAST(to_json(CAST({} AS VARCHAR)) AS VARCHAR), 'null')",
+                quoted_text(&format!("{name}:")),
+                member(field)
+            )
+        })
+        .collect();
+    let written = format!(
+        "CASE WHEN {value} IS NULL THEN NULL ELSE '{{' || {} || '}}' END",
+        parts.join(" || ',' || ")
+    );
+    let checks: Vec<String> = fields
+        .iter()
+        .filter(|field| field.data_type == DatabricksType::String)
+        .map(|field| {
+            format!(
+                "coalesce(regexp_matches({}, '{CONTROL_CHARACTERS}'), FALSE)",
+                member(field)
+            )
+        })
+        .collect();
+    match checks.is_empty() {
+        true => written,
+        false => format!(
+            "CASE WHEN {} THEN error('{CONTROL_ERROR}') ELSE {written} END",
+            checks.join(" OR ")
+        ),
+    }
+}
