@@ -1,0 +1,186 @@
+//! Function calls: the operators' functions, comparisons, logic, NULLs, conditionals and conversions by name.
+
+use serde_json::Value;
+use sqlbabel_diagnostics::refusals::models::Refusal;
+
+use crate::clickhouse::conversion::_helpers::expressions::conversions::{
+    accurate_call, conversion_call, conversion_function, same_value,
+};
+use crate::clickhouse::conversion::_helpers::expressions::dispatch::{distinct, expression};
+use crate::clickhouse::conversion::_helpers::expressions::literals::{condition, predicate};
+use crate::clickhouse::conversion::_helpers::expressions::operators::{
+    ZeroDivisor, arithmetic, comparison, conditional, divide, integer_division, logical, negate,
+    nothing, not, null_test, xor,
+};
+use crate::clickhouse::conversion::_helpers::functions::numbers::number_call;
+use crate::clickhouse::conversion::_helpers::support::scope::Site;
+use crate::clickhouse::conversion::_helpers::support::tree::{
+    field, list, outside_function, refused_function, understood,
+};
+use crate::clickhouse::conversion::_helpers::support::typing::{coerced, supertype};
+use crate::clickhouse::conversion::constants::NULL_RULE;
+use crate::clickhouse::conversion::models::{ClickHouseType, Emitted};
+
+/// A call of a function a rule converts, by its name as ClickHouse matches it: case-sensitively.
+pub(crate) fn call(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let function = understood(payload, "function", &["name", "args", "set_quantifier"])?;
+    let name = field(function, "name").as_str().unwrap_or_default().to_owned();
+    if !matches!(field(function, "set_quantifier").as_str(), None | Some("none")) {
+        return Err(refused_function(
+            &name,
+            "no rule converts DISTINCT or ALL in a call".to_owned(),
+        ));
+    }
+    let arguments = list(function, "args")
+        .iter()
+        .map(|argument| expression(argument, site))
+        .collect::<Result<Vec<_>, _>>()?;
+    let wrong = || outside_function(&name, "no rule takes these arguments".to_owned());
+    let pair = |arguments: Vec<Emitted>| -> Result<(Emitted, Emitted), Refusal> {
+        match <[Emitted; 2]>::try_from(arguments) {
+            Ok([left, right]) => Ok((left, right)),
+            Err(_) => Err(wrong()),
+        }
+    };
+    let one = |arguments: Vec<Emitted>| -> Result<Emitted, Refusal> {
+        match <[Emitted; 1]>::try_from(arguments) {
+            Ok([value]) => Ok(value),
+            Err(_) => Err(wrong()),
+        }
+    };
+    match name.as_str() {
+        "plus" => arithmetic(("+", "add"), pair(arguments)?, site),
+        "minus" => arithmetic(("-", "sub"), pair(arguments)?, site),
+        "multiply" => arithmetic(("*", "mul"), pair(arguments)?, site),
+        "divide" => divide("div", pair(arguments)?, site),
+        "intDiv" | "intDivOrZero" | "intDivOrNull" | "modulo" | "moduloOrZero"
+        | "moduloOrNull" | "mod" | "modOrNull" => {
+            let operator = match name.starts_with("intDiv") {
+                true => "intDiv",
+                false => "%",
+            };
+            let zero = match name.as_str() {
+                "intDivOrZero" | "moduloOrZero" => ZeroDivisor::Zero,
+                "intDivOrNull" | "moduloOrNull" | "modOrNull" => ZeroDivisor::Null,
+                _ => ZeroDivisor::Raises,
+            };
+            integer_division((operator, &name), pair(arguments)?, zero, site)
+        }
+        "negate" => negate(one(arguments)?, site),
+        "equals" | "notEquals" | "less" | "greater" | "lessOrEquals" | "greaterOrEquals" => {
+            let symbol = match name.as_str() {
+                "equals" => "=",
+                "notEquals" => "<>",
+                "less" => "<",
+                "greater" => ">",
+                "lessOrEquals" => "<=",
+                _ => ">=",
+            };
+            comparison((symbol, &name), pair(arguments)?, site)
+        }
+        "isNotDistinctFrom" => distinct(false, pair(arguments)?, site),
+        "isDistinctFrom" => distinct(true, pair(arguments)?, site),
+        "and" | "or" if arguments.len() >= 2 => logical(&name, &arguments, site),
+        "xor" if arguments.len() >= 2 => xor(&arguments, site),
+        "not" => not(&one(arguments)?, site),
+        "isNull" => Ok(null_test(&one(arguments)?, false, site)),
+        "isNotNull" => Ok(null_test(&one(arguments)?, true, site)),
+        "isZeroOrNull" => {
+            let value = one(arguments)?;
+            let _rule = site.log.rule(NULL_RULE);
+            let test = condition(&value, &name)?;
+            Ok(predicate(format!("coalesce(NOT {test}, true)"), false))
+        }
+        "isNullable" => {
+            let value = one(arguments)?;
+            let _rule = site.log.rule(NULL_RULE);
+            Ok(predicate(value.nullable.to_string(), false))
+        }
+        "toNullable" => {
+            let _rule = site.log.rule(NULL_RULE);
+            Ok(same_value(one(arguments)?, true))
+        }
+        "toLowCardinality" => {
+            let value = one(arguments)?;
+            match value.data_type {
+                ClickHouseType::String => Ok(value),
+                _ => Err(wrong()),
+            }
+        }
+        "coalesce" | "ifNull" => {
+            if name == "ifNull" && arguments.len() != 2 || arguments.is_empty() {
+                return Err(wrong());
+            }
+            coalesce(&name, &arguments, site)
+        }
+        "nullIf" => {
+            let (left, right) = pair(arguments)?;
+            if left.data_type == ClickHouseType::Nothing {
+                return Ok(nothing());
+            }
+            let test = comparison(("=", &name), (left.clone(), right), site)?;
+            let _rule = site.log.rule(NULL_RULE);
+            let test = condition(&test, &name)?;
+            Ok(Emitted::typed(
+                format!("CASE WHEN {test} THEN NULL ELSE {} END", left.sql),
+                left.data_type,
+                true,
+            ))
+        }
+        "if" => match <[Emitted; 3]>::try_from(arguments) {
+            Ok([test, then, otherwise]) => conditional(&[(test, then)], Some(otherwise), site, &name),
+            Err(_) => Err(wrong()),
+        },
+        "multiIf" | "caseWithoutExpr" | "caseWithoutExpression"
+            if arguments.len() >= 3 && arguments.len() % 2 == 1 => {
+            let mut arguments = arguments;
+            let otherwise = arguments.pop();
+            let mut branches: Vec<(Emitted, Emitted)> = Vec::new();
+            let mut values = arguments.into_iter();
+            while let (Some(test), Some(value)) = (values.next(), values.next()) {
+                branches.push((test, value));
+            }
+            conditional(&branches, otherwise, site, &name)
+        }
+        "accurateCast" | "accurateCastOrNull" | "accurateCastOrDefault" => {
+            accurate_call(&name, &arguments, site)
+        }
+        _ => match (number_call(&name, &arguments, site), conversion_function(&name)) {
+            (Some(converted), _) => converted,
+            (None, Some(conversion)) => conversion_call(&name, conversion, &arguments, site),
+            (None, None) => Err(refused_function(&name, format!("no rule converts {name}"))),
+        },
+    }
+}
+
+/// `coalesce` or `ifNull`: the first value not NULL, in the supertype of the values.
+fn coalesce(name: &str, values: &[Emitted], site: Site<'_>) -> Result<Emitted, Refusal> {
+    let types: Vec<ClickHouseType> = values.iter().map(|value| value.data_type).collect();
+    let Some(result) = supertype(&types) else {
+        return match types.iter().all(|data_type| *data_type == ClickHouseType::Nothing) {
+            true => Ok(nothing()),
+            false => Err(outside_function(
+                name,
+                "ClickHouse finds no common type of these values here".to_owned(),
+            )),
+        };
+    };
+    let _rule = site.log.rule(NULL_RULE);
+    let present: Vec<&Emitted> = values
+        .iter()
+        .filter(|value| value.data_type != ClickHouseType::Nothing)
+        .collect();
+    let nullable = present.iter().all(|value| value.nullable);
+    let mut parts: Vec<String> = Vec::new();
+    for value in present {
+        parts.push(coerced(value, result));
+        if !value.nullable {
+            break;
+        }
+    }
+    let sql = match parts.as_slice() {
+        [only] => only.clone(),
+        _ => format!("coalesce({})", parts.join(", ")),
+    };
+    Ok(Emitted::typed(sql, result, nullable))
+}

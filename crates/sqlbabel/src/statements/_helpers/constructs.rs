@@ -9,6 +9,7 @@ use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
 use sqlbabel_diagnostics::snowflake::classification::main::cast_type_name::cast_type_name;
 use sqlbabel_evidence::cases::models::LoadedCase;
 use sqlbabel_evidence::constants::{INPUT_RELATION, ORDINAL_COLUMN};
+use sqlbabel_parse::clickhouse::parse::main::parse::parse as parse_clickhouse;
 use sqlbabel_parse::databricks::parse::main::parse::parse as parse_databricks;
 use sqlbabel_parse::parsing::main::parse_source::parse_source;
 use sqlbabel_parse::postgres::parse::main::parse::parse as parse_postgres;
@@ -67,6 +68,7 @@ pub(crate) fn constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Result<Ve
         }
         EvidenceDialect::Postgres => postgres_token_spellings(sql, &case.inputs),
         EvidenceDialect::Sqlite => sqlite_token_spellings(sql),
+        EvidenceDialect::ClickHouse => BTreeSet::new(),
         EvidenceDialect::Databricks => {
             let mut keys = token_spellings(sql);
             keys.extend(databricks_token_spellings(sql));
@@ -96,13 +98,16 @@ pub(crate) fn constructs(case: &LoadedCase, own: &BTreeSet<String>) -> Result<Ve
     Ok(keys.into_iter().collect())
 }
 
-/// The SQL whose constructs count: a Databricks, PostgreSQL or SQLite case's own query, without the input fixture every case shares.
+/// The SQL whose constructs count: a Databricks, PostgreSQL, SQLite or ClickHouse case's own query, without the input fixture every case shares.
 fn measured_sql(case: &LoadedCase) -> &str {
     if case.source_dialect.is_snowflake() {
         return &case.source_sql;
     }
     if case.source_dialect == EvidenceDialect::Sqlite {
         return sqlite_query(case);
+    }
+    if case.source_dialect == EvidenceDialect::ClickHouse {
+        return clickhouse_query(case);
     }
     let mut names: Vec<&str> = vec![ORDINAL_COLUMN];
     names.extend(case.inputs.iter().map(|input| input.column.name.as_str()));
@@ -125,6 +130,9 @@ fn parsed(sql: &str, dialect: EvidenceDialect) -> Result<Vec<Expression>, String
             .map(|parsed| parsed.statements)
             .map_err(|error| error.message),
         EvidenceDialect::Sqlite => parse_sqlite(sql)
+            .map(|parsed| parsed.statements)
+            .map_err(|error| error.message),
+        EvidenceDialect::ClickHouse => parse_clickhouse(sql)
             .map(|parsed| parsed.statements)
             .map_err(|error| error.message),
     }
@@ -170,4 +178,32 @@ fn sqlite_query(case: &LoadedCase) -> &str {
     case.source_sql
         .strip_prefix(&fixture)
         .unwrap_or(case.source_sql.as_str())
+}
+
+/// A ClickHouse case's own query: its source SQL after `WITH input AS (SELECT * FROM values('…', …)) `, read past quoted text with its backslash escapes.
+fn clickhouse_query(case: &LoadedCase) -> &str {
+    let sql = case.source_sql.as_str();
+    let prefix = format!("WITH {INPUT_RELATION} AS (");
+    let Some(rest) = sql.strip_prefix(&prefix) else {
+        return sql;
+    };
+    let (mut depth, mut quoted, mut escaped) = (1usize, false, false);
+    for (index, byte) in rest.bytes().enumerate() {
+        match (quoted, escaped, byte) {
+            (true, true, _) => escaped = false,
+            (true, false, b'\\') => escaped = true,
+            (true, false, b'\'') => quoted = false,
+            (true, false, _) => {}
+            (false, _, b'\'') => quoted = true,
+            (false, _, b'(') => depth += 1,
+            (false, _, b')') => {
+                depth -= 1;
+                if depth == 0 {
+                    return rest[index + 1..].strip_prefix(' ').unwrap_or(sql);
+                }
+            }
+            _ => {}
+        }
+    }
+    sql
 }

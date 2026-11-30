@@ -1,4 +1,6 @@
-use crate::policy::tests::helpers::{databricks_equality_reason, equality_reason};
+use crate::policy::tests::helpers::{
+    clickhouse_equality_reason, databricks_equality_reason, equality_reason,
+};
 use crate::policy::tests::test_types::TypeEqualityTestCase;
 
 #[test]
@@ -95,6 +97,84 @@ fn given_databricks_text_types_when_matching_then_only_the_rendered_types_admit_
 
     for test_case in test_cases {
         let reason = databricks_equality_reason(test_case.snowflake, test_case.duckdb);
+        assert_eq!(
+            reason.as_deref().map(|reason| test_case
+                .expected_reason
+                .is_some_and(|expected| reason.contains(expected))),
+            test_case.expected_reason.map(|_| true),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_clickhouse_result_types_when_matching_then_each_canonical_name_admits_its_duckdb_type() {
+    let test_cases = [
+        TypeEqualityTestCase {
+            description: "an unsigned 64-bit integer",
+            snowflake: "UINT64",
+            duckdb: "UBIGINT",
+            expected_reason: Some("64-bit unsigned"),
+        },
+        TypeEqualityTestCase {
+            description: "an unsigned integer never compares with a signed one",
+            snowflake: "UINT32",
+            duckdb: "INTEGER",
+            expected_reason: None,
+        },
+        TypeEqualityTestCase {
+            description: "a 128-bit integer",
+            snowflake: "INT128",
+            duckdb: "HUGEINT",
+            expected_reason: Some("128-bit signed"),
+        },
+        TypeEqualityTestCase {
+            description: "a decimal of the same precision and scale",
+            snowflake: "DECIMAL(9,2)",
+            duckdb: "DECIMAL(9,2)",
+            expected_reason: Some("same values"),
+        },
+        TypeEqualityTestCase {
+            description: "a decimal of another scale",
+            snowflake: "DECIMAL(9,2)",
+            duckdb: "DECIMAL(9,3)",
+            expected_reason: None,
+        },
+        TypeEqualityTestCase {
+            description: "a fixed string of any length compares by its text",
+            snowflake: "FIXEDSTRING(4)",
+            duckdb: "VARCHAR",
+            expected_reason: Some("zero bytes"),
+        },
+        TypeEqualityTestCase {
+            description: "a Date32 is a DuckDB DATE",
+            snowflake: "DATE32",
+            duckdb: "DATE",
+            expected_reason: Some("days since 1970"),
+        },
+        TypeEqualityTestCase {
+            description: "a DateTime in the UTC session is a timestamp without a zone",
+            snowflake: "DATETIME",
+            duckdb: "TIMESTAMP",
+            expected_reason: Some("whole seconds"),
+        },
+        TypeEqualityTestCase {
+            description: "a DateTime never compares with a zoned timestamp",
+            snowflake: "DATETIME",
+            duckdb: "TIMESTAMPTZ",
+            expected_reason: None,
+        },
+        TypeEqualityTestCase {
+            description: "a column of NULLs alone",
+            snowflake: "NOTHING",
+            duckdb: "VARCHAR",
+            expected_reason: Some("NULLs alone"),
+        },
+    ];
+
+    for test_case in test_cases {
+        let reason = clickhouse_equality_reason(test_case.snowflake, test_case.duckdb);
         assert_eq!(
             reason.as_deref().map(|reason| test_case
                 .expected_reason

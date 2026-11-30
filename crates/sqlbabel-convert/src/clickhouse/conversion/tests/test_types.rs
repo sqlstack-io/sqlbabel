@@ -1,0 +1,16 @@
+use crate::clickhouse::conversion::models::ClickHouseType;
+
+/// A query over the fixture, text its DuckDB SQL must hold, and the result columns' types.
+pub(crate) struct ConvertTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_sql: &'static [&'static str],
+    pub(crate) expected_types: &'static [ClickHouseType],
+}
+
+/// A refused query over the fixture and the construct its refusal names.
+pub(crate) struct ConstructTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) query: &'static str,
+    pub(crate) expected_construct: &'static str,
+}

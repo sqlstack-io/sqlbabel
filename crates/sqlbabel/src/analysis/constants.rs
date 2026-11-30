@@ -22,6 +22,9 @@ pub const POSTGRES_CASE_EXTRAS: &str =
     "no PostgreSQL rule reads a case's project functions or overrides";
 /// Why a SQLite case with project functions or overrides is refused.
 pub const SQLITE_CASE_EXTRAS: &str = "no SQLite rule reads a case's project functions or overrides";
+/// Why a ClickHouse case with project functions or overrides is refused.
+pub const CLICKHOUSE_CASE_EXTRAS: &str =
+    "no ClickHouse rule reads a case's project functions or overrides";
 /// Why a case calling Python functions refuses when no interpreter is given.
 pub const PYTHON_RUNTIME_MISSING: &str =
     "a Python function, which needs a Python runtime to register it: verify with --python";

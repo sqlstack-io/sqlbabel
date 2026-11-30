@@ -47,6 +47,8 @@ pub enum Command {
     ImportPostgres(ImportPostgresArguments),
     /// Write the results of pending SQLite cases from a SQLite recording journal.
     ImportSqlite(ImportSqliteArguments),
+    /// Write the results of pending ClickHouse cases from a ClickHouse recording journal.
+    ImportClickhouse(ImportClickHouseArguments),
     /// Replay every recorded case on DuckDB and compare with the recorded result.
     Verify(VerifyArguments),
     /// Sample recorded cases for re-recording, or compare re-recorded results with stored ones.
@@ -292,6 +294,23 @@ pub struct ImportSqliteArguments {
     /// The SQLite release the journal was recorded on, such as `3.54.1`.
     #[arg(long)]
     pub engine_version: String,
+}
+
+/// Arguments of `sqlbabel import-clickhouse`.
+#[derive(Debug, Args)]
+pub struct ImportClickHouseArguments {
+    /// A journal of statements and their answers, as the ClickHouse recording tool writes it.
+    #[arg(long, required = true)]
+    pub journal: Vec<PathBuf>,
+    /// The pending case files the journal's statements answer.
+    #[arg(long, default_value = PENDING_DIR)]
+    pub pending: PathBuf,
+    /// Where results are written; an existing result is never replaced.
+    #[arg(long, default_value = RESULTS_DIR)]
+    pub results: PathBuf,
+    /// The ClickHouse release the journal was recorded on, such as `26.1.12.23`.
+    #[arg(long)]
+    pub server_version: String,
 }
 
 /// Arguments of `sqlbabel verify`.

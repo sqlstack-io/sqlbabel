@@ -1,0 +1,123 @@
+//! How ClickHouse names its types, writes values in its text cells, and numbers its errors.
+
+use sqlbabel_diagnostics::failures::models::ErrorKind;
+
+/// The type of the input's row number in the `values()` structure.
+pub const ORDINAL_TYPE: &str = "UInt32";
+/// The keyword that opens a query's common table expressions.
+pub const WITH_KEYWORD: &str = "WITH";
+/// The keyword after `WITH` that lets a common table expression name itself.
+pub const RECURSIVE_KEYWORD: &str = "RECURSIVE";
+/// The characters a ClickHouse string literal escapes with a backslash.
+pub const STRING_ESCAPED: &[char] = &['\\', '\''];
+
+/// How the wrappers a recorded type loses start: they change neither its values nor their text.
+pub const WRAPPER_STARTS: &[&str] = &["Nullable(", "LowCardinality("];
+/// The canonical `DateTime` in the UTC zone, which writes the same text as the session's `DateTime`.
+pub const DATETIME_UTC_TYPE: &str = "DATETIME('UTC')";
+/// How a canonical `DateTime64` in the UTC zone ends after its precision.
+pub const UTC_ZONE_END: &str = ",'UTC')";
+/// The canonical `Nothing`, the type of a column of NULLs alone.
+pub const NOTHING_TYPE: &str = "NOTHING";
+/// The canonical `Int128`, read as a 38-digit decimal.
+pub const INT128_TYPE: &str = "INT128";
+/// The canonical `DateTime`, whole seconds.
+pub const DATETIME_TYPE: &str = "DATETIME";
+/// How a canonical `DateTime64` starts before its precision.
+pub const DATETIME64_START: &str = "DATETIME64(";
+/// How a canonical `Decimal` starts before its precision and scale.
+pub const DECIMAL_START: &str = "DECIMAL(";
+/// How a canonical `FixedString` starts before its length.
+pub const FIXED_STRING_START: &str = "FIXEDSTRING(";
+/// The canonical types kept as ClickHouse's text.
+pub const TEXT_TYPES: &[&str] = &["STRING", "UUID", "IPV4", "IPV6"];
+/// The canonical date types, written `YYYY-MM-DD`.
+pub const DATE_TYPES: &[&str] = &["DATE", "DATE32"];
+/// The most digits a decimal Arrow holds.
+pub const MAX_DECIMAL_DIGITS: u8 = 38;
+/// The most fraction digits of a second a microsecond timestamp holds.
+pub const MICROSECOND_DIGITS: usize = 6;
+/// A true `Bool` cell.
+pub const TRUE_TEXT: &str = "true";
+/// A false `Bool` cell.
+pub const FALSE_TEXT: &str = "false";
+/// What separates a decimal's fraction, and a timestamp's fraction of a second.
+pub const DECIMAL_POINT: char = '.';
+/// The characters of a finite float's text besides digits.
+pub const FLOAT_MARKS: &[u8] = b"e+-.";
+/// ClickHouse's text for the special float values, and the values they are; a NaN computed as 0/0 is written `-nan`.
+pub const SPECIAL_FLOATS: &[(&str, f64)] = &[
+    ("inf", f64::INFINITY),
+    ("-inf", f64::NEG_INFINITY),
+    ("nan", f64::NAN),
+    ("-nan", f64::NAN),
+];
+/// The length of a date's text, `YYYY-MM-DD`, and where its dashes are.
+pub const DATE_LENGTH: usize = 10;
+pub const DATE_DASHES: &[usize] = &[4, 7];
+/// The length of a clock's text, `hh:mm:ss`, and where its colons are.
+pub const CLOCK_LENGTH: usize = 8;
+pub const CLOCK_COLONS: &[usize] = &[2, 5];
+/// February, the last month the civil-to-days count reckons in the year before.
+pub const FEBRUARY: i64 = 2;
+/// The hours of a day, minutes of an hour and seconds of a minute.
+pub const HOURS_PER_DAY: i64 = 24;
+pub const MINUTES_PER_HOUR: i64 = 60;
+pub const SECONDS_PER_MINUTE: i64 = 60;
+/// Microseconds in a second and in a day.
+pub const MICROS_PER_SECOND: i64 = 1_000_000;
+pub const MICROS_PER_DAY: i64 = 86_400_000_000;
+
+/// The code of text a type does not read, whose kind depends on the type its message names.
+pub const PARSE_TEXT_CODE: i64 = 6;
+/// How that error's message starts, before the text quoted.
+pub const PARSE_TEXT_START: &str = "Cannot parse string '";
+/// What follows the quoted text, before the type read.
+pub const PARSE_TEXT_TYPE_MARKER: &str = "' as ";
+/// The canonical number types by name without arguments, whose unreadable text is number text.
+pub const NUMBER_TYPES: &[&str] = &[
+    "UINT8",
+    "UINT16",
+    "UINT32",
+    "UINT64",
+    "UINT128",
+    "UINT256",
+    "INT8",
+    "INT16",
+    "INT32",
+    "INT64",
+    "INT128",
+    "INT256",
+    "FLOAT32",
+    "FLOAT64",
+    "BFLOAT16",
+    "DECIMAL",
+    "DECIMAL32",
+    "DECIMAL64",
+    "DECIMAL128",
+    "DECIMAL256",
+];
+/// The canonical timestamp types by name without arguments, whose unreadable text is timestamp text.
+pub const TIMESTAMP_TYPES: &[&str] = &["DATETIME", "DATETIME64"];
+/// The canonical `Bool`, whose unreadable text is boolean text.
+pub const BOOL_TYPE: &str = "BOOL";
+/// The kinds of the error codes a conversion may meet, other than [`PARSE_TEXT_CODE`].
+pub const CODE_KINDS: &[(i64, ErrorKind)] = &[
+    (153, ErrorKind::DivisionByZero),
+    (72, ErrorKind::NumberText),
+    (27, ErrorKind::NumberText),
+    (38, ErrorKind::DateText),
+    (41, ErrorKind::TimestampText),
+    (70, ErrorKind::NumericOverflow),
+    (407, ErrorKind::NumericOverflow),
+    (321, ErrorKind::NumericOverflow),
+    (69, ErrorKind::InvalidArgument),
+    (36, ErrorKind::InvalidArgument),
+    (43, ErrorKind::Compilation),
+    (42, ErrorKind::Compilation),
+    (46, ErrorKind::Compilation),
+    (47, ErrorKind::Compilation),
+    (53, ErrorKind::Compilation),
+    (62, ErrorKind::Compilation),
+    (386, ErrorKind::Compilation),
+];

@@ -33,6 +33,9 @@ use crate::analysis::_helpers::postgres_conversion::{
     postgres_conversion, postgres_effect_conversion, postgres_source_types,
 };
 use crate::analysis::_helpers::snowflake_source_types::snowflake_source_types;
+use crate::analysis::_helpers::clickhouse_conversion::{
+    clickhouse_conversion, clickhouse_source_types,
+};
 use crate::analysis::_helpers::sqlite_conversion::{
     sqlite_conversion, sqlite_effect_conversion, sqlite_source_types,
 };
@@ -155,6 +158,9 @@ impl CaseConverter for PipelineConverter {
         if case.source_dialect == EvidenceDialect::Sqlite {
             return sqlite_conversion(case);
         }
+        if case.source_dialect == EvidenceDialect::ClickHouse {
+            return clickhouse_conversion(case);
+        }
         if !case.source_dialect.is_snowflake() {
             return databricks_conversion(case);
         }
@@ -212,6 +218,7 @@ impl CaseConverter for PipelineConverter {
         match case.source_dialect {
             EvidenceDialect::Postgres => postgres_source_types(case),
             EvidenceDialect::Sqlite => sqlite_source_types(case),
+            EvidenceDialect::ClickHouse => clickhouse_source_types(case),
             dialect if dialect.is_snowflake() => match self.snowflake_case(case) {
                 Ok(prepared) => snowflake_source_types(&prepared.analysis),
                 Err(_) => None,

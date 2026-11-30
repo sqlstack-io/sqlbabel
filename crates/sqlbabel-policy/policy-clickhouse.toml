@@ -1,0 +1,154 @@
+# SQLBabel evidence policy for cases recorded on ClickHouse: how they replay on DuckDB and compare,
+# and the session they were recorded in. It follows `policy.toml`'s schema and rules; the
+# `snowflake` keys name the recording server's side, whichever engine that is.
+#
+# Read by the evidence commands with `--evidence crates/sqlbabel-policy/policy-clickhouse.toml`.
+#
+# Result types are named as the evidence profile reads them: `Nullable(...)` and
+# `LowCardinality(...)` dropped, upper case without spaces, a 'UTC' zone dropped, so
+# `Nullable(Decimal(9, 2))` is DECIMAL(9,2) and `DateTime64(3, 'UTC')` is DATETIME64(3).
+
+schema_version = 2
+source_dialect = "clickhouse"
+
+[comparator]
+# ClickHouse keeps a result column's name as the query writes it, which the conversion writes quoted.
+column_names = "exact"
+# ClickHouse sorts NULLs last in both directions, ascending and descending.
+null_order = "nulls_last"
+timestamp_tz = "instant"
+
+[comparator.float_ulps]
+float32 = 0
+float64 = 0
+
+[[comparator.type_equality]]
+snowflake = "UINT8"
+duckdb = "UTINYINT"
+reason = "Both are 8-bit unsigned integers."
+
+[[comparator.type_equality]]
+snowflake = "UINT16"
+duckdb = "USMALLINT"
+reason = "Both are 16-bit unsigned integers."
+
+[[comparator.type_equality]]
+snowflake = "UINT32"
+duckdb = "UINTEGER"
+reason = "Both are 32-bit unsigned integers."
+
+[[comparator.type_equality]]
+snowflake = "UINT64"
+duckdb = "UBIGINT"
+reason = "Both are 64-bit unsigned integers."
+
+[[comparator.type_equality]]
+snowflake = "INT8"
+duckdb = "TINYINT"
+reason = "Both are 8-bit signed integers."
+
+[[comparator.type_equality]]
+snowflake = "INT16"
+duckdb = "SMALLINT"
+reason = "Both are 16-bit signed integers."
+
+[[comparator.type_equality]]
+snowflake = "INT32"
+duckdb = "INTEGER"
+reason = "Both are 32-bit signed integers."
+
+[[comparator.type_equality]]
+snowflake = "INT64"
+duckdb = "BIGINT"
+reason = "Both are 64-bit signed integers."
+
+[[comparator.type_equality]]
+snowflake = "INT128"
+duckdb = "HUGEINT"
+reason = "Both are 128-bit signed integers. An Int128 result is read as a 38-digit decimal, so a value beyond 38 digits is never recorded."
+
+[[comparator.type_equality]]
+snowflake = "UINT128"
+duckdb = "UHUGEINT"
+reason = "Both are 128-bit unsigned integers."
+
+[[comparator.type_equality]]
+snowflake = "FLOAT32"
+duckdb = "FLOAT"
+reason = "Both are 32-bit IEEE 754 floats."
+
+[[comparator.type_equality]]
+snowflake = "FLOAT64"
+duckdb = "DOUBLE"
+reason = "Both are 64-bit IEEE 754 doubles."
+
+[[comparator.type_equality]]
+snowflake = "DECIMAL(p,s)"
+duckdb = "DECIMAL(p,s)"
+reason = "Fixed-point numbers with the same precision and scale hold the same values."
+
+[[comparator.type_equality]]
+snowflake = "BOOL"
+duckdb = "BOOLEAN"
+reason = "Same type."
+
+[[comparator.type_equality]]
+snowflake = "STRING"
+duckdb = "VARCHAR"
+reason = "Text values compare bytewise, as ClickHouse compares its strings."
+
+[[comparator.type_equality]]
+snowflake = "FIXEDSTRING(n)"
+duckdb = "VARCHAR"
+reason = "Compared by ClickHouse's text, padded with zero bytes to the declared length as the conversion pads it."
+
+[[comparator.type_equality]]
+snowflake = "DATE"
+duckdb = "DATE"
+reason = "Same type: days since 1970."
+
+[[comparator.type_equality]]
+snowflake = "DATE32"
+duckdb = "DATE"
+reason = "Both are days since 1970; Date32's wider range fits DuckDB's DATE."
+
+[[comparator.type_equality]]
+snowflake = "DATETIME"
+duckdb = "TIMESTAMP"
+reason = "A DateTime in the UTC session is its wall time in UTC, read in whole seconds as a timestamp without a zone."
+
+[[comparator.type_equality]]
+snowflake = "UUID"
+duckdb = "VARCHAR"
+reason = "Compared by ClickHouse's text, the lower-case hyphenated form DuckDB also writes."
+
+[[comparator.type_equality]]
+snowflake = "NOTHING"
+duckdb = "VARCHAR"
+reason = "A Nothing column holds NULLs alone, which compare equal whatever the DuckDB column's type."
+
+[session_profiles.clickhouse-default-v1]
+description = "ClickHouse 26.1 server defaults, the session in UTC, only output settings sent with each statement."
+duckdb_time_zone = "UTC"
+
+# A case sets no parameter, so its hash names only its SQL.
+[session_profiles.clickhouse-default-v1.snowflake]
+
+# The settings a result depends on. A result proves them only through the server defaults recorded
+# in session_defaults.json, read from a fresh session of the recording server. Policy parameter
+# names are upper case; ClickHouse's own names are these in lower case.
+[session_profiles.clickhouse-default-v1.pinned]
+AGGREGATE_FUNCTIONS_NULL_FOR_EMPTY = "0"
+ALLOW_EXPERIMENTAL_VARIANT_TYPE = "1"
+CAST_KEEP_NULLABLE = "0"
+DATE_TIME_OUTPUT_FORMAT = "simple"
+DECIMAL_CHECK_OVERFLOW = "1"
+JOIN_USE_NULLS = "0"
+PRECISE_FLOAT_PARSING = "0"
+TIMEZONE = "UTC"
+TRANSFORM_NULL_IN = "0"
+USE_VARIANT_AS_COMMON_TYPE = "1"
+
+[edge_cases.translation]
+description = "Per-form translation obligations: each documented form's cases, measured against ClickHouse's recorded results."
+required = ["type-combination"]

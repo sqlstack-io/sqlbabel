@@ -29,6 +29,8 @@ walkdir.workspace = true
 
 [features]
 default = []
+# Cases recorded on ClickHouse: their source SQL, results kept as text, and journal import.
+clickhouse = []
 # Cases recorded on Databricks SQL: their source SQL, results kept as text, and journal import.
 databricks = []
 # Cases recorded on PostgreSQL: their source SQL, results kept as text, journal import, and the scope of effect cases.
@@ -38,7 +40,7 @@ sqlite = ["dep:sqlbabel-syntax-sqlite"]
 
 [dev-dependencies]
 # The tests read every warehouse's evidence.
-sqlbabel-evidence = { workspace = true, features = ["databricks", "postgres", "sqlite"] }
+sqlbabel-evidence = { workspace = true, features = ["clickhouse", "databricks", "postgres", "sqlite"] }
 
 [lints]
 workspace = true

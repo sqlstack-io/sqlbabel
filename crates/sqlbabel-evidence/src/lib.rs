@@ -4,6 +4,8 @@
 
 pub mod audit;
 pub mod cases;
+#[cfg(feature = "clickhouse")]
+pub mod clickhouse;
 pub mod constants;
 pub mod coverage;
 #[cfg(feature = "databricks")]

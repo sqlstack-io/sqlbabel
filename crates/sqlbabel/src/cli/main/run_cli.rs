@@ -16,7 +16,8 @@ use crate::cli::_helpers::convert_command::{
 use crate::cli::_helpers::function_command::function_command;
 use crate::cli::_helpers::index_command::index_command;
 use crate::cli::_helpers::pending_command::{
-    import_databricks_command, import_postgres_command, import_sqlite_command, pending_command,
+    import_clickhouse_command, import_databricks_command, import_postgres_command,
+    import_sqlite_command, pending_command,
 };
 use crate::cli::_helpers::review_command::review_command;
 use crate::cli::_helpers::verify_command::{compare_command, verify_command};
@@ -55,6 +56,7 @@ fn run_command(
         Command::ImportDatabricks(arguments) => import_databricks_command(arguments, stderr),
         Command::ImportPostgres(arguments) => import_postgres_command(arguments, stderr),
         Command::ImportSqlite(arguments) => import_sqlite_command(arguments, stderr),
+        Command::ImportClickhouse(arguments) => import_clickhouse_command(arguments, stderr),
         Command::Verify(arguments) => verify_command(arguments, stdout, stderr),
         Command::Index(arguments) => index_command(arguments, stdout, stderr),
         Command::Review(arguments) => review_command(arguments, stderr),

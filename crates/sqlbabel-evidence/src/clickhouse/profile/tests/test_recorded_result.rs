@@ -1,0 +1,418 @@
+//! ClickHouse's text cells read by their canonical type as the values DuckDB holds, or refused.
+
+use arrow::datatypes::{DataType, TimeUnit};
+use sqlbabel_compare::values::models::CanonicalValue;
+
+use crate::clickhouse::profile::tests::helpers::{decoded, naive, number, read};
+use crate::clickhouse::profile::tests::test_types::RecordedCellsTestCase;
+
+#[test]
+fn given_clickhouse_text_cells_when_read_then_each_type_decodes_or_fails() {
+    let text = |value: &str| CanonicalValue::Text(value.to_owned());
+    let timestamp = DataType::Timestamp(TimeUnit::Microsecond, None);
+    let test_cases = [
+        RecordedCellsTestCase {
+            description: "a UInt8 reads to its largest value",
+            type_name: "UInt8",
+            cells: &[Some("255"), Some("0")],
+            expected_decoded: decoded("UINT8", DataType::UInt8, vec![number(255, 0), number(0, 0)]),
+        },
+        RecordedCellsTestCase {
+            description: "a UInt8 beyond its range fails",
+            type_name: "UInt8",
+            cells: &[Some("256")],
+            expected_decoded: None,
+        },
+        RecordedCellsTestCase {
+            description: "a UInt16",
+            type_name: "UInt16",
+            cells: &[Some("65535")],
+            expected_decoded: decoded("UINT16", DataType::UInt16, vec![number(65_535, 0)]),
+        },
+        RecordedCellsTestCase {
+            description: "a UInt32",
+            type_name: "UInt32",
+            cells: &[Some("4294967295")],
+            expected_decoded: decoded("UINT32", DataType::UInt32, vec![number(4_294_967_295, 0)]),
+        },
+        RecordedCellsTestCase {
+            description: "a UInt64, quoted by the server, to its largest value",
+            type_name: "UInt64",
+            cells: &[Some("18446744073709551615")],
+            expected_decoded: decoded(
+                "UINT64",
+                DataType::UInt64,
+                vec![number(18_446_744_073_709_551_615, 0)],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "an Int8 to its smallest value",
+            type_name: "Int8",
+            cells: &[Some("-128")],
+            expected_decoded: decoded("INT8", DataType::Int8, vec![number(-128, 0)]),
+        },
+        RecordedCellsTestCase {
+            description: "an Int16",
+            type_name: "Int16",
+            cells: &[Some("-32768")],
+            expected_decoded: decoded("INT16", DataType::Int16, vec![number(-32_768, 0)]),
+        },
+        RecordedCellsTestCase {
+            description: "a Nullable(Int32) is an INT32 holding NULL",
+            type_name: "Nullable(Int32)",
+            cells: &[Some("-2147483648"), None],
+            expected_decoded: decoded(
+                "INT32",
+                DataType::Int32,
+                vec![number(-2_147_483_648, 0), CanonicalValue::Null],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "an Int32 written with a fraction fails",
+            type_name: "Int32",
+            cells: &[Some("1.5")],
+            expected_decoded: None,
+        },
+        RecordedCellsTestCase {
+            description: "an Int64 to its smallest value",
+            type_name: "Int64",
+            cells: &[Some("-9223372036854775808")],
+            expected_decoded: decoded(
+                "INT64",
+                DataType::Int64,
+                vec![number(i128::from(i64::MIN), 0)],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "an Int128 within 38 digits is a 38-digit decimal",
+            type_name: "Int128",
+            cells: &[Some("-99999999999999999999999999999999999999"), Some("5")],
+            expected_decoded: decoded(
+                "INT128",
+                DataType::Decimal128(38, 0),
+                vec![
+                    number(-99_999_999_999_999_999_999_999_999_999_999_999_999, 0),
+                    number(5, 0),
+                ],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "an Int128 beyond 38 digits fails",
+            type_name: "Int128",
+            cells: &[Some("-170141183460469231731687303715884105728")],
+            expected_decoded: None,
+        },
+        RecordedCellsTestCase {
+            description: "a Float32 reads json.dumps's digits and the special values",
+            type_name: "Float32",
+            cells: &[
+                Some("1.5"),
+                Some("3.4028235e38"),
+                Some("inf"),
+                Some("-inf"),
+                Some("nan"),
+            ],
+            expected_decoded: decoded(
+                "FLOAT32",
+                DataType::Float32,
+                vec![
+                    CanonicalValue::Float32(1.5_f32.to_bits()),
+                    CanonicalValue::Float32(f32::MAX.to_bits()),
+                    CanonicalValue::Float32(f32::INFINITY.to_bits()),
+                    CanonicalValue::Float32(f32::NEG_INFINITY.to_bits()),
+                    CanonicalValue::Float32(f32::NAN.to_bits()),
+                ],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "a Float64 reads the server's digits, a negative zero, -nan and the infinities",
+            type_name: "Float64",
+            cells: &[
+                Some("0.1"),
+                Some("1e-310"),
+                Some("-0"),
+                Some("-nan"),
+                Some("inf"),
+                Some("-inf"),
+            ],
+            expected_decoded: decoded(
+                "FLOAT64",
+                DataType::Float64,
+                vec![
+                    CanonicalValue::Float64(0.1_f64.to_bits()),
+                    CanonicalValue::Float64(1e-310_f64.to_bits()),
+                    CanonicalValue::Float64((-0.0_f64).to_bits()),
+                    CanonicalValue::Float64(f64::NAN.to_bits()),
+                    CanonicalValue::Float64(f64::INFINITY.to_bits()),
+                    CanonicalValue::Float64(f64::NEG_INFINITY.to_bits()),
+                ],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "a float written as a word other than the special values fails",
+            type_name: "Float64",
+            cells: &[Some("Infinity")],
+            expected_decoded: None,
+        },
+        RecordedCellsTestCase {
+            description: "a Nullable(Decimal(9, 2)) keeps its precision and scale, written without trailing zeros",
+            type_name: "Nullable(Decimal(9, 2))",
+            cells: &[Some("12.34"), Some("1.5"), Some("-3"), None],
+            expected_decoded: decoded(
+                "DECIMAL(9,2)",
+                DataType::Decimal128(9, 2),
+                vec![
+                    number(1234, 2),
+                    number(15, 1),
+                    number(-3, 0),
+                    CanonicalValue::Null,
+                ],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "a Decimal(38, 10) is a 38-digit decimal",
+            type_name: "Decimal(38, 10)",
+            cells: &[Some("1.1")],
+            expected_decoded: decoded(
+                "DECIMAL(38,10)",
+                DataType::Decimal128(38, 10),
+                vec![number(11, 1)],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "a decimal with more fraction digits than its scale fails",
+            type_name: "Decimal(9, 2)",
+            cells: &[Some("1.234")],
+            expected_decoded: None,
+        },
+        RecordedCellsTestCase {
+            description: "a Decimal(76, 2) holds values a 38-digit decimal does not",
+            type_name: "Decimal(76, 2)",
+            cells: &[Some("1")],
+            expected_decoded: None,
+        },
+        RecordedCellsTestCase {
+            description: "a Bool is true or false",
+            type_name: "Bool",
+            cells: &[Some("true"), Some("false")],
+            expected_decoded: decoded(
+                "BOOL",
+                DataType::Boolean,
+                vec![
+                    CanonicalValue::Boolean(true),
+                    CanonicalValue::Boolean(false),
+                ],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "a Bool written as a number fails",
+            type_name: "Bool",
+            cells: &[Some("1")],
+            expected_decoded: None,
+        },
+        RecordedCellsTestCase {
+            description: "a LowCardinality(Nullable(String)) is a STRING kept as written",
+            type_name: "LowCardinality(Nullable(String))",
+            cells: &[Some("x'y"), None],
+            expected_decoded: decoded(
+                "STRING",
+                DataType::Utf8,
+                vec![text("x'y"), CanonicalValue::Null],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "a FixedString keeps its zero bytes",
+            type_name: "FixedString(4)",
+            cells: &[Some("ab\0\0")],
+            expected_decoded: decoded("FIXEDSTRING(4)", DataType::Utf8, vec![text("ab\0\0")]),
+        },
+        RecordedCellsTestCase {
+            description: "a Date counts days from 1970, leap days included",
+            type_name: "Date",
+            cells: &[Some("2024-02-29"), Some("1970-01-01")],
+            expected_decoded: decoded(
+                "DATE",
+                DataType::Date32,
+                vec![CanonicalValue::Date(19_782), CanonicalValue::Date(0)],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "a Date32 reaches before 1970",
+            type_name: "Date32",
+            cells: &[Some("1900-01-01")],
+            expected_decoded: decoded(
+                "DATE32",
+                DataType::Date32,
+                vec![CanonicalValue::Date(-25_567)],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "a day its month lacks fails",
+            type_name: "Date",
+            cells: &[Some("2023-02-29")],
+            expected_decoded: None,
+        },
+        RecordedCellsTestCase {
+            description: "a DateTime is whole seconds, wall time in the UTC session",
+            type_name: "DateTime",
+            cells: &[Some("2024-01-02 03:04:05")],
+            expected_decoded: decoded(
+                "DATETIME",
+                timestamp.clone(),
+                vec![naive(1_704_164_645_000_000_000)],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "a DateTime with a fraction fails",
+            type_name: "DateTime",
+            cells: &[Some("2024-01-02 03:04:05.5")],
+            expected_decoded: None,
+        },
+        RecordedCellsTestCase {
+            description: "a DateTime in the UTC zone is a DATETIME",
+            type_name: "DateTime('UTC')",
+            cells: &[Some("2024-01-02 03:04:05")],
+            expected_decoded: decoded(
+                "DATETIME",
+                timestamp.clone(),
+                vec![naive(1_704_164_645_000_000_000)],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "a DateTime in another zone, whose text is that zone's wall time, is refused",
+            type_name: "DateTime('Asia/Kolkata')",
+            cells: &[Some("2024-01-02 03:04:05")],
+            expected_decoded: None,
+        },
+        RecordedCellsTestCase {
+            description: "a DateTime64(6) keeps microseconds",
+            type_name: "DateTime64(6)",
+            cells: &[
+                Some("2024-01-02 03:04:05.123456"),
+                Some("1900-01-01 00:00:00.000000"),
+            ],
+            expected_decoded: decoded(
+                "DATETIME64(6)",
+                timestamp.clone(),
+                vec![
+                    naive(1_704_164_645_123_456_000),
+                    naive(-2_208_988_800_000_000_000),
+                ],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "a Nullable(DateTime64(3, 'UTC')) is a DATETIME64(3) of milliseconds",
+            type_name: "Nullable(DateTime64(3, 'UTC'))",
+            cells: &[Some("2024-01-02 03:04:05.100"), None],
+            expected_decoded: decoded(
+                "DATETIME64(3)",
+                timestamp.clone(),
+                vec![naive(1_704_164_645_100_000_000), CanonicalValue::Null],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "a DateTime64(0) has no fraction",
+            type_name: "DateTime64(0)",
+            cells: &[Some("2024-01-02 03:04:05")],
+            expected_decoded: decoded(
+                "DATETIME64(0)",
+                timestamp,
+                vec![naive(1_704_164_645_000_000_000)],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "a DateTime64(3) written with fewer fraction digits than its precision fails",
+            type_name: "DateTime64(3)",
+            cells: &[Some("2024-01-02 03:04:05.1")],
+            expected_decoded: None,
+        },
+        RecordedCellsTestCase {
+            description: "a DateTime64(0) in another zone is refused",
+            type_name: "DateTime64(0, 'Asia/Kolkata')",
+            cells: &[Some("2024-01-02 03:04:05")],
+            expected_decoded: None,
+        },
+        RecordedCellsTestCase {
+            description: "a DateTime64(9), finer than DuckDB's microseconds, is refused",
+            type_name: "DateTime64(9)",
+            cells: &[Some("2024-01-02 03:04:05.123456789")],
+            expected_decoded: None,
+        },
+        RecordedCellsTestCase {
+            description: "a UUID is its text",
+            type_name: "UUID",
+            cells: &[Some("61f0c404-5cb3-11e7-907b-a6006ad3dba0")],
+            expected_decoded: decoded(
+                "UUID",
+                DataType::Utf8,
+                vec![text("61f0c404-5cb3-11e7-907b-a6006ad3dba0")],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "an IPv4 is its text",
+            type_name: "IPv4",
+            cells: &[Some("1.2.3.4")],
+            expected_decoded: decoded("IPV4", DataType::Utf8, vec![text("1.2.3.4")]),
+        },
+        RecordedCellsTestCase {
+            description: "an IPv6 is its text",
+            type_name: "IPv6",
+            cells: &[Some("::1")],
+            expected_decoded: decoded("IPV6", DataType::Utf8, vec![text("::1")]),
+        },
+        RecordedCellsTestCase {
+            description: "a Nullable(Nothing) is a column of NULLs",
+            type_name: "Nullable(Nothing)",
+            cells: &[None, None],
+            expected_decoded: decoded(
+                "NOTHING",
+                DataType::Utf8,
+                vec![CanonicalValue::Null, CanonicalValue::Null],
+            ),
+        },
+        RecordedCellsTestCase {
+            description: "a Nothing column holding a value fails",
+            type_name: "Nullable(Nothing)",
+            cells: &[Some("x")],
+            expected_decoded: None,
+        },
+        RecordedCellsTestCase {
+            description: "an Array is an unknown type",
+            type_name: "Array(UInt8)",
+            cells: &[Some("[1,2]")],
+            expected_decoded: None,
+        },
+        RecordedCellsTestCase {
+            description: "a Tuple is an unknown type",
+            type_name: "Tuple(UInt8, String)",
+            cells: &[Some("[1, \"a\"]")],
+            expected_decoded: None,
+        },
+        RecordedCellsTestCase {
+            description: "a Map is an unknown type",
+            type_name: "Map(String, UInt8)",
+            cells: &[Some("{\"a\": 1}")],
+            expected_decoded: None,
+        },
+        RecordedCellsTestCase {
+            description: "a Variant is an unknown type",
+            type_name: "Variant(String, UInt8)",
+            cells: &[Some("a")],
+            expected_decoded: None,
+        },
+        RecordedCellsTestCase {
+            description: "an Enum is an unknown type",
+            type_name: "Enum8('a' = 1)",
+            cells: &[Some("a")],
+            expected_decoded: None,
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            read(test_case.type_name, test_case.cells),
+            test_case.expected_decoded,
+            "{}",
+            test_case.description
+        );
+    }
+}

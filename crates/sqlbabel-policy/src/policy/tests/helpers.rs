@@ -72,6 +72,13 @@ pub(crate) fn databricks_equality_reason(databricks: &str, duckdb: &str) -> Opti
         .map(|equality| equality.reason.clone())
 }
 
+pub(crate) fn clickhouse_equality_reason(clickhouse: &str, duckdb: &str) -> Option<String> {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("policy-clickhouse.toml");
+    let policy = load_policy(&path).expect("the ClickHouse policy is valid");
+    matching_type_equality(&policy.comparator.type_equality, clickhouse, duckdb)
+        .map(|equality| equality.reason.clone())
+}
+
 pub(crate) fn equality_reason(snowflake: &str, duckdb: &str) -> Option<String> {
     let policy = valid_policy();
     matching_type_equality(&policy.comparator.type_equality, snowflake, duckdb)

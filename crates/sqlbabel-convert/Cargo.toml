@@ -14,12 +14,14 @@ rust-version.workspace = true
 # `snowflake`: the Snowflake-to-DuckDB rules and pipeline.
 # `databricks`: the Databricks-to-DuckDB rules and pipeline.
 # `postgres`: the PostgreSQL-to-DuckDB rules and pipeline.
+# `clickhouse`: the ClickHouse-to-DuckDB rules and pipeline.
 [features]
 default = []
 # Databricks refusals name casts with the classifier's type names, which sqlbabel-diagnostics keeps
 # under its `snowflake` feature; that feature adds no dependency.
 databricks = ["sqlbabel-diagnostics/snowflake", "sqlbabel-parse/databricks"]
 postgres = ["sqlbabel-parse/postgres"]
+clickhouse = ["sqlbabel-parse/clickhouse"]
 sqlite = ["sqlbabel-parse/sqlite"]
 engine = ["sqlbabel-blocks/engine"]
 snowflake = [
@@ -40,8 +42,8 @@ sqlbabel-syntax.workspace = true
 sqlbabel-tokenize.workspace = true
 
 [dev-dependencies]
-# The tests run the Snowflake, Databricks, PostgreSQL and SQLite rules and pipelines.
-sqlbabel-convert = { workspace = true, features = ["databricks", "postgres", "snowflake", "sqlite"] }
+# The tests run the Snowflake, Databricks, PostgreSQL, SQLite and ClickHouse rules and pipelines.
+sqlbabel-convert = { workspace = true, features = ["clickhouse", "databricks", "postgres", "snowflake", "sqlite"] }
 
 [lints]
 workspace = true
