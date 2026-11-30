@@ -113,6 +113,12 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
             expected_types: &[PostgresType::Double, PostgresType::Double],
         },
         ConvertTestCase {
+            description: "json_strip_nulls raises where DuckDB's json() would rewrite a number or an escape",
+            query: "SELECT json_strip_nulls(CAST(s AS json)) AS r FROM input",
+            expected_sql: &["'(?i)[0-9][.e]|-0|[0-9]{19}') OR regexp_matches("],
+            expected_types: &[PostgresType::JsonText],
+        },
+        ConvertTestCase {
             description: "div scales both arguments to whole numbers at the wider scale, a literal folded",
             query: "SELECT div(x1, 0.5) AS r FROM input",
             expected_sql: &["((CAST(\"x1\" AS HUGEINT) * 10) // 5) AS DECIMAL(11, 0))"],
@@ -572,6 +578,21 @@ fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_t
         RefuseTestCase {
             description: "json_agg(DISTINCT), whose order PostgreSQL takes from sorting its values",
             query: "SELECT json_agg(DISTINCT x1) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "array_agg of an untyped literal, whose type PostgreSQL cannot resolve",
+            query: "SELECT array_agg('a' ORDER BY ordinal) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "any_value of a character(n) value, whose padding PostgreSQL keeps",
+            query: "SELECT any_value(CAST(s AS char(3))) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "num_nulls of VARIADIC NULL, which PostgreSQL rejects as no array",
+            query: "SELECT num_nulls(VARIADIC NULL) AS r FROM input",
             expected_refused: true,
         },
         RefuseTestCase {

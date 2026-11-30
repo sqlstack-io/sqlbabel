@@ -215,6 +215,32 @@ fn collect(
 ) -> Result<Emitted, Refusal> {
     use PostgresType as T;
     let strict = name.ends_with("_strict");
+    if let [value] = args
+        && matches!(
+            name,
+            "array_agg"
+                | "any_value"
+                | "json_agg"
+                | "json_agg_strict"
+                | "jsonb_agg"
+                | "jsonb_agg_strict"
+        )
+    {
+        if value.data_type == T::Null || matches!(value.literal, Some(Literal::Text(_))) {
+            return Err(refused_function(
+                name,
+                format!(
+                    "no rule converts {name} of an untyped literal, whose type PostgreSQL cannot resolve"
+                ),
+            ));
+        }
+        if matches!(value.data_type, T::Bpchar { .. }) && !name.starts_with("json") {
+            return Err(refused_function(
+                name,
+                format!("no rule keeps the padding of a character(n) value in {name}"),
+            ));
+        }
+    }
     match (name, args) {
         ("array_agg", [value]) => {
             let result = match value.data_type {
@@ -319,6 +345,12 @@ fn object_agg(
     use PostgresType as T;
     if !(key.data_type.is_integral() || is_text_like(key)) {
         return Err(wrong(name, &[key.clone(), value.clone()]));
+    }
+    if matches!(key.data_type, T::Bpchar { .. }) {
+        return Err(refused_function(
+            name,
+            format!("no rule keeps the padding of a character(n) key in {name}"),
+        ));
     }
     let jsonb = name.starts_with("jsonb");
     let (strict, unique) = (name.ends_with("_strict"), name.contains("_unique"));
