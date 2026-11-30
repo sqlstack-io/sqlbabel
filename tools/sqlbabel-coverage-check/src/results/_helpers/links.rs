@@ -24,11 +24,13 @@ pub(crate) struct FunctionIndex {
 
 /// The forms a statement links to, and those its refusal names.
 pub(crate) struct StatementLinks {
+    /// Every form it links, shells included.
+    pub(crate) forms: BTreeSet<String>,
     /// The forms it credits when it matches: every linked form but shells.
     pub(crate) credited: BTreeSet<String>,
     /// The forms a statement that differs counts against: as `credited`, or every linked form when it links only shells.
     pub(crate) carried: BTreeSet<String>,
-    /// The forms of its refused constructs; every linked form when it refuses the whole, and `carried` when its refused constructs name no form.
+    /// The forms of its refused constructs, with its shells when it links nothing else; every linked form when it refuses the whole, and `carried` when its refused constructs name no form.
     pub(crate) refused_forms: BTreeSet<String>,
     /// Whether a refusal of it is the whole statement's: it names the whole, or no key names a form.
     pub(crate) whole_refusal: bool,
@@ -255,11 +257,13 @@ pub(crate) fn link_statement(
     };
     let whole_refusal = whole || named.is_empty();
     let refused_forms: BTreeSet<String> = match (whole, named.is_empty()) {
-        (true, _) => forms,
+        (true, _) => forms.clone(),
         (false, true) => carried.clone(),
+        (false, false) if credited.is_empty() => named.union(&forms).cloned().collect(),
         (false, false) => named,
     };
     StatementLinks {
+        forms,
         credited,
         carried,
         refused_forms,

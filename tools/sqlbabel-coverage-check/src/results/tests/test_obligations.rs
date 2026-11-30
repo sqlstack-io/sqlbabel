@@ -882,6 +882,9 @@ fn given_a_shell_link_when_measuring_then_only_its_cited_cases_credit_it_and_no_
     const IDENTIFIER: &[&str] = &["spelling:identifier"];
     const WITH_SELECT: &[&str] = &["spelling:identifier", "node:select"];
     const WITH_COLUMN: &[&str] = &["spelling:identifier", "node:column"];
+    const COUNT_IF_EFFECT: &str = "[[obligation]]\nid = \"sf.functions.count-if.t001\"\n\
+        form = \"sf.functions.count-if\"\nkind = \"effect\"\ntarget = \"no input\"\nnote = \"n\"\n\
+        catches = \"c\"\nreading = \"r\"\ncases = []\nrequired = false\nreason = \"r\"\n";
     let cited = iff_obligation(1, "t001");
     let test_cases = [
         ShellLinkTestCase {
@@ -958,6 +961,24 @@ fn given_a_shell_link_when_measuring_then_only_its_cited_cases_credit_it_and_no_
             cited: (Matching, &[]),
             other: (Differs, WITH_SELECT, &[]),
             expected_state: Some(ResultState::Matching),
+            expected_problem: "",
+        },
+        ShellLinkTestCase {
+            description: "a refusal naming a form the statement does not use, of a statement linking no other form, refuses it too",
+            links: "",
+            obligations: cited.clone(),
+            cited: (Matching, &[]),
+            other: (Refused, IDENTIFIER, &["node:select"]),
+            expected_state: Some(ResultState::Refused),
+            expected_problem: "",
+        },
+        ShellLinkTestCase {
+            description: "a query statement that differs, whose only other form takes only effect statements, counts against it",
+            links: "",
+            obligations: cited.clone() + COUNT_IF_EFFECT,
+            cited: (Matching, &[]),
+            other: (Differs, &["spelling:identifier", "fn:COUNT_IF"], &[]),
+            expected_state: Some(ResultState::Differs),
             expected_problem: "",
         },
         ShellLinkTestCase {
