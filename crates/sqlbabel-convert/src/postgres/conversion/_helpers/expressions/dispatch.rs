@@ -188,7 +188,11 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
                 format!("`{qualifier}.{name}` names no relation the query reads"),
             ));
         }
-        None if joined && site.scope.ambiguous(&name) => {
+        // An ORDER BY name reads an output of that name first, as PostgreSQL does.
+        None if joined
+            && site.scope.ambiguous(&name)
+            && !(site.outputs && site.scope.output(&name).is_some()) =>
+        {
             return Err(outside(
                 "column",
                 format!(

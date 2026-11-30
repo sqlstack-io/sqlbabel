@@ -215,14 +215,17 @@ fn common_names(left: &[(String, Emitted)], right: &Columns) -> Vec<String> {
     names
 }
 
+/// The merged columns of a join by name, in order, each with its value.
+type MergedColumns = Vec<(String, Emitted)>;
+
 /// The merged column of each name in `using`, in that order, and the equality of the two sides each joins on. Each side must hold the name once, and both its type; PostgreSQL takes the left value of an inner or left join, the right of a right join, and the one that is not NULL of a full join.
 fn merged(
     using: &[String],
     left: &[(String, Emitted)],
     item: &Item,
     merge: Merge,
-) -> Result<(Vec<(String, Emitted)>, Vec<String>), Refusal> {
-    let mut merged: Vec<(String, Emitted)> = Vec::new();
+) -> Result<(MergedColumns, Vec<String>), Refusal> {
+    let mut merged: MergedColumns = Vec::new();
     let mut keys: Vec<String> = Vec::new();
     for name in using {
         let mut on_left = left.iter().filter(|(column, _)| column == name);
@@ -320,7 +323,12 @@ fn item(
             return Err(refused(kind, format!("no rule reads FROM a {kind}")));
         }
     };
-    let table = understood(table, "table", &["name", "alias", "alias_explicit_as"])?;
+    // `ONLY` leaves out a table's inheritance children; a relation the statement defines has none.
+    let table = understood(
+        table,
+        "table",
+        &["name", "alias", "alias_explicit_as", "only"],
+    )?;
     let name = identifier(field(table, "name"))?;
     let Some((defined, columns)) = tables.iter().find(|(table, _)| *table == name) else {
         return Err(refused(
