@@ -286,15 +286,37 @@ fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_pos
 }
 
 #[test]
-fn given_text_cast_to_bit_varying_when_converted_then_it_relies_on_the_empty_bit_string_divergence()
-{
-    let test_cases = [DivergenceTestCase {
-        description: "text cast to bit varying may be empty, which DuckDB's BIT cannot hold",
-        query: "SELECT CAST(s AS bit varying) AS r FROM input",
-        divergence: "empty_bit_string",
-        expected_constructs: Some(&["cast:VARBIT"]),
-        expected_sql: "error('empty_bit_string: ",
-    }];
+fn given_a_construct_a_divergence_guards_when_converted_then_it_relies_on_it_only_where_it_must() {
+    let test_cases = [
+        DivergenceTestCase {
+            description: "text cast to bit varying may be empty, which DuckDB's BIT cannot hold",
+            query: "SELECT CAST(s AS bit varying) AS r FROM input",
+            divergence: "empty_bit_string",
+            expected_constructs: Some(&["cast:VARBIT"]),
+            expected_sql: "error('empty_bit_string: ",
+        },
+        DivergenceTestCase {
+            description: "string_agg without ORDER BY reads rows in an order neither engine fixes",
+            query: "SELECT string_agg(s, ',') AS r FROM input",
+            divergence: "aggregate_row_order",
+            expected_constructs: Some(&["fn:STRING_AGG"]),
+            expected_sql: "WHEN count(DISTINCT {'v': \"s\"}) FILTER (WHERE \"s\" IS NOT NULL) > 1 THEN",
+        },
+        DivergenceTestCase {
+            description: "json_agg ordered by its value needs no guard: rows tied on it hold one value",
+            query: "SELECT json_agg(x1 ORDER BY x1) AS r FROM input",
+            divergence: "aggregate_row_order",
+            expected_constructs: None,
+            expected_sql: "SELECT '[' || array_to_string(list(coalesce(CAST(to_json(\"x1\") AS VARCHAR), 'null') ORDER BY \"x1\" ASC NULLS LAST), ', ') || ']' AS",
+        },
+        DivergenceTestCase {
+            description: "jsonb_object_agg orders its keys itself, so only a key holding two values raises",
+            query: "SELECT jsonb_object_agg(s, x1) AS r FROM input",
+            divergence: "aggregate_row_order",
+            expected_constructs: Some(&["fn:JSONB_OBJECT_AGG"]),
+            expected_sql: "count(DISTINCT {'k1': CAST(\"s\" AS VARCHAR), 'k': CAST(\"s\" AS VARCHAR), 'v': CAST(to_json(\"x1\") AS VARCHAR)}) > count(DISTINCT {'k1': CAST(\"s\" AS VARCHAR)})",
+        },
+    ];
     for test_case in test_cases {
         let converted =
             analyze(&format!("{FIXTURE}{}", test_case.query)).unwrap_or_else(|refusal| {
@@ -516,6 +538,21 @@ fn given_a_statement_postgresql_rejects_or_compares_differently_when_converted_t
         RefuseTestCase {
             description: "IS JSON of a literal escaping a lone surrogate, which PostgreSQL's json accepts",
             query: "SELECT '\"\\ud800\"' IS JSON AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "json_agg(DISTINCT), whose order PostgreSQL takes from sorting its values",
+            query: "SELECT json_agg(DISTINCT x1) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "json_agg ordered by a double, whose -0 and 0 tie in PostgreSQL",
+            query: "SELECT json_agg(x1 ORDER BY d) AS r FROM input",
+            expected_refused: true,
+        },
+        RefuseTestCase {
+            description: "string_agg over a window, which PostgreSQL rejects",
+            query: "SELECT string_agg(s, ',') OVER () AS r FROM input",
             expected_refused: true,
         },
         RefuseTestCase {
