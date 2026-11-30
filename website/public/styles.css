@@ -1268,7 +1268,8 @@ footer a {
 	color: var(--error);
 }
 
-.pg-window .bm {
+.pg-window .bm,
+.pg-window .bh {
 	border-radius: 2px;
 	background: color-mix(in srgb, var(--foreground) 12%, transparent);
 	box-shadow: 0 0 0 1px color-mix(in srgb, var(--foreground) 35%, transparent);
@@ -1437,6 +1438,9 @@ footer a {
 .pg-lines {
 	margin: 0;
 	padding: 16px 18px 16px 52px;
+	outline: none;
+	caret-color: var(--foreground);
+	cursor: text;
 	color: var(--code-fg);
 	font: 12.5px/1.7 var(--font-mono);
 	white-space: pre-wrap;

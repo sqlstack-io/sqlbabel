@@ -232,7 +232,8 @@ function numbered(sql) {
 		at += Array.from(line).length + 1;
 		return `<div class="ln">${html}</div>`;
 	});
-	return `<pre class="pg-lines">${lines.join('')}</pre>`;
+	// Editable only so it takes a caret and a selection; `beforeinput` below refuses every change.
+	return `<pre class="pg-lines" contenteditable="true" spellcheck="false" role="textbox" aria-readonly="true" aria-multiline="true" aria-label="DuckDB SQL, read-only">${lines.join('')}</pre>`;
 }
 
 // The editor layer's HTML as one block per line, as `numbered` lays out SQL; a mark or colour still
@@ -700,15 +701,51 @@ const repaintSoon = () => {
 for (const type of ['input', 'keyup', 'click', 'focus', 'blur']) sqlBox.addEventListener(type, repaintSoon);
 document.addEventListener('selectionchange', () => document.activeElement === sqlBox && repaintSoon());
 
-// In the read-only DuckDB SQL, pointing at a bracket marks its partner.
+// The DuckDB SQL is read-only: it takes a caret and a selection, as a read-only file in an editor
+// does, and refuses typing, pasting, cutting and dropping.
+out.addEventListener('beforeinput', (event) => event.preventDefault());
+out.addEventListener('drop', (event) => event.preventDefault());
+
+// Pointing at a bracket marks its partner.
+const clear = (name) => {
+	for (const on of out.querySelectorAll(`.${name}`)) on.classList.remove(name);
+};
+const markPair = (pre, pair, name) => {
+	for (const bracket of pre.querySelectorAll(`[data-pair="${pair}"]`)) bracket.classList.add(name);
+};
 out.addEventListener('mouseover', (event) => {
-	for (const on of out.querySelectorAll('.bm')) on.classList.remove('bm');
+	clear('bh');
 	const pair = event.target.closest?.('[data-pair]')?.dataset.pair;
 	const pre = event.target.closest?.('.pg-lines');
-	if (pair && pre) for (const bracket of pre.querySelectorAll(`[data-pair="${pair}"]`)) bracket.classList.add('bm');
+	if (pair && pre) markPair(pre, pair, 'bh');
 });
-out.addEventListener('mouseleave', () => {
-	for (const on of out.querySelectorAll('.bm')) on.classList.remove('bm');
+out.addEventListener('mouseleave', () => clear('bh'));
+
+// The caret in the DuckDB SQL: its line and column in the status bar, and the bracket pair beside
+// it marked. Offsets count characters of the text, which holds no line breaks between the lines.
+const textBefore = (node, offset, within) => {
+	const range = document.createRange();
+	range.setStart(within, 0);
+	range.setEnd(node, offset);
+	return Array.from(range.toString()).length;
+};
+document.addEventListener('selectionchange', () => {
+	const selection = getSelection();
+	const pre = selection.focusNode?.parentElement?.closest('.pg-lines') ?? (selection.focusNode?.closest?.('.pg-lines') || null);
+	if (!pre || !out.contains(pre)) return clear('bm');
+	const { focusNode, focusOffset } = selection;
+	const line = (focusNode.nodeType === 1 ? focusNode : focusNode.parentElement).closest('.ln');
+	if (line) {
+		const number = [...pre.children].indexOf(line) + 1;
+		$('#pg-pos').textContent = `Ln ${number}, Col ${textBefore(focusNode, focusOffset, line) + 1}`;
+	}
+	clear('bm');
+	if (!selection.isCollapsed) return;
+	const caret = textBefore(focusNode, focusOffset, pre);
+	// The bracket just before the caret wins, as in the editor.
+	const brackets = [...pre.querySelectorAll('[data-pair]')].map((span) => [textBefore(span, 0, pre), span]);
+	const hit = brackets.find(([at]) => at === caret - 1) ?? brackets.find(([at]) => at === caret);
+	if (hit) markPair(pre, hit[1].dataset.pair, 'bm');
 });
 
 $('.pg-tabs').addEventListener('click', (event) => {
