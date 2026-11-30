@@ -698,6 +698,10 @@ pub enum LocalParser {
     SqlServer,
     /// `sqlbabel_syntax_sqlite`, through the isolated worker.
     Sqlite,
+    /// `sqlbabel_syntax_clickhouse`, through the isolated worker.
+    #[serde(rename = "clickhouse")]
+    #[value(name = "clickhouse")]
+    ClickHouse,
     /// No parser yet: every case fails locally as `no_parser`.
     None,
 }

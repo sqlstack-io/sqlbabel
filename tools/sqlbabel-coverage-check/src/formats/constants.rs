@@ -78,6 +78,8 @@ pub const DIALECT_FILE: &str = "dialect.toml";
 pub const DIALECT_FORMAT: &str = "sqlbabel-syntax-dialect/1";
 /// The dialect of a root without a dialect file.
 pub const SNOWFLAKE_DIALECT: &str = "snowflake";
+/// The message of the ClickHouse parser's depth checks, which fail a parse rather than reject it.
+pub const CLICKHOUSE_DEPTH_EXCEEDED: &str = "Maximum parse depth exceeded";
 /// The parser crate a root's reviews bind to unless its dialect file names another.
 pub const SNOWFLAKE_PARSER_PATH: &str = "crates/sqlbabel-syntax";
 /// The SQLBuild purposes a focus entry may name (A parsing … H the custom-rule API).
