@@ -13,8 +13,10 @@ use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
     field, flag, outside, refused, refused_function, understood,
 };
+use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
+
 use crate::postgres::conversion::constants::{
-    ARE_DIRECTOR, ASCII_LOWER, ASCII_UPPER, DOT_MATCHES_NEWLINE, ILIKE_KIND,
+    ARE_DIRECTOR, ASCII_LOWER, ASCII_UPPER, DOT_MATCHES_NEWLINE, ILIKE_KIND, INVALID_ESCAPE_ERROR,
     PATTERN_OPERATOR_CHARACTERS, PATTERN_OPERATOR_TEST, PATTERN_RULE, PREFIX_OPERATOR, REGEX_ARITY,
     REGEX_FUNCTIONS, REGEX_GROUP_OPTIONS, SPLIT_ANCHORS, SPLIT_PATTERN_TEST, SUBSTRING_FUNCTION,
     UNMATCHED_REGEX_CHARACTERS, UNMATCHED_REGEX_TEST, UNREAD_PATTERN_ERROR,
@@ -331,8 +333,20 @@ pub(crate) fn pattern_function(
     args: &[Emitted],
     site: Site<'_>,
 ) -> Option<Result<Emitted, Refusal>> {
+    let text = |value: &Emitted| {
+        matches!(
+            value.data_type,
+            PostgresType::Text
+                | PostgresType::Varchar
+                | PostgresType::Name
+                | PostgresType::Bpchar { .. }
+        )
+    };
     let regex_substring = name == SUBSTRING_FUNCTION
-        && matches!(args, [_, pattern] if matches!(pattern.data_type, PostgresType::Text | PostgresType::Varchar | PostgresType::Name | PostgresType::Bpchar { .. }));
+        && matches!(args, [_, pattern] | [_, pattern, _] if text(pattern))
+        && args
+            .get(2)
+            .is_none_or(|escape| text(escape) || escape.data_type == PostgresType::Null);
     if !(REGEX_FUNCTIONS.contains(&name) || regex_substring) {
         return None;
     }
@@ -452,6 +466,11 @@ fn pattern_call(name: &str, function: &str, args: &[Emitted]) -> Result<Emitted,
                 PostgresType::Text,
             ))
         }
+        ("substring", [_, pattern, escape]) => similar_substring(
+            (&args[0], &sqls[0]),
+            (pattern, &sqls[1]),
+            (escape, &sqls[2]),
+        ),
         ("regexp_match" | "regexp_split_to_array", [_, _])
             if args
                 .iter()
@@ -500,6 +519,90 @@ fn pattern_call(name: &str, function: &str, args: &[Emitted]) -> Result<Emitted,
         _ if within => Err(untaken(name)),
         _ => Err(wrong(name, args)),
     }
+}
+
+/// `substring(x SIMILAR p ESCAPE e)`, also written `substring(x FROM p FOR e)`: `x` where it matches the whole pattern, which LIKE reads alike while the pattern holds no regular expression operator and no escape. An escape of more than one character raises: always when the pattern and escape are literals, which PostgreSQL's planner folds, else only on a row where no argument is NULL.
+fn similar_substring(
+    (value, x): (&Emitted, &str),
+    (pattern, p): (&Emitted, &str),
+    (escape, e): (&Emitted, &str),
+) -> Result<Emitted, Refusal> {
+    let name = SUBSTRING_FUNCTION;
+    let escape_text = literal_text(escape);
+    if let Some(text) = literal_text(pattern)
+        && (text.contains(PATTERN_OPERATOR_CHARACTERS)
+            || escape_text.is_some_and(|written| !written.is_empty() && text.contains(written)))
+    {
+        return Err(refused_function(
+            name,
+            format!(
+                "no rule reads the SIMILAR pattern `{text}` with its escape as PostgreSQL does"
+            ),
+        ));
+    }
+    let raise = |message: &str| format!("CAST(error({}) AS VARCHAR)", quoted_text(message));
+    let invalid = raise(&format!("{ARGUMENT_REJECTED}: {INVALID_ESCAPE_ERROR}"));
+    let long_escape = escape_text.is_some_and(|written| written.chars().count() > 1);
+    if long_escape && pattern.literal.is_some() {
+        return Ok(typed(invalid, PostgresType::Text));
+    }
+    if [value, pattern, escape]
+        .iter()
+        .any(|argument| argument.data_type == PostgresType::Null)
+    {
+        return Ok(typed(
+            "CAST(NULL AS VARCHAR)".to_owned(),
+            PostgresType::Text,
+        ));
+    }
+    let nulls: Vec<String> = [(value, x), (pattern, p), (escape, e)]
+        .iter()
+        .filter(|(argument, _)| argument.literal.is_none())
+        .map(|(_, sql)| format!("{sql} IS NULL"))
+        .collect();
+    let mut whens: Vec<(String, String)> = Vec::new();
+    if !nulls.is_empty() {
+        whens.push((nulls.join(" OR "), "NULL".to_owned()));
+    }
+    if long_escape {
+        whens.push(("TRUE".to_owned(), invalid));
+        return Ok(typed(case_of(&whens), PostgresType::Text));
+    }
+    if escape_text.is_none() {
+        whens.push((format!("length({e}) > 1"), invalid));
+    }
+    let unread = match (literal_text(pattern), escape_text) {
+        (Some(_), Some(_)) => None,
+        (Some(_), None) => Some(format!("{e} <> '' AND strpos({p}, {e}) > 0")),
+        (None, Some("")) => Some(format!("regexp_matches({p}, '{PATTERN_OPERATOR_TEST}')")),
+        (None, Some(_)) => Some(format!(
+            "regexp_matches({p}, '{PATTERN_OPERATOR_TEST}') OR strpos({p}, {e}) > 0"
+        )),
+        (None, None) => Some(format!(
+            "regexp_matches({p}, '{PATTERN_OPERATOR_TEST}') OR ({e} <> '' AND strpos({p}, {e}) > 0)"
+        )),
+    };
+    if let Some(test) = unread {
+        whens.push((test, raise(UNREAD_PATTERN_ERROR)));
+    }
+    let clause = match escape_text {
+        Some("") => " ESCAPE ''".to_owned(),
+        Some(written) if literal_text(pattern).is_some_and(|text| !text.contains(written)) => {
+            String::new()
+        }
+        _ => format!(" ESCAPE {e}"),
+    };
+    whens.push((format!("{x} LIKE {p}{clause}"), x.to_owned()));
+    Ok(typed(case_of(&whens), PostgresType::Text))
+}
+
+/// A searched CASE of `whens`, each a test and its result, NULL where none holds.
+fn case_of(whens: &[(String, String)]) -> String {
+    let cases: Vec<String> = whens
+        .iter()
+        .map(|(test, result)| format!("WHEN {test} THEN {result}"))
+        .collect();
+    format!("(CASE {} END)", cases.join(" "))
 }
 
 /// `string_to_array(x, d)`: no elements for empty text, its characters for a NULL delimiter, the whole text for an empty one; the branch chosen now for a literal delimiter.
