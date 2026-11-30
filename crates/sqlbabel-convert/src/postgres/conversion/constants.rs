@@ -319,6 +319,8 @@ pub const ARRAY_FUNCTIONS: &[&str] = &[
     "array_remove",
     "array_replace",
     "array_reverse",
+    "array_sample",
+    "array_shuffle",
     "array_sort",
     "array_to_string",
     "array_upper",
@@ -327,6 +329,12 @@ pub const ARRAY_FUNCTIONS: &[&str] = &[
 ];
 /// PostgreSQL's error when `trim_array` is asked to trim more elements than the array has, or fewer than none; the count follows.
 pub const TRIM_ARRAY_ERROR: &str = "number of elements to trim must be between 0 and ";
+/// PostgreSQL's error when `random(min, max)` has bounds the wrong way round.
+pub const RANDOM_BOUNDS_ERROR: &str = "lower bound must be less than or equal to upper bound";
+/// The client encoding DuckDB reads and writes text in, which it documents as UTF-8, named as PostgreSQL names it.
+pub const CLIENT_ENCODING: &str = "UTF8";
+/// PostgreSQL's error when `array_sample` is asked for more elements than the array has, or fewer than none; the count follows.
+pub const SAMPLE_SIZE_ERROR: &str = "sample size must be between 0 and ";
 /// `bytea` as DuckDB BLOB: literals, casts, `||` and the binary string functions, bytes addressed through their hex digits.
 pub const BYTEA_RULE: &str = "rule.postgres.bytea";
 /// `LIKE`, `ILIKE`, `SIMILAR TO` and the regular expression matches, a constant pattern read as RE2 reads it.

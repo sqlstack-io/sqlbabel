@@ -914,6 +914,24 @@ fn number_literal<T: std::str::FromStr>(literal: Option<&Literal>) -> Option<T> 
     Some(value)
 }
 
+/// `current_date`, `current_timestamp`, `localtimestamp` or `localtime` written without parentheses: the start of the transaction in the session's zone, as DuckDB's keywords of the same names read it.
+pub(crate) fn clock_value(name: &str, site: Site<'_>) -> Result<Emitted, Refusal> {
+    let data_type = match name {
+        "current_date" => PostgresType::Date,
+        "current_timestamp" => PostgresType::Timestamptz,
+        "localtimestamp" => PostgresType::Timestamp,
+        "localtime" => PostgresType::Time,
+        _ => {
+            return Err(refused_function(
+                name,
+                format!("no rule converts {name} written without parentheses"),
+            ));
+        }
+    };
+    let _rule = site.log.rule(DATETIME_RULE);
+    Ok(typed(name.to_owned(), data_type))
+}
+
 /// A date or time function: `isfinite` and the `make_` constructors.
 pub(crate) fn datetime_function(
     name: &str,

@@ -17,6 +17,32 @@ const FIXTURE: &str = "WITH input AS (SELECT * FROM (VALUES (1, CAST(-7 AS integ
 fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_postgres_does() {
     let test_cases = [
         ConvertTestCase {
+            description: "the clock values written without parentheses read the transaction's start, each typed as PostgreSQL types it",
+            query: "SELECT current_date AS a, current_timestamp AS b, localtimestamp AS c, localtime AS d FROM input",
+            expected_sql: &["SELECT current_date AS \"a\", current_timestamp AS \"b\", localtimestamp AS \"c\", localtime AS \"d\""],
+            expected_types: &[
+                PostgresType::Date,
+                PostgresType::Timestamptz,
+                PostgresType::Timestamp,
+                PostgresType::Time,
+            ],
+        },
+        ConvertTestCase {
+            description: "random of literal bounds the wrong way round raises without a run-time check",
+            query: "SELECT random(5, 1) AS r FROM input",
+            expected_sql: &["SELECT CAST(error('argument rejected: lower bound must be less than or equal to upper bound') AS INTEGER) AS \"r\""],
+            expected_types: &[PostgresType::Integer],
+        },
+        ConvertTestCase {
+            description: "random of literal bounds in order needs no check, and of a column checks them at run time",
+            query: "SELECT random(1, 6) AS a, random(x1, 6) AS b FROM input",
+            expected_sql: &[
+                "SELECT CAST(CAST(1 AS BIGINT) + floor(random() * (CAST(6 AS BIGINT) - CAST(1 AS BIGINT) + 1)) AS INTEGER) AS \"a\"",
+                "WHEN CAST(\"x1\" AS BIGINT) > CAST(6 AS BIGINT) THEN CAST(error(",
+            ],
+            expected_types: &[PostgresType::Integer, PostgresType::Integer],
+        },
+        ConvertTestCase {
             description: "a unit is read as PostgreSQL reads it: ASCII letters lowered and cut to ten",
             query: "SELECT date_part('MILLISECONDSXX', TIMESTAMP '2016-07-30 12:34:56.5') AS r FROM input",
             expected_sql: &[

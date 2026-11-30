@@ -13,7 +13,7 @@ use crate::postgres::conversion::_helpers::support::tree::{
 };
 use crate::postgres::conversion::constants::{
     ARRAY_CONCAT, ARRAY_CONTAINED, ARRAY_CONTAINS, ARRAY_FUNCTIONS, ARRAY_RULE, ONE_DIGITS,
-    TRIM_ARRAY_ERROR,
+    SAMPLE_SIZE_ERROR, TRIM_ARRAY_ERROR,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -52,6 +52,14 @@ fn element_sql(value: &Emitted, array: PostgresType, kind: &str) -> Result<Strin
         PostgresType::Null => Ok(format!("CAST(NULL AS {})", element.duckdb_name())),
         _ => coerced(value, element, kind),
     }
+}
+
+/// The list `x` in a random order, each element drawn with its own random key, as PostgreSQL shuffles an array's first dimension.
+fn shuffled(x: &str) -> String {
+    format!(
+        "list_transform(list_sort(list_transform({x}, lambda shuffled_value: \
+         {{'key': random(), 'value': shuffled_value}})), lambda shuffled_pair: struct_extract(shuffled_pair, 'value'))"
+    )
 }
 
 /// The array type of the first array argument.
@@ -185,6 +193,22 @@ fn array_call(name: &str, args: &[Emitted], array: PostgresType) -> Result<Emitt
             e(to)?
         )),
         ("array_reverse", [list]) => same(format!("list_reverse({})", a(list)?)),
+        ("array_shuffle", [list]) => same(shuffled(&a(list)?)),
+        ("array_sample", [list, count]) => {
+            let (x, n) = (a(list)?, index(count)?);
+            Ok(typed(
+                guarded(
+                    args,
+                    &[(
+                        format!("NOT ({n} BETWEEN 0 AND len({x}))"),
+                        format!("{} || len({x})", rejected(SAMPLE_SIZE_ERROR)),
+                    )],
+                    &format!("{}[1:{n}]", shuffled(&x)),
+                    &array.duckdb_name(),
+                ),
+                array,
+            ))
+        }
         ("array_sort", [list]) => same(format!("list_sort({}, 'ASC', 'NULLS LAST')", a(list)?)),
         ("array_sort", [list, descending]) => {
             let order = match descending.sql.as_str() {
