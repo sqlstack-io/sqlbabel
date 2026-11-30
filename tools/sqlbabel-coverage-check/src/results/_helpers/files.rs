@@ -8,6 +8,7 @@ use serde::de::DeserializeOwned;
 use crate::formats::main::content_sha256::content_sha256;
 use crate::formats::main::is_utc_timestamp::is_utc_timestamp;
 use crate::results::_helpers::obligations::load_obligations;
+use crate::results::_helpers::uncredited::cover_problems;
 use crate::results::constants::{
     ARGUMENT_TYPES_FILE, FORM_LINKS_SUBJECT, FUNCTION_LINKS_SUBJECT, FUNCTIONS_FAMILY, LINKS_FILE,
     NOT_TRANSLATABLE_FILE, NOT_TRANSLATABLE_SUBJECT, RESULTS_REVIEW_FILE,
@@ -249,7 +250,8 @@ pub(crate) fn load_files(
     }
     let argument_types = load_argument_types(directory, families)?;
     let (obligations, retired) = load_obligations((directory, cases), families)?;
-    let uncited: Vec<String> = uncited_forms(&links, &obligations);
+    let mut uncited: Vec<String> = uncited_forms(&links, &obligations);
+    uncited.extend(cover_problems(&links, &obligations));
     if !uncited.is_empty() {
         return Err(uncited);
     }

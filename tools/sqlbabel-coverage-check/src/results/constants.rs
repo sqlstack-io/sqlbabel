@@ -72,3 +72,7 @@ pub const MICROSECOND_RECEIPT_DIRS: [&str; 2] = ["microseconds/results", "micros
 pub const EFFECT_RESULTS_DIR: &str = "results";
 /// The phases a probe is read in, which name its Arrow files `<hash>.p<index>.<phase>.arrow`.
 pub const PROBE_PHASES: [&str; 2] = ["before", "after"];
+/// The code prefix verify gives a statement whose declared divergence's guard raised.
+pub const DIVERGENCE_CODE_PREFIX: &str = "divergence:";
+/// The declared divergences whose raise shows a result depends on a row order the source engine leaves unspecified.
+pub const ROW_ORDER_DIVERGENCES: [&str; 1] = ["aggregate_row_order"];

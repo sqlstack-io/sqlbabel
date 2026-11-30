@@ -520,3 +520,14 @@ pub(crate) fn dml_form_statements(effect: bool, obligations: &str) -> usize {
         .expect("the DML form is measured")
         .statements
 }
+
+/// The statement `reference` with `outcome` and the diagnostic `codes` verify gave it.
+pub(crate) fn coded(
+    reference: &str,
+    (outcome, codes): (StatementOutcome, &[&str]),
+) -> RecordedStatement {
+    RecordedStatement {
+        codes: codes.iter().map(|code| (*code).to_owned()).collect(),
+        ..statement(reference, outcome, &["fn:COUNT_IF"])
+    }
+}
