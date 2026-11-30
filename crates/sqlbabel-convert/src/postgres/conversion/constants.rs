@@ -192,6 +192,12 @@ pub const JSONB_UNHELD_ESCAPES: &str = r"\\u0000|\\u00[01][A-F]";
 pub const JSON_CONTROLS: &str = r"[\x0B\x0E\x0F\x1A-\x1F]";
 /// A path step PostgreSQL reads as an array index, as `strtol` reads it.
 pub const JSON_INDEX_STEP: &str = r"^[ \t\n\r\x0B\f]*([+-]?[0-9]+)$";
+/// A member whose value is JSON null and a comma follows, or else a whole string, so a global scan never starts inside one; replaced by the string alone.
+pub const NULL_MEMBER: &str = r#""(?:[^"\\]|\\.)*":null,|("(?:[^"\\]|\\.)*")"#;
+/// An object's last member whose value is JSON null, with the comma before it, and the `}` after it, or else a whole string; replaced by the `}` or the string.
+pub const LAST_NULL_MEMBER: &str = r#",?"(?:[^"\\]|\\.)*":null(})|("(?:[^"\\]|\\.)*")"#;
+/// An empty object or array on a line of DuckDB's pretty JSON, after the line's indent and text: PostgreSQL's `jsonb_pretty` breaks it over two lines.
+pub const EMPTY_CONTAINER: &str = r#"(^|\n)( *)((?:[^"\n{\[]|"(?:[^"\\]|\\.)*")*)([{\[])([}\]])"#;
 /// Between JSON tokens outside strings, the `,` and `:` after which PostgreSQL's jsonb text puts a space.
 pub const JSON_RESPACE: &str = r#"((?:"(?:[^"\\]|\\.)*"|[^",:])*)([,:])"#;
 /// The error a JSON literal PostgreSQL rejects raises, read as malformed JSON.
@@ -832,6 +838,9 @@ pub const JSON_FUNCTIONS: &[&str] = &[
     "json_object",
     "jsonb_object",
     "json_serialize",
+    "json_strip_nulls",
+    "jsonb_strip_nulls",
+    "jsonb_pretty",
 ];
 
 /// Zero as a DOUBLE, which both signed zeros equal.
