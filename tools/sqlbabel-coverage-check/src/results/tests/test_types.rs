@@ -203,3 +203,21 @@ pub(crate) struct EffectFormTestCase {
     pub(crate) obligations: &'static str,
     pub(crate) expected_statements: usize,
 }
+
+/// An `[[uncredited]]` section over COUNT_IF's cases t001 and t009, their outcomes, and the form's state or the problem.
+pub(crate) struct UncreditedTestCase {
+    pub(crate) description: &'static str,
+    /// The `[[uncredited]]` sections appended to the fixture links.
+    pub(crate) uncredited: &'static str,
+    pub(crate) obligations: String,
+    /// The outcome of t001, which the section lists, and its codes.
+    pub(crate) listed: (StatementOutcome, &'static [&'static str]),
+    /// The outcome of t009, the case an obligation of the same kind may cite as a stand-in.
+    pub(crate) stand_in: StatementOutcome,
+    /// The form's state, or none when loading or measuring fails.
+    pub(crate) expected_state: Option<ResultState>,
+    /// The uncredited cases and uncredited obligations the report counts.
+    pub(crate) expected_uncredited: (usize, usize),
+    /// Text the problems hold, empty when there are none.
+    pub(crate) expected_problem: &'static str,
+}

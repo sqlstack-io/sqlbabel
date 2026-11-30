@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
+use crate::results::_helpers::uncredited::uncredited_cases;
 use crate::results::constants::{
     BOUNDARY_SUBKINDS, OBLIGATION_CASES_PREFIX, OBLIGATION_FILE_EXTENSION, OBLIGATIONS_DIR,
     RELATIVE_PATH_PARTS, RETIRED_OBLIGATIONS_FILE, TRANSLATION_CASES,
@@ -255,7 +256,7 @@ fn obligation_problems(
     problems
 }
 
-/// Each obligation's state; a cited case no statement records is a problem. A case matching only within ULPs meets no obligation of a form whose link excepts such matches, as it counts neither for nor against that form.
+/// Each obligation's state, judged on its credited cases, uncredited when it has none; a cited case no statement records is a problem. A case matching only within ULPs meets no obligation of a form whose link excepts such matches, as it counts neither for nor against that form.
 pub(crate) fn obligation_states(
     obligations: &[TranslationObligation],
     statements: &[RecordedStatement],
@@ -273,11 +274,24 @@ pub(crate) fn obligation_states(
         .collect();
     let mut problems: Vec<String> = Vec::new();
     let mut states: BTreeMap<String, ObligationState> = BTreeMap::new();
+    let uncredited = uncredited_cases(links);
     for obligation in obligations {
         let exact_only = exact.contains(obligation.form.as_str());
-        let mut met = !obligation.cases.is_empty();
-        for case in &obligation.cases {
-            let reference = case.strip_prefix(OBLIGATION_CASES_PREFIX).unwrap_or(case);
+        let references: Vec<&str> = obligation
+            .cases
+            .iter()
+            .map(|case| case.strip_prefix(OBLIGATION_CASES_PREFIX).unwrap_or(case))
+            .collect();
+        let credited: Vec<&str> = references
+            .iter()
+            .copied()
+            .filter(|reference| !uncredited.contains_key(reference))
+            .collect();
+        let mut met = !credited.is_empty();
+        for (case, reference) in obligation.cases.iter().zip(&references) {
+            if !credited.contains(reference) {
+                continue;
+            }
             match outcomes.get(reference) {
                 Some(outcome) => {
                     met &= outcome.matches()
@@ -289,9 +303,11 @@ pub(crate) fn obligation_states(
                 )),
             }
         }
+        let all_uncredited = credited.is_empty() && !references.is_empty();
         let state = match (obligation.required, obligation.held.is_some(), met) {
             (false, _, _) => ObligationState::Unmeasured,
             (true, true, _) => ObligationState::Held,
+            (true, false, _) if all_uncredited => ObligationState::Uncredited,
             (true, false, true) => ObligationState::Met,
             (true, false, false) => ObligationState::Unmet,
         };
