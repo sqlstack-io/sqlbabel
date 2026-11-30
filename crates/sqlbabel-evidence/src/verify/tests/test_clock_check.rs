@@ -4,12 +4,13 @@ use arrow::datatypes::{DataType, TimeUnit};
 
 use crate::verify::_helpers::session::{SessionCheck, session_check};
 use crate::verify::tests::helpers::{
-    DAY, NOON, clock_bound_problem, clock_case_problem, clock_readings_between, clock_session_case,
-    clock_session_metadata, float_clock_problem, next_float, shown_fragment, single_clock_problem,
+    DAY, NOON, clock_bound_problem, clock_case_problem, clock_members_reason,
+    clock_readings_between, clock_session_case, clock_session_metadata, float_clock_problem,
+    next_float, shown_fragment, single_clock_problem,
 };
 use crate::verify::tests::test_types::{
-    ClockBoundTestCase, ClockSessionTestCase, ClockTestCase, FloatClockTestCase,
-    SingleClockColumnTestCase,
+    ClockBoundTestCase, ClockMembersTestCase, ClockSessionTestCase, ClockTestCase,
+    FloatClockTestCase, SingleClockColumnTestCase,
 };
 
 #[test]
@@ -335,6 +336,40 @@ fn given_a_clock_case_whose_zone_is_not_proven_utc_when_its_session_is_checked_t
             ),
             test_case.expected_check,
             "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_clock_case_judged_by_its_group_s_members_when_verified_then_it_fails_closed() {
+    let test_cases = [
+        ClockMembersTestCase {
+            description: "a clock bound on a case judged by its group's members",
+            clock: true,
+            members: true,
+            expected_clock_members_failure: true,
+        },
+        ClockMembersTestCase {
+            description: "a clock bound on a case judged by its values",
+            clock: true,
+            members: false,
+            expected_clock_members_failure: false,
+        },
+        ClockMembersTestCase {
+            description: "a case judged by its group's members without a clock bound",
+            clock: false,
+            members: true,
+            expected_clock_members_failure: false,
+        },
+    ];
+    for test_case in &test_cases {
+        let reason = clock_members_reason((test_case.clock, test_case.members));
+        let clock_members_failure =
+            reason.as_deref() == Some("no clock bound reads a case judged by its group's members");
+        assert_eq!(
+            clock_members_failure, test_case.expected_clock_members_failure,
+            "{}: {reason:?}",
             test_case.description
         );
     }
