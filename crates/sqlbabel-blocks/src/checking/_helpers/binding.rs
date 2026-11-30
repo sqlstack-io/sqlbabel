@@ -4,9 +4,10 @@
 use crate::checking::_helpers::engine::with_engine;
 #[cfg(feature = "engine")]
 use crate::checking::_helpers::tables::{function_definitions, table_definitions};
+#[cfg(not(feature = "engine"))]
+use crate::checking::constants::ENGINE_ABSENT;
 #[cfg(feature = "engine")]
 use crate::checking::constants::PARSER_ERROR;
-#[cfg(feature = "engine")]
 use crate::checking::errors::CheckStage;
 use crate::checking::errors::PrintedSqlFailure;
 use crate::checking::types::{FunctionLookup, RelationLookup};
@@ -36,12 +37,15 @@ pub(crate) fn bound(
     })
 }
 
-/// Without the engine the caller binds the SQL itself, so only the lexical checks apply.
+/// Without the engine nothing can bind the SQL, so a requested bind fails instead of passing.
 #[cfg(not(feature = "engine"))]
 pub(crate) fn bound(
     _sql: &str,
     _names: &[String],
     _lookups: (RelationLookup<'_>, FunctionLookup<'_>),
 ) -> Result<(), PrintedSqlFailure> {
-    Ok(())
+    Err(PrintedSqlFailure {
+        stage: CheckStage::Engine,
+        message: ENGINE_ABSENT.to_owned(),
+    })
 }

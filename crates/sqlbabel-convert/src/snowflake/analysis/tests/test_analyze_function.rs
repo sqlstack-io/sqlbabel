@@ -17,8 +17,8 @@ use crate::snowflake::analysis::tests::test_types::{
 };
 
 #[test]
-fn given_a_sql_function_body_when_converted_without_the_engine_then_it_is_a_macro_body_or_refused()
-{
+fn given_a_sql_function_body_when_converted_without_the_bind_check_then_it_is_a_macro_body_or_refused()
+ {
     let amount = SnowflakeType::Number {
         precision: 10,
         scale: 2,
@@ -56,7 +56,13 @@ fn given_a_sql_function_body_when_converted_without_the_engine_then_it_is_a_macr
         let outcome = analyze_function(
             (test_case.body, &spec),
             &builtin_catalogue(),
-            (&Schema::default(), &ConversionOptions::default()),
+            (
+                &Schema::default(),
+                &ConversionOptions {
+                    skip_bind_check: true,
+                    ..ConversionOptions::default()
+                },
+            ),
         );
         let parameters = outcome
             .as_ref()
