@@ -15,7 +15,9 @@ use crate::postgres::conversion::_helpers::effects::rows::{
 };
 use crate::postgres::conversion::_helpers::effects::session::utility;
 use crate::postgres::conversion::_helpers::support::tree::{node_kind, refused};
-use crate::postgres::conversion::constants::{MAX_TREE_DEPTH, STATEMENT_CLOCK_FUNCTION};
+use crate::postgres::conversion::constants::{
+    MAX_TREE_DEPTH, ROLLBACK_TO, STATEMENT_CLOCK_FUNCTION,
+};
 
 /// `tree` as DuckDB SQL, the catalog updated with what it defines.
 pub(crate) fn effect_statement(
@@ -39,6 +41,18 @@ pub(crate) fn effect_statement(
         ));
     }
     converted(&node, (catalog, log))
+}
+
+/// Whether `tree` is a `ROLLBACK TO` a savepoint; a tree that does not serialise is none, as its own conversion refuses it.
+pub(crate) fn rolls_back_to(tree: &Expression) -> bool {
+    let Ok(node) = serde_json::to_value(tree) else {
+        return false;
+    };
+    matches!(
+        node_kind(&node),
+        Some(("utility_statement", utility))
+            if utility.get("kind").and_then(Value::as_str) == Some(ROLLBACK_TO)
+    )
 }
 
 /// Whether `node` calls the function `name` anywhere within it.

@@ -1555,3 +1555,11 @@ pub const NAMED_PARAMETERS: &[(&str, &[&str], &[&str])] = &[
         &[],
     ),
 ];
+/// The DuckDB variable a statement with nothing to run sets, so the statement still runs as one: the value names what it stands for.
+pub const SKIPPED_VARIABLE: &str = "sqlbabel_skipped";
+/// The setting `SET NAMES` changes.
+pub const CLIENT_ENCODING_SETTING: &str = "client_encoding";
+/// PostgreSQL's names of UTF-8, as it reads an encoding name: lower case, every character but letters and digits dropped.
+pub const UTF8_ENCODING_NAMES: &[&str] = &["utf8", "unicode"];
+/// The statement that rolls back to a savepoint, which DuckDB cannot run.
+pub const ROLLBACK_TO: &str = "ROLLBACK TO";
