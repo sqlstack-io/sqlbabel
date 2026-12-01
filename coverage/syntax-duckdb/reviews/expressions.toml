@@ -19,7 +19,6 @@ forms = [
   "dd.expressions.case",
   "dd.expressions.cast.cast-try-cast-as",
   "dd.expressions.cast.double-colon",
-  "dd.expressions.collations",
   "dd.expressions.comparison-operators.between-and",
   "dd.expressions.comparison-operators.is-null",
   "dd.expressions.comparison-operators.op-eq",
@@ -44,7 +43,6 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.expressions.case" = "7e06ae0eb5d5d84d79dac06905ea7fe2876a782b797024f3df5bc6351d4b6c55"
 "dd.expressions.cast.cast-try-cast-as" = "3f143d839208b9753bea5c26eb8f881b1a13213ca6f7120f58bc48d9b5ae3142"
 "dd.expressions.cast.double-colon" = "795e084282f8eaf030153f6fc24155f460768b10cb397cdebc63b6de4291c0d0"
-"dd.expressions.collations" = "85e5f86f497e45dd1e9193928ce415ebb440d7f8ac65399a53b887f415e1f811"
 "dd.expressions.comparison-operators.between-and" = "a895ce74e75058ef8ddfd9c28975ca15a8e27f5ad9cd70b25a39953f16432652"
 "dd.expressions.comparison-operators.is-null" = "28b505a29b689020b6f72ebf0e8e4d87b81785b85096b75eea2eb2078b0ec9fb"
 "dd.expressions.comparison-operators.op-eq" = "7f66f46eb62b84db56052fc0896aeabd43d9659aa244330cb637051ec385cb95"
@@ -67,7 +65,6 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.expressions.case" = "8f9b4587c59eafac5bb2c82f0cf4ea9c84ff764af9a8e4fe1057a80d8a9d1a19"
 "dd.expressions.cast.cast-try-cast-as" = "3dfaca038df5bcc0e43106a9f25e4924f36b3b5d24360594373b037b2afc1f6e"
 "dd.expressions.cast.double-colon" = "95a6d50803fc29d122a16a5e94f99594c5e387e458cd4bba8713f45c3f0e38a6"
-"dd.expressions.collations" = "ed96d889798256e36efba8494f7633d4acc4415a2918b9acf0d8a9cf820dea7b"
 "dd.expressions.comparison-operators.between-and" = "dc7ba64e45ff7dde52bbacd2e041d21345ee58912d71346e119cbe7cd502bb46"
 "dd.expressions.comparison-operators.is-null" = "015b583721992824468dcf0a63104a5afdb797e0e3549e7b813503f4bdb5d71c"
 "dd.expressions.comparison-operators.op-eq" = "fe74a8df05ecccf8934850c349e050070d827e19e729cfb09264c846393bbad4"
@@ -280,8 +277,6 @@ forms = [
   "dd.expressions.pattern-matching.similar-to",
   "dd.expressions.prepared-statements.auto-parameter",
   "dd.expressions.prepared-statements.positional-parameter",
-  "dd.expressions.star.columns-columns-lambda",
-  "dd.expressions.star.subscript-dot",
   "dd.expressions.struct.op-dot",
 ]
 note = "Read in full under review brief version 1 against the pinned duckdb-web b68c2955 page and its railroad diagrams (byte-equal to the recorded page hashes), the obligations, the cases with their DuckDB 2.0.0 receipts and the parse trees of the parser at b615ee93a (parser tree a4eb5dae, unchanged on main 2c146f0b); every scored case agrees with its DuckDB receipt."
@@ -380,8 +375,6 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.expressions.pattern-matching.similar-to" = "a1c6eb201a8a93dade585b07474b8c3273d1825064e7a9e74071f2fa334209cf"
 "dd.expressions.prepared-statements.auto-parameter" = "0d7d32685cd4fb2d888bf569c8f1ff5107a398a57920b2668de224cd0610559e"
 "dd.expressions.prepared-statements.positional-parameter" = "8ed93a559ffae264004e9eb46aded55915c36906745ff558dad5b972fa36fce2"
-"dd.expressions.star.columns-columns-lambda" = "e3f9d4a1dbd3091f28f1ab6a6f73d52ab5ea8b70656e2468681078d5fa127578"
-"dd.expressions.star.subscript-dot" = "f209c69a9d1cb8c9ddeb094300e9961c1135b68196298e5ad83da53a3252763c"
 "dd.expressions.struct.op-dot" = "70f727dc015be767397035869d4119b105ad9e9ca62f03e54ef2c89aecded99c"
 
 [review.definitions]
@@ -478,8 +471,6 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.expressions.pattern-matching.similar-to" = "6c9ca4775a3a5d791f0a2b0379c2592293ebe03bccfd3e62a922e97b2735121d"
 "dd.expressions.prepared-statements.auto-parameter" = "e2cfa0d5eb59f0d1edc3e3cbc86f45a04ab538a5f6af503e5ff07a234b72b4e2"
 "dd.expressions.prepared-statements.positional-parameter" = "87e3b341d3d2f05f8f2d322d394b3abfb2955a6da092300c557f45e926daeac0"
-"dd.expressions.star.columns-columns-lambda" = "74605ce628ac28c38eabd87f11916a22c9ee226ca7a031e2eec1dda10f40bdf9"
-"dd.expressions.star.subscript-dot" = "7144980a1784a3a7cd6f8b3f40d45ab26a6b08d9872060a219cd8d5b156f1540"
 "dd.expressions.struct.op-dot" = "63e99e07d41f20826f6b19b083ff8eb08b8f0b5249b5521b6fbc0b8d30d4c3c4"
 
 [[review]]
@@ -1308,3 +1299,54 @@ note = "b, ruling 11 (as ruling 9, context): window_functions.md documents row_n
 
 [review.definitions]
 "dd.expressions.window-functions.row-number" = "2361ca1a4a007c6f833b664079991897e3c7d9cb6695e26919f5529fa0b72874"
+
+[[review]]
+id = "dd-expressions-052"
+family = "expressions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:33:58Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.collations",
+]
+note = "(b) wrong-kind operand, as the operator forms: collations.md applies collations to strings (VARCHAR COLLATE NOCASE ...); every valid case, o001 SELECT ( 1 COLLATE nocase ), o007 \"nocase Q\" and o008 \"SELECT\", collates the integer 1, refused in the binder: collations are only supported for type varchar."
+
+[review.fingerprints]
+"dd.expressions.collations" = "85e5f86f497e45dd1e9193928ce415ebb440d7f8ac65399a53b887f415e1f811"
+
+[review.definitions]
+"dd.expressions.collations" = "ed96d889798256e36efba8494f7633d4acc4415a2918b9acf0d8a9cf820dea7b"
+
+[[review]]
+id = "dd-expressions-053"
+family = "expressions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:33:58Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.star.columns-columns-lambda",
+]
+note = "(b) required context missing: star.md says the star expression selects the columns projected in the FROM clause, and every example has FROM tbl; all eight positives (o001 SELECT ( COLUMNS ( * EXCLUDE ( c1 ) ) ), o005 COLUMNS ( 'a' ), o006 lambda ...) have no FROM and are refused: * expression without FROM clause."
+
+[review.fingerprints]
+"dd.expressions.star.columns-columns-lambda" = "e3f9d4a1dbd3091f28f1ab6a6f73d52ab5ea8b70656e2468681078d5fa127578"
+
+[review.definitions]
+"dd.expressions.star.columns-columns-lambda" = "74605ce628ac28c38eabd87f11916a22c9ee226ca7a031e2eec1dda10f40bdf9"
+
+[[review]]
+id = "dd-expressions-054"
+family = "expressions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:33:58Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.star.subscript-dot",
+]
+note = "(b) required context missing: star.md says * selects the columns projected in the FROM clause (examples FROM tbl); all four positives, such as k06aace9db843 SELECT ( * EXCLUDE ( c1 ) ) and keff39a50007c t1 . * EXCLUDE ( c1 ), have no FROM and are refused: * expression without FROM clause."
+
+[review.fingerprints]
+"dd.expressions.star.subscript-dot" = "f209c69a9d1cb8c9ddeb094300e9961c1135b68196298e5ad83da53a3252763c"
+
+[review.definitions]
+"dd.expressions.star.subscript-dot" = "7144980a1784a3a7cd6f8b3f40d45ab26a6b08d9872060a219cd8d5b156f1540"
