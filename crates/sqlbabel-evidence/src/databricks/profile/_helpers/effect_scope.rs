@@ -139,11 +139,22 @@ fn property_allowed(property: &Value) -> bool {
     })
 }
 
-/// Why a statement reaches outside the case, if it does: a name qualified by a catalog or a schema, or a call the allow-list does not name.
+/// Why a statement reaches outside the case, if it does: a name qualified by a catalog or a schema, a relation's `WITH (options)`, or a call the allow-list does not name.
 fn reach_problem(tree: &Value) -> Option<String> {
     match tree {
         Value::Array(items) => items.iter().find_map(reach_problem),
         Value::Object(fields) => {
+            if fields
+                .get("table")
+                .and_then(|table| table.get("options"))
+                .and_then(Value::as_array)
+                .is_some_and(|options| !options.is_empty())
+            {
+                return Some(
+                    "passes options to a relation, which no page documents as leaving what it reads or writes unchanged"
+                        .to_owned(),
+                );
+            }
             if fields
                 .get("catalog")
                 .is_some_and(|catalog| !catalog.is_null())

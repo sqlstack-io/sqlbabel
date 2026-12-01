@@ -921,6 +921,12 @@ fn given_a_databricks_effect_case_when_loading_then_its_scope_is_checked_with_th
             expected_problem: Some("calls `f`, which no effect case may call"),
         },
         LoadTestCase {
+            description: "a relation's read options may change the rows it reads",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t SELECT a FROM u WITH (readChangeFeed = true)\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("passes options to a relation"),
+        },
+        LoadTestCase {
             description: "a probe reads only the case's schema",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"INSERT INTO t VALUES (1)\"]\nstate = [{ table = \"s.t\" }]",
