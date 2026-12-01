@@ -82,6 +82,7 @@ impl Parser {
             sql_data_access,
             returns_table_body,
             returns_table_columns,
+            returns_table_parameters: Vec::new(),
             language_first,
             set_options: Vec::new(),
             strict: false,

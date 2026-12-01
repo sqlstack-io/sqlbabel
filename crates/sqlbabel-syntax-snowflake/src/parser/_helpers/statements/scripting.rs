@@ -153,6 +153,7 @@ impl Parser {
         self.expect_scripting_words(&["END"])?;
         let label = self.parse_scripting_label()?;
         Ok(ScriptingBlock {
+            begin_label_clause: None,
             span: self.source_range(start),
             declarations,
             body,
@@ -434,6 +435,7 @@ impl Parser {
         self.expect_scripting_words(&["END", "LOOP"])?;
         let label = self.parse_scripting_label()?;
         Ok(ScriptingStatement::Loop(ScriptingLoop {
+            begin_label_clause: None,
             span: self.source_range(start),
             body,
             label,
@@ -698,6 +700,7 @@ impl Parser {
         let body = self.parse_scripting_body()?;
         let label = self.expect_scripting_loop_end(keyword, "FOR")?;
         Ok(ScriptingStatement::For(ScriptingFor {
+            begin_label_clause: None,
             span: self.source_range(start),
             variable: Some(variable),
             iteration,
@@ -715,6 +718,7 @@ impl Parser {
         let body = self.parse_scripting_body()?;
         let label = self.expect_scripting_loop_end(keyword, "WHILE")?;
         Ok(ScriptingStatement::While(ScriptingWhile {
+            begin_label_clause: None,
             span: self.source_range(start),
             condition,
             keyword,
@@ -732,6 +736,7 @@ impl Parser {
         self.expect_scripting_words(&["END", "REPEAT"])?;
         let label = self.parse_scripting_label()?;
         Ok(ScriptingStatement::Repeat(ScriptingRepeat {
+            begin_label_clause: None,
             span: self.source_range(start),
             body,
             condition,

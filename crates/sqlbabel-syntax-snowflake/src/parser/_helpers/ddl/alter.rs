@@ -341,6 +341,7 @@ impl Parser {
             Ok(AlterTableAction::AlterColumn {
                 comment_written: None,
                 name,
+                field_path: Vec::new(),
                 action,
                 use_modify_keyword: false,
                 column_keyword: column_keyword && self.is_snowflake(),
@@ -1231,6 +1232,7 @@ impl Parser {
             Ok(AlterTableAction::AlterColumn {
                 comment_written: None,
                 name,
+                field_path: Vec::new(),
                 action: self.parse_alter_column_action()?,
                 use_modify_keyword: true,
                 column_keyword,
@@ -1271,6 +1273,7 @@ impl Parser {
             actions.push(AlterTableAction::AlterColumn {
                 comment_written: None,
                 name,
+                field_path: Vec::new(),
                 action,
                 use_modify_keyword: modify,
                 column_keyword,

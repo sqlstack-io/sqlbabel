@@ -11,6 +11,7 @@ pub fn make_unquoted_function(name: &str, args: Vec<Expression>) -> Expression {
         name_span: Default::default(),
         on_error: None,
         qualified_name: Vec::new(),
+        name_clause: None,
         source_dialect: None,
 
         name: name.to_string(),
