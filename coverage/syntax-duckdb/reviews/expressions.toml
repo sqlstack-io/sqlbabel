@@ -223,7 +223,6 @@ forms = [
   "dd.expressions.friendly-sql.trailing-comma",
   "dd.expressions.functions-overview",
   "dd.expressions.functions-overview.dot-call",
-  "dd.expressions.geometry.op-and-and",
   "dd.expressions.in",
   "dd.expressions.interval.interval-string",
   "dd.expressions.interval.interval-unit",
@@ -237,8 +236,6 @@ forms = [
   "dd.expressions.list.list-comprehension",
   "dd.expressions.list.list-literal",
   "dd.expressions.list.list-type",
-  "dd.expressions.list.op-and-and",
-  "dd.expressions.list.op-arrow-distance",
   "dd.expressions.list.op-colon-subscript",
   "dd.expressions.list.op-concat",
   "dd.expressions.list.op-subscript",
@@ -326,7 +323,6 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.expressions.friendly-sql.trailing-comma" = "951cee4fbe3d93bd9fe95b20d793834bfeaa83b6c23de16300c2c16e20866b22"
 "dd.expressions.functions-overview" = "1e0c52ba9e41b3ca5c16123493e9596cb11f6488ee741ba176768cc150287e0a"
 "dd.expressions.functions-overview.dot-call" = "8e611f01cfc95b01e41020d103c5044343f53e092abfdcd0adb2721024dee78b"
-"dd.expressions.geometry.op-and-and" = "15277aca646fb4f4a7f65a2ff108c16fd430fbaff54e482619e0c7fb0d8b6379"
 "dd.expressions.in" = "61e2ceaa273c61f7949b4358bd2fe3e0abcd75d6a02cc7393270e688c195c9df"
 "dd.expressions.interval.interval-string" = "680f7f4dea3eeab4b9da91ec735bcec9f3032463fcb75f32028ab441ca3ccda9"
 "dd.expressions.interval.interval-unit" = "8bf3d81576d68cd3a38f5dc8ee9f3646a6c2c6d2a990f63dec5d11c68532bb1c"
@@ -340,8 +336,6 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.expressions.list.list-comprehension" = "fec549361f0d8a8373b0b93e1fbb564ed4305c5733cdfea0b15d1e3914fff127"
 "dd.expressions.list.list-literal" = "f9fe6c95baf8c485101996214f2aa0eaa27b20d885b6a96154e9752fcb7ca5a0"
 "dd.expressions.list.list-type" = "19559d878e54293d708887200a045c5b95e07a7799788d14e7f35b4a7faf9b25"
-"dd.expressions.list.op-and-and" = "15277aca646fb4f4a7f65a2ff108c16fd430fbaff54e482619e0c7fb0d8b6379"
-"dd.expressions.list.op-arrow-distance" = "737f73e9a1267ffa26b0afc2843e88ff4064052ccfa9841e12383f11dc6748c0"
 "dd.expressions.list.op-colon-subscript" = "de8a1d36d7ef4a55c98182641c477295ee963e872a459ea67f730f701d875b6b"
 "dd.expressions.list.op-concat" = "8b2f8ee6ca002244e52e52dbe160abdc39612e88135f861f7eac3130c82ee13a"
 "dd.expressions.list.op-subscript" = "1100eeb2d8c5fe214e11cabb3781ad154b6707b32d5bced64393413b4894751a"
@@ -427,7 +421,6 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.expressions.friendly-sql.trailing-comma" = "02fd13601b007941e274fe8991f3a88c84823426d46fe59801c4ef85c11dac16"
 "dd.expressions.functions-overview" = "efc641224ebb50a065f864a5dbd28781639f2d8904a8fbe146db2de1eab5de37"
 "dd.expressions.functions-overview.dot-call" = "015ca72fd8ca8e7e7b514bc955f500b8555286adf1a8da632cc68d2eb89561f9"
-"dd.expressions.geometry.op-and-and" = "5250c76529f4398c22c89c17a22a6e89047f0cb5502fa8c28aca57cc99dfd352"
 "dd.expressions.in" = "6d3ba361e3a84f45b769c828752fab414ee5e7f01147bfc97e5b0beb09dc8958"
 "dd.expressions.interval.interval-string" = "783d0ec61ffe691670c8bb8645c0e4216141697c7eeaf18ceace2c03ef744dfd"
 "dd.expressions.interval.interval-unit" = "15a8d5e5ad515cd0498b6bb1b41ad222d7f135fda9875cefa49aeb5d6e6d381d"
@@ -441,8 +434,6 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.expressions.list.list-comprehension" = "81d844e231c19061a4e21b7216db2a07cca2940c0fb19124ae60e1f85ea4f07c"
 "dd.expressions.list.list-literal" = "4c67887437081bed88863119781041bdf4b555f40a932a551404eeefdbb7ffa3"
 "dd.expressions.list.list-type" = "6c01ddfa64d1723d8263ae4f6fe4eccde560d28fa6c746985860d26c2ce781f4"
-"dd.expressions.list.op-and-and" = "87f0f057da3760e0415e0055e18b961f3d60994e63828b117284861d02d74246"
-"dd.expressions.list.op-arrow-distance" = "0d3bf888707d76da460a5793e94b0682467d32968ba1d35c860edf467ab8aa45"
 "dd.expressions.list.op-colon-subscript" = "5f947d2baec5591aa2ff82def8274709d17effc3f21058b5778e1550d72fabab"
 "dd.expressions.list.op-concat" = "faefc7a7faa00af39192f75f72f55d57698f823d65c39ee64d57f65175bffea1"
 "dd.expressions.list.op-subscript" = "89c61ea05056c79f82d96e1515e9455803f2d28507bbb1df0a23c02228f436e4"
@@ -600,6 +591,23 @@ parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
 reviewed_utc = "2026-12-01T03:29:00Z"
 verdict = "changes_requested"
 forms = [
+  "dd.expressions.geometry.op-and-and",
+]
+note = "b, ruling 8 (aligned with list.op-contains): geometry.md defines && on geometries ('POINT(5 5)'::GEOMETRY && ...); the only valid-operand case ke6bb2404ab82 SELECT ( 1 && 1 ) uses integers and DuckDB refuses it in the binder (semantic_error)."
+
+[review.fingerprints]
+"dd.expressions.geometry.op-and-and" = "15277aca646fb4f4a7f65a2ff108c16fd430fbaff54e482619e0c7fb0d8b6379"
+
+[review.definitions]
+"dd.expressions.geometry.op-and-and" = "5250c76529f4398c22c89c17a22a6e89047f0cb5502fa8c28aca57cc99dfd352"
+
+[[review]]
+id = "dd-expressions-016"
+family = "expressions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:29:00Z"
+verdict = "changes_requested"
+forms = [
   "dd.expressions.interval.extract",
 ]
 note = "(d) o001/o003/o005 ke3289627ecbc `SELECT ( EXTRACT ( year FROM v1 ) )` -> function{name:\"extract\",args:[literal string \"year\",column v1]}: bare part turned into string literal, FROM dropped; same tree as 'year'. Stricter reading (DuckDB desugars to date_part)."
@@ -611,7 +619,7 @@ note = "(d) o001/o003/o005 ke3289627ecbc `SELECT ( EXTRACT ( year FROM v1 ) )` -
 "dd.expressions.interval.extract" = "35ba7ca3de544e180075e977649b138a1981c1fb2fd19781b71ce96fbcb587da"
 
 [[review]]
-id = "dd-expressions-016"
+id = "dd-expressions-017"
 family = "expressions"
 parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
 reviewed_utc = "2026-12-01T03:29:00Z"
@@ -628,7 +636,7 @@ note = "(d) o002/o004/o006 k25a44b7d9997 `SELECT ( d1 . v1 . t1 . c1 )` -> dot{d
 "dd.expressions.keywords-and-identifiers.qualified-name" = "2faa57f55fbd937cc3bc3b0cf614b99f6b0c6deecb87bddfbca0f47b8fcd8537"
 
 [[review]]
-id = "dd-expressions-017"
+id = "dd-expressions-018"
 family = "expressions"
 parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
 reviewed_utc = "2026-12-01T03:29:00Z"
@@ -645,7 +653,41 @@ note = "(a) docs Syntax block `lambda ⟨parameters⟩ : ⟨expression⟩`; cata
 "dd.expressions.lambda.lambda-expression" = "3dbd256289738e41cde19cfe4b4704c4bb1b40eb5a9cb1985b4ac3cb11a2ec88"
 
 [[review]]
-id = "dd-expressions-018"
+id = "dd-expressions-019"
+family = "expressions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:29:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.list.op-and-and",
+]
+note = "b, ruling 8 (aligned with list.op-contains): list.md prints && as list_has_any(list1, list2) with list operands; the only valid-operand case ke6bb2404ab82 SELECT ( 1 && 1 ) fills both with integers and DuckDB refuses it in the binder (semantic_error)."
+
+[review.fingerprints]
+"dd.expressions.list.op-and-and" = "15277aca646fb4f4a7f65a2ff108c16fd430fbaff54e482619e0c7fb0d8b6379"
+
+[review.definitions]
+"dd.expressions.list.op-and-and" = "87f0f057da3760e0415e0055e18b961f3d60994e63828b117284861d02d74246"
+
+[[review]]
+id = "dd-expressions-020"
+family = "expressions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:29:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.list.op-arrow-distance",
+]
+note = "b, ruling 8 (aligned with list.op-contains): list.md prints `list1 <-> list2`; the only valid-operand case k9643484dc223 SELECT ( 1 <-> 1 ) uses integers and DuckDB refuses it in the binder (semantic_error)."
+
+[review.fingerprints]
+"dd.expressions.list.op-arrow-distance" = "737f73e9a1267ffa26b0afc2843e88ff4064052ccfa9841e12383f11dc6748c0"
+
+[review.definitions]
+"dd.expressions.list.op-arrow-distance" = "0d3bf888707d76da460a5793e94b0682467d32968ba1d35c860edf467ab8aa45"
+
+[[review]]
+id = "dd-expressions-021"
 family = "expressions"
 parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
 reviewed_utc = "2026-12-01T03:29:00Z"
@@ -662,7 +704,7 @@ note = "(a)+(b), stricter reading: page prints `list1 <@ list2` (list.md L25; Li
 "dd.expressions.list.op-contained-by" = "2f5d341d722ca6d4cf66cc6d506981c740af145a2b2e35088e0ffb8043d7f264"
 
 [[review]]
-id = "dd-expressions-019"
+id = "dd-expressions-022"
 family = "expressions"
 parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
 reviewed_utc = "2026-12-01T03:29:00Z"
@@ -679,7 +721,7 @@ note = "(a)+(b), stricter reading: page prints `list1 @> list2` (list.md L26; Li
 "dd.expressions.list.op-contains" = "563f96148a28ae1d4baa9ebeddeb10d8aeb0117b73a50bd2bbe308c5ab1077a6"
 
 [[review]]
-id = "dd-expressions-020"
+id = "dd-expressions-023"
 family = "expressions"
 parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
 reviewed_utc = "2026-12-01T03:29:00Z"
@@ -696,7 +738,7 @@ note = "(a)+(b), stricter reading: page prints `list1 <=> list2` (list.md L24, a
 "dd.expressions.list.op-spaceship" = "d750043994b955cd1d240e5719b0a52c00da92a1dbeb78e9c66dbd6ddedbb2a8"
 
 [[review]]
-id = "dd-expressions-021"
+id = "dd-expressions-024"
 family = "expressions"
 parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
 reviewed_utc = "2026-12-01T03:29:00Z"
@@ -713,7 +755,7 @@ note = "(a) branch `[ <end> ] [ : <step> ]` admits end omitted with a step (`[b:
 "dd.expressions.list.open-slice" = "386f2d0d147277ba5dae8e759d8ff7aa1f47c9dcc25560745e9ccd8712797c5e"
 
 [[review]]
-id = "dd-expressions-022"
+id = "dd-expressions-025"
 family = "expressions"
 parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
 reviewed_utc = "2026-12-01T03:29:00Z"
@@ -730,7 +772,7 @@ note = "(d) stricter reading: o002 option_present <tag>, kf899437b2320 `SELECT $
 "dd.expressions.literal-types.dollar-quoted-string" = "8e31aa76563a0db06d311703bdf6be151f594ecfefd9997531915ee5b7a15e69"
 
 [[review]]
-id = "dd-expressions-023"
+id = "dd-expressions-026"
 family = "expressions"
 parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
 reviewed_utc = "2026-12-01T03:29:00Z"
@@ -747,7 +789,7 @@ note = "(a) numeric.md 'Specifying the WIDTH and the SCALE' documents a trailing
 "dd.expressions.numeric.decimal-type" = "bb427b0f36f7d5b2738f13b81e5a176832295943c85a5024d3be784e54d3d955"
 
 [[review]]
-id = "dd-expressions-024"
+id = "dd-expressions-027"
 family = "expressions"
 parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
 reviewed_utc = "2026-12-01T03:29:00Z"
@@ -764,7 +806,7 @@ note = "(d) stricter reading: 8 of 9 aliases become unresolved raw type names, e
 "dd.expressions.numeric.integer-aliases" = "b4506d6e3fb62945f8ba2aacf8ccfb5f38ef39682222c0de400d63d7c7d68227"
 
 [[review]]
-id = "dd-expressions-025"
+id = "dd-expressions-028"
 family = "expressions"
 parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
 reviewed_utc = "2026-12-01T03:29:00Z"
@@ -781,7 +823,7 @@ note = "c: o012 'a valid operand' for <escape_character> (and o004/o009/o014) us
 "dd.expressions.pattern-matching.like" = "6e660e7c6a25326e98f250065f2e7e1414b1795cffd9c88cfee629173b4bdc03"
 
 [[review]]
-id = "dd-expressions-026"
+id = "dd-expressions-029"
 family = "expressions"
 parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
 reviewed_utc = "2026-12-01T03:29:00Z"
@@ -798,7 +840,7 @@ note = "d: 'SELECT ( 'a' !~ 'a' )' becomes not{function{name:'regexp_matches',no
 "dd.expressions.pattern-matching.op-bang-tilde" = "fa05175b158de57ee9e5f730d3e127f328279b64e938dd9cd2040b6f3c738c59"
 
 [[review]]
-id = "dd-expressions-027"
+id = "dd-expressions-030"
 family = "expressions"
 parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
 reviewed_utc = "2026-12-01T03:29:00Z"
@@ -815,7 +857,7 @@ note = "d: 'SELECT ( 'a' ~ 'a' )' becomes function{name:'regexp_matches',no_pare
 "dd.expressions.pattern-matching.op-tilde" = "35061c6bce375f83aa8a7603be7581ec469b012c0dc57b9947bf07f7e235eea2"
 
 [[review]]
-id = "dd-expressions-028"
+id = "dd-expressions-031"
 family = "expressions"
 parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
 reviewed_utc = "2026-12-01T03:29:00Z"
@@ -832,7 +874,7 @@ note = "d: o005 'SELECT ( $\"n1 Q\" )' [runtime_error/accepted] gives parameter{
 "dd.expressions.prepared-statements.named-parameter" = "5b208b5377781dcfef961b44af98c6259289f9cd8267379f39cbed923f85fcb6"
 
 [[review]]
-id = "dd-expressions-029"
+id = "dd-expressions-032"
 family = "expressions"
 parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
 reviewed_utc = "2026-12-01T03:29:00Z"
@@ -849,13 +891,12 @@ note = "d: 'SELECT ( UNPACK ( COLUMNS ( v1 ) ) )' becomes function{name:'unpack'
 "dd.expressions.star.unpack" = "1a3c5e1a86aa6c707da247cdb8a9a759477e40062a63190326c3c7bb7bb82ac8"
 
 [[review]]
-id = "dd-expressions-030"
+id = "dd-expressions-033"
 family = "expressions"
 parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
 reviewed_utc = "2026-12-01T03:49:00Z"
 verdict = "approved"
 forms = [
-  "dd.expressions.struct.op-subscript",
   "dd.expressions.struct.row",
   "dd.expressions.struct.struct-literal",
   "dd.expressions.subqueries.exists",
@@ -899,7 +940,6 @@ forms = [
 note = "Read in full under review brief version 1 against the pinned duckdb-web b68c2955 page and its railroad diagrams (byte-equal to the recorded page hashes), the obligations, the cases with their DuckDB 2.0.0 receipts and the parse trees of the parser at b615ee93a (parser tree a4eb5dae, unchanged on main 2c146f0b); every scored case agrees with its DuckDB receipt."
 
 [review.fingerprints]
-"dd.expressions.struct.op-subscript" = "b3be2454d9e16fc13611e97c5ce4886c927b2c6d8f7ad9c3e1ae4bbec47e9418"
 "dd.expressions.struct.row" = "e7e50e8b564efda0e884038532f8cc338f3ab427014e1370d5f9a5a6025774e2"
 "dd.expressions.struct.struct-literal" = "4b0f0d8c5aa40b725882d5947115102cffe3bb29206e30ebe2196ea815b3df33"
 "dd.expressions.subqueries.exists" = "9a2adf0392caa7e4ce536efcb1287f77636769f1cd5e41ed06bff8b110748a13"
@@ -941,7 +981,6 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.expressions.window-functions.row-number" = "21a1c95d721f33a92970c249301afa5ca39b8ec22da2a5d9c49fbd39c9f2b5e1"
 
 [review.definitions]
-"dd.expressions.struct.op-subscript" = "bbc528b35a63361b1ea7ef82d793e1f1c93c1fe710d5506c573dd5bf146522e8"
 "dd.expressions.struct.row" = "8f8c5906fb64daf8a8a70eeccf511d2d24ec26a4bac34aecfa0369a57618c238"
 "dd.expressions.struct.struct-literal" = "0df1ea472dcb0ecd2d4528c2fa2ea0225dfcffc206969c6aeaeb21a3edc8e3c9"
 "dd.expressions.subqueries.exists" = "0456dc1c466cfb548aa7a4e8020eaf2aee7a2d21e5c7990267147180da7b34be"
@@ -983,7 +1022,24 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.expressions.window-functions.row-number" = "2361ca1a4a007c6f833b664079991897e3c7d9cb6695e26919f5529fa0b72874"
 
 [[review]]
-id = "dd-expressions-031"
+id = "dd-expressions-034"
+family = "expressions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:49:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.struct.op-subscript",
+]
+note = "b, ruling 8: struct.md gives struct[idx] for TUPLEs only (example (row(42, 84))[1]); the idx case k8abb2dd744c9 SELECT ( { 'k' :1 } [ 1 ] ) indexes a named struct and DuckDB refuses it in the binder (semantic_error)."
+
+[review.fingerprints]
+"dd.expressions.struct.op-subscript" = "b3be2454d9e16fc13611e97c5ce4886c927b2c6d8f7ad9c3e1ae4bbec47e9418"
+
+[review.definitions]
+"dd.expressions.struct.op-subscript" = "bbc528b35a63361b1ea7ef82d793e1f1c93c1fe710d5506c573dd5bf146522e8"
+
+[[review]]
+id = "dd-expressions-035"
 family = "expressions"
 parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
 reviewed_utc = "2026-12-01T03:49:00Z"
@@ -1000,7 +1056,7 @@ note = "d, stricter reading (aligned with union-type and data-types.union): o012
 "dd.expressions.struct.struct-type" = "61229109ffe47a5fdb0f254fe9f45e9ffeb86a0298bee95db6a9bc2147beb2f6"
 
 [[review]]
-id = "dd-expressions-032"
+id = "dd-expressions-036"
 family = "expressions"
 parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
 reviewed_utc = "2026-12-01T03:49:00Z"
@@ -1017,7 +1073,7 @@ note = "a (stricter reading): struct.md L208 under Tuples documents a single-ele
 "dd.expressions.struct.tuple-literal" = "e969f9fc2d07ba561d57bc0ec821258fe0e9fc7043f36d44498485beb888ff7a"
 
 [[review]]
-id = "dd-expressions-033"
+id = "dd-expressions-037"
 family = "expressions"
 parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
 reviewed_utc = "2026-12-01T03:49:00Z"
@@ -1034,7 +1090,7 @@ note = "d: member types land in a raw string. o001/o003/o006 k93d531fcf985 SELEC
 "dd.expressions.struct.tuple-type" = "6aeb4ca5b836f7ded95799880ba30992975c2cbba728952971ab55ae17bc2cb8"
 
 [[review]]
-id = "dd-expressions-034"
+id = "dd-expressions-038"
 family = "expressions"
 parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
 reviewed_utc = "2026-12-01T03:49:00Z"
@@ -1051,7 +1107,7 @@ note = "d, stricter reading (same class as the extract forms): o001 k35aca5e77fe
 "dd.expressions.text.overlay-placing" = "d85f5d4392cac57d7eeb9bbefaba2be4320a4bf1b15a4fe1da7e1a1c4b19407f"
 
 [[review]]
-id = "dd-expressions-035"
+id = "dd-expressions-039"
 family = "expressions"
 parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
 reviewed_utc = "2026-12-01T03:49:00Z"
@@ -1068,7 +1124,7 @@ note = "d, stricter reading (same class as the extract forms): o001 kb687cc5bf09
 "dd.expressions.text.position" = "50812c473a9c1f62b9e303a3b1ffb6bfd9dc0cf5316c534360faa23470c3b1aa"
 
 [[review]]
-id = "dd-expressions-036"
+id = "dd-expressions-040"
 family = "expressions"
 parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
 reviewed_utc = "2026-12-01T03:49:00Z"
@@ -1085,7 +1141,7 @@ note = "d, stricter reading (aligned with interval.extract in batch 2, which has
 "dd.expressions.time.extract" = "1bc9cadf463cf8f9a905928f4cc522e785b22547609f9de2d0314e7080420a85"
 
 [[review]]
-id = "dd-expressions-037"
+id = "dd-expressions-041"
 family = "expressions"
 parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
 reviewed_utc = "2026-12-01T03:49:00Z"
@@ -1102,7 +1158,7 @@ note = "a (stricter reading): time.md L21 says instances are created using the t
 "dd.expressions.time.time-literal" = "26ef1ad99a008d27c7584abaf79f26cd4695d4f32423bda76953f5ceb1147712"
 
 [[review]]
-id = "dd-expressions-038"
+id = "dd-expressions-042"
 family = "expressions"
 parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
 reviewed_utc = "2026-12-01T03:49:00Z"
@@ -1119,7 +1175,7 @@ note = "d, stricter reading (aligned with timestamptz.extract, same case): o001/
 "dd.expressions.timestamp.extract" = "1303587204070342a448e41deda2e5c2cc1f8d184e3b67cc20179b436e460c1a"
 
 [[review]]
-id = "dd-expressions-039"
+id = "dd-expressions-043"
 family = "expressions"
 parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
 reviewed_utc = "2026-12-01T03:49:00Z"
@@ -1136,7 +1192,7 @@ note = "d: o001/o003/o005 case k4eb68c8fa217 SELECT ( EXTRACT ( v1 FROM v1 ) ) g
 "dd.expressions.timestamptz.extract" = "cae665625bad8129b43927ae1ba8ab95fe9cc3753bd5d3b837ab3a13de6e020a"
 
 [[review]]
-id = "dd-expressions-040"
+id = "dd-expressions-044"
 family = "expressions"
 parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
 reviewed_utc = "2026-12-01T03:49:00Z"
@@ -1153,7 +1209,7 @@ note = "d, stricter reading: o012 SELECT CAST ( NULL AS UNION ( \"f1 Q\" INTEGER
 "dd.expressions.union.union-type" = "4bd0180b58605cb8e4e345d3c144ae24e0e5dc7239e635b3577ee0ab6d9e4171"
 
 [[review]]
-id = "dd-expressions-041"
+id = "dd-expressions-045"
 family = "expressions"
 parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
 reviewed_utc = "2026-12-01T03:49:00Z"
