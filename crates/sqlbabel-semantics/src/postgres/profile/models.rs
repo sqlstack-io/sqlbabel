@@ -9,10 +9,11 @@ use crate::lineage::constants::{
     DATE_PART_FUNCTIONS, SNOWFLAKE_VALUES_COLUMN, WINDOW_ONLY_FUNCTIONS,
 };
 use crate::lineage::models::{Engine, JoinConditionReach};
-use crate::lineage::models::{Lineage, LineageContext};
+use crate::lineage::models::{Lineage, LineageContext, NameFinding};
 use crate::lineage::types::DialectRules;
 use crate::lineage::types::ValueType;
 use crate::postgres::profile::_helpers::names::postgres_name;
+use crate::postgres::profile::_helpers::rules::statement_rules;
 use crate::postgres::profile::_helpers::typing::{
     called, postgres_cast_spelling, postgres_literal_type, postgres_merge_converts,
     postgres_set_type, postgres_type, window_function,
@@ -261,5 +262,13 @@ impl DialectRules for PostgresRules {
     /// Whether `expression` calls a function PostgreSQL's catalogue runs only with OVER.
     fn window_only(&self, expression: &Expression) -> bool {
         called(expression).is_some_and(|(name, _)| window_function(&name))
+    }
+
+    fn statement_refusals(
+        &self,
+        statement: &Expression,
+        context: LineageContext<'_>,
+    ) -> Vec<NameFinding> {
+        statement_rules(statement, context)
     }
 }
