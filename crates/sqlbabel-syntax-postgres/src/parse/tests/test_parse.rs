@@ -1479,6 +1479,12 @@ fn given_two_spellings_when_parsing_strictly_then_the_trees_differ_where_their_m
             expected_same: false,
         },
         FoldTestCase {
+            description: "IS JSON keeps a written VALUE, which no page calls the default",
+            written: "SELECT ( 1 IS JSON VALUE )",
+            other: "SELECT ( 1 IS JSON )",
+            expected_same: false,
+        },
+        FoldTestCase {
             description: "GROUP BY keeps a written ALL",
             written: "SELECT c1 FROM t GROUP BY ALL c1",
             other: "SELECT c1 FROM t GROUP BY c1",
