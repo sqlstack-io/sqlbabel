@@ -17,27 +17,16 @@ struct Assignment {
     value: Expression,
 }
 
-/// The number of values `value` stands for in a vector assignment, when the parser can tell.
-fn vector_size(value: &Expression) -> Option<usize> {
+/// The number of values `value` stands for in a vector assignment, a subquery aside.
+fn vector_size(value: &Expression) -> usize {
     match value {
         Expression::Paren(node) => vector_size(&node.this),
-        Expression::Tuple(node) => Some(node.expressions.len()),
-        Expression::Subquery(node) => match &node.this {
-            Expression::Select(select)
-                if !select
-                    .expressions
-                    .iter()
-                    .any(|item| matches!(item, Expression::Star(_))) =>
-            {
-                Some(select.expressions.len())
-            }
-            _ => None,
-        },
-        _ => Some(1),
+        Expression::Tuple(node) => node.expressions.len(),
+        _ => 1,
     }
 }
 
-/// Whether a vector's value is a subquery, whose width SQLite checks only once it codes the statement.
+/// Whether a vector's value is a subquery, whose width SQLite checks only when it codes the statement.
 fn vector_select(value: &Expression) -> bool {
     match value {
         Expression::Paren(node) => vector_select(&node.this),
@@ -223,16 +212,14 @@ impl Parser<'_> {
             self.expect_op("EQ")?;
             let value_start: usize = self.offset();
             let value: Expression = self.expression()?;
-            if vector
-                && let Some(size) = vector_size(&value)
-                && size != columns.len()
-            {
-                let message: String = format!("{} columns assigned {size} values", columns.len());
+            if vector && !vector_select(&value) && vector_size(&value) != columns.len() {
+                let message: String = format!(
+                    "{} columns assigned {} values",
+                    columns.len(),
+                    vector_size(&value)
+                );
                 let error = self.error_with(&message, value_start, true);
-                match vector_select(&value) {
-                    true => self.late = self.late.take().or(Some(error)),
-                    false => self.defer(error),
-                }
+                self.defer(error);
             }
             terms += columns.len();
             list.push(Assignment {
