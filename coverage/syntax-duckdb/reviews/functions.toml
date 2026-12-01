@@ -333,3 +333,1063 @@ note = "a, stricter reading (aligned with aggregates.avg): the pinned aggregates
 
 [review.definitions]
 "dd.functions.aggregates.list" = "e1c40574a450ee73b5bafecf2698eaada0166adfe3ff9368da07a0a8ef02605e"
+
+[[review]]
+id = "dd-functions-010"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "approved"
+forms = [
+  "dd.functions.array.array-inner-product",
+  "dd.functions.array.array-negative-inner-product",
+  "dd.functions.array.array-value",
+  "dd.functions.bitstring.bit-and",
+  "dd.functions.bitstring.bit-length",
+  "dd.functions.bitstring.bit-or",
+  "dd.functions.bitstring.bit-position",
+  "dd.functions.bitstring.bit-xor",
+  "dd.functions.bitstring.bitstring",
+  "dd.functions.bitstring.bitstring-agg",
+  "dd.functions.bitstring.get-bit",
+  "dd.functions.bitstring.length",
+  "dd.functions.bitstring.set-bit",
+  "dd.functions.blob.encode",
+  "dd.functions.blob.from-base64",
+  "dd.functions.blob.hex",
+  "dd.functions.blob.md5",
+  "dd.functions.blob.md5-number",
+  "dd.functions.blob.octet-length",
+  "dd.functions.blob.repeat",
+  "dd.functions.blob.sha1",
+  "dd.functions.blob.sha256",
+  "dd.functions.blob.to-base64",
+  "dd.functions.cast.cast-to-type",
+  "dd.functions.create-sequence.setval",
+  "dd.functions.creating-json.json-array",
+  "dd.functions.creating-json.json-merge-patch",
+  "dd.functions.creating-json.json-object",
+  "dd.functions.date.date-add",
+  "dd.functions.date.dayname",
+  "dd.functions.date.days-in-month",
+  "dd.functions.date.greatest",
+  "dd.functions.date.isfinite",
+  "dd.functions.date.isinf",
+  "dd.functions.date.julian",
+  "dd.functions.date.last-day",
+  "dd.functions.date.least",
+  "dd.functions.date.make-date",
+  "dd.functions.date.monthname",
+  "dd.functions.date.strftime",
+  "dd.functions.datepart.century",
+  "dd.functions.datepart.day",
+  "dd.functions.datepart.dayofmonth",
+  "dd.functions.datepart.dayofweek",
+  "dd.functions.datepart.dayofyear",
+  "dd.functions.datepart.decade",
+  "dd.functions.datepart.epoch",
+  "dd.functions.datepart.era",
+  "dd.functions.datepart.hour",
+  "dd.functions.datepart.isodow",
+  "dd.functions.datepart.isoyear",
+  "dd.functions.datepart.julian",
+  "dd.functions.datepart.microsecond",
+  "dd.functions.datepart.millennium",
+  "dd.functions.datepart.millisecond",
+  "dd.functions.datepart.minute",
+  "dd.functions.datepart.month",
+  "dd.functions.datepart.quarter",
+  "dd.functions.datepart.second",
+  "dd.functions.datepart.timezone",
+  "dd.functions.datepart.timezone-hour",
+  "dd.functions.datepart.timezone-minute",
+  "dd.functions.datepart.week",
+  "dd.functions.datepart.weekday",
+  "dd.functions.datepart.weekofyear",
+  "dd.functions.datepart.year",
+  "dd.functions.datepart.yearweek",
+  "dd.functions.enum.enum-first",
+  "dd.functions.enum.enum-last",
+  "dd.functions.enum.enum-range",
+  "dd.functions.enum.enum-range-boundary",
+]
+note = "Read in full under review brief version 1 against the pinned duckdb-web b68c2955 page and its railroad diagrams (byte-equal to the recorded page hashes), the obligations, the cases with their DuckDB 2.0.0 receipts and the parse trees of the parser at b615ee93a (parser tree a4eb5dae, unchanged on main 06d1119d); every scored case agrees with its DuckDB receipt."
+
+[review.fingerprints]
+"dd.functions.array.array-inner-product" = "755e5fbc42f0703d61b8d20e146da6b8ba8966156299fb0d94c098be2a091015"
+"dd.functions.array.array-negative-inner-product" = "68f7fecef4bf8f8d66575d53ae2a126eacdfae2592c40ec8ff4d79d207ad0df6"
+"dd.functions.array.array-value" = "a7300306ced5a9fd2957c5ba33c5e2b50e9685765f80ac1d668788f29d565e6c"
+"dd.functions.bitstring.bit-and" = "9eaa41b272a59bca149f74c52014cd0993914d645f953adabd004e8d67dfc709"
+"dd.functions.bitstring.bit-length" = "6c1e2759ae959f1eb9b155ac8eb20a0e6ce9d3eadf68a50769d79e42f6d555dc"
+"dd.functions.bitstring.bit-or" = "ce4528604781abd364b5a60b5e1cef13857104f40f2b3184b9485ee9171f9c59"
+"dd.functions.bitstring.bit-position" = "936f105ce4ec762a4c01ed25147e0afe0fefa3acecbea643adfaf43f66a15ff2"
+"dd.functions.bitstring.bit-xor" = "d3f8670f6fbb6c77cebc27050b3692f614a606d8f4048ec4bcc505c505370cba"
+"dd.functions.bitstring.bitstring" = "03c28344ff1f617154740d55fee3f018336cfc37a5f3cc4cec0c8f3e2a6c4f51"
+"dd.functions.bitstring.bitstring-agg" = "b5aeb14a64e303af50733768ca5d551a8d69e51c76e4c3be94d0326a59f0ba7e"
+"dd.functions.bitstring.get-bit" = "3d02009b83d23f07f8ab2bde64be52abafcc8260b3cfcc380598f90ef94dce5f"
+"dd.functions.bitstring.length" = "a5e49fb5ff51c12a57a66f7b0900a98e4bfbcdf521a8ffc295895ebc73212fdf"
+"dd.functions.bitstring.set-bit" = "798de6c7b22b94ab71b1d3c74e18423d17b44deb00381a4cf02f8761ce140627"
+"dd.functions.blob.encode" = "38e3494d021d3ea1de775856fa927d33531032fcc15ec34b876c8797ad11e5ed"
+"dd.functions.blob.from-base64" = "0dd721b6acffb5975dcbda0ef321eaf78a285f54f4ef8bfae8ad18e5fcc06464"
+"dd.functions.blob.hex" = "835555ecbe3ecfe2457be60618a63efe12e9bed5bf943736367c90fbae0ddda7"
+"dd.functions.blob.md5" = "5076df0b4c5c4249ee383aacd262ecc678456b9d15675863e6cbedb4a97a34ee"
+"dd.functions.blob.md5-number" = "bc7025817e9929c8273a3fb7f67e368f9c4cdd7f6bc368b2bf451134338c3b08"
+"dd.functions.blob.octet-length" = "adf4e22ad9321658ee5c5d739ca40a7cb1996b352195ba6410056a819492bb1c"
+"dd.functions.blob.repeat" = "482d8e5f59bb231435f18fedf499357fc14462245b8045800427be967eb5866b"
+"dd.functions.blob.sha1" = "8d86e2e976b1c4639837322550a98c54f30abe7eb00da996c8c0f3d6678c03f7"
+"dd.functions.blob.sha256" = "34c05d88e72df68b46c82d64cf36ceb2b0a2f75be207d60fa45816db9ffb5989"
+"dd.functions.blob.to-base64" = "e5a97278b08b11d171494b05cc9cc1858762a4023e9112bc5e9a40f2bea7a2b6"
+"dd.functions.cast.cast-to-type" = "a88cd3fe143a6c24ba91c8601abb8ea760ad9ef13a552e19c31fb6255c327b04"
+"dd.functions.create-sequence.setval" = "95d15c959398cf6493490129598ebcd6af06f115e2fa5fe40e4e0db1de88d588"
+"dd.functions.creating-json.json-array" = "89910665b3aecdb639418b1b5149153f7b972a6f46afa5b309ec913e248bffbd"
+"dd.functions.creating-json.json-merge-patch" = "9a48c05a976aaf1be85d02ee45f25d8ab5f4b23141f1144934a04fdf67d93f27"
+"dd.functions.creating-json.json-object" = "3ecd9b5e825ff62bd5abcd558c35aeea4a63beee3e95baf2f9fbf47d6e976295"
+"dd.functions.date.date-add" = "0a583790a13881934dc08b0e830130203f40553d9c13904de1ad230f26509e7d"
+"dd.functions.date.dayname" = "f1e17234b6fde9e2bc52250dd6479502b6b1a73fc9f70e364f64c955d1691ea5"
+"dd.functions.date.days-in-month" = "6f665328ba76da94bb40f59f72e579e72a22cbc29adff26a43a7f2d006287ee3"
+"dd.functions.date.greatest" = "c0479a6b9d9dd5b5b5961734e070186599f6f7a4c575785abc8322275930eb46"
+"dd.functions.date.isfinite" = "085f94e6a193588dc1e2ea7d6819f55aa0154eddd92ac562d4f2cac17efebdae"
+"dd.functions.date.isinf" = "4515fafdc650d6fa7c294c83bb97c274c80671a70ffbb40d65df769e32eaed42"
+"dd.functions.date.julian" = "104d282f3aa966691ed905bd076062f0494144c7dac74327eb42db24afcaebf8"
+"dd.functions.date.last-day" = "2c13dfcf6690ea6e23ce001e99820b37578eefc7f6d7ac78d1f61d9b2e866c74"
+"dd.functions.date.least" = "0f0da7467a29110fc02321767da98647adf6f9ec4b14d625b16f3825770de3ca"
+"dd.functions.date.make-date" = "4e97bfd56028409ad6534de4d9f456dfb4972bb5c37f627984f99cdac3b98981"
+"dd.functions.date.monthname" = "5a10e814d4156c9baba0dfdf2ecb398650135c0ab8706b22b792290e395bff8d"
+"dd.functions.date.strftime" = "5b9b121b359ea9f559b549fab25a6ed8da80b820cbb36a01a07d6505e89b328a"
+"dd.functions.datepart.century" = "36ff64b4cb0732fdf922b7a38abba420384638997b3decc3f7ad3df2df183814"
+"dd.functions.datepart.day" = "6770a4514a42c4fd79d5f2339678131c13ee999ba7e1bc6f8c76e7279469914b"
+"dd.functions.datepart.dayofmonth" = "8f6035da38e82c3f4ac985a69cbd046a8d9033fe160cfb0c7bd57a1e8fdb5983"
+"dd.functions.datepart.dayofweek" = "7baa34fd0681ad8f461b2c5abdbc524fde451df89538cfefcdc318aa64e654fa"
+"dd.functions.datepart.dayofyear" = "e4802061e32d50df627fdefe880980f151e22d6494da0eb646b710d429dc476d"
+"dd.functions.datepart.decade" = "b9b9fda46e809f6288ec11e7c677f76f3e624e5454c3013987b72c14c44d8767"
+"dd.functions.datepart.epoch" = "69a4781a5b9c59f1466410f76c657aac0a76d4679030c90eab88cba2165c07d0"
+"dd.functions.datepart.era" = "ff7673a29550703f3821c7131704580ccdeac32602d805b67e15ee2d0db125cf"
+"dd.functions.datepart.hour" = "a50149316e54d05249ba0dffffb4f9473f744cc9ecf5ffddf4c87108af6036a1"
+"dd.functions.datepart.isodow" = "57e6592fa0ec51718f4514c317ccbb55c06dcb52bd9030cd2d52f6fa88edab3e"
+"dd.functions.datepart.isoyear" = "8d6ddb847e046354b18a63e8b99c0d8dfdb655c144b3c9462d6fd48caa813472"
+"dd.functions.datepart.julian" = "104d282f3aa966691ed905bd076062f0494144c7dac74327eb42db24afcaebf8"
+"dd.functions.datepart.microsecond" = "7b5f6ecadfea221e10040522340a709cb4b0c969bcbae1a08460f8562d06dcb8"
+"dd.functions.datepart.millennium" = "caa6b0d61de51f81dd041aba92269487967c259747156c18632366425065ddcd"
+"dd.functions.datepart.millisecond" = "26fa3eba6e8e89554139c2ed18d8e341ef630db72dab864f402c03f6edba0645"
+"dd.functions.datepart.minute" = "358cb1898e1adba3db5b7cb9af37496b3d2326e145e675a341022b67a9d64614"
+"dd.functions.datepart.month" = "d6678be45cb7a2535745da60cd2cd60f16eef5eda589d0e709a372638e9e9780"
+"dd.functions.datepart.quarter" = "9a3b7c7987e90fe479c03715baa4ed8ffaaaffe0033991bc15d4f085fa1c89c2"
+"dd.functions.datepart.second" = "b12917377ddd463b7af152fe50760f28fa8791e8ace9f06cb885589b9476239b"
+"dd.functions.datepart.timezone" = "0b8575eab15f927c53a348b977a41dd1d8327ebfe519ce6a02673f4d01616b13"
+"dd.functions.datepart.timezone-hour" = "47888d10b7421ccebdbce5b68630c3308397f862c11f3f56ded8fd154d07a580"
+"dd.functions.datepart.timezone-minute" = "4e72fa9280ceb5a5adda1fb6bf3159fbcb8f9bcbba61f3a1b71ddc96b6bf0c08"
+"dd.functions.datepart.week" = "60f5fadbec2b4a9558fa6545730ae3efb47233e4be9b4af0f94c644f2a735e24"
+"dd.functions.datepart.weekday" = "03ee7b2d8e71cff98d78335f839e84576cda8d7ef2c46fe376eb73e8b2247b94"
+"dd.functions.datepart.weekofyear" = "b00aeedbcb5ffac4c52e81202273d29dd65d915f3f4527da11ae5af1266a9e1c"
+"dd.functions.datepart.year" = "3f47a81646cb8062a7babf57a82fe0e2c248e9fffdcc39689ed594a16c7c4350"
+"dd.functions.datepart.yearweek" = "44f3256b03a8a0a734408f984bbba307001cd4f29132f80c6cae97cdb3bf9d5d"
+"dd.functions.enum.enum-first" = "21f3f199a90440af511be9599ef74dc31a129ee01ef8ac8f7c406c45425a7891"
+"dd.functions.enum.enum-last" = "fda2f772037e5d56efc071715c74ffaa59ed57c5639fe4f0f3945675a7a2f09e"
+"dd.functions.enum.enum-range" = "8b3db552438226a4f365ee843237b6a8c0304b5a86cde1bc9342835efd5223cd"
+"dd.functions.enum.enum-range-boundary" = "f0210ce721a7e98cfed6ac5a07fb8f29aaf977f1eab8ecfc7b5d1ab039760055"
+
+[review.definitions]
+"dd.functions.array.array-inner-product" = "30375c3fb795e0ff7ff74f05acd6f63c0b54ac43c036355c45b3a7eaac4bc67a"
+"dd.functions.array.array-negative-inner-product" = "1a450b7aa55b7b2989ae79b8b5057c65414003b5066b78d8c26690a9548c8968"
+"dd.functions.array.array-value" = "0c01093b087645bd27e27f4068db11655375e4f4674a0121b0fccbc0254e52eb"
+"dd.functions.bitstring.bit-and" = "5853a08af65175dbfc18f21544c601f2513833c7601a7e164db3dbb773935cc0"
+"dd.functions.bitstring.bit-length" = "108277dac6240f5a0211d787da95edbf9e973bc243c5a3e29719502119345447"
+"dd.functions.bitstring.bit-or" = "1d3b573de639eceae0d53f12f8cdbe1d7200a0c0831bbd34dc10cf1b31e3d6a2"
+"dd.functions.bitstring.bit-position" = "6ff0f7736d2f65d1d24c8de6976ef803f5a082ede662ad85376f61f87fb55165"
+"dd.functions.bitstring.bit-xor" = "25fa83d705e1de3ea2c59c8f2cf2beab0eb9d242a2968122b2be765ffd715167"
+"dd.functions.bitstring.bitstring" = "8a48998ed24c1f12a38886576f6dc1d4fb8b69b6625e033532bf8427651f9fbc"
+"dd.functions.bitstring.bitstring-agg" = "94f2ec2acdf94b84c0c9d00831bcd2d65cc62a8f57f0a6efd2e34bcfd17a7de8"
+"dd.functions.bitstring.get-bit" = "e6e2497836c3e4d5c6044822c7e35c00d33a25f8d4484725d36da1105ebcd3f0"
+"dd.functions.bitstring.length" = "418e38f11276138faffbf4942a0eddc0c89f06ce07fb23f7e0ea9936066585d0"
+"dd.functions.bitstring.set-bit" = "90ba5b0cef0d321292adf155697596150e2532bdfd04a8cb32edb04e8f8d6e51"
+"dd.functions.blob.encode" = "27084e5b7bc5957eca23b89cf0e48c29546cef0160af442f83a7796df1062178"
+"dd.functions.blob.from-base64" = "f65d4a90f5e12a1747923ec93c1c1f66e1e23c2290b9b6225e03e8c07038ce3d"
+"dd.functions.blob.hex" = "7f4c1e53cc2877b2554b9b32c8ca911cf0078e776ef0b7ef751f2426cc11a780"
+"dd.functions.blob.md5" = "ddcc78b88fc7bad2a847bded92513e752178cfbb108edeaa69708db691cb66d0"
+"dd.functions.blob.md5-number" = "11cabe75c04b67a6aa343c971cd9fcab8a7fb90160e5db5767ac3e184140f3a3"
+"dd.functions.blob.octet-length" = "e1d4107ed39d16a953117b93a27fbe3301094626ca8e58e91449f2ee48059f10"
+"dd.functions.blob.repeat" = "553c21787db2569c1d6ec7ac40040f629c28e90d8ab7c518194b3848fa3b1707"
+"dd.functions.blob.sha1" = "3dfba9f3e86a32966a50b84157a1b9eb01ef90b037d03b392f1d2dd10b460753"
+"dd.functions.blob.sha256" = "ff63950ee0360c7907cb4bf187107a0573bea1e822f1146c56ecbd4196cf398e"
+"dd.functions.blob.to-base64" = "11bbf6b60ae5b0e901c2e952c35abed2c5aef549f89494372264b98018104095"
+"dd.functions.cast.cast-to-type" = "1999ef8b37a74def7d7680f99b49524b42d322437e97bf02da7cc40d567ee090"
+"dd.functions.create-sequence.setval" = "efe905087dd5d18e85fc06bb1d8d184da248d80ac309b74ead6dd4c221fde304"
+"dd.functions.creating-json.json-array" = "b30af89f13061c6855a12678ca7f964e597366d7cf67581738fd63a2956410ba"
+"dd.functions.creating-json.json-merge-patch" = "bc8bdc51acc294d2e3daeb0fb159d79dc722320b3a3cb132dcbd9ad967b4bb0f"
+"dd.functions.creating-json.json-object" = "70e843aef4c96cb7ba811afbbaf1cd06756603991f7629c9e1dc618eec622810"
+"dd.functions.date.date-add" = "b073218756c15e9ecef650ff11e68d8a84f9567c51214fba09861b8edf703d97"
+"dd.functions.date.dayname" = "1a3263abd08647678088e2d8a42e3609bfa522878f61312d37302e68938ebc43"
+"dd.functions.date.days-in-month" = "1b59a38c25e6a3542ee0f85a6c8650d355b8e32fd0ba4ff6c320c32bfa820966"
+"dd.functions.date.greatest" = "792fb583c0d43ecbb0147796ec3c0fc367e9faaada0cc317c7aa5cac5f83abda"
+"dd.functions.date.isfinite" = "6fac72dd0021d842151f99d8a1e088bad41d9ff5296166668777a9f19c60f733"
+"dd.functions.date.isinf" = "df5ba98ac075d989fb2afceacaf0ab00e8d7fd6eeba9e0284d6f913acfd2ffd6"
+"dd.functions.date.julian" = "525c083fec5531ce6016840c1f9ba77879b874e8f6559b352adb5fdb54ab76c3"
+"dd.functions.date.last-day" = "19e84a308d8cd14543723cd88c8a386c7ea39c920bc9e39715eea00d3813e705"
+"dd.functions.date.least" = "f6019568eb985bcc980acb0f9493fe0a084089ae71b4c09f82fc1ffc39308891"
+"dd.functions.date.make-date" = "217ed3179f5c95cafa9cc32974482507eac43abf64f6575b4c3d5aab95c7de10"
+"dd.functions.date.monthname" = "fdd28f2522354d1f75aa72ff64f2d0a81a10261883db2fdb3991d68e12efabb8"
+"dd.functions.date.strftime" = "779a92c89d1115b476361abfa82016ba185fcd78dd577c6fbe6625d56a0b9c08"
+"dd.functions.datepart.century" = "6a482745a59665a62a341db3c25f9b4940ba609acddf4472a328d6730fc0bf11"
+"dd.functions.datepart.day" = "476e55de67be4bfee31d7061190e276cd5dd2bbbc7345dd16e6c6022f58f5b64"
+"dd.functions.datepart.dayofmonth" = "8f49ca604ab1daa3ff7c7e2c1f79cf466e3f5b72fc82d8f5016f13c5e02a1a89"
+"dd.functions.datepart.dayofweek" = "a9b0b3277705cc3600c6ff46f63bc783eaa0b0c38e66e2324ef4acf0d5b85a64"
+"dd.functions.datepart.dayofyear" = "40af74d7c366b3f2abac6efcd682ff1bcc924c5a0394eb2a60e65ab824304048"
+"dd.functions.datepart.decade" = "f06c98509211045ea2d83e89ee448be4f173905d22cee2d439150c18ff66b1ea"
+"dd.functions.datepart.epoch" = "3fcdd5fd25a51d53437276d4ac5d38d4a1cf3f19cfd984baae412e838b80b3a4"
+"dd.functions.datepart.era" = "c8df9a37f4c8088e3f6115bf577f9993192ee182024e809bc154f37f93fc4bde"
+"dd.functions.datepart.hour" = "211c794e89f77accc545b78b23f0be2643d17fc82363714b38882d84945e9450"
+"dd.functions.datepart.isodow" = "bd5db0ec2fbe954d5607ff036f4cb13a7e8094e1adc5f8bcb67c7329e6cc6382"
+"dd.functions.datepart.isoyear" = "dd6fa67f2a63e678d4e37f0dabccb83724957cb3583fb7b644758fe29c88f417"
+"dd.functions.datepart.julian" = "9b288d301c1c6fe6780a97cb75ce8a3794ebbe870f5c1f45a3a0b535b8f61ef5"
+"dd.functions.datepart.microsecond" = "743dd926298703fdaf348006c63bd1cb26a2638c1ecb806ba360ff57e18d242c"
+"dd.functions.datepart.millennium" = "50d7cb4ced917ba2b3ba033d504b877c4cc3682bd8b910cab17e1af3e26cd5d6"
+"dd.functions.datepart.millisecond" = "b7e2d6455d882a3f1f512250aa38fc635c66e61ba0e93fbc166c6a46659ee037"
+"dd.functions.datepart.minute" = "b07471d522ec9dbcd50e059aeb44e8f2071081023114fbb03d5538db0dca6606"
+"dd.functions.datepart.month" = "5f9161491aec4ef3b8c0e3c4f21aed69db0748a4f17e404a6670498546c3f83d"
+"dd.functions.datepart.quarter" = "d123e82aa6e0e2089c52e5e3e4f1264aba2530a89ebd0413432eded4108ff551"
+"dd.functions.datepart.second" = "1fb554e10ba80e2485be67daa580fe13a6c1dbcfae90618d13c9f38b8b6299d0"
+"dd.functions.datepart.timezone" = "059afca33cb438b085b35238d2f0a974f4923a66c85d68da61db27be4166275f"
+"dd.functions.datepart.timezone-hour" = "687383e49c166523749e3e4e7089527c2529a9ca2f0cf6f0f832f8f1d2f6c611"
+"dd.functions.datepart.timezone-minute" = "395a1cdd05a6f36ec09406e3a92f459f8d7ecac6a6367212f12b3552de200971"
+"dd.functions.datepart.week" = "8b098afb3c89598dea104807500551b6a8d851dfbc9cfc5a2f75c6357b985971"
+"dd.functions.datepart.weekday" = "01e70826314ab7e079633f77a39be5a5eaf752b174838f14d53695f3809e0898"
+"dd.functions.datepart.weekofyear" = "cc57b53ff5cfdb065c74e8b4ffff160f41a0d3768d68cac89b3eb58d8615eae8"
+"dd.functions.datepart.year" = "48c0762840f7d018a76094059fd709cffe32562c219d205c7a73b3e598115faf"
+"dd.functions.datepart.yearweek" = "8d900cb4dc959c4971086fbe74a0c8c81855ddf06742481f9843db67f95dd53a"
+"dd.functions.enum.enum-first" = "cfa73cc637c3a63e8d854077c7f5c618f8231f156915b09b7bf0fcb0319f1e1c"
+"dd.functions.enum.enum-last" = "36d1ef41ca8a6783905ed1868612b204c22823605dc2b5dae3e46aa2d3dc0799"
+"dd.functions.enum.enum-range" = "9b9ce0b9551901201aa6981cca61073d81e96217b38c98084b99beebe2dfafd9"
+"dd.functions.enum.enum-range-boundary" = "57747f71a81e975ac924324582b88ce574e9bd7ec04fac9f0bd820471ba070d4"
+
+[[review]]
+id = "dd-functions-011"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.auto-detection.sniff-csv",
+]
+note = "b: page documents only FROM sniff_csv('my_file.csv') (table function); o001 kce2caaec9ca5 SELECT SNIFF_CSV ( v1 ) puts it in select list, tree select.expressions[function]. c: <filename> o002/o007 filled with identifiers v1 / \"v1 Q\" (strict reading)"
+
+[review.fingerprints]
+"dd.functions.auto-detection.sniff-csv" = "c10a1481bbf376734c0b2eb4c2b0d805e1f5d1888d327f130967947787a1cb96"
+
+[review.definitions]
+"dd.functions.auto-detection.sniff-csv" = "ce8564901117eb6c4c9d2c2306e89ddd52d4afce9eebcdf5d37f059ed9a24784"
+
+[[review]]
+id = "dd-functions-012"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.bitstring.bit-count",
+]
+note = "b, ruling 8 for typed arguments: bitstring.md types the argument as bit_count(bitstring); the only valid case k870369fa1f04 SELECT BIT_COUNT ( 'm' ) passes a non-bitstring string and DuckDB refuses it in the binder (semantic_error)."
+
+[review.fingerprints]
+"dd.functions.bitstring.bit-count" = "53aa592990d086b1eece7391303bbca95cc779477d2173c8403dc7ebdd154e40"
+
+[review.definitions]
+"dd.functions.bitstring.bit-count" = "521e422096b83c78fdf74724463c40408734692f07c8e6ecc2e64d898cacc6a7"
+
+[[review]]
+id = "dd-functions-013"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.bitstring.octet-length",
+]
+note = "b, ruling 8 for typed arguments: bitstring.md types the argument as octet_length(bitstring); the only valid case k2b862ab0b788 SELECT OCTET_LENGTH ( 'm' ) passes a non-bitstring string and DuckDB refuses it in the binder (semantic_error)."
+
+[review.fingerprints]
+"dd.functions.bitstring.octet-length" = "9eaadd0d4da17ada3a85d6d45c3569acf8ad1f6fd7c2a48e734ba88c62e4a89f"
+
+[review.definitions]
+"dd.functions.bitstring.octet-length" = "5627f1b0241880ed74f493b4a350c63fc1bb512cd648fd0b7a9e030d5f82e551"
+
+[[review]]
+id = "dd-functions-014"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.blob.decode",
+]
+note = "c (stricter reading): page lists on_error values as literals 'strict'/'replace'/'ignore'; o005 valid fill is bare v1: k84a1bcab2723 SELECT DECODE ( v1 , v1 ), tree arg[1] {column:{name:v1,quoted:false}}. a, d, outcome ok"
+
+[review.fingerprints]
+"dd.functions.blob.decode" = "c81253fe623c6430511a04ef3bce76d7da4a8ecec21896d6cde36b8748c18a61"
+
+[review.definitions]
+"dd.functions.blob.decode" = "7ffa65163bce868fa7ff31fc5be340cbc124cb537feaf7f08f611de622091c7b"
+
+[[review]]
+id = "dd-functions-015"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.blob.read-blob",
+]
+note = "b/c (stricter reading): page cites the read_blob guide, which calls it a table function (FROM read_blob('...')); o001/o002 only case SELECT READ_BLOB ( v1 ) puts it in select list with source (a filename) as bare v1: tree select.expressions[function READ_BLOB args[column v1]]"
+
+[review.fingerprints]
+"dd.functions.blob.read-blob" = "cf1757bd015a94d3d9aaff78f32a563bcd91af965042f40d2e0f6f6007a8de43"
+
+[review.definitions]
+"dd.functions.blob.read-blob" = "aea0ccbe5483980076aa16526ef35096253ae6cea3065506ae8d9d2d65250f3b"
+
+[[review]]
+id = "dd-functions-016"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.blob.unbin",
+]
+note = "b, ruling 8 for typed arguments: blob.md converts value from a binary representation (example unbin('0110')); both valid cases, k211f1273da23 UNBIN ( 1 ) and ke04fd536ebdb FROM_BINARY ( 1 ), pass an integer and DuckDB refuses them in the binder. The alias from_binary(value) is printed."
+
+[review.fingerprints]
+"dd.functions.blob.unbin" = "db8689fee7dc28eb8b8d70d7489d1ab4dbb4722fb99b77f4949bb6845f6ee4d7"
+
+[review.definitions]
+"dd.functions.blob.unbin" = "88c4534cdef864e104a2e482a8cee480cd58a3a04ac12cc95d759ab13ee79bce"
+
+[[review]]
+id = "dd-functions-017"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.blob.unhex",
+]
+note = "b, ruling 8 for typed arguments: blob.md converts value from a hexadecimal representation (example unhex('2A')); both valid cases, kf8ce0244c107 UNHEX ( 1 ) and k71ea84c05b2f FROM_HEX ( 1 ), pass an integer and DuckDB refuses them in the binder. The alias from_hex(value) is printed."
+
+[review.fingerprints]
+"dd.functions.blob.unhex" = "2dca6245f0be42a799645a4e8716a080bbc472cdbfabfb9adac821d65ce19cc1"
+
+[review.definitions]
+"dd.functions.blob.unhex" = "9899111fe9e0a872cf991758a0c99761ea3c18b96b69a27e67bc974c17fbbea4"
+
+[[review]]
+id = "dd-functions-018"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.collations.pragma-collations",
+]
+note = "(b) stricter reading: page documents a table function, `FROM pragma_collations()`; the only positive o001 `SELECT PRAGMA_COLLATIONS ( )` calls it as a scalar in the select list, DuckDB fails in the binder, so the FROM form is never parsed."
+
+[review.fingerprints]
+"dd.functions.collations.pragma-collations" = "a0213928af32f42dd09802dab1a21dcc270f82222705d87d03d4b3befdcd2287"
+
+[review.definitions]
+"dd.functions.collations.pragma-collations" = "828b1ff7eabf6fe91e92c020c39b28c3d16c2921e09fc2384a6f299b4adcf1d3"
+
+[[review]]
+id = "dd-functions-019"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.creating-json.to-json",
+]
+note = "(b) ruling 8 (stricter reading): o005 `SELECT ROW_TO_JSON ( [ 1 , 2 ] )` semantic_error; page says row_to_json only accepts STRUCT, so the only valid-operand case uses a list and fails in the binder. Grammar matches the table rows."
+
+[review.fingerprints]
+"dd.functions.creating-json.to-json" = "faed57aba0a05912f90da11c8eb0325a7a73ebd3aef83ff9e3cc09c79cd8ed66"
+
+[review.definitions]
+"dd.functions.creating-json.to-json" = "296a45ead903d65572a17f32f84ff41b20aa0fd36bde368166db0a2a246cbe85"
+
+[[review]]
+id = "dd-functions-020"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.csv-overview.read-csv",
+]
+note = "(a) overview.md (no Syntax block) never mentions read_csv_auto; grammar adds `read_csv_auto(<path> ...)`. (b) stricter: every valid case is `SELECT READ_CSV ( 'p1.csv' ... )`, a scalar call; the page only uses FROM read_csv(...) and DuckDB fails in the binder."
+
+[review.fingerprints]
+"dd.functions.csv-overview.read-csv" = "ececa429cc9796f5a37bbc8f95f131ab286d0ec1bef24f96b762e3587bba2086"
+
+[review.definitions]
+"dd.functions.csv-overview.read-csv" = "0dbcac282eb3561fd50f3ecc96aa182e2ec00286d025e06c5d9de230a9c2132b"
+
+[[review]]
+id = "dd-functions-021"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.date.date-diff",
+]
+note = "(a) ruling 4: date.md Alias row prints bare `datediff`, grammar writes `datediff(part, startdate, enddate)`. Also (c): o003/o008 fill part with bare `year` (column node) where datepart.md says parts are strings; start/end dates are `1`."
+
+[review.fingerprints]
+"dd.functions.date.date-diff" = "7ef8c834aeacee0f421f855004717af29a750f7e92153ce93496b3e6ac81c328"
+
+[review.definitions]
+"dd.functions.date.date-diff" = "49fa2e0a233e476d510ac0c244e7499c664547f39e5b7f4bc80da599e4e9197d"
+
+[[review]]
+id = "dd-functions-022"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.date.date-part",
+]
+note = "(a) ruling 4: date.md Alias row prints bare `datepart`, grammar writes `datepart(part, date)`. Cases otherwise fine: DATE_PART('year', DATE '1992-09-20') accepted, string and date literal nodes."
+
+[review.fingerprints]
+"dd.functions.date.date-part" = "d1f793e529ac12dc9e54c8ec35fef26c6a5857dcc6e57aaf79495f30dc411456"
+
+[review.definitions]
+"dd.functions.date.date-part" = "139617179543e70bfdbdebb2c2866dac91781878b3fb10acb5229b8037f72a3f"
+
+[[review]]
+id = "dd-functions-023"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.date.date-sub",
+]
+note = "(a) ruling 4: date.md Alias row prints bare `datesub`, grammar writes `datesub(part, startdate, enddate)`. Also (c): o003/o008 fill part with bare `year` (column node) where datepart.md says parts are strings; start/end dates are `1`."
+
+[review.fingerprints]
+"dd.functions.date.date-sub" = "eff3c4774725d8c4202cbb16f19a629a6e2131c2a5740fc73634d6fe7f90b589"
+
+[review.definitions]
+"dd.functions.date.date-sub" = "b27edc1224ac337b8c19a52936f58cffaee560f8dbc2773c27bb3b8ab895bb61"
+
+[[review]]
+id = "dd-functions-024"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.date.date-trunc",
+]
+note = "(a) ruling 4: date.md Alias row prints bare `datetrunc`, grammar writes `datetrunc(part, date)`. Also (c): o003/o006 fill part with bare `year`, a column node, where datepart.md says parts are specified by strings."
+
+[review.fingerprints]
+"dd.functions.date.date-trunc" = "365b6f4a01f94b30b7a6533e7980a2ef92f7c58fb3b43d23344b5738f8439a25"
+
+[review.definitions]
+"dd.functions.date.date-trunc" = "685590dc5707c21a026b24fc75060b0bc37759558e73b3b7df6bb6f24b9e5450"
+
+[[review]]
+id = "dd-functions-025"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.date.extract",
+]
+note = "(d) ruling 1: o001 `SELECT EXTRACT ( year FROM DATE '2026-01-01' )` -> {\"function\":{\"name\":\"extract\",\"args\":[{\"literal\":{\"literal_type\":\"string\",\"value\":\"year\"}},{\"literal\":{\"literal_type\":\"date\"...}}]}}: FROM lost, bare year turned into a string."
+
+[review.fingerprints]
+"dd.functions.date.extract" = "2ef10a4437f47314be49832b712e3f9e4499477de5ff366f762fa2b2040f33f8"
+
+[review.definitions]
+"dd.functions.date.extract" = "cb78ba68fd114150df403da7bafb2a1fb2e394a1cf856c564deca29a200098f3"
+
+[[review]]
+id = "dd-functions-026"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.date.time-bucket",
+]
+note = "(b) o007 offset 'a valid operand': k1412150f04ed SELECT TIME_BUCKET ( v1 , DATE '2026-01-01' , 1 ) fills offset with number literal {literal_type:number,value:1}; page anchors at 2000-01-01[ + offset], example INTERVAL '1 month'; semantic_error. Stricter reading, cf. ruling 8."
+
+[review.fingerprints]
+"dd.functions.date.time-bucket" = "c16aa6713860e8d1ab06f8f90cc3e2dfac57998bf97ceb9f0035d74c16b0e17c"
+
+[review.definitions]
+"dd.functions.date.time-bucket" = "e9bf6e0c421bf508a3ae3799347bd670fac10749b5e22e35e1cdf17b2e5e31b4"
+
+[[review]]
+id = "dd-functions-027"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.date.today",
+]
+note = "(a) page Alias row prints `current_date` (no parentheses necessary); grammar writes `current_date()` with an argument list (ruling 4). Cases/outcomes otherwise fine: o002 k80bc347e72cb SELECT CURRENT_DATE ( ) -> function CURRENT_DATE args []."
+
+[review.fingerprints]
+"dd.functions.date.today" = "2d8929c6e2da5b96fe9929c5e7fe18d5f49b1b623a0523ebb65f8228f56349ed"
+
+[review.definitions]
+"dd.functions.date.today" = "928b70df369ac0cc52b3391c1e36b9345bc785693109f03380e34c639c75da9b"
+
+[[review]]
+id = "dd-functions-028"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-available-metrics",
+]
+note = "b (stricter reading): o001 only case kcb97747ea956 SELECT DUCKDB_AVAILABLE_METRICS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_AVAILABLE_METRICS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-available-metrics" = "bfddbc460b3e7538aea22814eb8a17427da9dbb42ab79b58cc2ef28ae4363686"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-available-metrics" = "0346fdb840890e2c7bce2d1b6b7935478e5198733e724aff430c68bfec372ca9"
+
+[[review]]
+id = "dd-functions-029"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-columns",
+]
+note = "b (stricter reading): o001 only case k2db937173e38 SELECT DUCKDB_COLUMNS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_COLUMNS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-columns" = "b98d992b33ff16950b0bd389ae83234275dad2434381aa4dbe0dff94a108a677"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-columns" = "55e52dd974d9aafdeb3207e150f3e99deda32ac3e7c4138433bb99f05d745c0d"
+
+[[review]]
+id = "dd-functions-030"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-connection-count",
+]
+note = "b (stricter reading): o001 only case k086bcd90d956 SELECT DUCKDB_CONNECTION_COUNT ( ) puts the table function in the select list, tree {function:{name:DUCKDB_CONNECTION_COUNT,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-connection-count" = "97534df4b5c32a88818e239024bf22a357fcf007164c5dc094a44d6de1bfe2aa"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-connection-count" = "5c09c653df2ffd77c81aeda9313c077acf84c004a28d3780908426f8cec2868f"
+
+[[review]]
+id = "dd-functions-031"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-constraints",
+]
+note = "b (stricter reading): o001 only case k4b5e17dc9399 SELECT DUCKDB_CONSTRAINTS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_CONSTRAINTS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-constraints" = "951008b292155225b4a6b589ea443e2d68b0920a1f2b26157f47f0b96c676ab6"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-constraints" = "031811e77edefe1884041096f792b0f89eba0915ba38ef00f23378238435131f"
+
+[[review]]
+id = "dd-functions-032"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-coordinate-systems",
+]
+note = "b (stricter reading): o001 only case kb3d54ad45135 SELECT DUCKDB_COORDINATE_SYSTEMS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_COORDINATE_SYSTEMS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-coordinate-systems" = "2f62f5be885655b5c1e9027ef04c7c5c6833837bcee67ee31e5f048bcf3a95ec"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-coordinate-systems" = "4c2e4fbea9eda2c874edc2bbbbacc8b8575ec11f08a6d94ba755ca320c7bfde0"
+
+[[review]]
+id = "dd-functions-033"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-databases",
+]
+note = "b (stricter reading): o001 only case kef5ea004e13a SELECT DUCKDB_DATABASES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_DATABASES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-databases" = "9d4e061c79f17907967abe552a28a8cb22ecec7784480c4fdc88bef3d50af7a1"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-databases" = "86cf2d9409dbc3052b1dfe9e1200ef91c0fd0ce487b7ccb85f0fc8d19fd46992"
+
+[[review]]
+id = "dd-functions-034"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-dependencies",
+]
+note = "b (stricter reading): o001 only case kd3dbfcdbea2f SELECT DUCKDB_DEPENDENCIES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_DEPENDENCIES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-dependencies" = "751d96d11dd5543e0bcddb0441ecaf6164caeb25c7a88422104f689c50874ab9"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-dependencies" = "30251e1c1a7755af20290888195801daf2259ee4482c1e4091fa3f8e4e4ab368"
+
+[[review]]
+id = "dd-functions-035"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-extension-repositories",
+]
+note = "b (stricter reading): o001 only case k1ee889827e3b SELECT DUCKDB_EXTENSION_REPOSITORIES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_EXTENSION_REPOSITORIES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-extension-repositories" = "567ad7110e6ff8cf747b91316373985756566f85866d9c9c589f69703bfa53f3"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-extension-repositories" = "18c44bf09e0a3938df3895f9daf3907d0ff309985b7142fdb59d9364899c9a3b"
+
+[[review]]
+id = "dd-functions-036"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-extensions",
+]
+note = "b (stricter reading): o001 only case k82ae2088b8cd SELECT DUCKDB_EXTENSIONS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_EXTENSIONS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-extensions" = "6ae47cdb2799e02f4943b92d6c9bc53c875bfad0447bb582c9412c9523b6d4bc"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-extensions" = "00aa30daa11565365b81c88f71bf002eed3790decc1a0c1edeffd77895b22695"
+
+[[review]]
+id = "dd-functions-037"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-functions",
+]
+note = "b (stricter reading): o001 only case k33126c0a81ba SELECT DUCKDB_FUNCTIONS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_FUNCTIONS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-functions" = "df6b4516b9e0900a0ac60d69ea49d631916b2598486390cba1bb32a0c4b19f69"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-functions" = "430144bd9b81127713905428448046b0d56c7dc79f53b155aaffa5cb1a551cb7"
+
+[[review]]
+id = "dd-functions-038"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-grammar-extensions",
+]
+note = "b (stricter reading): o001 only case k2f04245f2e12 SELECT DUCKDB_GRAMMAR_EXTENSIONS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_GRAMMAR_EXTENSIONS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-grammar-extensions" = "7f856b1c3b81970f24af3ae0eb404f90462fb6c99575ce767891e259bf503296"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-grammar-extensions" = "606d552b98973505fdebc01ac176a5b71793f602e16e10f140599c7564d37410"
+
+[[review]]
+id = "dd-functions-039"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-indexes",
+]
+note = "b (stricter reading): o001 only case k31ce53bc90bc SELECT DUCKDB_INDEXES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_INDEXES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-indexes" = "3990f6167b38af61e826a33a56c7768eddd99aa44f52bf1a3cf91ae1ab14da8d"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-indexes" = "76a0fb01a8f4c6abd3614b42af3dc59d98516c033f500bced21f42d81df76e6c"
+
+[[review]]
+id = "dd-functions-040"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-keywords",
+]
+note = "b (stricter reading): o001 only case ka3b0b14d75f7 SELECT DUCKDB_KEYWORDS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_KEYWORDS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-keywords" = "fbe8533d0336978f12b4c6e3238513ad8b42ce710b890628f09466c1d9173335"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-keywords" = "577e501a15a921872359dcef874698f90078114cb637d108a60b67a8eb98e69e"
+
+[[review]]
+id = "dd-functions-041"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-log-contexts",
+]
+note = "b (stricter reading): o001 only case k52b815b65e9d SELECT DUCKDB_LOG_CONTEXTS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_LOG_CONTEXTS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-log-contexts" = "f3aa707161b751947c0859e7b4eabf09bd5e23147daab588e9ea0fa924065207"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-log-contexts" = "f75363cae9000b9293316c1a044611ae13455f0bf5dae2dfec632def479310e4"
+
+[[review]]
+id = "dd-functions-042"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-logs",
+]
+note = "b (stricter reading): o001 only case k90b3fd096f66 SELECT DUCKDB_LOGS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_LOGS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-logs" = "08010bbf7637769157fe1f45833f406ef936affa0b9997aa3367cb141e0c52d3"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-logs" = "ae6c0bb63a380a9d5e51047bc19c3fc6b9cd47c1bb0f6b497db5d3770cebdade"
+
+[[review]]
+id = "dd-functions-043"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-memory",
+]
+note = "b (stricter reading): o001 only case k73f484045437 SELECT DUCKDB_MEMORY ( ) puts the table function in the select list, tree {function:{name:DUCKDB_MEMORY,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-memory" = "286655882c7412e5df94aca0a41f8f4a8db766210e99d351b6dad35557270084"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-memory" = "e3dc1b40a5dba5db7744dccd6c21a05afa4ea8358e442809358bbc2109ee59e1"
+
+[[review]]
+id = "dd-functions-044"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-optimizers",
+]
+note = "b (stricter reading): o001 only case kace66145fde3 SELECT DUCKDB_OPTIMIZERS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_OPTIMIZERS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-optimizers" = "ab12dfb91c64e30b40573dc1b6042edf456b4e67d4ea7c182391b8f4ad2dc41a"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-optimizers" = "f47ae366fb216ac995e70f8002dedd9b33886178d749f9316f9de1afd66614f4"
+
+[[review]]
+id = "dd-functions-045"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-prepared-statements",
+]
+note = "b (stricter reading): o001 only case k1cb91d112399 SELECT DUCKDB_PREPARED_STATEMENTS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_PREPARED_STATEMENTS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-prepared-statements" = "0107129b4e46b2de81eebc849bb169abf19c7f52c684120b4b4d7dd12dcf73db"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-prepared-statements" = "a6546c527ce0bd5d69f97237bea7933b505fec9b6628ecc29535340a38edbaf6"
+
+[[review]]
+id = "dd-functions-046"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-profiling-settings",
+]
+note = "b (stricter reading): o001 only case k613280847f28 SELECT DUCKDB_PROFILING_SETTINGS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_PROFILING_SETTINGS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-profiling-settings" = "f9db9dcc58b5e35edbdc8e9b7a2ebfda7d3a9ad13eb7aa4e218ba3ed5b1005c6"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-profiling-settings" = "a3950fec4f876992728ddc7d9302e29ff6b1477d4813b6c8512eba74afaff853"
+
+[[review]]
+id = "dd-functions-047"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-schemas",
+]
+note = "b (stricter reading): o001 only case k70f49ab1ff8e SELECT DUCKDB_SCHEMAS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_SCHEMAS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-schemas" = "60c6f4ecbd1b852c73b418da45367861a13769ffe19049c0ae210f2c60b26241"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-schemas" = "17a1d659bb80a7431e0250638047960971ba97d46b4538e171dc244a38540323"
+
+[[review]]
+id = "dd-functions-048"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-secret-type-parameters",
+]
+note = "b (stricter reading): o001 only case kb76ca7583cae SELECT DUCKDB_SECRET_TYPE_PARAMETERS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_SECRET_TYPE_PARAMETERS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-secret-type-parameters" = "60d231fd2ca5a8f139229a971c69ec05a7003c1629aa7e80277e61229fe1bea9"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-secret-type-parameters" = "22973ce9ed1a1463dcc8c22875a88b2d6c961f078f6d1b9075e2fa1c3cf97f24"
+
+[[review]]
+id = "dd-functions-049"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-secret-types",
+]
+note = "b (stricter reading): o001 only case kae2aa7f06a81 SELECT DUCKDB_SECRET_TYPES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_SECRET_TYPES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-secret-types" = "81900f81fba1a8831f139f69e7bf2341989ad5b36e3182bff0be7fae1e24def5"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-secret-types" = "93fe0d84a2cb61249588552cee859206a60d0b61cae7647ac676e22e00e6308c"
+
+[[review]]
+id = "dd-functions-050"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-secrets",
+]
+note = "b (stricter reading): o001 only case k856a5cfbfd59 SELECT DUCKDB_SECRETS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_SECRETS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-secrets" = "3d0f33146f0b91e6d0bcc5a73b869332b6a329fcb39b93cc35ccb17ccd35d9c6"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-secrets" = "b45377566b62f541a1d0c2aa0d12a7066755e3f3788557b42f72adaeb551c05a"
+
+[[review]]
+id = "dd-functions-051"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-sequences",
+]
+note = "b (stricter reading): o001 only case k23fd10b6136c SELECT DUCKDB_SEQUENCES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_SEQUENCES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-sequences" = "dfe4af88e5f82e02e3a5739d75f202d304991cb8edbf87e49caf5a2f062b9022"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-sequences" = "128326e2e536f712b45a5ceb041518e5e9e4c071a7dc085e9830f8b2c99e58b7"
+
+[[review]]
+id = "dd-functions-052"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-settings",
+]
+note = "b (stricter reading): o001 kbd8c542dfe66 SELECT DUCKDB_SETTINGS ( ) and o004/o006-o008 named-arg cases sit in the select list, tree {function:{name:DUCKDB_SETTINGS}}; page documents FROM/CALL use; receipts semantic_error, so := params never bind as table args."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-settings" = "e6b7ab67c83efc49d3ab26dcafc91092783e478995f2aa7faa14e41ac9ff69f7"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-settings" = "2407ed9702b58b4217b26ef99d303bf58eb29983547bfbe1eb5c713a68801b9c"
+
+[[review]]
+id = "dd-functions-053"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-tables",
+]
+note = "b (stricter reading): o001 only case kb5eb9fef5ca0 SELECT DUCKDB_TABLES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_TABLES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-tables" = "5579027eaa2b5a22bf1e0a70ad7d5163c0031e6336cc9b9b8642f65c11084a5a"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-tables" = "626432f78909c0980863b4b18c8576bc10e97dccc3bb045dba4dd9cf3e5e0e16"
+
+[[review]]
+id = "dd-functions-054"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-temporary-files",
+]
+note = "b (stricter reading): o001 only case kfe8f273d46f2 SELECT DUCKDB_TEMPORARY_FILES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_TEMPORARY_FILES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-temporary-files" = "137c0d352f4c18320162c7f49c70545718ff20d9724d5600cc12e9d785a58595"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-temporary-files" = "5474d204a768548b953827c2acc90fd7551ec2fba4693b2c789484815460243e"
+
+[[review]]
+id = "dd-functions-055"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-triggers",
+]
+note = "b (stricter reading): o001 only case k924cde828d86 SELECT DUCKDB_TRIGGERS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_TRIGGERS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-triggers" = "74c246f1b72fb756d52ca58efe72b618ee1187c42c30b91562f40e6c5ac81d2f"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-triggers" = "9d20ea0f5fd97f12b1e7d2e73421916804daf9789437b80e4de25e387dd0538b"
+
+[[review]]
+id = "dd-functions-056"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-types",
+]
+note = "b (stricter reading): o001 only case k0523d0827298 SELECT DUCKDB_TYPES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_TYPES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-types" = "0d53fdc262c846197241aed43ad2467be2a2743d7bd23bb4219c182e63d279b4"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-types" = "a04bfcf486d4492e13fedaf45f9ddb2157f99b26d80ad37e090cc48b223ed5f4"
+
+[[review]]
+id = "dd-functions-057"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-variables",
+]
+note = "b (stricter reading): o001 only case kb9452e5f9c90 SELECT DUCKDB_VARIABLES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_VARIABLES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-variables" = "ed0a151d81c74bd5233cb887af986b8b16b8714b5958fcba77032ed8eb8fcc1e"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-variables" = "1e9852874b4353ffa4d247c594110bd4a84ff294294c4bc5246d3e99e6c251fd"
+
+[[review]]
+id = "dd-functions-058"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.duckdb-table-functions.duckdb-views",
+]
+note = "b (stricter reading): o001 only case k4c96cfaa9c30 SELECT DUCKDB_VIEWS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_VIEWS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+
+[review.fingerprints]
+"dd.functions.duckdb-table-functions.duckdb-views" = "47ac2182a586af82f92f5e6a70869199ca3eee6f33a0355a46347747c831c7f6"
+
+[review.definitions]
+"dd.functions.duckdb-table-functions.duckdb-views" = "b3a5c78de11370a0cf60cc76688bc8e2fb14bc8ba11772bf9304468149c8e251"
+
+[[review]]
+id = "dd-functions-059"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:22:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.enum.enum-code",
+]
+note = "b (ruling 8 by analogy, stricter reading): o002 'valid' operand case kaec3eeb08627 SELECT ENUM_CODE ( 1 ) fills enum_value with a number; page requires an enum value or NULL; receipt semantic_error. Tree {literal:{literal_type:number,value:1}}. a,c,d ok."
+
+[review.fingerprints]
+"dd.functions.enum.enum-code" = "1f58a703b927c346c6a026214c46da723f3d4bcc74a8b7a9f34fe1c29678dc8c"
+
+[review.definitions]
+"dd.functions.enum.enum-code" = "1d148e3a38c4bc33022f00cc71a6b8952fd26a79015323af4d09693cb9eb0a3f"
