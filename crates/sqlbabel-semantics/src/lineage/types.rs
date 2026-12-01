@@ -257,6 +257,16 @@ pub(crate) trait DialectRules: Sync {
         false
     }
 
+    /// The shared checks' findings of `statement` that the dialect's engine reports: all of them by default.
+    fn reported_findings(
+        &self,
+        statement: &Expression,
+        found: Vec<NameFinding>,
+    ) -> Vec<NameFinding> {
+        let _ = statement;
+        found
+    }
+
     /// Refusals the dialect's engine makes of `statement` without a schema, beyond the shared checks.
     fn statement_refusals(
         &self,

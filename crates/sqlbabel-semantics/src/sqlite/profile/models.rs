@@ -11,6 +11,7 @@ use crate::lineage::models::{Engine, JoinConditionReach};
 use crate::lineage::models::{Lineage, LineageContext, Nullability};
 use crate::lineage::types::DialectRules;
 use crate::lineage::types::ValueType;
+use crate::sqlite::profile::_helpers::compiled::compiled_findings;
 use crate::sqlite::profile::_helpers::rules::statement_rules;
 use crate::sqlite::profile::_helpers::typing::{
     sqlite_cast_spelling, sqlite_literal_type, sqlite_merge_converts,
@@ -241,6 +242,15 @@ impl DialectRules for SqliteRules {
     /// No name: SQLite leaves an unaliased output that is not a column unnamed here.
     fn unaliased_name(&self, _projection: &Expression) -> Option<String> {
         Some(String::new())
+    }
+
+    /// Not an unknown window in a query SQLite drops uncompiled: beside AND 0, or in a CTE nothing reads.
+    fn reported_findings(
+        &self,
+        statement: &Expression,
+        found: Vec<NameFinding>,
+    ) -> Vec<NameFinding> {
+        compiled_findings(statement, found)
     }
 
     fn statement_refusals(
