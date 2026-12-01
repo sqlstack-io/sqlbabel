@@ -234,6 +234,40 @@ note = "Re-read on the one point the earlier review held against it: the keyword
 [[review]]
 id = "sl-ddl-008"
 family = "ddl"
+parser_tree = "0d7acfbbaba7471cc5bb4d047347f3e7519197be"
+reviewed_utc = "2026-12-01T15:04:27Z"
+verdict = "changes_requested"
+forms = [
+  "sl.ddl.alter-table-stmt.add-column",
+]
+note = "Fold: distinct meaning needs distinct trees. `ALTER TABLE t1 ADD c3 DOUBLE` and `ADD c3 DOUBLE PRECISION`, `DECIMAL` and `NUMERIC`, and `CHAR` and `CHARACTER` each give one tree, as in sl.ddl.column-def, whose column-def this form uses. datatype3.html (Affinity Name Examples) gives each pair the same affinity, but no pinned line says the type names are the same: SQLite keeps the declared type text, which PRAGMA table_info returns. The form's cases carry only INTEGER; recorded DDL cases for each pair are needed."
+
+[review.fingerprints]
+"sl.ddl.alter-table-stmt.add-column" = "221d7c29502418098ded25c19953575a624aaf5f8208b6adcee1ca8010101f6f"
+
+[review.definitions]
+"sl.ddl.alter-table-stmt.add-column" = "727bc31d78d1bfe18c5e27d0ba7f4b2fc27d4447b80099fdd2e1987b10af46cb"
+
+[[review]]
+id = "sl-ddl-009"
+family = "ddl"
+parser_tree = "0d7acfbbaba7471cc5bb4d047347f3e7519197be"
+reviewed_utc = "2026-12-01T15:04:27Z"
+verdict = "changes_requested"
+forms = [
+  "sl.ddl.column-def",
+]
+note = "Fold: distinct meaning needs distinct trees. `CREATE TABLE t3 ( c1 DOUBLE )` and `( c1 DOUBLE PRECISION )`, `DECIMAL` and `NUMERIC`, and `CHAR` and `CHARACTER` each give one tree (data_type double, decimal and char). datatype3.html (Affinity Name Examples) gives each pair the same affinity, but no pinned line says the type names are the same: SQLite keeps the declared type text, which PRAGMA table_info and sqlite3_column_decltype() return. The form's cases also carry none of these type names; recorded DDL cases for each pair are needed."
+
+[review.fingerprints]
+"sl.ddl.column-def" = "2f8c4c6a232c850266baa5685da181591f81bf486c0c5c89525efdf05625b1e4"
+
+[review.definitions]
+"sl.ddl.column-def" = "f16fd5500f7aab6d4a8793a959a47d26bb20d4dc3bd44b453267fb0698393d92"
+
+[[review]]
+id = "sl-ddl-010"
+family = "ddl"
 parser_tree = "fc157868205fc992e716072160c2281cb05608dc"
 reviewed_utc = "2026-12-01T18:57:40Z"
 verdict = "approved"

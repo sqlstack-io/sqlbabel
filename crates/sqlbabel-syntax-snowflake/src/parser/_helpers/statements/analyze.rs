@@ -1326,8 +1326,12 @@ impl Parser {
                 if self.is_snowflake() && valueless {
                     return Err(self.parse_error("Expected a session parameter and its value"));
                 }
-                if let Some(item) = self.parse_set_item_assignment()? {
-                    expressions.push(item);
+                match self.parse_set_item_assignment()? {
+                    Some(item) => expressions.push(item),
+                    None if self.is_snowflake() => {
+                        return Err(self.parse_error("Expected a session parameter and its value"));
+                    }
+                    None => {}
                 }
                 let spaced = self.is_snowflake() && self.check_next(TokenType::Eq);
                 if !self.match_token(TokenType::Comma) && !spaced {

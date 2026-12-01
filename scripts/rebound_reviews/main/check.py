@@ -44,7 +44,9 @@ def run_rebound_check(argv: list[str] | None = None) -> int:
     refused: list[str] = []
     for claim in claims:
         reason: str | None = (
-            stage_refusal(claim=claim, forms=forms, recorded=recorded, before=before)
+            f"its latest review before the re-bind, {claim.withheld_by}, does not approve it"
+            if claim.withheld_by is not None
+            else stage_refusal(claim=claim, forms=forms, recorded=recorded, before=before)
             if claim.diff_class == STAGE_CLASS
             else refusal(claim=claim, forms=forms, recorded=recorded, old=old, new=new)
         )
