@@ -1122,6 +1122,13 @@ required = true
 note = "the form without its required NONE"
 
 [[obligation]]
+id = "pg.transaction_session.set-role.set-role-none.o008"
+kind = "positive"
+required = true
+anchor = "doc.sql-set-role / Synopsis"
+note = "SET ROLE = NONE, which gram.y reads as the generic SET of the role parameter, resets the role as SET ROLE NONE does: the current user is read back as the session user and role as none, and any other divides by zero"
+
+[[obligation]]
 id = "pg.transaction_session.set-session-authorization.reset-session-authorization.o001"
 kind = "positive"
 required = true

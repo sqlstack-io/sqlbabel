@@ -7687,3 +7687,11 @@ note = "ALIGNMENT = CHARACTER: the type name bpchar, which DefineType reads as c
 anchor = "doc.sql-createtype / Synopsis"
 sql = "CREATE TYPE t9 ; CREATE FUNCTION f8 ( cstring ) RETURNS t9 AS 'charin' LANGUAGE internal IMMUTABLE STRICT ; CREATE FUNCTION f9 ( t9 ) RETURNS cstring AS 'charout' LANGUAGE internal IMMUTABLE STRICT ; CREATE TYPE t9 ( INPUT = f8 , OUTPUT = f9 , INTERNALLENGTH = 1 , PASSEDBYVALUE , ALIGNMENT = CHARACTER ) ; SELECT 1 / ( ( SELECT typalign FROM pg_type WHERE typname = 't9' ) = 'c' ) :: INT"
 context = "raw"
+
+[[limit]]
+form = "pg.transaction_session.set-role.set-role-none"
+kind = "positive"
+note = "SET ROLE = NONE, which gram.y reads as the generic SET of the role parameter, resets the role as SET ROLE NONE does: the current user is read back as the session user and role as none, and any other divides by zero"
+anchor = "doc.sql-set-role / Synopsis"
+sql = "CREATE ROLE r9 ; SET ROLE r9 ; SET ROLE = NONE ; SELECT 1 / ( current_user = session_user AND current_setting ( 'role' ) = 'none' ) :: INT"
+context = "raw"
