@@ -31,11 +31,6 @@ pub(crate) const HALTED_GAP: &str = "after_check_error";
 /// How the tree spells a temporary table or view written `TEMP` rather than `TEMPORARY`.
 pub(crate) const TEMP_SPELLING: &str = "TEMP";
 
-/// The keywords that start a statement the parser keeps whole as a gap named for it.
-pub(crate) const GAP_STATEMENTS: [&str; 6] = [
-    "EXPLAIN", "VACUUM", "ATTACH", "DETACH", "REINDEX", "ANALYZE",
-];
-
 /// The statements a `WITH` clause may introduce besides a query.
 pub(crate) const WITH_STATEMENTS: [&str; 4] = ["INSERT", "REPLACE", "UPDATE", "DELETE"];
 
