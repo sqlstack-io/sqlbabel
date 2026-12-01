@@ -344,6 +344,26 @@ fn given_row_values_and_bytea_date_add_or_regexp_replace_calls_when_checking_the
             expected_findings: &[],
         },
         QueryFindingsTestCase {
+            description: "a row compared equal with a sub-select of its width (18.6: accepted)",
+            sql: "SELECT ( 1 , 2 ) = ( SELECT 1 , 2 )",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "ROW ( ... ) IN a sub-select of its width, unparenthesized (18.6: accepted)",
+            sql: "SELECT ROW ( 1 , 2 ) IN ( SELECT 1 , 2 )",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "a row compared less with a sub-select of its width (18.6: accepted)",
+            sql: "SELECT ( 1 , 2 ) < ( SELECT 1 , 2 )",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "a row compared equal with a sub-select of another width (18.6: 42601)",
+            sql: "SELECT ( 1 , 2 ) = ( SELECT 1 , 2 , 3 )",
+            expected_findings: &[("E216", "Row comparison has different column counts", 0)],
+        },
+        QueryFindingsTestCase {
             description: "ROW ( ... ) compared with a sub-select of another width (18.6: 42601)",
             sql: "SELECT ( ROW ( 1 , 2 ) < ( SELECT 1 , 2 , 3 ) )",
             expected_findings: &[("E216", "Row comparison has different column counts", 0)],
