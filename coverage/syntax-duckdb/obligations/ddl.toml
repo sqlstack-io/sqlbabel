@@ -5218,6 +5218,20 @@ anchor = "doc.sql.statements.create-table / Check Constraints"
 note = "a table constraint name with no constraint"
 
 [[obligation]]
+id = "dd.ddl.create-table.named-check.o030"
+kind = "positive"
+required = true
+anchor = "doc.sql.statements.create-table / Check Constraints"
+note = "a string table name"
+
+[[obligation]]
+id = "dd.ddl.create-table.named-check.o031"
+kind = "positive"
+required = true
+anchor = "doc.sql.statements.create-table / Check Constraints"
+note = "double-quoted and backquoted column types, a string constraint name and a trailing comma"
+
+[[obligation]]
 id = "dd.ddl.create-trigger.create-trigger-before-after.o001"
 kind = "positive"
 required = true
@@ -6960,6 +6974,13 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "dd.ddl.create-type.or-replace.o021"
+kind = "positive"
+required = true
+anchor = "doc.sql.statements.create-type / Examples"
+note = "a string type name and a trailing comma after the last member"
 
 [[obligation]]
 id = "dd.ddl.create-view.secure.o001"

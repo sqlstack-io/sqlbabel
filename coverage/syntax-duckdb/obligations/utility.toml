@@ -1971,6 +1971,20 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "dd.utility.prepare.prepare-as.o018"
+kind = "positive"
+required = true
+anchor = "doc.sql.statements.prepare / `PREPARE` / Syntax"
+note = "a string statement name and a trailing comma in the select list"
+
+[[obligation]]
+id = "dd.utility.prepare.prepare-as.o019"
+kind = "positive"
+required = true
+anchor = "doc.sql.statements.prepare / `PREPARE` / Syntax"
+note = "a double-quoted parameter type and a trailing comma; any parameter type list is refused after parsing, as the generated cases record"
+
+[[obligation]]
 id = "dd.utility.profiling.explain.o001"
 kind = "positive"
 required = true
