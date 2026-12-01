@@ -353,16 +353,28 @@ def test_given_an_omitted_default_rebound_review_when_checked_then_only_listed_e
     (
         WithheldReboundTestCase(
             description="approved again since its last approval passes",
-            between="approved",
+            between=("approved",),
             expected_code=0,
             expected_fragment="1 of 1 forms in 1 reviews diff-checked; passed",
         ),
         WithheldReboundTestCase(
             description="changes requested since its last approval is refused by name",
-            between="changes_requested",
+            between=("changes_requested",),
             expected_code=1,
             expected_fragment="refused r-002 sf.functions.count: its latest review before the "
-            "re-bind, r-mid, does not approve it",
+            "re-bind, r-mid-0, does not approve it",
+        ),
+        WithheldReboundTestCase(
+            description="changes requested and then approved again passes",
+            between=("changes_requested", "approved"),
+            expected_code=0,
+            expected_fragment="1 of 1 forms in 1 reviews diff-checked; passed",
+        ),
+        WithheldReboundTestCase(
+            description="two requests for changes are refused by the later one",
+            between=("changes_requested", "changes_requested"),
+            expected_code=1,
+            expected_fragment="re-bind, r-mid-1, does not approve it",
         ),
     ),
     ids=lambda case: case.description,

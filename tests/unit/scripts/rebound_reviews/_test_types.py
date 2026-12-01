@@ -41,6 +41,6 @@ class OmittedReboundTestCase:
 @dataclass(frozen=True)
 class WithheldReboundTestCase:
     description: str
-    between: str
+    between: tuple[str, ...]
     expected_code: int
     expected_fragment: str
