@@ -11,8 +11,9 @@ use crate::lineage::constants::SCOPE_PHASE;
 use crate::lineage::models::{LineageContext, NameFinding};
 use crate::postgres::profile::_helpers::rules::{bare, finding, resolved, select_width, var_is};
 use crate::postgres::profile::constants::{
-    ANALYZE_OPTIONS, CLUSTER_OPTIONS, COLLATION_PARAMETERS, COLLATION_PROVIDERS,
-    PUBLICATION_PARAMETERS, REINDEX_OPTIONS, SUBSCRIPTION_PARAMETERS, VACUUM_OPTIONS,
+    ANALYZE_OPTIONS, CLUSTER_OPTIONS, COLLATION_PARAMETERS, COLLATION_PROVIDERS, COMPOSITE_SOURCE,
+    PUBLICATION_PARAMETERS, REINDEX_OPTIONS, SET_ACTION, SUBSCRIPTION_PARAMETERS, TEMP_SCHEMA,
+    VACUUM_OPTIONS,
 };
 
 /// A parameter's mode as PostgreSQL reads it: IN when none is written.
@@ -36,7 +37,9 @@ pub(crate) fn definition_rules(
         Expression::CreateProcedure(create) => procedure_rules(create, context, statement),
         Expression::CreateObject(create) => object_rules(create, context, statement),
         Expression::AlterObject(alter) => match alter.kind.as_str() {
-            "OPERATOR" if alter.action == "SET" => operator_flag_rule(&alter.operands, statement),
+            "OPERATOR" if alter.action == SET_ACTION => {
+                operator_flag_rule(&alter.operands, statement)
+            }
             "PUBLICATION" => option_rule(
                 &alter.operands,
                 PUBLICATION_PARAMETERS,
@@ -56,9 +59,10 @@ pub(crate) fn definition_rules(
             let temporary: bool = create.temporary
                 || create.name.schema.as_ref().is_some_and(|schema| {
                     let name: String = resolved(schema, context);
-                    name == "pg_temp"
+                    name == TEMP_SCHEMA
                         || name
-                            .strip_prefix("pg_temp_")
+                            .strip_prefix(TEMP_SCHEMA)
+                            .and_then(|rest| rest.strip_prefix('_'))
                             .is_some_and(|rest| !rest.is_empty())
                 });
             let on_commit: bool = create.properties.iter().any(|property| {
@@ -261,7 +265,9 @@ fn object_rules(
         })
         .into_iter()
         .collect(),
-        "TYPE" if create.source == "AS" => attribute_rule(&create.operands, context, node),
+        "TYPE" if create.source == COMPOSITE_SOURCE => {
+            attribute_rule(&create.operands, context, node)
+        }
         "COLLATION" => collation_rule(&create.properties, node),
         "PUBLICATION" => option_rule(
             &create.operands,
@@ -421,27 +427,41 @@ fn column_count_rule(names: usize, query: &Expression, node: &Expression) -> Vec
     }
 }
 
-/// PARTITION BY a key expression that is a constant.
-fn partition_key_rule(properties: &[Expression], node: &Expression) -> Vec<NameFinding> {
-    let constant = |key: &Expression| match key {
+/// Whether a partition key is a parenthesized constant.
+fn is_constant_key(key: &Expression) -> bool {
+    match key {
         Expression::Paren(paren) => matches!(
             bare(&paren.this),
             Expression::Literal(_) | Expression::Boolean(_) | Expression::Null(_)
         ),
         _ => false,
-    };
-    let partitioned_by_constant: bool = properties.iter().any(|property| match property {
+    }
+}
+
+/// Whether a PARTITION BY key list holds a constant key.
+fn key_list_is_constant(keys: &Expression) -> bool {
+    match keys {
+        Expression::Tuple(keys) => keys.expressions.iter().any(is_constant_key),
+        _ => false,
+    }
+}
+
+/// Whether a table property is PARTITION BY with a constant key.
+fn partitions_by_constant(property: &Expression) -> bool {
+    match property {
         Expression::Tuple(tuple) => match tuple.expressions.split_first() {
             Some((word, keys)) if var_is(word, "PARTITION BY") => {
-                keys.iter().any(|key| match key {
-                    Expression::Tuple(key) => key.expressions.iter().any(constant),
-                    _ => false,
-                })
+                keys.iter().any(key_list_is_constant)
             }
             _ => false,
         },
         _ => false,
-    });
+    }
+}
+
+/// PARTITION BY a key expression that is a constant.
+fn partition_key_rule(properties: &[Expression], node: &Expression) -> Vec<NameFinding> {
+    let partitioned_by_constant: bool = properties.iter().any(partitions_by_constant);
     match partitioned_by_constant {
         true => vec![finding(
             ("E272", SCOPE_PHASE),
@@ -557,17 +577,17 @@ fn property_text(property: &ObjectProperty) -> Option<String> {
     }
 }
 
+/// A property's name, lower-cased, when it has one.
+fn property_name(property: &ObjectProperty) -> Option<String> {
+    property
+        .name
+        .as_ref()
+        .map(|name| name.name.to_ascii_lowercase())
+}
+
 /// CREATE COLLATION with an unknown or repeated parameter, conflicting ones, an unknown provider, or a missing locale.
 fn collation_rule(properties: &[ObjectProperty], node: &Expression) -> Vec<NameFinding> {
-    let names: Vec<String> = properties
-        .iter()
-        .filter_map(|property| {
-            property
-                .name
-                .as_ref()
-                .map(|name| name.name.to_ascii_lowercase())
-        })
-        .collect();
+    let names: Vec<String> = properties.iter().filter_map(property_name).collect();
     if names.len() != properties.len() {
         return Vec::new();
     }

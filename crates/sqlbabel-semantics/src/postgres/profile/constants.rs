@@ -75,3 +75,21 @@ pub(crate) const COLLATION_PARAMETERS: &[&str] = &[
 
 /// The collation providers PostgreSQL 18.6 knows.
 pub(crate) const COLLATION_PROVIDERS: &[&str] = &["builtin", "icu", "libc"];
+
+/// The action of ALTER OPERATOR ... SET ( ... ).
+pub(crate) const SET_ACTION: &str = "SET";
+
+/// The schema of the session's temporary objects; `pg_temp_N` names one backend's.
+pub(crate) const TEMP_SCHEMA: &str = "pg_temp";
+
+/// CREATE TYPE's source word for a composite type.
+pub(crate) const COMPOSITE_SOURCE: &str = "AS";
+
+/// The field name of `t.*`.
+pub(crate) const ALL_COLUMNS: &str = "*";
+
+/// The keyword call that carries FORMAT JSON and its ENCODING.
+pub(crate) const FORMAT_JSON: &str = "FORMAT JSON";
+
+/// The largest select-list position PostgreSQL reads as a position: an integer constant fits int4.
+pub(crate) const LARGEST_POSITION: usize = 2_147_483_647;

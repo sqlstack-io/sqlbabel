@@ -9,6 +9,7 @@ use sqlbabel_syntax::{DataType, Expression, ExpressionWalk};
 use crate::lineage::constants::{SCOPE_PHASE, TYPE_PHASE};
 use crate::lineage::models::{LineageContext, NameFinding};
 use crate::postgres::profile::_helpers::definitions::definition_rules;
+use crate::postgres::profile::constants::{ALL_COLUMNS, FORMAT_JSON, LARGEST_POSITION};
 
 /// The type family of a literal or of a cast to a built-in type, as far as the rules need it.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -34,6 +35,8 @@ struct Place {
     typed: bool,
     /// The parent is a query's select list, an alias or a parenthesis.
     listed: bool,
+    /// The statement is CREATE RULE, whose actions may read NEW and OLD with no FROM.
+    rule_action: bool,
 }
 
 /// Every PostgreSQL refusal in `statement` that needs no schema.
@@ -43,27 +46,17 @@ pub(crate) fn statement_rules(
 ) -> Vec<NameFinding> {
     let mut found: Vec<NameFinding> = definition_rules(statement, context);
     found.extend(statement_scope_rules(statement, context));
-    let rule_action: bool =
-        matches!(statement, Expression::CreateObject(create) if create.kind == "RULE");
-    visit(
-        statement,
-        Place::default(),
-        rule_action,
-        context,
-        &mut found,
-    );
+    let place = Place {
+        rule_action: matches!(statement, Expression::CreateObject(create) if create.kind == "RULE"),
+        ..Place::default()
+    };
+    found.extend(visit(statement, place, context));
     found
 }
 
 /// The refusals of `node` and of everything under it.
-fn visit(
-    node: &Expression,
-    place: Place,
-    rule_action: bool,
-    context: LineageContext<'_>,
-    found: &mut Vec<NameFinding>,
-) {
-    found.extend(node_rules(node, place, rule_action, context));
+fn visit(node: &Expression, place: Place, context: LineageContext<'_>) -> Vec<NameFinding> {
+    let mut found: Vec<NameFinding> = node_rules(node, place, context);
     for child in node.children() {
         let child_place = Place {
             typed: matches!(node, Expression::Cast(_))
@@ -76,19 +69,16 @@ fn visit(
                 Expression::Alias(_) | Expression::Paren(_) => true,
                 _ => false,
             },
+            rule_action: place.rule_action,
         };
-        visit(child, child_place, rule_action, context, found);
+        found.extend(visit(child, child_place, context));
     }
+    found
 }
 
-fn node_rules(
-    node: &Expression,
-    place: Place,
-    rule_action: bool,
-    context: LineageContext<'_>,
-) -> Vec<NameFinding> {
+fn node_rules(node: &Expression, place: Place, context: LineageContext<'_>) -> Vec<NameFinding> {
     match node {
-        Expression::Select(select) => select_rules(select, rule_action, context, node),
+        Expression::Select(select) => select_rules(select, place.rule_action, context, node),
         Expression::Union(union) => with_rule(union.with.as_ref(), context, node),
         Expression::Intersect(intersect) => with_rule(intersect.with.as_ref(), context, node),
         Expression::Except(except) => with_rule(except.with.as_ref(), context, node),
@@ -356,7 +346,10 @@ fn position(key: &Expression) -> Option<usize> {
     match bare(key) {
         Expression::Literal(literal) => match literal.as_ref() {
             Literal::Number(digits) if digits.bytes().all(|byte| byte.is_ascii_digit()) => {
-                digits.parse::<usize>().ok()
+                match digits.parse::<usize>() {
+                    Ok(at) if at <= LARGEST_POSITION => Some(at),
+                    Ok(_) | Err(_) => None,
+                }
             }
             _ => None,
         },
@@ -439,7 +432,7 @@ pub(crate) fn select_width(query: &Expression) -> Option<usize> {
             for projection in &select.expressions {
                 width += match projection {
                     Expression::Star(star) => star_width(select, star.table.as_ref())?,
-                    Expression::Dot(dot) if dot.field.name == "*" => return None,
+                    Expression::Dot(dot) if dot.field.name == ALL_COLUMNS => return None,
                     _ => 1,
                 };
             }
@@ -502,7 +495,7 @@ fn plain_join(join: &Join) -> bool {
 fn row_width(row: &[Expression]) -> Option<usize> {
     (!row.iter().any(|value| {
         matches!(value, Expression::Star(_))
-            || matches!(value, Expression::Dot(dot) if dot.field.name == "*")
+            || matches!(value, Expression::Dot(dot) if dot.field.name == ALL_COLUMNS)
     }))
     .then_some(row.len())
 }
@@ -695,7 +688,7 @@ fn json_format_rules(call: &KeywordCall, node: &Expression) -> Vec<NameFinding> 
         let [operand] = format.operands.as_slice() else {
             continue;
         };
-        if format.kind != "FORMAT JSON" || matches!(operand, Expression::DataType(_)) {
+        if format.kind != FORMAT_JSON || matches!(operand, Expression::DataType(_)) {
             continue;
         }
         let encoded: bool = format.options.iter().any(|option| match option {
@@ -731,8 +724,7 @@ fn json_table_rule(
     context: LineageContext<'_>,
     node: &Expression,
 ) -> Vec<NameFinding> {
-    let mut names: Vec<String> = Vec::new();
-    json_table_names(&call.options, context, &mut names);
+    let names: Vec<String> = json_table_names(&call.options, context);
     let mut seen: Vec<&String> = Vec::new();
     let mut found: Vec<NameFinding> = Vec::new();
     for name in &names {
@@ -749,14 +741,15 @@ fn json_table_rule(
 }
 
 /// The path names of `options` and the column names of its COLUMNS lists, nested ones included.
-fn json_table_names(options: &[Expression], context: LineageContext<'_>, names: &mut Vec<String>) {
+fn json_table_names(options: &[Expression], context: LineageContext<'_>) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
     for option in options {
         let Expression::Tuple(tuple) = option else {
             continue;
         };
         match tuple.expressions.as_slice() {
             [word, Expression::Identifier(name)] if var_is(word, "AS") => {
-                names.push(resolved(name, context))
+                names.push(resolved(name, context));
             }
             [word, columns @ ..] if var_is(word, "COLUMNS") => {
                 for column in columns {
@@ -764,7 +757,7 @@ fn json_table_names(options: &[Expression], context: LineageContext<'_>, names: 
                         continue;
                     };
                     match column.kind.as_str() {
-                        "NESTED" => json_table_names(&column.options, context, names),
+                        "NESTED" => names.extend(json_table_names(&column.options, context)),
                         _ => {
                             if let Some(Expression::Identifier(name)) = column.operands.first() {
                                 names.push(resolved(name, context));
@@ -776,6 +769,7 @@ fn json_table_names(options: &[Expression], context: LineageContext<'_>, names: 
             _ => {}
         }
     }
+    names
 }
 
 /// XMLATTRIBUTES: an unnamed value that is no column, and an attribute name given twice.

@@ -1,42 +1,11 @@
-//! PostgreSQL's refusals that need no schema. Each refused statement is a recorded PostgreSQL 18.6
-//! semantic error, named by its receipt's message; each accepted neighbour was run on PostgreSQL 18.6.
+//! PostgreSQL 18.6's refusals that need no schema: receipts refused, neighbours it accepts.
 
-use crate::dialects::constants::POSTGRES;
-use crate::lineage::_helpers::findings::statement::statement_findings;
-use crate::lineage::models::LineageContext;
-use crate::lineage::tests::test_types::TypedShopSchema;
-use crate::postgres::profile::tests::helpers::native_postgres_statement;
+use crate::postgres::profile::tests::helpers::postgres_rule_codes;
 use crate::postgres::profile::tests::test_types::RefusalTestCase;
-
-/// The codes of the errors `sql` meets with no schema; warnings left out.
-fn rule_codes(sql: &str) -> Vec<&'static str> {
-    let schema: TypedShopSchema = TypedShopSchema::default();
-    let context = LineageContext {
-        profile: &POSTGRES,
-        schema: &schema,
-        sql: Some(sql),
-    };
-    statement_findings(&native_postgres_statement(sql), context)
-        .into_iter()
-        .map(|finding| finding.code)
-        .filter(|code| code.starts_with('E'))
-        .collect()
-}
-
-fn check(test_cases: &[RefusalTestCase]) {
-    for test_case in test_cases {
-        assert_eq!(
-            rule_codes(test_case.sql),
-            test_case.expected_code.into_iter().collect::<Vec<_>>(),
-            "{}",
-            test_case.description
-        );
-    }
-}
 
 #[test]
 fn given_a_statement_postgres_18_6_refuses_without_a_schema_when_checking_then_its_rule_is_found() {
-    check(&[
+    let test_cases = [
         RefusalTestCase {
             description: "receipt: no language specified",
             sql: "CREATE FUNCTION t1 ( ) COST 1",
@@ -217,12 +186,20 @@ fn given_a_statement_postgres_18_6_refuses_without_a_schema_when_checking_then_i
             sql: "UPDATE t1 SET ( c1 ) = ( 1 )",
             expected_code: Some("E283"),
         },
-    ]);
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            postgres_rule_codes(test_case.sql),
+            test_case.expected_code.into_iter().collect::<Vec<_>>(),
+            "{}",
+            test_case.description
+        );
+    }
 }
 
 #[test]
 fn given_a_neighbour_postgres_18_6_accepts_when_checking_then_no_rule_is_found() {
-    check(&[
+    let test_cases = [
         RefusalTestCase {
             description: "a RETURN body implies LANGUAGE sql",
             sql: "CREATE FUNCTION t1 ( ) RETURNS INT RETURN 1",
@@ -468,5 +445,13 @@ fn given_a_neighbour_postgres_18_6_accepts_when_checking_then_no_rule_is_found()
             sql: "SELECT ( ROW ( 1 , 2 ) IN ( SELECT * FROM ( SELECT 1 ) a , ( SELECT 2 ) b ) )",
             expected_code: None,
         },
-    ]);
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            postgres_rule_codes(test_case.sql),
+            test_case.expected_code.into_iter().collect::<Vec<_>>(),
+            "{}",
+            test_case.description
+        );
+    }
 }
