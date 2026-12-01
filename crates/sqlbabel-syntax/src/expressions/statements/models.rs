@@ -96,6 +96,9 @@ pub struct Insert {
     /// ON CONFLICT clause (PostgreSQL, SQLite)
     #[serde(default)]
     pub on_conflict: Option<Box<Expression>>,
+    /// SQLite: the ON CONFLICT clauses after the first, in order
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub on_conflict_chain: Vec<Expression>,
     /// Leading comments before the statement
     #[serde(default)]
     pub leading_comments: Vec<String>,
@@ -238,6 +241,9 @@ pub struct Update {
     #[serde(skip)]
     #[ast(skip)]
     pub keyword_span: crate::tokens::models::SourceSpan,
+    /// SQLite conflict action: UPDATE OR ABORT|FAIL|IGNORE|REPLACE|ROLLBACK ...
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub conflict_action: Option<String>,
 }
 
 /// DELETE statement

@@ -688,6 +688,7 @@ pub(crate) fn insert(table: TableRef) -> Insert {
         replace_on: None,
         replace_using: Vec::new(),
         table_keyword: false,
+        on_conflict_chain: Vec::new(),
     }
 }
 
@@ -712,6 +713,7 @@ pub(crate) fn update(table: TableRef) -> Update {
         limit: None,
         order_by: None,
         from_before_set: false,
+        conflict_action: None,
     }
 }
 

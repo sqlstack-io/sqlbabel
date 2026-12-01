@@ -904,6 +904,7 @@ impl Parser {
                 replace_on: None,
                 replace_using: Vec::new(),
                 table_keyword: false,
+                on_conflict_chain: Vec::new(),
             }));
 
             let conditional_insert = Expression::ConditionalInsert(Box::new(ConditionalInsert {
