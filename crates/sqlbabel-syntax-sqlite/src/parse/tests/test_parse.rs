@@ -1249,6 +1249,48 @@ fn given_two_spellings_when_parsing_then_the_trees_differ_where_their_meanings_m
             same: false,
         },
         FoldTestCase {
+            description: "a column keeps the case of a type SQLite stores as written",
+            written: "CREATE TABLE t1 ( c1 bigint )",
+            other: "CREATE TABLE t1 ( c1 BIGINT )",
+            same: false,
+        },
+        FoldTestCase {
+            description: "a column keeps the spacing of a type SQLite stores as written",
+            written: "CREATE TABLE t1 ( c1 VARCHAR(10) )",
+            other: "CREATE TABLE t1 ( c1 varchar( 10 ) )",
+            same: false,
+        },
+        FoldTestCase {
+            description: "a column keeps the case of a standard name with a length",
+            written: "CREATE TABLE t1 ( c1 int ( 10 ) )",
+            other: "CREATE TABLE t1 ( c1 INT ( 10 ) )",
+            same: false,
+        },
+        FoldTestCase {
+            description: "an added column keeps the case of a type SQLite stores as written",
+            written: "ALTER TABLE t1 ADD COLUMN c1 boolean",
+            other: "ALTER TABLE t1 ADD COLUMN c1 BOOLEAN",
+            same: false,
+        },
+        FoldTestCase {
+            description: "a standard name in any case is stored in upper case",
+            written: "CREATE TABLE t1 ( c1 int )",
+            other: "CREATE TABLE t1 ( c1 INT )",
+            same: true,
+        },
+        FoldTestCase {
+            description: "a quoted standard name is stored without its quotes",
+            written: "CREATE TABLE t1 ( c1 [Text] )",
+            other: "CREATE TABLE t1 ( c1 TEXT )",
+            same: true,
+        },
+        FoldTestCase {
+            description: "any other quoted type is stored without its quotes",
+            written: "CREATE TABLE t1 ( c1 \"bigint\" )",
+            other: "CREATE TABLE t1 ( c1 bigint )",
+            same: true,
+        },
+        FoldTestCase {
             description: "a CAST may fold DOUBLE and DOUBLE PRECISION, which share an affinity",
             written: "SELECT CAST ( 1 AS DOUBLE )",
             other: "SELECT CAST ( 1 AS DOUBLE PRECISION )",
