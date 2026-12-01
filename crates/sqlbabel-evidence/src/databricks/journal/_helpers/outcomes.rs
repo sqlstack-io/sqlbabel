@@ -122,7 +122,9 @@ pub(crate) fn recorded_failure(error: &JournalFailure) -> Result<RecordedFailure
                 && !SESSION_DEPENDENT_SQLSTATES.contains(&state)
         }
         None => {
-            RECORDABLE_UNCLASSED_MESSAGES.contains(&message)
+            RECORDABLE_UNCLASSED_MESSAGES
+                .iter()
+                .any(|(known, _)| *known == message)
                 || RECORDABLE_UNCLASSED_OPENINGS
                     .iter()
                     .any(|opening| message.starts_with(opening))
