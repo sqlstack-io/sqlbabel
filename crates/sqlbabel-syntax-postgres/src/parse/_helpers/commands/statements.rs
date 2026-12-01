@@ -261,8 +261,7 @@ impl Parser<'_> {
         Ok(CopyFile { file, program })
     }
 
-    /// `opt_with copy_options`: the old option words, or `( name [arg], ... )`; a written tree keeps a
-    /// `WITH` before the old words as a first parameter, and an `AS` as the parameter's `eq`.
+    /// `opt_with copy_options`: the old option words or `( name [arg], ... )`, with a written `WITH` and `AS`.
     fn copy_options(&mut self) -> Parsing<(Vec<CopyParameter>, bool)> {
         let with: bool = self.eat_kw("with");
         if self.is_char('(') {

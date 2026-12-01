@@ -266,8 +266,7 @@ impl Parser<'_> {
         self.type_words(usize::MAX, false)
     }
 
-    /// `typetoken` read from at most `limit` words of its name; a column's `declared` type keeps its
-    /// text where the shared tree would fold two spellings, as SQLite stores the text as written.
+    /// `typetoken` from at most `limit` words; a `declared` type keeps a folded spelling as SQLite stores it.
     pub(crate) fn type_words(&mut self, limit: usize, declared: bool) -> Parsing<DataType> {
         let first: usize = self.at;
         let mut words: Vec<Token> = Vec::new();

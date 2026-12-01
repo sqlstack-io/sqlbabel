@@ -303,8 +303,7 @@ impl Parser<'_> {
         }
     }
 
-    /// The null clause as written, or gram.y's default (`absent_by_default`) when none is; a written
-    /// tree keeps only what is written, as no page calls `ABSENT ON NULL` the default.
+    /// The null clause as written, or gram.y's default (`absent_by_default`) outside a written tree.
     fn json_null_option(&mut self, absent_by_default: bool) -> Vec<Expression> {
         let mut written: Option<bool> = None;
         if (self.kw("null") || self.kw("absent")) && self.kw_at(1, "on") && self.kw_at(2, "null") {
