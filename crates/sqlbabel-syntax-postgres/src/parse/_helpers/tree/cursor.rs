@@ -73,6 +73,8 @@ pub(crate) struct Parser<'sql> {
     pub(crate) gaps: Vec<Gap>,
     /// Whether the statement being parsed holds a gap, so it becomes a `Command`.
     pub(crate) opaque: bool,
+    /// Whether a special call written with keywords stays a `KeywordCall` of them, not the function gram.y makes of it.
+    pub(crate) written: bool,
 }
 
 /// The keyword category of a token, if it is a keyword.
@@ -155,6 +157,7 @@ impl<'sql> Parser<'sql> {
             kept_trees: BTreeMap::new(),
             gaps: Vec::new(),
             opaque: false,
+            written: false,
         }
     }
 

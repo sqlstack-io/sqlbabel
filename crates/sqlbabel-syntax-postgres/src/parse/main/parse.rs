@@ -8,9 +8,15 @@ use crate::parse::errors::ParseError;
 use crate::scan::main::scan::scan;
 use sqlbabel_syntax::Parsed;
 
-/// Every statement of `sql`; a statement holding a construct the shared tree lacks is a `Command`.
+/// Every statement of `sql` as gram.y lowers it, a special call such as `TRIM ( LEADING x FROM y )` becoming the function it calls, here `ltrim(y, x)`; a statement holding a construct the shared tree lacks is a `Command`.
 pub fn parse(sql: &str) -> Result<Parsed, ParseError> {
+    parse_as(sql, false)
+}
+
+/// Every statement of `sql`; when `written`, a special call written with keywords stays a `KeywordCall` of them.
+pub(crate) fn parse_as(sql: &str, written: bool) -> Result<Parsed, ParseError> {
     let mut parser: Parser<'_> = Parser::new(sql, scan(sql));
+    parser.written = written;
     let mut statements: Vec<Expression> = Vec::new();
     loop {
         while parser.eat_char(';') {}
