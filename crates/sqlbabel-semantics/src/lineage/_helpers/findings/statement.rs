@@ -5,6 +5,7 @@ use rustc_hash::FxHashMap;
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::ExpressionWalk;
 
+use crate::dialects::main::dialect_rules::dialect_rules;
 use crate::lineage::_helpers::findings::levels::query_findings;
 use crate::lineage::_helpers::tracing::reuse::{Analysis, Reuse, analysing, reusing};
 use crate::lineage::constants::NAME_PHASE;
@@ -15,10 +16,11 @@ pub(crate) fn statement_findings(
     statement: &Expression,
     context: LineageContext<'_>,
 ) -> Vec<NameFinding> {
-    let found: Vec<NameFinding> = {
+    let mut found: Vec<NameFinding> = {
         let _analysis: Analysis = analysing();
         analysed_findings(statement, context)
     };
+    found.extend(dialect_rules(context.profile).statement_refusals(statement, context));
     ordered_findings(statement, found)
 }
 
