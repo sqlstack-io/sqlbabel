@@ -32,6 +32,7 @@ use crate::formats::models::{
 use crate::report::main::diff_fails::diff_fails;
 use crate::report::main::diff_snapshots::diff_snapshots;
 use crate::report::main::focus_report::focus_report;
+use crate::report::main::release_lines::release_lines;
 use crate::report::main::snapshot::snapshot;
 use crate::report::main::summarize::summarize;
 use crate::report::main::tally_by::tally_by;
@@ -267,6 +268,7 @@ pub(crate) fn summary(focus: Option<&Path>, common: &Common) -> Result<ExitCode,
         total.required_obligations
     )];
     text.push(suppressed_line(&summary));
+    text.extend(release_lines(&check));
     text.extend(
         summary
             .forms_by_reason
@@ -598,15 +600,18 @@ pub(crate) fn diff(
         read_disagreements(&common.root.join(DISAGREEMENTS_FILE))?;
     let target_disagreements: Option<ReceiptDisagreements> =
         target_disagreements.map(read_disagreements).transpose()?;
-    let head: Snapshot = match head {
-        Some(path) => read_snapshot(path)?,
+    let (head, releases): (Snapshot, Vec<String>) = match head {
+        Some(path) => (read_snapshot(path)?, Vec::new()),
         None => {
             let coverage: SyntaxCoverage = load(common)?;
             let check: CheckResult = checked(&coverage)?;
             if !check.problems.is_empty() {
                 return Err(ExitCode::FAILURE);
             }
-            snapshot(&check, &coverage, &base.catalogue_commit)
+            (
+                snapshot(&check, &coverage, &base.catalogue_commit),
+                release_lines(&check),
+            )
         }
     };
     let diff: SnapshotDiff =
@@ -619,6 +624,7 @@ pub(crate) fn diff(
             base.catalogue_commit
         ));
     }
+    text.extend(releases);
     print(common.json, &diff, &text);
     Ok(match failing {
         true => ExitCode::FAILURE,

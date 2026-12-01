@@ -46,6 +46,14 @@ pub(crate) struct EngineReleaseTestCase {
     /// The phase as its Debug name; none when no phase counts.
     pub(crate) expected_phase: Option<&'static str>,
     pub(crate) expected_reason: Option<Reason>,
+    /// The engine floor, `YEAR.N`, when the dialect sets one.
+    pub(crate) floor: Option<&'static str>,
+    /// What the note names: releases above the pin, below the floor, and the release a phase changed in.
+    pub(crate) expected_note: (
+        &'static [&'static str],
+        &'static [&'static str],
+        Option<&'static str>,
+    ),
 }
 
 /// An approval's `resolves`, and the problem `validate` must then report.

@@ -1,0 +1,19 @@
+# Databricks receipts the parser contradicts today, which the syntax gate tolerates until fixed.
+#
+# `make check-syntax` fails on any receipted case the parser contradicts that this file does
+# not list, whatever the case's mark or expectation: a syntax error the parser accepts, or a
+# statement the engine parsed that the parser rejects. It also fails on an entry the parser
+# now agrees with, and on an entry the target branch's copy does not have, so the file only
+# shrinks: each grammar fix deletes its own entries. Case keys are listed under their form;
+# other_receipts_contradicted lists receipts no obligation judges by their full id.
+
+other_receipts_contradicted = [
+]
+
+[syntax_errors_accepted]
+"db.expressions.decfloat-type" = [
+  "k8c5ac960d9d2",
+  "kaabe9a1755f2",
+]
+
+[parsed_cases_refused]

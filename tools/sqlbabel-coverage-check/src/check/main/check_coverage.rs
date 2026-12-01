@@ -42,5 +42,11 @@ pub fn check_coverage(
         receipt_contradictions: contradicted,
         unjudged_receipts: unjudged,
         suppressed: coverage.suppressed.clone(),
+        releases: joined
+            .cases
+            .iter()
+            .filter(|(_, case)| !case.releases.is_empty())
+            .map(|(id, case)| ((*id).to_owned(), case.releases.clone()))
+            .collect(),
     }
 }

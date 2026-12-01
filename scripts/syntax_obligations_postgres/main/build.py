@@ -55,7 +55,7 @@ def run_build(argv: list[str] | None = None) -> int:
 
 def _build(*, root: Path, focus_file: Path, previous: set[str]) -> None:
     """Write every family, then refuse a reissued id or one that left without a tombstone."""
-    install()
+    install(root=root)
     receipts: ReceiptView = receipt_view(root / RECEIPTS_DIR)
     focus: set[str] = set(focus_forms(focus_file))
     for family in FAMILIES:

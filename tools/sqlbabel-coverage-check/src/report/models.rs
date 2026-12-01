@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
-use crate::check::models::{FormState, Reason};
+use crate::check::models::{FormState, Reason, ReleaseNote};
 use crate::report::_helpers::obligation_order::in_obligation_order;
 
 /// Forms counted in one family or on one page.
@@ -34,6 +34,9 @@ pub struct Summary {
     /// Derived obligations `limits.toml` suppresses: set aside, so in no obligation count.
     pub suppressed_obligations: usize,
     pub families: BTreeMap<String, FamilySummary>,
+    /// The cases whose receipts the engine pin or floor set aside or settled, by case id.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub releases: BTreeMap<String, ReleaseNote>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
