@@ -5904,3 +5904,10 @@ required = true
 target = "<sub-SELECT>"
 anchor = "doc.sql-update / Synopsis"
 note = "a sub-SELECT reading the updated row, with FROM and WHERE"
+
+[[obligation]]
+id = "pg.dml.update.o184"
+kind = "positive"
+required = true
+anchor = "doc.sql-update / Synopsis"
+note = "a quoted \"ROW\" ( ... ) source: a call of a function named ROW, not a row constructor; gram.y accepts it and analysis refuses it"

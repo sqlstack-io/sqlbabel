@@ -2822,3 +2822,102 @@ anchor = "doc.syntax.update-stmt / Syntax"
 sql = "UPDATE t1 SET ( c1 ) = ( SELECT 1 , 2 )"
 context = "raw"
 expect = "accept"
+
+# A column's declared type is stored as written (PRAGMA table_info, sqlite3_column_decltype), so
+# each spelling the shared tree could fold gets its own case.
+
+[[limit]]
+form = "sl.ddl.column-def"
+kind = "positive"
+note = "a column declared DOUBLE, which SQLite keeps as written"
+anchor = "doc.syntax.column-def / Syntax"
+sql = "CREATE TABLE t9 ( c1 DOUBLE )"
+context = "raw"
+
+[[limit]]
+form = "sl.ddl.alter-table-stmt.add-column"
+kind = "positive"
+note = "an added column declared DOUBLE, which SQLite keeps as written"
+anchor = "doc.syntax.alter-table-stmt / Syntax"
+sql = "ALTER TABLE t1 ADD COLUMN c3 DOUBLE"
+context = "raw"
+
+[[limit]]
+form = "sl.ddl.column-def"
+kind = "positive"
+note = "a column declared DOUBLE PRECISION, which SQLite keeps as written"
+anchor = "doc.syntax.column-def / Syntax"
+sql = "CREATE TABLE t9 ( c1 DOUBLE PRECISION )"
+context = "raw"
+
+[[limit]]
+form = "sl.ddl.alter-table-stmt.add-column"
+kind = "positive"
+note = "an added column declared DOUBLE PRECISION, which SQLite keeps as written"
+anchor = "doc.syntax.alter-table-stmt / Syntax"
+sql = "ALTER TABLE t1 ADD COLUMN c3 DOUBLE PRECISION"
+context = "raw"
+
+[[limit]]
+form = "sl.ddl.column-def"
+kind = "positive"
+note = "a column declared DECIMAL ( 5 , 2 ), which SQLite keeps as written"
+anchor = "doc.syntax.column-def / Syntax"
+sql = "CREATE TABLE t9 ( c1 DECIMAL ( 5 , 2 ) )"
+context = "raw"
+
+[[limit]]
+form = "sl.ddl.alter-table-stmt.add-column"
+kind = "positive"
+note = "an added column declared DECIMAL ( 5 , 2 ), which SQLite keeps as written"
+anchor = "doc.syntax.alter-table-stmt / Syntax"
+sql = "ALTER TABLE t1 ADD COLUMN c3 DECIMAL ( 5 , 2 )"
+context = "raw"
+
+[[limit]]
+form = "sl.ddl.column-def"
+kind = "positive"
+note = "a column declared NUMERIC ( 5 , 2 ), which SQLite keeps as written"
+anchor = "doc.syntax.column-def / Syntax"
+sql = "CREATE TABLE t9 ( c1 NUMERIC ( 5 , 2 ) )"
+context = "raw"
+
+[[limit]]
+form = "sl.ddl.alter-table-stmt.add-column"
+kind = "positive"
+note = "an added column declared NUMERIC ( 5 , 2 ), which SQLite keeps as written"
+anchor = "doc.syntax.alter-table-stmt / Syntax"
+sql = "ALTER TABLE t1 ADD COLUMN c3 NUMERIC ( 5 , 2 )"
+context = "raw"
+
+[[limit]]
+form = "sl.ddl.column-def"
+kind = "positive"
+note = "a column declared CHAR ( 20 ), which SQLite keeps as written"
+anchor = "doc.syntax.column-def / Syntax"
+sql = "CREATE TABLE t9 ( c1 CHAR ( 20 ) )"
+context = "raw"
+
+[[limit]]
+form = "sl.ddl.alter-table-stmt.add-column"
+kind = "positive"
+note = "an added column declared CHAR ( 20 ), which SQLite keeps as written"
+anchor = "doc.syntax.alter-table-stmt / Syntax"
+sql = "ALTER TABLE t1 ADD COLUMN c3 CHAR ( 20 )"
+context = "raw"
+
+[[limit]]
+form = "sl.ddl.column-def"
+kind = "positive"
+note = "a column declared CHARACTER ( 20 ), which SQLite keeps as written"
+anchor = "doc.syntax.column-def / Syntax"
+sql = "CREATE TABLE t9 ( c1 CHARACTER ( 20 ) )"
+context = "raw"
+
+[[limit]]
+form = "sl.ddl.alter-table-stmt.add-column"
+kind = "positive"
+note = "an added column declared CHARACTER ( 20 ), which SQLite keeps as written"
+anchor = "doc.syntax.alter-table-stmt / Syntax"
+sql = "ALTER TABLE t1 ADD COLUMN c3 CHARACTER ( 20 )"
+context = "raw"

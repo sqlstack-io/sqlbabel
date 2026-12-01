@@ -7573,3 +7573,58 @@ note = "NEW first in a two-item WITH list (gram.y returning_with_clause: WITH ( 
 anchor = "doc.sql-delete / Synopsis"
 sql = "DELETE FROM t1 RETURNING WITH ( NEW AS n1 , OLD AS o1 ) n1.c1 , o1.c1"
 context = "raw"
+
+# A partitioning strategy is an identifier gram.y compares with the strategies without regard to
+# case, so a quoted strategy is the strategy; these cases record PostgreSQL accepting it.
+
+[[limit]]
+form = "pg.ddl.create-table.table-name"
+kind = "positive"
+note = "a quoted partitioning strategy in upper case: gram.y's PartitionSpec takes an identifier and matches it without regard to case"
+anchor = "doc.sql-createtable / Synopsis"
+sql = "CREATE TABLE t1 ( c1 INT ) PARTITION BY \"RANGE\" ( c1 )"
+context = "raw"
+
+[[limit]]
+form = "pg.ddl.create-table.table-name"
+kind = "positive"
+note = "a quoted partitioning strategy in lower case"
+anchor = "doc.sql-createtable / Synopsis"
+sql = "CREATE TABLE t1 ( c1 INT ) PARTITION BY \"list\" ( c1 )"
+context = "raw"
+
+[[limit]]
+form = "pg.ddl.create-table.of"
+kind = "positive"
+note = "a quoted partitioning strategy after OF type_name"
+anchor = "doc.sql-createtable / Synopsis"
+sql = "CREATE TABLE t1 OF t2 PARTITION BY \"RANGE\" ( c1 )"
+context = "raw"
+
+[[limit]]
+form = "pg.ddl.create-table.partition-of"
+kind = "positive"
+note = "a quoted partitioning strategy after a partition bound"
+anchor = "doc.sql-createtable / Synopsis"
+sql = "CREATE TABLE t1 PARTITION OF t2 FOR VALUES IN ( 1 ) PARTITION BY \"Hash\" ( c1 )"
+context = "raw"
+
+# ENCODING is taken only with a bytea input, so the generated cases, which pass JSON, never showed it accepted.
+
+[[limit]]
+form = "pg.functions.json.json-serialize"
+kind = "positive"
+note = "FORMAT JSON ENCODING UTF8 on a bytea input, the only input ENCODING is allowed with"
+anchor = "doc.functions-json / Processing and Creating JSON Data"
+sql = "SELECT JSON_SERIALIZE ( CAST ( '{}' AS BYTEA ) FORMAT JSON ENCODING UTF8 RETURNING BYTEA )"
+context = "raw"
+
+# A quoted ROW is an identifier, so "ROW" ( ... ) calls a function, which an UPDATE refuses as a multiple-column source.
+
+[[limit]]
+form = "pg.dml.update"
+kind = "positive"
+note = "a quoted \"ROW\" ( ... ) source: a call of a function named ROW, not a row constructor; gram.y accepts it and analysis refuses it"
+anchor = "doc.sql-update / Synopsis"
+sql = "UPDATE t1 SET ( c1 , c2 ) = \"ROW\" ( 1 , 1 )"
+context = "raw"
