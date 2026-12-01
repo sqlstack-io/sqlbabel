@@ -82,6 +82,18 @@ pub(crate) const INTEGER_TYPE: &str = "INTEGER";
 /// The type name the tree marks as spelt `REAL`.
 pub(crate) const REAL_TYPE: &str = "REAL";
 
+/// The type keywords DuckDB 2.0.0's grammar reads as another type's name (`INT` as `INTEGER`);
+/// quoted, each is a type name of its own, as its parse tree keeps it.
+pub(crate) const RENAMED_TYPE_KEYWORDS: [&str; 7] = [
+    "INT",
+    "REAL",
+    "DEC",
+    "NUMERIC",
+    "CHAR",
+    "CHARACTER",
+    "NCHAR",
+];
+
 /// The word that gives `TIME` and `TIMESTAMP` a time zone, unlike `WITHOUT`.
 pub(crate) const WITH_TIME_ZONE: &str = "WITH";
 
