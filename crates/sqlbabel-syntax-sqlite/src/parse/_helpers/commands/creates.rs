@@ -105,15 +105,11 @@ impl Parser<'_> {
 
     /// `createkw uniqueflag INDEX ifnotexists nm dbnm ON nm LP sortlist RP where_opt`.
     fn create_index(&mut self) -> Parsing<Expression> {
-        let start: usize = self.offset();
         self.expect_kw("CREATE")?;
         let unique: bool = self.eat_kw("UNIQUE");
         self.expect_kw("INDEX")?;
         let if_not_exists: bool = self.if_not_exists()?;
         let mut name: Vec<Identifier> = self.full_name()?;
-        if name.len() > 1 {
-            self.gap("index_schema", start);
-        }
         self.expect_kw("ON")?;
         let target: Identifier = self.name(is_nm)?;
         self.expect_op("LP")?;
@@ -124,6 +120,7 @@ impl Parser<'_> {
             node.where_clause = Some(Box::new(self.expression()?));
         }
         node.name = name.pop().unwrap_or_else(Identifier::empty);
+        node.schema = name.pop();
         node.table = table(vec![target]);
         (node.columns, node.key_parts) = index_keys(keys);
         node.unique = unique;
