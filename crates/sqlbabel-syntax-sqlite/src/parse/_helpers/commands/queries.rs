@@ -441,12 +441,13 @@ impl Parser<'_> {
             self.expect_kw("AS")?;
             self.expect_op("LP")?;
             let start: usize = self.offset();
-            let (spec, base) = self.window()?;
+            let (mut spec, base) = self.window()?;
             self.expect_op("RP")?;
             let mut orders: bool = !spec.order_by.is_empty();
-            if let (Some(base), false) = (base, windows.is_empty()) {
-                orders |= self.chain_window(&spec, &base, &written, start)?;
+            if let (Some(base), false) = (&base, windows.is_empty()) {
+                orders |= self.chain_window(&spec, base, &written, start)?;
             }
+            spec.window_name = base.map(Identifier::new);
             written.push(Written {
                 name: self.sql[token.start..token.end].to_owned(),
                 orders,

@@ -3,7 +3,8 @@
 use crate::parse::constants::{INCOMPLETE_INPUT, TOO_DEEP, UNSUPPORTED_FRAME};
 use crate::parse::main::parse::parse;
 use crate::parse::tests::test_types::{
-    FieldTestCase, NestingTestCase, SerializedNestingTestCase, ShapeTestCase, VerdictTestCase,
+    FieldTestCase, FoldTestCase, NestingTestCase, SerializedNestingTestCase, ShapeTestCase,
+    VerdictTestCase,
 };
 use serde_json::Value;
 
@@ -1181,5 +1182,107 @@ fn given_statements_other_than_queries_when_parsing_then_their_trees_hold_each_c
             "{}",
             test_case.description
         );
+    }
+}
+
+#[test]
+fn given_two_spellings_when_parsing_then_the_trees_differ_where_their_meanings_may() {
+    let test_cases = [
+        FoldTestCase {
+            description: "a window keeps the base window it extends",
+            written: "SELECT 1 FROM t1 WINDOW w2 AS ( ) , w1 AS ( w2 )",
+            other: "SELECT 1 FROM t1 WINDOW w2 AS ( ) , w1 AS ( )",
+            same: false,
+        },
+        FoldTestCase {
+            description: "a window keeps which base it extends",
+            written: "SELECT 1 FROM t1 WINDOW w2 AS ( ) , w3 AS ( ) , w1 AS ( w2 )",
+            other: "SELECT 1 FROM t1 WINDOW w2 AS ( ) , w3 AS ( ) , w1 AS ( w3 )",
+            same: false,
+        },
+        FoldTestCase {
+            description: "a window keeps its base before ORDER BY",
+            written: "SELECT 1 FROM t1 WINDOW w2 AS ( ) , w1 AS ( w2 ORDER BY c1 )",
+            other: "SELECT 1 FROM t1 WINDOW w2 AS ( ) , w1 AS ( ORDER BY c1 )",
+            same: false,
+        },
+        FoldTestCase {
+            description: "OVER ( w2 ) is not OVER w2, whose frame it takes",
+            written: "SELECT count ( * ) OVER ( w2 ) FROM t1 WINDOW w2 AS ( )",
+            other: "SELECT count ( * ) OVER w2 FROM t1 WINDOW w2 AS ( )",
+            same: false,
+        },
+        FoldTestCase {
+            description: "a column keeps DOUBLE as declared",
+            written: "CREATE TABLE t1 ( c1 DOUBLE )",
+            other: "CREATE TABLE t1 ( c1 DOUBLE PRECISION )",
+            same: false,
+        },
+        FoldTestCase {
+            description: "a column keeps DECIMAL as declared",
+            written: "CREATE TABLE t1 ( c1 DECIMAL )",
+            other: "CREATE TABLE t1 ( c1 NUMERIC )",
+            same: false,
+        },
+        FoldTestCase {
+            description: "a column keeps CHAR as declared",
+            written: "CREATE TABLE t1 ( c1 CHAR ( 20 ) )",
+            other: "CREATE TABLE t1 ( c1 CHARACTER ( 20 ) )",
+            same: false,
+        },
+        FoldTestCase {
+            description: "an added column keeps DOUBLE as declared",
+            written: "ALTER TABLE t1 ADD COLUMN c1 DOUBLE",
+            other: "ALTER TABLE t1 ADD COLUMN c1 DOUBLE PRECISION",
+            same: false,
+        },
+        FoldTestCase {
+            description: "an added column keeps DECIMAL as declared",
+            written: "ALTER TABLE t1 ADD c1 DECIMAL ( 5 , 2 )",
+            other: "ALTER TABLE t1 ADD c1 NUMERIC ( 5 , 2 )",
+            same: false,
+        },
+        FoldTestCase {
+            description: "INT and INTEGER stay apart in a column",
+            written: "CREATE TABLE t1 ( c1 INT )",
+            other: "CREATE TABLE t1 ( c1 INTEGER )",
+            same: false,
+        },
+        FoldTestCase {
+            description: "a CAST may fold DOUBLE and DOUBLE PRECISION, which share an affinity",
+            written: "SELECT CAST ( 1 AS DOUBLE )",
+            other: "SELECT CAST ( 1 AS DOUBLE PRECISION )",
+            same: true,
+        },
+        FoldTestCase {
+            description: "a CAST may fold DECIMAL and NUMERIC",
+            written: "SELECT CAST ( 1 AS DECIMAL )",
+            other: "SELECT CAST ( 1 AS NUMERIC )",
+            same: true,
+        },
+    ];
+    let tree = |sql: &str| -> Value {
+        let parsed = parse(sql).expect(sql);
+        written(serde_json::to_value(&parsed.statements).expect(sql))
+    };
+    let wrong: Vec<&str> = test_cases
+        .iter()
+        .filter(|test_case| (tree(test_case.written) == tree(test_case.other)) != test_case.same)
+        .map(|test_case| test_case.description)
+        .collect();
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// `tree` without source positions and trailing comments, as the coverage screen compares trees.
+fn written(tree: Value) -> Value {
+    match tree {
+        Value::Object(map) => Value::Object(
+            map.into_iter()
+                .filter(|(key, _)| key != "span" && key != "trailing_comments")
+                .map(|(key, child)| (key, written(child)))
+                .collect(),
+        ),
+        Value::Array(items) => Value::Array(items.into_iter().map(written).collect()),
+        other => other,
     }
 }

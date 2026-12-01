@@ -405,7 +405,7 @@ impl Parser<'_> {
     /// `typetoken` as `sqlite3AddColumn` reads it, a trailing `GENERATED ALWAYS` taken out of it.
     fn column_type(&mut self, start: usize) -> Parsing<ColumnType> {
         let first: usize = self.at;
-        let data_type: DataType = self.type_token()?;
+        let data_type: DataType = self.type_words(usize::MAX, true)?;
         let text: &str = self.text_from(first);
         let kept: &str = stripped_type(text);
         let mut read: ColumnType = ColumnType {
@@ -436,7 +436,7 @@ impl Parser<'_> {
         self.at = first;
         read.data_type = match words - GENERATED_ALWAYS_WORDS {
             0 => None,
-            kept_words => Some(self.type_words(kept_words)?),
+            kept_words => Some(self.type_words(kept_words, true)?),
         };
         self.at = end;
         read.generated_words = true;

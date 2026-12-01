@@ -180,11 +180,15 @@ impl Parser<'_> {
         })
     }
 
-    /// `over_clause` after `OVER`: `( window )` or a window's name.
+    /// `over_clause` after `OVER`: `( window )`, or a window's name, which `alias` also holds, as
+    /// PostgreSQL's tree has it, since `OVER w` takes w's frame and `OVER ( w )` may not.
     fn over_clause(&mut self) -> Parsing<Over> {
         if !self.op("LP") {
             let name: Identifier = self.name(is_nm)?;
-            return Ok(over(Some(name), Vec::new(), Vec::new(), None));
+            return Ok(Over {
+                alias: Some(name.clone()),
+                ..over(Some(name), Vec::new(), Vec::new(), None)
+            });
         }
         self.at += 1;
         let (mut spec, base) = self.window()?;

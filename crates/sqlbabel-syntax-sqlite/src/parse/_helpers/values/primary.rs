@@ -13,7 +13,7 @@ use crate::parse::_helpers::tree::nodes::{
     case, cast, column_from, exists, literal, null, paren, tuple,
 };
 use crate::parse::constants::{
-    MAX_COLUMN_PARTS, MAX_TYPE_MODIFIERS, MAX_VARIABLE_NUMBER, VARIABLE_RANGE,
+    FOLDED_SPELLINGS, MAX_COLUMN_PARTS, MAX_TYPE_MODIFIERS, MAX_VARIABLE_NUMBER, VARIABLE_RANGE,
 };
 use crate::scan::constants::UNRECOGNIZED_TOKEN;
 use crate::scan::models::{NumberKind, Token, TokenKind};
@@ -263,11 +263,12 @@ impl Parser<'_> {
 
     /// `typetoken`: the type its name spells, or a custom type holding the text as written.
     pub(crate) fn type_token(&mut self) -> Parsing<DataType> {
-        self.type_words(usize::MAX)
+        self.type_words(usize::MAX, false)
     }
 
-    /// `typetoken` read from at most `limit` words of its name.
-    pub(crate) fn type_words(&mut self, limit: usize) -> Parsing<DataType> {
+    /// `typetoken` read from at most `limit` words of its name; a column's `declared` type keeps its
+    /// text where the shared tree would fold two spellings, as SQLite stores the text as written.
+    pub(crate) fn type_words(&mut self, limit: usize, declared: bool) -> Parsing<DataType> {
         let first: usize = self.at;
         let mut words: Vec<Token> = Vec::new();
         while words.len() < limit && self.is(is_ids) {
@@ -292,7 +293,9 @@ impl Parser<'_> {
             .collect::<Vec<String>>()
             .join(" ");
         let known: Option<DataType> = match (plain_words, lengths) {
-            (true, Some(lengths)) => named_type(&name, &lengths),
+            (true, Some(lengths)) if !(declared && FOLDED_SPELLINGS.contains(&name.as_str())) => {
+                named_type(&name, &lengths)
+            }
             _ => None,
         };
         Ok(known.unwrap_or_else(|| DataType::Custom {

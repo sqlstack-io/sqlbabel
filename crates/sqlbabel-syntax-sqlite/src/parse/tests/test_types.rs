@@ -42,3 +42,11 @@ pub(crate) struct FieldTestCase {
     pub(crate) pointer: &'static str,
     pub(crate) expected_json: &'static str,
 }
+
+/// Two spellings whose trees must be equal (`same`) or differ.
+pub(crate) struct FoldTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) written: &'static str,
+    pub(crate) other: &'static str,
+    pub(crate) same: bool,
+}
