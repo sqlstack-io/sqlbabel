@@ -15,8 +15,8 @@ use sqlbabel_syntax::expressions::tables::models::{Partition, Properties};
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier};
 use crate::parse::_helpers::tree::nodes::{
-    binary, collate, column_from, flagged, joined, null, property, property_node, table,
-    too_deep_to_keep, tuple, utility, var,
+    binary, collate, column, column_from, dot, flagged, joined, null, property, property_node,
+    table, too_deep_to_keep, tuple, utility, var,
 };
 use crate::parse::constants::{
     ALTER_COLUMN_WORDS, ALTER_KINDS, COLUMN_DROP_MASK, COLUMN_POSITION, COLUMN_SET_MASK,
@@ -753,10 +753,14 @@ impl Parser<'_> {
                 (false, true) => "ALTER COLUMN",
                 (false, false) => "ALTER",
             });
-            let keyed: Option<AlterTableAction> =
-                self.keyed_column_action(spec_start, vec![lead, column_from(parts.clone())])?;
             let mut field_path: Vec<Identifier> = parts;
             let name: Identifier = field_path.remove(0);
+            let target: Expression = field_path
+                .iter()
+                .cloned()
+                .fold(column(None, name.clone()), dot);
+            let keyed: Option<AlterTableAction> =
+                self.keyed_column_action(spec_start, vec![lead, target])?;
             if let Some(keyed) = keyed {
                 altered.push(keyed);
             } else {

@@ -1314,6 +1314,12 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_lineage_reads() {
             expected_json: "true",
         },
         ValueTestCase {
+            description: "a struct field moved with AFTER is a field of its column, not a column of a table",
+            sql: "ALTER TABLE t1 CHANGE c1.`f 1` AFTER c2",
+            pointer: "/0/alter_table/actions/0/SetProperty/properties/0/1/tuple/expressions/1/dot/field/quoted",
+            expected_json: "true",
+        },
+        ValueTestCase {
             description: "RETURNS TABLE keeps each column with its NOT NULL as written",
             sql: "CREATE FUNCTION f1 ( ) RETURNS TABLE ( c1 INT COMMENT 'm' , c2 INT ! NULL ) RETURN SELECT 1 , 2",
             pointer: "/0/create_function/returns_table_parameters/1/not_written_as",
