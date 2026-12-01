@@ -224,6 +224,20 @@ forms = [
 ]
 
 [[group]]
+id = "erf"
+reason = "DuckDB 2.0 has no erf. PostgreSQL returns the C library's erf of a double; DuckDB SQL could only approximate it with a series or rational function of its own, which rounds differently from the library at some arguments and is long, so its value cannot match."
+forms = [
+  "pg.functions.math.erf",
+]
+
+[[group]]
+id = "erfc"
+reason = "DuckDB 2.0 has no erfc, and 1 - erf loses the small values erfc keeps for large arguments. PostgreSQL returns the C library's erfc of a double; DuckDB SQL could only approximate it with a series or rational function of its own, which rounds differently from the library at some arguments and is long, so its value cannot match."
+forms = [
+  "pg.functions.math.erfc",
+]
+
+[[group]]
 id = "maintenance-cursors-and-files"
 reason = "VACUUM, ANALYZE, CLUSTER, REINDEX, CHECKPOINT, LOAD, EXPLAIN, LOCK, LISTEN, NOTIFY and UNLISTEN, two-phase commit, SET CONSTRAINTS, SET TRANSACTION SNAPSHOT, and COPY. They manage a PostgreSQL server's storage, plans, locks, notifications, constraint timing, exported snapshots or client protocol, or read and write the server's files and programs, none of which DuckDB has, so a matching result is not meaningful."
 forms = [
@@ -614,6 +628,27 @@ forms = [
 ]
 
 [[group]]
+id = "sha224"
+reason = "DuckDB 2.0 and its core extensions compute only the sha1 and sha256 digests. sha224 runs SHA-256's compression function from its own initial values, which DuckDB's sha256 does not take, and keeps 28 bytes of the result. Spelling out 64 rounds of 32-bit rotations, additions and logical functions per 64-byte block makes an expression hundreds of terms long, far past readable converted SQL, so its value cannot be written in DuckDB."
+forms = [
+  "pg.functions.binarystring.sha224",
+]
+
+[[group]]
+id = "sha384"
+reason = "DuckDB 2.0 and its core extensions compute only the sha1 and sha256 digests. sha384 runs SHA-512's compression function on 64-bit words from its own initial values and keeps 48 bytes of the result. Spelling out 80 rounds of 64-bit rotations, additions and logical functions per 128-byte block makes an expression hundreds of terms long, far past readable converted SQL, so its value cannot be written in DuckDB."
+forms = [
+  "pg.functions.binarystring.sha384",
+]
+
+[[group]]
+id = "sha512"
+reason = "DuckDB 2.0 and its core extensions compute only the sha1 and sha256 digests. sha512 runs SHA-512's compression function on 64-bit words. Spelling out 80 rounds of 64-bit rotations, additions and logical functions per 128-byte block makes an expression hundreds of terms long, far past readable converted SQL, so its value cannot be written in DuckDB."
+forms = [
+  "pg.functions.binarystring.sha512",
+]
+
+[[group]]
 id = "text-search"
 reason = "Text search configurations, dictionaries, parsers and templates, and the functions that run them: to_tsvector, json_to_tsvector, jsonb_to_tsvector, to_tsquery, plainto_tsquery, phraseto_tsquery, websearch_to_tsquery, ts_debug, ts_parse, ts_lexize, ts_token_type, ts_headline, ts_stat and get_current_ts_config. They run PostgreSQL's text search parser, dictionaries and stemmers; DuckDB's full-text search extension is a different model and is not bundled, so their values cannot match."
 forms = [
@@ -655,6 +690,13 @@ forms = [
   "pg.functions.textsearch.ts-stat",
   "pg.functions.textsearch.ts-token-type",
   "pg.functions.textsearch.websearch-to-tsquery",
+]
+
+[[group]]
+id = "unicode-assigned"
+reason = "unicode_assigned reads PostgreSQL's Unicode 16.0 table of assigned code points, over seven hundred ranges (707 runs in Unicode 15.1, before 16.0 added blocks). DuckDB 2.0 has no Unicode general category data, and the table written into the converted SQL would be far past readable, so its value cannot be computed in DuckDB."
+forms = [
+  "pg.functions.string.unicode-assigned",
 ]
 
 [[group]]
