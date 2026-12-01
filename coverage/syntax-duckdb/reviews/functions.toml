@@ -3056,7 +3056,6 @@ forms = [
   "dd.functions.union.union-value",
   "dd.functions.utility.alias",
   "dd.functions.utility.can-cast-implicitly",
-  "dd.functions.utility.checkpoint",
   "dd.functions.utility.coalesce",
   "dd.functions.utility.constant-or-null",
   "dd.functions.utility.create-sort-key",
@@ -3070,7 +3069,6 @@ forms = [
   "dd.functions.utility.currval",
   "dd.functions.utility.duckdb-format-sql",
   "dd.functions.utility.error",
-  "dd.functions.utility.force-checkpoint",
   "dd.functions.utility.gen-random-uuid",
   "dd.functions.utility.get-type",
   "dd.functions.utility.getvariable",
@@ -3227,7 +3225,6 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.functions.union.union-value" = "c70950cf29df0b26aeecccc31452cffab108399767a15df1f0b6ae776993d6d3"
 "dd.functions.utility.alias" = "ddc557e2ac2dc5160a7163801d80579ceb132d7a185950a00964c40e21afc1b9"
 "dd.functions.utility.can-cast-implicitly" = "d5e09c0c049f472029ef7f5f25c1660c2257f31ddcb5e8e6dd7fd93234be7e53"
-"dd.functions.utility.checkpoint" = "275b0799292774585aab9bee62bbada355d4fbcb1d89e4ffa2e4fb283900c509"
 "dd.functions.utility.coalesce" = "b52693565fa83897b7c9aca38429a6f3082b5f466f6a84eac414444772cf115a"
 "dd.functions.utility.constant-or-null" = "f16c5aecb98c759c6440098699de726e9d34a8ed62cb342603ffa3321d59cba1"
 "dd.functions.utility.create-sort-key" = "753efd95aed28e2f8c1fa9eddcbe683fa13dfd8b0e1c3c73d6bbba78b3e6e59b"
@@ -3241,7 +3238,6 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.functions.utility.currval" = "9e33b77d7c04f38b23d4dbfc83053002c30f8cd691299c21877af83c8846c368"
 "dd.functions.utility.duckdb-format-sql" = "787f469c31085f73934a5ccdde1a65be045b3d00a8a03e10adea51d14df7b2f4"
 "dd.functions.utility.error" = "88fddac2347882acd125ee3becce787190a3ab8baed6e511e02995cc712c2b88"
-"dd.functions.utility.force-checkpoint" = "d2d0c614ac8e6628364d0e110d38bf32ccb096ed97214662735764c75aac0e46"
 "dd.functions.utility.gen-random-uuid" = "e4c48cb639648d00d1df7225baaf5a1b74341d982570c0bbdf1fdb168e1970d2"
 "dd.functions.utility.get-type" = "63d2ae594b14f3795666f743fd8d2ca63c3146298359a2610ed26b5e7b39f914"
 "dd.functions.utility.getvariable" = "372293c6e2238bfc7316c98353b0e292aa9fc0be4bcf87c165d928a94f38a2f5"
@@ -3396,7 +3392,6 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.functions.union.union-value" = "4299732ef87c2f96146b07b29d98340a64c1116ea5b02eb4ac5b8af42f9fd1b9"
 "dd.functions.utility.alias" = "0d2881962419e8bef19ee8cb2159a1913661a0c7dc4579337d9a07175bc6ddf1"
 "dd.functions.utility.can-cast-implicitly" = "455543fa0da6c23a26f55839a4a1736f15b855ada9b703aea3b18e3cd071ee26"
-"dd.functions.utility.checkpoint" = "adb4037275bc878f48dfe9a57d9e18fc38d43ffd0721e2ea0acad34a6caa5e8d"
 "dd.functions.utility.coalesce" = "569bb7079de9f246e445a5d5f9a619c95c31a17e6406ff855340fab4dd987d24"
 "dd.functions.utility.constant-or-null" = "36df6fedcfcd64b86431aa3e812c91bec688fc219ca74859918026a2500db0ec"
 "dd.functions.utility.create-sort-key" = "ddce683cf6c4c00baecdc973102ca70d5346baa7a272f2264aa4c7ce03f05901"
@@ -3410,7 +3405,6 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.functions.utility.currval" = "0b50403b01cfea50b8d3dbab9ed86bd66f4fca9a44f16dbc7bb0f2cbaa9eef4a"
 "dd.functions.utility.duckdb-format-sql" = "841789ba2204ea294d54ef6362ce486068f9e5092b2ed5696c1f6489f9a8010c"
 "dd.functions.utility.error" = "c15959013ba369fedf4bc204dcc2f7070d31258c665cb3d28c2941bb92d50353"
-"dd.functions.utility.force-checkpoint" = "715f469edfeac05dec112b5ba1ae2105b66fe72a05ddad0358785c6d6f288c1c"
 "dd.functions.utility.gen-random-uuid" = "e9cdc66d658b7cf1aa84034513eb5ab8a87cbc40c663e9fe40440be13ec56d16"
 "dd.functions.utility.get-type" = "67a1b08eb27aa878f9af02e4f180f5c63ab71a0bdaa6e98acba901f3d0e8ed9b"
 "dd.functions.utility.getvariable" = "dedd31f1461711c64dd839fb514ef6b17d40d8a2cea30e70a9f3a5a784a9d3e9"
@@ -4749,3 +4743,37 @@ note = "(b) ruling 11: dense_rank is a window function documented with OVER; bot
 
 [review.definitions]
 "dd.functions.window-functions.dense-rank" = "e0986fb03885ecf25995ba52f1669276598db190e717e0b520cf90860a5b1b8f"
+
+[[review]]
+id = "dd-functions-196"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:37:12Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.utility.checkpoint",
+]
+note = "(b) the page and the engine disagree, and the receipt wins: utility.md lists checkpoint(database) under Scalar Utility Functions (example checkpoint(my_db)), but DuckDB 2.0.0 refuses the only positive, o001/o002 ke09ad52f58cc SELECT CHECKPOINT ( d1 ): \"Function checkpoint is a table function but it was used as a scalar function\". The case expects acceptance, so the documented call is never tested as the engine takes it."
+
+[review.fingerprints]
+"dd.functions.utility.checkpoint" = "275b0799292774585aab9bee62bbada355d4fbcb1d89e4ffa2e4fb283900c509"
+
+[review.definitions]
+"dd.functions.utility.checkpoint" = "adb4037275bc878f48dfe9a57d9e18fc38d43ffd0721e2ea0acad34a6caa5e8d"
+
+[[review]]
+id = "dd-functions-197"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:37:12Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.utility.force-checkpoint",
+]
+note = "(b) the page and the engine disagree, and the receipt wins: utility.md lists force_checkpoint(database) under Scalar Utility Functions (example force_checkpoint(my_db)), but DuckDB 2.0.0 refuses the only positive, o001/o002 k6ef4e7dc7c6c SELECT FORCE_CHECKPOINT ( d1 ): \"Function force_checkpoint is a table function but it was used as a scalar function\". The case expects acceptance, so the documented call is never tested as the engine takes it."
+
+[review.fingerprints]
+"dd.functions.utility.force-checkpoint" = "d2d0c614ac8e6628364d0e110d38bf32ccb096ed97214662735764c75aac0e46"
+
+[review.definitions]
+"dd.functions.utility.force-checkpoint" = "715f469edfeac05dec112b5ba1ae2105b66fe72a05ddad0358785c6d6f288c1c"
