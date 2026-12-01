@@ -8,7 +8,7 @@ use sqlbabel_syntax::expressions::statements::models::{Delete, Insert, Update};
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_nm};
 use crate::parse::_helpers::tree::nodes::{binary, clause, delete, insert, tuple, update, var};
-use crate::parse::constants::{DO_NOTHING, MAX_COLUMN};
+use crate::parse::constants::{DO_NOTHING, INDEXED_IN_TRIGGER, MAX_COLUMN, NOT_INDEXED_IN_TRIGGER};
 
 /// An upsert: its first `ON CONFLICT` clause, the clauses after it, and its `RETURNING` items.
 type Upserts = (Option<Box<Expression>>, Vec<Expression>, Vec<Expression>);
@@ -123,7 +123,7 @@ impl Parser<'_> {
         if self.op("LP") {
             node.columns = self.id_list()?;
         }
-        if self.kw("DEFAULT") {
+        if self.kw("DEFAULT") && !self.in_trigger {
             self.at += 1;
             self.expect_kw("VALUES")?;
             node.default_values = true;
@@ -250,24 +250,27 @@ impl Parser<'_> {
         Ok(list)
     }
 
-    /// `indexed_opt`: `INDEXED BY nm` or `NOT INDEXED`, as the table's hint.
+    /// `indexed_opt`: `INDEXED BY nm` or `NOT INDEXED`, as the table's hint; in a trigger program,
+    /// `tridxby` refuses either.
     pub(crate) fn indexed_option(&mut self) -> Parsing<Option<Expression>> {
-        if self.eat_kw("INDEXED") {
+        let (hint, refusal): (Expression, &str) = if self.eat_kw("INDEXED") {
             self.expect_kw("BY")?;
             let index: Identifier = self.name(is_nm)?;
-            return Ok(Some(clause(
-                "INDEXED BY",
-                vec![Expression::Identifier(index)],
-            )));
-        }
-        if self.eat_kw("NOT") {
+            let hint: Expression = clause("INDEXED BY", vec![Expression::Identifier(index)]);
+            (hint, INDEXED_IN_TRIGGER)
+        } else if self.eat_kw("NOT") {
             self.expect_kw("INDEXED")?;
-            return Ok(Some(var("NOT INDEXED")));
+            (var("NOT INDEXED"), NOT_INDEXED_IN_TRIGGER)
+        } else {
+            return Ok(None);
+        };
+        if self.in_trigger {
+            self.defer(self.error_with(refusal, self.offset(), true));
         }
-        Ok(None)
+        Ok(Some(hint))
     }
 
-    /// `where_opt_ret`: `[WHERE expr] [RETURNING selcollist]`.
+    /// `where_opt_ret`: `[WHERE expr] [RETURNING selcollist]`; a trigger program's `where_opt` has no `RETURNING`.
     fn where_returning(&mut self) -> Parsing<(Option<Where>, Vec<Expression>)> {
         let where_clause: Option<Where> = match self.eat_kw("WHERE") {
             true => Some(Where {
@@ -275,7 +278,11 @@ impl Parser<'_> {
             }),
             false => None,
         };
-        Ok((where_clause, self.returning()?))
+        let returning: Vec<Expression> = match self.in_trigger {
+            true => Vec::new(),
+            false => self.returning()?,
+        };
+        Ok((where_clause, returning))
     }
 
     /// `with UPDATE orconf xfullname indexed_opt SET setlist from where_opt_ret`.
