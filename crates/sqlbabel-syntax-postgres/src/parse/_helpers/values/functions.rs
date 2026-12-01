@@ -498,7 +498,7 @@ impl Parser<'_> {
         Ok(self.special(keyword_call(kind, vec![first], options)))
     }
 
-    /// `TRIM ( [LEADING | TRAILING | BOTH] trim_list )`: a `KeywordCall` once it has a keyword, else the call `btrim`, as gram.y makes it.
+    /// `TRIM ( [LEADING | TRAILING | BOTH] trim_list )`, as written: even bare, it is not the call `btrim`, as gram.y calls `pg_catalog.btrim`.
     fn trim(&mut self) -> Parsing<Expression> {
         let mut options: Vec<Expression> = ["leading", "trailing", "both"]
             .into_iter()
@@ -518,10 +518,7 @@ impl Parser<'_> {
         } else if self.eat_char(',') {
             operands.extend(self.expr_list()?);
         }
-        match options.is_empty() {
-            true => Ok(call("btrim", operands)),
-            false => Ok(self.special(keyword_call("TRIM", operands, options))),
-        }
+        Ok(self.special(keyword_call("TRIM", operands, options)))
     }
 
     /// `written` as written when the parse keeps keywords, else the function gram.y makes of it.

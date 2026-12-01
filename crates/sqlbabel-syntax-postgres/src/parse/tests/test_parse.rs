@@ -2025,8 +2025,14 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_postgresqls_raw_tree_keeps() 
             expected_json: "\"substring\"",
         },
         ValueTestCase {
-            description: "TRIM without a keyword stays the call btrim",
+            description: "TRIM without a keyword stays TRIM, not the call btrim",
             sql: "SELECT TRIM ( 'abc' , 'a' )",
+            pointer: "/0/select/expressions/0/keyword_call/operands/1/literal/value",
+            expected_json: "\"a\"",
+        },
+        ValueTestCase {
+            description: "btrim written as a call stays the call",
+            sql: "SELECT btrim ( 'abc' , 'a' )",
             pointer: "/0/select/expressions/0/function/name",
             expected_json: "\"btrim\"",
         },
@@ -2090,6 +2096,12 @@ fn given_a_special_call_when_parsing_then_it_is_the_call_gram_y_makes_of_it() {
             sql: "SELECT TRIM ( TRAILING 'a' FROM 'abc' , 'b' )",
             pointer: "/0/select/expressions/0/function/args/2/literal/value",
             expected_json: "\"a\"",
+        },
+        ValueTestCase {
+            description: "TRIM ( a , b ) is btrim(a, b)",
+            sql: "SELECT TRIM ( 'abc' , 'a' )",
+            pointer: "/0/select/expressions/0/function/name",
+            expected_json: "\"btrim\"",
         },
         ValueTestCase {
             description: "TRIM ( LEADING FROM a , b ) is ltrim(a, b)",
