@@ -16,10 +16,9 @@ const ENDINGS: [(DivergenceFailure, &str); 3] = [
 ];
 
 /// The known differences the built-in defaults refuse: every other one is allowed.
-const REFUSED_BY_DEFAULT: [&str; 5] = [
+const REFUSED_BY_DEFAULT: [&str; 4] = [
     "hash",
     "project_udf",
-    "sequences",
     "source_variant_json",
     "variant_chain_type",
 ];
