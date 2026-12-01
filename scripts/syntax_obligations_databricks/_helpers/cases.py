@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import re
 import tempfile
 import tomllib
 from pathlib import Path
@@ -10,6 +11,7 @@ from pathlib import Path
 from scripts.grammar_catalogue._helpers.toml_out import write_tables
 from scripts.grammar_obligations._helpers.cases import (
     canonical,
+    current_receipts,
     digest,
     jsonl_text,
     observed_stage,
@@ -23,6 +25,7 @@ from scripts.grammar_obligations.constants import (
     EXPECT_ACCEPT,
     EXPECT_OBSERVE,
     KIND_EXTREME,
+    STAGE_BY_RECEIPT_PHASE,
 )
 from scripts.grammar_obligations.exceptions import ObligationError
 from scripts.grammar_obligations.models import Draft, Node, ReceiptView, Rendered
@@ -33,6 +36,7 @@ from scripts.syntax_obligations_databricks.constants import (
     CASES_DIR,
     CATALOGUE_DIR,
     DIGEST_WIDTH,
+    ERROR_CLASS_PATTERN,
     FAMILIES,
     OBLIGATIONS_DIR,
     OBLIGATIONS_HEADER,
@@ -40,9 +44,12 @@ from scripts.syntax_obligations_databricks.constants import (
     REJECTING_KINDS,
     RUNTIME_ONLY_CLAUSES,
     RUNTIME_SCOPE_FAMILIES,
+    RUNTIME_SETTLING_CLASSES,
+    RUNTIME_SETTLING_PHASES,
     SESSION,
     SETUP,
     STAGE_KEY,
+    WAREHOUSE_ACCEPTED_PHASE,
 )
 
 
@@ -77,6 +84,7 @@ def family_cases(  # noqa: PLR0913
     forms: set[str],
     receipts: ReceiptView,
     runtime_only: frozenset[str] = frozenset(),
+    runtime_settled: dict[tuple[str, str, str, str], tuple[str, str]] | None = None,
 ) -> list[Row]:
     """The cases of the family's forms, settled by their receipts."""
     by_sql: dict[str, tuple[str, Rendered, list[str]]] = {}
@@ -136,22 +144,66 @@ def family_cases(  # noqa: PLR0913
         if rendered.stage:
             case[STAGE_KEY] = rendered.stage
         key: tuple[str, str] = (str(case["case_id"]), sha)
-        cases.append(
-            observed_stage(
-                case=case,
-                phase=receipts.phases.get(key),
-                extreme=sql in extremes,
-                documented=rendered.documented,
+        full_key: tuple[str, str, str, str] = (*key, str(case["setup_sha256"]), session_sha)
+        cited: set[str] = {kinds[identifier] for identifier in obligations if identifier in kinds}
+        built: Row = observed_stage(
+            case=case,
+            phase=receipts.phases.get(key),
+            extreme=sql in extremes,
+            documented=rendered.documented,
+            settlement=kind_settlement(
+                case=case, settlement=receipts.settlements.get(full_key), kinds=cited
+            ),
+        )
+        if rendered.documented and built["expect"] == EXPECT_OBSERVE:
+            built = _settle_on_warehouse(
+                case=built,
                 settlement=kind_settlement(
-                    case=case,
-                    settlement=receipts.settlements.get(
-                        (*key, str(case["setup_sha256"]), session_sha)
-                    ),
-                    kinds={kinds[identifier] for identifier in obligations if identifier in kinds},
+                    case=built, settlement=(runtime_settled or {}).get(full_key), kinds=cited
                 ),
             )
-        )
+        cases.append(built)
     return sorted(cases, key=lambda case: str(case["case_id"]))
+
+
+def _settle_on_warehouse(*, case: Row, settlement: tuple[str, str] | None) -> Row:
+    """A documented Runtime-only positive takes the accept its warehouse receipts settle."""
+    if settlement is None:
+        return case
+    case["expect"], stage = settlement
+    if stage:
+        case[STAGE_KEY] = stage
+    return case
+
+
+def runtime_settlements(directory: Path) -> dict[tuple[str, str, str, str], tuple[str, str]]:
+    """The accept a Runtime-only positive settles to: every receipt allowed, in one phase."""
+    answers: dict[tuple[str, str, str, str], set[tuple[str, str] | None]] = {}
+    for receipt in current_receipts(directory):
+        key: tuple[str, str, str, str] = (
+            str(receipt["case_id"]),
+            str(receipt["sql_sha256"]),
+            str(receipt.get("setup_sha256", "")),
+            str(receipt.get("session_sha256", "")),
+        )
+        answers.setdefault(key, set()).add(_warehouse_answer(receipt))
+    settled: dict[tuple[str, str, str, str], tuple[str, str]] = {}
+    for key, found in answers.items():
+        answer: tuple[str, str] | None = next(iter(found)) if len(found) == 1 else None
+        if answer is not None:
+            settled[key] = answer
+    return settled
+
+
+def _warehouse_answer(receipt: Row) -> tuple[str, str] | None:
+    """The accept and stage one receipt shows for a Runtime-only positive, or none."""
+    phase: str = str(receipt["phase"])
+    if phase == WAREHOUSE_ACCEPTED_PHASE:
+        return (EXPECT_ACCEPT, STAGE_BY_RECEIPT_PHASE[phase])
+    found: re.Match[str] | None = re.match(ERROR_CLASS_PATTERN, str(receipt.get("message") or ""))
+    if phase in RUNTIME_SETTLING_PHASES and found and found.group(1) in RUNTIME_SETTLING_CLASSES:
+        return (EXPECT_ACCEPT, STAGE_BY_RECEIPT_PHASE[phase])
+    return None
 
 
 def kind_settlement(
@@ -183,9 +235,14 @@ def _warehouse_accepted(
     return accepted
 
 
-def receipt_view(directory: Path) -> ReceiptView:
-    """The phases and settlements of the receipts in a directory."""
-    return ReceiptView(phases=receipt_phases(directory), settlements=receipt_settlements(directory))
+def receipt_view(
+    directory: Path,
+) -> tuple[ReceiptView, dict[tuple[str, str, str, str], tuple[str, str]]]:
+    """The phases and settlements of the receipts in a directory, and its Runtime-only accepts."""
+    return (
+        ReceiptView(phases=receipt_phases(directory), settlements=receipt_settlements(directory)),
+        runtime_settlements(directory),
+    )
 
 
 def _check_keys(numbered: list[tuple[str, Draft]]) -> None:
@@ -198,7 +255,13 @@ def _check_keys(numbered: list[tuple[str, Draft]]) -> None:
         owner[key] = identifier
 
 
-def family_rows(*, root: Path, family: str, receipts: ReceiptView) -> tuple[list[Row], list[Row]]:
+def family_rows(
+    *,
+    root: Path,
+    family: str,
+    receipts: ReceiptView,
+    runtime_settled: dict[tuple[str, str, str, str], tuple[str, str]] | None = None,
+) -> tuple[list[Row], list[Row]]:
     """One family's obligation rows and cases; a family with no form has neither."""
     if not tomllib.loads((root / CATALOGUE_DIR / f"{family}.toml").read_text()).get("form"):
         return [], []
@@ -211,6 +274,7 @@ def family_rows(*, root: Path, family: str, receipts: ReceiptView) -> tuple[list
         forms=set(trees),
         receipts=receipts,
         runtime_only=frozenset(runtime_only_forms(root=root, family=family)),
+        runtime_settled=runtime_settled,
     )
     return obligation_rows(numbered), cases
 

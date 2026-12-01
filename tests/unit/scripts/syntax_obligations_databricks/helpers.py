@@ -221,3 +221,33 @@ def observed_negatives(root: Path, cases: dict[str, Row], family: str) -> tuple[
 def _only_negatives_cite(case: Row, kinds: dict[str, str]) -> bool:
     cited: set[str] = set(map(lambda identifier: kinds[str(identifier)], case["obligations"]))
     return case["expect"] == "observe" and cited <= NEGATIVE_KINDS
+
+
+def receipt_line(*, case_id: str, case: Row, phase: str, message: str) -> str:
+    """One warehouse receipt of `case` in `phase` with `message`, as a JSON line."""
+    return (
+        json.dumps(
+            {
+                "case_id": case_id,
+                "sql_sha256": case["sql_sha256"],
+                "setup_sha256": case["setup_sha256"],
+                "session_sha256": case["session_sha256"],
+                "phase": phase,
+                "message": message,
+            }
+        )
+        + "\n"
+    )
+
+
+def observed_runtime_case(cases: dict[str, Row]) -> str:
+    """The first observed case of a form documented for Databricks Runtime only."""
+    runtime: set[str] = runtime_forms()
+    return sorted(
+        filter(
+            lambda case_id: (
+                cases[case_id]["expect"] == "observe" and case_id.rsplit(".k", 1)[0] in runtime
+            ),
+            cases,
+        )
+    )[0]

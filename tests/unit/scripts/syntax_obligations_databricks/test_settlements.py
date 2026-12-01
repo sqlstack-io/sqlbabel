@@ -13,18 +13,27 @@ from pathlib import Path
 import pytest
 
 from scripts.grammar_obligations.types import Row
-from scripts.syntax_obligations_databricks._helpers.cases import kind_settlement
+from scripts.syntax_obligations_databricks._helpers.cases import (
+    kind_settlement,
+    runtime_settlements,
+)
 from tests.unit.scripts.syntax_obligations_databricks._test_types import (
     KindSettlementTestCase,
     PreviewSettlementTestCase,
+    RuntimeBuildTestCase,
+    RuntimeSettlementTestCase,
     SettlementBuildTestCase,
 )
 from tests.unit.scripts.syntax_obligations_databricks.helpers import (
     build_error,
     family_cases,
     observed_negatives,
+    observed_runtime_case,
+    receipt_line,
     small_root,
 )
+
+STUB_CASE: Row = {"sql_sha256": "s", "setup_sha256": "u", "session_sha256": "e"}
 
 
 @pytest.mark.parametrize(
@@ -185,3 +194,147 @@ def test_given_receipts_that_settle_when_the_form_is_behind_a_preview_then_none_
     )
 
     assert found == test_case.expected_settlement
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RuntimeSettlementTestCase(
+            description="a missing table settles an accept at the semantic stage",
+            receipts=(
+                ("semantic_error", "[TABLE_OR_VIEW_NOT_FOUND] The table t1 cannot be found."),
+            ),
+            expected_settlement=("accept", "semantic"),
+        ),
+        RuntimeSettlementTestCase(
+            description="an accepted statement settles an accept",
+            receipts=(("accepted", ""),),
+            expected_settlement=("accept", ""),
+        ),
+        RuntimeSettlementTestCase(
+            description="a missing schema on two releases settles an accept",
+            receipts=(
+                ("semantic_error", "[SCHEMA_NOT_FOUND] The schema s1 cannot be found."),
+                ("semantic_error", "[SCHEMA_NOT_FOUND.WITH_SUGGESTION] The schema s1 ..."),
+            ),
+            expected_settlement=("accept", "semantic"),
+        ),
+        RuntimeSettlementTestCase(
+            description="a parse error never settles",
+            receipts=(("syntax_error", "[PARSE_SYNTAX_ERROR] Syntax error at or near 'v1'."),),
+            expected_settlement=None,
+        ),
+        RuntimeSettlementTestCase(
+            description="an unsupported feature never settles",
+            receipts=(("unsupported_feature", "[UNSUPPORTED_FEATURE.TABLE_OPERATION] ..."),),
+            expected_settlement=None,
+        ),
+        RuntimeSettlementTestCase(
+            description="a statement a SQL warehouse does not support never settles",
+            receipts=(("unsupported_feature", "[NOT_SUPPORTED_WITH_DB_SQL] ..."),),
+            expected_settlement=None,
+        ),
+        RuntimeSettlementTestCase(
+            description="a type refusal past the parser never settles",
+            receipts=(("semantic_error", "[DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE] ..."),),
+            expected_settlement=None,
+        ),
+        RuntimeSettlementTestCase(
+            description="an argument refusal named by its request never settles",
+            receipts=(
+                (
+                    "semantic_error",
+                    "[RequestId=1 ErrorClass=INVALID_PARAMETER_VALUE.INVALID_PARAMETER_VALUE] ...",
+                ),
+            ),
+            expected_settlement=None,
+        ),
+        RuntimeSettlementTestCase(
+            description="an error without a class never settles",
+            receipts=(("runtime_error", "org.example.In"),),
+            expected_settlement=None,
+        ),
+        RuntimeSettlementTestCase(
+            description="a missing table beside an unsupported feature does not settle",
+            receipts=(
+                ("semantic_error", "[TABLE_OR_VIEW_NOT_FOUND] ..."),
+                ("unsupported_feature", "[UNSUPPORTED_FEATURE.TABLE_OPERATION] ..."),
+            ),
+            expected_settlement=None,
+        ),
+        RuntimeSettlementTestCase(
+            description="an accepted release beside a missing table does not settle one stage",
+            receipts=(("accepted", ""), ("semantic_error", "[TABLE_OR_VIEW_NOT_FOUND] ...")),
+            expected_settlement=None,
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_warehouse_receipts_when_a_runtime_positive_settles_then_only_allowed_classes_count(
+    test_case: RuntimeSettlementTestCase, tmp_path: Path
+) -> None:
+    (tmp_path / "ddl.jsonl").write_text(
+        "".join(
+            receipt_line(case_id="db.ddl.f.k1", case=STUB_CASE, phase=phase, message=message)
+            for phase, message in test_case.receipts
+        )
+    )
+
+    found: tuple[str, str] | None = runtime_settlements(tmp_path).get(
+        ("db.ddl.f.k1", "s", "u", "e")
+    )
+
+    assert found == test_case.expected_settlement
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        RuntimeBuildTestCase(
+            description="a missing table settles the documented positive as accepted",
+            phase="semantic_error",
+            message="[TABLE_OR_VIEW_NOT_FOUND] The table t1 cannot be found.",
+            expected_expect="accept",
+            expected_stage="semantic",
+        ),
+        RuntimeBuildTestCase(
+            description="a parse error leaves the documented positive observed and unscored",
+            phase="syntax_error",
+            message="[PARSE_SYNTAX_ERROR] Syntax error at or near 'v1'.",
+            expected_expect="observe",
+            expected_stage=None,
+        ),
+        RuntimeBuildTestCase(
+            description="an unsupported feature leaves the documented positive observed and unscored",
+            phase="unsupported_feature",
+            message="[UNSUPPORTED_FEATURE.TABLE_OPERATION] Table t1 does not support it.",
+            expected_expect="observe",
+            expected_stage=None,
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_runtime_only_positive_when_built_on_its_receipts_then_only_allowed_classes_settle(
+    test_case: RuntimeBuildTestCase, tmp_path: Path
+) -> None:
+    root: Path = small_root(directory=tmp_path, limits="", retired="", family="ddl")
+    assert build_error(root) == ""
+    before: dict[str, Row] = family_cases(root, "ddl")
+    observed: str = observed_runtime_case(before)
+    (root / "receipts").mkdir()
+    (root / "receipts" / "ddl.jsonl").write_text(
+        receipt_line(
+            case_id=observed,
+            case=before[observed],
+            phase=test_case.phase,
+            message=test_case.message,
+        )
+    )
+
+    assert build_error(root) == ""
+
+    after: Row = family_cases(root, "ddl")[observed]
+    assert (after["expect"], after.get("stage")) == (
+        test_case.expected_expect,
+        test_case.expected_stage,
+    )
