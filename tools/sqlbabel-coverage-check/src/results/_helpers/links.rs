@@ -178,10 +178,10 @@ fn within_met(form: &str, used: &BTreeSet<&str>, links: &LinksFile) -> bool {
     true
 }
 
-/// The forms `construct` links to in a statement using `used` and making `calls`, and whether anything accounts for it; a statement matching only `within_ulps` skips links that except it.
+/// The forms `construct` links to in a statement using `used` and making `calls`, and whether anything accounts for it.
 fn construct_forms(
     construct: &str,
-    (used, within_ulps, calls): (&BTreeSet<&str>, bool, &[RecordedCall]),
+    (used, calls): (&BTreeSet<&str>, &[RecordedCall]),
     functions: &FunctionIndex,
     links: &LinksFile,
 ) -> (BTreeSet<String>, bool) {
@@ -205,9 +205,6 @@ fn construct_forms(
             continue;
         }
         accounted = true;
-        if within_ulps && link.except_within_ulps {
-            continue;
-        }
         if link
             .constructs
             .iter()
@@ -229,7 +226,6 @@ pub(crate) fn link_statement(
     links: &LinksFile,
 ) -> StatementLinks {
     let used: BTreeSet<&str> = statement.constructs.iter().map(String::as_str).collect();
-    let within_ulps = statement.outcome == StatementOutcome::MatchingWithinUlps;
     let calls = statement.calls.as_slice();
     let mut forms: BTreeSet<String> = BTreeSet::new();
     let mut unaccounted: Vec<String> = Vec::new();
@@ -240,8 +236,7 @@ pub(crate) fn link_statement(
         {
             continue;
         }
-        let (linked, accounted) =
-            construct_forms(construct, (&used, within_ulps, calls), functions, links);
+        let (linked, accounted) = construct_forms(construct, (&used, calls), functions, links);
         forms.extend(linked);
         if !accounted {
             unaccounted.push(construct.clone());
@@ -253,15 +248,7 @@ pub(crate) fn link_statement(
     for key in &statement.refused {
         let mut met_with_refused = used.clone();
         met_with_refused.insert(key.as_str());
-        named.extend(
-            construct_forms(
-                key,
-                (&met_with_refused, within_ulps, calls),
-                functions,
-                links,
-            )
-            .0,
-        );
+        named.extend(construct_forms(key, (&met_with_refused, calls), functions, links).0);
     }
     let shells = shell_forms(links);
     let credited: BTreeSet<String> = forms
@@ -288,4 +275,46 @@ pub(crate) fn link_statement(
         whole_refusal,
         unaccounted,
     }
+}
+
+/// The forms each statement matching only within ULPs is charged to, by reference: those its `tolerance` constructs reach, which alone it counts for or against. A statement using no tolerance construct is absent and charges every form it links. Fails on a tolerance construct that calls no catalogued function form.
+pub(crate) fn charged_forms<'a>(
+    statements: &'a [RecordedStatement],
+    functions: &FunctionIndex,
+    (links, tolerance): (&LinksFile, &BTreeSet<String>),
+) -> Result<BTreeMap<&'a str, BTreeSet<String>>, Vec<String>> {
+    let problems: Vec<String> = tolerance
+        .iter()
+        .filter(|construct| {
+            construct
+                .strip_prefix(FUNCTION_PREFIX)
+                .and_then(|name| functions.forms.get(name))
+                .is_none_or(Vec::is_empty)
+        })
+        .map(|construct| {
+            format!("tolerance construct {construct} calls no catalogued function form")
+        })
+        .collect();
+    if !problems.is_empty() {
+        return Err(problems);
+    }
+    let mut charged: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
+    for statement in statements
+        .iter()
+        .filter(|statement| statement.outcome == StatementOutcome::MatchingWithinUlps)
+    {
+        let used: BTreeSet<&str> = statement.constructs.iter().map(String::as_str).collect();
+        let forms: BTreeSet<String> = statement
+            .constructs
+            .iter()
+            .filter(|construct| tolerance.contains(*construct))
+            .flat_map(|construct| {
+                construct_forms(construct, (&used, &statement.calls), functions, links).0
+            })
+            .collect();
+        if !forms.is_empty() {
+            charged.insert(&statement.reference, forms);
+        }
+    }
+    Ok(charged)
 }

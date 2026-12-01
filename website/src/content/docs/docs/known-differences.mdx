@@ -31,6 +31,7 @@ Where one of these doesn't hold, the converted SQL returns a value that differs 
 | [UUID_STRING gives different identifiers in DuckDB](#uuid) | `uuid` | allowed |
 | [SEQ1, SEQ2, SEQ4 and SEQ8 give different values in DuckDB](#sequences) | `sequences` | refused |
 | [CURRENT_DATE and CURRENT_TIMESTAMP read DuckDB's clock](#current_time) | `current_time` | allowed |
+| [ANY_VALUE may return another of the group's values](#any_value_choice) | `any_value_choice` | allowed |
 
 ### `variant_chain_type`
 
@@ -119,6 +120,14 @@ Where one of these doesn't hold, the converted SQL returns a value that differs 
 - **What differs:** CURRENT_DATE and CURRENT_TIMESTAMP read the clock, so they differ between Snowflake and DuckDB and between runs.
 - **Fine when:** The result does not depend on the moment, such as a comparison with a fixed past date.
 - **Wrong when:** The result depends on the moment it runs: it differs, with no error.
+
+### `any_value_choice`
+
+**ANY_VALUE may return another of the group's values.** Allowed by default.
+
+- **What differs:** ANY_VALUE returns some value of the group, and Snowflake and DuckDB may choose different ones.
+- **Fine when:** Every row of the group holds the same value, or any of its values will do.
+- **Wrong when:** A group holds different values, or NULL beside a value: DuckDB may return another of them, never a value outside the group.
 
 ## Raise an error instead
 
@@ -334,13 +343,13 @@ Where one of these doesn't hold, DuckDB raises an error instead of returning a v
 - **Fine when:** Tied rows hold equal values, or the value itself is the only ORDER BY key.
 - **Wrong when:** Tied rows hold different values.
 
-#### `any_value_choice`
+#### `any_value_float_zero`
 
-**ANY_VALUE raises an error when a group's values differ.** Allowed by default.
+**ANY_VALUE of a FLOAT raises an error when the group holds a zero.** Allowed by default.
 
-- **What differs:** ANY_VALUE returns some value of the group, and Snowflake and DuckDB may choose different ones.
-- **Fine when:** Every row of the group holds the same value.
-- **Wrong when:** A group holds different values, or NULL beside a value.
+- **What differs:** A FLOAT group may hold both 0.0 and -0.0, and the sign of the zero each engine keeps is not shown to agree.
+- **Fine when:** The FLOAT values of a group are never zero, or MIN or MAX gives the value you need.
+- **Wrong when:** A FLOAT group holds a zero.
 
 ### Python and project
 

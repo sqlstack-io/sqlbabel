@@ -10,9 +10,11 @@ pub const HASH_RULE: &str = "rule.hash";
 pub const HASH_RESULT_PRECISION: u8 = 19;
 /// MODE, the most frequent value.
 pub const MODE_RULE: &str = "rule.mode";
+/// ANY_VALUE, any one of its group's values; DISTINCT changes nothing.
+pub const ANY_VALUE_NAME: &str = "ANY_VALUE";
 /// The aggregates the parser keeps as named calls that convert.
 pub const NAMED_AGGREGATE_NAMES: &[&str] = &[
-    "ANY_VALUE",
+    ANY_VALUE_NAME,
     "COUNT_IF",
     "BOOLOR_AGG",
     "BOOLAND_AGG",

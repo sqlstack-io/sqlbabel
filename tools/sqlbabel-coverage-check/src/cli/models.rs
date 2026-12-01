@@ -189,8 +189,11 @@ pub enum Command {
         #[arg(long, requires = "evidence")]
         cases: PathBuf,
         /// Check the translation files and the cases they cite, without the measure: no form is credited and no effect receipt read.
-        #[arg(long, conflicts_with_all = ["statements", "write_baseline", "report", "against"])]
+        #[arg(long, conflicts_with_all = ["statements", "policy", "write_baseline", "report", "against"])]
         files_only: bool,
+        /// The policy verify judged the statements by: a statement matching only within ULPs counts only for the forms its divergences' ULP-tolerant constructs reach.
+        #[arg(long, required_unless_present = "files_only")]
+        policy: Option<PathBuf>,
         /// Record the measure as the new baseline instead of comparing with it.
         #[arg(long)]
         write_baseline: bool,

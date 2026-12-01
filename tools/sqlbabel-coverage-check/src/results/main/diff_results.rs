@@ -1,15 +1,25 @@
-//! `diff_results`: a baseline against a later one; drops out of matching or into differs regress.
+//! `diff_results`: a baseline against a later one; drops out of matching or into differs regress, unless a signed declared refusal accounts for the drop.
+
+use std::collections::BTreeMap;
 
 use crate::results::_helpers::diff::{
-    compare, compare_obligations, form_regresses, statement_regresses,
+    compare, compare_obligations, declared_moves, form_regresses, statement_regresses,
 };
-use crate::results::models::{ResultsBaseline, ResultsDiff};
+use crate::results::models::{ResultsBaseline, ResultsDiff, StatementOutcome};
 
 /// How `head` differs from `base`; any regression fails the gate, any change needs a new baseline.
 pub fn diff_results(base: &ResultsBaseline, head: &ResultsBaseline) -> ResultsDiff {
+    let moves = declared_moves(base, head);
+    let undeclared = |statements: &BTreeMap<String, StatementOutcome>| {
+        statements
+            .iter()
+            .filter(|(key, _)| !moves.contains(key.as_str()))
+            .map(|(key, outcome)| (key.clone(), *outcome))
+            .collect::<BTreeMap<String, StatementOutcome>>()
+    };
     let statements = compare(
         "statement",
-        (&base.statements, &head.statements),
+        (&undeclared(&base.statements), &undeclared(&head.statements)),
         statement_regresses,
     );
     let forms = compare("form", (&base.forms, &head.forms), form_regresses);
@@ -21,6 +31,13 @@ pub fn diff_results(base: &ResultsBaseline, head: &ResultsBaseline) -> ResultsDi
             obligations.regressions,
         ]
         .concat(),
+        declared: moves
+            .iter()
+            .map(|key| {
+                let before = base.statements.get(*key);
+                format!("statement {key}: {before:?} -> Some(DeclaredDivergence)")
+            })
+            .collect(),
         changes: [statements.changes, forms.changes, obligations.changes].concat(),
     }
 }

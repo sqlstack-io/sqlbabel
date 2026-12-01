@@ -556,12 +556,21 @@ default = "allow"
 failure = "loud"
 reason = "Recordings hold TIME values at microseconds, so no recording shows a TIME with a non-zero sub-microsecond part, although Snowflake keeps nanoseconds. TIME is held in DuckDB's TIME_NS; text read as a TIME with a non-zero sub-microsecond part raises, and such a literal is refused. The failure is loud, never a wrong value."
 
+# ANY_VALUE is documented to return some value of its group, so another value of the same group is
+# as right as Snowflake's: a recorded case passes when the converted value is one of its group's.
 [divergences.any_value_choice]
 constructs = ["fn:ANY_VALUE"]
 replay = "warn"
 default = "allow"
+failure = "member"
+reason = "ANY_VALUE returns some value of the group, and Snowflake and DuckDB may choose different ones. The converted SQL returns one of the group's values, never a value outside the group."
+
+[divergences.any_value_float_zero]
+constructs = ["fn:ANY_VALUE"]
+replay = "warn"
+default = "allow"
 failure = "loud"
-reason = "ANY_VALUE returns some value of the group, and Snowflake and DuckDB may choose different ones. The converted SQL returns the group's one value, which recordings prove every engine chooses, and raises for a group holding different values or NULL beside a value. The failure is loud, never a wrong value."
+reason = "Snowflake's ANY_VALUE of a FLOAT group holding a zero can return a zero whose sign no row of the group holds, as recordings show for a group of positive zeros answered with -0. The converted SQL raises for a FLOAT group holding a zero of either sign, naming MIN or MAX as the deterministic alternative. The failure is loud, never a wrong value."
 
 [divergences.float_decimal_digits]
 constructs = ["node:cast", "node:try_cast"]

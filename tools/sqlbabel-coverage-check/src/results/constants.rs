@@ -82,3 +82,6 @@ pub const EFFECT_RESULTS_DIR: &str = "results";
 pub const PROBE_PHASES: [&str; 2] = ["before", "after"];
 /// The declared divergences whose raise shows a result depends on a row order the source engine leaves unspecified.
 pub const ROW_ORDER_DIVERGENCES: [&str; 1] = ["aggregate_row_order"];
+
+/// The keys of a policy divergence that let a DOUBLE result differ within ULPs.
+pub const TOLERANCE_KEYS: [&str; 2] = ["float64_ulps", "float64_family_ulps"];

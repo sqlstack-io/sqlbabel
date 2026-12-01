@@ -27,12 +27,9 @@ forms = ["db.query.select"]
 constructs = ["node:table"]
 forms = ["db.query.select-table-reference"]
 
-# Every case orders its rows, so a statement matching only within ULPs counts neither for nor against
-# ORDER BY; any other ORDER BY statement still does. Its own obligations show what it must do.
 [[link]]
 constructs = ["clause:order_by"]
 forms = ["db.query.select-orderby"]
-except_within_ulps = true
 
 [[link]]
 constructs = ["clause:group_by"]

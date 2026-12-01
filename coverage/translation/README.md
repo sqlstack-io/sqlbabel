@@ -12,14 +12,18 @@ separately from syntax coverage, and every figure comes from the checker.
 - `form-links.toml`: how constructs link to catalogue forms. A function call links by name to every
   function form whose grammar calls that name; this file links operators, clauses, casts and the
   rest, and lists the constructs that name no form of their own. A `[[link]]` with
-  `except_within_ulps = true` skips statements matching only within ULPs: they count neither for
-  nor against its forms, while every other statement it links still does. A `[[link]]` with
   `shell = true` marks its forms as shells, grammar nearly every statement wraps other forms in,
   such as identifiers. Only the cases a shell form's own required obligations cite credit it. A
   refused statement counts against it when the refusal names one of its constructs or the whole
   statement, or when the statement links no form but shells; a statement that differs counts
   against it only in that last case. A shell form needs a required obligation citing a case, and
   its links are all shells or none.
+- The policy verify judged the statements by (`--policy`): the constructs of its divergences that
+  set `float64_ulps` or `float64_family_ulps` are the ones a result may differ within ULPs for. A
+  statement matching only within ULPs counts only for the forms those constructs reach, and neither
+  for nor against its other forms or their obligations. A statement using none of them counts for
+  every form it links, and a listed construct that calls no catalogued function form fails the
+  measure. The report records the policy's SHA-256.
 - `argument-types.toml` (optional): for a function name several forms share, the type families
   each form's first argument takes (`[[form]]` with `id` and `first`), as the dialect's converter
   names them. A statement recording its calls with their argument types links a call only to the

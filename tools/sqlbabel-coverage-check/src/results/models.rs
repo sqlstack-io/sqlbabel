@@ -189,9 +189,6 @@ impl UncreditedReason {
 pub struct FormLink {
     pub constructs: Vec<String>,
     pub forms: Vec<String>,
-    /// Whether a statement matching only within ULPs skips this link, counting neither for nor against its forms.
-    #[serde(default)]
-    pub except_within_ulps: bool,
     /// Whether the forms are shells: grammar most statements wrap other forms in, such as identifiers. A shell form is credited only by the cases its own required obligations cite, and blamed only for a refusal of its own constructs, of the whole statement, or of a statement that links no other form.
     #[serde(default)]
     pub shell: bool,
@@ -386,6 +383,10 @@ pub struct ResultsFiles {
     pub retired: BTreeSet<String>,
     /// Each form `argument-types.toml` lists, with the type families its first argument takes; empty without the file.
     pub argument_types: BTreeMap<String, BTreeSet<String>>,
+    /// The constructs of the policy's divergences that let a result differ within ULPs: a statement matching only within ULPs counts for the forms they reach and neither for nor against its other forms. Empty until a policy is read, which charges every linked form.
+    pub tolerance: BTreeSet<String>,
+    /// SHA-256 of the policy file `tolerance` comes from; empty without one.
+    pub policy_sha256: String,
 }
 
 /// `argument-types.toml`: for function names several forms share, the type families each form's first argument takes, so a typed call links only to its own forms.
@@ -518,6 +519,8 @@ pub struct ResultsReport {
     pub unlinked_statements: Vec<String>,
     /// SHA-256 of the function-name index, which a `function-links` sign-off names.
     pub function_links_sha256: String,
+    /// SHA-256 of the policy file whose ULP divergences name the constructs a within-ULP match is charged to.
+    pub policy_sha256: String,
     pub form_results: Vec<FormResult>,
     pub statement_outcomes: BTreeMap<String, StatementOutcome>,
     pub obligations: ObligationTally,
@@ -530,6 +533,9 @@ pub struct ResultsReport {
     pub uncited_cases: Vec<String>,
     /// The obligation ids withdrawn in `retired-obligations.toml`.
     pub retired_obligations: BTreeSet<String>,
+    /// The statements a signed declared-refusal group lists, each raising exactly that group's divergence.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub declared_refusals: BTreeSet<String>,
     /// Each case the links file leaves uncredited, with its reason.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub uncredited_cases: BTreeMap<String, UncreditedReason>,
@@ -548,6 +554,9 @@ pub struct ResultsBaseline {
     /// The withdrawn obligation ids; dropping any other obligation regresses.
     #[serde(default)]
     pub retired: BTreeSet<String>,
+    /// The statements raising their signed declared-refusal group's divergence; leaving matching for that raise is declared, not a regression.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub declared_refusals: BTreeSet<String>,
 }
 
 /// How a report differs from the baseline.
@@ -555,6 +564,8 @@ pub struct ResultsBaseline {
 pub struct ResultsDiff {
     /// Drops out of matching, or from refused to differs; these fail the gate.
     pub regressions: Vec<String>,
+    /// Statements leaving matching for exactly their signed declared-refusal group's raise.
+    pub declared: Vec<String>,
     /// Every other change; the baseline must be re-recorded to hold them.
     pub changes: Vec<String>,
 }

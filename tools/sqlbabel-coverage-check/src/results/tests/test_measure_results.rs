@@ -1,13 +1,16 @@
+use crate::check::tests::helpers::write;
+use crate::results::main::load_tolerance::load_tolerance;
 use crate::results::models::{ResultState, StatementOutcome};
 use crate::results::tests::helpers::receipt_problems;
 use crate::results::tests::helpers::{
-    LINKS, SHAPE_FORMS, WITHIN_LINKS, form_state, list, list_signoff, measure, nothing, statement,
-    typed_credits,
+    COUNT_IF_CASE, LINKS, SHAPE_FORMS, WITHIN_LINKS, citing, form_state, list, list_signoff,
+    measure, measure_tolerant, nothing, obligation, statement, typed_credits,
 };
 use crate::results::tests::test_types::MicrosecondReceiptTestCase;
 use crate::results::tests::test_types::{
-    CallShapeTestCase, FormStateTestCase, LinkTestCase, ListedMatchTestCase, RefusalTestCase,
-    RefusedConstructTestCase, TypedCallTestCase, WithinUlpsLinkTestCase,
+    CallShapeTestCase, FormStateTestCase, LinkTestCase, ListedMatchTestCase,
+    PolicyToleranceTestCase, RefusalTestCase, RefusedConstructTestCase, ToleranceProblemTestCase,
+    ToleranceTestCase, TypedCallTestCase,
 };
 
 /// Text calls go to `sf.functions.length`, geometry ones to `sf.functions.length-geometry`.
@@ -17,8 +20,9 @@ const LENGTH_TYPES: &str = "[[form]]\nid = \"sf.functions.length\"\nfirst = [\"T
 const COUNT_IF: &str = "sf.functions.count-if";
 const IFF: &str = "sf.functions.iff";
 const SELECT: &str = "sf.query.select";
-const TOP: &str = "sf.query.select.top";
 const COUNT_IF_CONSTRUCTS: &[&str] = &["fn:COUNT_IF", "node:column", "node:select"];
+/// A COUNT_IF case matching only within ULPs.
+const WITHIN_ULPS: &str = "translation/functions/count-if.toml#t002";
 
 #[test]
 fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state() {
@@ -444,63 +448,78 @@ fn given_a_refusal_naming_one_construct_when_measuring_then_only_its_forms_are_r
 }
 
 #[test]
-fn given_an_order_by_link_excepting_within_ulps_when_measuring_then_only_those_matches_stop_counting_for_it()
+fn given_a_statement_matching_within_ulps_when_measuring_then_it_counts_only_for_the_forms_its_tolerance_reaches()
  {
-    use StatementOutcome::{DeclaredDivergence, Differs, Matching, MatchingWithinUlps, Refused};
+    use ResultState::{Matching, MatchingWithinUlps};
     let test_cases = [
-        WithinUlpsLinkTestCase {
-            description: "excepted: the within-ULP match links nothing, the exact match still does",
-            except_within_ulps: true,
-            outcomes: &[Matching, MatchingWithinUlps],
-            expected_order_by: (ResultState::NoObligations, 1),
+        ToleranceTestCase {
+            description: "IFF tolerant beside COUNT_IF: the within-ULP match counts for IFF alone",
+            tolerance: &["fn:IFF"],
+            within_ulps: &["fn:IFF", "fn:COUNT_IF"],
+            exact: true,
+            expected_count_if: (Matching, 1),
+            expected_iff: 1,
         },
-        WithinUlpsLinkTestCase {
-            description: "not excepted: the within-ULP match counts for ORDER BY too",
-            except_within_ulps: false,
-            outcomes: &[Matching, MatchingWithinUlps],
-            expected_order_by: (ResultState::NoObligations, 2),
+        ToleranceTestCase {
+            description: "a ULP drift in COUNT_IF alone, no tolerance construct used: it still counts for COUNT_IF",
+            tolerance: &["fn:IFF"],
+            within_ulps: &["fn:COUNT_IF"],
+            exact: true,
+            expected_count_if: (MatchingWithinUlps, 2),
+            expected_iff: 0,
         },
-        WithinUlpsLinkTestCase {
-            description: "excepted, beside an ORDER BY statement that differs: the form differs",
-            except_within_ulps: true,
-            outcomes: &[MatchingWithinUlps, Differs],
-            expected_order_by: (ResultState::Differs, 1),
+        ToleranceTestCase {
+            description: "a policy with no tolerance: the within-ULP match counts for every form it links",
+            tolerance: &[],
+            within_ulps: &["fn:IFF", "fn:COUNT_IF"],
+            exact: true,
+            expected_count_if: (MatchingWithinUlps, 2),
+            expected_iff: 1,
         },
-        WithinUlpsLinkTestCase {
-            description: "excepted, beside an ORDER BY statement whose declared divergence raised: the form is refused",
-            except_within_ulps: true,
-            outcomes: &[MatchingWithinUlps, DeclaredDivergence],
-            expected_order_by: (ResultState::Refused, 1),
+        ToleranceTestCase {
+            description: "COUNT_IF tolerant: it carries the within-ULP match and IFF does not",
+            tolerance: &["fn:COUNT_IF"],
+            within_ulps: &["fn:IFF", "fn:COUNT_IF"],
+            exact: true,
+            expected_count_if: (MatchingWithinUlps, 2),
+            expected_iff: 0,
         },
-        WithinUlpsLinkTestCase {
-            description: "excepted, beside a refused ORDER BY statement: the form is refused",
-            except_within_ulps: true,
-            outcomes: &[MatchingWithinUlps, Refused],
-            expected_order_by: (ResultState::Refused, 1),
+        ToleranceTestCase {
+            description: "both tolerant: both carry it",
+            tolerance: &["fn:IFF", "fn:COUNT_IF"],
+            within_ulps: &["fn:IFF", "fn:COUNT_IF"],
+            exact: true,
+            expected_count_if: (MatchingWithinUlps, 2),
+            expected_iff: 1,
+        },
+        ToleranceTestCase {
+            description: "COUNT_IF linked only by a within-ULP match charged to IFF: it stays unmeasured",
+            tolerance: &["fn:IFF"],
+            within_ulps: &["fn:IFF", "fn:COUNT_IF"],
+            exact: false,
+            expected_count_if: (ResultState::Unmeasured, 0),
+            expected_iff: 1,
         },
     ];
     for test_case in test_cases {
-        let links = format!(
-            "[[link]]\nconstructs = [\"node:select\"]\nforms = [\"{SELECT}\"]\n\
-             [[link]]\nconstructs = [\"clause:order_by\"]\nforms = [\"{TOP}\"]\n\
-             except_within_ulps = {}\n\
-             [[no_form]]\nconstructs = [\"node:column\"]\nreason = \"part of other forms\"\n",
-            test_case.except_within_ulps
+        let mut statements = vec![statement(
+            WITHIN_ULPS,
+            StatementOutcome::MatchingWithinUlps,
+            test_case.within_ulps,
+        )];
+        statements.extend(
+            test_case
+                .exact
+                .then(|| statement(COUNT_IF_CASE, StatementOutcome::Matching, &["fn:COUNT_IF"])),
         );
-        let statements: Vec<_> = test_case
-            .outcomes
-            .iter()
-            .enumerate()
-            .map(|(number, outcome)| {
-                statement(
-                    &format!("f.toml#s{number}"),
-                    *outcome,
-                    &["node:select", "clause:order_by", "node:column"],
-                )
-            })
+        let obligations: String = test_case
+            .exact
+            .then(|| obligation(1, &citing(COUNT_IF_CASE)))
+            .into_iter()
             .collect();
 
-        let report = measure(statements, (&links, "", "")).expect("measures");
+        let report = measure_tolerant(statements, (LINKS, &obligations, ""), test_case.tolerance)
+            .expect(test_case.description);
 
         let found = |id: &str| {
             let form = report
@@ -510,16 +529,98 @@ fn given_an_order_by_link_excepting_within_ulps_when_measuring_then_only_those_m
                 .expect("form");
             (form.state, form.statements)
         };
-        let within_ulps_kept = test_case
-            .outcomes
-            .iter()
-            .enumerate()
-            .all(|(number, outcome)| {
-                report.statement_outcomes.get(&format!("f.toml#s{number}")) == Some(outcome)
-            });
         assert_eq!(
-            (found(TOP), found(SELECT).1, within_ulps_kept),
-            (test_case.expected_order_by, test_case.outcomes.len(), true),
+            (found(COUNT_IF), found(IFF).1),
+            (test_case.expected_count_if, test_case.expected_iff),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_tolerance_construct_calling_no_catalogued_form_when_measuring_then_it_fails_closed() {
+    let test_cases = [
+        ToleranceProblemTestCase {
+            description: "a function the catalogue has no form for",
+            tolerance: "fn:NOSUCH",
+            expected_problem: "tolerance construct fn:NOSUCH calls no catalogued function form",
+        },
+        ToleranceProblemTestCase {
+            description: "a construct that is no function call",
+            tolerance: "node:select",
+            expected_problem: "tolerance construct node:select calls no catalogued function form",
+        },
+    ];
+    for test_case in test_cases {
+        let statements = vec![statement(
+            WITHIN_ULPS,
+            StatementOutcome::MatchingWithinUlps,
+            &["fn:COUNT_IF"],
+        )];
+
+        let problems = measure_tolerant(statements, (LINKS, "", ""), &[test_case.tolerance])
+            .expect_err(test_case.description);
+
+        assert_eq!(
+            problems,
+            vec![test_case.expected_problem.to_owned()],
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_policy_when_loading_its_tolerance_then_only_divergences_setting_ulps_name_constructs() {
+    let test_cases = [
+        PolicyToleranceTestCase {
+            description: "a flat and a family tolerance, beside a divergence with none",
+            policy: "[divergences.sin]\nconstructs = [\"fn:SIN\"]\nfloat64_ulps = 1\n\
+                     [divergences.moments]\nconstructs = [\"fn:VAR_SAMP\", \"fn:STDDEV\"]\n\
+                     [divergences.moments.float64_family_ulps]\nsmall = 1\n\
+                     [divergences.upper]\nconstructs = [\"fn:UPPER\"]\n",
+            expected_constructs: &["fn:SIN", "fn:STDDEV", "fn:VAR_SAMP"],
+            expected_problem: "",
+        },
+        PolicyToleranceTestCase {
+            description: "no divergences",
+            policy: "[comparator]\nrow_order = \"exact\"\n",
+            expected_constructs: &[],
+            expected_problem: "",
+        },
+        PolicyToleranceTestCase {
+            description: "a tolerance naming forms but no constructs",
+            policy: "[divergences.wide]\nforms = [\"sf.functions.iff\"]\nfloat64_ulps = 1\n",
+            expected_constructs: &[],
+            expected_problem: "divergence wide sets a ULP tolerance but names no constructs",
+        },
+    ];
+    for test_case in test_cases {
+        let directory = tempfile::tempdir().expect("directory");
+        write(directory.path(), "policy.toml", test_case.policy);
+
+        let (constructs, problem) = load_tolerance(&directory.path().join("policy.toml"))
+            .map_or_else(
+                |problems| (Vec::new(), problems.join("; ")),
+                |(constructs, _)| (constructs.into_iter().collect(), String::new()),
+            );
+
+        assert_eq!(
+            (
+                constructs,
+                problem.is_empty(),
+                problem.ends_with(test_case.expected_problem)
+            ),
+            (
+                test_case
+                    .expected_constructs
+                    .iter()
+                    .map(|key| (*key).to_owned())
+                    .collect::<Vec<String>>(),
+                test_case.expected_problem.is_empty(),
+                true
+            ),
             "{}",
             test_case.description
         );

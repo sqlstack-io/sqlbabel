@@ -71,13 +71,50 @@ pub(crate) struct RefusedConstructTestCase {
     pub(crate) expected_select: ResultState,
 }
 
-/// Outcomes of statements that each use the query shell and ORDER BY, whether the ORDER BY link excepts within-ULP matches, and what each form shows.
-pub(crate) struct WithinUlpsLinkTestCase {
+/// The constructs a policy lets differ within ULPs, those of a statement matching only within ULPs beside COUNT_IF's exactly matching cited case, and what COUNT_IF and IFF show.
+pub(crate) struct ToleranceTestCase {
     pub(crate) description: &'static str,
-    pub(crate) except_within_ulps: bool,
-    pub(crate) outcomes: &'static [StatementOutcome],
-    /// The ORDER BY form's state and linked statement count.
-    pub(crate) expected_order_by: (ResultState, usize),
+    pub(crate) tolerance: &'static [&'static str],
+    pub(crate) within_ulps: &'static [&'static str],
+    /// Whether COUNT_IF's exactly matching case, and the obligation citing it, are there too.
+    pub(crate) exact: bool,
+    /// COUNT_IF's state and linked statement count.
+    pub(crate) expected_count_if: (ResultState, usize),
+    /// IFF's linked statement count.
+    pub(crate) expected_iff: usize,
+}
+
+/// A policy's text, and the constructs it lets differ within ULPs and the problem it raises, empty for none.
+pub(crate) struct PolicyToleranceTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) policy: &'static str,
+    pub(crate) expected_constructs: &'static [&'static str],
+    pub(crate) expected_problem: &'static str,
+}
+
+/// A tolerance construct, and the problem the measure fails with.
+pub(crate) struct ToleranceProblemTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) tolerance: &'static str,
+    pub(crate) expected_problem: &'static str,
+}
+
+/// The outcome and codes `DIVERGED` moves to from matching, the declared refusals and sign-offs measured beside it, and how the diff must file the move.
+pub(crate) struct DeclaredDiffTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) head: (StatementOutcome, Vec<String>),
+    pub(crate) declared: String,
+    pub(crate) review: String,
+    /// The statement's line is filed as declared, not as a regression.
+    pub(crate) expected_declared: bool,
+}
+
+/// A head listing the statement as declared, its outcome there after matching, and how the diff must file it.
+pub(crate) struct DeclaredListingTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) head: StatementOutcome,
+    /// The regressions and declared lines the diff reports.
+    pub(crate) expected_counts: (usize, usize),
 }
 
 /// A statement's outcome in the baseline and now, and whether the change regresses.

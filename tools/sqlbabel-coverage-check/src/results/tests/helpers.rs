@@ -15,9 +15,10 @@ use crate::results::main::effect_receipt_problems::effect_receipt_problems;
 use crate::results::main::load_results_files::load_results_files;
 use crate::results::main::measure_results::measure_results;
 use crate::results::main::microsecond_receipt_problems::microsecond_receipt_problems;
+use crate::results::main::results_baseline::results_baseline;
 use crate::results::models::{
-    EffectCitation, RecordedCall, RecordedStatement, ResultState, ResultsBaseline, ResultsReport,
-    StatementOutcome, StatementsFile,
+    EffectCitation, RecordedCall, RecordedStatement, ResultState, ResultsBaseline, ResultsDiff,
+    ResultsReport, StatementOutcome, StatementsFile,
 };
 
 /// Links the plain select to its form and a window over IFF to the TOP form; columns name none.
@@ -323,6 +324,15 @@ pub(crate) fn measure_linked(
     links: &str,
     (obligations, retired): (&str, &str),
 ) -> Result<ResultsReport, Vec<String>> {
+    measure_tolerant(statements, (links, obligations, retired), &[])
+}
+
+/// As `measure_linked`, with `tolerance` as the constructs the policy lets differ within ULPs.
+pub(crate) fn measure_tolerant(
+    statements: Vec<RecordedStatement>,
+    (links, obligations, retired): (&str, &str, &str),
+    tolerance: &[&str],
+) -> Result<ResultsReport, Vec<String>> {
     let directory = tempfile::tempdir().expect("directory");
     let root = tree(directory.path());
     let translation = directory.path().join("translation");
@@ -331,7 +341,8 @@ pub(crate) fn measure_linked(
     write(&translation, "retired-obligations.toml", retired);
     count_if_cases(directory.path());
     let coverage = load_coverage(&root, None).expect("coverage loads");
-    let files = load_results_files((&translation, &directory.path().join("cases")), &coverage)?;
+    let mut files = load_results_files((&translation, &directory.path().join("cases")), &coverage)?;
+    files.tolerance = tolerance.iter().map(|key| (*key).to_owned()).collect();
     measure_results(
         &coverage,
         &files,
@@ -374,12 +385,9 @@ pub(crate) fn declared_signoff(divergence: &str, statements: &[&str]) -> String 
     )
 }
 
-/// COUNT_IF's state and the matching and matching-with-declared-refusals form counts, measured with its cited matching case and each of `extra`'s references, outcomes and codes, or the problems joined by lines.
-pub(crate) fn declared_state(
-    extra: &[(&str, StatementOutcome, Vec<String>)],
-    files: (&str, &str),
-) -> Result<(ResultState, usize, usize), String> {
-    let statements = std::iter::once(statement(
+/// COUNT_IF's cited matching case, then each of `extra`'s references, outcomes and codes.
+fn declared_statements(extra: &[(&str, StatementOutcome, Vec<String>)]) -> Vec<RecordedStatement> {
+    std::iter::once(statement(
         COUNT_IF_CASE,
         StatementOutcome::Matching,
         &["fn:COUNT_IF"],
@@ -392,8 +400,16 @@ pub(crate) fn declared_state(
                 ..statement(reference, *outcome, &["fn:COUNT_IF"])
             }),
     )
-    .collect();
-    let report = measure_declared(statements, files).map_err(|problems| problems.join("\n"))?;
+    .collect()
+}
+
+/// COUNT_IF's state and the matching and matching-with-declared-refusals form counts, measured with its cited matching case and each of `extra`'s references, outcomes and codes, or the problems joined by lines.
+pub(crate) fn declared_state(
+    extra: &[(&str, StatementOutcome, Vec<String>)],
+    files: (&str, &str),
+) -> Result<(ResultState, usize, usize), String> {
+    let report = measure_declared(declared_statements(extra), files)
+        .map_err(|problems| problems.join("\n"))?;
     let form = report
         .form_results
         .iter()
@@ -404,6 +420,24 @@ pub(crate) fn declared_state(
         report.forms.matching,
         report.forms.matching_with_declared_refusals,
     ))
+}
+
+/// The diff of a measure where `DIVERGED` matches against one where it has `head`'s outcome and codes under the given declared refusals and sign-offs, or the head's problems joined by lines.
+pub(crate) fn declared_diff(
+    head: (StatementOutcome, Vec<String>),
+    files: (&str, &str),
+) -> Result<ResultsDiff, String> {
+    let measured = |extra: &[(&str, StatementOutcome, Vec<String>)], files: (&str, &str)| {
+        measure_declared(declared_statements(extra), files)
+            .map(|report| results_baseline(&report))
+            .map_err(|problems| problems.join("\n"))
+    };
+    let base = measured(
+        &[(DIVERGED, StatementOutcome::Matching, Vec::new())],
+        ("", ""),
+    )?;
+    let head = measured(&[(DIVERGED, head.0, head.1)], files)?;
+    Ok(diff_results(&base, &head))
 }
 
 /// Whether a form going from `base` to `head` regresses, and how many changes the diff reports in all.

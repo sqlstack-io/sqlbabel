@@ -37,7 +37,7 @@ fn listed_forms(files: &ResultsFiles) -> BTreeSet<&str> {
 }
 
 /// The statements of every signed-off declared-refusal group, each of which must have raised its group's divergence where the source returned rows; or a problem for each that did not.
-fn accepted_statements<'a>(
+pub(crate) fn accepted_statements<'a>(
     files: &'a ResultsFiles,
     statements: &[RecordedStatement],
 ) -> Result<BTreeSet<&'a str>, Vec<String>> {
@@ -115,10 +115,10 @@ fn effect_forms(files: &ResultsFiles) -> BTreeSet<&str> {
         .collect()
 }
 
-/// The forms each statement counts for: an uncredited one none, a refused one only for the forms its refusal names, a refused or differing one also for its shells when no other form it names takes it, any other for its forms other than shells, and a cited case also for the cited and shell forms its obligations name unless its refusal names other forms.
+/// The forms each statement counts for: an uncredited one none, a refused one only for the forms its refusal names, a refused or differing one also for its shells when no other form it names takes it, any other for its forms other than shells, and a cited case also for the cited and shell forms its obligations name unless its refusal names other forms; a statement `charged` names counts only for the forms charged to it.
 pub(crate) fn link_all<'a>(
     statements: &'a [RecordedStatement],
-    functions: &FunctionIndex,
+    (functions, charged): (&FunctionIndex, &BTreeMap<&str, BTreeSet<String>>),
     files: &ResultsFiles,
 ) -> Result<Links<'a>, Vec<String>> {
     let cited = cited_cases(files);
@@ -164,6 +164,9 @@ pub(crate) fn link_all<'a>(
                     .cloned(),
             );
         }
+        if let Some(charged) = charged.get(statement.reference.as_str()) {
+            forms.retain(|form| charged.contains(form));
+        }
         if links.insert(&statement.reference, forms).is_some() {
             return Err(vec![format!(
                 "statement {} listed twice",
@@ -185,7 +188,7 @@ pub(crate) fn link_all<'a>(
 pub(crate) fn form_results(
     coverage: &SyntaxCoverage,
     files: &ResultsFiles,
-    (statements, links): (&[RecordedStatement], &Links),
+    (statements, links, accepted): (&[RecordedStatement], &Links, &BTreeSet<&str>),
     states: &BTreeMap<String, ObligationState>,
 ) -> Result<Vec<FormResult>, Vec<String>> {
     let mut unmet: BTreeMap<&str, Vec<String>> = BTreeMap::new();
@@ -215,7 +218,6 @@ pub(crate) fn form_results(
         }
     }
     let listed = listed_forms(files);
-    let accepted = accepted_statements(files, statements)?;
     let mut problems: Vec<String> = Vec::new();
     let mut results: Vec<FormResult> = Vec::new();
     for (id, family) in catalogued_forms(coverage, None) {
@@ -242,7 +244,7 @@ pub(crate) fn form_results(
         results.push(form_result(
             (id, family),
             is_listed,
-            (statements, &accepted),
+            (statements, accepted),
             (unmet_here, declared.contains(id)),
         ));
     }
@@ -289,7 +291,11 @@ pub(crate) fn assemble(
     files: &ResultsFiles,
     functions: FunctionIndex,
     (statements, links): (&[RecordedStatement], &Links),
-    (form_results, obligation_states): (Vec<FormResult>, BTreeMap<String, ObligationState>),
+    (form_results, obligation_states, accepted): (
+        Vec<FormResult>,
+        BTreeMap<String, ObligationState>,
+        BTreeSet<&str>,
+    ),
 ) -> ResultsReport {
     let mut obligations = ObligationTally::default();
     for state in obligation_states.values() {
@@ -336,6 +342,7 @@ pub(crate) fn assemble(
             statement.outcome.recorded() && !with_forms.contains(statement.reference.as_str())
         }),
         function_links_sha256: functions.sha256,
+        policy_sha256: files.policy_sha256.clone(),
         statement_outcomes: statements
             .iter()
             .map(|statement| (statement.reference.clone(), statement.outcome))
@@ -348,6 +355,7 @@ pub(crate) fn assemble(
         }),
         uncited_cases: uncited_cases(&files.obligations, statements),
         retired_obligations: files.retired.clone(),
+        declared_refusals: accepted.into_iter().map(str::to_owned).collect(),
         obligation_states,
         uncredited_cases: uncredited
             .into_iter()

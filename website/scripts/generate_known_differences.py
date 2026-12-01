@@ -67,7 +67,13 @@ ENTRY = re.compile(r"KnownDifference \{(.*?)\}", re.S)
 FIELD = re.compile(r"(\w+):\s*(Some\(\s*" + STRING + r",?\s*\)|None|" + STRING + r"|[\w:]+),", re.S)
 FIELDS = ("name", "title", "differs", "fine_when", "wrong_when", "failure")
 # How each failure mode shows to a user; the mode names themselves stay internal.
-FAILS_WITH = {"Value": "a different value", "Loud": "an error"}
+FAILS_WITH = {
+    "Value": "a different value",
+    "Member": "another of the group's values",
+    "Loud": "an error",
+}
+# The failures whose converted SQL can return a value other than Snowflake's.
+DIFFERENT = (FAILS_WITH["Value"], FAILS_WITH["Member"])
 DEFAULT = {"allow": "allowed", "refuse": "refused"}
 # What every entry that fails with an error says at the end of `wrong_when`; the page says it once.
 RAISES = ": DuckDB raises an error where Snowflake returns a value, never a different value."
@@ -93,7 +99,7 @@ AREAS = {
         "mode_ties",
         "array_agg_order",
         "listagg_order",
-        "any_value_choice",
+        "any_value_float_zero",
     ),
     "Python and project": ("python_value_crossing",),
 }
@@ -156,7 +162,7 @@ def section(entry: dict[str, str], default: str, level: str) -> list[str]:
 
 def table(known: list[dict[str, str]], default: dict[str, str]) -> list[str]:
     """The ones that can return a different value, then the ones that raise an error, by area."""
-    value = [entry for entry in known if entry["failure"] == FAILS_WITH["Value"]]
+    value = [entry for entry in known if entry["failure"] in DIFFERENT]
     loud = {entry["name"]: entry for entry in known if entry["failure"] == FAILS_WITH["Loud"]}
     listed = [name for names in AREAS.values() for name in names]
     unlisted = sorted(set(loud) - set(listed))
@@ -203,7 +209,7 @@ def refuse_allowed(known: list[dict[str, str]], default: dict[str, str]) -> list
     names = [
         entry["name"]
         for entry in known
-        if entry["failure"] == FAILS_WITH["Value"] and default[entry["name"]] == "allowed"
+        if entry["failure"] in DIFFERENT and default[entry["name"]] == "allowed"
     ]
     refusals = [f"{name} = false" for name in names]
     return [ALLOW_BEGIN, "", "```toml", "[allow]", *refusals, "```", "", ALLOW_END]
@@ -237,9 +243,7 @@ def refused_list(known: list[dict[str, str]], default: dict[str, str]) -> list[s
     if stray:
         raise SystemExit(f"REFUSED_UNTIL in {__file__} names ones the defaults allow: {stray}")
     by_value = sorted(name for name in names if name not in REFUSED_UNTIL)
-    loud = [
-        e["name"] for e in known if e["name"] in by_value and e["failure"] != FAILS_WITH["Value"]
-    ]
+    loud = [e["name"] for e in known if e["name"] in by_value and e["failure"] not in DIFFERENT]
     if loud:
         raise SystemExit(f"{loud} are refused but only raise an error; give each a REFUSED_UNTIL")
     lines = [

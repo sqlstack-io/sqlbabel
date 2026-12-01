@@ -6,10 +6,10 @@
 		<title>SQLBabel · Evidence-backed SQL translation</title>
 		<meta
 			name="description"
-			content="Translate Snowflake, Databricks, BigQuery and Postgres SQL to DuckDB. Every rule is proven against real warehouse results. When SQLBabel won't translate, it tells you exactly why."
+			content="Translate warehouse SQL to DuckDB. Every rule is proven against real warehouse results. When SQLBabel won't translate, it tells you exactly why."
 		/>
 		<meta property="og:title" content="SQLBabel · Evidence-backed SQL translation" />
-		<meta property="og:description" content="Translate Snowflake, Databricks, BigQuery and Postgres SQL to DuckDB. Every rule is proven against real warehouse results. When SQLBabel won't translate, it tells you exactly why." />
+		<meta property="og:description" content="Translate warehouse SQL to DuckDB. Every rule is proven against real warehouse results. When SQLBabel won't translate, it tells you exactly why." />
 		<meta property="og:type" content="website" />
 		<meta property="og:image" content="https://sqlbabel.io/assets/og-sqlbabel-card.png" />
 		<meta property="og:image:width" content="1200" />
@@ -85,7 +85,7 @@
 				<div class="wrap">
 					<div class="section-head">
 						<h2>From warehouse SQL to DuckDB SQL</h2>
-						<p>Snowflake today. Check it, convert it, and know exactly what was refused and why.</p>
+						<p>Check it, convert it, and know exactly what was refused and why.</p>
 					</div>
 
 					<div class="steps">
@@ -93,7 +93,7 @@
 							<div class="step-text">
 								<span class="num">01 · Check</span>
 								<h3>Catch what the warehouse would reject</h3>
-								<p>Snowflake today: parses Snowflake SQL and reports the syntax Snowflake would reject. No schema needed. Each error has a code and the exact span; rejections also come with a fix.</p>
+								<p>Finds the syntax the warehouse would reject, with no schema needed. Each error has a code, the exact span and a fix.</p>
 								<p class="more"><a href="/docs/cli/check/">How checking works →</a></p>
 							</div>
 <pre class="terminal" data-example="intersect"><span class="cmd">sqlbabel check query.sql</span>
@@ -110,8 +110,8 @@ sqlbabel check: found 1 problem</pre>
 						<div class="step">
 							<div class="step-text">
 								<span class="num">02 · Convert</span>
-								<h3>DuckDB SQL that keeps Snowflake's meaning</h3>
-								<p>Uses your sources' types and only verified rules. NUMBER(12,2) / 3 keeps Snowflake's 8 decimal places.</p>
+								<h3>DuckDB SQL that keeps the warehouse's meaning</h3>
+								<p>Uses your sources' types and only verified rules. Here, NUMBER(12,2) / 3 keeps Snowflake's 8 decimal places.</p>
 								<p class="more"><a href="/docs/cli/convert/">How conversion works →</a></p>
 							</div>
 <pre class="terminal" data-example="division preamble=div.sql"><span class="cm">-- div.sql, with TOTAL as NUMBER(12,2) in sources/orders.yml</span>
@@ -157,7 +157,7 @@ sqlbabel convert: refused, 1 refusal</pre>
 							<div class="step-text">
 								<span class="num">04 · Decide what to accept</span>
 								<h3>Known differences are your call</h3>
-								<p>Some Snowflake behaviour has no exact match in DuckDB, like <code>HASH</code>. Each known difference says when it's fine and when it gives a wrong result. You refuse it, allow it or replace it with your own SQL.</p>
+								<p>Some warehouse behaviour has no exact match in DuckDB, like <code>HASH</code>. Each known difference says when it's fine and when it gives a wrong result. You refuse it, allow it or replace it with your own SQL.</p>
 								<p class="more"><a href="/docs/policy/">Refuse, allow or replace →</a></p>
 							</div>
 <pre class="terminal" data-example="hash-policy preamble=sqlbabel.toml"><span class="cm"># sqlbabel.toml</span>
@@ -242,8 +242,8 @@ conversion.converted          <span class="cm"># True</span></pre>
 						</div>
 						<!-- /figure:TRANSLATION_PCT -->
 						<div class="item">
-							<h3>Rules checked against Snowflake</h3>
-							<p>A rule converts only what real Snowflake results back. Anything else gets a clear no.</p>
+							<h3>Rules checked against the real warehouse</h3>
+							<p>A rule converts only what real warehouse results back. Anything else gets a clear no.</p>
 						</div>
 					</div>
 				</div>
@@ -257,8 +257,8 @@ conversion.converted          <span class="cm"># True</span></pre>
 							Install it with pip, then check a file or convert it with your tables declared in sources/*.yml.
 						</p>
 						<ul>
-							<li>Snowflake to DuckDB, for running warehouse SQL against small fixtures locally or in CI.</li>
-							<li>No account, server or Snowflake connection needed.</li>
+							<li>Warehouse SQL to DuckDB, for running it against small fixtures locally or in CI.</li>
+							<li>No account, server or warehouse connection needed.</li>
 							<li>One binary for the command line, and a Python package with the same engine.</li>
 							<li>Free and open source, Apache-2.0.</li>
 						</ul>
@@ -276,7 +276,7 @@ SELECT CAST(1 AS DECIMAL(1, 0)) AS "TOTAL"
 			<section class="closing">
 				<div class="wrap">
 					<h2>Try it on your own SQL</h2>
-					<p>Paste warehouse SQL (Snowflake today) into the playground, or read the docs for the command line, Python and every diagnostic.</p>
+					<p>Try it in the playground, or read the docs for the command line, Python and every diagnostic.</p>
 					<div class="actions">
 						<a class="button primary" href="/playground/">Try the playground</a>
 						<a class="button" href="/docs/">Read the docs</a>
