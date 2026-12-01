@@ -7045,6 +7045,28 @@ cases = ["cases/translation/functions/current-timezone.pa.hand.toml#p001"]
 required = true
 
 [[obligation]]
+id = "db.functions.current-timezone.t002"
+form = "db.functions.current-timezone"
+kind = "effect"
+target = "no input"
+note = "current_timezone after the session pins a zone, stored through an insert. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/current-timezone.pinned.hand.toml#e001"]
+required = true
+
+[[obligation]]
+id = "db.functions.current-timezone.t003"
+form = "db.functions.current-timezone"
+kind = "effect"
+target = "no input"
+note = "current_timezone after the session pins a zone, then UTC again. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/functions/current-timezone.pinned.hand.toml#e002"]
+required = true
+
+[[obligation]]
 id = "db.functions.date.t001"
 form = "db.functions.date"
 kind = "type_combination"
@@ -24010,6 +24032,50 @@ required = true
 id = "db.functions.plussign.t001"
 form = "db.functions.plussign"
 kind = "type_combination"
+target = "INT"
+note = "An INT sum that overflows, read from the input rows, next to a NULL literal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/plussign.null-operand.hand.toml#n001_overflow_input"]
+required = true
+
+[[obligation]]
+id = "db.functions.plussign.t002"
+form = "db.functions.plussign"
+kind = "type_combination"
+target = "STRING"
+note = "A cast of text that holds no number, read from the input rows, next to a NULL literal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/plussign.null-operand.hand.toml#n002_malformed_cast_input"]
+required = true
+
+[[obligation]]
+id = "db.functions.plussign.t003"
+form = "db.functions.plussign"
+kind = "type_combination"
+target = "INT"
+note = "A division by a zero read from the input rows, next to a NULL literal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/plussign.null-operand.hand.toml#n003_divide_by_zero_input"]
+required = true
+
+[[obligation]]
+id = "db.functions.plussign.t004"
+form = "db.functions.plussign"
+kind = "type_combination"
+target = "INT"
+note = "The same overflowing sum read from a subquery of constants, next to a NULL literal. Hand-written."
+catches = "the argument types read another way, or the result typed otherwise"
+reading = "the argument types the generator read from the function's page"
+cases = ["cases/translation/functions/plussign.null-operand.hand.toml#n004_overflow_subquery"]
+required = true
+
+[[obligation]]
+id = "db.functions.plussign.t005"
+form = "db.functions.plussign"
+kind = "type_combination"
 target = "INT, INT"
 note = "plussign with arguments of type INT, INT."
 catches = "the argument types read another way, or the result typed otherwise"
@@ -24018,7 +24084,7 @@ cases = ["cases/translation/functions/plussign.toml#t001_types_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t002"
+id = "db.functions.plussign.t006"
 form = "db.functions.plussign"
 kind = "type_combination"
 target = "DATE, INT"
@@ -24029,7 +24095,7 @@ cases = ["cases/translation/functions/plussign.toml#t002_types_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t003"
+id = "db.functions.plussign.t007"
 form = "db.functions.plussign"
 kind = "type_combination"
 target = "TIMESTAMP, INT"
@@ -24040,7 +24106,7 @@ cases = ["cases/translation/functions/plussign.toml#t003_types_3"]
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t004"
+id = "db.functions.plussign.t008"
 form = "db.functions.plussign"
 kind = "type_combination"
 target = "INTERVAL DAY, INT"
@@ -24051,7 +24117,7 @@ cases = ["cases/translation/functions/plussign.toml#t004_types_4"]
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t005"
+id = "db.functions.plussign.t009"
 form = "db.functions.plussign"
 kind = "null_argument"
 target = "INT, INT"
@@ -24062,7 +24128,7 @@ cases = ["cases/translation/functions/plussign.toml#t005_null_1"]
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t006"
+id = "db.functions.plussign.t010"
 form = "db.functions.plussign"
 kind = "null_argument"
 target = "INT, INT"
@@ -24073,7 +24139,7 @@ cases = ["cases/translation/functions/plussign.toml#t006_null_2"]
 required = true
 
 [[obligation]]
-id = "db.functions.plussign.t007"
+id = "db.functions.plussign.t011"
 form = "db.functions.plussign"
 kind = "error_parity"
 target = "STRING, INT"

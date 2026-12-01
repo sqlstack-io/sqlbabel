@@ -225,6 +225,30 @@ pub const WINDOW_RULE: &str = "rule.databricks.window";
 pub const WINDOW_KIND: &str = "window_function";
 /// The node kind of a `VALUES` row list read as a table.
 pub const VALUES_KIND: &str = "values";
+/// The operators DuckDB folds to NULL when an operand is a NULL literal, without evaluating the other operand.
+pub const NULL_FOLDED_OPERATORS: &[&str] = &[
+    "add",
+    "sub",
+    "mul",
+    "div",
+    "mod",
+    "eq",
+    "neq",
+    "lt",
+    "lte",
+    "gt",
+    "gte",
+    "bitwise_and",
+    "bitwise_or",
+    "bitwise_xor",
+    "bitwise_left_shift",
+    "bitwise_right_shift",
+    "concat",
+];
+/// The functions DuckDB folds to NULL for a NULL literal argument, where Databricks evaluates every other argument first.
+pub const NULL_FOLDED_FUNCTIONS: &[&str] = &["PMOD", CONCAT_NAME];
+/// Why an operator is refused when one operand is a NULL literal and the other can raise on rows the query reads.
+pub const NULL_OPERAND_REASON: &str = "no rule converts a NULL literal beside an operand that can raise, on rows of inline VALUES or of a table: Databricks evaluates the operand and raises, where DuckDB folds the NULL away and returns NULL";
 /// The window functions without arguments that return INT, which DuckDB returns as BIGINT.
 pub const INTEGER_WINDOWS: &[&str] = &["ROW_NUMBER", "RANK", "DENSE_RANK"];
 /// The window functions without arguments that return a DOUBLE fraction of the partition.
@@ -280,6 +304,30 @@ pub const ANY_VALUE_NAME: &str = "ANY_VALUE";
 pub const CURRENT_TIMEZONE_NAME: &str = "CURRENT_TIMEZONE";
 /// The zone DuckDB's session runs in, as it was set.
 pub const DUCKDB_SESSION_ZONE: &str = "current_setting('TimeZone')";
+/// The struct constructor, whose field names come from its arguments' aliases, columns and positions.
+pub const STRUCT_NAME: &str = "STRUCT";
+/// PARSE_JSON, which reads text as a VARIANT and raises for text it cannot start reading.
+pub const PARSE_JSON_NAME: &str = "PARSE_JSON";
+/// TRY_PARSE_JSON, which is NULL where PARSE_JSON raises.
+pub const TRY_PARSE_JSON_NAME: &str = "TRY_PARSE_JSON";
+/// IS_VARIANT_NULL, whether a VARIANT holds JSON null.
+pub const IS_VARIANT_NULL_NAME: &str = "IS_VARIANT_NULL";
+/// The VARIANT type's name, which the parser keeps as a custom type.
+pub const VARIANT_TYPE_NAME: &str = "VARIANT";
+/// VARIANT values held as DuckDB JSON: PARSE_JSON, TRY_PARSE_JSON, IS_VARIANT_NULL and casts to VARIANT.
+pub const VARIANT_RULE: &str = "rule.databricks.variant";
+/// Text whose first character, after whitespace, can open a JSON value.
+pub const JSON_STARTABLE: &str = r#"^\s*[\[{"0-9tfn-]"#;
+/// Text that is one number token touching other characters, which Databricks reads as no JSON value.
+pub const JSON_RUN_ON_NUMBER: &str = r"\s*[-0-9]\S*\s*";
+/// Text that opens a string and never closes it.
+pub const JSON_UNCLOSED_STRING: &str = r#"\s*"([^"\\]|\\.)*"#;
+/// Text that starts with the letter of a JSON word: true, false or null.
+pub const JSON_WORD_START: &str = r"^\s*[tfn]";
+/// Text that starts with a whole JSON word, which Databricks reads before what follows.
+pub const JSON_WHOLE_WORD: &str = r"^\s*(true|false|null)([^A-Za-z0-9_$]|$)";
+/// What a VARIANT result raises when written with an escape no recording shows Databricks writing.
+pub const VARIANT_ESCAPE_ERROR: &str = "json_fidelity: a VARIANT string holding a control character, which no recording shows Databricks writing";
 /// The divergence of MAX_BY and MIN_BY, which break a tie on their ordering in an order neither engine defines.
 pub const PICK_TIES: &str = "max_by_ties";
 /// What MAX_BY or MIN_BY raises where rows tie on an ordering that decides the result.
@@ -397,6 +445,8 @@ pub const FUNCTION_DIVERGENCES: [(&str, &str); 12] = [
 pub const COLUMN_PATTERN: &str = "regex_column_pattern";
 /// A map function, raising where Databricks rejects a NULL or repeated key.
 pub const MAP_RULE: &str = "rule.databricks.map";
+/// A struct built from constant field names, written as Databricks returns it.
+pub const STRUCT_RULE: &str = "rule.databricks.struct";
 /// Functions whose rewrite types a bare NULL argument itself, as the common type of its other arguments: the `map(...)` constructor, whose NULL keys raise and whose NULL values take the other values' type.
 pub const NULL_TYPED_FUNCTIONS: [&str; 1] = ["MAP"];
 /// SEQUENCE of integer bounds and ARRAY_REPEAT, raising where Databricks rejects the step or the length.
@@ -1050,6 +1100,11 @@ const ARGUMENT: FailureMode = FailureMode {
     kind: ErrorKind::InvalidArgument,
     snowflake: &[],
 };
+/// Text no JSON reader starts, which Databricks rejects as a malformed record.
+const JSON_PARSE: FailureMode = FailureMode {
+    kind: ErrorKind::JsonParse,
+    snowflake: &[],
+};
 /// An error the query raises on purpose with its own message.
 const USER_RAISED_FAILURE: FailureMode = FailureMode {
     kind: ErrorKind::UserRaised,
@@ -1079,6 +1134,7 @@ pub const FAILURE_MODES: &[(&str, &[FailureMode])] = &[
     (MAP_RULE, &[ARGUMENT]),
     (ARRAY_LENGTH_RULE, &[ARGUMENT]),
     (RAISE_RULE, &[USER_RAISED_FAILURE]),
+    (VARIANT_RULE, &[JSON_PARSE]),
     (IP_RULE, &[ARGUMENT]),
     (
         CAST_RULE,

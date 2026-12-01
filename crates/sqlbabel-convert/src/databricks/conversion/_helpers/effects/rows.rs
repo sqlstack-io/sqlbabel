@@ -199,9 +199,12 @@ fn defaulted(relation: &Relation) -> Result<String, Refusal> {
     }
 }
 
-/// The scope reading `relation` by `name`: unqualified, or qualified when `qualified`, as several relations are.
+/// The scope reading `relation` by `name`: unqualified, or qualified when `qualified`, as several relations are; its rows are a table's, which Databricks evaluates expressions on.
 fn reading(name: &str, columns: Columns) -> Scope {
-    Scope::reading(Some(name.to_owned()), columns)
+    Scope {
+        reads_values: true,
+        ..Scope::reading(Some(name.to_owned()), columns)
+    }
 }
 
 /// The name a statement calls its table by: its alias, or its own name.
@@ -324,9 +327,18 @@ pub(crate) fn truncate(
     Ok(format!("TRUNCATE {}", quoted(&relation.name)))
 }
 
-/// The scope of a MERGE clause: both relations read qualified, the columns of a relation the clause may not read left out, so naming one is refused.
-fn merge_scope(target: (&str, &Columns), source: (&str, &Columns), reads: (bool, bool)) -> Scope {
-    let mut scope = Scope::default();
+/// The scope of a MERGE clause: both relations read qualified, the columns of a relation the clause may not read left out, so naming one is refused. A source column may read an expression when the source is `derived`: a subquery or a view.
+fn merge_scope(
+    target: (&str, &Columns),
+    source: (&str, &Columns, bool),
+    reads: (bool, bool),
+) -> Scope {
+    let (source, derived) = ((source.0, source.1), source.2);
+    let mut scope = Scope {
+        reads_values: true,
+        derived: derived && reads.1,
+        ..Scope::default()
+    };
     for ((name, columns), readable) in [(target, reads.0), (source, reads.1)] {
         let columns: Columns = match readable {
             true => columns.clone(),
@@ -363,8 +375,12 @@ pub(crate) fn merge(
             "the target and the source go by one name".to_owned(),
         ));
     }
+    let derived = match node_kind(field(merge, "using")) {
+        Some(("table", _)) => catalog.relation(&object_name(field(merge, "using"))?)?.view,
+        _ => true,
+    };
     let target = (target_name.as_str(), &target_columns);
-    let source = (source_name.as_str(), &source_columns);
+    let source = (source_name.as_str(), &source_columns, derived);
     let both = merge_scope(target, source, (true, true));
     let on = expression(field(merge, "on"), row_site(&both, log))?;
     let mut sql = format!("MERGE INTO {}", quoted(&relation.name));

@@ -59,6 +59,8 @@ pub(crate) struct LinkTestCase {
     pub(crate) expected_top: ResultState,
     /// Forms the worklist's first refusal keeps from matching.
     pub(crate) expected_blocked_forms: usize,
+    /// Forms the pending COUNT_IF statement's needs_receipt item keeps from matching.
+    pub(crate) expected_pending_forms: usize,
 }
 
 /// The constructs a statement's refusal names, and the state IFF's form must take.
@@ -69,6 +71,16 @@ pub(crate) struct RefusedConstructTestCase {
     pub(crate) expected_iff: ResultState,
     /// The query shell's form, which both statements use.
     pub(crate) expected_select: ResultState,
+}
+
+/// A statement using `constructs` and refusing one construct, recorded or pending, beside a matching IFF statement, and the state `form` takes.
+pub(crate) struct PendingRefusalTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) outcome: StatementOutcome,
+    pub(crate) constructs: &'static [&'static str],
+    pub(crate) refused: &'static str,
+    pub(crate) form: &'static str,
+    pub(crate) expected_state: ResultState,
 }
 
 /// The constructs a policy lets differ within ULPs, those of a statement matching only within ULPs beside COUNT_IF's exactly matching cited case, and what COUNT_IF and IFF show.

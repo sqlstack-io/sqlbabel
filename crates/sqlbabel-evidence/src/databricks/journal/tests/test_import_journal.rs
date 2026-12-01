@@ -160,8 +160,38 @@ fn given_a_journal_line_when_importing_then_only_case_outcomes_are_recorded_once
             expected_outcome: pending("SQLSTATE 42501"),
         },
         OutcomeTestCase {
-            description: "an error naming no SQLSTATE is not a case outcome",
+            description: "an error naming no SQLSTATE that the warehouse's memory limit raises is not a case outcome",
             fields: failed("Requested array size exceeds VM limit"),
+            expected_outcome: pending("SQLSTATE unknown"),
+        },
+        OutcomeTestCase {
+            description: "an error naming no SQLSTATE that the account's file access raises is not a case outcome",
+            fields: failed("Unauthorized path for a file reference."),
+            expected_outcome: pending("SQLSTATE unknown"),
+        },
+        OutcomeTestCase {
+            description: "an error naming no SQLSTATE that the case raises is its outcome",
+            fields: failed("The key array and value array of MapData must have the same length."),
+            expected_outcome: Outcome {
+                sqlstate: None,
+                pending_reason: None,
+                already_recorded: 1,
+            },
+        },
+        OutcomeTestCase {
+            description: "an error naming no SQLSTATE that opens as one the case raises is its outcome",
+            fields: failed(
+                "Invalid XPath 'Spark SQL'javax.xml.transform.TransformerException: Extra illegal tokens: 'SQL'",
+            ),
+            expected_outcome: Outcome {
+                sqlstate: None,
+                pending_reason: None,
+                already_recorded: 1,
+            },
+        },
+        OutcomeTestCase {
+            description: "a recordable message without a SQLSTATE must be the whole message",
+            fields: failed("integer overflow in the account's quota"),
             expected_outcome: pending("SQLSTATE unknown"),
         },
         OutcomeTestCase {
