@@ -306,7 +306,11 @@ impl Parser {
                 );
             }
             let comma = self.match_token(TokenType::Comma);
-            if self.is_at_end() || self.check(TokenType::Semicolon) || !set && !comma {
+            let end = self.is_at_end() || self.check(TokenType::Semicolon);
+            if comma && end {
+                return Err(self.parse_error("Expected a property after the comma"));
+            }
+            if end || !set && !comma {
                 return Ok(properties);
             }
         }

@@ -308,7 +308,9 @@ impl Parser {
                 let value = keyword_values(&option.name, self.parse_option_value()?);
                 let option = Expression::Identifier(option);
                 expressions.push(Expression::Eq(Box::new(BinaryOp::new(option, value))));
-                self.match_token(TokenType::Comma);
+                if self.match_token(TokenType::Comma) && self.check(TokenType::RParen) {
+                    return Err(self.parse_error("Expected an option after the comma"));
+                }
             }
         } else if !self.check(TokenType::RParen) {
             expressions.push(self.parse_object_value()?);

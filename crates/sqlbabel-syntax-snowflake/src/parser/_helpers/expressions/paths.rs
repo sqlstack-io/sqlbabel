@@ -464,6 +464,9 @@ impl Parser {
                 }
 
                 if self.match_token(TokenType::Comma) {
+                    if self.is_snowflake() && self.check(TokenType::RBracket) {
+                        return Err(self.parse_error("Expected an element after the comma"));
+                    }
                     continue;
                 }
 

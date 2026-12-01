@@ -1136,6 +1136,9 @@ impl Parser {
                 break;
             }
             if self.check(TokenType::For) {
+                if self.is_snowflake() {
+                    return Err(self.parse_error("Expected an aggregate after the comma in PIVOT"));
+                }
                 break;
             }
         }

@@ -679,6 +679,9 @@ impl Parser {
                 break;
             }
             if self.check(TokenType::RBrace) {
+                if self.is_snowflake() {
+                    return Err(self.parse_error("Expected a key after the comma"));
+                }
                 break;
             }
         }
