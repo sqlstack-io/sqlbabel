@@ -16,7 +16,8 @@ use crate::databricks::conversion::_helpers::effects::rows::{
 use crate::databricks::conversion::_helpers::effects::session::{declare, set, utility};
 use crate::databricks::conversion::_helpers::support::tree::{node_kind, refused};
 use crate::databricks::conversion::constants::{
-    DATE_FUNCTION_RULE, MAX_TREE_DEPTH, SCRIPT_ZONE_DETAIL, SCRIPT_ZONE_REASON, UTC_ZONE_NAMES,
+    DATE_FUNCTION_RULE, MAX_TREE_DEPTH, SCRIPT_ZONE_DETAIL, SCRIPT_ZONE_REASON,
+    TIMESTAMP_TYPE_NODE, UTC_ZONE_NAMES,
 };
 use crate::databricks::conversion::models::DatabricksType;
 
@@ -108,9 +109,16 @@ fn reads_times(payload: &Value, convert: Convert, catalog: &Catalog) -> bool {
             .map(|variable| variable.name.as_str()),
     );
     let log = ProvenanceLog::default();
-    let functions = convert(payload, (&mut catalog.clone(), &log)).is_ok()
-        && log.finish().rules.contains(DATE_FUNCTION_RULE);
+    let functions = match convert(payload, (&mut catalog.clone(), &log)) {
+        Ok(_) => log.finish().rules.contains(DATE_FUNCTION_RULE),
+        Err(_) => false,
+    };
     functions || holds_timestamp(payload, &timed)
+}
+
+/// Whether `name` is among `timed`, compared without case.
+fn names_timed(name: &str, timed: &[&str]) -> bool {
+    timed.iter().any(|known| known.eq_ignore_ascii_case(name))
 }
 
 /// Whether `node` holds a TIMESTAMP type or literal, or a name among `timed`.
@@ -119,11 +127,9 @@ fn holds_timestamp(node: &Value, timed: &[&str]) -> bool {
         Value::Object(fields) => fields
             .iter()
             .any(|(key, value)| match (key.as_str(), value) {
-                ("data_type", Value::String(name)) => name == "timestamp",
+                ("data_type", Value::String(name)) => name == TIMESTAMP_TYPE_NODE,
                 ("literal_type", Value::String(kind)) => kind.starts_with("timestamp"),
-                ("name", Value::String(name)) => {
-                    timed.iter().any(|known| known.eq_ignore_ascii_case(name))
-                }
+                ("name", Value::String(name)) => names_timed(name, timed),
                 _ => holds_timestamp(value, timed),
             }),
         Value::Array(items) => items.iter().any(|item| holds_timestamp(item, timed)),
