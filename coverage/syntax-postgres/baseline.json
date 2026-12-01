@@ -13,7 +13,7 @@
     "catalogue/utility.toml": "76f11080429b2658f4bfea2a16085d15b0b78fb3001d8fae358d0e7fd577809d",
     "sources.toml": "766addff3715a351aca0d4984ee27feb67d355cd128007a2aae9fdcecff61898"
   },
-  "parser_tree": "8707a2cac46e28b26d522dc2cdad8727541cdc04",
+  "parser_tree": "629988abec40064809cbde9df8f9ed748dc3bab0",
   "forms": {
     "pg.ddl.alter-aggregate.owner-to": "verified",
     "pg.ddl.alter-aggregate.rename-to": "verified",
@@ -388,7 +388,7 @@
     "pg.dml.copy.pre-9-0-to": "verified",
     "pg.dml.copy.to": "verified",
     "pg.dml.delete": "verified",
-    "pg.dml.insert": "verified",
+    "pg.dml.insert": "unverified",
     "pg.dml.merge": "verified",
     "pg.dml.truncate": "verified",
     "pg.dml.update": "verified",
