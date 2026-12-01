@@ -38,8 +38,8 @@ use crate::verify::_helpers::judge::relied_comparator;
 use crate::verify::main::verify_cases::verify_cases;
 use crate::verify::models::{EffectConversion, VerifyInputs};
 use crate::verify::tests::test_types::{
-    ClockBoundTestCase, ClockTestCase, FloatToleranceTestCase, ReceiptTampering, RoundTrip,
-    Tampering, UnchangedEffectsForTests, UnchangedSqlForTests,
+    ClockBoundTestCase, ClockTestCase, FloatToleranceTestCase, MembersForTests, ReceiptTampering,
+    RoundTrip, Tampering, UnchangedEffectsForTests, UnchangedSqlForTests,
 };
 use crate::verify::types::{CaseConverter, FailureModes};
 use sqlbabel_compare::comparison::models::RowOrder;
@@ -1241,4 +1241,64 @@ pub(crate) fn clock_session_metadata(zone: Option<&str>) -> ResultMetadata {
         "error": null,
     });
     serde_json::from_value(metadata).expect("result metadata")
+}
+
+/// A divergence judged by its group's members, added to the test policy.
+const MEMBERS_DIVERGENCE: &str = r#"
+[divergences.any_choice]
+constructs = ["fn:ANY_VALUE"]
+replay = "warn"
+default = "allow"
+failure = "member"
+reason = "Any value of the group."
+"#;
+
+/// The reason verify gives for one query case recorded by a stand-in, bounded by the clock when `clock` and converted relying on a divergence judged by its group's members when `members`; `None` when it passes or is not failed.
+pub(crate) fn clock_members_reason((clock, members): (bool, bool)) -> Option<String> {
+    let directory = tempfile::tempdir().expect("temporary directory");
+    let root = directory.path();
+    let cases_dir = root.join("cases").join("numeric");
+    std::fs::create_dir_all(&cases_dir).expect("cases directory");
+    let bound = ["", "clock = \"statement\"\n"][usize::from(clock)];
+    let case_file = format!(
+        "category = \"numeric\"\nconstruct = \"fn:ANY_VALUE\"\nsession_profile = \"utc-v1\"\n\n[[case]]\nid = \"clocked\"\ndescription = \"One row.\"\ncolumns = [{{ name = \"a\", type = \"DECIMAL(10,2)\" }}]\nrows = [[\"1.25\"]]\nquery = \"SELECT a FROM input\"\norder = \"bag\"\ntags = [\"null\"]\n{bound}"
+    );
+    std::fs::write(cases_dir.join("any_value.toml"), case_file).expect("case file");
+    std::fs::write(
+        root.join("sqlbabel.toml"),
+        format!("{POLICY}{MEMBERS_DIVERGENCE}"),
+    )
+    .expect("policy written");
+    let results = root.join("results");
+    let pending_dir = root.join("pending");
+    std::fs::create_dir_all(&results).expect("results directory");
+    let policy = load_policy(&root.join("sqlbabel.toml")).expect("the test policy is valid");
+    let cases = load_cases(&root.join("cases"), &policy).expect("cases load");
+    write_pending(&cases, &results, &pending_dir, "v2.0.0").expect("pending written");
+    for entry in std::fs::read_dir(&pending_dir)
+        .expect("pending listed")
+        .flatten()
+    {
+        let text = std::fs::read_to_string(entry.path()).expect("pending read");
+        let case: PendingCase = serde_json::from_str(&text).expect("pending parses");
+        record_stand_in(&case, &results);
+    }
+    let report = verify_cases(VerifyInputs {
+        cases: &cases,
+        results: &results,
+        policy: &policy,
+        converter: &MembersForTests { members },
+        claims: &[],
+        failure_modes: &FailureModes::new(),
+        audit_results: None,
+        session_defaults: None,
+        replay_cache: None,
+    })
+    .expect("verify runs");
+    report
+        .cases
+        .iter()
+        .map(|case| serde_json::to_value(&case.verdict).expect("verdict serialises"))
+        .find(|verdict| verdict["verdict"] == "failed")
+        .and_then(|verdict| verdict["reason"].as_str().map(str::to_owned))
 }

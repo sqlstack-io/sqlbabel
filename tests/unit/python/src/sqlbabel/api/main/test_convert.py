@@ -306,12 +306,12 @@ def test_given_a_refusal_when_converting_then_the_diagnostic_is_typed(
             expected_message="--bind takes --dialect sqlite",
         ),
         FailureTestCase(
-            description="a Snowflake option with the Databricks dialect",
+            description="a session parameter the Databricks dialect does not declare",
             sql="SELECT 1 AS r",
             options=ConvertOptions(
-                no_config=True, dialect="databricks", session={"TIMEZONE": "UTC"}
+                no_config=True, dialect="databricks", session={"QUERY_TAG": "x"}
             ),
-            expected_message="--dialect databricks takes no project, schema, session",
+            expected_message="--dialect databricks takes no session parameter `QUERY_TAG`",
         ),
     ),
     ids=lambda case: case.description,

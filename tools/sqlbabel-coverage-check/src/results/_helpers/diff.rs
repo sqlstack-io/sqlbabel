@@ -3,7 +3,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Debug;
 
-use crate::results::models::{ObligationState, ResultState, ResultsDiff, StatementOutcome};
+use crate::results::models::{
+    ObligationState, ResultState, ResultsBaseline, ResultsDiff, StatementOutcome,
+};
 
 /// Whether a change from the old value or none to the new or none regresses.
 pub(crate) type Regresses<T> = fn(Option<T>, Option<T>) -> bool;
@@ -20,7 +22,26 @@ pub(crate) fn statement_regresses(
     (was_matching && !head.is_some_and(StatementOutcome::matches)) || lost_exactness || differs
 }
 
-/// A form drops out of matching, newly differs, or leaves matching with declared refusals for anything but matching.
+/// The statements leaving matching for exactly their signed declared-refusal group's raise, as the head records it.
+pub(crate) fn declared_moves<'a>(
+    base: &ResultsBaseline,
+    head: &'a ResultsBaseline,
+) -> BTreeSet<&'a str> {
+    head.declared_refusals
+        .iter()
+        .filter(|key| {
+            head.statements.get(*key) == Some(&StatementOutcome::DeclaredDivergence)
+                && base
+                    .statements
+                    .get(*key)
+                    .copied()
+                    .is_some_and(StatementOutcome::matches)
+        })
+        .map(String::as_str)
+        .collect()
+}
+
+/// A form drops out of matching, newly differs, drops from exact (with or without declared refusals) to within ULPs, or leaves matching with declared refusals for anything but matching. Matching to matching with declared refusals does not regress: a form takes that state only when every statement it sets aside raises the divergence its group names, in a group a reviewer signed, and its other statements all match exactly.
 pub(crate) fn form_regresses(base: Option<ResultState>, head: Option<ResultState>) -> bool {
     let matching = |state: Option<ResultState>| {
         matches!(
@@ -31,9 +52,16 @@ pub(crate) fn form_regresses(base: Option<ResultState>, head: Option<ResultState
     let declared =
         |state: Option<ResultState>| state == Some(ResultState::MatchingWithDeclaredRefusals);
     let differs = head == Some(ResultState::Differs) && base != head;
-    let lost_exactness = base == Some(ResultState::Matching) && head != base && matching(head);
+    let lost_exactness = matches!(
+        base,
+        Some(ResultState::Matching | ResultState::MatchingWithDeclaredRefusals)
+    ) && head == Some(ResultState::MatchingWithinUlps);
     let lost_declared = declared(base) && !declared(head) && !matching(head);
-    (matching(base) && !matching(head)) || lost_exactness || lost_declared || differs
+    let signed_move = base == Some(ResultState::Matching) && declared(head);
+    (matching(base) && !matching(head) && !signed_move)
+        || lost_exactness
+        || lost_declared
+        || differs
 }
 
 /// Obligation changes: a met one stops being met, or any is dropped that `retired` does not list.

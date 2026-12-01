@@ -183,9 +183,19 @@ fn given_swathe_shapes_when_converting_then_proven_values_return_and_the_rest_ra
             expected_outcome: Ok("0.0"),
         },
         FirstValueTestCase {
-            description: "ANY_VALUE of a group holding -0 and 0 raises any_value_choice",
+            description: "ANY_VALUE of a FLOAT group holding -0 and 0 raises any_value_float_zero",
             sql: "SELECT ANY_VALUE(v) AS a FROM (SELECT -0.0::FLOAT AS v UNION ALL SELECT 0.0::FLOAT AS v) AS t",
-            expected_outcome: Err("any_value_choice"),
+            expected_outcome: Err("any_value_float_zero"),
+        },
+        FirstValueTestCase {
+            description: "ANY_VALUE of a FLOAT group holding only positive zeros still raises",
+            sql: "SELECT ANY_VALUE(v) AS a FROM (SELECT 0.0::FLOAT AS v UNION ALL SELECT 0.0::FLOAT AS v) AS t",
+            expected_outcome: Err("any_value_float_zero"),
+        },
+        FirstValueTestCase {
+            description: "ANY_VALUE of a FLOAT group holding one non-zero value returns it",
+            sql: "SELECT ANY_VALUE(v) AS a FROM (SELECT 2.25::FLOAT AS v UNION ALL SELECT 2.25::FLOAT AS v) AS t",
+            expected_outcome: Ok("2.25"),
         },
     ];
     for test_case in test_cases {

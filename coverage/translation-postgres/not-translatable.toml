@@ -4,7 +4,7 @@
 
 [[group]]
 id = "catalogue-and-server-state"
-reason = "Administration, replication, WAL and recovery, advisory locks, object sizes and privilege checks, the regrole, regconfig and regdictionary types and to_regrole, which name roles and text search objects a script cannot define here, the functions that look objects up by OID or name, the current snapshot and transaction IDs, the catalogue's object definitions and the comments on shared objects, the visibility checks of conversions, operator classes and families, statistics objects and text search objects, which a script cannot define here, the server's build and version information, the pseudo-types only C-language, trigger and event-trigger functions use, and the event-trigger and trigger functions. They read or change a PostgreSQL server's own catalogue, processes, storage, build or settings from inside a query, which DuckDB does not have, so their values cannot match. The pg_get_*def functions would need PostgreSQL's deparser reproduced exactly."
+reason = "Administration, replication, WAL and recovery, advisory locks, object sizes and privilege checks, the regrole, regconfig and regdictionary types and to_regrole, which name roles and text search objects a script cannot define here, the functions that look objects up by OID or name, the current snapshot and transaction IDs, the catalogue's object definitions and the comments on shared objects, the visibility checks of conversions, operator classes and families, statistics objects and text search objects, which a script cannot define here, the server's build and version information, SHOW ALL, which lists every server setting with its description, the pseudo-types only C-language, trigger and event-trigger functions use, and the event-trigger and trigger functions. They read or change a PostgreSQL server's own catalogue, processes, storage, build or settings from inside a query, which DuckDB does not have, so their values cannot match. The pg_get_*def functions would need PostgreSQL's deparser reproduced exactly."
 forms = [
   "pg.expressions.datatype-oid.regconfig",
   "pg.expressions.datatype-oid.regdictionary",
@@ -220,6 +220,7 @@ forms = [
   "pg.functions.trigger.suppress-redundant-updates-trigger",
   "pg.functions.trigger.tsvector-update-trigger",
   "pg.functions.trigger.tsvector-update-trigger-column",
+  "pg.transaction_session.show.all",
 ]
 
 [[group]]
@@ -425,6 +426,14 @@ forms = [
 ]
 
 [[group]]
+id = "per-call-clock"
+reason = "clock_timestamp() and timeofday() read the wall clock at each call, so two calls in one statement, or one call over many rows, return different times. DuckDB has no per-call clock read: its clock functions all return the start of the transaction."
+forms = [
+  "pg.functions.datetime.clock-timestamp",
+  "pg.functions.datetime.timeofday",
+]
+
+[[group]]
 id = "procedural"
 reason = "DO, and the ALTER FUNCTION, PROCEDURE and ROUTINE actions that set planner hints (COST, ROWS, PARALLEL, LEAKPROOF, SUPPORT and volatility), SECURITY DEFINER or INVOKER, extension dependencies, or settings for a routine's calls. DuckDB has no procedural language to run a DO block in and cannot scope a setting or a privilege context to one call, and the planner hints change no result, so a matching result is not possible or not meaningful."
 forms = [
@@ -458,6 +467,25 @@ forms = [
   "pg.ddl.alter-routine.set",
   "pg.ddl.alter-routine.set-from-current",
   "pg.utility.do",
+]
+
+[[group]]
+id = "procedures"
+reason = "CREATE, ALTER and DROP PROCEDURE, and CALL. DuckDB has no stored procedures, and a CALL runs its body as one atomic statement, so a procedure's effects, which PostgreSQL may commit part by part, have nothing in DuckDB to run them."
+forms = [
+  "pg.ddl.alter-procedure.rename-to",
+  "pg.ddl.alter-procedure.set-schema",
+  "pg.ddl.create-procedure",
+  "pg.ddl.create-procedure.sql-body-atomic",
+  "pg.ddl.drop-procedure",
+  "pg.utility.call",
+]
+
+[[group]]
+id = "savepoints"
+reason = "ROLLBACK TO SAVEPOINT. DuckDB has no savepoints: it can only roll back a whole transaction, so a partial rollback has nothing to run."
+forms = [
+  "pg.transaction_session.rollback-to-savepoint",
 ]
 
 [[group]]
@@ -563,18 +591,8 @@ forms = [
 
 [[group]]
 id = "session-and-randomness"
-reason = "now() and the other clocks, the current_user, current_role, session_user, system_user, user, current_database and current_catalog functions, current_query, version(), random_normal, gen_random_uuid, uuidv4 and uuidv7, the client and server address functions, and age of a transaction ID. Their values depend on when, where, by whom or through which client text PostgreSQL runs them, on the server's build or transactions, or on its random generator, so a DuckDB run cannot give the same value. current_query returns the text the client sent."
+reason = "The current_user, current_role, session_user, system_user, user, current_database and current_catalog functions, current_query, version(), random_normal, gen_random_uuid, uuidv4 and uuidv7, the client and server address functions, and age of a transaction ID. Their values depend on where, by whom or through which client text PostgreSQL runs them, on the server's build or transactions, or on its random generator, so a DuckDB run cannot give the same value. current_query returns the text the client sent."
 forms = [
-  "pg.functions.datetime.clock-timestamp",
-  "pg.functions.datetime.current-date-noparens",
-  "pg.functions.datetime.current-time",
-  "pg.functions.datetime.current-timestamp",
-  "pg.functions.datetime.localtime",
-  "pg.functions.datetime.localtimestamp",
-  "pg.functions.datetime.now",
-  "pg.functions.datetime.statement-timestamp",
-  "pg.functions.datetime.timeofday",
-  "pg.functions.datetime.transaction-timestamp",
   "pg.functions.info.age",
   "pg.functions.info.current-catalog-noparens",
   "pg.functions.info.current-database",
@@ -637,6 +655,37 @@ forms = [
   "pg.functions.textsearch.ts-stat",
   "pg.functions.textsearch.ts-token-type",
   "pg.functions.textsearch.websearch-to-tsquery",
+]
+
+[[group]]
+id = "user-defined-aggregates"
+reason = "CREATE, ALTER and DROP AGGREGATE. DuckDB lacks user-defined aggregates: a macro computes one value from one row's arguments, not a state carried across a group's rows by a transition function, so an aggregate a script defines cannot run in DuckDB."
+forms = [
+  "pg.ddl.alter-aggregate.rename-to",
+  "pg.ddl.alter-aggregate.set-schema",
+  "pg.ddl.create-aggregate.basetype-sfunc-stype",
+  "pg.ddl.create-aggregate.order-by-sfunc-stype",
+  "pg.ddl.create-aggregate.sfunc-stype",
+  "pg.ddl.drop-aggregate",
+]
+
+[[group]]
+id = "user-defined-casts"
+reason = "CREATE and DROP CAST. DuckDB lacks user-defined casts: its conversions between types are built in, so a cast a script defines, and the CAST and implicit conversions that would use it, cannot run in DuckDB."
+forms = [
+  "pg.ddl.create-cast.with-function",
+  "pg.ddl.create-cast.with-inout",
+  "pg.ddl.create-cast.without-function",
+  "pg.ddl.drop-cast",
+]
+
+[[group]]
+id = "user-defined-operators"
+reason = "CREATE, ALTER and DROP OPERATOR. DuckDB lacks user-defined operators: its parser knows a fixed set of operator symbols, so an operator a script defines cannot be written in DuckDB SQL."
+forms = [
+  "pg.ddl.alter-operator.set-schema",
+  "pg.ddl.create-operator",
+  "pg.ddl.drop-operator",
 ]
 
 [[group]]

@@ -1047,3 +1047,176 @@ note = "Read in full against the PostgreSQL 18.6 documentation (release SGML), t
 "pg.expressions.string.is-not-normalized" = "1c04a47f3bec11ebbc714cbfc5de7802b347c05df827f7f14eb523d680f91188"
 "pg.expressions.xml.is-document" = "07420da980672123dbad85a68cd4e6ea6033949f4dedb2505e6d85c6cca88818"
 "pg.expressions.xml.is-not-document" = "f826cf921bda0200b1587c3b999886b29bf90120cd79364dfc53b845d3390286"
+
+[[review]]
+id = "pg-expressions-007"
+family = "expressions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T05:30:00Z"
+verdict = "approved"
+forms = [
+  "pg.expressions.bitstring.op-bar",
+  "pg.expressions.comparisons.record-comparison",
+  "pg.expressions.comparisons.row-comparison",
+  "pg.expressions.comparisons.row-is-distinct-from",
+  "pg.expressions.comparisons.row-is-not-distinct-from",
+  "pg.expressions.datetime.at-local",
+  "pg.expressions.geometry.op-at-at",
+  "pg.expressions.geometry.op-at-minus-at",
+  "pg.expressions.geometry.op-hash",
+  "pg.expressions.geometry.op-qmark-bar",
+  "pg.expressions.geometry.op-qmark-minus",
+  "pg.expressions.math.op-at",
+  "pg.expressions.math.op-bar-bar-slash",
+  "pg.expressions.math.op-bar-slash",
+  "pg.expressions.range.op-amp-amp",
+  "pg.expressions.range.op-amp-gt",
+  "pg.expressions.range.op-amp-lt",
+  "pg.expressions.range.op-at-gt",
+  "pg.expressions.range.op-gt-gt",
+  "pg.expressions.range.op-lt-at",
+  "pg.expressions.range.op-lt-lt",
+  "pg.expressions.range.op-minus",
+  "pg.expressions.range.op-minus-bar-minus",
+  "pg.expressions.range.op-plus",
+  "pg.expressions.range.op-star",
+  "pg.expressions.rangetypes.multirange-constructor",
+  "pg.expressions.rangetypes.range-constructor",
+  "pg.expressions.sql-expressions.aggregate",
+  "pg.expressions.sql-expressions.aggregate-all",
+  "pg.expressions.sql-expressions.aggregate-distinct",
+  "pg.expressions.sql-expressions.aggregate-star",
+  "pg.expressions.sql-expressions.aggregate-within-group",
+  "pg.expressions.sql-expressions.array-subquery",
+  "pg.expressions.sql-expressions.field-selection",
+  "pg.expressions.sql-expressions.function-call",
+  "pg.expressions.sql-expressions.function-style-cast",
+  "pg.expressions.sql-expressions.row-constructor",
+  "pg.expressions.sql-expressions.window-call-definition",
+  "pg.expressions.sql-expressions.window-call-name",
+  "pg.expressions.sql-expressions.window-star-definition",
+  "pg.expressions.sql-expressions.window-star-name",
+  "pg.expressions.sql-syntax-calling-funcs.mixed-notation",
+  "pg.expressions.sql-syntax-calling-funcs.named-notation",
+  "pg.expressions.sql-syntax-calling-funcs.named-notation-colon-equals",
+  "pg.expressions.sql-syntax-lexical.function-style-string",
+  "pg.expressions.string.is-not-normalized",
+  "pg.expressions.subquery.all-row",
+  "pg.expressions.subquery.any-row",
+  "pg.expressions.subquery.in-row",
+  "pg.expressions.subquery.not-in-row",
+  "pg.expressions.subquery.row-comparison",
+  "pg.expressions.subquery.some-row",
+  "pg.expressions.textsearch.op-bang-bang",
+]
+note = "re-bound: set_quantifier rename, diff-checked. Not re-read: scripts/check_rebound_reviews.py found every parse tree of these forms' cases equal to the one the earlier approved review fingerprinted, but for each call's distinct flag read as set_quantifier (true as distinct, false as none, or all where the SQL writes ( ALL); no case, receipt, obligation or definition changed."
+
+[review.fingerprints]
+"pg.expressions.bitstring.op-bar" = "27aae5f36eba0dd47fa57a512ec1bfc49c529174dce56cf55cea143c35c0bda9"
+"pg.expressions.comparisons.record-comparison" = "45ab008f62b9b2d5d7e5125e6e59243ede0f8714b104aa755763212391f6f866"
+"pg.expressions.comparisons.row-comparison" = "45ab008f62b9b2d5d7e5125e6e59243ede0f8714b104aa755763212391f6f866"
+"pg.expressions.comparisons.row-is-distinct-from" = "721d27ab6f3e6d5098792e87635a52d172750bdc62ba3f9c398f002195430ea5"
+"pg.expressions.comparisons.row-is-not-distinct-from" = "4fb2d4340351592e415fdc6df3e62c215ade8c6297eb068f01d0c6b069bb9853"
+"pg.expressions.datetime.at-local" = "837bf29c214fe7cfad575f0e60b97cf0a954a7e431241316f0c6cec0a2216c10"
+"pg.expressions.geometry.op-at-at" = "3a04c6a0a358e120a3375716c72877e283964d0ac674d8b5af1f276bffc91721"
+"pg.expressions.geometry.op-at-minus-at" = "c997a7f2be2442dd0a5f54757674cd795a8986f165bafb678c304315977a6a6b"
+"pg.expressions.geometry.op-hash" = "0b85d9a653342279017ee93419200bd3aa9b16b1cc28f03756d946051dd09e38"
+"pg.expressions.geometry.op-qmark-bar" = "129b2bb0a85c34401422bbc57b713b4a8195b612d70accff3e1c2a3ba4d393d0"
+"pg.expressions.geometry.op-qmark-minus" = "f7cfa568f018a4e900767a30fcc5b899eaac06de6b36041ea22fb5226bb419f5"
+"pg.expressions.math.op-at" = "b8bccbfaf068a4847c8f8bc0b9c15b036e4df85acf0a02bb8347d3ba54acd43d"
+"pg.expressions.math.op-bar-bar-slash" = "f195a5a738b0b7125284635a34a24ccc74ac7c6d7279f7bec90c781b5a3174a8"
+"pg.expressions.math.op-bar-slash" = "44e5e90be3455c8c83c2b5c760b7b42eed82281f308aaee0a14f8b6fa679c638"
+"pg.expressions.range.op-amp-amp" = "f41ee8395942a6244ca46607b0d10b874927b6727d44e0e11b824e6f0e51ecb7"
+"pg.expressions.range.op-amp-gt" = "138b5347d20267975ae84e776dcd79f70e0245d1f6c7bc860913fdc75e24857e"
+"pg.expressions.range.op-amp-lt" = "790c58b99ce16094dfc3789e44a6b5038a122ae73de54a1f093014b183c4518c"
+"pg.expressions.range.op-at-gt" = "05805e927767348e70e9b49ec2056b747bdef0314d259e77168040fec77f5890"
+"pg.expressions.range.op-gt-gt" = "3de01b8629682ab4cb2602a211bc78f0fc4e1952a71326fbe420f481b04ab35e"
+"pg.expressions.range.op-lt-at" = "a259015781bbb4040095d150d3cf761e4069a0df54f4372fdf19c32fc4aad85c"
+"pg.expressions.range.op-lt-lt" = "c919677a1ad27416685be94b413bc803ec713dbc3ffc5b1ca93040a6f770a190"
+"pg.expressions.range.op-minus" = "27bd17ec6e896954393c45c6d8265e43a77198bc31deae7b59aa4e96ad932416"
+"pg.expressions.range.op-minus-bar-minus" = "fa1140572add6e058e480de1d63379258150db6e2fc17f96cd44df751dacc8f1"
+"pg.expressions.range.op-plus" = "868e3adc78471b169eadcb4adf9f6d1a764299b8b2c7f40d76ff561da2f68d67"
+"pg.expressions.range.op-star" = "1fc5be4d974b266af7117069445a0d6b9f8b55c0d3a374047a8cc491f6b32a20"
+"pg.expressions.rangetypes.multirange-constructor" = "675132f459597f163ba5fafcbe3a6b131d1f6f0ea1c193986a8d30f68a2ac4fd"
+"pg.expressions.rangetypes.range-constructor" = "1fd633065bf0c04ee5b5addb06c4781c9a4d7f63e2712eb84def38653eeec992"
+"pg.expressions.sql-expressions.aggregate" = "7ba5a88fef098646fb944713bef8e616eba3d7d341ffbab1ab1827c8df6deec3"
+"pg.expressions.sql-expressions.aggregate-all" = "e90bdc3ee0adef05e5f146ce7a1e61ddd90ddc665690bc80e6fbdce0725c526d"
+"pg.expressions.sql-expressions.aggregate-distinct" = "d00c65cf2eef0c1964bae100cc81f83e6460dec6cb53b13bfbc7eb7405da6359"
+"pg.expressions.sql-expressions.aggregate-star" = "17168a11a0ac657da7175009d1e339b9658b09059d43bd634eec3e385f7b856f"
+"pg.expressions.sql-expressions.aggregate-within-group" = "d3dd69fb1dd2dd5ec6d5f3a89a768d04d8794ae4b4ce7cd21d8871562611d679"
+"pg.expressions.sql-expressions.array-subquery" = "c6fcedd491328bd6a75cb80c3483120548bf3bcf049d35865231d09aa4babe51"
+"pg.expressions.sql-expressions.field-selection" = "41dae765552d8d5551606c39438ed2b5289657f229b9a6c52e9ef444e2cc82b9"
+"pg.expressions.sql-expressions.function-call" = "6bb93adca9320bbcd5978fcc0c25346fc938938bc81d93e1e0b9a272e821c1b3"
+"pg.expressions.sql-expressions.function-style-cast" = "61cd6a5a894a6d210b720e6e82689d00c4effd0d96bc820240505fefd11ccb41"
+"pg.expressions.sql-expressions.row-constructor" = "f1d98214a7c02019cb83c956c9a270654eb2ce45ccfc4b5e56f7bf6b0af2eeb1"
+"pg.expressions.sql-expressions.window-call-definition" = "bc0419ae420e4d3699edfc5638b964340786abccc89cc006a050a92c3f53265b"
+"pg.expressions.sql-expressions.window-call-name" = "2a3d02db40ec1d7e778bcec2019d0483a10cf12edc4ef4e9009d5e3d81d77ce8"
+"pg.expressions.sql-expressions.window-star-definition" = "ab2c636f5e029f7005a05b8e71bbeb9ce2cc73dbdf1dd145f3838703150a9b8a"
+"pg.expressions.sql-expressions.window-star-name" = "3e43c097abc72f59f28cf94c4d395f46d6a936d5e10d828e30e0023439d67dbf"
+"pg.expressions.sql-syntax-calling-funcs.mixed-notation" = "07eddc62d77e65d5289da98fc1b2f4e55b417875c454d38333a9adcf51c7b020"
+"pg.expressions.sql-syntax-calling-funcs.named-notation" = "569fb381431b099ded78784018ed2293f835ab60db17b46be3878f5b907b96ab"
+"pg.expressions.sql-syntax-calling-funcs.named-notation-colon-equals" = "19c95ed00fcf7d9089d3a14e31ff2632609f6093003f94deab277cfb3d3d0019"
+"pg.expressions.sql-syntax-lexical.function-style-string" = "1c405525e3264bfe4285dfd6b45574405c990df21d14d43c4ea4b6288e33ab23"
+"pg.expressions.string.is-not-normalized" = "b5b9053227980ffd01ecb6c18054c39be6495b124e34166619fe1c6a1bc6c2d6"
+"pg.expressions.subquery.all-row" = "6448ab782a9759198e810657b49125daebb36df0eaa95bf741dd0f6cae7d6567"
+"pg.expressions.subquery.any-row" = "7366726484ab0860671d5173796d345449b46a535f4d0f73942d8311f0bbeece"
+"pg.expressions.subquery.in-row" = "9cd70f3f1f062d3333704ac1f45c4680c4666953cd06832ae8198b9381118d1f"
+"pg.expressions.subquery.not-in-row" = "24edae2f66dda2b78c2403a92e3873ddc6ce280e3039ac30e9e4cf04d71473df"
+"pg.expressions.subquery.row-comparison" = "effc8a354d360cc4f7d2a18c4555fa1cd39e17ba744000016a055bce25075c68"
+"pg.expressions.subquery.some-row" = "febed645e6652c3733afda6c8622162ddb8fde9062f62808a1a736535eb36879"
+"pg.expressions.textsearch.op-bang-bang" = "d40e4abbad56ed05892173ec292c305808faaccca7cb33251a23d0910543743d"
+
+[review.definitions]
+"pg.expressions.bitstring.op-bar" = "24ab756dba47b7871cfd13c7589b3601feff76e261c8e3ccd80de9f0a31db75a"
+"pg.expressions.comparisons.record-comparison" = "2e409612ae09db72d43139e5e1c2150a4dc5ea66509d6f0128517880cd536e69"
+"pg.expressions.comparisons.row-comparison" = "efc59af1cf68920bcaadffc3c18dd1f9fe4af56388a3adba39e641eb9bc16a72"
+"pg.expressions.comparisons.row-is-distinct-from" = "96527b1d1a561d3ea07bf6d828fe31cd85fda8b2e66e338397abb24855d92c91"
+"pg.expressions.comparisons.row-is-not-distinct-from" = "248d2a41cc79fad88e51209f85a13a62c5a17cf215a6b486de6b75ed30b74f0b"
+"pg.expressions.datetime.at-local" = "1b99efcea55539dad52136d2300c79f01b1ec3063d7f11d2220b699f550346bf"
+"pg.expressions.geometry.op-at-at" = "62863887e54ee5c54ff172ece698255f60b72d30283d65c458e792e6cbe008c4"
+"pg.expressions.geometry.op-at-minus-at" = "9c6817832a7efe231c8be6bb58e7abe0f38e33ad82fc4a1535022edf5b8acb7d"
+"pg.expressions.geometry.op-hash" = "f7961d1993b037238c91a19441e395327ffac1b143c7ef5b9a5d685561b9fb38"
+"pg.expressions.geometry.op-qmark-bar" = "f267a4ea27ceb40bdeae46f661858a94d9fe3a5d39eaf71e584538ed0c7e0a12"
+"pg.expressions.geometry.op-qmark-minus" = "632073ef35649764275b03ee0d7ad7ef1ba3f29d0612f803ebdf0fb113149c96"
+"pg.expressions.math.op-at" = "33b307a526b2052ea8f69bb6f9e83570ec5dcf5add680845d3b2fd6ecdcd6d37"
+"pg.expressions.math.op-bar-bar-slash" = "fe7f8556e86384574c2cef87b2b0d7a99855783125fefa3fc7f6d320f5ae1537"
+"pg.expressions.math.op-bar-slash" = "188d373e0fa093a2b479eebb1000755e545066f3b4f6703444d4a6efc4ef23c9"
+"pg.expressions.range.op-amp-amp" = "8b2c73b839b156d8869aa5be73a30c57e4f18c82b3b6734025dcb25ba6456513"
+"pg.expressions.range.op-amp-gt" = "6f7177958e48501e5edf159f02f5b2d469c4d46cba3a97611bbc3f47f00c13ef"
+"pg.expressions.range.op-amp-lt" = "dee57cbb5a8ba93b638a1737bd8ab3e478e328356c3789da937a58b02973f730"
+"pg.expressions.range.op-at-gt" = "7b79227e8031c04d0d03b203ad4442040d520a6c0b4fb723d2bb7537b4c11972"
+"pg.expressions.range.op-gt-gt" = "6406eb94a5dc2302147d602bd7d4b8d97541ab673a5cd5906ba346fe8cd27034"
+"pg.expressions.range.op-lt-at" = "4a9f7e8a5c60789f2ed922df9b088c0ddd93e6799654eb62dc4f80c647cbc9ec"
+"pg.expressions.range.op-lt-lt" = "d849dccf956a1d13d65bc5927c48c2e39936a3098e38ce214910ea4cda2ae82d"
+"pg.expressions.range.op-minus" = "31f4a339f47449fbab728e9149c90cb042cd4810330a5306f5cc518a58b30bac"
+"pg.expressions.range.op-minus-bar-minus" = "62a061db5b3b2b81c5c906365508cb1ed4d7851e96ea9a417859c69a7b377284"
+"pg.expressions.range.op-plus" = "5df8a2e33e39a7c098151a27d87b2427d109535e7982ef480573b6b2f8b3ff83"
+"pg.expressions.range.op-star" = "59301f1e0e4b5985e23fd0db2395830693cd67eccddec54948ed02b07bdb62be"
+"pg.expressions.rangetypes.multirange-constructor" = "c18502a02e5c94edd0c2216d7dd8d07e991c8e8de4fb738dbb474344f5c6dfb2"
+"pg.expressions.rangetypes.range-constructor" = "5951373c42aeeff65290ef97b9c3334a193be39ec959849abca0b7ecb5b2a5fb"
+"pg.expressions.sql-expressions.aggregate" = "be025658a836a093fb85b8d266b05fbfd1b999b6bef49d3a10df716872a546ca"
+"pg.expressions.sql-expressions.aggregate-all" = "923109143d533fbb68c111691693aad16ebd1f27ceb7e2d6eb3acc0e09ad7b81"
+"pg.expressions.sql-expressions.aggregate-distinct" = "4e4784bcf9488a026ae356c2ec7b244df3d85bc2cd93488d094be681bf96d26a"
+"pg.expressions.sql-expressions.aggregate-star" = "436aa6d5d63cfdad1ebc8c52e8f69f141fe779c2458d86d1cd8f0fb93889ccc5"
+"pg.expressions.sql-expressions.aggregate-within-group" = "4702b7a0ebb9f374f3d3e268e5012dcb251e70a02da2161c624d1ae23c7b0491"
+"pg.expressions.sql-expressions.array-subquery" = "757f7dba79124129e5431585f3ad4ae3e5960d1495137bb3cc317b68f8ef064c"
+"pg.expressions.sql-expressions.field-selection" = "6f7632e1d5e97684d37c1ce6453a924e1b949c8b4fc18a5ca2eb47b0bb6721d2"
+"pg.expressions.sql-expressions.function-call" = "557ad7ad4ba1f2018d35fbbb39bc97b2484adbdbb47ff16d67e1378da30b6080"
+"pg.expressions.sql-expressions.function-style-cast" = "4674f67e6164b8b34b7e2555ced367bb4155a1440570e4fbecf93311c0494fca"
+"pg.expressions.sql-expressions.row-constructor" = "38da5acbeb7c00fefc3dc00560d75d7ce22570a70bca23db86f028c64203a2c6"
+"pg.expressions.sql-expressions.window-call-definition" = "661215883cb6d404b020518985e3e232ade4a53a2464d8ffa07b92e6773398a0"
+"pg.expressions.sql-expressions.window-call-name" = "0970360856cd0c9c0f31122db264c7329e75387b204954fb5a89c86d8762b3c3"
+"pg.expressions.sql-expressions.window-star-definition" = "a35c33de043ae7003fb6854429d78d13865eee2e00574135b1ea1ed5d07ea25a"
+"pg.expressions.sql-expressions.window-star-name" = "013b2938b6ce8fffb334961bb04f102d4718f7cf36d79466739518c9121c0912"
+"pg.expressions.sql-syntax-calling-funcs.mixed-notation" = "972fc6c6673c08095b568ff1cfa9e65866068037f3af0d1dd988d3f92b4b3a4e"
+"pg.expressions.sql-syntax-calling-funcs.named-notation" = "d7e90654fca9cb5caebb19b478d8c34cef63ff9d0c445a8f5210003f964d946c"
+"pg.expressions.sql-syntax-calling-funcs.named-notation-colon-equals" = "d099c7108210a9288bb41384692864966ef512d65d3aed104a652e5839342f8e"
+"pg.expressions.sql-syntax-lexical.function-style-string" = "b167498a6dc5ad926c36790e28e86bd9e172dbc62e19a2c91c7ad41b0ecbccd2"
+"pg.expressions.string.is-not-normalized" = "1c04a47f3bec11ebbc714cbfc5de7802b347c05df827f7f14eb523d680f91188"
+"pg.expressions.subquery.all-row" = "ee670bb1b7d0b435d0f62626791fc89d4bfa388ca2850165c4277d3fab1c3a66"
+"pg.expressions.subquery.any-row" = "f6fe953bb6ef44b24472b2ad7bd9e713bb94946d9c8802800ed3621de4227dc4"
+"pg.expressions.subquery.in-row" = "31db5285f63e296c486441c21ce401240fb149c34f2a88041fabd55b37b7e2a6"
+"pg.expressions.subquery.not-in-row" = "e86dd17670634805982847f517d6c606425bb20052fbb06c8bca01d2293a34c3"
+"pg.expressions.subquery.row-comparison" = "f5e0088811bc09d6b6cacec891e0d8bf3de12faa0b541a2986ad2d734ca4a11a"
+"pg.expressions.subquery.some-row" = "2b5d967f68728a257ce43f9eab62b1491b7198fb21bdfa88e30ef8e1c78d1a28"
+"pg.expressions.textsearch.op-bang-bang" = "35568f94170bd099a3bccfbed5d8742af614a0c8e7434d7022d4569f72c8b383"

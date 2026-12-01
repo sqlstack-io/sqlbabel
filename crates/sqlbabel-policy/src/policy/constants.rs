@@ -8,6 +8,10 @@ pub const EVIDENCE_FILE: &str = "crates/sqlbabel-policy/policy.toml";
 
 /// The time zone every session profile runs in, Snowflake's `TIMEZONE` and DuckDB's `TimeZone`.
 pub const SESSION_TIME_ZONE: &str = "UTC";
+/// UTC as a Databricks session reports it by default, which DuckDB's `TimeZone` reports as set.
+pub const ETC_UTC_ZONE: &str = "Etc/UTC";
+/// The spellings of UTC a profile's DuckDB session may use: the zone is the same, only what reading it returns differs.
+pub const UTC_ZONE_SPELLINGS: [&str; 2] = [SESSION_TIME_ZONE, ETC_UTC_ZONE];
 
 /// The Snowflake session parameter naming the session time zone.
 pub const TIMEZONE_PARAMETER: &str = "TIMEZONE";
@@ -75,6 +79,10 @@ pub const CURRENT_TIME: &str = "current_time";
 pub const TIMESTAMP_TEXT_ROUNDING: &str = "timestamp_text_rounding";
 /// The divergence of ANY_VALUE, whose choice among a group's values differs between engines.
 pub const ANY_VALUE_CHOICE: &str = "any_value_choice";
+/// ANY_VALUE of a FLOAT group holding a zero, where Snowflake may return a zero whose sign no row holds: raised.
+pub const ANY_VALUE_FLOAT_ZERO: &str = "any_value_float_zero";
+/// The assumption that DuckDB's `TimeZone` is the Databricks session's time zone, spelled alike.
+pub const DATABRICKS_SESSION_ZONE: &str = "databricks_session_zone";
 /// The divergence of MODE, whose choice among values tied for most frequent differs between engines.
 pub const MODE_TIES: &str = "mode_ties";
 /// The divergence where DuckDB raises for a zoned timestamp with a sub-microsecond part.
@@ -93,6 +101,8 @@ pub const ARRAY_AGG_ORDER: &str = "array_agg_order";
 pub const LISTAGG_ORDER: &str = "listagg_order";
 /// The assumption a Python project function call relies on: its handler runs locally as in Snowflake.
 pub const PROJECT_UDF: &str = "project_udf";
+/// Known differences the policy no longer lists; naming one in `[allow]` is an error that says to delete it.
+pub const REMOVED_DIFFERENCES: [&str; 3] = ["random", "sequences", "uuid"];
 /// The divergence of a Python value whose crossing no recording shows, which SQLBabel's runtime raises.
 pub const PYTHON_VALUE_CROSSING: &str = "python_value_crossing";
 /// The assumption a user override relies on: its DuckDB SQL gives what the function it replaces gives.

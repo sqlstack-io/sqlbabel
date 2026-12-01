@@ -5,8 +5,8 @@ RECORDER ?= 1
 # The revision recorded results are compared against by the append-only guard.
 EVIDENCE_BASE ?= origin/main
 # The DuckShop benchmarks and the SQLBuild release that compiles them, pinned together as in CI.
-SQLBUILD_REF ?= a7bc60e0abee5bb19d67e5bdc948e048a1df82e0
-SQLBUILD_VERSION ?= 0.231.0
+SQLBUILD_REF ?= 7e8e51e096304d1bb1d773a519bbe0cd762e1d21
+SQLBUILD_VERSION ?= 0.280.0
 DUCKSHOP_DIR ?= target/duckshop
 # Compiled DuckShop projects the exact parser check reads; `make duckshop-compiled` builds them.
 DUCKSHOP_COMPILED ?= $(DUCKSHOP_DIR)/sqlbuild/benchmarks/duckshop/project/target/compiled $(DUCKSHOP_DIR)/duckshop-10k/target/compiled
@@ -30,7 +30,7 @@ PYTHON_TYPED := scripts tests/unit/scripts python/src $(PYTHON_API_TESTS)
 PYTHON_TESTS := tests/unit/scripts $(PYTHON_API_TESTS)
 endif
 
-.PHONY: distribution-notices python-runtime-copy format rust-lint python-check fensu syntax-coverage website-figures website-figures-update website-examples depth-probe depth-probe-debug instruction-counts instruction-baseline gate-build engine-free bundled-extensions dialect-builds generate-cases generated-cases generate-syntax-cases syntax-obligations syntax-cases dialect-cases dialect-validate corpus-rerecord corpus-verdicts corpus-verdicts-baseline generate-referee-cases referee-cases referee-pending translation-files translation-results help pending check-syntax record-syntax check-convert record-convert sql-sizes sql-size-baseline sql-benchmark check-ci check-merge test test-rust test-python python-build python-module python-api python-wheel verify-recorded verify-changed replay-scope test-crate check-pr-metadata evidence-clone evidence-refresh evidence-pin evidence-pin-check clutter-guard census-duckshop fuzz-smoke gate gate-parallel census duckshop-compiled duckshop-measure
+.PHONY: distribution-notices python-runtime-copy format rust-lint python-check fensu syntax-coverage website-figures website-figures-update website-examples depth-probe depth-probe-debug instruction-counts instruction-baseline gate-build engine-free bundled-extensions dialect-builds generate-cases generated-cases generate-syntax-cases syntax-obligations syntax-cases dialect-cases dialect-validate corpus-rerecord corpus-verdicts corpus-verdicts-baseline generate-referee-cases referee-cases referee-pending translation-files translation-results help pending check-syntax record-syntax check-convert record-convert sql-sizes sql-size-baseline sql-benchmark check-ci check-merge test test-rust test-python python-build python-module python-api python-wheel verify-recorded verify-dialect verify-changed replay-scope test-crate check-pr-metadata evidence-clone evidence-refresh evidence-pin evidence-pin-check clutter-guard census-duckshop fuzz-smoke gate gate-parallel census duckshop-compiled duckshop-measure
 
 format:
 	cargo fmt --all
@@ -61,7 +61,7 @@ fensu:
 # current parser no longer supports, or a catalogue change the baseline was not re-recorded for.
 # The dialects whose syntax claims check-ci holds to their baseline, through `make check-syntax`.
 # REQUIRE_BASELINE=1 fails instead of falling back to `summary`, which does not compare with one.
-CHECK_SYNTAX_DIALECTS ?= snowflake sqlite duckdb
+CHECK_SYNTAX_DIALECTS ?= snowflake sqlite duckdb postgres clickhouse databricks
 
 syntax-coverage: gate-build
 	@set -e; for dialect in $(CHECK_SYNTAX_DIALECTS); do \
@@ -387,6 +387,27 @@ verify-recorded: python-module ## Replay every recorded translation on DuckDB; c
 	  --translation-statements $(TRANSLATION_STATEMENTS) --sql-sizes $(SQL_SIZES)
 	$(MAKE) translation-results
 	$(MAKE) sql-sizes
+	@set -e; for dialect in $(VERIFY_DIALECTS); do $(MAKE) --no-print-directory verify-dialect DIALECT=$$dialect; done
+
+# The other source dialects' recorded translations, each replayed under its own policy and measured
+# against coverage/translation-<dialect>/results-baseline.json and the baseline at RESULTS_BASE.
+# Rules and equivalences are Snowflake's, so --require-verified applies to its replay only.
+VERIFY_DIALECTS ?= databricks postgres sqlite
+DIALECT_STATEMENTS = target/translation-statements-$(DIALECT).json
+DIALECT_RESULTS_BASE_FILE = target/translation-results-base-$(DIALECT).json
+DIALECT_REPLAY_FLAGS = $(if $(REPLAY_CACHE),--replay-cache $(REPLAY_CACHE:.json=-$(DIALECT).json) \
+  --replay-scope $(shell uv run --no-sync python -m scripts.select_replay digest))
+verify-dialect: python-module gate-build
+	@test -n "$(filter $(DIALECT),$(VERIFY_DIALECTS))" || { echo "$@: name DIALECT, one of $(VERIFY_DIALECTS)" >&2; exit 2; }
+	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(GATE_DIR)/sqlbabel verify --strict-errors \
+	  --evidence crates/sqlbabel-policy/policy-$(DIALECT).toml --python $(VERIFY_PYTHON) $(DIALECT_REPLAY_FLAGS) \
+	  $(call convert_paths,$(DIALECT)) --translation-statements $(DIALECT_STATEMENTS)
+	@if git show $(RESULTS_BASE):coverage/translation-$(DIALECT)/results-baseline.json > $(DIALECT_RESULTS_BASE_FILE) 2>/dev/null; \
+	  then against="--against $(DIALECT_RESULTS_BASE_FILE)"; \
+	  else echo "verify-dialect: $(RESULTS_BASE) has no $(DIALECT) baseline; checking the committed one only"; against=; fi; \
+	  $(GATE_DIR)/syntax-coverage results $(DIALECT_STATEMENTS) --root $(call suite_dir,syntax,$(DIALECT)) \
+	    --evidence $(call syntax_evidence_dir,$(DIALECT)) --cases $(call convert_dir,$(DIALECT),cases) \
+	    --policy crates/sqlbabel-policy/policy-$(DIALECT).toml $$against
 
 verify-changed: ## Replay only the recorded cases whose conversion changed since the last verify-changed.
 	$(MAKE) verify-recorded REPLAY_CACHE=$(or $(REPLAY_CACHE),target/replay-cache.json)
@@ -425,13 +446,14 @@ SYNTAX_EVIDENCE = $(if $(EVIDENCE_PINNED),--evidence $(EVIDENCE_ROOT)/syntax/$(D
 TEST_EVIDENCE = $(if $(EVIDENCE_PINNED),SQLBABEL_EVIDENCE_ROOT=$(EVIDENCE_ROOT))
 CONVERT_CASES = $(call convert_dir,$(DIALECT),cases)
 # The referee that records each dialect's syntax receipts on its engine, with the arguments its
-# coverage README gives passed in RECORD_ARGS. Snowflake's capture tool and the Postgres referee are
-# not in the repository yet.
+# coverage README gives passed in RECORD_ARGS. Snowflake's capture tool is not in the repository
+# yet.
 RECORD_SYNTAX_duckdb = uv run python -m scripts.run_duckdb_receipts run
 RECORD_SYNTAX_sqlite = uv run python -m scripts.run_sqlite_receipts run
 RECORD_SYNTAX_bigquery = uv run -q --no-project --with google-auth --with requests python -m scripts.run_bigquery_receipts run
 RECORD_SYNTAX_databricks = uv run python -m scripts.run_databricks_receipts run
 RECORD_SYNTAX_clickhouse = uv run python -m scripts.run_clickhouse_receipts run --skip-cloud coverage/syntax-clickhouse/cloud.toml
+RECORD_SYNTAX_postgres = uv run python -m scripts.run_postgres_receipts run --image postgres@sha256:bd5dfa494a5a259704365813dbfa5fa6b3e69be7348d43b547f540c730478583
 
 define suite_dialect
 @case " $(SUITE_DIALECTS) " in *" $(DIALECT) "*) ;; *) \

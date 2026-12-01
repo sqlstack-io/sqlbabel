@@ -50,6 +50,10 @@ const TO_WORD: &str = "to";
 const AS_WORD: &str = "as";
 /// The word of a `CREATE TABLE` that makes it `OF` a type.
 const OF_WORD: &str = "of";
+/// The word of a `CREATE FUNCTION` whose body is one `RETURN` expression.
+const RETURN_WORD: &str = "return";
+/// The word that closes a `BEGIN ATOMIC` body.
+const END_WORD: &str = "end";
 
 /// The statement-form keys of an effect case's statements, separated by `;`.
 pub(crate) fn postgres_effect_spellings(sql: &str) -> BTreeSet<String> {
@@ -58,7 +62,7 @@ pub(crate) fn postgres_effect_spellings(sql: &str) -> BTreeSet<String> {
         .filter(|token| !matches!(token.kind, TokenKind::Fault(_)))
         .collect();
     let mut keys: BTreeSet<&'static str> = BTreeSet::new();
-    for statement in tokens.split(|token| token.kind == TokenKind::Char(';')) {
+    for statement in statements(&tokens) {
         let (top, all) = words(statement);
         keys.extend(statement_key(&top));
         if matches!(top.as_slice(), ["create" | "alter", "table", ..]) {
@@ -69,6 +73,40 @@ pub(crate) fn postgres_effect_spellings(sql: &str) -> BTreeSet<String> {
     keys.into_iter()
         .map(|key| format!("{SPELLING}{key}"))
         .collect()
+}
+
+/// The statements of `tokens`, separated by `;`, each `;` inside a `BEGIN ATOMIC` body kept in its `CREATE` up to the `END` that closes the body.
+fn statements(tokens: &[Token]) -> Vec<&[Token]> {
+    let mut statements: Vec<&[Token]> = Vec::new();
+    let mut start: usize = 0;
+    for (position, token) in tokens.iter().enumerate() {
+        if token.kind == TokenKind::Char(';') && !atomic_open(&tokens[start..position]) {
+            statements.push(&tokens[start..position]);
+            start = position + 1;
+        }
+    }
+    statements.push(&tokens[start..]);
+    statements
+}
+
+/// Whether `statement` has opened a `BEGIN ATOMIC` body that no `END` standing alone after a `;`, or straight after `ATOMIC`, has closed.
+fn atomic_open(statement: &[Token]) -> bool {
+    let (top, _) = words(statement);
+    if !atomic_body(&top) || matches!(top.as_slice(), [.., "begin", "atomic", "end"]) {
+        return false;
+    }
+    let last = statement
+        .rsplit(|token| token.kind == TokenKind::Char(';'))
+        .next()
+        .unwrap_or_default();
+    words(last).0 != [END_WORD]
+}
+
+/// Whether `words` open a `BEGIN ATOMIC` body.
+fn atomic_body(words: &[&str]) -> bool {
+    words
+        .windows(2)
+        .any(|pair| matches!(pair, ["begin", "atomic"]))
 }
 
 /// The statement's words outside parentheses, and all its words.
@@ -109,6 +147,7 @@ fn statement_key(words: &[&str]) -> Option<&'static str> {
         ["show", "all"] => Some("stmt_show_all"),
         ["show", _] => Some("stmt_show_name"),
         ["deallocate", ..] => Some("stmt_deallocate"),
+        ["discard", ..] => Some("stmt_discard"),
         ["create", rest @ ..] => create_key(rest),
         ["drop", kind, ..] => drop_key(kind),
         ["alter", kind, rest @ ..] => alter_key(kind, rest),
@@ -152,6 +191,11 @@ fn create_key(words: &[&str]) -> Option<&'static str> {
         ["type", _, "as", "enum", ..] => Some("stmt_create_type_enum"),
         ["type", _, "as", ..] => Some("stmt_create_type_composite"),
         ["type", _] => Some("stmt_create_type_shell"),
+        ["function", rest @ ..] if atomic_body(rest) => Some("stmt_create_function_atomic"),
+        ["function", rest @ ..] if rest.contains(&RETURN_WORD) => {
+            Some("stmt_create_function_return")
+        }
+        ["function", ..] => Some("stmt_create_function"),
         _ => None,
     }
 }
@@ -165,6 +209,8 @@ fn drop_key(kind: &str) -> Option<&'static str> {
         "schema" => Some("stmt_drop_schema"),
         "sequence" => Some("stmt_drop_sequence"),
         "type" => Some("stmt_drop_type"),
+        "function" => Some("stmt_drop_function"),
+        "routine" => Some("stmt_drop_routine"),
         _ => None,
     }
 }
@@ -172,8 +218,11 @@ fn drop_key(kind: &str) -> Option<&'static str> {
 /// The key of `ALTER kind` with these words after it, by its first action; a sequence with no action word changes its options.
 fn alter_key(kind: &str, words: &[&str]) -> Option<&'static str> {
     let Some(action) = words.iter().position(|word| ALTER_ACTIONS.contains(word)) else {
-        return match kind {
-            "sequence" => Some("stmt_alter_sequence_options"),
+        return match (kind, words) {
+            ("sequence", _) => Some("stmt_alter_sequence_options"),
+            ("function", [.., "input" | "strict"] | [.., "input" | "strict", "restrict"]) => {
+                Some("stmt_alter_function_null_input")
+            }
             _ => None,
         };
     };
@@ -196,6 +245,10 @@ fn alter_key(kind: &str, words: &[&str]) -> Option<&'static str> {
         ("table", "set", ["schema", ..]) => Some("stmt_alter_table_set_schema"),
         ("view", "set", ["schema", ..]) => Some("stmt_alter_view_set_schema"),
         ("sequence", "set", ["schema", ..]) => Some("stmt_alter_sequence_set_schema"),
+        ("function", "rename", ["to", ..]) => Some("stmt_alter_function_rename_to"),
+        ("routine", "rename", ["to", ..]) => Some("stmt_alter_routine_rename_to"),
+        ("function", "set", ["schema", ..]) => Some("stmt_alter_function_set_schema"),
+        ("routine", "set", ["schema", ..]) => Some("stmt_alter_routine_set_schema"),
         ("sequence", "set", ["logged" | "unlogged", ..]) => Some("stmt_alter_sequence_set_logged"),
         ("table", "validate", _) => Some("stmt_alter_table_validate_constraint"),
         _ => None,

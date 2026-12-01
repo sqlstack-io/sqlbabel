@@ -4,7 +4,8 @@ use std::collections::BTreeSet;
 
 use crate::policy::_helpers::type_patterns::parse_type_pattern;
 use crate::policy::constants::{
-    MAX_DIVERGENCE_FLOAT64_ULPS, SCHEMA_VERSION, SESSION_TIME_ZONE, TIMEZONE_PARAMETER,
+    ETC_UTC_ZONE, MAX_DIVERGENCE_FLOAT64_ULPS, SCHEMA_VERSION, SESSION_TIME_ZONE,
+    TIMEZONE_PARAMETER, UTC_ZONE_SPELLINGS,
 };
 use crate::policy::models::{
     Divergence, DivergenceFailure, EdgeCaseRequirement, PatternArgument, Policy, SessionProfile,
@@ -116,9 +117,9 @@ fn profile_problems(name: &str, profile: &SessionProfile) -> Vec<String> {
     if profile.description.trim().is_empty() {
         found.push(format!("session profile `{name}` has no description"));
     }
-    if profile.duckdb_time_zone != SESSION_TIME_ZONE {
+    if !UTC_ZONE_SPELLINGS.contains(&profile.duckdb_time_zone.as_str()) {
         found.push(format!(
-            "session profile `{name}` needs duckdb_time_zone = \"{SESSION_TIME_ZONE}\""
+            "session profile `{name}` needs duckdb_time_zone = \"{SESSION_TIME_ZONE}\" or \"{ETC_UTC_ZONE}\""
         ));
     }
     let time_zone = profile.snowflake.get(TIMEZONE_PARAMETER);

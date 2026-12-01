@@ -683,3 +683,37 @@ note = "re-bound: set_quantifier rename, diff-checked. Not re-read: scripts/chec
 "sf.expressions.literals-table" = "560abcfbf37f485469f1ccb69d117e21878d707bd1399369731e585e704947c7"
 "sf.expressions.operators-expansion" = "8e78f3c943a9bd4515338bd9fd27deac664c3b405f419b9b6e2141f73917afda"
 "sf.expressions.snowflake-db-classes" = "87670a3f8ff61add6c82545fb632cefce7a9358d620b1f2452e4d5ac13ef2268"
+
+[[review]]
+id = "expressions-027"
+family = "expressions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.expressions.bind-variables",
+]
+note = "a: no Syntax block. Page prose says a placeholder is ?, :varname or %varname, but grammar { ? | :<variable_name> | :<n> } omits %varname. Stricter call: %varname may be client-side only. Live page bytes differ from pinned, so the prose may have changed"
+
+[review.fingerprints]
+"sf.expressions.bind-variables" = "f2f394d4a2b85d31bdde5de3e36319eb43f9d57d5bcf077551913ea088268444"
+
+[review.definitions]
+"sf.expressions.bind-variables" = "93ea28856cad2fea22e24818d1b8a8e875ca77556c8ee5943868edbf896068a7"
+
+[[review]]
+id = "expressions-028"
+family = "expressions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.expressions.data-types-datetime.interval-yearmonthqualifier-daytimequalifier",
+]
+note = "d: precision folded into raw unit strings. o013 kfe087e513847 CAST(NULL AS INTERVAL YEAR ( 9 )) gives unit:\"YEAR(9)\"; o032 k4b1ebf91585f DAY TO SECOND ( 3 ) gives to:\"SECOND(3)\"; no precision field"
+
+[review.fingerprints]
+"sf.expressions.data-types-datetime.interval-yearmonthqualifier-daytimequalifier" = "9d23dad931d2cc13737572003b4aad8efc0f2526f927ceadc7d755a95df14fd5"
+
+[review.definitions]
+"sf.expressions.data-types-datetime.interval-yearmonthqualifier-daytimequalifier" = "8d95861f0b073d8e25b9a5540b8dff9cf948df676ee78e4443eebb9c649cc4d4"

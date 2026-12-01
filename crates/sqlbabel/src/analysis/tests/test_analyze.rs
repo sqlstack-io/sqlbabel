@@ -42,8 +42,14 @@ fn given_sql_and_a_schema_when_analyzing_then_it_converts_or_refuses_with_a_cate
             expected_summary: converted(),
         },
         AnalyzeTestCase {
-            description: "a grouped ORDER BY naming an alias that shadows a column is refused",
+            description: "a grouped ORDER BY naming an alias that shadows an ungrouped column orders by the alias",
             sql: "SELECT customer_id, SUM(amount) AS amount FROM orders GROUP BY customer_id \
+                  ORDER BY amount",
+            expected_summary: converted(),
+        },
+        AnalyzeTestCase {
+            description: "an ORDER BY alias shadowing the column GROUP BY keys on is refused",
+            sql: "SELECT -amount AS amount, COUNT(*) AS n FROM orders GROUP BY amount \
                   ORDER BY amount",
             expected_summary: refused(RefusalCategory::UnresolvedName),
         },

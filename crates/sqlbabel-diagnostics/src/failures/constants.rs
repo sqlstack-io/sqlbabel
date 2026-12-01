@@ -221,9 +221,14 @@ pub const SNOWFLAKE_ERRORS: &[(SnowflakeCode, ErrorKind)] = &[
 /// How DuckDB starts the message of a row a constraint refuses; read only as a prefix, as the message quotes the key or the CHECK, whose text may hold any fragment below, and other messages may quote these words.
 pub const CONSTRAINT_ERROR_PREFIX: &str = "Constraint Error:";
 
+/// How DuckDB words a MERGE whose source matches one target row more than once under an UPDATE or DELETE, which the source rejects as a cardinality violation.
+pub const MERGE_ROW_MATCHED_TWICE: &str =
+    "MERGE INTO command cannot affect the same target row more than once";
+
 /// Fragments of DuckDB's own messages, in the order they are tried, and their kinds.
 pub const DUCKDB_MESSAGE_KINDS: &[(&str, ErrorKind)] = &[
     (ARGUMENT_REJECTED, ErrorKind::InvalidArgument),
+    (MERGE_ROW_MATCHED_TWICE, ErrorKind::InvalidArgument),
     (TEXT_NOT_A_NUMBER, ErrorKind::NumberText),
     (CONSTRAINT_REJECTED, ErrorKind::ConstraintViolation),
     ("date field value out of range", ErrorKind::DateText),

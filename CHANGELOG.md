@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.44.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.43.0...v0.44.0) (2026-12-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* **sqlite-syntax:** [allow] random, uuid and sequences are errors; delete the keys.
+* with --dialect databricks, postgres or sqlite, --strict and [allow] now refuse known differences, [allow] must name that dialect's known differences, and --session takes only declared parameters.
+
+### Features
+
+* **databricks:** convert structs and VARIANT, and refuse a NULL operand beside one that can raise ([#371](https://github.com/sqlstack-io/sqlbabel/issues/371)) ([f2d0f00](https://github.com/sqlstack-io/sqlbabel/commit/f2d0f005e47b2239e04fdb1c27717f2e9d4f3796))
+* **postgres:** translate DDL, DML, session and utility forms to DuckDB ([#364](https://github.com/sqlstack-io/sqlbabel/issues/364)) ([65769a4](https://github.com/sqlstack-io/sqlbabel/commit/65769a4ac70675feffd8624ba62881b77eefe493))
+* **syntax-coverage:** record PostgreSQL syntax receipts on the image pinned by digest ([#375](https://github.com/sqlstack-io/sqlbabel/issues/375)) ([0d6b9d7](https://github.com/sqlstack-io/sqlbabel/commit/0d6b9d769ce1c17d3c8637d8f0068e40ae30221c))
+
+
+### Bug Fixes
+
+* **coverage:** a pending statement counts as refused against every form it keys ([#372](https://github.com/sqlstack-io/sqlbabel/issues/372)) ([bba09ad](https://github.com/sqlstack-io/sqlbabel/commit/bba09ad3d4708e5c30b4df3a54c2c8c0ff03cf82))
+* **databricks:** refuse any call or VALUES cell with a NULL argument beside one that can raise ([#376](https://github.com/sqlstack-io/sqlbabel/issues/376)) ([9eab414](https://github.com/sqlstack-io/sqlbabel/commit/9eab414b5104530e43107156153d7cce210c2dcf))
+* honour --strict, [allow] and --session for every source dialect ([#366](https://github.com/sqlstack-io/sqlbabel/issues/366)) ([f85c186](https://github.com/sqlstack-io/sqlbabel/commit/f85c18625dc8f569425d97c235e4ee84389eada4))
+* **sqlite-syntax:** parse every documented SQLite statement into trees and check that each declared divergence is reached ([#374](https://github.com/sqlstack-io/sqlbabel/issues/374)) ([f7ba0fa](https://github.com/sqlstack-io/sqlbabel/commit/f7ba0fa1ff3845789142a3ce0a2c9b6461392ab0))
+
+## [0.43.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.42.0...v0.43.0) (2026-12-01)
+
+
+### Features
+
+* **coverage:** charge a within-ULP match only to the forms its tolerance reaches ([#361](https://github.com/sqlstack-io/sqlbabel/issues/361)) ([b615ee9](https://github.com/sqlstack-io/sqlbabel/commit/b615ee933eee746a0533975795c4c30857abffe7))
+* **databricks:** meet the type combinations declared divergences set aside ([#359](https://github.com/sqlstack-io/sqlbabel/issues/359)) ([f9a9d36](https://github.com/sqlstack-io/sqlbabel/commit/f9a9d3698ff069e185297be358428042abdf9e8d))
+* **evidence:** check clock cases between the engines' own clock readings ([#358](https://github.com/sqlstack-io/sqlbabel/issues/358)) ([44871c9](https://github.com/sqlstack-io/sqlbabel/commit/44871c9b9ad4fd24df65a687bfb4d9f08196eab3))
+* **snowflake:** convert ANY_VALUE to any of its group's values, verified by group membership ([#362](https://github.com/sqlstack-io/sqlbabel/issues/362)) ([2c146f0](https://github.com/sqlstack-io/sqlbabel/commit/2c146f0bcaf1883249d09b2262ce478837f32178))
+
 ## [0.42.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.41.0...v0.42.0) (2026-11-30)
 
 

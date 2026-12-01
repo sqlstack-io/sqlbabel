@@ -17,6 +17,113 @@ const FIXTURE: &str = "WITH input AS (SELECT * FROM (VALUES (1, CAST(-7 AS integ
 fn given_a_query_over_the_fixture_when_converted_then_duckdb_sql_computes_as_postgres_does() {
     let test_cases = [
         ConvertTestCase {
+            description: "the clock values written without parentheses read the transaction's start, each typed as PostgreSQL types it",
+            query: "SELECT current_date AS a, current_timestamp AS b, localtimestamp AS c, localtime AS d FROM input",
+            expected_sql: &[
+                "SELECT current_date AS \"a\", current_timestamp AS \"b\", localtimestamp AS \"c\", localtime AS \"d\"",
+            ],
+            expected_types: &[
+                PostgresType::Date,
+                PostgresType::Timestamptz,
+                PostgresType::Timestamp,
+                PostgresType::Time,
+            ],
+        },
+        ConvertTestCase {
+            description: "now() and transaction_timestamp() read the transaction's start as DuckDB's now() does",
+            query: "SELECT now() AS a, transaction_timestamp() AS b FROM input",
+            expected_sql: &["SELECT now() AS \"a\", now() AS \"b\""],
+            expected_types: &[PostgresType::Timestamptz, PostgresType::Timestamptz],
+        },
+        ConvertTestCase {
+            description: "a clock value of a precision rounds half up to it, six digits left as they are",
+            query: "SELECT current_timestamp(0) AS a, localtimestamp(3) AS b, current_timestamp(6) AS c FROM input",
+            expected_sql: &[
+                "time_bucket(INTERVAL '1000000 microseconds', current_timestamp + INTERVAL '500000 microseconds') AS \"a\"",
+                "time_bucket(INTERVAL '1000 microseconds', localtimestamp + INTERVAL '500 microseconds') AS \"b\"",
+                "current_timestamp AS \"c\"",
+            ],
+            expected_types: &[
+                PostgresType::Timestamptz,
+                PostgresType::Timestamp,
+                PostgresType::Timestamptz,
+            ],
+        },
+        ConvertTestCase {
+            description: "a cast to a timestamp precision moves a half away from PostgreSQL's 2000 epoch, folded for literals whose year shows the side",
+            query: "SELECT CAST(CAST(s AS timestamp) AS timestamp(0)) AS a, CAST('2026-01-01 00:00:00.5' AS timestamp(1)) AS b, CAST('1990-01-01 00:00:00.5' AS timestamp(0)) AS c FROM input",
+            expected_sql: &[
+                "CASE WHEN ",
+                " < TIMESTAMP '2000-01-01 00:00:00' THEN INTERVAL '499999 microseconds' ELSE INTERVAL '500000 microseconds' END) AS \"a\"",
+                "time_bucket(INTERVAL '100000 microseconds', TIMESTAMP '2026-01-01 00:00:00.5' + INTERVAL '50000 microseconds') AS \"b\"",
+                "time_bucket(INTERVAL '1000000 microseconds', TIMESTAMP '1990-01-01 00:00:00.5' + INTERVAL '499999 microseconds') AS \"c\"",
+            ],
+            expected_types: &[
+                PostgresType::Timestamp,
+                PostgresType::Timestamp,
+                PostgresType::Timestamp,
+            ],
+        },
+        ConvertTestCase {
+            description: "random of literal bounds the wrong way round raises without a run-time check",
+            query: "SELECT random(5, 1) AS r FROM input",
+            expected_sql: &[
+                "SELECT CAST(error('argument rejected: lower bound must be less than or equal to upper bound') AS INTEGER) AS \"r\"",
+            ],
+            expected_types: &[PostgresType::Integer],
+        },
+        ConvertTestCase {
+            description: "random of literal bounds in order needs no check, and of a column checks them at run time",
+            query: "SELECT random(1, 6) AS a, random(x1, 6) AS b FROM input",
+            expected_sql: &[
+                "SELECT CAST(CAST(1 AS BIGINT) + floor(random() * (CAST(6 AS BIGINT) - CAST(1 AS BIGINT) + 1)) AS INTEGER) AS \"a\"",
+                "WHEN CAST(\"x1\" AS BIGINT) > CAST(6 AS BIGINT) THEN CAST(error(",
+            ],
+            expected_types: &[PostgresType::Integer, PostgresType::Integer],
+        },
+        ConvertTestCase {
+            description: "age of finite timestamp literals is DuckDB's age, with no guard",
+            query: "SELECT age(TIMESTAMP '2024-03-31 00:00', TIMESTAMP '2024-02-29 12:00') AS r FROM input",
+            expected_sql: &[
+                "CAST(age(TIMESTAMP '2024-03-31 00:00', TIMESTAMP '2024-02-29 12:00') AS VARCHAR)",
+            ],
+            expected_types: &[PostgresType::Interval],
+        },
+        ConvertTestCase {
+            description: "age of an infinite timestamp raises, and one argument counts from today's midnight",
+            query: "SELECT age(TIMESTAMP 'infinity', TIMESTAMP '2024-01-01 00:00') AS a, age(TIMESTAMPTZ '2024-01-01 00:00+00') AS b FROM input",
+            expected_sql: &[
+                "(CASE WHEN isinf(TIMESTAMP 'infinity') THEN CAST(error('no rule holds the infinite interval age gives an infinite timestamp') AS INTERVAL) ELSE age(",
+                "age(CAST(current_date AS TIMESTAMPTZ), ",
+            ],
+            expected_types: &[PostgresType::Interval, PostgresType::Interval],
+        },
+        ConvertTestCase {
+            description: "pg_sleep and setseed run DuckDB's call and give PostgreSQL's empty void text; a float sleeps only for a finite positive length",
+            query: "SELECT pg_sleep(0) IS NULL AS a, pg_sleep(d) IS NULL AS b, setseed(0.5) IS NULL AS c, pg_sleep_for(INTERVAL '00:00:00.001') IS NULL AS e FROM input",
+            expected_sql: &[
+                "SELECT ((CASE WHEN pg_sleep(0) IS NULL THEN '' END) IS NULL) AS \"a\"",
+                "(CASE WHEN \"d\" IS NOT NULL AND pg_sleep(CASE WHEN \"d\" > 0 AND isfinite(\"d\") THEN \"d\" END) IS NULL THEN '' END)",
+                "(CASE WHEN setseed(0.5) IS NULL THEN '' END)",
+                "(CASE WHEN pg_sleep(epoch(INTERVAL '00:00:00.001000')) IS NULL THEN '' END)",
+            ],
+            expected_types: &[
+                PostgresType::Boolean,
+                PostgresType::Boolean,
+                PostgresType::Boolean,
+                PostgresType::Boolean,
+            ],
+        },
+        ConvertTestCase {
+            description: "setseed of a literal outside [-1, 1] raises without a check, and of a column checks at run time",
+            query: "SELECT setseed(2) IS NULL AS a, setseed(d) IS NULL AS b FROM input",
+            expected_sql: &[
+                "CAST(error('argument rejected: setseed parameter is out of allowed range [-1,1]') AS VARCHAR) IS NULL",
+                "(CASE WHEN NOT (\"d\" >= -1 AND \"d\" <= 1) THEN CAST(error('argument rejected: setseed parameter is out of allowed range [-1,1]') AS VARCHAR) WHEN \"d\" IS NOT NULL AND setseed(\"d\") IS NULL THEN '' END)",
+            ],
+            expected_types: &[PostgresType::Boolean, PostgresType::Boolean],
+        },
+        ConvertTestCase {
             description: "a unit is read as PostgreSQL reads it: ASCII letters lowered and cut to ten",
             query: "SELECT date_part('MILLISECONDSXX', TIMESTAMP '2016-07-30 12:34:56.5') AS r FROM input",
             expected_sql: &[
@@ -431,6 +538,101 @@ fn given_a_function_whose_rewrite_has_no_sql_for_its_arguments_when_converted_th
         CategoryTestCase {
             description: "unary minus of a string literal, for which PostgreSQL finds no one operator",
             query: "SELECT - '5' AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "age of a date, which PostgreSQL casts to timestamptz in the session's zone",
+            query: "SELECT age(DATE '2024-01-01') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "age of a timestamp and a timestamptz, which PostgreSQL casts in the session's zone",
+            query: "SELECT age(TIMESTAMP '2024-01-01', TIMESTAMPTZ '2023-01-01 00:00+00') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "age of text, which PostgreSQL has no age of",
+            query: "SELECT age(s) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "pg_sleep_for of a string, which PostgreSQL reads as an interval and no rule reads",
+            query: "SELECT pg_sleep_for('1 second') IS NULL AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "void compared with void, which PostgreSQL has no operator for",
+            query: "SELECT pg_sleep(0) = pg_sleep(0) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "pg_sleep of text, which PostgreSQL has no pg_sleep of",
+            query: "SELECT pg_sleep(s) IS NULL AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "date minus date, which PostgreSQL resolves to an integer and no rule converts",
+            query: "SELECT DATE '2024-01-02' - DATE '2024-01-01' AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "interval plus interval, which PostgreSQL resolves and no rule converts",
+            query: "SELECT INTERVAL '1 day' + INTERVAL '1 hour' AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "timestamp plus timestamp, which PostgreSQL has no operator for",
+            query: "SELECT TIMESTAMP '2024-01-01 00:00' + TIMESTAMP '2024-01-01 00:00' AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "to_ascii of text, which PostgreSQL has and no rule converts",
+            query: "SELECT to_ascii(s) AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "trunc of text, which PostgreSQL has no overload for",
+            query: "SELECT trunc(s) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "generate_series of numerics in a select list, which PostgreSQL has and no rule converts",
+            query: "SELECT generate_series(1.5, 3.5) AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "generate_series of text and an integer, which PostgreSQL has no overload for",
+            query: "SELECT generate_series(s, x1) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "percentile_cont of an interval, which PostgreSQL has and no rule converts",
+            query: "SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY interval '1 day') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "array_append of an integer array and a numeric, which PostgreSQL resolves to a numeric array",
+            query: "SELECT array_append(ARRAY[x1], 2.5) AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "array_cat of text and an integer array, which PostgreSQL has no overload for",
+            query: "SELECT array_cat(s, ARRAY[x1]) AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "to_timestamp of text and its format template, which PostgreSQL has and no rule converts",
+            query: "SELECT to_timestamp(s, 'YYYY-MM-DD') AS r FROM input",
+            expected_category: RefusalCategory::MissingRule,
+        },
+        CategoryTestCase {
+            description: "to_timestamp of an integer and a template, which PostgreSQL has no overload for",
+            query: "SELECT to_timestamp(x1, 'YYYY') AS r FROM input",
+            expected_category: RefusalCategory::TypeCondition,
+        },
+        CategoryTestCase {
+            description: "json_to_record in a select list, whose row type PostgreSQL cannot determine there",
+            query: "SELECT json_to_record(CAST('{\"a\": 1}' AS json)) AS r FROM input",
             expected_category: RefusalCategory::TypeCondition,
         },
     ];

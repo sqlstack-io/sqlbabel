@@ -31,6 +31,16 @@ fn given_repository_policy_and_cases_when_running_evidence_commands_then_they_lo
             },
         },
         CommandTestCase {
+            description: "with every case pending, no case reaches a declared divergence, so requiring them fails",
+            arguments: &["verify", "--require-divergences"],
+            mention: "no recorded case relies on or expects the snowflake divergences",
+            expected_outcome: CommandOutcome {
+                exit_code: Some(1),
+                wrote_pending_files: false,
+                stderr_mentions: true,
+            },
+        },
+        CommandTestCase {
             description: "an audit sample with nothing recorded writes nothing",
             arguments: &["audit", "--sample", "50%", "--seed", "7"],
             mention: "sampled 0 recorded cases",
@@ -85,12 +95,15 @@ fn given_recorded_cases_when_verify_writes_translation_statements_then_each_outc
  {
     let statements = translation_statements();
     let find = |id: &str| {
-        let reference = format!("aggregate/aggregates_batch2.toml#{id}");
         statements
             .iter()
-            .find(|statement| statement["reference"] == reference.as_str())
+            .find(|statement| {
+                statement["reference"]
+                    .as_str()
+                    .is_some_and(|reference| reference.ends_with(&format!(".toml#{id}")))
+            })
             .cloned()
-            .unwrap_or_else(|| panic!("{reference} written"))
+            .unwrap_or_else(|| panic!("{id} written"))
     };
     let strings = |value: &serde_json::Value| -> Vec<String> {
         value
@@ -119,9 +132,9 @@ fn given_recorded_cases_when_verify_writes_translation_statements_then_each_outc
         },
         TranslationStatementTestCase {
             description: "a declared divergence's guard raised",
-            id: "any_value_several_values",
+            id: "any_value_signed_zeros",
             expected_outcome: "declared_divergence",
-            expected_codes: &["divergence:any_value_choice"],
+            expected_codes: &["divergence:any_value_float_zero"],
             expected_refused: &["fn:ANY_VALUE"],
             expected_use: "fn:ANY_VALUE",
         },
@@ -135,7 +148,7 @@ fn given_recorded_cases_when_verify_writes_translation_statements_then_each_outc
         },
         TranslationStatementTestCase {
             description: "refused as a whole statement",
-            id: "any_value_with_aggregates",
+            id: "order_by_aggregate_alias_shadows_grouped_column",
             expected_outcome: "refused",
             expected_codes: &["SBL0004"],
             expected_refused: &["statement"],
@@ -194,7 +207,7 @@ fn given_recorded_cases_when_verify_writes_translation_statements_then_each_outc
                 .is_some_and(|reference| reference.starts_with("aggregate/"))
         })
         .count();
-    assert_eq!(aggregates, 50);
+    assert_eq!(aggregates, 56);
 }
 
 #[test]

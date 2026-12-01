@@ -99,6 +99,22 @@ fn given_duckdb_message_when_classifying_then_tag_or_fragment_gives_kind() {
             expected_failure: untagged(ErrorKind::ConstraintViolation),
         },
         DuckdbMessageTestCase {
+            description: "a MERGE whose source matches one target row twice rejects an argument",
+            message: "Invalid Input Error: MERGE INTO command cannot affect the same target row more than once. A target row matched more than one source row; ensure the source rows are deduplicated or the ON condition is unique.".to_owned(),
+            expected_failure: untagged(ErrorKind::InvalidArgument),
+        },
+        DuckdbMessageTestCase {
+            description: "another invalid input keeps the kind its own words give it",
+            message: "Invalid Input Error: Malformed JSON at byte 0 of input: unexpected character."
+                .to_owned(),
+            expected_failure: untagged(ErrorKind::JsonParse),
+        },
+        DuckdbMessageTestCase {
+            description: "an invalid input no fragment names still has no kind",
+            message: "Invalid Input Error: Attempting to execute an unsuccessful or closed pending query result".to_owned(),
+            expected_failure: None,
+        },
+        DuckdbMessageTestCase {
             description: "a catalog error has no kind",
             message: "Catalog Error: Table with name t does not exist".to_owned(),
             expected_failure: None,

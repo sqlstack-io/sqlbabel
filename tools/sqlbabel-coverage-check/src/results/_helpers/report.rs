@@ -37,7 +37,7 @@ fn listed_forms(files: &ResultsFiles) -> BTreeSet<&str> {
 }
 
 /// The statements of every signed-off declared-refusal group, each of which must have raised its group's divergence where the source returned rows; or a problem for each that did not.
-fn accepted_statements<'a>(
+pub(crate) fn accepted_statements<'a>(
     files: &'a ResultsFiles,
     statements: &[RecordedStatement],
 ) -> Result<BTreeSet<&'a str>, Vec<String>> {
@@ -136,7 +136,9 @@ pub(crate) fn link_all<'a>(
                 .push(&statement.reference);
         }
         let refused = statement.outcome.refused();
+        let pending = !statement.outcome.recorded();
         let mut forms = match (refused, statement.outcome) {
+            _ if pending => linked.forms.union(&linked.refused_forms).cloned().collect(),
             (true, _) => linked.refused_forms,
             (false, StatementOutcome::Differs) => linked.carried,
             (false, _) => linked.credited,
@@ -188,7 +190,7 @@ pub(crate) fn link_all<'a>(
 pub(crate) fn form_results(
     coverage: &SyntaxCoverage,
     files: &ResultsFiles,
-    (statements, links): (&[RecordedStatement], &Links),
+    (statements, links, accepted): (&[RecordedStatement], &Links, &BTreeSet<&str>),
     states: &BTreeMap<String, ObligationState>,
 ) -> Result<Vec<FormResult>, Vec<String>> {
     let mut unmet: BTreeMap<&str, Vec<String>> = BTreeMap::new();
@@ -218,7 +220,6 @@ pub(crate) fn form_results(
         }
     }
     let listed = listed_forms(files);
-    let accepted = accepted_statements(files, statements)?;
     let mut problems: Vec<String> = Vec::new();
     let mut results: Vec<FormResult> = Vec::new();
     for (id, family) in catalogued_forms(coverage, None) {
@@ -245,7 +246,7 @@ pub(crate) fn form_results(
         results.push(form_result(
             (id, family),
             is_listed,
-            (statements, &accepted),
+            (statements, accepted),
             (unmet_here, declared.contains(id)),
         ));
     }
@@ -255,7 +256,7 @@ pub(crate) fn form_results(
     }
 }
 
-/// Forms with no matching or refused statement: the capture queue, and the effect-receipt gap.
+/// Forms with no matching, refused or pending statement: the capture queue, and the effect-receipt gap.
 fn needing_forms(forms: &[FormResult]) -> (Vec<String>, Vec<String>) {
     let rank = |family: &str| QUERY_FAMILIES.iter().position(|name| *name == family);
     let mut needing: Vec<&FormResult> = forms
@@ -292,7 +293,11 @@ pub(crate) fn assemble(
     files: &ResultsFiles,
     functions: FunctionIndex,
     (statements, links): (&[RecordedStatement], &Links),
-    (form_results, obligation_states): (Vec<FormResult>, BTreeMap<String, ObligationState>),
+    (form_results, obligation_states, accepted): (
+        Vec<FormResult>,
+        BTreeMap<String, ObligationState>,
+        BTreeSet<&str>,
+    ),
 ) -> ResultsReport {
     let mut obligations = ObligationTally::default();
     for state in obligation_states.values() {
@@ -352,6 +357,7 @@ pub(crate) fn assemble(
         }),
         uncited_cases: uncited_cases(&files.obligations, statements),
         retired_obligations: files.retired.clone(),
+        declared_refusals: accepted.into_iter().map(str::to_owned).collect(),
         obligation_states,
         uncredited_cases: uncredited
             .into_iter()

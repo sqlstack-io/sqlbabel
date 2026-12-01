@@ -72,6 +72,9 @@ pub struct JournalStatement {
     /// The affected rows `PQcmdTuples` reported, absent when it reported none.
     #[serde(default)]
     pub affected_rows: Option<u64>,
+    /// The rows a succeeded statement returned, for a case recording them.
+    #[serde(default)]
+    pub returned: Option<JournalProbe>,
     /// The error, for failed statements.
     #[serde(default)]
     pub error: Option<JournalFailure>,

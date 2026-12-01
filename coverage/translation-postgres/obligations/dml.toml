@@ -85,6 +85,83 @@ id = "pg.dml.merge.t001"
 form = "pg.dml.merge"
 kind = "effect"
 target = "no input"
+note = "MERGE with a WHEN clause of each kind: a conditional DELETE, DO NOTHING, an UPDATE of the target rows no source row matches, and an INSERT naming its columns in another order; the first clause that holds applies. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/merge.hand.toml#h001"]
+required = true
+
+[[obligation]]
+id = "pg.dml.merge.t002"
+form = "pg.dml.merge"
+kind = "effect"
+target = "no input"
+note = "MERGE from an aliased query, deleting the target rows it does not match and inserting default values for the rest. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/merge.hand.toml#h002"]
+required = true
+
+[[obligation]]
+id = "pg.dml.merge.t003"
+form = "pg.dml.merge"
+kind = "effect"
+target = "no input"
+note = "MERGE storing DEFAULT in an INSERT and an UPDATE, the INSERT written NOT MATCHED BY TARGET. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/merge.hand.toml#h003"]
+required = true
+
+[[obligation]]
+id = "pg.dml.merge.t004"
+form = "pg.dml.merge"
+kind = "effect"
+target = "no input"
+note = "MERGE whose source matches one target row twice, which PostgreSQL rejects. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/merge.hand.toml#h004"]
+required = true
+
+[[obligation]]
+id = "pg.dml.merge.t005"
+form = "pg.dml.merge"
+kind = "effect"
+target = "no input"
+note = "MERGE whose NOT MATCHED INSERT reads the target, which PostgreSQL rejects. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/merge.hand.toml#h005"]
+required = true
+
+[[obligation]]
+id = "pg.dml.merge.t006"
+form = "pg.dml.merge"
+kind = "effect"
+target = "no input"
+note = "MERGE whose source matches one target row twice under DELETE, which PostgreSQL rejects as it does under UPDATE. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/merge.hand.toml#h006"]
+required = true
+
+[[obligation]]
+id = "pg.dml.merge.t007"
+form = "pg.dml.merge"
+kind = "effect"
+target = "no input"
+note = "MERGE whose source matches one target row twice under DO NOTHING, which PostgreSQL accepts, then a write that shows the statement completed. Hand-written."
+catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
+reading = "the statements and probes written by hand from the statement's page"
+cases = ["cases/translation/dml/merge.hand.toml#h007"]
+required = true
+
+[[obligation]]
+id = "pg.dml.merge.t008"
+form = "pg.dml.merge"
+kind = "effect"
+target = "no input"
 note = "MERGE updates matched rows and inserts the rest."
 catches = "a statement dropped or run otherwise: another outcome, affected-row count or state"
 reading = "the statements and probes written by hand from the statement's page"

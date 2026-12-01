@@ -30,6 +30,7 @@ pub(crate) fn snowflake() -> Dialect {
         local_parser: LocalParser::Snowflake,
         syntax_codes: Vec::new(),
         engine_pin: None,
+        engine_floor: None,
     }
 }
 
@@ -86,7 +87,12 @@ fn valid_families(families: &[String]) -> bool {
 /// Every problem in a dialect file.
 fn check_dialect(dialect: &Dialect) -> Vec<String> {
     let engine: bool = dialect.receipt_format == RECEIPT_FORMAT_ENGINE;
-    let faults: [(bool, String); 7] = [
+    let floor_fault: bool = dialect.engine_floor.as_deref().is_some_and(|floor| {
+        engine_release(floor)
+            .zip(dialect.engine_pin.as_deref().and_then(engine_release))
+            .is_none_or(|(floor, pin)| floor > pin)
+    });
+    let faults: [(bool, String); 8] = [
         (
             dialect.format != DIALECT_FORMAT,
             format!("format is not {DIALECT_FORMAT}"),
@@ -119,6 +125,10 @@ fn check_dialect(dialect: &Dialect) -> Vec<String> {
                 .as_deref()
                 .is_some_and(|pin| !engine || engine_release(pin).is_none()),
             "engine_pin is a YEAR.N release, allowed with receipt format /2 only".to_owned(),
+        ),
+        (
+            floor_fault,
+            "engine_floor is a YEAR.N release set with engine_pin, and not after it".to_owned(),
         ),
     ];
     faults

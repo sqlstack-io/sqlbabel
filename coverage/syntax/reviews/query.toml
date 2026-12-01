@@ -484,3 +484,37 @@ note = "re-bound: set_quantifier rename, diff-checked. Not re-read: scripts/chec
 "sf.query.match-recognize.match-recognize-pattern-define-as" = "b1575679b90b13ccb0cf1ed3a3bd417e53701b63d2b99baf888c91cec31301db"
 "sf.query.pivot" = "e7ca654000c0c093b06ad8d3f6cca602fda630527b3ae7d2ce868358727b77bd"
 "sf.query.resample" = "ae258470c362d09a2a321c6b7951cfe49fef7128c81448030f5f9bbfb4575a3f"
+
+[[review]]
+id = "query-022"
+family = "query"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.query.from",
+]
+note = "b/c (stricter call): o163 quoted <stage_name> uses k6198154838c3 SELECT 1 FROM '@\"s1 Q\"' ;, a string literal (the wrong-kind fill in c), not @\"s1 Q\". The tree recasts it as stage_reference quoted:true. Rest holds. Live page bytes differ; verdict does not rest on prose"
+
+[review.fingerprints]
+"sf.query.from" = "680389c4aa3daee278bf9b8aabe77e37a70d489e5eef8a9d1e676c325a5e7210"
+
+[review.definitions]
+"sf.query.from" = "0465bc32dc11f5f6f15c851df53847244a960b3a3544ef8a8e723565e23b5795"
+
+[[review]]
+id = "query-023"
+family = "query"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.query.select.select.selecting-specific-columns",
+]
+note = "(d), stricter reading: o025/o027/o028/o029/o031 kb55521a9520e 'SELECT v1 . $1 ;' lands as column {name:\"$1\",table:v1}, a raw name, while o012 'SELECT $1' gives parameter{index:1,style:Dollar}, so the qualified $<col_position> branch has no field of its own."
+
+[review.fingerprints]
+"sf.query.select.select.selecting-specific-columns" = "107427af80d9bf039b327597ef0d08599d49c0f319a88d40e51271b1c0c124a5"
+
+[review.definitions]
+"sf.query.select.select.selecting-specific-columns" = "0540f182eadf51cf744299ecc1d5878fdac705bc932cb9d9b219f8e106ed9143"

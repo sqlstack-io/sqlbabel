@@ -32,12 +32,12 @@ use crate::snowflake::conversion::_helpers::support::tree::{
 };
 use crate::snowflake::conversion::_helpers::support::typed_leaves::compared_value;
 use crate::snowflake::conversion::constants::{
-    MAX_BY_FUNCTION, MEDIAN_EXACT_DIGITS, MEDIAN_EXTRA_DIGITS, MEDIAN_RULE, MODE_RULE, MULTI_COUNT,
-    NAMED_AGGREGATE_NAMES, NAMED_AGGREGATES, OBJECT_AGG_VALUE_PAIR, TO_VARIANT_RULE,
-    VALUE_AT_EXTREME_KEY, WINDOWED_NAMED_AGGREGATES,
+    ANY_VALUE_NAME, MAX_BY_FUNCTION, MEDIAN_EXACT_DIGITS, MEDIAN_EXTRA_DIGITS, MEDIAN_RULE,
+    MODE_RULE, MULTI_COUNT, NAMED_AGGREGATE_NAMES, NAMED_AGGREGATES, OBJECT_AGG_VALUE_PAIR,
+    TO_VARIANT_RULE, VALUE_AT_EXTREME_KEY, WINDOWED_NAMED_AGGREGATES,
 };
 use sqlbabel_policy::policy::constants::{
-    ANY_VALUE_CHOICE, MODE_OF_NO_ROWS, MODE_TIES, PERCENTILE_INTERPOLATION,
+    ANY_VALUE_CHOICE, ANY_VALUE_FLOAT_ZERO, MODE_OF_NO_ROWS, MODE_TIES, PERCENTILE_INTERPOLATION,
 };
 
 /// Whether `name` is an aggregate converted here.
@@ -58,7 +58,7 @@ pub(crate) fn named_aggregate(
     let payload = payload_object(payload, &construct)?;
     require_understood(payload, &["name", "args", SET_QUANTIFIER], &construct)?;
     let distinct = is_distinct(payload);
-    if distinct != (name == MULTI_COUNT) && !is_statistic(name) {
+    if distinct != (name == MULTI_COUNT) && !is_statistic(name) && name != ANY_VALUE_NAME {
         return Err(refuse(format!(
             "{name} with or without DISTINCT as written"
         )));
@@ -80,11 +80,18 @@ pub(crate) fn named_aggregate(
             (distinct, &over),
             (&construct, site.context),
         ),
-        ("ANY_VALUE", [value]) if value.data_type != SnowflakeType::Null => {
+        (ANY_VALUE_NAME, [value]) if value.data_type != SnowflakeType::Null => {
             diverge(site.context, ANY_VALUE_CHOICE, &construct)?;
             compared_value(value, &construct, site.context)?;
+            let picked = match value.data_type {
+                SnowflakeType::Float => {
+                    diverge(site.context, ANY_VALUE_FLOAT_ZERO, &construct)?;
+                    nonzero(&value.sql, log).map_err(refuse)?
+                }
+                _ => value.sql.clone(),
+            };
             Ok(Emitted::new(
-                single_value(&value.sql, value.data_type, log).map_err(refuse)?,
+                format!("any_value({picked})"),
                 value.data_type,
             ))
         }
@@ -255,27 +262,15 @@ fn boolean(emitted: &Emitted) -> bool {
     )
 }
 
-/// The group's one value; different values, -0 beside 0, or NULL beside a value, raise `any_value_choice`.
-fn single_value(
-    value: &str,
-    data_type: SnowflakeType,
-    log: &ProvenanceLog,
-) -> Result<String, String> {
+/// A FLOAT `value` that raises `any_value_float_zero` for a zero of either sign: Snowflake's ANY_VALUE of a group holding one may return a zero whose sign no row holds.
+fn nonzero(value: &str, log: &ProvenanceLog) -> Result<String, String> {
     let raise = raised(&format!(
-        "{ANY_VALUE_CHOICE}: ANY_VALUE of a group holding different values"
+        "{ANY_VALUE_FLOAT_ZERO}: ANY_VALUE of a FLOAT group holding a zero, where Snowflake may \
+         return a zero whose sign no row holds; MIN or MAX gives a deterministic value"
     ));
-    let raise = match data_type {
-        SnowflakeType::SemiStructured => format!("CAST({raise} AS JSON)"),
-        _ => cast(&raise, data_type, log)?,
-    };
-    let signs = match data_type {
-        SnowflakeType::Float => format!(" OR count(DISTINCT signbit({value})) > 1"),
-        _ => String::new(),
-    };
     Ok(format!(
-        "(CASE WHEN count(DISTINCT {value}) > 1{signs} \
-         OR (count({value}) > 0 AND count({value}) < count(*)) \
-         THEN {raise} ELSE any_value({value}) END)"
+        "CASE WHEN {value} = 0 THEN {} ELSE {value} END",
+        cast(&raise, SnowflakeType::Float, log)?
     ))
 }
 

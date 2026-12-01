@@ -6,7 +6,7 @@ use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 use sqlbabel_diagnostics::refusals::models::Refusal;
-use sqlbabel_policy::policy::constants::ANY_VALUE_CHOICE;
+use sqlbabel_policy::policy::constants::{ANY_VALUE_CHOICE, DATABRICKS_SESSION_ZONE};
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::{
@@ -24,7 +24,9 @@ use crate::databricks::conversion::_helpers::functions::numbers::decimal_average
 use crate::databricks::conversion::_helpers::functions::rewrites::small_integer;
 use crate::databricks::conversion::_helpers::functions::rewrites::{applied, rewrite};
 use crate::databricks::conversion::_helpers::functions::strings::search;
+use crate::databricks::conversion::_helpers::functions::structs::struct_call;
 use crate::databricks::conversion::_helpers::functions::units::{bare_unit_rejection, unit_call};
+use crate::databricks::conversion::_helpers::functions::variants::variant_call;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     Payload, constant_text, field, flag, identifier_parts, list, node_kind, outside,
@@ -34,15 +36,16 @@ use crate::databricks::conversion::_helpers::support::typing::rejected_cast;
 use crate::databricks::conversion::constants::{
     AGGREGATE_RULE, AGGREGATES, ANY_VALUE_NAME, ARRAY_SORT_NAME, BITMAP_BITS,
     BITMAP_POSITION_ERROR, CASE_RULE, CAST_FUNCTIONS, CAST_RULE, COALESCE_NAME, COLLECT_ORDER,
-    COLLECT_ORDER_ERROR, CONCAT_RULE, COUNT_NAME, COUNTER_DIFF_NAME, DECODE_CHARSET_ARGUMENTS,
-    DEVIATIONS, DOUBLE_EXACT_DIGITS, DOUBLE_EXACT_INTEGERS, EXACT_FRACTION_STEPS, FLOAT_ELEMENTS,
-    IDENTIFIER_NAME, IN_LIST_RULE, INEXACT_SUM_ERROR, LAMBDA_ELEMENT, LAMBDA_FUNCTIONS,
-    LAMBDA_INDEX, LAMBDA_TOTAL, MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS,
-    MIN_LIST_ARGUMENTS, MODE_TIES, MODE_TIES_ERROR, MOMENT_ORDER, MOMENT_SPREAD,
-    NANOS_TIMESTAMP_ERROR, ORDER_FREE_READERS, ORDERED_PICKS, ORDERING_FUNCTIONS, PERCENTILE_NAME,
-    PICK_COUNT_EMPTY_ERROR, PICK_ORDER, PICK_ORDER_ERROR, PICK_TIES, PICK_TIES_ERROR, RANGE_NAME,
-    SAME_FUNCTION_RULE, SAME_FUNCTIONS, SAMPLE_MOMENTS, STRING_AGG_FUNCTION, TIME_DIFF_NAME,
-    UNIT_ARGUMENTS, UNIT_FUNCTIONS, UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
+    COLLECT_ORDER_ERROR, CONCAT_RULE, COUNT_NAME, COUNTER_DIFF_NAME, CURRENT_TIMEZONE_NAME,
+    DECODE_CHARSET_ARGUMENTS, DEVIATIONS, DOUBLE_EXACT_DIGITS, DOUBLE_EXACT_INTEGERS,
+    DUCKDB_SESSION_ZONE, EXACT_FRACTION_STEPS, FLOAT_ELEMENTS, IDENTIFIER_NAME, IN_LIST_RULE,
+    INEXACT_SUM_ERROR, LAMBDA_ELEMENT, LAMBDA_FUNCTIONS, LAMBDA_INDEX, LAMBDA_TOTAL,
+    MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS, MIN_LIST_ARGUMENTS, MODE_TIES,
+    MODE_TIES_ERROR, MOMENT_ORDER, MOMENT_SPREAD, NANOS_TIMESTAMP_ERROR, ORDER_FREE_READERS,
+    ORDERED_PICKS, ORDERING_FUNCTIONS, PERCENTILE_NAME, PICK_COUNT_EMPTY_ERROR, PICK_ORDER,
+    PICK_ORDER_ERROR, PICK_TIES, PICK_TIES_ERROR, RANGE_NAME, SAME_FUNCTION_RULE, SAME_FUNCTIONS,
+    SAMPLE_MOMENTS, STRING_AGG_FUNCTION, STRUCT_NAME, STRUCT_RULE, TIME_DIFF_NAME, UNIT_ARGUMENTS,
+    UNIT_FUNCTIONS, UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal, Signature};
 
@@ -84,6 +87,16 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
     }
     if name == ANY_VALUE_NAME && !distinct {
         return any_pick(&name, args, site);
+    }
+    if name == CURRENT_TIMEZONE_NAME {
+        return session_zone(&name, args, site);
+    }
+    if name == STRUCT_NAME && !distinct {
+        let _rule = site.log.rule(STRUCT_RULE);
+        return struct_call(&name, args, site);
+    }
+    if !distinct && let Some(converted) = variant_call(&name, args, site) {
+        return converted;
     }
     if aggregated {
         let call = Aggregate {
@@ -334,6 +347,22 @@ fn ordered_pick(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, R
     ))
 }
 
+/// `CURRENT_TIMEZONE()`: the zone DuckDB's session runs in, relying on databricks_session_zone that it is the Databricks session's, spelled alike.
+fn session_zone(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+    if !args.is_empty() {
+        return Err(refused_function(
+            name,
+            format!("no rule converts {name} with an argument"),
+        ));
+    }
+    site.log
+        .divergence(DATABRICKS_SESSION_ZONE, &format!("fn:{name}"));
+    Ok(typed(
+        DUCKDB_SESSION_ZONE.to_owned(),
+        DatabricksType::String,
+    ))
+}
+
 /// `ANY_VALUE` as an aggregate: any one of the group's values, NULL among them unless the second argument is TRUE, relying on any_value_choice.
 fn any_pick(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
     let (value, ignore_nulls) = picked(name, args, site)?;
@@ -475,7 +504,10 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
         }
         ("COUNT", _) => Some(typed(call, T::BigInt)),
         (_, T::Null) => None,
-        ("MIN" | "MAX", T::Array(_) | T::Map(..) | T::CalendarInterval) => None,
+        (
+            "MIN" | "MAX",
+            T::Array(_) | T::Map(..) | T::Struct(_) | T::Variant | T::CalendarInterval,
+        ) => None,
         ("MIN" | "MAX", data_type) => Some(typed(call, data_type)),
         (_, data_type) if data_type.is_ansi_interval() => match (distinct, over) {
             (false, None) => interval_aggregate(name, &value.sql, data_type),

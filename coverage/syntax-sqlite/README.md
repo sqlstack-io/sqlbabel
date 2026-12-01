@@ -170,9 +170,9 @@ root, grouped by the full SHA of the commit that retired it, with the reason; th
 reserves those numbers and fails if a retired id reappears or if an id leaves `obligations/`
 without a row there.
 
-4,094 obligations and 2,780 cases (obligations/cases): query 480/254, dml 320/196, ddl 819/609,
+4,097 obligations and 2,783 cases (obligations/cases): query 480/254, dml 321/197, ddl 819/609,
 transaction_session 38/26, security_admin 0/0, utility 884/594, functions 909/654,
-expressions 644/447. At the pin every case's expectation matches the engine's verdict.
+expressions 646/449. At the pin every case's expectation matches the engine's verdict.
 
 Beyond the derived obligations, `limits.toml` adds by hand:
 
@@ -301,21 +301,20 @@ target/debug/syntax-coverage validate --root coverage/syntax-sqlite
 target/debug/syntax-coverage summary --root coverage/syntax-sqlite
 ```
 
-`validate` prints `valid, 351 forms, 2780 receipts (0 superseded or withdrawn)`. The engine
+`validate` prints `valid, 351 forms, 2783 receipts (0 superseded or withdrawn)`. The engine
 side is complete: every case has one current receipt that agrees with its expectation.
 
 `summary` checks every case against the SQLite parser. A form verifies only when every
 required obligation is met and a current family review covers its fingerprint. It prints
-`checked 351 forms, 0 problems` and `207 of 341 forms verified (60.7%)`, with obligations
-2036/4094. The 10 forms without obligations are not counted.
+`checked 351 forms, 0 problems` and `325 of 341 forms verified (95.31%)`, with obligations
+4097/4097. The 10 forms without obligations are not counted.
 
-- 210 forms meet every obligation. 207 are approved by independent reviews in
-  `reviews/<family>.toml`, read against the strict parser at tree `1cc1e867`. An approval holds while the form's definition hash and fingerprint are
-  unchanged. The other 3 wait for review.
-- 131 forms have an opaque case. The parser turns every statement that is not a query into a
-  gapped `Command` node, and gaps `INDEXED BY` and `IN table`, as its README lists. In 126 of
-  them the gapped statement also accepts a negative case that SQLite refuses, which the checker
-  reports as a disagreement; no other case disagrees.
+- All 341 forms meet every obligation. 325 are approved by independent reviews in
+  `reviews/<family>.toml`. An approval holds while the form's definition hash and fingerprint are
+  unchanged. The other 16 have changes requested: their trees keep a keyword as a raw string or a
+  name, or drop it, instead of giving it its own field.
+- No case is opaque and none disagrees with its receipt: every statement parses into a tree, and
+  `receipt-disagreements.toml` lists nothing.
 
 `baseline.json` is the `snapshot` of these claims, bound to the commit that added the catalogue.
 `make syntax-coverage`, part of `check-ci`, runs `diff --root coverage/syntax-sqlite` against it,

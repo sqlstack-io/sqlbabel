@@ -7,14 +7,17 @@ use sqlbabel_syntax::{Expression, ExpressionWalk};
 
 use crate::postgres::conversion::_helpers::effects::catalog::Catalog;
 use crate::postgres::conversion::_helpers::effects::objects::{
-    alter, create_object, create_table, create_view, drop_object,
+    alter, comment, create_object, create_table, create_view, drop_object,
 };
+use crate::postgres::conversion::_helpers::effects::routines::create_function;
 use crate::postgres::conversion::_helpers::effects::rows::{
-    delete, execute, insert, prepare, select_into, truncate, update,
+    delete, execute, insert, merge, prepare, select_into, truncate, update,
 };
 use crate::postgres::conversion::_helpers::effects::session::utility;
 use crate::postgres::conversion::_helpers::support::tree::{node_kind, refused};
-use crate::postgres::conversion::constants::MAX_TREE_DEPTH;
+use crate::postgres::conversion::constants::{
+    MAX_TREE_DEPTH, RUN_NOW_STATEMENTS, STATEMENT_CLOCK_FUNCTION,
+};
 
 /// `tree` as DuckDB SQL, the catalog updated with what it defines.
 pub(crate) fn effect_statement(
@@ -29,7 +32,46 @@ pub(crate) fn effect_statement(
     }
     let node = serde_json::to_value(tree)
         .map_err(|error| refused("statement", format!("the tree does not serialise: {error}")))?;
+    let deferred = catalog.explicit_transaction
+        && !matches!(node_kind(&node), Some((kind, _)) if RUN_NOW_STATEMENTS.contains(&kind));
+    if (catalog.before_transaction.is_some() || deferred) && calls(&node, STATEMENT_CLOCK_FUNCTION)
+    {
+        return Err(refused(
+            "statement",
+            format!(
+                "no rule converts {STATEMENT_CLOCK_FUNCTION} inside an explicit transaction, or kept by a prepared statement, view or definition of a script that opens one, where PostgreSQL reads each statement's start and DuckDB's now() the transaction's"
+            ),
+        ));
+    }
     converted(&node, (catalog, log))
+}
+
+/// Whether `tree` is a utility statement of one of `kinds`, such as `ROLLBACK TO` a savepoint or `BEGIN`; a tree that does not serialise is none, as its own conversion refuses it.
+pub(crate) fn utility_of(kinds: &[&str], tree: &Expression) -> bool {
+    let Ok(node) = serde_json::to_value(tree) else {
+        return false;
+    };
+    matches!(
+        node_kind(&node),
+        Some(("utility_statement", utility))
+            if utility.get("kind").and_then(Value::as_str).is_some_and(|kind| kinds.contains(&kind))
+    )
+}
+
+/// Whether `node` calls the function `name` anywhere within it.
+fn calls(node: &Value, name: &str) -> bool {
+    match node {
+        Value::Object(fields) => {
+            let named = fields
+                .get("function")
+                .and_then(|function| function.get("name"))
+                .and_then(Value::as_str)
+                .is_some_and(|called| called.eq_ignore_ascii_case(name));
+            named || fields.values().any(|child| calls(child, name))
+        }
+        Value::Array(items) => items.iter().any(|item| calls(item, name)),
+        _ => false,
+    }
 }
 
 /// One statement node as DuckDB SQL; a prepared statement's own statement converts the same way.
@@ -46,13 +88,16 @@ fn converted(
     match kind {
         "create_table" => create_table(payload, (catalog, log)),
         "create_view" => create_view(payload, (catalog, log)),
+        "create_function" => create_function(payload, (catalog, log)),
         "create_object" => create_object(payload, (catalog, log)),
         "alter_object" => alter(payload, (catalog, log)),
         "drop_object" => drop_object(payload, (catalog, log)),
+        "comment" => comment(payload, (catalog, log)),
         "insert" => insert(payload, (catalog, log)),
         "update" => update(payload, (catalog, log)),
         "delete" => delete(payload, (catalog, log)),
         "truncate" => truncate(payload, (catalog, log)),
+        "merge" => merge(payload, (catalog, log)),
         "select" if !payload.get("into").is_none_or(Value::is_null) => {
             select_into(payload, (catalog, log))
         }

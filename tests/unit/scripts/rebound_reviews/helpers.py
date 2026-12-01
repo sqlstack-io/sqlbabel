@@ -12,6 +12,7 @@ from scripts.rebound_reviews.constants import REBOUND_NOTE, STAGE_REBOUND_NOTE
 _FORM: str = "sf.functions.count"
 _CASE: str = "sf.functions.count.k1"
 _SQL_SHA256: str = "a" * 64
+_NAME: str = '{"name":"f1","quoted":false,"trailing_comments":[]}'
 
 
 def call(quantifier: str) -> str:
@@ -32,8 +33,15 @@ def fingerprint(
     return hashlib.sha256(line.encode()).hexdigest()
 
 
-def write_inputs(
-    root: Path, *, sql: str, old_tree: str, new_tree: str, reviewed_tree: str, note_field: str
+def write_inputs(  # noqa: PLR0913
+    root: Path,
+    *,
+    sql: str,
+    old_tree: str,
+    new_tree: str,
+    reviewed_tree: str,
+    note_field: str,
+    note: str = REBOUND_NOTE,
 ) -> list[str]:
     """The check's arguments over a form reviewed at `reviewed_tree` and re-bound to `new_tree`."""
     (root / "reviews").mkdir()
@@ -45,7 +53,7 @@ def write_inputs(
         f'[[review]]\nid = "r-001"\nverdict = "approved"\nforms = ["{_FORM}"]\n'
         f'[review.fingerprints]\n"{_FORM}" = "{fingerprint(reviewed_tree)}"\n\n'
         f'[[review]]\nid = "r-002"\nverdict = "approved"\nforms = ["{_FORM}"]\n'
-        f'{note_field} = "{REBOUND_NOTE}"\n'
+        f'{note_field} = "{note}"\n'
         f'[review.fingerprints]\n"{_FORM}" = "{fingerprint(new_tree)}"\n'
     )
     case: dict[str, object] = {
@@ -114,3 +122,31 @@ def write_stage_inputs(  # noqa: PLR0913
         "--reviews", str(root / "reviews"), "--cases", str(root / "cases"),
         "--family", str(root / "family.json"), "--old-cases", str(root / "old-cases"),
     ]  # fmt: skip
+
+
+def alter_tree(*fields: str) -> str:
+    """A one-statement ALTER tree with `fields` between its name and its operands."""
+    return (
+        '[{"alter_object":{"kind":"FUNCTION","name":{"name":'
+        + _NAME
+        + "},"
+        + "".join(f"{field}," for field in fields)
+        + '"operands":[]}}]'
+    )
+
+
+def drop_tree(name: str) -> str:
+    """A one-statement DROP tree whose object reference holds `name` beside a schema."""
+    return '[{"drop_object":{"kind":"FUNCTION","name":{' + name + '"schema":' + _NAME + "}}}]"
+
+
+def columns_tree(column: str) -> str:
+    """A one-statement CREATE tree with one column, written as `column`'s fields."""
+    return (
+        '[{"create_object":{"kind":"TYPE","name":{"name":'
+        + _NAME
+        + '},"columns":[{"this":'
+        + _NAME
+        + column
+        + "}]}}]"
+    )

@@ -21,6 +21,7 @@ use crate::postgres::conversion::_helpers::expressions::operators::{
     unknown_test,
 };
 use crate::postgres::conversion::_helpers::expressions::patterns::{like, similar};
+use crate::postgres::conversion::_helpers::expressions::spellings::plain_spelling;
 use crate::postgres::conversion::_helpers::expressions::strings::{collate, text_concat};
 use crate::postgres::conversion::_helpers::expressions::windows::window;
 use crate::postgres::conversion::_helpers::functions::aggregates::{aggregate, ordered_set};
@@ -37,6 +38,9 @@ use crate::postgres::conversion::models::{Emitted, PostgresType};
 
 /// `node` as DuckDB SQL with its PostgreSQL type, or the refusal of the first unhandled part.
 pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
+    if let Some(plain) = plain_spelling(node, site.scope)? {
+        return expression(&plain, site);
+    }
     let Some((kind, payload)) = node_kind(node) else {
         return Err(refused(
             "expression",
@@ -163,22 +167,53 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
         Value::Null => None,
         table => Some(identifier(table)?),
     };
-    if let Some(qualifier) = &qualifier
-        && site.scope.relation.as_deref() != Some(qualifier.as_str())
-    {
-        return Err(refused(
-            "column",
-            format!("`{qualifier}.{name}` names no relation the query reads"),
-        ));
-    }
-    let input = site
-        .scope
-        .column(&name)
-        .map(|(written, data_type)| Emitted {
-            sql: quoted(written),
-            data_type: *data_type,
-            literal: None,
-        });
+    let joined = !site.scope.joined.is_empty();
+    let input = match &qualifier {
+        Some(qualifier) if joined => match site.scope.qualified(qualifier, &name) {
+            None => {
+                return Err(unread(
+                    site,
+                    format!("`{qualifier}.{name}` names no relation the query reads"),
+                ));
+            }
+            Some(column) => column.map(|(written, data_type)| Emitted {
+                sql: format!("{}.{}", quoted(qualifier), quoted(written)),
+                data_type: *data_type,
+                literal: None,
+            }),
+        },
+        Some(qualifier) if site.scope.relation.as_deref() != Some(qualifier.as_str()) => {
+            return Err(unread(
+                site,
+                format!("`{qualifier}.{name}` names no relation the query reads"),
+            ));
+        }
+        None if joined
+            && site.scope.ambiguous(&name)
+            && !(site.outputs && site.scope.output(&name).is_some()) =>
+        {
+            return Err(outside(
+                "column",
+                format!(
+                    "PostgreSQL rejects `{name}` as ambiguous: more than one joined column has the name"
+                ),
+            ));
+        }
+        None if joined => site
+            .scope
+            .row
+            .iter()
+            .find(|(column, _)| *column == name)
+            .map(|(_, emitted)| emitted.clone()),
+        _ => site
+            .scope
+            .column(&name)
+            .map(|(written, data_type)| Emitted {
+                sql: quoted(written),
+                data_type: *data_type,
+                literal: None,
+            }),
+    };
     let output = match (site.outputs, &qualifier) {
         (true, None) => site.scope.output(&name).map(|(_, emitted)| emitted),
         _ => None,
@@ -190,7 +225,21 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
             ..output.clone()
         }),
         (Some(input), None) => match (site.aggregates, &site.scope.groups) {
-            (true, Some(groups)) if !groups.contains(&name) => Err(outside(
+            (true, Some(groups))
+                if joined
+                    && !site
+                        .scope
+                        .identity(qualifier.as_deref(), &name)
+                        .is_some_and(|identity| groups.contains(&identity)) =>
+            {
+                Err(outside(
+                    "column",
+                    format!(
+                        "PostgreSQL rejects `{name}` outside an aggregate unless the query groups by it"
+                    ),
+                ))
+            }
+            (true, Some(groups)) if !joined && !groups.contains(&name) => Err(outside(
                 "column",
                 format!(
                     "PostgreSQL rejects `{name}` outside an aggregate unless the query groups by it"
@@ -198,9 +247,17 @@ fn column(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
             )),
             _ => Ok(input),
         },
-        (None, None) => Err(refused(
-            "column",
+        (None, None) => Err(unread(
+            site,
             format!("`{name}` names no column the query reads"),
         )),
+    }
+}
+
+/// A column the block cannot read: PostgreSQL rejects it in the statement's own block, while a subquery's may read an enclosing query, which no rule does.
+fn unread(site: Site<'_>, reason: String) -> Refusal {
+    match site.scope.top {
+        true => outside("column", reason),
+        false => refused("column", reason),
     }
 }

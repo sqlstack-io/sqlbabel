@@ -51,6 +51,14 @@ pub(crate) struct EffectTestCase {
     pub(crate) expected_refusal: &'static str,
 }
 
+/// An effect case one of whose statements is refused as a whole, and the construct key the refusal names.
+pub(crate) struct EffectRefusalTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) setup: &'static [&'static str],
+    pub(crate) statements: &'static [&'static str],
+    pub(crate) expected_construct: &'static str,
+}
+
 /// A query over the fixture and the function calls its conversion records, each with its arguments' type families.
 pub(crate) struct RecordedCallTestCase {
     pub(crate) description: &'static str,

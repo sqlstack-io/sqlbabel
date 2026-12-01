@@ -292,3 +292,20 @@ note = "re-bound: set_quantifier rename, diff-checked. Not re-read: scripts/chec
 
 [review.definitions]
 "sf.transaction_session.desc-result" = "2128a9b1b7fab1f24e8eebb4c77e28baff1adf4ef6ac1d4699caf8577edf8c3c"
+
+[[review]]
+id = "transaction-session-016"
+family = "transaction_session"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.transaction_session.show-parameters",
+]
+note = "d (stricter reading): o010/o015 k897019a75e12 'SHOW PARAMETERS FOR ACCOUNT' -> scope_kind null, for_target {identifier ACCOUNT}: the scope keyword ACCOUNT becomes an object name, while 'IN SESSION' gets scope_kind SESSION"
+
+[review.fingerprints]
+"sf.transaction_session.show-parameters" = "773f8e0a728f080e283c0125872419439e0b7607dd0b8eb9bbc0e6cf10a0c6fa"
+
+[review.definitions]
+"sf.transaction_session.show-parameters" = "36c9bbaa5ad15a257be3a7d9f7c81aec9e63ba562ceab0d1857a196c2f3514f6"

@@ -348,6 +348,9 @@ pub enum TableConstraint {
         /// Whether the CONSTRAINT keyword was used (vs MySQL's `PRIMARY KEY name (cols)` syntax)
         #[serde(default)]
         has_constraint_keyword: bool,
+        /// SQLite: `AUTOINCREMENT` after the key's column
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        autoincrement: bool,
     },
     Unique {
         name: Option<Identifier>,
@@ -1005,6 +1008,8 @@ pub enum AlterColumnAction {
     /// Snowflake iceberg: DROP WRITE DEFAULT
     DropWriteDefault,
     SetNotNull,
+    /// SQLite: SET NOT NULL with an ON CONFLICT clause, its resolution as written
+    SetNotNullOnConflict(String),
     DropNotNull,
     /// Set column comment
     Comment(String),

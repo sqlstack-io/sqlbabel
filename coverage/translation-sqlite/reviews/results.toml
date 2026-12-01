@@ -30,3 +30,9 @@ subject = "not-translatable:not-in-the-pinned-build"
 sha256 = "41c969b7081c480a9263dd53cc09d8b105eaadb75c5c1d07cca1b70782692755"
 scope = "full"
 reviewed_utc = "2026-11-29T09:52:04Z"
+
+[[signoff]]
+subject = "declared-refusal:integer-overflow-real"
+sha256 = "3a1ec489df2129bb6455bcfd2a55e9d6c33d1be5ab17d1267bcfd2d08b5ef6e2"
+scope = "full"
+reviewed_utc = "2026-12-01T06:31:37Z"

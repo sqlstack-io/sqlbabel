@@ -182,13 +182,18 @@ fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, String> {
     serde_json::from_str(&text).map_err(|error| format!("{}: {error}", path.display()))
 }
 
-/// The diff's lines: every regression, then the first changes.
+/// The diff's lines: every regression, every declared refusal, then the first changes.
 fn diff_lines(label: &str, diff: &ResultsDiff) -> Vec<String> {
     let mut lines: Vec<String> = diff
         .regressions
         .iter()
         .map(|line| format!("{label}: REGRESSION {line}"))
         .collect();
+    lines.extend(
+        diff.declared
+            .iter()
+            .map(|line| format!("{label}: DECLARED {line}")),
+    );
     lines.extend(
         diff.changes
             .iter()
@@ -212,8 +217,9 @@ fn against_target(path: &Path, head: &ResultsBaseline) -> Result<Vec<String>, St
         say(&line);
     }
     say(&format!(
-        "against the target: {} regressions, {} other changes",
+        "against the target: {} regressions, {} declared refusals, {} other changes",
         diff.regressions.len(),
+        diff.declared.len(),
         diff.changes.len()
     ));
     Ok(match diff.regressions.is_empty() {
@@ -298,11 +304,11 @@ pub(crate) fn results(
         for line in diff_lines("against the committed baseline", &diff) {
             say(&line);
         }
-        if !diff.regressions.is_empty() || !diff.changes.is_empty() {
+        let entries = diff.regressions.len() + diff.declared.len() + diff.changes.len();
+        if entries > 0 {
             problems.push(format!(
-                "the measure differs from {} in {} entries; re-record it with --write-baseline",
+                "the measure differs from {} in {entries} entries; re-record it with --write-baseline",
                 baseline_path.display(),
-                diff.regressions.len() + diff.changes.len()
             ));
         }
     }

@@ -315,8 +315,7 @@ formula reproduces, so the converted SQL returns a value only where the fraction
 (or between equal values) and raises otherwise. `date_text_spelling` covers TRY_TO_DATE and
 TRY_CAST to DATE of text in a spelling no recording shows.
 
-`hash` is a `value` divergence, as are RANDOM, UUID_STRING, the sequences and the clock, which
-differ by nature, and every assumption. Unlike them it is refused by default, since a wrong hash
+`hash` is a `value` divergence, as are the clock, which differs by nature, and every assumption. Unlike them it is refused by default, since a wrong hash
 looks like a right one; a project that needs only internal consistency opts in with
 `default = "warn"` under `[divergences.hash]` in its policy. HASH
 converts to DuckDB's 64-bit hash shifted into the signed range, NUMBER(19,0), which is
@@ -327,8 +326,9 @@ NUMBERs with a scale, FLOAT and timestamps are refused until recordings show whi
 Snowflake hashes alike. Its evidence records only these properties (determinism, equality,
 argument order, NULL handling and the result type), never the values. The warning names what
 breaks: literal hash values in expected output, hashes compared with Snowflake-computed ones,
-`HASH(x) % n` bucketing and ordering by a hash. RANDOM, UUID_STRING and sequences are to follow
-the same pattern.
+`HASH(x) % n` bucketing and ordering by a hash. RANDOM, UUID_STRING, and SEQ1 to SEQ8 outside a
+generator have no rule yet; a rule for one declares its divergence and records its properties the
+same way.
 
 `sqlbabel census --strict` and
 `sqlbabel index --strict` refuse what strict mode refuses.
@@ -469,8 +469,8 @@ refuse when `RECORDER=0`. Every target needs `DIALECT`; no dialect is the defaul
 | Target | What it does |
 |---|---|
 | `make pending DIALECT=<d>` | Lists what is not recorded yet: the syntax suite's unmet obligations (`syntax-coverage missing`) and, for Snowflake, writes the translation suite's pending cases. |
-| `make check-syntax DIALECT=<d>` | Reparses every recorded syntax case of `coverage/syntax-<d>` (`coverage/syntax` for Snowflake) and compares with its receipts: `syntax-coverage diff` against the baseline where there is one, `summary` otherwise. `make check-ci` runs it for Snowflake, SQLite and DuckDB. |
-| `make record-syntax DIALECT=<d>` | Runs the dialect's syntax referee, `scripts/run_<d>_receipts.py run`, with its arguments in `RECORD_ARGS`. Snowflake's capture tool and the Postgres referee are not in the repository yet, so it refuses those. |
+| `make check-syntax DIALECT=<d>` | Reparses every recorded syntax case of `coverage/syntax-<d>` (`coverage/syntax` for Snowflake) and compares with its receipts: `syntax-coverage diff` against the baseline where there is one, `summary` otherwise. `make check-ci` runs it for each dialect in `CHECK_SYNTAX_DIALECTS`: Snowflake, SQLite, DuckDB, PostgreSQL, ClickHouse and Databricks. |
+| `make record-syntax DIALECT=<d>` | Runs the dialect's syntax referee, `scripts/run_<d>_receipts.py run`, with its arguments in `RECORD_ARGS`. Snowflake's capture tool is not in the repository yet, so it refuses Snowflake. |
 | `make check-convert DIALECT=snowflake [CASES=<folder>]` | Replays recorded translations on DuckDB (`make verify-recorded`, or only `CASES`). |
 | `make record-convert DIALECT=snowflake` | Writes the pending cases and records them on Snowflake (Flow, below). |
 
@@ -709,7 +709,12 @@ setting reaches the repository. A pinned parameter whose account default differs
    in the same `WITH` and do count. `make check-convert DIALECT=snowflake` runs `make
    verify-recorded`, which runs `verify --require-verified --strict-errors` and fails while any
    claim is unverified; CI and `make gate` both run it, so both use those flags. `CASES=<folder>`
-   replays only that folder, with `--strict-errors` alone. `make check-merge` does not replay
+   replays only that folder, with `--strict-errors` alone. `make verify-recorded` then replays
+   each other recorded source dialect in `VERIFY_DIALECTS` (Databricks, PostgreSQL and SQLite)
+   under its own policy with `--strict-errors`, and fails unless its measure equals
+   `coverage/translation-<d>/results-baseline.json` and nothing regressed against the target
+   branch's; rules and equivalences are Snowflake's, so only its replay requires them verified.
+   `make check-merge` does not replay
    recorded cases. A new case's results are committed with the case once `make check-convert
    DIALECT=snowflake` passes.
    Where Snowflake and DuckDB both raised, verify also checks the errors (see Error checks).

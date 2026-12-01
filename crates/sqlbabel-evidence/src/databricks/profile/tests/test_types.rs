@@ -13,3 +13,10 @@ pub(crate) struct UserRaisedTestCase {
     pub(crate) error: &'static str,
     pub(crate) expected_agrees: bool,
 }
+
+/// A recorded Databricks result type and the type a conversion must claim for it.
+pub(crate) struct ClaimableTypeTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) recorded: &'static str,
+    pub(crate) expected_claim: &'static str,
+}

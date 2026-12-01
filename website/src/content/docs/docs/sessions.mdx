@@ -46,6 +46,17 @@ sqlbabel convert: note: the session time zone is Europe/London, not UTC, so stat
 sqlbabel convert: done, converted
 ```
 
+## PostgreSQL scripts
+
+A converted PostgreSQL script assumes the server's default `TimeZone` is UTC, the session its
+recordings pin. `RESET TimeZone` becomes `SET TimeZone = 'UTC'`, since PostgreSQL returns to that
+default where DuckDB's `RESET` would read the machine's own zone.
+
+`statement_timestamp()` becomes DuckDB's `now()`, the start of the statement's transaction. That is
+the statement's own start only while each statement commits alone, so run the converted script in
+autocommit and don't wrap it in a transaction of your own. Inside a `BEGIN` the script opens itself,
+`statement_timestamp()` is refused.
+
 ## Details
 
 - `convert --json` names the recorded session conversion ran under as `profile`, such as

@@ -415,7 +415,7 @@ pub enum ResultState {
     Matching,
     /// As `Matching`, but some statement returns the rows only within a declared float tolerance.
     MatchingWithinUlps,
-    /// As `Matching` or `MatchingWithinUlps` once the statements of signed-off declared-refusal groups are set aside: DuckDB raises on those where the source returned rows. Never counted as matching.
+    /// As `Matching` once the statements of signed-off declared-refusal groups are set aside: DuckDB raises on those where the source returned rows. A form matching only within ULPs stays `MatchingWithinUlps`. Never counted as matching.
     MatchingWithDeclaredRefusals,
     /// None refused or differs, and none returns compared rows: only types or matching errors.
     SyntaxOnly,
@@ -510,7 +510,7 @@ pub struct ResultsReport {
     pub unsigned: Vec<String>,
     pub not_translatable: Vec<NotTranslatableGroup>,
     pub worklist: Vec<WorkItem>,
-    /// Translatable query-result forms with no matching or refused statement: the capture queue.
+    /// Translatable query-result forms with no matching, refused or pending statement: the capture queue.
     pub capture_forms: Vec<String>,
     /// Translatable DDL, DML, session and utility forms with none, needing an effect receipt.
     pub effect_receipt_forms: Vec<String>,
@@ -533,6 +533,9 @@ pub struct ResultsReport {
     pub uncited_cases: Vec<String>,
     /// The obligation ids withdrawn in `retired-obligations.toml`.
     pub retired_obligations: BTreeSet<String>,
+    /// The statements a signed declared-refusal group lists, each raising exactly that group's divergence.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub declared_refusals: BTreeSet<String>,
     /// Each case the links file leaves uncredited, with its reason.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub uncredited_cases: BTreeMap<String, UncreditedReason>,
@@ -551,6 +554,9 @@ pub struct ResultsBaseline {
     /// The withdrawn obligation ids; dropping any other obligation regresses.
     #[serde(default)]
     pub retired: BTreeSet<String>,
+    /// The statements raising their signed declared-refusal group's divergence; leaving matching for that raise is declared, not a regression.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub declared_refusals: BTreeSet<String>,
 }
 
 /// How a report differs from the baseline.
@@ -558,6 +564,8 @@ pub struct ResultsBaseline {
 pub struct ResultsDiff {
     /// Drops out of matching, or from refused to differs; these fail the gate.
     pub regressions: Vec<String>,
+    /// Statements leaving matching for exactly their signed declared-refusal group's raise.
+    pub declared: Vec<String>,
     /// Every other change; the baseline must be re-recorded to hold them.
     pub changes: Vec<String>,
 }

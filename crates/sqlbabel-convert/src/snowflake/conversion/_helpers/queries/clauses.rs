@@ -255,14 +255,14 @@ pub(crate) fn order_and_limit(
         let construct = node_construct("order_by");
         let order = payload_object(order, &construct)?;
         require_understood(order, &["expressions"], &construct)?;
-        let grouped = query.get("group_by").is_some_and(|group| !group.is_null());
         let suffixed = matches!(outputs, [(_, output)] if output.suffixed);
+        let grouped_names = bare_group_names(query);
         let mut items: Vec<String> = Vec::new();
         for item in list(order, "expressions") {
             items.push(order_key(
                 item,
                 site.placed(Placement::PROJECTION).suffix_free(suffixed),
-                (outputs, grouped),
+                (outputs, &grouped_names),
             )?);
         }
         sql.push_str(&format!(" ORDER BY {}", items.join(", ")));
@@ -339,11 +339,27 @@ fn fixture_ordering(order: &Value, site: Site<'_>) -> bool {
         })
 }
 
-/// An ORDER BY key; a name both an alias and a FROM column means the alias, as batch 11 recorded.
+/// The unqualified names GROUP BY keys on, each of which Snowflake reads as a FROM column.
+fn bare_group_names(query: &Payload) -> Vec<String> {
+    let group = query.get("group_by").and_then(Value::as_object);
+    group
+        .map(|group| list(group, "expressions"))
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|key| match node_kind(key) {
+            Some(("column", column)) if column.get("table").is_none_or(Value::is_null) => {
+                column.get("name").and_then(identifier_name)
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+/// An ORDER BY key; a name both an alias and a FROM column means the alias, grouped or not, as recorded.
 fn order_key(
     item: &Value,
     site: Site<'_>,
-    (outputs, grouped): (&[(String, Emitted)], bool),
+    (outputs, grouped_names): (&[(String, Emitted)], &[String]),
 ) -> Result<String, Refusal> {
     let key = item.get("this").unwrap_or(&Value::Null);
     let object = payload_object(item, &node_construct("ordered"))?;
@@ -395,10 +411,16 @@ fn order_key(
     let Some(name) = shadowing.first() else {
         return order_item(item, site);
     };
-    if grouped || needs_unrecorded_resolution(key) {
+    if needs_unrecorded_resolution(key) {
         return Err(unresolved(format!(
-            "ORDER BY `{name}` names an alias shadowing a FROM column in an aggregating query \
-             or beside an aggregate, window or subquery, whose resolution no recording shows"
+            "ORDER BY `{name}` names an alias shadowing a FROM column beside an aggregate, \
+             window or subquery, whose resolution no recording shows"
+        )));
+    }
+    if grouped_names.contains(name) {
+        return Err(unresolved(format!(
+            "ORDER BY `{name}` names an alias shadowing the FROM column GROUP BY keys on, \
+             and no rule checks the alias's expression is grouped"
         )));
     }
     let mut aliases_first = site.scope.clone();

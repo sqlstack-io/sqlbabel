@@ -2,6 +2,8 @@ use std::path::Path;
 
 use arrow::datatypes::DataType;
 
+use sqlbabel_diagnostics::provenance::models::Provenance;
+
 use crate::cases::models::LoadedCase;
 use crate::results::models::SessionDefaults;
 use crate::verify::_helpers::session::SessionCheck;
@@ -233,4 +235,37 @@ pub(crate) struct ClockSessionTestCase {
     /// The `TIMEZONE` the result reports, or `None` for a result recorded before pinning, which reports no parameters.
     pub(crate) reported: Option<&'static str>,
     pub(crate) expected_check: SessionCheck,
+}
+
+/// Test-only converter: as `UnchangedSqlForTests`, its conversion relying on the divergence `any_choice`, judged by its group's members, when `members`.
+#[derive(Debug)]
+pub(crate) struct MembersForTests {
+    pub(crate) members: bool,
+}
+
+impl CaseConverter for MembersForTests {
+    fn convert(&self, case: &LoadedCase) -> Conversion {
+        let mut provenance = Provenance::default();
+        if self.members {
+            provenance.divergences.insert(
+                "any_choice".to_owned(),
+                std::iter::once("fn:ANY_VALUE".to_owned()).collect(),
+            );
+        }
+        Conversion::Converted {
+            sql: case.source_sql.clone(),
+            setup: Vec::new(),
+            provenance: Box::new(provenance),
+            raises: std::collections::BTreeMap::new(),
+            python: None,
+        }
+    }
+}
+
+/// A query case bounded by the clock or not, converted relying on a divergence judged by its group's members or not, and whether the judge fails it for reading both.
+pub(crate) struct ClockMembersTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) clock: bool,
+    pub(crate) members: bool,
+    pub(crate) expected_clock_members_failure: bool,
 }

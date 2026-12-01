@@ -8,14 +8,17 @@ use crate::postgres::conversion::_helpers::effects::catalog::{
     Catalog, Relation, assignable, column_type, keyword_tuple, literal_text, object_name, row_site,
     written_name, written_object,
 };
+use crate::postgres::conversion::_helpers::effects::routines::{alter_routine, drop_routine};
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
+use crate::postgres::conversion::_helpers::expressions::literals::quoted_text;
 use crate::postgres::conversion::_helpers::queries::query::block;
 use crate::postgres::conversion::_helpers::support::scope::{Columns, Scope};
 use crate::postgres::conversion::_helpers::support::tree::{
-    digits_value, field, flag, identifier, list, node_kind, quoted, refused, understood,
+    digits_value, field, flag, identifier, list, node_kind, outside, quoted, refused, understood,
 };
 use crate::postgres::conversion::constants::{
-    BTREE_METHOD, DDL_RULE, DROPPED_KINDS, PRIMARY_KEY, SERIAL_RULE, WIDENED_TYPES,
+    BTREE_METHOD, DDL_RULE, DROPPED_KINDS, MAX_NAME_BYTES, PRIMARY_KEY, PUBLIC_SCHEMA,
+    ROUTINE_KINDS, SCHEMA_KIND, SERIAL_RULE, TYPE_KIND, VIEW_KIND, WIDENED_TYPES,
 };
 use crate::postgres::conversion::models::PostgresType;
 
@@ -48,7 +51,8 @@ pub(crate) fn create_table(
             columns,
             view: false,
             serials: Vec::new(),
-        });
+            commented: false,
+        })?;
         return Ok(format!("CREATE TABLE {} AS {sql}", written_name(&name)));
     }
     let mut columns: Columns = Vec::new();
@@ -97,7 +101,8 @@ pub(crate) fn create_table(
         columns,
         view: false,
         serials,
-    });
+        commented: false,
+    })?;
     Ok(format!(
         "CREATE TABLE {if_not_exists}{} ({})",
         written_name(&name),
@@ -127,6 +132,13 @@ pub(crate) fn create_view(
                     .to_owned(),
             ));
         }
+        if existing.commented {
+            return Err(refused(
+                "create_view",
+                "CREATE OR REPLACE VIEW of a view holding a comment, which DuckDB's new view drops and PostgreSQL's keeps"
+                    .to_owned(),
+            ));
+        }
         catalog.relations.retain(|relation| relation.name != name);
     }
     catalog.add(Relation {
@@ -134,7 +146,8 @@ pub(crate) fn create_view(
         columns,
         view: true,
         serials: Vec::new(),
-    });
+        commented: false,
+    })?;
     let replace = match or_replace {
         true => "OR REPLACE ",
         false => "",
@@ -153,7 +166,7 @@ pub(crate) fn query(
     let Some(("select", select)) = node_kind(node) else {
         return Err(refused("query", "no rule converts this query".to_owned()));
     };
-    block(select, log, &catalog.visible(), false)
+    block(select, log, (&catalog.visible(), &catalog.routines), false)
 }
 
 /// One column definition as DuckDB SQL and the column: its type, `NOT NULL`, `NULL`, `PRIMARY KEY`, `UNIQUE` and a constant `DEFAULT`; constraints only in `CREATE TABLE`.
@@ -246,6 +259,11 @@ pub(crate) fn alter(
     )?;
     let _rule = log.rule(DDL_RULE);
     let kind = field(alter, "kind").as_str().unwrap_or_default();
+    if ROUTINE_KINDS.contains(&kind) {
+        let (sql, (index, routine)) = alter_routine(alter, catalog)?;
+        catalog.routines[index] = routine;
+        return Ok(sql);
+    }
     let name = object_name(field(alter, "name"))?;
     let view = match kind {
         "TABLE" => false,
@@ -277,11 +295,12 @@ pub(crate) fn alter(
     match (field(alter, "action").as_str(), operands) {
         (Some("RENAME"), [new]) => {
             let new = identifier(node_kind(new).map_or(new, |(_, payload)| payload))?;
-            let relation = catalog.relation_mut(&name)?;
-            relation.name = match name.rsplit_once('.') {
+            let renamed = match name.rsplit_once('.') {
                 Some((schema, _)) => format!("{schema}.{new}"),
                 None => new.clone(),
             };
+            catalog.untyped(&renamed)?;
+            catalog.relation_mut(&name)?.name = renamed;
             Ok(format!("{head} RENAME TO {}", quoted(&new)))
         }
         (Some("RENAME COLUMN"), [old, new]) if !view => {
@@ -429,8 +448,16 @@ pub(crate) fn create_object(
     let object = understood(
         payload,
         "create_object",
-        &["kind", "name", "if_not_exists", "operands", "modifier"],
+        &[
+            "kind",
+            "name",
+            "if_not_exists",
+            "operands",
+            "modifier",
+            "source",
+        ],
     )?;
+    let source = field(object, "source").as_str();
     let _rule = log.rule(DDL_RULE);
     let if_not_exists = match flag(object, "if_not_exists") {
         true => "IF NOT EXISTS ",
@@ -441,6 +468,10 @@ pub(crate) fn create_object(
     let modifier = field(object, "modifier").as_str();
     match (field(object, "kind").as_str(), modifier) {
         (Some("SCHEMA"), None) if operands.is_empty() => {
+            let schema = object_name(field(object, "name"))?;
+            if !catalog.schemas.contains(&schema) {
+                catalog.schemas.push(schema);
+            }
             Ok(format!("CREATE SCHEMA {if_not_exists}{name}"))
         }
         (Some("SEQUENCE"), None) => {
@@ -468,6 +499,11 @@ pub(crate) fn create_object(
                 .collect::<String>();
             Ok(format!("CREATE SEQUENCE {if_not_exists}{name}{options}"))
         }
+        (Some("TYPE"), None) if source == Some("AS ENUM") && if_not_exists.is_empty() => {
+            let (sql, name) = enum_type(field(object, "name"), operands, catalog)?;
+            catalog.types.push(name);
+            Ok(sql)
+        }
         (Some("INDEX"), None | Some("UNIQUE")) => index(operands, catalog).map(|(table, keys)| {
             let unique = modifier.map_or(String::new(), |unique| format!("{unique} "));
             format!("CREATE {unique}INDEX {if_not_exists}{name} ON {table} ({keys})")
@@ -477,6 +513,53 @@ pub(crate) fn create_object(
             format!("no rule converts CREATE {}", kind.unwrap_or("this object")),
         )),
     }
+}
+
+/// `CREATE TYPE name AS ENUM (labels)` in `public`, its labels distinct and no longer than PostgreSQL's names; refused where PostgreSQL would raise, since DuckDB raises differently, and where a relation has the name, whose row type PostgreSQL already holds. Also the type name the catalog gains.
+fn enum_type(
+    name: &Value,
+    labels: &[Value],
+    catalog: &Catalog,
+) -> Result<(String, String), Refusal> {
+    let name = object_name(name)?;
+    if name.contains('.') {
+        return Err(refused(
+            "create_object",
+            "no rule converts a type outside the public schema".to_owned(),
+        ));
+    }
+    if catalog.types.contains(&name) || catalog.holds_relation(&name) {
+        return Err(refused(
+            "create_object",
+            format!(
+                "PostgreSQL refuses a second type named `{name}` with an error DuckDB does not give"
+            ),
+        ));
+    }
+    let mut written: Vec<String> = Vec::new();
+    for label in labels {
+        let Some(text) = literal_text(label) else {
+            return Err(refused(
+                "create_object",
+                "an enum label is no string literal".to_owned(),
+            ));
+        };
+        let quoted_label = quoted_text(text);
+        if text.len() > MAX_NAME_BYTES || written.contains(&quoted_label) {
+            return Err(refused(
+                "create_object",
+                "PostgreSQL refuses a repeated or overlong enum label with an error DuckDB does not give"
+                    .to_owned(),
+            ));
+        }
+        written.push(quoted_label);
+    }
+    let sql = format!(
+        "CREATE TYPE {} AS ENUM ({})",
+        written_name(&name),
+        written.join(", ")
+    );
+    Ok((sql, name))
 }
 
 /// An index's table and its key columns, which must be plain columns of a B-tree index.
@@ -563,11 +646,21 @@ pub(crate) fn drop_object(
     )?;
     let _rule = log.rule(DDL_RULE);
     let kind = field(object, "kind").as_str().unwrap_or_default();
+    if ROUTINE_KINDS.contains(&kind) {
+        let (sql, index) = drop_routine(object, catalog)?;
+        catalog.routines.remove(index);
+        return Ok(sql);
+    }
     if !DROPPED_KINDS.contains(&kind) {
         return Err(refused(
             "drop_object",
             format!("no rule converts DROP {kind}"),
         ));
+    }
+    if kind == TYPE_KIND {
+        let (sql, name) = drop_type(object, catalog)?;
+        catalog.types.retain(|existing| *existing != name);
+        return Ok(sql);
     }
     let relations = matches!(kind, "TABLE" | "VIEW");
     let names: Vec<String> = match list(object, "objects") {
@@ -592,6 +685,9 @@ pub(crate) fn drop_object(
         if cascade {
             catalog.drop_schema(kind, name)?;
         }
+        if kind == SCHEMA_KIND && !cascade {
+            catalog.drop_routine_schema(name)?;
+        }
         written.push(format!(
             "DROP {kind} {}{}{}",
             ["", "IF EXISTS "][usize::from(if_exists)],
@@ -600,6 +696,42 @@ pub(crate) fn drop_object(
         ));
     }
     Ok(written.join("; "))
+}
+
+/// `DROP TYPE [IF EXISTS] name` of one enum type the case created; refused for a list, which DuckDB drops one at a time, for `CASCADE`, and for a type the case did not create without `IF EXISTS`, where PostgreSQL raises an error DuckDB does not give. Also the type name the catalog loses.
+fn drop_type(
+    object: &serde_json::Map<String, Value>,
+    catalog: &Catalog,
+) -> Result<(String, String), Refusal> {
+    let [listed] = list(object, "objects") else {
+        return Err(refused(
+            "drop_object",
+            "no rule drops a list of types, which DuckDB drops one at a time".to_owned(),
+        ));
+    };
+    let name = match node_kind(listed) {
+        Some(("data_type", data_type)) => data_type
+            .get("name")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned(),
+        _ => String::new(),
+    };
+    let if_exists = flag(object, "if_exists");
+    let known = catalog.types.contains(&name);
+    if flag(object, "cascade") || name.is_empty() || name.contains('.') || !(known || if_exists) {
+        return Err(refused(
+            "drop_object",
+            "no rule drops this type as PostgreSQL does: only an enum type the script created, without CASCADE"
+                .to_owned(),
+        ));
+    }
+    let sql = format!(
+        "DROP TYPE {}{}",
+        ["", "IF EXISTS "][usize::from(if_exists)],
+        written_name(&name)
+    );
+    Ok((sql, name))
 }
 
 /// A name in a `DROP` list, `schema.name` or `name`, each part a lower-case identifier.
@@ -622,5 +754,104 @@ fn listed_name(node: &Value) -> Result<String, Refusal> {
             "drop_object",
             format!("no rule reads the name `{name}` in a DROP list"),
         )),
+    }
+}
+
+/// `COMMENT ON TABLE, VIEW or COLUMN ... IS text`, on a relation the case defined; PostgreSQL removes the comment for an empty text, as DuckDB does only for `NULL`.
+pub(crate) fn comment(
+    payload: &Value,
+    (catalog, log): (&mut Catalog, &ProvenanceLog),
+) -> Result<String, Refusal> {
+    let comment = understood(payload, "comment", &["this", "kind", "expression"])?;
+    let _rule = log.rule(DDL_RULE);
+    let kind = field(comment, "kind").as_str().unwrap_or_default();
+    let mut parts = dotted(field(comment, "this"))?;
+    let column = match kind {
+        "COLUMN" => parts.pop(),
+        "TABLE" | "VIEW" => None,
+        kind => {
+            return Err(refused(
+                "comment",
+                format!("no rule converts COMMENT ON {kind}"),
+            ));
+        }
+    };
+    let name = match parts.as_slice() {
+        [name] => name.clone(),
+        [schema, name] if schema == PUBLIC_SCHEMA => name.clone(),
+        [schema, name] => format!("{schema}.{name}"),
+        _ => {
+            return Err(refused(
+                "comment",
+                "no rule converts a comment on an object of another database".to_owned(),
+            ));
+        }
+    };
+    let relation = catalog.relation(&name)?;
+    if column.is_none() && relation.view != (kind == VIEW_KIND) {
+        return Err(outside(
+            "comment",
+            format!(
+                "PostgreSQL refuses COMMENT ON {kind} for `{name}`, which is no {}",
+                kind.to_ascii_lowercase()
+            ),
+        ));
+    }
+    let target = match &column {
+        Some(column)
+            if relation
+                .columns
+                .iter()
+                .any(|(defined, _)| defined == column) =>
+        {
+            format!("{}.{}", written_name(&name), quoted(column))
+        }
+        Some(column) => {
+            return Err(outside(
+                "comment",
+                format!("`{name}` has no column `{column}`, which PostgreSQL refuses"),
+            ));
+        }
+        None => written_name(&name),
+    };
+    let text = match node_kind(field(comment, "expression")) {
+        None | Some(("null", _)) => "NULL".to_owned(),
+        Some(("literal", literal))
+            if literal.get("literal_type").and_then(Value::as_str) == Some("string") =>
+        {
+            match literal.get("value").and_then(Value::as_str) {
+                Some("") => "NULL".to_owned(),
+                Some(text) => quoted_text(text),
+                None => return Err(refused("comment", "the comment has no text".to_owned())),
+            }
+        }
+        _ => {
+            return Err(refused(
+                "comment",
+                "no rule converts a comment other than a string or NULL".to_owned(),
+            ));
+        }
+    };
+    for relation in catalog
+        .relations
+        .iter_mut()
+        .filter(|relation| relation.name == name)
+    {
+        relation.commented = true;
+    }
+    Ok(format!("COMMENT ON {kind} {target} IS {text}"))
+}
+
+/// The parts of a dotted name, `schema.table.column` as written.
+fn dotted(node: &Value) -> Result<Vec<String>, Refusal> {
+    match node_kind(node) {
+        Some(("identifier", name)) => Ok(vec![identifier(name)?]),
+        Some(("dot", dot)) => {
+            let dot = understood(dot, "dot", &["this", "field"])?;
+            let mut parts = dotted(field(dot, "this"))?;
+            parts.push(identifier(field(dot, "field"))?);
+            Ok(parts)
+        }
+        _ => Err(refused("comment", "the comment names no object".to_owned())),
     }
 }

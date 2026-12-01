@@ -25,6 +25,11 @@ pub trait EvidenceProfile: std::fmt::Debug + Sync {
         }
     }
 
+    /// Whether `statement`, which holds a `;`, is still one statement the recorder runs whole: only where the warehouse's grammar needs `;` inside a statement; every other statement holding one is refused, since a recorder could run it as several.
+    fn one_statement_with_semicolons(&self, _statement: &str) -> bool {
+        false
+    }
+
     /// Why an effect case could reach outside the scope it runs in, read with the warehouse's own parser; a profile that does not check effect cases refuses every one.
     fn effect_problems(&self, label: &str, case: &CaseDefinition) -> Vec<String> {
         match case.effect {
@@ -57,6 +62,11 @@ pub trait EvidenceProfile: std::fmt::Debug + Sync {
     /// The kind of a recorded error the warehouse names its own way; `None` to read Snowflake's codes.
     fn failure_kind(&self, _failure: &RecordedFailure) -> Option<Option<ErrorKind>> {
         None
+    }
+
+    /// A recorded result type as a conversion claims it; a profile whose types carry markers no conversion can claim, such as nullability, drops them.
+    fn claimable_type(&self, type_name: &str) -> String {
+        type_name.to_owned()
     }
 
     /// Whether every recorded cell of column `index` is a NULL of no type, which no claimed type contradicts; `false` where a NULL keeps its column's type.

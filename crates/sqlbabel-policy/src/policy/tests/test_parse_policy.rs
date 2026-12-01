@@ -98,7 +98,7 @@ fn given_policy_text_when_parsing_then_schema_and_rules_are_enforced() {
             replace: "duckdb_time_zone = \"UTC\"",
             with: "duckdb_time_zone = \"Europe/London\"",
             expected_error: Some(
-                "the policy file is invalid: session profile `utc-v1` needs duckdb_time_zone = \"UTC\"",
+                "the policy file is invalid: session profile `utc-v1` needs duckdb_time_zone = \"UTC\" or \"Etc/UTC\"",
             ),
         },
         PolicyTestCase {

@@ -20,7 +20,7 @@ use crate::results::models::{
     StatementResult,
 };
 
-/// An effect result ready to write: its metadata, its receipt, and each probe's Arrow files before and after.
+/// An effect result ready to write: its metadata, its receipt, each probe's Arrow files before and after, and the Arrow file of each statement's returned rows by its index.
 pub(crate) struct ImportedEffect {
     /// The metadata, outcome `effect`.
     pub(crate) metadata: ResultMetadata,
@@ -28,6 +28,8 @@ pub(crate) struct ImportedEffect {
     pub(crate) receipt: EffectReceipt,
     /// Each probe's Arrow IPC files, before and after the statements.
     pub(crate) probes: Vec<(Vec<u8>, Vec<u8>)>,
+    /// The Arrow IPC file of the rows each statement returned, by the statement's index, for a case recording them.
+    pub(crate) returned: Vec<(usize, Vec<u8>)>,
 }
 
 /// Effect case `case`'s result from `row`, each probe checked to read back; or why `row` records no case outcome.
@@ -57,11 +59,32 @@ pub(crate) fn imported_effect(
         return Err(problem);
     }
     let base = metadata((case, row), None, (None, server_version));
-    let outcomes = journal
-        .statements
-        .iter()
-        .map(statement_outcome)
-        .collect::<Result<Vec<StatementOutcome>, String>>()?;
+    let mut outcomes: Vec<StatementOutcome> = Vec::with_capacity(journal.statements.len());
+    let mut returned: Vec<(usize, Vec<u8>)> = Vec::new();
+    for (index, statement) in journal.statements.iter().enumerate() {
+        let mut outcome = statement_outcome(statement)?;
+        match (&statement.returned, effect.returning, outcome.outcome) {
+            (Some(rows), true, StatementResult::Done) => {
+                let (read, file) = probe_rows(rows, &base)?;
+                outcome.returned = Some(read);
+                returned.push((index, file));
+            }
+            (None, true, StatementResult::Done) => {
+                return Err(format!(
+                    "statement {} completed, but the journal records no rows it returned for a case recording them",
+                    index + 1
+                ));
+            }
+            (Some(_), _, _) => {
+                return Err(format!(
+                    "the journal records rows statement {} returned, which the case does not record",
+                    index + 1
+                ));
+            }
+            (None, _, _) => {}
+        }
+        outcomes.push(outcome);
+    }
     let mut probes: Vec<ProbeReceipt> = Vec::with_capacity(journal.before.len());
     let mut files: Vec<(Vec<u8>, Vec<u8>)> = Vec::with_capacity(journal.before.len());
     for (before, after) in journal.before.iter().zip(&journal.after) {
@@ -93,6 +116,7 @@ pub(crate) fn imported_effect(
         },
         receipt,
         probes: files,
+        returned,
     })
 }
 
@@ -171,6 +195,9 @@ pub(crate) fn write_effect(
             before,
         )?;
         create_new(&results.join(format!("{hash}.p{index}.after.arrow")), after)?;
+    }
+    for (index, rows) in &imported.returned {
+        create_new(&results.join(format!("{hash}.s{index}.arrow")), rows)?;
     }
     for (name, value) in [
         (format!("{hash}.effect.json"), pretty(&imported.receipt)?),

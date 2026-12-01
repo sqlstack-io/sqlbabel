@@ -30,6 +30,10 @@ pub(crate) struct Scope {
     pub(crate) parameters: Vec<(String, Emitted)>,
     /// The SQL of the block's grouping columns in Databricks's order, which GROUPING and GROUPING_ID read; `None` unless its GROUP BY has ROLLUP, CUBE or GROUPING SETS.
     pub(crate) grouping: Option<Vec<String>>,
+    /// Whether the block reads rows of inline VALUES, or a relation no rule traces to its rows: Databricks evaluates an expression on such rows before it folds a NULL operand away.
+    pub(crate) reads_values: bool,
+    /// Whether a column may read an expression defined elsewhere: of a subquery, a common table no fixture defines, a view, a PIVOT or a set operation. Databricks evaluates that expression where the column is read.
+    pub(crate) derived: bool,
 }
 
 impl Scope {
@@ -45,6 +49,8 @@ impl Scope {
             outputs: Vec::new(),
             parameters: Vec::new(),
             grouping: None,
+            reads_values: false,
+            derived: false,
         }
     }
 

@@ -67,8 +67,8 @@ pub(crate) struct Parser<'sql> {
     pub(crate) pending: Option<(ParseError, usize)>,
     /// The token at which SQLite fails with an error the parser does not report, so later checks are silent.
     pub(crate) halted: Option<usize>,
-    /// A check SQLite makes only once the whole statement has parsed, as when it codes it.
-    pub(crate) late: Option<ParseError>,
+    /// Whether the cursor is in a trigger program, whose statements parse.y restricts.
+    pub(crate) in_trigger: bool,
 }
 
 impl<'sql> Parser<'sql> {
@@ -82,7 +82,7 @@ impl<'sql> Parser<'sql> {
             opaque: false,
             pending: None,
             halted: None,
-            late: None,
+            in_trigger: false,
         }
     }
 
@@ -298,18 +298,6 @@ impl<'sql> Parser<'sql> {
 
     pub(crate) fn release(&mut self, levels: usize) {
         self.depth -= levels;
-    }
-
-    /// Skips a gap statement's tokens, stopping at text the tokenizer cannot read.
-    pub(crate) fn skip_statement(&mut self, to_end: bool) -> Parsing<()> {
-        while let Some(token) = self.peek() {
-            match token.kind {
-                TokenKind::Fault => return Err(self.error()),
-                TokenKind::Op("SEMI") if !to_end => return Ok(()),
-                _ => self.at += 1,
-            }
-        }
-        Ok(())
     }
 
     /// One or more items separated by commas.

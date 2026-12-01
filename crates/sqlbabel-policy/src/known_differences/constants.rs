@@ -445,37 +445,6 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Value,
     },
     KnownDifference {
-        name: "random",
-        title: "RANDOM gives different values in DuckDB",
-        differs: "Random values differ from Snowflake's by nature.",
-        details: None,
-        fine_when: "Anything that needs only random values.",
-        wrong_when: "Anything expecting Snowflake's random values: they differ, with no error.",
-        failure: DivergenceFailure::Value,
-    },
-    KnownDifference {
-        name: "uuid",
-        title: "UUID_STRING gives different identifiers in DuckDB",
-        differs: "Generated identifiers differ from Snowflake's, but each stays unique within one \
-                  run.",
-        details: None,
-        fine_when: "Anything that needs only unique identifiers.",
-        wrong_when: "Anything expecting the identifiers Snowflake generated: they differ, with no \
-                     error.",
-        failure: DivergenceFailure::Value,
-    },
-    KnownDifference {
-        name: "sequences",
-        title: "SEQ1, SEQ2, SEQ4 and SEQ8 give different values in DuckDB",
-        differs: "Sequence values and gaps differ from Snowflake's, but values stay unique within \
-                  one run.",
-        details: None,
-        fine_when: "Anything that needs only unique values.",
-        wrong_when: "Anything expecting Snowflake's sequence values or gaps: they differ, with no \
-                     error.",
-        failure: DivergenceFailure::Value,
-    },
-    KnownDifference {
         name: "initcap_text",
         title: "INITCAP raises an error for text with unusual characters",
         differs: "Snowflake's INITCAP capitalises after whitespace and many punctuation \
@@ -518,13 +487,24 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
     },
     KnownDifference {
         name: "any_value_choice",
-        title: "ANY_VALUE raises an error when a group's values differ",
+        title: "ANY_VALUE may return another of the group's values",
         differs: "ANY_VALUE returns some value of the group, and Snowflake and DuckDB may choose \
                   different ones.",
         details: None,
-        fine_when: "Every row of the group holds the same value.",
-        wrong_when: "A group holds different values, or NULL beside a value: DuckDB raises an \
-                     error where Snowflake returns a value, never a different value.",
+        fine_when: "Every row of the group holds the same value, or any of its values will do.",
+        wrong_when: "A group holds different values, or NULL beside a value: DuckDB may return \
+                     another of them, never a value outside the group.",
+        failure: DivergenceFailure::Member,
+    },
+    KnownDifference {
+        name: "any_value_float_zero",
+        title: "ANY_VALUE of a FLOAT raises an error when the group holds a zero",
+        differs: "A FLOAT group may hold both 0.0 and -0.0, and the sign of the zero each engine \
+                  keeps is not shown to agree.",
+        details: None,
+        fine_when: "The FLOAT values of a group are never zero, or MIN or MAX gives the value you need.",
+        wrong_when: "A FLOAT group holds a zero: DuckDB raises an error where Snowflake returns a \
+                     value, never a different value.",
         failure: DivergenceFailure::Loud,
     },
     KnownDifference {

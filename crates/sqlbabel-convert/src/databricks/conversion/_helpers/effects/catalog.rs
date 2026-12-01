@@ -63,6 +63,8 @@ pub(crate) struct Catalog {
     pub(crate) variables: Vec<Variable>,
     /// Whether `BEGIN TRANSACTION` opened a transaction not yet committed or rolled back.
     pub(crate) in_transaction: bool,
+    /// The session time zone the script last set, `None` while it keeps the zone the session starts in.
+    pub(crate) zone: Option<String>,
 }
 
 impl Catalog {
@@ -151,11 +153,11 @@ impl Catalog {
         }
     }
 
-    /// The tables and views by name and columns, as a query reads them.
-    pub(crate) fn readable(&self) -> Vec<(String, Columns)> {
+    /// The tables and views by name, columns and whether each is a view, as a query reads them.
+    pub(crate) fn readable(&self) -> Vec<(String, Columns, bool)> {
         self.relations
             .iter()
-            .map(|relation| (relation.name.clone(), relation.columns()))
+            .map(|relation| (relation.name.clone(), relation.columns(), relation.view))
             .collect()
     }
 

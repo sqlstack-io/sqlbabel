@@ -144,13 +144,13 @@ lists all eight; `coverage/syntax-postgres/focus.toml` set only the order in whi
 them as written, each with the referee change it waits on; a pending case is not verified. Each case has the referee's shape: the session
 `{"TimeZone": "UTC", "statement_timeout": "30s"}`, capture `execute_in_rolled_back_transaction`,
 or `execute_autocommit_in_throwaway_database` for statements Postgres refuses inside a
-transaction block (the referee's `engine.toml` `autocommit` list), no setup, and one statement
+transaction block (`AUTOCOMMIT_PATTERNS` in `scripts/syntax_obligations_postgres`), no setup, and one statement
 without a terminating semicolon. `elisions/` is not written: the Snowflake elision rules do not
 apply, and the few Postgres `...` fills are style entries.
 
-Receipts (`receipts/*.jsonl`, format `sqlquack-syntax-receipt/2`) are recorded by the Postgres
-referee (`engines/postgres`) against the pinned 18.6 image; the raw records and run audits stay
-private. The earlier runs shared one long-lived
+Receipts (`receipts/*.jsonl`, format `sqlquack-syntax-receipt/3`) are recorded by
+`scripts/run_postgres_receipts.py` (`make record-syntax DIALECT=postgres`) against the 18.6 image
+pinned by digest; the raw records and run audits stay private. The earlier runs shared one long-lived
 container, and the ddl, transaction_session, utility and security_admin runs each had a fresh
 container of the pinned image, removed afterwards, with its start and end state and a repeat
 run that matched. The case build reads them as the shared builder does: an accepted case takes its
@@ -160,8 +160,15 @@ receipt's later stage, and an observed case its receipt's outcome.
 coverage/syntax-postgres`), bound to catalogue commit 28317bc0 and to the Postgres parser's tree
 on `wip/pg-mega` 406d2736 (tree 456f03b3), where `local_parser = "postgres"` runs that
 parser's strict entry point in the checker's isolated worker: any parser error rejects the case.
-It claims all 22,729 obligations and all 1,555 forms, which the reviewers' batches through 31
-approved; a statement the parser keeps as an opaque command is never verified. No case Postgres
+It claims 22,793 of the 22,794 obligations and 1,514 of the 1,555 forms. The unmet obligation is
+`pg.functions.binarystring.trim-from.o018`: its case omits the bytes to remove and expects a parser
+refusal, but PostgreSQL parses the call and refuses it only when resolving the function. The 41
+forms left unverified have changes requested. `pg.dml.insert`'s tree stores ON CONFLICT's DO
+NOTHING as a name. The other 40 have: special syntax such as SUBSTRING, POSITION, OVERLAY and TRIM
+lowered to a plain call that loses its keywords, keywords stored as names in XMLSERIALIZE,
+JSON_SERIALIZE and the json(b)_to_record(set) column list, typed arguments filled only with a
+literal PostgreSQL refuses on type, and functions the page calls in FROM tested only in the SELECT
+list. A statement the parser keeps as an opaque command is never verified. No case Postgres
 rejects is accepted by the parser, so `syntax-coverage diff
 coverage/syntax-postgres/baseline.json --root coverage/syntax-postgres` fails on any regression
 from here.

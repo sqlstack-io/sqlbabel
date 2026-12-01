@@ -15,5 +15,6 @@ pub fn results_baseline(report: &ResultsReport) -> ResultsBaseline {
             .collect(),
         obligations: report.obligation_states.clone(),
         retired: report.retired_obligations.clone(),
+        declared_refusals: report.declared_refusals.clone(),
     }
 }

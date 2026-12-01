@@ -20,6 +20,7 @@ sha2.workspace = true
 sqlbabel-compare.workspace = true
 sqlbabel-diagnostics = { workspace = true, features = ["snowflake"] }
 sqlbabel-policy.workspace = true
+sqlbabel-semantics = { workspace = true, optional = true, features = ["postgres"] }
 sqlbabel-syntax.workspace = true
 sqlbabel-syntax-databricks = { workspace = true, optional = true }
 sqlbabel-syntax-postgres = { workspace = true, optional = true }
@@ -33,7 +34,7 @@ default = []
 # Cases recorded on Databricks SQL: their source SQL, results kept as text, journal import, and the scope of effect cases.
 databricks = ["dep:sqlbabel-syntax-databricks"]
 # Cases recorded on PostgreSQL: their source SQL, results kept as text, journal import, and the scope of effect cases.
-postgres = ["dep:sqlbabel-syntax-postgres"]
+postgres = ["dep:sqlbabel-syntax-postgres", "dep:sqlbabel-semantics"]
 # Cases recorded on SQLite: their source SQL, results kept with each cell's storage class, journal import, and the scope of effect cases.
 sqlite = ["dep:sqlbabel-syntax-sqlite"]
 

@@ -1,7 +1,7 @@
 //! A set-returning call in a select list: its rows as a lateral source DuckDB numbers, ordered after the query's keys as PostgreSQL emits them.
 
 use serde_json::Value;
-use sqlbabel_diagnostics::refusals::models::Refusal;
+use sqlbabel_diagnostics::refusals::models::{Refusal, RefusalCategory};
 
 use crate::postgres::conversion::_helpers::expressions::dispatch::expression;
 use crate::postgres::conversion::_helpers::expressions::json::json_set;
@@ -10,11 +10,11 @@ use crate::postgres::conversion::_helpers::expressions::operators::coerced;
 use crate::postgres::conversion::_helpers::expressions::patterns::split_list;
 use crate::postgres::conversion::_helpers::support::scope::Site;
 use crate::postgres::conversion::_helpers::support::tree::{
-    field, list, node_kind, outside_function, quoted, refused, understood,
+    field, list, node_kind, outside_function, quoted, refused, refused_function, understood,
 };
 use crate::postgres::conversion::constants::{
-    JSON_RULE, ONE_DIGITS, PATTERN_RULE, SET_ELEMENT, SET_FUNCTIONS, SET_POSITION, SET_RELATION,
-    SET_RULE, SPLIT_SETS,
+    GENERATE_SERIES, JSON_RULE, ONE_DIGITS, PATTERN_RULE, SET_ELEMENT, SET_FUNCTIONS, SET_POSITION,
+    SET_RELATION, SET_RULE, SPLIT_SETS,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -34,7 +34,12 @@ pub(crate) fn set_call(item: &Value, site: Site<'_>) -> Option<Result<(String, E
         return None;
     }
     let _rule = site.log.rule(SET_RULE);
-    Some(source(name, call, site).map_err(|refusal| outside_function(name, refusal.reason)))
+    Some(
+        source(name, call, site).map_err(|refusal| match refusal.category {
+            RefusalCategory::MissingRule => refused_function(name, refusal.reason),
+            _ => outside_function(name, refusal.reason),
+        }),
+    )
 }
 
 /// The table function of one set-returning call and the element each of its rows holds.
@@ -53,16 +58,20 @@ fn source(name: &str, call: &Value, site: Site<'_>) -> Result<(String, Emitted),
         .collect::<Result<_, _>>()?;
     let element = format!("{}.{}", quoted(SET_RELATION), quoted(SET_ELEMENT));
     let unsupported = || {
-        outside_function(
-            name,
-            format!(
-                "no rule converts {name} of {}",
-                args.iter()
-                    .map(|value| value.data_type.name())
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            ),
-        )
+        let reason = format!(
+            "no rule converts {name} of {}",
+            args.iter()
+                .map(|value| value.data_type.name())
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+        let no_series = |value: &Emitted| {
+            matches!(value.data_type, T::Text | T::Boolean) || value.data_type.element().is_some()
+        };
+        match name == GENERATE_SERIES && !args.iter().any(no_series) {
+            true => refused_function(name, reason),
+            false => outside_function(name, reason),
+        }
     };
     if let Some((_, list)) = SPLIT_SETS.iter().find(|(set, _)| *set == name) {
         let _rule = site.log.rule(PATTERN_RULE);

@@ -43,13 +43,18 @@ statements = ["INSERT INTO t VALUES (1)"]
 state = [{ table = "t" }]
 "#;
 
-/// Imports one journal line answering `e001` with `outcomes` statement outcomes, naming `e001`'s pending case hash when `own_hash` and `e002`'s otherwise: the effect receipts written, the cases left pending, whether `e002` got a result, and whether `e001`'s receipt reads back with its case's part hashes.
-pub(crate) fn effect_import(outcomes: usize, own_hash: bool) -> (usize, usize, bool, bool) {
+/// Imports one journal line answering `e001` with `outcomes` statement outcomes, naming `e001`'s pending case hash when `own_hash` and `e002`'s otherwise, `e001`'s effect table holding the line `returning` after its statements and the line's statement the `returned` rows as JSON, `null` for none: the effect receipts written, the cases left pending, whether `e002` got a result, and whether `e001`'s receipt reads back with its case's part hashes and as many returned readings as it records.
+pub(crate) fn effect_import(
+    (outcomes, own_hash): (usize, bool),
+    (returning, returned): (&str, &str),
+) -> (usize, usize, bool, bool) {
     let directory = tempfile::tempdir().expect("temporary directory");
     let root = directory.path();
     let cases_dir = root.join("cases").join("translation").join("dml");
     std::fs::create_dir_all(&cases_dir).expect("cases directory");
-    std::fs::write(cases_dir.join("insert.toml"), EFFECT_FORM).expect("case file");
+    let statements = "statements = [\"INSERT INTO t VALUES (1)\"]\n";
+    let form = EFFECT_FORM.replacen(statements, &format!("{statements}{returning}"), 1);
+    std::fs::write(cases_dir.join("insert.toml"), form).expect("case file");
     let policy_path =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../sqlbabel-policy/policy-postgres.toml");
     let policy = load_policy(&policy_path).expect("the PostgreSQL policy is valid");
@@ -61,8 +66,10 @@ pub(crate) fn effect_import(outcomes: usize, own_hash: bool) -> (usize, usize, b
         panic!("the form holds two cases");
     };
     let column = serde_json::json!([{ "name": "a", "type_name": "INT4", "type_text": "integer" }]);
-    let statement =
-        serde_json::json!({ "state": "SUCCEEDED", "command": "INSERT", "affected_rows": 1 });
+    let returned: serde_json::Value = serde_json::from_str(returned).expect("returned rows");
+    let statement = serde_json::json!({
+        "state": "SUCCEEDED", "command": "INSERT", "affected_rows": 1, "returned": returned
+    });
     let line = serde_json::json!({
         "key": first.reference,
         "construct": first.construct,
@@ -94,6 +101,7 @@ pub(crate) fn effect_import(outcomes: usize, own_hash: bool) -> (usize, usize, b
                 && loaded.receipt.state_sha256 == parts.state_sha256
                 && loaded.receipt.parameters_sha256 == parts.parameters_sha256
                 && loaded.probes.len() == 1
+                && loaded.returned.iter().flatten().count() == usize::from(!returning.is_empty())
         });
     (
         summary.effects,

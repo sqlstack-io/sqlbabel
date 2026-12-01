@@ -159,7 +159,7 @@ fn after_setup<'a>(connection: &duckdb::Connection, converted: &'a str) -> &'a s
     query
 }
 
-/// The first column of every row Databricks `sql` returns once converted and run on DuckDB in UTC, as DuckDB's typed values joined by commas, or DuckDB's error.
+/// The first column of every row Databricks `sql` returns once converted and run on DuckDB in UTC, spelled `Etc/UTC` as a default Databricks session reports it, after the helper macros its report lists, as DuckDB's typed values joined by commas, or DuckDB's error.
 pub(crate) fn databricks_column(sql: &str) -> Result<String, String> {
     let output = Command::new(env!("CARGO_BIN_EXE_sqlbabel"))
         .args([
@@ -186,8 +186,13 @@ pub(crate) fn databricks_column(sql: &str) -> Result<String, String> {
     assert_eq!(report["converted"], true, "{sql} converts: {report}");
     let connection = duckdb::Connection::open_in_memory().expect("DuckDB opens");
     connection
-        .execute_batch("SET TimeZone = 'UTC'")
+        .execute_batch("SET TimeZone = 'Etc/UTC'")
         .expect("UTC session");
+    for helper in report["macros"].as_array().into_iter().flatten() {
+        connection
+            .execute_batch(helper.as_str().unwrap_or_default())
+            .expect("the reported helper macros install");
+    }
     connection
         .prepare(report["sql"].as_str().unwrap_or_default())
         .and_then(|mut statement| {
@@ -838,7 +843,9 @@ pub(crate) fn pending_flags() -> Vec<(String, Option<bool>, Option<bool>)> {
 pub(crate) fn run_convert(sql: &str, flags: &[&str], mention: &str) -> ConvertOutcome {
     use std::io::Write;
     let policy = repository_root().join("sqlbabel.toml");
-    let builtin = flags.contains(&"--no-config") || flags.contains(&"--config");
+    let builtin = flags.contains(&"--no-config")
+        || flags.contains(&"--config")
+        || flags.contains(&"--dialect");
     let policy_flags: Vec<&std::ffi::OsStr> =
         [std::ffi::OsStr::new("--config"), policy.as_os_str()]
             .into_iter()
@@ -1220,7 +1227,7 @@ pub(crate) fn redate_one_recording(directory: &Path) {
     std::fs::write(&path, metadata.to_string()).expect("metadata written");
 }
 
-/// A folder holding the evidence pin, the fidelity cases, one aggregate case file and every result.
+/// A folder holding the evidence pin, the fidelity cases, two aggregate case files, the alias-resolution cases and every result.
 fn aggregate_evidence() -> tempfile::TempDir {
     let directory = tempfile::tempdir().expect("temporary directory");
     copy_evidence(directory.path());
@@ -1228,13 +1235,15 @@ fn aggregate_evidence() -> tempfile::TempDir {
         &cases_dir().join("fidelity"),
         &directory.path().join("cases/fidelity"),
     );
-    let cases = directory.path().join("cases/aggregate");
-    std::fs::create_dir_all(&cases).expect("cases directory");
-    std::fs::copy(
-        cases_dir().join("aggregate/aggregates_batch2.toml"),
-        cases.join("aggregates_batch2.toml"),
-    )
-    .expect("case copied");
+    for (folder, file) in [
+        ("aggregate", "aggregates_batch2.toml"),
+        ("aggregate", "signed_zero_ties.toml"),
+        ("relational", "alias_resolution.toml"),
+    ] {
+        let cases = directory.path().join("cases").join(folder);
+        std::fs::create_dir_all(&cases).expect("cases directory");
+        std::fs::copy(cases_dir().join(folder).join(file), cases.join(file)).expect("case copied");
+    }
     copy_files(&results_dir(), &directory.path().join("evidence/results"));
     directory
 }

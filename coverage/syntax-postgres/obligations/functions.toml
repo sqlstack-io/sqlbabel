@@ -1826,17 +1826,36 @@ target = "<upto_nchanges integer>"
 note = "a valid expression"
 
 [[obligation]]
-id = "pg.functions.admin.pg-logical-slot-get-binary-changes.o010"
-kind = "required_operand_missing"
-required = true
-target = "<options text[]>"
-note = "omit <options text[]>"
-
-[[obligation]]
-id = "pg.functions.admin.pg-logical-slot-get-binary-changes.o028"
+id = "pg.functions.admin.pg-logical-slot-get-binary-changes.o029"
 kind = "operand_type_class"
 required = true
-target = "<options text[]>"
+target = "<options text>"
+note = "a valid expression"
+
+[[obligation]]
+id = "pg.functions.admin.pg-logical-slot-get-binary-changes.o030"
+kind = "option_present"
+required = true
+target = "[ , <options text> ]"
+
+[[obligation]]
+id = "pg.functions.admin.pg-logical-slot-get-binary-changes.o031"
+kind = "option_absent"
+required = true
+target = "[ , <options text> ]"
+
+[[obligation]]
+id = "pg.functions.admin.pg-logical-slot-get-binary-changes.o032"
+kind = "required_operand_missing"
+required = true
+target = "<options text> in [ , <options text> ]"
+note = "omit <options text>"
+
+[[obligation]]
+id = "pg.functions.admin.pg-logical-slot-get-binary-changes.o033"
+kind = "operand_type_class"
+required = true
+target = "<options text> in [ , <options text> ]"
 note = "a valid expression"
 
 [[obligation]]
@@ -1900,17 +1919,36 @@ target = "<upto_nchanges integer>"
 note = "a valid expression"
 
 [[obligation]]
-id = "pg.functions.admin.pg-logical-slot-get-changes.o010"
-kind = "required_operand_missing"
-required = true
-target = "<options text[]>"
-note = "omit <options text[]>"
-
-[[obligation]]
-id = "pg.functions.admin.pg-logical-slot-get-changes.o028"
+id = "pg.functions.admin.pg-logical-slot-get-changes.o029"
 kind = "operand_type_class"
 required = true
-target = "<options text[]>"
+target = "<options text>"
+note = "a valid expression"
+
+[[obligation]]
+id = "pg.functions.admin.pg-logical-slot-get-changes.o030"
+kind = "option_present"
+required = true
+target = "[ , <options text> ]"
+
+[[obligation]]
+id = "pg.functions.admin.pg-logical-slot-get-changes.o031"
+kind = "option_absent"
+required = true
+target = "[ , <options text> ]"
+
+[[obligation]]
+id = "pg.functions.admin.pg-logical-slot-get-changes.o032"
+kind = "required_operand_missing"
+required = true
+target = "<options text> in [ , <options text> ]"
+note = "omit <options text>"
+
+[[obligation]]
+id = "pg.functions.admin.pg-logical-slot-get-changes.o033"
+kind = "operand_type_class"
+required = true
+target = "<options text> in [ , <options text> ]"
 note = "a valid expression"
 
 [[obligation]]
@@ -1974,17 +2012,36 @@ target = "<upto_nchanges integer>"
 note = "a valid expression"
 
 [[obligation]]
-id = "pg.functions.admin.pg-logical-slot-peek-binary-changes.o010"
-kind = "required_operand_missing"
-required = true
-target = "<options text[]>"
-note = "omit <options text[]>"
-
-[[obligation]]
-id = "pg.functions.admin.pg-logical-slot-peek-binary-changes.o028"
+id = "pg.functions.admin.pg-logical-slot-peek-binary-changes.o029"
 kind = "operand_type_class"
 required = true
-target = "<options text[]>"
+target = "<options text>"
+note = "a valid expression"
+
+[[obligation]]
+id = "pg.functions.admin.pg-logical-slot-peek-binary-changes.o030"
+kind = "option_present"
+required = true
+target = "[ , <options text> ]"
+
+[[obligation]]
+id = "pg.functions.admin.pg-logical-slot-peek-binary-changes.o031"
+kind = "option_absent"
+required = true
+target = "[ , <options text> ]"
+
+[[obligation]]
+id = "pg.functions.admin.pg-logical-slot-peek-binary-changes.o032"
+kind = "required_operand_missing"
+required = true
+target = "<options text> in [ , <options text> ]"
+note = "omit <options text>"
+
+[[obligation]]
+id = "pg.functions.admin.pg-logical-slot-peek-binary-changes.o033"
+kind = "operand_type_class"
+required = true
+target = "<options text> in [ , <options text> ]"
 note = "a valid expression"
 
 [[obligation]]
@@ -2048,17 +2105,36 @@ target = "<upto_nchanges integer>"
 note = "a valid expression"
 
 [[obligation]]
-id = "pg.functions.admin.pg-logical-slot-peek-changes.o010"
-kind = "required_operand_missing"
-required = true
-target = "<options text[]>"
-note = "omit <options text[]>"
-
-[[obligation]]
-id = "pg.functions.admin.pg-logical-slot-peek-changes.o028"
+id = "pg.functions.admin.pg-logical-slot-peek-changes.o029"
 kind = "operand_type_class"
 required = true
-target = "<options text[]>"
+target = "<options text>"
+note = "a valid expression"
+
+[[obligation]]
+id = "pg.functions.admin.pg-logical-slot-peek-changes.o030"
+kind = "option_present"
+required = true
+target = "[ , <options text> ]"
+
+[[obligation]]
+id = "pg.functions.admin.pg-logical-slot-peek-changes.o031"
+kind = "option_absent"
+required = true
+target = "[ , <options text> ]"
+
+[[obligation]]
+id = "pg.functions.admin.pg-logical-slot-peek-changes.o032"
+kind = "required_operand_missing"
+required = true
+target = "<options text> in [ , <options text> ]"
+note = "omit <options text>"
+
+[[obligation]]
+id = "pg.functions.admin.pg-logical-slot-peek-changes.o033"
+kind = "operand_type_class"
+required = true
+target = "<options text> in [ , <options text> ]"
 note = "a valid expression"
 
 [[obligation]]
@@ -3115,17 +3191,64 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "pg.functions.admin.pg-restore-attribute-stats.o004"
+id = "pg.functions.admin.pg-restore-attribute-stats.o010"
 kind = "required_operand_missing"
 required = true
-target = "<kwargs \"any\">"
-note = "omit <kwargs \"any\">"
+target = "<argname text>"
+note = "omit <argname text>"
+
+[[obligation]]
+id = "pg.functions.admin.pg-restore-attribute-stats.o011"
+kind = "operand_type_class"
+required = true
+target = "<argname text>"
+note = "a valid expression"
 
 [[obligation]]
 id = "pg.functions.admin.pg-restore-attribute-stats.o009"
 kind = "operand_type_class"
 required = true
 target = "<kwargs \"any\">"
+note = "a valid expression"
+
+[[obligation]]
+id = "pg.functions.admin.pg-restore-attribute-stats.o012"
+kind = "option_present"
+required = true
+target = "[ , <argname text> , <kwargs \"any\"> ]"
+
+[[obligation]]
+id = "pg.functions.admin.pg-restore-attribute-stats.o013"
+kind = "option_absent"
+required = true
+target = "[ , <argname text> , <kwargs \"any\"> ]"
+
+[[obligation]]
+id = "pg.functions.admin.pg-restore-attribute-stats.o014"
+kind = "required_operand_missing"
+required = true
+target = "<argname text> in [ , <argname text> , <kwargs \"any\"> ]"
+note = "omit <argname text>"
+
+[[obligation]]
+id = "pg.functions.admin.pg-restore-attribute-stats.o015"
+kind = "operand_type_class"
+required = true
+target = "<argname text> in [ , <argname text> , <kwargs \"any\"> ]"
+note = "a valid expression"
+
+[[obligation]]
+id = "pg.functions.admin.pg-restore-attribute-stats.o016"
+kind = "required_operand_missing"
+required = true
+target = "<kwargs \"any\"> in [ , <argname text> , <kwargs \"any\"> ]"
+note = "omit <kwargs \"any\">"
+
+[[obligation]]
+id = "pg.functions.admin.pg-restore-attribute-stats.o017"
+kind = "operand_type_class"
+required = true
+target = "<kwargs \"any\"> in [ , <argname text> , <kwargs \"any\"> ]"
 note = "a valid expression"
 
 [[obligation]]
@@ -3147,17 +3270,64 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "pg.functions.admin.pg-restore-relation-stats.o004"
+id = "pg.functions.admin.pg-restore-relation-stats.o010"
 kind = "required_operand_missing"
 required = true
-target = "<kwargs \"any\">"
-note = "omit <kwargs \"any\">"
+target = "<argname text>"
+note = "omit <argname text>"
+
+[[obligation]]
+id = "pg.functions.admin.pg-restore-relation-stats.o011"
+kind = "operand_type_class"
+required = true
+target = "<argname text>"
+note = "a valid expression"
 
 [[obligation]]
 id = "pg.functions.admin.pg-restore-relation-stats.o009"
 kind = "operand_type_class"
 required = true
 target = "<kwargs \"any\">"
+note = "a valid expression"
+
+[[obligation]]
+id = "pg.functions.admin.pg-restore-relation-stats.o012"
+kind = "option_present"
+required = true
+target = "[ , <argname text> , <kwargs \"any\"> ]"
+
+[[obligation]]
+id = "pg.functions.admin.pg-restore-relation-stats.o013"
+kind = "option_absent"
+required = true
+target = "[ , <argname text> , <kwargs \"any\"> ]"
+
+[[obligation]]
+id = "pg.functions.admin.pg-restore-relation-stats.o014"
+kind = "required_operand_missing"
+required = true
+target = "<argname text> in [ , <argname text> , <kwargs \"any\"> ]"
+note = "omit <argname text>"
+
+[[obligation]]
+id = "pg.functions.admin.pg-restore-relation-stats.o015"
+kind = "operand_type_class"
+required = true
+target = "<argname text> in [ , <argname text> , <kwargs \"any\"> ]"
+note = "a valid expression"
+
+[[obligation]]
+id = "pg.functions.admin.pg-restore-relation-stats.o016"
+kind = "required_operand_missing"
+required = true
+target = "<kwargs \"any\"> in [ , <argname text> , <kwargs \"any\"> ]"
+note = "omit <kwargs \"any\">"
+
+[[obligation]]
+id = "pg.functions.admin.pg-restore-relation-stats.o017"
+kind = "operand_type_class"
+required = true
+target = "<kwargs \"any\"> in [ , <argname text> , <kwargs \"any\"> ]"
 note = "a valid expression"
 
 [[obligation]]
@@ -9286,6 +9456,13 @@ required = true
 target = "[ LEADING | TRAILING | BOTH ] → BOTH"
 
 [[obligation]]
+id = "pg.functions.binarystring.trim-from.o018"
+kind = "required_operand_missing"
+required = true
+target = "<bytesremoved bytea>"
+note = "omit <bytesremoved bytea>"
+
+[[obligation]]
 id = "pg.functions.binarystring.trim-from.o016"
 kind = "operand_type_class"
 required = true
@@ -9763,17 +9940,36 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "pg.functions.comparison.num-nonnulls.o004"
-kind = "required_operand_missing"
-required = true
-target = "<\"any\">"
-note = "omit <\"any\">"
-
-[[obligation]]
 id = "pg.functions.comparison.num-nonnulls.o008"
 kind = "operand_type_class"
 required = true
 target = "<\"any\">"
+note = "a valid expression"
+
+[[obligation]]
+id = "pg.functions.comparison.num-nonnulls.o010"
+kind = "option_present"
+required = true
+target = "[ , <\"any\"> ]"
+
+[[obligation]]
+id = "pg.functions.comparison.num-nonnulls.o011"
+kind = "option_absent"
+required = true
+target = "[ , <\"any\"> ]"
+
+[[obligation]]
+id = "pg.functions.comparison.num-nonnulls.o012"
+kind = "required_operand_missing"
+required = true
+target = "<\"any\"> in [ , <\"any\"> ]"
+note = "omit <\"any\">"
+
+[[obligation]]
+id = "pg.functions.comparison.num-nonnulls.o013"
+kind = "operand_type_class"
+required = true
+target = "<\"any\"> in [ , <\"any\"> ]"
 note = "a valid expression"
 
 [[obligation]]
@@ -9795,17 +9991,36 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "pg.functions.comparison.num-nulls.o004"
-kind = "required_operand_missing"
-required = true
-target = "<\"any\">"
-note = "omit <\"any\">"
-
-[[obligation]]
 id = "pg.functions.comparison.num-nulls.o008"
 kind = "operand_type_class"
 required = true
 target = "<\"any\">"
+note = "a valid expression"
+
+[[obligation]]
+id = "pg.functions.comparison.num-nulls.o010"
+kind = "option_present"
+required = true
+target = "[ , <\"any\"> ]"
+
+[[obligation]]
+id = "pg.functions.comparison.num-nulls.o011"
+kind = "option_absent"
+required = true
+target = "[ , <\"any\"> ]"
+
+[[obligation]]
+id = "pg.functions.comparison.num-nulls.o012"
+kind = "required_operand_missing"
+required = true
+target = "<\"any\"> in [ , <\"any\"> ]"
+note = "omit <\"any\">"
+
+[[obligation]]
+id = "pg.functions.comparison.num-nulls.o013"
+kind = "operand_type_class"
+required = true
+target = "<\"any\"> in [ , <\"any\"> ]"
 note = "a valid expression"
 
 [[obligation]]
@@ -18479,17 +18694,36 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "pg.functions.json.json-build-array.o004"
-kind = "required_operand_missing"
-required = true
-target = "<\"any\">"
-note = "omit <\"any\">"
-
-[[obligation]]
 id = "pg.functions.json.json-build-array.o008"
 kind = "operand_type_class"
 required = true
 target = "<\"any\">"
+note = "a valid expression"
+
+[[obligation]]
+id = "pg.functions.json.json-build-array.o010"
+kind = "option_present"
+required = true
+target = "[ , <\"any\"> ]"
+
+[[obligation]]
+id = "pg.functions.json.json-build-array.o011"
+kind = "option_absent"
+required = true
+target = "[ , <\"any\"> ]"
+
+[[obligation]]
+id = "pg.functions.json.json-build-array.o012"
+kind = "required_operand_missing"
+required = true
+target = "<\"any\"> in [ , <\"any\"> ]"
+note = "omit <\"any\">"
+
+[[obligation]]
+id = "pg.functions.json.json-build-array.o013"
+kind = "operand_type_class"
+required = true
+target = "<\"any\"> in [ , <\"any\"> ]"
 note = "a valid expression"
 
 [[obligation]]
@@ -18522,6 +18756,53 @@ id = "pg.functions.json.json-build-object.o008"
 kind = "operand_type_class"
 required = true
 target = "<\"any\">"
+note = "a valid expression"
+
+[[obligation]]
+id = "pg.functions.json.json-build-object.o010"
+kind = "operand_type_class"
+required = true
+target = "<\"any\"> #2"
+note = "a valid expression"
+
+[[obligation]]
+id = "pg.functions.json.json-build-object.o011"
+kind = "option_present"
+required = true
+target = "[ , <\"any\"> , <\"any\"> ]"
+
+[[obligation]]
+id = "pg.functions.json.json-build-object.o012"
+kind = "option_absent"
+required = true
+target = "[ , <\"any\"> , <\"any\"> ]"
+
+[[obligation]]
+id = "pg.functions.json.json-build-object.o013"
+kind = "required_operand_missing"
+required = true
+target = "<\"any\"> in [ , <\"any\"> , <\"any\"> ]"
+note = "omit <\"any\">"
+
+[[obligation]]
+id = "pg.functions.json.json-build-object.o014"
+kind = "operand_type_class"
+required = true
+target = "<\"any\"> in [ , <\"any\"> , <\"any\"> ]"
+note = "a valid expression"
+
+[[obligation]]
+id = "pg.functions.json.json-build-object.o015"
+kind = "required_operand_missing"
+required = true
+target = "<\"any\"> in [ , <\"any\"> , <\"any\"> ] #2"
+note = "omit <\"any\">"
+
+[[obligation]]
+id = "pg.functions.json.json-build-object.o016"
+kind = "operand_type_class"
+required = true
+target = "<\"any\"> in [ , <\"any\"> , <\"any\"> ] #2"
 note = "a valid expression"
 
 [[obligation]]
@@ -18778,17 +19059,36 @@ target = "<from_json json>"
 note = "a valid expression"
 
 [[obligation]]
-id = "pg.functions.json.json-extract-path.o006"
-kind = "required_operand_missing"
-required = true
-target = "<path_elems text[]>"
-note = "omit <path_elems text[]>"
-
-[[obligation]]
-id = "pg.functions.json.json-extract-path.o012"
+id = "pg.functions.json.json-extract-path.o013"
 kind = "operand_type_class"
 required = true
-target = "<path_elems text[]>"
+target = "<path_elems text>"
+note = "a valid expression"
+
+[[obligation]]
+id = "pg.functions.json.json-extract-path.o014"
+kind = "option_present"
+required = true
+target = "[ , <path_elems text> ]"
+
+[[obligation]]
+id = "pg.functions.json.json-extract-path.o015"
+kind = "option_absent"
+required = true
+target = "[ , <path_elems text> ]"
+
+[[obligation]]
+id = "pg.functions.json.json-extract-path.o016"
+kind = "required_operand_missing"
+required = true
+target = "<path_elems text> in [ , <path_elems text> ]"
+note = "omit <path_elems text>"
+
+[[obligation]]
+id = "pg.functions.json.json-extract-path.o017"
+kind = "operand_type_class"
+required = true
+target = "<path_elems text> in [ , <path_elems text> ]"
 note = "a valid expression"
 
 [[obligation]]
@@ -18824,17 +19124,36 @@ target = "<from_json json>"
 note = "a valid expression"
 
 [[obligation]]
-id = "pg.functions.json.json-extract-path-text.o006"
-kind = "required_operand_missing"
-required = true
-target = "<path_elems text[]>"
-note = "omit <path_elems text[]>"
-
-[[obligation]]
-id = "pg.functions.json.json-extract-path-text.o012"
+id = "pg.functions.json.json-extract-path-text.o013"
 kind = "operand_type_class"
 required = true
-target = "<path_elems text[]>"
+target = "<path_elems text>"
+note = "a valid expression"
+
+[[obligation]]
+id = "pg.functions.json.json-extract-path-text.o014"
+kind = "option_present"
+required = true
+target = "[ , <path_elems text> ]"
+
+[[obligation]]
+id = "pg.functions.json.json-extract-path-text.o015"
+kind = "option_absent"
+required = true
+target = "[ , <path_elems text> ]"
+
+[[obligation]]
+id = "pg.functions.json.json-extract-path-text.o016"
+kind = "required_operand_missing"
+required = true
+target = "<path_elems text> in [ , <path_elems text> ]"
+note = "omit <path_elems text>"
+
+[[obligation]]
+id = "pg.functions.json.json-extract-path-text.o017"
+kind = "operand_type_class"
+required = true
+target = "<path_elems text> in [ , <path_elems text> ]"
 note = "a valid expression"
 
 [[obligation]]
@@ -20723,17 +21042,36 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
-id = "pg.functions.json.jsonb-build-array.o004"
-kind = "required_operand_missing"
-required = true
-target = "<\"any\">"
-note = "omit <\"any\">"
-
-[[obligation]]
 id = "pg.functions.json.jsonb-build-array.o008"
 kind = "operand_type_class"
 required = true
 target = "<\"any\">"
+note = "a valid expression"
+
+[[obligation]]
+id = "pg.functions.json.jsonb-build-array.o010"
+kind = "option_present"
+required = true
+target = "[ , <\"any\"> ]"
+
+[[obligation]]
+id = "pg.functions.json.jsonb-build-array.o011"
+kind = "option_absent"
+required = true
+target = "[ , <\"any\"> ]"
+
+[[obligation]]
+id = "pg.functions.json.jsonb-build-array.o012"
+kind = "required_operand_missing"
+required = true
+target = "<\"any\"> in [ , <\"any\"> ]"
+note = "omit <\"any\">"
+
+[[obligation]]
+id = "pg.functions.json.jsonb-build-array.o013"
+kind = "operand_type_class"
+required = true
+target = "<\"any\"> in [ , <\"any\"> ]"
 note = "a valid expression"
 
 [[obligation]]
@@ -20766,6 +21104,53 @@ id = "pg.functions.json.jsonb-build-object.o008"
 kind = "operand_type_class"
 required = true
 target = "<\"any\">"
+note = "a valid expression"
+
+[[obligation]]
+id = "pg.functions.json.jsonb-build-object.o010"
+kind = "operand_type_class"
+required = true
+target = "<\"any\"> #2"
+note = "a valid expression"
+
+[[obligation]]
+id = "pg.functions.json.jsonb-build-object.o011"
+kind = "option_present"
+required = true
+target = "[ , <\"any\"> , <\"any\"> ]"
+
+[[obligation]]
+id = "pg.functions.json.jsonb-build-object.o012"
+kind = "option_absent"
+required = true
+target = "[ , <\"any\"> , <\"any\"> ]"
+
+[[obligation]]
+id = "pg.functions.json.jsonb-build-object.o013"
+kind = "required_operand_missing"
+required = true
+target = "<\"any\"> in [ , <\"any\"> , <\"any\"> ]"
+note = "omit <\"any\">"
+
+[[obligation]]
+id = "pg.functions.json.jsonb-build-object.o014"
+kind = "operand_type_class"
+required = true
+target = "<\"any\"> in [ , <\"any\"> , <\"any\"> ]"
+note = "a valid expression"
+
+[[obligation]]
+id = "pg.functions.json.jsonb-build-object.o015"
+kind = "required_operand_missing"
+required = true
+target = "<\"any\"> in [ , <\"any\"> , <\"any\"> ] #2"
+note = "omit <\"any\">"
+
+[[obligation]]
+id = "pg.functions.json.jsonb-build-object.o016"
+kind = "operand_type_class"
+required = true
+target = "<\"any\"> in [ , <\"any\"> , <\"any\"> ] #2"
 note = "a valid expression"
 
 [[obligation]]
@@ -20851,17 +21236,36 @@ target = "<from_json jsonb>"
 note = "a valid expression"
 
 [[obligation]]
-id = "pg.functions.json.jsonb-extract-path.o006"
-kind = "required_operand_missing"
-required = true
-target = "<path_elems text[]>"
-note = "omit <path_elems text[]>"
-
-[[obligation]]
-id = "pg.functions.json.jsonb-extract-path.o012"
+id = "pg.functions.json.jsonb-extract-path.o013"
 kind = "operand_type_class"
 required = true
-target = "<path_elems text[]>"
+target = "<path_elems text>"
+note = "a valid expression"
+
+[[obligation]]
+id = "pg.functions.json.jsonb-extract-path.o014"
+kind = "option_present"
+required = true
+target = "[ , <path_elems text> ]"
+
+[[obligation]]
+id = "pg.functions.json.jsonb-extract-path.o015"
+kind = "option_absent"
+required = true
+target = "[ , <path_elems text> ]"
+
+[[obligation]]
+id = "pg.functions.json.jsonb-extract-path.o016"
+kind = "required_operand_missing"
+required = true
+target = "<path_elems text> in [ , <path_elems text> ]"
+note = "omit <path_elems text>"
+
+[[obligation]]
+id = "pg.functions.json.jsonb-extract-path.o017"
+kind = "operand_type_class"
+required = true
+target = "<path_elems text> in [ , <path_elems text> ]"
 note = "a valid expression"
 
 [[obligation]]
@@ -20897,17 +21301,36 @@ target = "<from_json jsonb>"
 note = "a valid expression"
 
 [[obligation]]
-id = "pg.functions.json.jsonb-extract-path-text.o006"
-kind = "required_operand_missing"
-required = true
-target = "<path_elems text[]>"
-note = "omit <path_elems text[]>"
-
-[[obligation]]
-id = "pg.functions.json.jsonb-extract-path-text.o012"
+id = "pg.functions.json.jsonb-extract-path-text.o013"
 kind = "operand_type_class"
 required = true
-target = "<path_elems text[]>"
+target = "<path_elems text>"
+note = "a valid expression"
+
+[[obligation]]
+id = "pg.functions.json.jsonb-extract-path-text.o014"
+kind = "option_present"
+required = true
+target = "[ , <path_elems text> ]"
+
+[[obligation]]
+id = "pg.functions.json.jsonb-extract-path-text.o015"
+kind = "option_absent"
+required = true
+target = "[ , <path_elems text> ]"
+
+[[obligation]]
+id = "pg.functions.json.jsonb-extract-path-text.o016"
+kind = "required_operand_missing"
+required = true
+target = "<path_elems text> in [ , <path_elems text> ]"
+note = "omit <path_elems text>"
+
+[[obligation]]
+id = "pg.functions.json.jsonb-extract-path-text.o017"
+kind = "operand_type_class"
+required = true
+target = "<path_elems text> in [ , <path_elems text> ]"
 note = "a valid expression"
 
 [[obligation]]

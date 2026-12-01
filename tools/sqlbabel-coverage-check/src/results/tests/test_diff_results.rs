@@ -1,7 +1,12 @@
 use crate::results::main::diff_results::diff_results;
-use crate::results::models::{ResultState, StatementOutcome};
-use crate::results::tests::helpers::{baseline, form_state_diff};
-use crate::results::tests::test_types::{DiffTestCase, FormStateDiffTestCase};
+use crate::results::models::{ResultState, ResultsBaseline, StatementOutcome};
+use crate::results::tests::helpers::{
+    DIVERGED, DIVERGENCE, baseline, declared, declared_diff, declared_signoff, form_state_diff,
+};
+use crate::results::tests::test_types::{
+    DeclaredDiffTestCase, DeclaredFormTestCase, DeclaredListingTestCase, DiffTestCase,
+    FormStateDiffTestCase,
+};
 
 #[test]
 fn given_a_changed_statement_when_diffing_then_only_drops_from_matching_and_new_differs_regress() {
@@ -80,12 +85,18 @@ fn given_a_changed_statement_when_diffing_then_only_drops_from_matching_and_new_
 }
 
 #[test]
-fn given_a_form_matching_with_declared_refusals_when_diffing_then_leaving_it_for_anything_but_matching_regresses()
+fn given_a_form_matching_with_declared_refusals_when_diffing_then_only_exact_matching_enters_it_and_leaving_it_for_anything_but_matching_regresses()
  {
     let test_cases = [
         FormStateDiffTestCase {
-            description: "matching to matching only with declared refusals",
+            description: "matching to matching only with signed declared refusals",
             base: ResultState::Matching,
+            head: ResultState::MatchingWithDeclaredRefusals,
+            expected_regression: false,
+        },
+        FormStateDiffTestCase {
+            description: "exact rows within a float tolerance to matching only with declared refusals",
+            base: ResultState::MatchingWithinUlps,
             head: ResultState::MatchingWithDeclaredRefusals,
             expected_regression: true,
         },
@@ -102,6 +113,12 @@ fn given_a_form_matching_with_declared_refusals_when_diffing_then_leaving_it_for
             expected_regression: false,
         },
         FormStateDiffTestCase {
+            description: "exact apart from declared refusals to within ULPs",
+            base: ResultState::MatchingWithDeclaredRefusals,
+            head: ResultState::MatchingWithinUlps,
+            expected_regression: true,
+        },
+        FormStateDiffTestCase {
             description: "a refused form whose raises are signed off",
             base: ResultState::Refused,
             head: ResultState::MatchingWithDeclaredRefusals,
@@ -113,6 +130,179 @@ fn given_a_form_matching_with_declared_refusals_when_diffing_then_leaving_it_for
         assert_eq!(
             form_state_diff(test_case.base, test_case.head),
             (test_case.expected_regression, 1),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_statement_leaving_matching_when_diffing_then_only_its_signed_groups_exact_raise_is_declared()
+ {
+    let code = || vec![format!("divergence:{DIVERGENCE}")];
+    let raised = || (StatementOutcome::DeclaredDivergence, code());
+    let test_cases = [
+        DeclaredDiffTestCase {
+            description: "a signed group lists it and it raises exactly that divergence",
+            head: raised(),
+            declared: declared(DIVERGENCE, &[DIVERGED]),
+            review: declared_signoff(DIVERGENCE, &[DIVERGED]),
+            expected_declared: true,
+        },
+        DeclaredDiffTestCase {
+            description: "no group lists the raise",
+            head: raised(),
+            declared: String::new(),
+            review: String::new(),
+            expected_declared: false,
+        },
+        DeclaredDiffTestCase {
+            description: "the group lists it but no reviewer signed",
+            head: raised(),
+            declared: declared(DIVERGENCE, &[DIVERGED]),
+            review: String::new(),
+            expected_declared: false,
+        },
+        DeclaredDiffTestCase {
+            description: "the sign-off is of other group content, so it no longer verifies",
+            head: raised(),
+            declared: declared(DIVERGENCE, &[DIVERGED]),
+            review: declared_signoff("another_divergence", &[DIVERGED]),
+            expected_declared: false,
+        },
+        DeclaredDiffTestCase {
+            description: "an unlisted refusal at convert time",
+            head: (StatementOutcome::Refused, Vec::new()),
+            declared: String::new(),
+            review: String::new(),
+            expected_declared: false,
+        },
+    ];
+    for test_case in test_cases {
+        let diff = declared_diff(
+            Some(StatementOutcome::Matching),
+            test_case.head,
+            (&test_case.declared, &test_case.review),
+        )
+        .expect(test_case.description);
+        let statement = |lines: &[String]| {
+            lines
+                .iter()
+                .filter(|line| line.starts_with(&format!("statement {DIVERGED}:")))
+                .count()
+        };
+
+        assert_eq!(
+            (statement(&diff.declared), statement(&diff.regressions)),
+            match test_case.expected_declared {
+                true => (1, 0),
+                false => (0, 1),
+            },
+            "{}: {diff:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_head_listing_a_statement_as_declared_when_diffing_then_only_its_raise_is_filed_as_declared()
+ {
+    let test_cases = [
+        DeclaredListingTestCase {
+            description: "it raised its declared divergence",
+            head: StatementOutcome::DeclaredDivergence,
+            expected_counts: (0, 1),
+        },
+        DeclaredListingTestCase {
+            description: "it was refused at convert time instead",
+            head: StatementOutcome::Refused,
+            expected_counts: (1, 0),
+        },
+    ];
+    for test_case in test_cases {
+        let head = ResultsBaseline {
+            declared_refusals: ["f.toml#c".to_owned()].into(),
+            ..baseline(Some(test_case.head))
+        };
+
+        let diff = diff_results(&baseline(Some(StatementOutcome::Matching)), &head);
+
+        assert_eq!(
+            (diff.regressions.len(), diff.declared.len()),
+            test_case.expected_counts,
+            "{}: {diff:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_matching_form_whose_statement_raises_a_declared_divergence_when_diffing_then_only_a_signed_group_naming_it_keeps_the_form_from_regressing()
+ {
+    let code = || vec![format!("divergence:{DIVERGENCE}")];
+    let raised = || (StatementOutcome::DeclaredDivergence, code());
+    let test_cases = [
+        DeclaredFormTestCase {
+            description: "a new statement raising its signed group's divergence",
+            base: None,
+            head: raised(),
+            files: (
+                declared(DIVERGENCE, &[DIVERGED]),
+                declared_signoff(DIVERGENCE, &[DIVERGED]),
+            ),
+            expected_form_regressions: Ok(0),
+        },
+        DeclaredFormTestCase {
+            description: "a matching statement leaving for its signed group's divergence",
+            base: Some(StatementOutcome::Matching),
+            head: raised(),
+            files: (
+                declared(DIVERGENCE, &[DIVERGED]),
+                declared_signoff(DIVERGENCE, &[DIVERGED]),
+            ),
+            expected_form_regressions: Ok(0),
+        },
+        DeclaredFormTestCase {
+            description: "a new raise in a group no reviewer signed",
+            base: None,
+            head: raised(),
+            files: (declared(DIVERGENCE, &[DIVERGED]), String::new()),
+            expected_form_regressions: Ok(1),
+        },
+        DeclaredFormTestCase {
+            description: "a new raise no group lists",
+            base: None,
+            head: raised(),
+            files: (String::new(), String::new()),
+            expected_form_regressions: Ok(1),
+        },
+        DeclaredFormTestCase {
+            description: "a signed group naming another divergence than the one raised",
+            base: None,
+            head: raised(),
+            files: (
+                declared("another_divergence", &[DIVERGED]),
+                declared_signoff("another_divergence", &[DIVERGED]),
+            ),
+            expected_form_regressions: Err(()),
+        },
+    ];
+    for test_case in test_cases {
+        let form_regressions = declared_diff(
+            test_case.base,
+            test_case.head,
+            (&test_case.files.0, &test_case.files.1),
+        )
+        .map(|diff| {
+            diff.regressions
+                .iter()
+                .filter(|line| line.starts_with("form "))
+                .count()
+        })
+        .map_err(|_| ());
+
+        assert_eq!(
+            form_regressions, test_case.expected_form_regressions,
             "{}",
             test_case.description
         );

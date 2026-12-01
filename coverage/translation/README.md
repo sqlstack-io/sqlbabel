@@ -97,8 +97,8 @@ each obligation's state, the `held` and `unmeasured` obligations with their reas
   statements out of all recorded ones, and, as a separate line, `matching_error` and
   `matching_rejection` statements together.
 - Syntax only: a separate count, never part of either figure.
-- Capture queue: translatable function, expression and query forms with no matching or refused
-  statement. DDL, DML, session and utility forms without one are a separate gap: measuring them
+- Capture queue: translatable function, expression and query forms with no matching, refused or
+  pending statement. DDL, DML, session and utility forms without one are a separate gap: measuring them
   needs a receipt of a statement's effect, which is not built.
 
 ## Commands
