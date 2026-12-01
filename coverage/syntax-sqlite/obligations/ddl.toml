@@ -3387,6 +3387,13 @@ anchor = "doc.syntax.create-trigger-stmt / Syntax"
 note = "an observed limit, TEMP with a qualified trigger name, which the diagram allows: the parser refuses it, from the statement text alone, in trigger.c's sqlite3BeginTrigger, which parse.y's trigger_decl action calls (temporary trigger may not have qualified name)"
 
 [[obligation]]
+id = "sl.ddl.create-trigger-stmt.o089"
+kind = "positive"
+required = true
+anchor = "doc.syntax.create-trigger-stmt / Syntax"
+note = "== in a trigger's UPDATE SET assigns as = does: the row the trigger updates holds 2 afterwards"
+
+[[obligation]]
 id = "sl.ddl.create-view-stmt.o001"
 kind = "positive"
 required = true

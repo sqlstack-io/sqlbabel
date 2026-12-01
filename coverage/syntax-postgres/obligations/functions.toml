@@ -5030,6 +5030,13 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "pg.functions.aggregate.json-arrayagg.o033"
+kind = "positive"
+required = true
+anchor = "doc.functions-aggregate / Syntax"
+note = "a quoted encoding name in mixed case: makeJsonEncoding compares the name with utf8 without regard to case, so \"uTf8\" is UTF8; the value is read back, and a different one divides by zero"
+
+[[obligation]]
 id = "pg.functions.aggregate.json-object-agg-order-by.o001"
 kind = "positive"
 required = true
@@ -5433,6 +5440,13 @@ id = "pg.functions.aggregate.json-objectagg.o040"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "pg.functions.aggregate.json-objectagg.o047"
+kind = "positive"
+required = true
+anchor = "doc.functions-aggregate / Syntax"
+note = "a quoted encoding name in mixed case: makeJsonEncoding compares the name with utf8 without regard to case, so \"uTf8\" is UTF8; the value is read back, and a different one divides by zero"
 
 [[obligation]]
 id = "pg.functions.aggregate.jsonb-agg-order-by.o001"
@@ -18368,6 +18382,13 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "pg.functions.json.json.o021"
+kind = "positive"
+required = true
+anchor = "doc.functions-json / Processing and Creating JSON Data"
+note = "a quoted encoding name in mixed case: makeJsonEncoding compares the name with utf8 without regard to case, so \"uTf8\" is UTF8; the value is read back, and a different one divides by zero"
+
+[[obligation]]
 id = "pg.functions.json.json-array.o001"
 kind = "positive"
 required = true
@@ -18658,6 +18679,13 @@ kind = "negative_neighbour"
 required = true
 anchor = "doc.functions-json / Processing and Creating JSON Data"
 note = "a parenthesised query is one value of the value-list signature, not the query signature: ON NULL is allowed after it (gram.y json_value_expr_list), while the query signature takes no ON NULL"
+
+[[obligation]]
+id = "pg.functions.json.json-array.o057"
+kind = "positive"
+required = true
+anchor = "doc.functions-json / Processing and Creating JSON Data"
+note = "a quoted encoding name in mixed case: makeJsonEncoding compares the name with utf8 without regard to case, so \"uTf8\" is UTF8; the value is read back, and a different one divides by zero"
 
 [[obligation]]
 id = "pg.functions.json.json-array-elements.o001"
@@ -19571,6 +19599,13 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "pg.functions.json.json-object-value-format-json-encoding.o058"
+kind = "positive"
+required = true
+anchor = "doc.functions-json / Processing and Creating JSON Data"
+note = "a quoted encoding name in mixed case: makeJsonEncoding compares the name with utf8 without regard to case, so \"uTf8\" is UTF8; the value is read back, and a different one divides by zero"
+
+[[obligation]]
 id = "pg.functions.json.json-populate-record.o001"
 kind = "positive"
 required = true
@@ -20343,6 +20378,13 @@ kind = "positive"
 required = true
 anchor = "doc.functions-json / Processing and Creating JSON Data"
 note = "FORMAT JSON ENCODING UTF8 on a bytea input, the only input ENCODING is allowed with"
+
+[[obligation]]
+id = "pg.functions.json.json-serialize.o026"
+kind = "positive"
+required = true
+anchor = "doc.functions-json / Processing and Creating JSON Data"
+note = "a quoted encoding name in mixed case: makeJsonEncoding compares the name with utf8 without regard to case, so \"uTf8\" is UTF8; the value is read back, and a different one divides by zero"
 
 [[obligation]]
 id = "pg.functions.json.json-strip-nulls.o001"

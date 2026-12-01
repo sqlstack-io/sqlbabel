@@ -3067,3 +3067,22 @@ sql = "CREATE TABLE t9 ( c0 ) ; ALTER TABLE t9 ADD COLUMN c1 BIGINT ; SELECT jso
 expect = "accept"
 stage = "runtime"
 context = "raw"
+
+# == where a PRAGMA or a trigger's UPDATE assigns a value assigns as = does: each case reads the value back,
+# and json ( 'x' ) fails at run time when it is not the one assigned.
+
+[[limit]]
+form = "sl.utility.pragma.user-version"
+kind = "positive"
+note = "PRAGMA name == value sets the value as = does: user_version reads 7 afterwards"
+anchor = "doc.pragma / PRAGMA user_version"
+sql = "PRAGMA user_version == 7 ; SELECT json ( iif ( ( SELECT user_version FROM pragma_user_version ) == 7 , '1' , 'x' ) )"
+context = "raw"
+
+[[limit]]
+form = "sl.ddl.create-trigger-stmt"
+kind = "positive"
+note = "== in a trigger's UPDATE SET assigns as = does: the row the trigger updates holds 2 afterwards"
+anchor = "doc.syntax.create-trigger-stmt / Syntax"
+sql = "CREATE TABLE t9 ( c1 ) ; CREATE TABLE t8 ( c1 ) ; INSERT INTO t8 VALUES ( 1 ) ; CREATE TRIGGER r9 AFTER INSERT ON t9 BEGIN UPDATE t8 SET c1 == 2 ; END ; INSERT INTO t9 VALUES ( 0 ) ; SELECT json ( iif ( ( SELECT c1 FROM t8 ) == 2 , '1' , 'x' ) )"
+context = "raw"

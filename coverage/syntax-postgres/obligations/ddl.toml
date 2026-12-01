@@ -68522,6 +68522,13 @@ anchor = "doc.sql-createtype / Synopsis"
 note = "a string constant (gram.y def_arg: Sconst)"
 
 [[obligation]]
+id = "pg.ddl.create-type.input-output.o121"
+kind = "positive"
+required = true
+anchor = "doc.sql-createtype / Synopsis"
+note = "ALIGNMENT = CHARACTER: the type name bpchar, which DefineType reads as char alignment; typalign is read back as c, and any other divides by zero"
+
+[[obligation]]
 id = "pg.ddl.create-type.name.o001"
 kind = "positive"
 required = true
