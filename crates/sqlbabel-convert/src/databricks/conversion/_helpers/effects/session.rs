@@ -234,14 +234,19 @@ pub(crate) fn set(
     for item in items {
         let item = understood(item, "set_item", &["kind", "name", "value"])?;
         written.push(match field(item, "kind") {
-            Value::Null => time_zone(item)?,
+            Value::Null => {
+                let zone = time_zone(item)?;
+                let written = format!("SET TimeZone = '{zone}'");
+                catalog.zone = Some(zone);
+                written
+            }
             _ => set_variable(item, (catalog, log))?,
         });
     }
     Ok(written.join("; "))
 }
 
-/// The time zone one SET item sets, as DuckDB's `TimeZone`; only `UTC` and `Area/Place` names, which both engines read alike.
+/// The time zone one SET item sets, for DuckDB's `TimeZone`; only `UTC` and `Area/Place` names, which both engines read alike.
 fn time_zone(item: &serde_json::Map<String, Value>) -> Result<String, Refusal> {
     let named = field(item, "name")
         .pointer("/identifier/name")
@@ -267,7 +272,7 @@ fn time_zone(item: &serde_json::Map<String, Value>) -> Result<String, Refusal> {
     }
     let zone = string_literal(value).or(written).map(str::to_owned);
     match zone {
-        Some(zone) if zone == UTC_ZONE || zone_name(&zone) => Ok(format!("SET TimeZone = '{zone}'")),
+        Some(zone) if zone == UTC_ZONE || zone_name(&zone) => Ok(zone),
         Some(zone) => Err(refused(
             "set_statement",
             format!("`{zone}` is no zone name Databricks and DuckDB read alike; offsets and abbreviations differ"),
