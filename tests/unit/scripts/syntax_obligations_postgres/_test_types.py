@@ -10,3 +10,11 @@ class TypedFillTestCase:
     description: str
     grammar: str
     expected_fills: dict[str, str]
+
+
+@dataclass(frozen=True)
+class StyleFillTestCase:
+    description: str
+    typed: dict[str, str]
+    placeholder: str
+    expected_fill: str

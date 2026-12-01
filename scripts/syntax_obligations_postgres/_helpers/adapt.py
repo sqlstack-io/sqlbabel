@@ -46,7 +46,7 @@ def typed_fills(*, root: Path) -> dict[str, str]:
     for form in catalogue.get("form", []):
         for line in form.get("grammar", []):
             read: str = f"{line} {_rewritten(_upper_bare_words(line))}"
-            for placeholder in TYPED_PLACEHOLDER.findall(read):
+            for placeholder in (found.lower() for found in TYPED_PLACEHOLDER.findall(read)):
                 words: list[str] = placeholder.split()
                 types: list[str] = [" ".join(words[start:]) for start in range(1, len(words))]
                 fill: str | None = next((TYPE_FILLS[t] for t in types if t in TYPE_FILLS), None)
