@@ -809,6 +809,12 @@ fn given_a_databricks_effect_case_when_loading_then_its_scope_is_checked_with_th
             expected_problem: Some("calls `current_user`, which no effect case may call"),
         },
         LoadTestCase {
+            description: "the session's time zone may be read, so a case can store what CURRENT_TIMEZONE returns",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SET TIME ZONE 'Asia/Kolkata'\", \"INSERT INTO t SELECT current_timezone() AS a\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
             description: "GRANT is no statement an effect case runs",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"GRANT SELECT ON TABLE t TO u\"]\nstate = [{ table = \"t\" }]",
