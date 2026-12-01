@@ -302,3 +302,127 @@ note = "Read in full against the PostgreSQL 18.6 documentation (release SGML), t
 "pg.security_admin.revoke.on-schema-from" = "c01c116921e15050f54a9e7259a9aa673ede742dd23d50316aa3f58ab3d1a497"
 "pg.security_admin.revoke.on-tablespace-from" = "84eec0bbb04cec2c0f7186fb7e39ab4c43034890fc8c3e65b8b1d212984d668a"
 "pg.security_admin.revoke.on-type-from" = "bf0a6c1fe1727bfb89d8e13df32cb5f4c186be6c49d9cc649884304769412a96"
+
+[[review]]
+id = "pg-security_admin-008"
+family = "security_admin"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T05:30:00Z"
+verdict = "approved"
+forms = [
+  "pg.security_admin.alter-group.add-user",
+  "pg.security_admin.alter-policy.on-table-name",
+  "pg.security_admin.alter-role.reset",
+  "pg.security_admin.alter-role.reset-all",
+  "pg.security_admin.alter-role.role-specification-option",
+  "pg.security_admin.alter-role.set",
+  "pg.security_admin.alter-role.set-from-current",
+  "pg.security_admin.alter-system.reset",
+  "pg.security_admin.alter-system.reset-all",
+  "pg.security_admin.alter-system.set",
+  "pg.security_admin.alter-user-mapping",
+  "pg.security_admin.alter-user.reset",
+  "pg.security_admin.alter-user.reset-all",
+  "pg.security_admin.alter-user.role-specification-option",
+  "pg.security_admin.alter-user.set",
+  "pg.security_admin.alter-user.set-from-current",
+  "pg.security_admin.create-group",
+  "pg.security_admin.create-policy",
+  "pg.security_admin.create-role",
+  "pg.security_admin.create-role.in-group",
+  "pg.security_admin.create-role.with-user",
+  "pg.security_admin.create-user",
+  "pg.security_admin.create-user-mapping",
+  "pg.security_admin.drop-group",
+  "pg.security_admin.drop-owned",
+  "pg.security_admin.drop-policy",
+  "pg.security_admin.drop-role",
+  "pg.security_admin.drop-user",
+  "pg.security_admin.drop-user-mapping",
+]
+note = "re-bound: empty defaults no longer written, with any set_quantifier rename, diff-checked. Not re-read: scripts/check_rebound_reviews.py found every parse tree of these forms' cases equal to the one the earlier approved review fingerprinted, but for fields the trees no longer write at the places OMITTED_DEFAULTS lists, each holding exactly that place's empty default, and for each call's distinct flag read as set_quantifier; no case, receipt, obligation or definition changed."
+
+[review.fingerprints]
+"pg.security_admin.alter-group.add-user" = "6f3b31355f780ff4999ca6a2bb4becfcb213edcb9d6599fce2086587b670c58c"
+"pg.security_admin.alter-policy.on-table-name" = "d384522e62ad962a015e61176463742af39b47d2c88e69c8140e0e39be125866"
+"pg.security_admin.alter-role.reset" = "6e7ac4e7d8fc3c7f77259180b692b058a9a3cc45b40ba0b16ce2e0e27955afac"
+"pg.security_admin.alter-role.reset-all" = "0e5af397fe9873cf57ea9c976c209d9b30aa1161bf87bc58101e04f6c8e77764"
+"pg.security_admin.alter-role.role-specification-option" = "c3a4bb956befb6b1980163addf36c65aa208f367775a8be1aa509668040d8685"
+"pg.security_admin.alter-role.set" = "3221dbfec480fecffdfad2488d9a9838399180fc769f405fb422ee45af540051"
+"pg.security_admin.alter-role.set-from-current" = "98d987283558c27a80aa0e129c270cee480f2f1b3440a993a51d5e4c053fff11"
+"pg.security_admin.alter-system.reset" = "a7ede1892fc33aab922961a4c019888e37ecd1ba045d0fb4e8d8c694da211978"
+"pg.security_admin.alter-system.reset-all" = "dc3274d8ab69dcf33b478120b5f7b05f01d9fff05f02c6c41fd807d85dd9b87d"
+"pg.security_admin.alter-system.set" = "e483d7e842d580e0a358f5b3e259d13e63e84b9c967542cc04b4f939500c0dfc"
+"pg.security_admin.alter-user-mapping" = "eacdad77d90027a0e45a7c88f6d7486cd1e4525e18416d43842d7da44e99b06a"
+"pg.security_admin.alter-user.reset" = "5e738af47a9e6b0fe6c14974839b212161d78a30673aa7c167fe80a8a9c7e6fa"
+"pg.security_admin.alter-user.reset-all" = "6681d90c81ae88587a44dd952243780aa4b10093b3a64f943b8d9161a9490740"
+"pg.security_admin.alter-user.role-specification-option" = "4c31e7e9700212ae74deb012a870eece5f2c47c7d89b2e17e1d0d50ef30bfab4"
+"pg.security_admin.alter-user.set" = "86dee2726ee59e497e867fc187add2cb4a53b2786cdabd9159fbdca0173ecced"
+"pg.security_admin.alter-user.set-from-current" = "29d026dda148f3f44c22be50e3c549e8e305557782f8e30ff2cb92f2a1ec33b8"
+"pg.security_admin.create-group" = "2093f3b56169c068af8eac5655536e6f9ee6f447ffed2d670d70879b56089520"
+"pg.security_admin.create-policy" = "726bce694eb6f622a2ca40833bdf587688117061901dafe93fee07600074975f"
+"pg.security_admin.create-role" = "2f1867c0f7f76aae86902dde8fdd2e7bf9eaf48f6caa0fd3ce864e8010521855"
+"pg.security_admin.create-role.in-group" = "62eb025f872c7fb5e291a5e9ab350bacb9d85062cbf16d166427c1b82e170edd"
+"pg.security_admin.create-role.with-user" = "fa553a0e94956c369b391c9ab77cfe322e83fcb4e648611893d3233fc0f8c775"
+"pg.security_admin.create-user" = "6801acc31d540ef062cbfb7f8e27f109982b87644e91845011a454ebf2a9a7a7"
+"pg.security_admin.create-user-mapping" = "2df6eff9cddbc1410b740db5436288661741875faea615f289f67d2481a000c5"
+"pg.security_admin.drop-group" = "aa949dfa371d00e2fcfbe4f665162cee7408b9f29a8b48ee73abc875c49ab05b"
+"pg.security_admin.drop-owned" = "3e276f964feefe7969aad8b51f39b125fff89ab02aff8181f717ad39412ea18e"
+"pg.security_admin.drop-policy" = "bd7990df05ac51662aac65efef1ef045ecc7cb6ec4bd7d5c9de93b1f9b004ba2"
+"pg.security_admin.drop-role" = "4686eaf9f592c7bf569eae25186f942b185d814c6b7d6d86ae515aca57610ddb"
+"pg.security_admin.drop-user" = "3cf8c9c584e29936268e72f0f2de75571e4218661aa1b14e248e25ae0ea81f28"
+"pg.security_admin.drop-user-mapping" = "8c028f05a91cdcd51d072a79f4529b7f08979911123b5d7d0f83e43adfac1f6d"
+
+[review.definitions]
+"pg.security_admin.alter-group.add-user" = "e91a7da16350cce825100f6bc1750b9b86d96d3009856e4e7c1c8222e71904c4"
+"pg.security_admin.alter-policy.on-table-name" = "37651ddc406b59eac55bf6bd440898b4c514517e5361b1ac9194e4ee9c25af41"
+"pg.security_admin.alter-role.reset" = "f1bcd3230e498d205b4c9647304e1727fabc9479b955dfafb2cab840698af4db"
+"pg.security_admin.alter-role.reset-all" = "7dd22e34c5a22843892bad66a7770b4fb12e02f7f9b1437fd025f177d365e291"
+"pg.security_admin.alter-role.role-specification-option" = "1c3231e7a8a6edca12560a06deac838fb52b5687b3a6d5a74687a69eab09dd10"
+"pg.security_admin.alter-role.set" = "ecb97fbe14d90be107bbb5831a36844ef7882341d9bd3ea7f0cd1ba4fecc1e22"
+"pg.security_admin.alter-role.set-from-current" = "395a4dd7adcf04959efa101e0f21439473e16fbcada7de58d33f47df72d9aec2"
+"pg.security_admin.alter-system.reset" = "90e2c3b8a4214c7a107c5f56c19de5d39811bdb9fc9f395ad31b95dcef225d2e"
+"pg.security_admin.alter-system.reset-all" = "56acbf72b0bca369298266aae3a7885ef170d19f7316db6507520e09cf63c053"
+"pg.security_admin.alter-system.set" = "abaff6436a33f1282643ba160f716fe7b51caa171466c3b065946473b83b1b91"
+"pg.security_admin.alter-user-mapping" = "088cb6269d83e1510f62cf3d9844d679a5e11948e2c091183952f0717ce7a8a4"
+"pg.security_admin.alter-user.reset" = "c1eed727e984bfc1fc6e55b30283d67394d4f358b07872318cea263babaf558d"
+"pg.security_admin.alter-user.reset-all" = "8a6fff9efc224c1fe570ab650ed0eb0c51148a43fc2572395b95718361ef364d"
+"pg.security_admin.alter-user.role-specification-option" = "2a0605a52a674d2f3fb0627a1aafaae3995e1cde9ba93886300224daf775c610"
+"pg.security_admin.alter-user.set" = "96f7d6a170f15912b19fbf6e4f4f57972701d01cf57e2d70123c7ad3c9fa3c85"
+"pg.security_admin.alter-user.set-from-current" = "57699424375ed212cca339b824684e0dfcd3c5e6327c10ea7ba178a27e6ad547"
+"pg.security_admin.create-group" = "a063bec6afc088beab58ef4df6ed5a4839c0cb870085f48d51fa9a0edab3feed"
+"pg.security_admin.create-policy" = "e7f3ecbb38b76a7f535c490dd236c1dbd52dcfacaa7c66a1a342d004fae97b4d"
+"pg.security_admin.create-role" = "76e685f6b98bd402195555e42fa602251b55126807c35faef53168cb0ac4b233"
+"pg.security_admin.create-role.in-group" = "4a24058299840da83f49512c6cb05c62d831074c1201b406478cc6d415139def"
+"pg.security_admin.create-role.with-user" = "d545a25054d687c2a18941b0acf9d4665af95b716deffff08b8710de0d8ef083"
+"pg.security_admin.create-user" = "58661d3ec5c25a79d314221fb57012662a387238d640c0f50894e45503e93e5c"
+"pg.security_admin.create-user-mapping" = "7c19988b23bdba36a7ece030f4966ef48c081cf26b60cee3f179441ec8da3e47"
+"pg.security_admin.drop-group" = "d0c71fd3762daf2f20f8e7de8ad1bb6bc4995a5882a57df808da8d0f2ddcba5c"
+"pg.security_admin.drop-owned" = "b857c631bffe1ac7b335799e7b702bff411620d8600ea2b763835152eba59595"
+"pg.security_admin.drop-policy" = "5872a9a4563080712f610f0b4c8b9aaea28dd05675916de416fb49848d70baa2"
+"pg.security_admin.drop-role" = "1636b745c23e5fb3d6fea39e4db1c1a9fcaf365e686956a76365cb0044fbda39"
+"pg.security_admin.drop-user" = "2ff2beb30cd636bf48c27ab4bd91be8f7073c6bf01ef3d5afc62eb1ff2e807e2"
+"pg.security_admin.drop-user-mapping" = "7856cfb29eeb5f7d06e42d4403bde65892778e3dfb10141c404d405637afa4ef"
+
+[[review]]
+id = "pg-security_admin-009"
+family = "security_admin"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T05:30:00Z"
+verdict = "approved"
+forms = [
+  "pg.security_admin.grant.on-to-execute-function-procedure-routine-functions-procedures-routines-in-schema",
+  "pg.security_admin.revoke.on-from-execute-function-procedure-routine-functions-procedures-routines-in-schema",
+  "pg.security_admin.security-label",
+]
+note = "re-bound: set_quantifier rename, diff-checked. Not re-read: scripts/check_rebound_reviews.py found every parse tree of these forms' cases equal to the one the earlier approved review fingerprinted, but for each call's distinct flag read as set_quantifier (true as distinct, false as none, or all where the SQL writes ( ALL); no case, receipt, obligation or definition changed."
+
+[review.fingerprints]
+"pg.security_admin.grant.on-to-execute-function-procedure-routine-functions-procedures-routines-in-schema" = "7c930f3f452c96588765916926faf01612cf739b421727dd87f9c12a459e4975"
+"pg.security_admin.revoke.on-from-execute-function-procedure-routine-functions-procedures-routines-in-schema" = "4f5603a0cbf49a82caa90f25f2c82b17083bafef064dd020bec9d47a8fd976b1"
+"pg.security_admin.security-label" = "982f35304f95f47c1d5e91e063c5c2d769c60e34206cb30dacd74cb154f7b87b"
+
+[review.definitions]
+"pg.security_admin.grant.on-to-execute-function-procedure-routine-functions-procedures-routines-in-schema" = "7e9c0e2ec41332ffb7dbc0ace5491aaccaf0f452cad681d22d73792c0807749d"
+"pg.security_admin.revoke.on-from-execute-function-procedure-routine-functions-procedures-routines-in-schema" = "6afcb7583a90938cf68f8f5b14fc17c2b23bb9d910c5bd0081f8f82f11f2ab18"
+"pg.security_admin.security-label" = "a8b23336fef0ed2ec681532016c8c63e85c6e258ed5c5b617364c9a5f49be297"
