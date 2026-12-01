@@ -171,9 +171,39 @@ fn given_queries_when_parsing_then_the_verdicts_match_sqlite() {
             expected_verdict: Ok(&["in_table"]),
         },
         VerdictTestCase {
-            description: "a statement the parser does not model as a gap",
-            sql: "VACUUM",
-            expected_verdict: Ok(&["vacuum"]),
+            description: "VACUUM of a schema into a file, as a tree",
+            sql: "VACUUM main INTO ':memory:'",
+            expected_verdict: Ok(&[]),
+        },
+        VerdictTestCase {
+            description: "VACUUM INTO without its file",
+            sql: "VACUUM INTO",
+            expected_verdict: Err("incomplete input"),
+        },
+        VerdictTestCase {
+            description: "ATTACH naming a keyword as its schema",
+            sql: "ATTACH 1 AS SELECT",
+            expected_verdict: Err("near \"SELECT\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "ANALYZE of a schema with no table after its dot",
+            sql: "ANALYZE main .",
+            expected_verdict: Err("incomplete input"),
+        },
+        VerdictTestCase {
+            description: "REINDEX of a name with no schema before its dot",
+            sql: "REINDEX . t1",
+            expected_verdict: Err("near \".\": syntax error"),
+        },
+        VerdictTestCase {
+            description: "DETACH without a schema",
+            sql: "DETACH",
+            expected_verdict: Err("incomplete input"),
+        },
+        VerdictTestCase {
+            description: "EXPLAIN QUERY without PLAN",
+            sql: "EXPLAIN QUERY ALTER TABLE t1 RENAME TO t3",
+            expected_verdict: Err("near \"ALTER\": syntax error"),
         },
     ];
     for test_case in test_cases {
@@ -446,9 +476,9 @@ fn given_statements_other_than_queries_when_parsing_then_the_verdicts_match_sqli
             expected_verdict: Ok(&["indexed_by"]),
         },
         VerdictTestCase {
-            description: "a transaction name, SAVEPOINT and RELEASE as gaps",
+            description: "a transaction name as a gap, SAVEPOINT and RELEASE as trees",
             sql: "BEGIN TRANSACTION tx; SAVEPOINT s1; RELEASE s1",
-            expected_verdict: Ok(&["transaction_name", "savepoint", "release"]),
+            expected_verdict: Ok(&["transaction_name"]),
         },
         VerdictTestCase {
             description: "an unknown table option after a check SQLite does not class as syntax as a gap",
