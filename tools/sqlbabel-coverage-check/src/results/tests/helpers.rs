@@ -422,8 +422,9 @@ pub(crate) fn declared_state(
     ))
 }
 
-/// The diff of a measure where `DIVERGED` matches against one where it has `head`'s outcome and codes under the given declared refusals and sign-offs, or the head's problems joined by lines.
+/// The diff of a measure where `DIVERGED` has `base`'s outcome, or is absent, against one where it has `head`'s outcome and codes under the given declared refusals and sign-offs, or the problems joined by lines.
 pub(crate) fn declared_diff(
+    base: Option<StatementOutcome>,
     head: (StatementOutcome, Vec<String>),
     files: (&str, &str),
 ) -> Result<ResultsDiff, String> {
@@ -432,10 +433,11 @@ pub(crate) fn declared_diff(
             .map(|report| results_baseline(&report))
             .map_err(|problems| problems.join("\n"))
     };
-    let base = measured(
-        &[(DIVERGED, StatementOutcome::Matching, Vec::new())],
-        ("", ""),
-    )?;
+    let base_statements: Vec<(&str, StatementOutcome, Vec<String>)> = base
+        .map(|outcome| (DIVERGED, outcome, Vec::new()))
+        .into_iter()
+        .collect();
+    let base = measured(&base_statements, ("", ""))?;
     let head = measured(&[(DIVERGED, head.0, head.1)], files)?;
     Ok(diff_results(&base, &head))
 }

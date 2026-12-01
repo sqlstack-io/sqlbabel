@@ -284,3 +284,12 @@ pub(crate) struct ShellLinkTestCase {
     pub(crate) expected_state: Option<ResultState>,
     pub(crate) expected_problem: &'static str,
 }
+
+/// A statement beside COUNT_IF's matching case, absent or with its outcome in the base, raising in the head under the given declared refusals and sign-offs, and how many form regressions the diff reports, or `Err` when the measure refuses the files.
+pub(crate) struct DeclaredFormTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) base: Option<StatementOutcome>,
+    pub(crate) head: (StatementOutcome, Vec<String>),
+    pub(crate) files: (String, String),
+    pub(crate) expected_form_regressions: Result<usize, ()>,
+}
