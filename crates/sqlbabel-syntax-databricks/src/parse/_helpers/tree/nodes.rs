@@ -163,6 +163,7 @@ pub(crate) fn property(words: &str, value: Option<Expression>) -> Expression {
 /// A statement the shared tree has no node for: its keywords, then its parts in order.
 pub(crate) fn utility(kind: String, operands: Vec<Expression>) -> Expression {
     Expression::UtilityStatement(Box::new(UtilityStatement {
+        into: None,
         kind,
         options: Vec::new(),
         operands,

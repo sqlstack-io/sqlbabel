@@ -317,7 +317,7 @@ fn upsert(
     let clause = understood(
         clause,
         "on_conflict",
-        &["action", "conflict_keys", "where_"],
+        &["do_nothing", "do_update", "conflict_keys", "where_"],
     )?;
     if rows != Some(1) || keys.is_empty() {
         return Err(refused(
@@ -333,19 +333,16 @@ fn upsert(
             format!(" ({})", names.join(", "))
         }
     };
-    let action = field(clause, "action");
-    if let Some(("identifier", word)) = node_kind(action) {
-        let word = identifier(word)?;
-        if word.eq_ignore_ascii_case("NOTHING") && field(clause, "where_").is_null() {
-            return Ok((format!(" ON CONFLICT{target_sql} DO NOTHING"), Vec::new()));
-        }
+    if flag(clause, "do_nothing") {
+        return Ok((format!(" ON CONFLICT{target_sql} DO NOTHING"), Vec::new()));
     }
-    let Some(("tuple", assignments)) = node_kind(action) else {
+    let assignments = list(clause, "do_update");
+    if assignments.is_empty() {
         return Err(refused(
             "on_conflict",
             "no rule converts this upsert action".to_owned(),
         ));
-    };
+    }
     if target.is_none() {
         return Err(refused(
             "on_conflict",
@@ -367,32 +364,16 @@ fn upsert(
     let site = Site { log, scope: &scope };
     let mut set: Vec<String> = Vec::new();
     let mut assigned: Vec<(String, bool)> = Vec::new();
-    for assignment in list(
-        understood(assignments, "tuple", &["expressions"])?,
-        "expressions",
-    ) {
-        let Some(("eq", pair)) = node_kind(assignment) else {
+    for pair in assignments {
+        let Some([name, value]) = pair.as_array().map(Vec::as_slice) else {
             return Err(refused(
                 "on_conflict",
                 "no rule converts this DO UPDATE assignment".to_owned(),
             ));
         };
-        let pair = understood(pair, "eq", &["left", "right"])?;
-        let name = match node_kind(field(pair, "left")) {
-            Some(("identifier", name)) => identifier(name)?,
-            _ => {
-                return Err(refused(
-                    "on_conflict",
-                    "no rule converts a DO UPDATE assignment to other than one column".to_owned(),
-                ));
-            }
-        };
+        let name = identifier(name)?;
         let column = assigned_column(relation, keys, &name, "on_conflict")?;
-        let value = stored_value(
-            &expression(field(pair, "right"), site)?,
-            &column,
-            "on_conflict",
-        )?;
+        let value = stored_value(&expression(value, site)?, &column, "on_conflict")?;
         set.push(format!("{} = {}", quoted(&column.name), value.sql));
         assigned.push((column.name.clone(), value.nullable));
     }

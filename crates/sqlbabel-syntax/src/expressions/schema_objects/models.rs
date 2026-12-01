@@ -1699,3 +1699,25 @@ pub struct AlterDefaultPrivileges {
     /// The GRANT or REVOKE, whose kind names the objects, e.g. TABLES
     pub action: Expression,
 }
+
+/// SQLite: `RAISE ( IGNORE )` or `RAISE ( ROLLBACK | ABORT | FAIL , message )` in a trigger program.
+#[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Raise {
+    /// The action as written: `IGNORE`, `ROLLBACK`, `ABORT` or `FAIL`
+    pub action: String,
+    /// The error message; absent after `IGNORE`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub message: Option<Box<Expression>>,
+}
+
+/// SQLite: `CREATE VIRTUAL TABLE [IF NOT EXISTS] name USING module [( arguments )]`.
+#[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CreateVirtualTable {
+    pub name: TableRef,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub if_not_exists: bool,
+    pub module: Identifier,
+    /// Each module argument's text as written, which SQLite passes to the module unparsed; absent without parentheses
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub arguments: Option<Vec<String>>,
+}

@@ -1545,6 +1545,8 @@ impl Parser {
                 },
             ));
             return Ok(TableRef {
+                indexed_by: None,
+                not_indexed: false,
                 parenthesized: false,
                 sample_call: None,
                 catalog: None,
@@ -1581,6 +1583,8 @@ impl Parser {
                 let table = self.parse_bigquery_table_part()?;
                 let trailing_comments = self.previous_trailing_comments().to_vec();
                 Ok(TableRef {
+                    indexed_by: None,
+                    not_indexed: false,
                     parenthesized: false,
                     sample_call: None,
                     catalog: Some(first),
@@ -1613,6 +1617,8 @@ impl Parser {
                     let actual_table = self.parse_bigquery_table_part()?;
                     let trailing_comments = self.previous_trailing_comments().to_vec();
                     Ok(TableRef {
+                        indexed_by: None,
+                        not_indexed: false,
                         parenthesized: false,
                         sample_call: None,
                         catalog: Some(first),
@@ -1642,6 +1648,8 @@ impl Parser {
                 } else {
                     let trailing_comments = self.previous_trailing_comments().to_vec();
                     Ok(TableRef {
+                        indexed_by: None,
+                        not_indexed: false,
                         parenthesized: false,
                         sample_call: None,
                         catalog: None,
@@ -1673,6 +1681,8 @@ impl Parser {
         } else {
             let trailing_comments = self.previous_trailing_comments().to_vec();
             Ok(TableRef {
+                indexed_by: None,
+                not_indexed: false,
                 parenthesized: false,
                 sample_call: None,
                 catalog: None,

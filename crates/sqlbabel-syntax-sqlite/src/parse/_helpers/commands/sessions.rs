@@ -8,15 +8,8 @@ use sqlbabel_syntax::expressions::statements::models::{Commit, Pragma, Rollback,
 use crate::parse::_helpers::commands::utility::utility;
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, identifier, is_nm};
 use crate::parse::_helpers::tree::nodes::{column_from, literal, var};
-use crate::parse::constants::{TRANSACTION_KINDS, TRANSACTION_MARKER};
+use crate::parse::constants::TRANSACTION_KINDS;
 use crate::scan::models::{NumberKind, Token, TokenKind};
-
-/// An identifier node named `name` where `token` is written.
-fn marker(name: &str, token: &Token) -> Box<Expression> {
-    Box::new(Expression::Identifier(
-        Identifier::new(name).with_span(token.span),
-    ))
-}
 
 /// Whether `token` is `number`: an `INTEGER` or a `FLOAT`.
 fn is_number(token: &Token) -> bool {
@@ -27,35 +20,35 @@ fn is_number(token: &Token) -> bool {
 }
 
 impl Parser<'_> {
-    /// `trans_opt`: `[TRANSACTION]`, as its marker; a transaction name, which no node holds, is a gap.
-    fn transaction_option(&mut self, start: usize) -> Parsing<Option<Box<Expression>>> {
-        if !self.kw("TRANSACTION") {
-            return Ok(None);
+    /// `trans_opt`: whether `TRANSACTION` is written; a transaction name, which no node holds, is a gap.
+    fn transaction_option(&mut self, start: usize) -> bool {
+        if !self.eat_kw("TRANSACTION") {
+            return false;
         }
-        let token: Token = self.advance()?;
         if self.is(is_nm) {
             self.at += 1;
             self.gap("transaction_name", start);
         }
-        Ok(Some(marker(TRANSACTION_MARKER, &token)))
+        true
     }
 
     /// `BEGIN transtype trans_opt`.
     pub(crate) fn begin_statement(&mut self) -> Parsing<Expression> {
         let start: usize = self.offset();
         self.expect_kw("BEGIN")?;
-        let kind: Option<Box<Expression>> = match self.kind_at(0) {
+        let behavior: Option<String> = match self.kind_at(0) {
             Some(TokenKind::Keyword(word)) if TRANSACTION_KINDS.contains(&word) => {
-                let token: Token = self.advance()?;
-                Some(marker(word, &token))
+                self.at += 1;
+                Some(word.to_owned())
             }
             _ => None,
         };
-        let mark: Option<Box<Expression>> = self.transaction_option(start)?;
         Ok(Expression::Transaction(Box::new(Transaction {
-            this: kind,
+            behavior,
+            transaction_keyword: self.transaction_option(start),
+            this: None,
             modes: None,
-            mark,
+            mark: None,
         })))
     }
 
@@ -63,10 +56,10 @@ impl Parser<'_> {
     pub(crate) fn commit_statement(&mut self) -> Parsing<Expression> {
         let start: usize = self.offset();
         self.at += 1;
-        let this: Option<Box<Expression>> = self.transaction_option(start)?;
         Ok(Expression::Commit(Box::new(Commit {
+            transaction_keyword: self.transaction_option(start),
             chain: None,
-            this,
+            this: None,
             durability: None,
         })))
     }
@@ -75,15 +68,21 @@ impl Parser<'_> {
     pub(crate) fn rollback_statement(&mut self) -> Parsing<Expression> {
         let start: usize = self.offset();
         self.expect_kw("ROLLBACK")?;
-        let this: Option<Box<Expression>> = self.transaction_option(start)?;
+        let transaction_keyword: bool = self.transaction_option(start);
+        let mut savepoint_keyword: bool = false;
         let savepoint: Option<Box<Expression>> = match self.eat_kw("TO") {
             true => {
-                self.eat_kw("SAVEPOINT");
+                savepoint_keyword = self.eat_kw("SAVEPOINT");
                 Some(Box::new(Expression::Identifier(self.name(is_nm)?)))
             }
             false => None,
         };
-        Ok(Expression::Rollback(Box::new(Rollback { savepoint, this })))
+        Ok(Expression::Rollback(Box::new(Rollback {
+            savepoint_keyword,
+            transaction_keyword,
+            savepoint,
+            this: None,
+        })))
     }
 
     /// `SAVEPOINT nm` or `RELEASE [SAVEPOINT] nm`, its kind the keywords as written.

@@ -186,6 +186,12 @@ pub struct CreateTable {
     /// Databricks: REPLACE TABLE without CREATE OR, which replaces only a table that exists
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub replace_only: bool,
+    /// SQLite: `WITHOUT ROWID`
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub without_rowid: bool,
+    /// SQLite: `STRICT`
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub strict: bool,
 }
 
 /// Teradata index specification for CREATE TABLE
@@ -219,6 +225,8 @@ pub enum TeradataIndexKind {
 impl CreateTable {
     pub fn new(name: impl Into<String>) -> Self {
         Self {
+            strict: false,
+            without_rowid: false,
             name: TableRef::new(name),
             on_cluster: None,
             columns: Vec::new(),

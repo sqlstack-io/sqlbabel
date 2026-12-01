@@ -349,11 +349,19 @@ pub struct TableRef {
     /// Databricks: the relation was written in parentheses, as in `FROM ( t )`
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub parenthesized: bool,
+    /// SQLite: the index `INDEXED BY` names
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub indexed_by: Option<Box<Identifier>>,
+    /// SQLite: `NOT INDEXED`
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub not_indexed: bool,
 }
 
 impl TableRef {
     pub fn new(name: impl Into<String>) -> Self {
         Self {
+            indexed_by: None,
+            not_indexed: false,
             sample_call: None,
             name: Identifier::new(name),
             schema: None,
@@ -404,6 +412,8 @@ impl TableRef {
     /// Create from an Identifier, preserving the quoted flag
     pub fn from_identifier(name: Identifier) -> Self {
         Self {
+            indexed_by: None,
+            not_indexed: false,
             parenthesized: false,
             sample_call: None,
             name,

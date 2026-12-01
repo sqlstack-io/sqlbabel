@@ -3,16 +3,17 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::{BooleanLiteral, Identifier, Literal};
 use sqlbabel_syntax::expressions::operators::models::{Parameter, ParameterStyle, Placeholder};
+use sqlbabel_syntax::expressions::schema_objects::models::Raise;
 use sqlbabel_syntax::expressions::types::models::DataType;
 use sqlbabel_syntax::tokens::models::SeparatorSpans;
 use sqlbabel_syntax::tokens::models::SourceSpan;
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, identifier, is_idj, is_ids, is_nm};
 use crate::parse::_helpers::tree::nodes::{
-    case, cast, column_from, exists, function, literal, null, paren, tuple, var,
+    case, cast, column_from, exists, literal, null, paren, tuple,
 };
 use crate::parse::constants::{
-    MAX_COLUMN_PARTS, MAX_TYPE_MODIFIERS, MAX_VARIABLE_NUMBER, RAISE_NAME, VARIABLE_RANGE,
+    MAX_COLUMN_PARTS, MAX_TYPE_MODIFIERS, MAX_VARIABLE_NUMBER, VARIABLE_RANGE,
 };
 use crate::scan::constants::UNRECOGNIZED_TOKEN;
 use crate::scan::models::{NumberKind, Token, TokenKind};
@@ -360,26 +361,26 @@ impl Parser<'_> {
         ))
     }
 
-    /// `RAISE ( IGNORE )` or `RAISE ( ROLLBACK|ABORT|FAIL , expr )`: a call of its kind and message.
+    /// `RAISE ( IGNORE )` or `RAISE ( ROLLBACK|ABORT|FAIL , expr )`: its action and message.
     fn raise_expression(&mut self) -> Parsing<Expression> {
         self.expect_kw("RAISE")?;
         self.expect_op("LP")?;
-        let mut args: Vec<Expression> = Vec::new();
-        match self.kind_at(0) {
-            Some(TokenKind::Keyword(kind @ "IGNORE")) => {
+        let (action, message): (&str, Option<Box<Expression>>) = match self.kind_at(0) {
+            Some(TokenKind::Keyword(action @ "IGNORE")) => {
                 self.at += 1;
-                args.push(var(kind));
+                (action, None)
             }
-            Some(TokenKind::Keyword(kind @ ("ROLLBACK" | "ABORT" | "FAIL"))) => {
+            Some(TokenKind::Keyword(action @ ("ROLLBACK" | "ABORT" | "FAIL"))) => {
                 self.at += 1;
-                args.push(var(kind));
                 self.expect_op("COMMA")?;
-                args.push(self.expression()?);
+                (action, Some(Box::new(self.expression()?)))
             }
             _ => return Err(self.error()),
-        }
+        };
         self.expect_op("RP")?;
-        let name: Identifier = Identifier::new(RAISE_NAME);
-        Ok(Expression::Function(Box::new(function(vec![name], args))))
+        Ok(Expression::Raise(Box::new(Raise {
+            action: action.to_owned(),
+            message,
+        })))
     }
 }

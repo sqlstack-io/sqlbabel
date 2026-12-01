@@ -491,6 +491,16 @@ fn given_sql_when_parsing_then_the_verdict_is_postgresqls() {
             expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
+            description: "an ON CONFLICT target is a column, a windowless call or a parenthesized expression, never a literal",
+            sql: "INSERT INTO t VALUES (1) ON CONFLICT (a, 'v') DO NOTHING",
+            expected_verdict: ExpectedVerdict::Rejected { syntax: true },
+        },
+        VerdictTestCase {
+            description: "an ON CONFLICT target's call and parenthesized expression",
+            sql: "INSERT INTO t VALUES (1) ON CONFLICT (lower(a), (a + 1)) DO NOTHING",
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
+        },
+        VerdictTestCase {
             description: "UPDATE with FROM",
             sql: "UPDATE t SET a = 1 FROM s WHERE t.id = s.id",
             expected_verdict: ExpectedVerdict::Accepted { opaque: false },
@@ -1279,6 +1289,30 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_postgresqls_raw_tree_keeps() 
             sql: "UPDATE t SET (a, b) = (SELECT 1, 2), c = 3",
             pointer: "/0/update/assignments/1/tuple/expressions/0/tuple/expressions/0/identifier/name",
             expected_json: "\"c\"",
+        },
+        ValueTestCase {
+            description: "ON CONFLICT DO NOTHING is its own flag, not a name",
+            sql: "INSERT INTO t VALUES (1) ON CONFLICT (a) DO NOTHING",
+            pointer: "/0/insert/on_conflict/on_conflict/do_nothing",
+            expected_json: "true",
+        },
+        ValueTestCase {
+            description: "ON CONFLICT DO UPDATE SET keeps its column and value pairs as UPDATE does",
+            sql: "INSERT INTO t VALUES (1) ON CONFLICT (a) DO UPDATE SET b = 2 WHERE b > 0",
+            pointer: "/0/insert/on_conflict/on_conflict/do_update/0/0/name",
+            expected_json: "\"b\"",
+        },
+        ValueTestCase {
+            description: "ON CONFLICT DO UPDATE SET from a subquery keeps the SET list as assignments",
+            sql: "INSERT INTO t VALUES (1) ON CONFLICT (a) DO UPDATE SET (a, b) = (SELECT 1, 2), c = 3",
+            pointer: "/0/insert/on_conflict/on_conflict/do_update_assignments/1/tuple/expressions/0/tuple/expressions/0/identifier/name",
+            expected_json: "\"c\"",
+        },
+        ValueTestCase {
+            description: "ON CONFLICT DO UPDATE SET's ROW stays one assignment, unlike its plain SET list",
+            sql: "INSERT INTO t VALUES (1) ON CONFLICT (a) DO UPDATE SET (a, b) = ROW (1, 2)",
+            pointer: "/0/insert/on_conflict/on_conflict/do_update_assignments/0/tuple/expressions/1/function/name",
+            expected_json: "\"ROW\"",
         },
         ValueTestCase {
             description: "SAVEPOINT as the last word is the savepoint's name",
