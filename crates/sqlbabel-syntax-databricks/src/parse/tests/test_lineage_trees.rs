@@ -1325,6 +1325,24 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_lineage_reads() {
             pointer: "/0/create_function/returns_table_parameters/1/not_written_as",
             expected_json: "\"!\"",
         },
+        ValueTestCase {
+            description: "a function named by an IDENTIFIER clause keeps the clause's argument as its name",
+            sql: "SELECT IDENTIFIER ( 'f1' ) ( c1 ) FROM t1",
+            pointer: "/0/select/expressions/0/function/name_clause/literal/value",
+            expected_json: "\"f1\"",
+        },
+        ValueTestCase {
+            description: "a block labelled by an IDENTIFIER clause keeps the clause's argument as its label",
+            sql: "BEGIN IDENTIFIER ( 'l1' ) : BEGIN SELECT 1 ; END ; END",
+            pointer: "/0/scripting_block/body/0/block/begin_label_clause/literal/value",
+            expected_json: "\"l1\"",
+        },
+        ValueTestCase {
+            description: "a loop labelled by an IDENTIFIER clause keeps the clause's argument as its label",
+            sql: "BEGIN IDENTIFIER ( 'l1' ) : WHILE c1 > 0 DO SELECT 1 ; END WHILE ; END",
+            pointer: "/0/scripting_block/body/0/while/begin_label_clause/literal/value",
+            expected_json: "\"l1\"",
+        },
     ];
     for test_case in test_cases {
         let parsed: Parsed = parse_strict(test_case.sql).expect(test_case.description);

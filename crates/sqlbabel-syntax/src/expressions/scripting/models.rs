@@ -23,6 +23,9 @@ pub struct ScriptingBlock {
     /// Databricks: the label written before the statement, `label :`; `label` is the one after its END.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub begin_label: Option<Identifier>,
+    /// Databricks: a begin label written as an `IDENTIFIER ( 'name' ) :` clause, its argument; `begin_label` is then absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub begin_label_clause: Option<Box<Expression>>,
     /// Databricks: `ATOMIC` (true) or `NOT ATOMIC` (false) after BEGIN, when written.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub atomic: Option<bool>,
@@ -240,6 +243,9 @@ pub struct ScriptingFor {
     /// Databricks: the label written before the statement, `label :`; `label` is the one after its END.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub begin_label: Option<Identifier>,
+    /// Databricks: a begin label written as an `IDENTIFIER ( 'name' ) :` clause, its argument; `begin_label` is then absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub begin_label_clause: Option<Box<Expression>>,
 }
 
 #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -279,6 +285,9 @@ pub struct ScriptingWhile {
     /// Databricks: the label written before the statement, `label :`; `label` is the one after its END.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub begin_label: Option<Identifier>,
+    /// Databricks: a begin label written as an `IDENTIFIER ( 'name' ) :` clause, its argument; `begin_label` is then absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub begin_label_clause: Option<Box<Expression>>,
 }
 
 /// `REPEAT ... UNTIL (c) END REPEAT [label]`: the condition follows the body.
@@ -293,6 +302,9 @@ pub struct ScriptingRepeat {
     /// Databricks: the label written before the statement, `label :`; `label` is the one after its END.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub begin_label: Option<Identifier>,
+    /// Databricks: a begin label written as an `IDENTIFIER ( 'name' ) :` clause, its argument; `begin_label` is then absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub begin_label_clause: Option<Box<Expression>>,
 }
 
 #[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -305,6 +317,9 @@ pub struct ScriptingLoop {
     /// Databricks: the label written before the statement, `label :`; `label` is the one after its END.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub begin_label: Option<Identifier>,
+    /// Databricks: a begin label written as an `IDENTIFIER ( 'name' ) :` clause, its argument; `begin_label` is then absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub begin_label_clause: Option<Box<Expression>>,
 }
 
 /// BREAK/EXIT/LEAVE or CONTINUE/ITERATE, keeping the synonym written.

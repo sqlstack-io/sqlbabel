@@ -1524,6 +1524,7 @@ impl Parser {
             let trailing_comments = self.previous_trailing_comments().to_vec();
             let identifier_func = Expression::Function(Box::new(
                 sqlbabel_syntax::expressions::functions::models::Function {
+                    name_clause: None,
                     argument_span: Default::default(),
                     name_span: Default::default(),
                     on_error: None,

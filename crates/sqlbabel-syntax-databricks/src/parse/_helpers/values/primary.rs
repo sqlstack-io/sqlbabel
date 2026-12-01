@@ -420,12 +420,29 @@ impl Parser<'_> {
             let clause: bool = matches!(parts.as_slice(), [name] if !name.quoted && name.name.eq_ignore_ascii_case(IDENTIFIER_CLAUSE));
             let named: Expression = self.function_call(parts)?;
             if clause && self.is_char('(') {
-                self.gap("identifier_clause_function", start);
-                self.function_call(vec![Identifier::new(IDENTIFIER_CLAUSE)])?;
+                return self.identifier_clause_call(named, start);
             }
             return Ok(named);
         }
         Ok(column_from(parts))
+    }
+
+    /// `IDENTIFIER ( name ) ( arguments )`: the call, its name the clause `named` holds.
+    fn identifier_clause_call(&mut self, named: Expression, start: usize) -> Parsing<Expression> {
+        let clause: Option<Expression> = match named {
+            Expression::Function(call) if call.args.len() == 1 => call.args.into_iter().next(),
+            _ => None,
+        };
+        let mut called: Expression =
+            self.function_call(vec![Identifier::new(IDENTIFIER_CLAUSE)])?;
+        match (&mut called, clause) {
+            (Expression::Function(call), Some(clause)) => {
+                call.name_clause = Some(Box::new(clause));
+                self.treed("identifier_clause_call", start);
+            }
+            _ => self.gap("identifier_clause_function", start),
+        }
+        Ok(called)
     }
 
     /// The forms that start with `(`: a lambda's parameters, a subquery, a row or parentheses.

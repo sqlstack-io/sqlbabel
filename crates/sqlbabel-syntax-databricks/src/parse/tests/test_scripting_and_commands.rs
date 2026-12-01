@@ -128,7 +128,7 @@ fn given_recorded_statements_when_parsing_then_the_verdict_matches_the_warehouse
         VerdictTestCase {
             description: "an IDENTIFIER clause names a function to call",
             sql: "SELECT IDENTIFIER ( 'v1' ) ( )",
-            expected_verdict: ExpectedVerdict::Accepted { opaque: true },
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
             description: "an IDENTIFIER clause names a procedure to call",
@@ -138,7 +138,7 @@ fn given_recorded_statements_when_parsing_then_the_verdict_matches_the_warehouse
         VerdictTestCase {
             description: "an IDENTIFIER clause names a label",
             sql: "BEGIN IDENTIFIER ( 'v1' ) : BEGIN SELECT 1 ; END ; END",
-            expected_verdict: ExpectedVerdict::Accepted { opaque: true },
+            expected_verdict: ExpectedVerdict::Accepted { opaque: false },
         },
         VerdictTestCase {
             description: "an IDENTIFIER clause names the schema SHOW TABLES lists",
@@ -612,7 +612,7 @@ fn given_recorded_statements_when_parsing_then_the_verdict_matches_the_warehouse
         },
         VerdictTestCase {
             description: "CACHE SELECT keeps an opaque part as a gap",
-            sql: "CACHE SELECT IDENTIFIER ( 'f1' ) ( 1 ) FROM t1",
+            sql: "CACHE SELECT IDENTIFIER ( 'f1' ) ( 1 ) OVER ( ) FROM t1",
             expected_verdict: ExpectedVerdict::Accepted { opaque: true },
         },
         VerdictTestCase {

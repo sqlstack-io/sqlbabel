@@ -1786,6 +1786,7 @@ impl Parser {
         if self.is_no_paren_function() && !self.check_next(TokenType::LParen) {
             self.skip();
             return Ok(Some(Expression::Function(Box::new(Function {
+                name_clause: None,
                 argument_span: Default::default(),
                 name_span: Default::default(),
                 on_error: None,
@@ -1837,6 +1838,7 @@ impl Parser {
         self.match_token(TokenType::RParen);
 
         let func_expr = Expression::Function(Box::new(Function {
+            name_clause: None,
             argument_span: Default::default(),
             name_span: Default::default(),
             on_error: None,

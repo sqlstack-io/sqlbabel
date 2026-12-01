@@ -498,7 +498,7 @@ pub(crate) const DROP_TEMPORARY_FUNCTION: &str =
 pub(crate) const UNDROP_WITH_ID: &str = "UNDROP { TABLE | VOLUME | MATERIALIZED VIEW } WITH ID str";
 
 /// Forms read as trees that the formatter and lint still refuse as gaps until their layout is reviewed; any future Databricks translator or renderer must handle each of these, and every key of `KEYED_ACTIONS`, or refuse it.
-pub(crate) const TREED_FORMS: [&str; 39] = [
+pub(crate) const TREED_FORMS: [&str; 40] = [
     "add",
     "list",
     "restore",
@@ -514,6 +514,7 @@ pub(crate) const TREED_FORMS: [&str; 39] = [
     "row_filter",
     "owner",
     "relation_options",
+    "identifier_clause_call",
     "managed",
     "serde",
     "table_collation",
