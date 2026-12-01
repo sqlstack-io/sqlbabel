@@ -194,11 +194,11 @@ description = "Per-form effect obligations: each DDL, DML, transaction, session 
 required = ["effect"]
 
 [divergences.float_sum_order]
-constructs = ["fn:SUM", "fn:AVG", "fn:REGR_AVGX", "fn:REGR_AVGY"]
+constructs = ["fn:SUM", "fn:AVG", "fn:REGR_AVGX", "fn:REGR_AVGY", "fn:VAR_POP", "fn:VAR_SAMP", "fn:VARIANCE", "fn:STDDEV", "fn:STDDEV_POP", "fn:STDDEV_SAMP", "fn:CORR", "fn:COVAR_POP", "fn:COVAR_SAMP", "fn:REGR_SXX", "fn:REGR_SYY", "fn:REGR_SXY", "fn:REGR_SLOPE", "fn:REGR_INTERCEPT", "fn:REGR_R2"]
 replay = "warn"
 default = "allow"
 failure = "loud"
-reason = "PostgreSQL adds a group's double precision values in the order it reads them, which a parallel plan changes and DuckDB need not share. The converted SQL sums only where every order of addition gives one value: at most two values, whole multiples of one power of two with a small enough total, or one value dominating the rest; and raises otherwise. The failure is loud, never a wrong value."
+reason = "PostgreSQL adds a group's double precision values, and for its statistics their running sums of squared deviations, in the order it reads them, which a parallel plan changes and DuckDB need not share. The converted SQL sums only where every order of addition gives one value: at most two values, whole multiples of one power of two with a small enough total, or one value dominating the rest; the statistics only where every finite value is whole and below 2^24 and there are at most two rows or every finite value is the same. It raises otherwise. The failure is loud, never a wrong value."
 native_errors = ["Invalid Input Error: float_sum_order: *"]
 
 [divergences.window_row_order]

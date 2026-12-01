@@ -143,6 +143,8 @@ pub const FLOAT_SUM_DIVERGENCE: &str = "float_sum_order";
 /// The error `avg` and `regr_avgx`/`regr_avgy` of doubles raise where PostgreSQL's running sums of squares, which they also keep, may overflow.
 pub const UNREAD_SQUARES_ERROR: &str =
     "no rule reads doubles whose sums of squares may overflow, where PostgreSQL raises";
+/// Below this magnitude, 2^24, a whole double's square and the sums and differences the float statistics keep over two such rows are exact.
+pub const EXACT_WHOLE_BOUND: &str = "16777216";
 /// The largest finite magnitude times the row count below which PostgreSQL's sums of squares cannot overflow (each term at most (2mn)², the sum 8nm²).
 pub const SQUARES_BOUND: &str = "1e153";
 /// The node kind of an aggregate call.
