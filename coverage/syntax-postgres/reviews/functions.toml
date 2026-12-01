@@ -9824,3 +9824,93 @@ note = "Re-read against the PostgreSQL 18.6 release SGML, the obligations, every
 "pg.functions.textsearch.ts-rank-cd" = "423794be9ead480faa7803565884851e86d50222e3d9c56d5d1f22eabaab2b98"
 "pg.functions.textsearch.ts-stat" = "7b93bce606e7e0d037744f019c84a2974ea3034a59fdbf2063abf5ab100dce93"
 "pg.functions.textsearch.ts-token-type" = "0a0cd5cc066e4f2eb7e4e933b28cbd2d3406fb07a231f0b879d3b8330aee31a4"
+
+[[review]]
+id = "pg-functions-272"
+family = "functions"
+parser_tree = "7ddc8165db197a85452a7cf7b04e451fc2e92765"
+reviewed_utc = "2026-12-01T13:38:39Z"
+verdict = "approved"
+forms = [
+  "pg.functions.binarystring.overlay-placing-from",
+  "pg.functions.binarystring.position-in",
+  "pg.functions.binarystring.substring",
+  "pg.functions.binarystring.trim-from",
+  "pg.functions.bitstring.overlay-placing-from",
+  "pg.functions.bitstring.position-in",
+  "pg.functions.bitstring.substring",
+  "pg.functions.string.overlay-placing-from",
+  "pg.functions.string.position-in",
+  "pg.functions.string.substring",
+  "pg.functions.string.substring-from",
+  "pg.functions.string.substring-from-for",
+  "pg.functions.string.substring-similar-escape",
+  "pg.functions.string.trim-from",
+]
+note = "Re-read against the PostgreSQL 18.6 release SGML, gram.y's substr_list, position_list, overlay_list and trim_list, the obligations, every case with its 18.6 receipt, and the strict parser's trees at tree 7ddc8165. Each call keeps its keywords as written and in source order: POSITION x IN y, OVERLAY with PLACING, FROM and FOR, SUBSTRING with FROM and FOR (FOR before FROM stays so), SIMILAR and ESCAPE, and TRIM with LEADING, TRAILING or BOTH and FROM, bytes before FROM as the operand. The comma spellings of SUBSTRING and OVERLAY stay plain calls, and POSITION with a comma is refused, since gram.y has no plain spelling for it. Each positive is accepted or, for the two pattern forms, fails only at run time on an escape of the right type; each negative is a 42601. The one-token screen finds no variant with the same tree, and no two of a form's cases share one. The page asks for at least one of start and count, so substring's FROM or FOR is a required choice, and the bare call, which gram.y reads as substring(x), is rightly no negative; the bytea trim without bytes to remove is likewise withdrawn."
+
+[review.fingerprints]
+"pg.functions.binarystring.overlay-placing-from" = "0c70fc2d5e85f053412682984aafdd28d5df678cd245625eda6bdd83d9334c48"
+"pg.functions.binarystring.position-in" = "745e5ca528bc7dc8ed825e4785a6f287e4020a4c4bc48ccc3c6982ea514eb5be"
+"pg.functions.binarystring.substring" = "3286200ebcf7df00e024cec92b7e774e089c039f2b34608174b21de556e5de15"
+"pg.functions.binarystring.trim-from" = "db74fbaa0417be2a3d144d104d37cb0d025fb2c9a61f383313b9f4c30e6e284c"
+"pg.functions.bitstring.overlay-placing-from" = "8896710d6172d98ed10f2584baaaa882b32c3bfe49a26df310bf054d2c1bbfde"
+"pg.functions.bitstring.position-in" = "1d8d04bf603666c5f0aa461ffc8e14bb119d9bd1bd773076932986d36126778b"
+"pg.functions.bitstring.substring" = "48ebcb22f5a5911a7208f5daf129e68349081d3b0f9e7990cb28574d73e97275"
+"pg.functions.string.overlay-placing-from" = "ae44d7d5a52fef1145126d223d8a30ac64ee308e3fd036763e2afe6c059287a8"
+"pg.functions.string.position-in" = "366b35278ae1de2e801af45b61b42722903ecd5dab34c54e9bd5829606747bd6"
+"pg.functions.string.substring" = "f0c2b3ac4749c3a5995b819b13b1db46200c1caf83b478dd3e876b8243d28908"
+"pg.functions.string.substring-from" = "8fcbfd4a8c91f134e514c330da6372c7f2a10041584f0460ca4d33d64cf0b2af"
+"pg.functions.string.substring-from-for" = "0cead8d88554ce6a712c1411a74790cdc95472345139abaf88a06e1fbd3f9c2d"
+"pg.functions.string.substring-similar-escape" = "eaf98cb56ebb527e9d483309b41b1f99b1377c433b6f02ef7b9ef581d9c053c4"
+"pg.functions.string.trim-from" = "718590b36b1c74bab607f9c79afe91c2ee79b878c8ad364f80a50c61cf3b4045"
+
+[review.definitions]
+"pg.functions.binarystring.overlay-placing-from" = "b92ccbbb36f5c1d7fc915093fe1a48f5bebe86d0fa9aa02da9ca2628ad4dfb13"
+"pg.functions.binarystring.position-in" = "6292e0e96066054eeda8266c00d3ffbf27ce0baf7ce4aaccc49da733f3ae47f2"
+"pg.functions.binarystring.substring" = "0493a4f0e4a29970135391d9d1f781da2958073da2822169ea73c9f67e085ec6"
+"pg.functions.binarystring.trim-from" = "cc013591aa78aef069d33ecff284ae75e3c39140e0fff4fc3b5e63549d8dec40"
+"pg.functions.bitstring.overlay-placing-from" = "52f11e8a0d16db4f03429654ff26221ac056edec3b98fa62e0fdaecd2b95cbe4"
+"pg.functions.bitstring.position-in" = "ef78a9dbf381475fcaa0c85bcd2fc954fd58df52ba8d88d2d30fcb0d04f998c4"
+"pg.functions.bitstring.substring" = "298e17216dda7ae866356e322ebcf0123be98ff7609517b1874a7954f097f3de"
+"pg.functions.string.overlay-placing-from" = "590fdd4a77986e04e1e32b0296929e692abee328d6f6f020680cc3b306a58aa7"
+"pg.functions.string.position-in" = "a075dfb615ae6deba48a10b5beae6c640ead92744b445ca3decbd791655fe66e"
+"pg.functions.string.substring" = "265e28d4ffa107e3a430706a43ecaa36bebb78432117fc82c6f4e1f6068546aa"
+"pg.functions.string.substring-from" = "9048abd4c0ef76a2ac3e07e9a66fc1ddf3042b49c80275a29d516bd458d6b3a4"
+"pg.functions.string.substring-from-for" = "08dff2e9b8dbda0e8848b29e7ca1723306805300bb719c290aae19ae3c318b4a"
+"pg.functions.string.substring-similar-escape" = "7ae202e626f718b2d920052a756d7c3bd748d5506a8aa8674453b4e5274f0ece"
+"pg.functions.string.trim-from" = "8b6dab2aa56e64c13cce872b878e5302ab0d562c3a3acfe33bffdf45d7b4ee02"
+
+[[review]]
+id = "pg-functions-273"
+family = "functions"
+parser_tree = "7ddc8165db197a85452a7cf7b04e451fc2e92765"
+reviewed_utc = "2026-12-01T13:38:39Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.binarystring.trim",
+]
+note = "Tree: the bare spelling loses TRIM. o001 `SELECT TRIM ( BYTEA 'ab' , BYTEA 'ab' )` gives the plain call btrim('ab'::bytea, 'ab'::bytea), the same tree as the call written btrim ( BYTEA 'ab' , BYTEA 'ab' ). gram.y lowers the TRIM spelling to pg_catalog.btrim, while an unqualified btrim resolves through search_path, and the page documents trim, not btrim, so the two can differ in meaning. The LEADING, TRAILING and BOTH spellings are kept as TRIM calls, so the bare one should be too. Obligations, cases and receipts hold."
+
+[review.fingerprints]
+"pg.functions.binarystring.trim" = "58ff36a7cb0125da45d07b8490047fe0227457b54a5190528e3d10385be78d8f"
+
+[review.definitions]
+"pg.functions.binarystring.trim" = "c556545cbe397f636a12927d48431bd047143552832299a3732bd8c731b5abbe"
+
+[[review]]
+id = "pg-functions-274"
+family = "functions"
+parser_tree = "7ddc8165db197a85452a7cf7b04e451fc2e92765"
+reviewed_utc = "2026-12-01T13:38:39Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.trim",
+]
+note = "Tree: the bare spelling loses TRIM. o001 `SELECT TRIM ( 'day' )` gives the plain call btrim('day'), the same tree as `SELECT btrim ( 'day' )`; `TRIM ( 'day' , 'd' )` and `btrim ( 'day' , 'd' )` also share one tree. gram.y lowers the TRIM spelling to pg_catalog.btrim, while an unqualified btrim resolves through search_path, and the page documents trim, not btrim, so the two can differ in meaning. TRIM ( BOTH 'day' , 'd' ) is kept as a TRIM call, so the bare spelling should be one too. Obligations, cases and receipts hold."
+
+[review.fingerprints]
+"pg.functions.string.trim" = "4c84f987780c77aa98472b9dbfa582efa9dec3ff3c0573560a0a83e0358878a6"
+
+[review.definitions]
+"pg.functions.string.trim" = "3704687532dbea32e2526fb4f2bf6420c295dcc92c4a092da8f6240d0da979a9"
