@@ -1,0 +1,40 @@
+# Form reviews. An approval holds while the form's definition hash and fingerprint are
+# unchanged; a changes_requested review names what blocks the form at that fingerprint.
+
+[[review]]
+id = "dd-transaction_session-001"
+family = "transaction_session"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "approved"
+forms = [
+  "dd.transaction_session.indexes.begin",
+  "dd.transaction_session.set-variable.reset-variable",
+  "dd.transaction_session.set-variable.set-variable-to",
+  "dd.transaction_session.transactions.abort",
+  "dd.transaction_session.transactions.begin",
+  "dd.transaction_session.transactions.commit",
+  "dd.transaction_session.transactions.rollback",
+  "dd.transaction_session.use",
+]
+note = "Read in full under review brief version 1 against the pinned duckdb-web b68c2955 page and its railroad diagrams (byte-equal to the recorded page hashes), the obligations, the cases with their DuckDB 2.0.0 receipts and the parse trees of the parser at b615ee93a; every scored case agrees with its DuckDB receipt."
+
+[review.fingerprints]
+"dd.transaction_session.indexes.begin" = "96318ef4423a2636260ffd6a17a83c34a2948ded5fb1a2ede4f71b53aa7bbd07"
+"dd.transaction_session.set-variable.reset-variable" = "2386d492d97726e3efdb5f7823cc86f6aec77c9df085e95ac69435dd6695e57b"
+"dd.transaction_session.set-variable.set-variable-to" = "97ecb92c1852f970a47a5185b11f7c0d02f3f990fcd986859a991bc42f537046"
+"dd.transaction_session.transactions.abort" = "ca980b7e5c29da494945946a38a90ddc043eaf36dfc2efa9a09c0ef77ef1667e"
+"dd.transaction_session.transactions.begin" = "593b475f28def1079ca2be4925e70c6276d09b81493e826a0ec63f9fba2de123"
+"dd.transaction_session.transactions.commit" = "7ff28798c777e61d2fb3a8c062cc655c1ae5b6105dbabfeb4efeb3a1e3f1dd97"
+"dd.transaction_session.transactions.rollback" = "84a98ff37a1054edabca6f38d37ed4c10181522dc6dfd0e3aead7c6d792645e7"
+"dd.transaction_session.use" = "335e2cd190875ef1ae982d6bd20bcee1b868687448cb71cbe33a7f4547891736"
+
+[review.definitions]
+"dd.transaction_session.indexes.begin" = "e4e926ecfaf209c9b49ff077196e5cb68279ccd2166d65e621fe9b62adaf267b"
+"dd.transaction_session.set-variable.reset-variable" = "510ff846dc8c147a5c36726ff571531bff9d74b93a52a75d566c47d858ed3f57"
+"dd.transaction_session.set-variable.set-variable-to" = "23b9570d69037f339f310d2186a7655154ed2c76201653dea2f1eb49b84751a3"
+"dd.transaction_session.transactions.abort" = "7b8270f04303d50638338e96269feb351c2547ecd7879e6e1dcef8b1be45f035"
+"dd.transaction_session.transactions.begin" = "19c97102095daff1647ead05fb5ca88633387e6de841ece2b1ccd27bb15e3c5a"
+"dd.transaction_session.transactions.commit" = "37debcc3d7033cb6c6b16f452868edc959e8d28b8051819ae0e8d34504346d37"
+"dd.transaction_session.transactions.rollback" = "d198095bcd019fe2324dafeda9470ae7c81972431c228e0605e2a3dac72591da"
+"dd.transaction_session.use" = "ac53699f077ee4cea702663a2e1ddf3cd933ea6e212fe5f6e64fb131e0be7472"

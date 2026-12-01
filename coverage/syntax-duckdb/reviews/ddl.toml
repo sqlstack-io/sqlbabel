@@ -1,0 +1,138 @@
+# Form reviews. An approval holds while the form's definition hash and fingerprint are
+# unchanged; a changes_requested review names what blocks the form at that fingerprint.
+
+[[review]]
+id = "dd-ddl-001"
+family = "ddl"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.alter-table.add-constraint",
+  "dd.ddl.alter-table.alter",
+  "dd.ddl.alter-table.drop",
+  "dd.ddl.alter-table.rename-to",
+  "dd.ddl.alter-table.rename-to.syntax",
+  "dd.ddl.alter-view",
+  "dd.ddl.comment-on",
+  "dd.ddl.create-index.drop-index",
+  "dd.ddl.create-macro",
+  "dd.ddl.create-schema",
+  "dd.ddl.create-schema.nested",
+  "dd.ddl.create-sequence.if-not-exists",
+  "dd.ddl.create-table.as",
+  "dd.ddl.create-table.named-check",
+  "dd.ddl.create-trigger.drop-trigger-on",
+  "dd.ddl.create-type.or-replace",
+  "dd.ddl.create-view.secure",
+  "dd.ddl.create-view.view-as",
+]
+note = "Read in full under review brief version 1 against the pinned duckdb-web b68c2955 page and its railroad diagrams (byte-equal to the recorded page hashes), the obligations, the cases with their DuckDB 2.0.0 receipts and the parse trees of the parser at b615ee93a; every scored case agrees with its DuckDB receipt."
+
+[review.fingerprints]
+"dd.ddl.alter-table.add-constraint" = "f88c34329c3a5b27c7b6be22406bf7c26203ff7a71fca78dc6477b345d5066af"
+"dd.ddl.alter-table.alter" = "f60b82acb02d1d8c557cf0428ef58437165de290aef3772e58fcab42cb67a9eb"
+"dd.ddl.alter-table.drop" = "380b1d7f8a917e20de1cadef57160e94adb89e93cd67a1ec82cd9d718bfecd48"
+"dd.ddl.alter-table.rename-to" = "78e175c1f9c86caaf6d345c4ddf0a1d8561a6ea3a4b36f33f401a8ff94635970"
+"dd.ddl.alter-table.rename-to.syntax" = "ea6b5ea8639f3e1541a57dbbd556401a4080c5e1c361f328acbf3405e8cdad9a"
+"dd.ddl.alter-view" = "1a0717a6dba266c3e1d5c6a17c30e614ec77dbd9115c3717279401e1b8877aac"
+"dd.ddl.comment-on" = "4e571dd9427c9417284b82ad25bab6055d8c61474a3016cafabbe1ee119724df"
+"dd.ddl.create-index.drop-index" = "b52ed2c0c6ac75b86901c5d20fe699faa652068c9ee5f756e33139693631f8ba"
+"dd.ddl.create-macro" = "34b556952f5d9cdf460c0bd64a35dcfa1e33a872b221abd0f4b046ce137bca57"
+"dd.ddl.create-schema" = "1f7a744daca0248bbb693ba0672e01ed1a59a67772c9fe5a087661810b34bdb8"
+"dd.ddl.create-schema.nested" = "a6b2b3501c670a7091996cf5e723126fe4312f6dfcc44457c910c2303f332e01"
+"dd.ddl.create-sequence.if-not-exists" = "1a247d7335bb0abd865cfee09d9f2ab9f7ee14ec51f4b4edcbff034275954195"
+"dd.ddl.create-table.as" = "a045acbb9b00bed29bf3b1ae636a5e277915714b4bfaf80911749447f7bd3de6"
+"dd.ddl.create-table.named-check" = "0bf3ff548542a29384d4aae3c67a0ef9a75a9050e80ef6593bf3df3365ac9da1"
+"dd.ddl.create-trigger.drop-trigger-on" = "68af4cfd807927d4ff416003d6c710d2ec0a22f7e58f6d97b865537764ece619"
+"dd.ddl.create-type.or-replace" = "acd878c38564cecb7eef71cd496442a20669156350f64de6bec9db0aa3491ee6"
+"dd.ddl.create-view.secure" = "042aca81ef0a81064b516d255c9b39ccd35b8385694f414ab8c82516f90fd2c4"
+"dd.ddl.create-view.view-as" = "d065bfd368cadc93ac815a0996cbc43a246f6c325ef171ec6535d4f4505f2cb5"
+
+[review.definitions]
+"dd.ddl.alter-table.add-constraint" = "1b64f793946d6b622404b01075d988ef09249e3385cad250c931cea3d974d4df"
+"dd.ddl.alter-table.alter" = "564e914e3f6901eed9c97e6f0848f2753e1fd5154109a5341e5a1907b0cd395e"
+"dd.ddl.alter-table.drop" = "79c9079cbf876350f62fe8ef98bdef13d2dc168d3c080f6cc275dccbe86da9a3"
+"dd.ddl.alter-table.rename-to" = "e8382cbad3ce0bc08f922f78c0248034fb1cc355e9c648ba2b023b91256f8d3d"
+"dd.ddl.alter-table.rename-to.syntax" = "81fcb2423f96fe87328cec475c06b60c888204761f9f869f6b5ec5df12b7892a"
+"dd.ddl.alter-view" = "037c34d3b15325f734654dca3242f459bc7b3aa9432077023efeb73d683fbef4"
+"dd.ddl.comment-on" = "e9580428d1c26a44860d99398ead8195e7352f681908e28ef8e140321b487267"
+"dd.ddl.create-index.drop-index" = "da24c21a71d99bdc76b5c5ebb3dc84663221c1f212689c6c228820b161f982b5"
+"dd.ddl.create-macro" = "7a01710c9ab039898b74c6efae95e6bd24ddc08f988e81451e50b1d7d09e6a9f"
+"dd.ddl.create-schema" = "81373602d2e055772d70085280b00b837995a176ea877acba87d6921791632b7"
+"dd.ddl.create-schema.nested" = "0bd051f9668c0255bb32b6ce6bf9147dd4b6f361bb3db9620ca985e5b804a23d"
+"dd.ddl.create-sequence.if-not-exists" = "b49ba32a03be687858659da8eba3be8396e16dcd738152c5a123b6e4ff37d337"
+"dd.ddl.create-table.as" = "d84df7c16721efc60d314b0f3ae4308269b27e33b9a9a75d2a05f57c61f03235"
+"dd.ddl.create-table.named-check" = "d58360297f3e6e90721918bae48bccf73c9a9cf13cea1b61c37bbc0232f9da1e"
+"dd.ddl.create-trigger.drop-trigger-on" = "d48cdfcf7e06ff0ffccf4b95588f8fd13563cc55e7929a5ef411aca9f5e975de"
+"dd.ddl.create-type.or-replace" = "d201be57d42a22f608097fafd86442440217f975f3ecf149e3fbba4992542716"
+"dd.ddl.create-view.secure" = "4a9b0e9c3acfccea941b9546f7311455c0550ef221ce6a178ad4728848661d38"
+"dd.ddl.create-view.view-as" = "f4e8f912c6f5cf96ff3454701eda5bc6949206df6ab74ecd3f508d0a9e1636a1"
+
+[[review]]
+id = "dd-ddl-002"
+family = "ddl"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.ddl.alter-table.table-options",
+]
+note = "(d) option keys stored as raw strings, quoting lost: o006 k306e689e01a7 ALTER TABLE t1 SET ( m1 = 'v' ) gives properties:[[\"m1\",...]], same shape as key 'a' -> [[\"a\",...]]; o022 k66cc6b8afa34 UNSET gives [\"m1\"]. Stricter reading."
+
+[review.fingerprints]
+"dd.ddl.alter-table.table-options" = "491ce27de9fae32359895f6e43e20c97b041ae034368f487c9d856978ec62e26"
+
+[review.definitions]
+"dd.ddl.alter-table.table-options" = "7d7564a624848492784686de41326e170fbb6f38e495257be76a66f44fea29c5"
+
+[[review]]
+id = "dd-ddl-003"
+family = "ddl"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.ddl.constraints",
+]
+note = "(d) repeated constraint lost: o002/o029 kca01db4f6b11 c1 VARCHAR PRIMARY KEY PRIMARY KEY gives only primary_key:true, same as a single PRIMARY KEY. Grammar (a) matches GenerateColumnConstraints."
+
+[review.fingerprints]
+"dd.ddl.constraints" = "06818881ced8447cdb086b3082f13805bb4a2559af924e567b15f45745ff09e4"
+
+[review.definitions]
+"dd.ddl.constraints" = "7421e6ac5d9fbe8d9bde617ecd80d5194861bba712f65d80c012b3e4044fd51c"
+
+[[review]]
+id = "dd-ddl-004"
+family = "ddl"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.ddl.create-sequence.sequence",
+]
+note = "(d) NO CYCLE lost: o034/o036 k493793890cf4 CREATE SEQUENCE ... START WITH 1 NO CYCLE gives cycle:false, identical to o001 ke6ac98a88276 CREATE SEQUENCE q1 (cycle:false); the written keywords leave no trace."
+
+[review.fingerprints]
+"dd.ddl.create-sequence.sequence" = "d29d8dd70b3dfd91cd2a2bb86314efb1f670c7d9ff1720a48f2c4d0012286441"
+
+[review.definitions]
+"dd.ddl.create-sequence.sequence" = "2ff1bf428ac1460a71a8b50bbcd94d0de586d762cd240d673ba4fef5f4f53743"
+
+[[review]]
+id = "dd-ddl-005"
+family = "ddl"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.ddl.create-type",
+]
+note = "(d) field-name quoting lost: o055 kc931176c685f STRUCT ( \"f1 Q\" INTEGER ) gives fields:[{\"name\":\"f1 Q\",...}] with no quoted flag; o056 k5bbd3a1768fb \"SELECT\" gives name:\"SELECT\"; UNION fields stored as raw [\"f1\",type] pairs."
+
+[review.fingerprints]
+"dd.ddl.create-type" = "4ee6523c230331fc71e88da95ae614a132daaa05f246d6e0debc62ce650efb2a"
+
+[review.definitions]
+"dd.ddl.create-type" = "a1322c0186053ddb2146fba9a544fdc22724e6734fca5f743f8bfcd4a766a333"

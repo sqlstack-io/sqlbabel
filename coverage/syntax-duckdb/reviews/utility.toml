@@ -1,0 +1,234 @@
+# Form reviews. An approval holds while the form's definition hash and fingerprint are
+# unchanged; a changes_requested review names what blocks the form at that fingerprint.
+
+[[review]]
+id = "dd-utility-001"
+family = "utility"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "approved"
+forms = [
+  "dd.utility.analyze",
+  "dd.utility.call",
+  "dd.utility.describe",
+  "dd.utility.extension-repositories.install-path",
+  "dd.utility.list-tables.show-tables",
+  "dd.utility.list-tables.show-tables-from",
+  "dd.utility.pragmas.pragma",
+  "dd.utility.pragmas.pragma-assign",
+  "dd.utility.pragmas.pragma-call",
+  "dd.utility.prepare.execute",
+  "dd.utility.prepare.prepare-as",
+  "dd.utility.profiling.explain",
+  "dd.utility.profiling.explain-analyze",
+  "dd.utility.show.show-databases",
+  "dd.utility.show.show-schemas",
+  "dd.utility.summarize",
+]
+note = "Read in full under review brief version 1 against the pinned duckdb-web b68c2955 page and its railroad diagrams (byte-equal to the recorded page hashes), the obligations, the cases with their DuckDB 2.0.0 receipts and the parse trees of the parser at b615ee93a; every scored case agrees with its DuckDB receipt."
+
+[review.fingerprints]
+"dd.utility.analyze" = "a5988c7455565b4c96c70cbc94ac2159fc6a9a0600311afdd0854de803cab856"
+"dd.utility.call" = "c8b9ee47938e3b905fc1d2ea7b8c25803631dcb402e8d519e8744323a8cfaf00"
+"dd.utility.describe" = "b157b71da18cf8c9dd8b324e525d256ea081ad06b2d528e0dab203f804883362"
+"dd.utility.extension-repositories.install-path" = "aba1a76d887265247f9efc4e28ae438ce8eba1164a54041a329ee40311cd9f0b"
+"dd.utility.list-tables.show-tables" = "34442c40651a08f124c82305c310f4128f6f34bff22e029b3a0f1b5d2cb3e7be"
+"dd.utility.list-tables.show-tables-from" = "02ec5f36e2767be19b61998efabb44b3014ada5d069bad076d1b191b272faef7"
+"dd.utility.pragmas.pragma" = "a5cb443a831153170c89071b1eb4ece6f774277087d6382572f0da9b85c0023b"
+"dd.utility.pragmas.pragma-assign" = "97fbdf48669e53c2598ed93978a82729543755e5a60b16c9d24bb2909a5f8713"
+"dd.utility.pragmas.pragma-call" = "7eaf748850192ad88c733ce7ee1312e24bb9813d7582e37cf807b6c27b081d76"
+"dd.utility.prepare.execute" = "07bbf2c497b87d4b63ca14e4c37185e16f1bf68983252f729c7d2d287ffcf0c2"
+"dd.utility.prepare.prepare-as" = "3d8cc08745e4e4d22ce5e5b25f02bd25d0621e1611d8f95702cc516ced4717ef"
+"dd.utility.profiling.explain" = "b65d53db53ed559e4835a2016fb9230e44b121fecdd312dc7a3808bb73de19c6"
+"dd.utility.profiling.explain-analyze" = "e69777d47dcb75827550ff3ee049774d28a4a540ecf2d67c487e82912e66d9de"
+"dd.utility.show.show-databases" = "81eba6a9855cbdccf280e787a8358797ce18335fa8925df01a436063f2d0bde7"
+"dd.utility.show.show-schemas" = "621badc56983525e4718cb554a1a9558312f34e4413151399c5898dbb52898f0"
+"dd.utility.summarize" = "c22d9517ec5242468bf14a4e3b75b984c6799a4e98a5ee6a7b1a61de4df40e24"
+
+[review.definitions]
+"dd.utility.analyze" = "931258301fd1f1d11a28548611f47505f7cc132cc7ce51005ee2f228672ed939"
+"dd.utility.call" = "8b8fa6b67a427db58e1dc3dd05721bbf4eb60655e6c8416f5992edf7a9e5addb"
+"dd.utility.describe" = "f6e77c457c9594a9db1f772a8583c9b3c58f7676b2d17beb7aaeb9ff0e8ca2e4"
+"dd.utility.extension-repositories.install-path" = "74f7c0cf39c3d5a4e92ea5614a574b919d7b53c0bf2dcca09f17a9697ff6d325"
+"dd.utility.list-tables.show-tables" = "fe92d0fe2da4d15c78d3531444b28209775aa60deb20f45f126817329ba346e1"
+"dd.utility.list-tables.show-tables-from" = "a92afd074e93cdbb80ff03a715c7896b64c0653497199290f839c5ad647cf4f7"
+"dd.utility.pragmas.pragma" = "6629017a8cc2c69d9a55c2094e081f27328b7bd6e1948ddbe0260bc2c1e41a47"
+"dd.utility.pragmas.pragma-assign" = "f50fc411dfa29d6ab4a1d391d7cdced2251252b7c46f02bde1aea8976dc1718e"
+"dd.utility.pragmas.pragma-call" = "3a5b3dde2c4c8b64eb60f819276145b1064138e9f0c48570da163aff485c2b79"
+"dd.utility.prepare.execute" = "fb82386fd811b25b8e2ed679f1f67ccbdaa8a555c6e35f25a789e651ba5b1f6d"
+"dd.utility.prepare.prepare-as" = "e15fe09fe7411fa18ddd374f16890b6f18c3366c3e51c1715a44de4e6e3ae1ac"
+"dd.utility.profiling.explain" = "2b840e37413ebae013d5eb9926de26f84807138c86bf23a15bfc0a3a249e2e7d"
+"dd.utility.profiling.explain-analyze" = "c10545ea1fb51411be1a6faa98734467bb6fa9edc07fe6005fb57572b5d11ce2"
+"dd.utility.show.show-databases" = "704e0ad16bee45b6b343ebb29ee91360a4f01f07b6674044178432a82da8dc45"
+"dd.utility.show.show-schemas" = "823414acfb7ef20f9aec883200997de334bc539dda86a5e85a98dcf6d1e99fdc"
+"dd.utility.summarize" = "d417c287ae21aad172f05d926808010755fe2f0ac03dc42180823156c47c00f6"
+
+[[review]]
+id = "dd-utility-002"
+family = "utility"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.utility.attach.detach",
+]
+note = "d (strict): DATABASE lost. o005 `DETACH DATABASE d1` tree {\"detach\":{\"this\":{\"identifier\":{\"name\":\"d1\"..}},\"exists\":false}} is identical to o001 `DETACH d1`, so o002/o005 leave no trace of the DATABASE keyword. a, b, c and the outcome hold."
+
+[review.fingerprints]
+"dd.utility.attach.detach" = "8326a40bfc1f22cf3edacd576537aedbedaea3e5427d11fccdad8f9152be2e3c"
+
+[review.definitions]
+"dd.utility.attach.detach" = "620e5f48f3717d3e62769b462310cf269a959e16484518971a26e9c107fd484c"
+
+[[review]]
+id = "dd-utility-003"
+family = "utility"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.utility.attach.options",
+]
+note = "a: page lets values be quoted or unquoted, or any expression; grammar requires STORAGE_VERSION '<version>'/ENCRYPTION_KEY '<key>' (o032 `STORAGE_VERSION m1` accepted). b/c: o003 `ATTACH m1 ( READ_ONLY )` tree has path function m1(READ_ONLY) and expressions:[], so the options clause is gone."
+
+[review.fingerprints]
+"dd.utility.attach.options" = "09aaa0338fcc954c1cb45c3160b14ce8d955b857125c7ffc3719bb9544a7b9fa"
+
+[review.definitions]
+"dd.utility.attach.options" = "1502ea53df9c4686686457b541b51bfd1c275a354945a746c2d9784ab77b1732"
+
+[[review]]
+id = "dd-utility-004"
+family = "utility"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.utility.checkpoint",
+]
+note = "d (strict): `FORCE CHECKPOINT d1` becomes call system.main.force_checkpoint with literal string 'd1'. FORCE is only in a function name, identifier d1 becomes a string literal, and qualifiers are invented. It mirrors DuckDB's own transform. a, b, c hold."
+
+[review.fingerprints]
+"dd.utility.checkpoint" = "7e2b46fff54804fcb80f130c85bb1914c2fadd96002b075e5603e883214c81a2"
+
+[review.definitions]
+"dd.utility.checkpoint" = "a485903111b5f60616d62ede3b8e38ddbe167199fad7a9b1e86bca27adcdcbfa"
+
+[[review]]
+id = "dd-utility-005"
+family = "utility"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.utility.export.export-database",
+]
+note = "Reading (strict): export.js expands copy-to-options as [ WITH ] ( ... ). The reading drops WITH and scores o013 `EXPORT DATABASE 'd1' WITH ( FORMAT csv )` as reject, not as an observed limit as README requires for documented spellings 2.0.0 refuses. Grammar, cases and trees are otherwise fine."
+
+[review.fingerprints]
+"dd.utility.export.export-database" = "7611e3de8e523fc01628308e99aa226fb5d9a73d12eb68039e236d06695dbdf0"
+
+[review.definitions]
+"dd.utility.export.export-database" = "f9b741f4213d99a4c3e88ed3c36df35d151cb1f3582e030ee2e7d37e568aaffb"
+
+[[review]]
+id = "dd-utility-006"
+family = "utility"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.utility.export.import-database",
+]
+note = "d (strict): `IMPORT DATABASE 'd1'` tree is {\"pragma\":{\"name\":\"import_database\",\"args\":['d1']}}, the same as PRAGMA import_database('d1'), so the IMPORT DATABASE keywords are lost. Semantically equal per page. a, b, c hold."
+
+[review.fingerprints]
+"dd.utility.export.import-database" = "b90486b302a3eb4f84e73c3e199d9546d715983faf0e3093f7274647aeb96f9f"
+
+[review.definitions]
+"dd.utility.export.import-database" = "7a9fe0c58fafe290bf6a9fec241881cbd1cf86c385533f709596c16401f23cd9"
+
+[[review]]
+id = "dd-utility-007"
+family = "utility"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.utility.list-tables.show-all-tables",
+]
+note = "d (strict): o003 `SHOW` tree has this:\"ALL TABLES\", identical to o002 `SHOW ALL TABLES`. It invents keywords the SQL did not write and cannot distinguish present from absent. Same meaning per page. a, b, c hold."
+
+[review.fingerprints]
+"dd.utility.list-tables.show-all-tables" = "e36b2a9a84fefe00ff7b8768b986dce45d46860c21bca332fb59414e8c1a5ca1"
+
+[review.definitions]
+"dd.utility.list-tables.show-all-tables" = "89cd93865951fd425fa75248bbe186ad7a16aab22ee8a8cdf603b34ee513ce89"
+
+[[review]]
+id = "dd-utility-008"
+family = "utility"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.utility.prepare.deallocate",
+]
+note = "d (strict): PREPARE lost. o002 `DEALLOCATE PREPARE s1` tree drop_object{kind:\"PREPARED STATEMENT\",name s1,...} equals o001 `DEALLOCATE s1` except spans; no flag records PREPARE. a, b, c hold."
+
+[review.fingerprints]
+"dd.utility.prepare.deallocate" = "d4bf77eb78b9119c9c557ec094c61ec4a2682bb3e3358d384eba91d402ef149c"
+
+[review.definitions]
+"dd.utility.prepare.deallocate" = "8ac8bf9e63143e19dfcecba015ceb29fbbab6d216352fdeae5c6312b69d0395b"
+
+[[review]]
+id = "dd-utility-009"
+family = "utility"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.utility.profiling.explain-sql",
+]
+note = "d (strict): (SQL) is stored as properties:[[\"sql\",\"\"]], a raw key/value pair with an invented empty value \"\" and no flag, in all cases (e.g. ka0e0fa9ae6a7 `EXPLAIN ( SQL ) SELECT 1`). a: prose list of statements is rendered faithfully; b, c hold."
+
+[review.fingerprints]
+"dd.utility.profiling.explain-sql" = "5e36e8f44d6be49008487064cb5f824fd3ee3e801e8592c321793a1bdcf699de"
+
+[review.definitions]
+"dd.utility.profiling.explain-sql" = "446d0ccb59a26378c9aa72542763126a5b0706b7279cd0970c692abd867a7e83"
+
+[[review]]
+id = "dd-utility-010"
+family = "utility"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.utility.show.show",
+]
+note = "d (strict): o001 `SHOW n1` tree is this:\"SETTING\" with target {\"table\":n1}. Page: under the default 'auto', SHOW describes a table if one exists, else shows the setting. The tree fixes a binder decision the parse cannot make. a, b, c hold."
+
+[review.fingerprints]
+"dd.utility.show.show" = "4e2c692361db1ed7b38b30b5aa77191f5b28358bb7442e5b95ddf97d2f374d66"
+
+[review.definitions]
+"dd.utility.show.show" = "206eb7916e58c18fe5b49af95fca3e9ef64ce16a9af22c33aeab0b51f2248af2"
+
+[[review]]
+id = "dd-utility-011"
+family = "utility"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.utility.vacuum",
+]
+note = "d: column names are bare strings, so quoting is lost. o017 `VACUUM t1 ( \"c1 Q\" )` gives columns:[\"c1 Q\"] and o018 `VACUUM t1 ( \"SELECT\" )` gives columns:[\"SELECT\"], with no quoted flag. a (vacuum.js) and b hold."
+
+[review.fingerprints]
+"dd.utility.vacuum" = "2ca9ae46708b2d2a2f02e0cbe83470a961fc084d79dd7128fb0785802bb76762"
+
+[review.definitions]
+"dd.utility.vacuum" = "cbc31f8da356c08aa6821caa19b83d28857f41eab730c61a415f234efabd2eae"

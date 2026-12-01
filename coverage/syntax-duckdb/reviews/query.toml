@@ -1,0 +1,206 @@
+# Form reviews. An approval holds while the form's definition hash and fingerprint are
+# unchanged; a changes_requested review names what blocks the form at that fingerprint.
+
+[[review]]
+id = "dd-query-001"
+family = "query"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "approved"
+forms = [
+  "dd.query.attach.qualified-table",
+  "dd.query.from.from",
+  "dd.query.from.from-first-select",
+  "dd.query.limit.percent",
+  "dd.query.limit.subscript-dot",
+  "dd.query.pivot.from-pivot-for-in",
+  "dd.query.qualify",
+  "dd.query.select",
+  "dd.query.setops",
+  "dd.query.unpivot.from-unpivot-for-in",
+  "dd.query.unpivot.order-by-limit",
+  "dd.query.unpivot.unpivot-pivot-longer-on",
+  "dd.query.values",
+  "dd.query.where",
+  "dd.query.window",
+  "dd.query.with.data-modifying",
+  "dd.query.with.table-statement",
+  "dd.query.with.using-key-aggregates",
+]
+note = "Read in full under review brief version 1 against the pinned duckdb-web b68c2955 page and its railroad diagrams (byte-equal to the recorded page hashes), the obligations, the cases with their DuckDB 2.0.0 receipts and the parse trees of the parser at b615ee93a; every scored case agrees with its DuckDB receipt."
+
+[review.fingerprints]
+"dd.query.attach.qualified-table" = "29988074ac1ba085129d8898adaca2c34ff49b85ed32b91f1528b0a2169fca08"
+"dd.query.from.from" = "93bb8e01f7596e9e3cc96f68aba91c036187b4f49f0ef282b06c04465d08a1aa"
+"dd.query.from.from-first-select" = "a3747c154436e280e6775ad16a457c93efd98e19598222a582468637af3888c5"
+"dd.query.limit.percent" = "b2bf3dcc56a9dd3e8bdc3cec8d626004e687be71259f52752b41872a4d7bf03b"
+"dd.query.limit.subscript-dot" = "e08ecaaca2fe8fd99bff2db07908acc56c96c7b26005a9bc56a3076b3c208979"
+"dd.query.pivot.from-pivot-for-in" = "a69121ca6ee43cb4b9176730372eb00aa42452673ea3a3cc44e98d8e7d422040"
+"dd.query.qualify" = "4f5fbfd7dd525587950754d6a1db94f553b19ba1bd2359a394ef86ae4f9b01f3"
+"dd.query.select" = "8d844c056965df8b2fb414c636bada1051eccc591f0a7a4dfc517ca2719f6bf1"
+"dd.query.setops" = "b3d9a98492888c21fa41819114e90282ea24d6ebdf519fcb63e4c78ebc0cc0e2"
+"dd.query.unpivot.from-unpivot-for-in" = "4086b0ecbed3d31bb1580681412cb1269f00049e3972a225780a968e4558c402"
+"dd.query.unpivot.order-by-limit" = "37610ed0bd3adea450ef4416a8016fc42a17ccb0de4732f5546c07780479bba3"
+"dd.query.unpivot.unpivot-pivot-longer-on" = "8abead9fa685ea401551a3d93bf010598e43276137f25d9ca901b4398b4911a5"
+"dd.query.values" = "c91076d0bf7bfadf18d2caa95e5df8266e974e762aa412221456a280de623779"
+"dd.query.where" = "014ce47fde22e8421404badd920a6a4ae55276965584768084c8d30695badc4f"
+"dd.query.window" = "97363dd357412df070fd986febd592f02d5acacea78f7e337fa393ba0ffce92b"
+"dd.query.with.data-modifying" = "8eb835aec6d9a997e6a3d8ebb8475c59e0376c6398611f81929fa6e4f7481885"
+"dd.query.with.table-statement" = "782d8e8705e9b1e6afd27387718819d1de1195eaa3704a779d8731f12061d423"
+"dd.query.with.using-key-aggregates" = "248cb08d459122e1b2627eb73910ebc455567582be454e98edd9820025f3283e"
+
+[review.definitions]
+"dd.query.attach.qualified-table" = "fbd6d5c6487986a2d59301c88dcc638a705efcf40bc441e471a59702d9202f91"
+"dd.query.from.from" = "8fc48c089567dd1bebf591cb86662b7c9ecda357fc2256b8d178fe9c2321c4a7"
+"dd.query.from.from-first-select" = "336daef8999f6361a1da374839d881e182bc0e1df4fc3914735297a1d3a288f2"
+"dd.query.limit.percent" = "655081854f7d2a0cec95f0966ca48c81fc15cb01de4d137cf10a27965317b3b0"
+"dd.query.limit.subscript-dot" = "9b30ff9c08bbdf0d9b064e2a6ddbd58ca8774d16373a51e6146f34c21374da79"
+"dd.query.pivot.from-pivot-for-in" = "2a2825972901b95c7a8fc5ca0ba786397e7ce22cdb69f56272308abfedae92fb"
+"dd.query.qualify" = "0b283723928a8965f860823778f4ad8d3f54985e417e5369b3a265aa96e37a93"
+"dd.query.select" = "b8a400fba7331e4659f5fb329ab138f31a2af6959c980f833d35b0bc3fd5d0fd"
+"dd.query.setops" = "d8f0dff6b4318a484a42b82d7489ba2098c0eac5252694490488f86ea5961867"
+"dd.query.unpivot.from-unpivot-for-in" = "b3c86bba8d25ee1801b3107c83f68f0a1ecde7b17ee918d856717a417855b186"
+"dd.query.unpivot.order-by-limit" = "a3c8888fe5e950acb5fa0c9db3e2dd65c8aa58fa2bccbc04f5bc77948b84f92a"
+"dd.query.unpivot.unpivot-pivot-longer-on" = "6a5c3113acee02cf5407202b720293ded187f77c54ae89bdd8592dc3e2ed1875"
+"dd.query.values" = "13c29216b933988d017d447730f3f8fc57f26fa7da541ed5f833fdf11dc1fba9"
+"dd.query.where" = "186b9aeb7faac755a51221558163c75aef236f9df42f597071c788f24b0a268c"
+"dd.query.window" = "4b8d81421ed96fae9783aa8fa01d959aab232c6d44cb7c7e0da3c8766b178645"
+"dd.query.with.data-modifying" = "a220bf2a7ff525956a98cf7b769e214f910652ef24b21f19217caf958970b0fe"
+"dd.query.with.table-statement" = "6567ce7586c2bcbd589b5491e0643f2ab05e6758852d1bbed6eaf75a0e0361d6"
+"dd.query.with.using-key-aggregates" = "5d97b8f70d7935eb8b5cb35d732b16469e380a872711689f2a9edec04e973c6a"
+
+[[review]]
+id = "dd-query-002"
+family = "query"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.query.friendly-sql.replacement-scan",
+]
+note = "(d) string literal lost: o001 k415dc9896a27 FROM 'p1.csv' gives table name {\"name\":\"p1.csv\",\"quoted\":false}, the same shape as o004 k11fc329f9bd2 FROM m1 -> {\"name\":\"m1\",\"quoted\":false}; file scan vs table not distinguishable."
+
+[review.fingerprints]
+"dd.query.friendly-sql.replacement-scan" = "a3ca0aedcb1eab1c42214651767e6914c408b80101b2ad8ff1a6121fdf4f9c04"
+
+[review.definitions]
+"dd.query.friendly-sql.replacement-scan" = "eccf71cf97830cde0f790c44e805ecbc9de07ace575762df36c4dc8577b9f741"
+
+[[review]]
+id = "dd-query-003"
+family = "query"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.query.from.with-ordinality",
+]
+note = "(d) stricter reading: o001 kde4c9178ef06 FROM range ( 3 ) WITH ORDINALITY -> {\"lateral\":{\"this\":{\"function\":range},\"ordinality\":true}}: no LATERAL written, yet a lateral node, identical to FROM LATERAL range(3) WITH ORDINALITY (from.rs:361), while plain range(3) is a function node."
+
+[review.fingerprints]
+"dd.query.from.with-ordinality" = "16d92f74f442b1e90e33c566cdd1a808e13c993492b41ba690e0cc56f32c836e"
+
+[review.definitions]
+"dd.query.from.with-ordinality" = "963b58b26f5cdfae3cbab484a6911118ea008623fd8007fcaac43dd574af6db6"
+
+[[review]]
+id = "dd-query-004"
+family = "query"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.query.groupby",
+]
+note = "(d) stricter reading: o007 GROUP BY GROUPING SETS ( ( ) ) -> {\"function\":{\"name\":\"GROUPING SETS\",\"args\":[{\"tuple\":{}}]}}; o017 CUBE ( 1 ), o018 ROLLUP ( 1 ) -> function names \"CUBE\"/\"ROLLUP\": constructs held in raw name strings though sqlbabel-syntax has Cube/Rollup/GroupingSets nodes."
+
+[review.fingerprints]
+"dd.query.groupby" = "3a6f1d381995399022c7258969eda23d859cdeb3ffc1f4c9218db4c3c3a4ee53"
+
+[review.definitions]
+"dd.query.groupby" = "e4f1bda927954eecd5fb5c0f2916229056cbe78dc301ddca9dda987a662afcde"
+
+[[review]]
+id = "dd-query-005"
+family = "query"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.query.limit.fetch",
+]
+note = "(d) o022 k57ce6d46a6db SELECT 1 UNION SELECT 2 FETCH FIRST ROW ONLY -> union \"limit\":{\"literal\":\"1\"}, no fetch: FETCH FIRST ROW ONLY lost and a count 1 invented, while the SELECT path keeps \"fetch\":{\"direction\":\"FIRST\",\"rows\":true} with no count (o001)."
+
+[review.fingerprints]
+"dd.query.limit.fetch" = "fabcce051839c603268ed63e36bf2788899d6840635681e9120939260c1b6580"
+
+[review.definitions]
+"dd.query.limit.fetch" = "a8e3cf8da8bfad439a84677d36e82e815244e9ae249ea0b85232bdaeec656e43"
+
+[[review]]
+id = "dd-query-006"
+family = "query"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.query.pivot.pivot-pivot-wider",
+]
+note = "(a) stricter reading: the reading drops ORDER BY's documented '[ , <expr> [ ASC | DESC ] [ NULLS ... ] ... ]' (not renamed as its reason says) and its no-ON line narrows to <table-name> ... ORDER BY <expr> [ ASC | DESC ]; no case orders a PIVOT by two keys."
+
+[review.fingerprints]
+"dd.query.pivot.pivot-pivot-wider" = "1d29831a43420417c0f28c979b3e890feb905685fa2d863014999ff48c470074"
+
+[review.definitions]
+"dd.query.pivot.pivot-pivot-wider" = "2ebc4d7287c715e3925bfde8a76f8c6184863f8842148a42f139ab567b34fef7"
+
+[[review]]
+id = "dd-query-007"
+family = "query"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.query.sample",
+]
+note = "(d) o001 k5cd72abd9775 USING SAMPLE 10 -> \"method\":\"Percent\",\"is_percent\":false, but o010 USING SAMPLE 10 ROWS -> \"method\":\"Row\"; samples.md: 10 and 10 ROWS are both a row count, so the tree names a percent method for a row sample (from.rs:580)."
+
+[review.fingerprints]
+"dd.query.sample" = "fa82d085284e5809267e573ba3f34a51b3da6e116b8e405460c6d1788fb9b3e1"
+
+[review.definitions]
+"dd.query.sample" = "4a3483c4b52c73dff1b488e5fe77383502d22b5914b05ea97af7e02e2a17f272"
+
+[[review]]
+id = "dd-query-008"
+family = "query"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.query.select-clause",
+]
+note = "(b) stricter reading: o001 (no optional part) case k58d83915ca70 is SELECT DISTINCT 1, but <distinct-clause> ::= [ DISTINCT [ ON (...) ] | ALL ] is wholly optional (diagram skip branch); every case of the form carries DISTINCT, so a select list without it is never tested."
+
+[review.fingerprints]
+"dd.query.select-clause" = "5ea9b59c41ea621cf4f70e48586ac344dc68e4d68d985bc0d56f2014df3f70c9"
+
+[review.definitions]
+"dd.query.select-clause" = "8c6507e1a3e3aa8eb0229b4b3936903713386e0cf668cb4824423827b751e8c1"
+
+[[review]]
+id = "dd-query-009"
+family = "query"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.query.with",
+]
+note = "(a) stricter reading: the reading writes the repeated CTE as '[ , <table-name2> [ ( <column-name> ) ] AS ( <select-node> ) ]', dropping the USING KEY, [ NOT ] MATERIALIZED and column-list continuation the diagram repeats; its reason covers only the parentheses and renaming."
+
+[review.fingerprints]
+"dd.query.with" = "515cf77d5301bb66dcb9b871fc39519e7fc95bb7ee53706b047d476d38c88abb"
+
+[review.definitions]
+"dd.query.with" = "3ecf9373b6c44586132f63243dafc7a19fe6e623240048e08cb7c8694b6cbc7f"

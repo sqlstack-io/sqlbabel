@@ -1,0 +1,133 @@
+# Form reviews. An approval holds while the form's definition hash and fingerprint are
+# unchanged; a changes_requested review names what blocks the form at that fingerprint.
+
+[[review]]
+id = "dd-dml-001"
+family = "dml"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "approved"
+forms = [
+  "dd.dml.copy.from-database-to-schema",
+  "dd.dml.delete.delete-from",
+  "dd.dml.delete.truncate",
+  "dd.dml.update",
+  "dd.dml.update.returning",
+]
+note = "Read in full under review brief version 1 against the pinned duckdb-web b68c2955 page and its railroad diagrams (byte-equal to the recorded page hashes), the obligations, the cases with their DuckDB 2.0.0 receipts and the parse trees of the parser at b615ee93a; every scored case agrees with its DuckDB receipt."
+
+[review.fingerprints]
+"dd.dml.copy.from-database-to-schema" = "b4c26a13858c3c54768ab9420f6c697769e8f99f6b82203906d2e5fc35304b20"
+"dd.dml.delete.delete-from" = "56b4123eb5cfd7799185cf598b9f3e23631d89928c40dbaec124f4429c9c8b4a"
+"dd.dml.delete.truncate" = "d5271fb03f4c6f4bab8b4f30173a7fd8125d0cdf5485e096e534a97c20ef3e9c"
+"dd.dml.update" = "dc45123e344d6b515828238ba520580ae52a049329d1103bf02646e89a4b0833"
+"dd.dml.update.returning" = "6ff9b16ae8fa0aef440e6405e9478ba1f366945fb6bfb3cd3774f563b359fda1"
+
+[review.definitions]
+"dd.dml.copy.from-database-to-schema" = "0600b56d1a247b3efa8a81ff6feab87cf194379fc5f112cd59e9deff9db3d6bc"
+"dd.dml.delete.delete-from" = "92d2674a8ecf73e52ba4390bf1afacbfe26191da4903d0903aff3e74938f2461"
+"dd.dml.delete.truncate" = "33cedbf115b6fb03a4190e53b8859e566d909bf27fcb38652c19cf0490bc67f1"
+"dd.dml.update" = "f3db0c044650de06e3abf09af5ca2e979ef43a380517088e4fb4b762917e5609"
+"dd.dml.update.returning" = "1fcd5a1a69cc706a5cf42012f85d433a619b7cd837d71d9a1d4b6d9198ca01db"
+
+[[review]]
+id = "dd-dml-002"
+family = "dml"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.dml.copy.from",
+]
+note = "(d) bare-identifier file name turned into a string literal: o013 k3017079500a3 COPY t1 FROM m1 gives files:[{\"literal\":{\"literal_type\":\"string\",\"value\":\"m1\"}}], same as FROM 'm1'. Stricter reading; DuckDB treats both alike."
+
+[review.fingerprints]
+"dd.dml.copy.from" = "68c31e98e24bb04a657f9522789bb91fc376532043afb1eac82a0d95170bd10c"
+
+[review.definitions]
+"dd.dml.copy.from" = "94da0c298329ecb1b1641c476932bb55d1bb64c719ead44c84e307a23ca535b9"
+
+[[review]]
+id = "dd-dml-003"
+family = "dml"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.dml.copy.legacy-options",
+]
+note = "(d) bare format word lost: o001 k18d07df7e64e ... WITH DELIMITER 'm' CSV HEADER gives {\"name\":\"format\"} with no value, as BINARY does (SINGLE_OPTIONS), so CSV is lost; o006 kadda2d472e04 file name m1 becomes a string literal."
+
+[review.fingerprints]
+"dd.dml.copy.legacy-options" = "802e86d38ae09307dbb02bfca3a5ff2c847a25eb8439909499029fc85d24b91b"
+
+[review.definitions]
+"dd.dml.copy.legacy-options" = "e3fcbe5c32fa300ad104f4ccaa0a27c408f88d45f0873c9fb876154a8d21ab3f"
+
+[[review]]
+id = "dd-dml-004"
+family = "dml"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.dml.copy.to",
+]
+note = "(a) copy-to-options adds PARTITION_PATH, ORDER_BY, PRESERVE_ORDER, RETURN_STATS not drawn in GenerateCopyToOptions. (d) o018 ked9c964253d9 COPY t1 TO m1 gives string literal \"m1\"; o031 ORDER_BY ( c1 = 1 ) gives eq with no tuple unlike o030."
+
+[review.fingerprints]
+"dd.dml.copy.to" = "8d5026842490848b2120c729fae716a71279badaaee91decc85ff52759f1718e"
+
+[review.definitions]
+"dd.dml.copy.to" = "207c2b534207f46c733489515d3001e951d7e6af54270498fd9cc14e903763af"
+
+[[review]]
+id = "dd-dml-005"
+family = "dml"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.dml.insert",
+]
+note = "(d) BY POSITION lost: o028 k423fd20aa6fb INSERT INTO t1 BY POSITION VALUES ( 1 ) gives by_name:false, identical to o001 kd3c13e0c4613 INSERT INTO t1 VALUES ( 1 ). Also DO NOTHING stored as identifier NOTHING."
+
+[review.fingerprints]
+"dd.dml.insert" = "46907ec2aeaf6b163237be41ca4d4106460ed57d6692f6eb9e6d8e258dc5a8ad"
+
+[review.definitions]
+"dd.dml.insert" = "68a635c23b842167edeb49930d4ef627ac486b6f4cd99792db9efa906e642548"
+
+[[review]]
+id = "dd-dml-006"
+family = "dml"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.dml.merge-into",
+]
+note = "(d) actions raw strings: o001 kb3f71488a826 then:{\"var\":{\"this\":\"UPDATE\"}}, o056 k3663977d3ce0 [var INSERT, var \"BY NAME\"]; BY TARGET lost: o048 kfb48f915965b matched:false, no target flag. Reading's INSERT (cols) example not on merge_into.md."
+
+[review.fingerprints]
+"dd.dml.merge-into" = "9fc8e739c7137c89d9815c91c795daf5441a760942d76964859a39802e2c7a28"
+
+[review.definitions]
+"dd.dml.merge-into" = "5d57d9efe82fe0cab3604f4428d3d76963e50303ccfeb3079d38bddeb1532b9c"
+
+[[review]]
+id = "dd-dml-007"
+family = "dml"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.dml.merge-into.using-columns",
+]
+note = "(d) merge actions stored as raw strings: o001 kfa8a929b1a55 then:{\"tuple\":[{\"var\":{\"this\":\"UPDATE\"}},...]}; o015 gives var DELETE. Grammar (a) is faithful to the page's USING (id) examples."
+
+[review.fingerprints]
+"dd.dml.merge-into.using-columns" = "4fa8a20f8303c88b62ce34f8b1a22dbba58e58294ff2b71154f6b593c1660a50"
+
+[review.definitions]
+"dd.dml.merge-into.using-columns" = "795e01bae7f353877e3586f48c6ff8e2af093718fd86f96810fe2e02468d28d1"
