@@ -7,12 +7,12 @@ use sqlbabel_semantics::postgres::profile::main::postgres_builtin_function::post
 
 use crate::cases::models::CaseDefinition;
 use crate::postgres::profile::constants::{
-    ALTER_NODE, BUILT_IN_SCHEMAS, CALL_NODES, CATALOGUE_TABLE_START, COLUMN_KIND, DISCARD_ALL,
-    DISCARD_UTILITY, DROP_NODE, EFFECT_FUNCTIONS, EFFECT_OBJECTS, EFFECT_SETTINGS,
-    EFFECT_STATEMENTS, EFFECT_UTILITIES, OUTSIDE_ALTERATIONS, PUBLIC_SCHEMA, RETURN_NODE,
-    ROUTINE_ACTIONS, ROUTINE_ALTERATIONS, ROUTINE_KINDS, ROUTINE_LANGUAGE, ROUTINE_OPTIONS,
-    ROUTINE_RENAME_ACTION, ROUTINE_SCHEMA_ACTION, SCHEMA_KIND, SEARCH_PATH_SETTING,
-    SEQUENCE_FUNCTIONS, SETTING_VERBS, UTILITY_NODE,
+    ALTER_NODE, BUILT_IN_SCHEMAS, CALL_NODES, CATALOGUE_TABLE_START, CLIENT_ENCODING_SETTING,
+    COLUMN_KIND, DISCARD_ALL, DISCARD_UTILITY, DROP_NODE, EFFECT_FUNCTIONS, EFFECT_OBJECTS,
+    EFFECT_SETTINGS, EFFECT_STATEMENTS, EFFECT_UTILITIES, OUTSIDE_ALTERATIONS, PATH_FREE_PROBES,
+    PUBLIC_SCHEMA, RETURN_NODE, ROUTINE_ACTIONS, ROUTINE_ALTERATIONS, ROUTINE_KINDS,
+    ROUTINE_LANGUAGE, ROUTINE_OPTIONS, ROUTINE_RENAME_ACTION, ROUTINE_SCHEMA_ACTION, SCHEMA_KIND,
+    SEARCH_PATH_SETTING, SEQUENCE_FUNCTIONS, SETTING_VERBS, UTF8_ENCODING_NAMES, UTILITY_NODE,
 };
 
 /// Why `case`'s setup or statements could reach outside the database it runs in, each statement read with the PostgreSQL parser.
@@ -69,6 +69,35 @@ pub(crate) fn effect_scope_problems(label: &str, case: &CaseDefinition) -> Vec<S
         {
             problems.push(format!("{label}: `{statement}` {reason}"));
         }
+    }
+    let set: Vec<(String, Vec<String>)> =
+        trees.iter().flat_map(|(_, tree)| settings(tree)).collect();
+    if set
+        .iter()
+        .any(|(setting, _)| setting == SEARCH_PATH_SETTING)
+    {
+        for probe in effect.state.iter().filter(
+            |probe| !matches!(probe.catalogue, Some(kind) if PATH_FREE_PROBES.contains(&kind)),
+        ) {
+            problems.push(format!(
+                "{label}: the probe of `{}` reads names through the search path the case moves, which the recorder's probes after its statements keep",
+                probe.table.as_deref().unwrap_or("its catalogue")
+            ));
+        }
+    }
+    let foreign_encoding = set
+        .iter()
+        .any(|(setting, values)| setting == CLIENT_ENCODING_SETTING && foreign(values));
+    if foreign_encoding
+        && !case
+            .setup
+            .iter()
+            .chain(&effect.statements)
+            .all(|statement| statement.is_ascii())
+    {
+        problems.push(format!(
+            "{label}: sets a client encoding other than UTF-8 and writes text beyond ASCII, which the recorder would read in that encoding"
+        ));
     }
     for table in effect
         .state
@@ -569,4 +598,57 @@ fn option_word(option: &Value) -> Option<&str> {
         .get("var")?
         .get("this")?
         .as_str()
+}
+
+/// Each setting `tree` SETs, lower case, with the values it writes: nothing for a statement other than SET.
+fn settings(tree: &Value) -> Vec<(String, Vec<String>)> {
+    let Some(utility) = tree.get(UTILITY_NODE) else {
+        return Vec::new();
+    };
+    if utility.get("kind").and_then(Value::as_str) != Some("SET") {
+        return Vec::new();
+    }
+    let operands: &[Value] = utility
+        .get("operands")
+        .and_then(Value::as_array)
+        .map_or(&[], Vec::as_slice);
+    operands
+        .iter()
+        .filter_map(|operand| {
+            let words = operand
+                .get("tuple")
+                .and_then(|tuple| tuple.get("expressions"))
+                .and_then(Value::as_array)?;
+            let setting = words.get(1).and_then(setting_name)?.to_ascii_lowercase();
+            let values: Vec<String> = words.iter().skip(2).filter_map(word_value).collect();
+            Some((setting, values))
+        })
+        .collect()
+}
+
+/// An encoding name as PostgreSQL reads it: lower case, every character but letters and digits dropped.
+fn encoding_name(name: &str) -> String {
+    name.chars()
+        .filter(char::is_ascii_alphanumeric)
+        .map(|character| character.to_ascii_lowercase())
+        .collect()
+}
+
+/// The text of one word a SET writes: a literal's value or an identifier's name.
+fn word_value(word: &Value) -> Option<String> {
+    word.get("literal")
+        .and_then(|literal| literal.get("value"))
+        .or_else(|| {
+            word.get("identifier")
+                .and_then(|identifier| identifier.get("name"))
+        })
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+}
+
+/// Whether any of `values` names an encoding other than UTF-8.
+fn foreign(values: &[String]) -> bool {
+    values
+        .iter()
+        .any(|value| !UTF8_ENCODING_NAMES.contains(&encoding_name(value).as_str()))
 }

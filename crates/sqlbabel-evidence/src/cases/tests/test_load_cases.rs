@@ -451,9 +451,35 @@ fn given_an_effect_case_when_loading_then_its_shape_and_its_postgresql_scope_are
             expected_problem: None,
         },
         LoadTestCase {
-            description: "a path of schemas the case creates and public stays inside it",
+            description: "a path of schemas the case creates and public stays inside it, read by a probe that names nothing through it",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
-            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA sc\"]\n\n[case.effect]\nstatements = [\"SET search_path TO sc, public\", \"SET SCHEMA 'sc'\"]\nstate = [{ table = \"t\" }]",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA sc\"]\n\n[case.effect]\nstatements = [\"SET search_path TO sc, public\", \"SET SCHEMA 'sc'\"]\nstate = [{ catalogue = \"tables\" }]",
+            expected_problem: None,
+        },
+        LoadTestCase {
+            description: "a table probe after the path moves is refused, as the recorder's probe would read the moved path",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA sc\"]\n\n[case.effect]\nstatements = [\"SET search_path TO sc, public\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("reads names through the search path the case moves"),
+        },
+        LoadTestCase {
+            description: "a comments probe after SET SCHEMA is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\nsetup = [\"CREATE SCHEMA sc\"]\n\n[case.effect]\nstatements = [\"SET SCHEMA 'sc'\"]\nstate = [{ catalogue = \"comments\", table = \"t\" }]",
+            expected_problem: Some("reads names through the search path the case moves"),
+        },
+        LoadTestCase {
+            description: "a client encoding other than UTF-8 with text beyond ASCII is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SET NAMES 'LATIN1'\", \"INSERT INTO t VALUES ('é')\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some(
+                "sets a client encoding other than UTF-8 and writes text beyond ASCII",
+            ),
+        },
+        LoadTestCase {
+            description: "a UTF-8 client encoding with text beyond ASCII loads",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SET client_encoding TO 'UTF-8'\", \"INSERT INTO t VALUES ('é')\"]\nstate = [{ table = \"t\" }]",
             expected_problem: None,
         },
         LoadTestCase {
