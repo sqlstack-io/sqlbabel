@@ -179,3 +179,671 @@ note = "(d), stricter reading: o001/o003/o005 ka6d095409944 SELECT ( 1 == 1 ) ->
 
 [review.definitions]
 "dd.expressions.comparison-operators.op-eq-eq" = "cda522610427523608edbeed9c3efaa84b4b00dd687f71b9146e2bce21c5abcc"
+
+[[review]]
+id = "dd-expressions-008"
+family = "expressions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:29:00Z"
+verdict = "approved"
+forms = [
+  "dd.expressions.comparison-operators.op-lt-gt",
+  "dd.expressions.data-types.array",
+  "dd.expressions.data-types.bigint",
+  "dd.expressions.data-types.bignum",
+  "dd.expressions.data-types.bit",
+  "dd.expressions.data-types.blob",
+  "dd.expressions.data-types.boolean",
+  "dd.expressions.data-types.date",
+  "dd.expressions.data-types.decimal-prec-scale",
+  "dd.expressions.data-types.double",
+  "dd.expressions.data-types.float",
+  "dd.expressions.data-types.geometry",
+  "dd.expressions.data-types.hugeint",
+  "dd.expressions.data-types.integer",
+  "dd.expressions.data-types.interval",
+  "dd.expressions.data-types.json",
+  "dd.expressions.data-types.smallint",
+  "dd.expressions.data-types.time",
+  "dd.expressions.data-types.timestamp",
+  "dd.expressions.data-types.timestamp-with-time-zone",
+  "dd.expressions.data-types.tinyint",
+  "dd.expressions.data-types.ubigint",
+  "dd.expressions.data-types.uhugeint",
+  "dd.expressions.data-types.uinteger",
+  "dd.expressions.data-types.usmallint",
+  "dd.expressions.data-types.utinyint",
+  "dd.expressions.data-types.uuid",
+  "dd.expressions.data-types.varchar",
+  "dd.expressions.data-types.variant",
+  "dd.expressions.date.date-literal",
+  "dd.expressions.date.op-minus",
+  "dd.expressions.date.op-plus",
+  "dd.expressions.enum.enum-type",
+  "dd.expressions.friendly-sql.trailing-comma",
+  "dd.expressions.functions-overview",
+  "dd.expressions.functions-overview.dot-call",
+  "dd.expressions.geometry.op-and-and",
+  "dd.expressions.in",
+  "dd.expressions.interval.interval-string",
+  "dd.expressions.interval.interval-unit",
+  "dd.expressions.interval.op-minus",
+  "dd.expressions.interval.op-plus",
+  "dd.expressions.json-functions.op-arrow",
+  "dd.expressions.json-functions.op-arrow-text",
+  "dd.expressions.keywords-and-identifiers.backtick-identifier",
+  "dd.expressions.keywords-and-identifiers.identifier",
+  "dd.expressions.keywords-and-identifiers.quoted-identifier",
+  "dd.expressions.list.list-comprehension",
+  "dd.expressions.list.list-literal",
+  "dd.expressions.list.list-type",
+  "dd.expressions.list.op-and-and",
+  "dd.expressions.list.op-arrow-distance",
+  "dd.expressions.list.op-colon-subscript",
+  "dd.expressions.list.op-concat",
+  "dd.expressions.list.op-subscript",
+  "dd.expressions.literal-types.bit-string",
+  "dd.expressions.literal-types.decimal-literal",
+  "dd.expressions.literal-types.digit-separators",
+  "dd.expressions.literal-types.e-notation",
+  "dd.expressions.literal-types.escape-string",
+  "dd.expressions.literal-types.hex-string",
+  "dd.expressions.literal-types.integer-literal",
+  "dd.expressions.literal-types.null-literal",
+  "dd.expressions.literal-types.string",
+  "dd.expressions.literal-types.string-continuation",
+  "dd.expressions.logical-operators.and-or",
+  "dd.expressions.logical-operators.not",
+  "dd.expressions.map.map-literal",
+  "dd.expressions.map.map-type",
+  "dd.expressions.map.op-subscript",
+  "dd.expressions.numeric.op-amp",
+  "dd.expressions.numeric.op-bang",
+  "dd.expressions.numeric.op-caret",
+  "dd.expressions.numeric.op-minus",
+  "dd.expressions.numeric.op-percent",
+  "dd.expressions.numeric.op-pipe",
+  "dd.expressions.numeric.op-plus",
+  "dd.expressions.numeric.op-shift-left",
+  "dd.expressions.numeric.op-shift-right",
+  "dd.expressions.numeric.op-slash",
+  "dd.expressions.numeric.op-slash-slash",
+  "dd.expressions.numeric.op-star",
+  "dd.expressions.numeric.op-star-star",
+  "dd.expressions.numeric.op-tilde",
+  "dd.expressions.numeric.op-x",
+  "dd.expressions.pattern-matching.glob",
+  "dd.expressions.pattern-matching.op-bang-tilde-star",
+  "dd.expressions.pattern-matching.op-bang-tilde-tilde",
+  "dd.expressions.pattern-matching.op-bang-tilde-tilde-star",
+  "dd.expressions.pattern-matching.op-tilde-star",
+  "dd.expressions.pattern-matching.op-tilde-tilde",
+  "dd.expressions.pattern-matching.op-tilde-tilde-star",
+  "dd.expressions.pattern-matching.op-tilde-tilde-tilde",
+  "dd.expressions.pattern-matching.similar-to",
+  "dd.expressions.prepared-statements.auto-parameter",
+  "dd.expressions.prepared-statements.positional-parameter",
+  "dd.expressions.star.columns-columns-lambda",
+  "dd.expressions.star.subscript-dot",
+  "dd.expressions.struct.op-dot",
+]
+note = "Read in full under review brief version 1 against the pinned duckdb-web b68c2955 page and its railroad diagrams (byte-equal to the recorded page hashes), the obligations, the cases with their DuckDB 2.0.0 receipts and the parse trees of the parser at b615ee93a (parser tree a4eb5dae, unchanged on main 2c146f0b); every scored case agrees with its DuckDB receipt."
+
+[review.fingerprints]
+"dd.expressions.comparison-operators.op-lt-gt" = "73c411bb85f1f77f84a3cc4a88977460e8cb7e2d8cf39c9531c563d2144d8bc4"
+"dd.expressions.data-types.array" = "b7fe4a7ce08d69a21d551399aba8e50375bea32ef6438ec1b98ac6d9e5a2059a"
+"dd.expressions.data-types.bigint" = "e773c9ccd0dfdfb9f5075a53009c865ef3b632b1c60a70e6ae9ce06b03749cea"
+"dd.expressions.data-types.bignum" = "a23096c19c0b6a68fd0056a1a13369dc6cbd4044c1f94b586741f669852305c0"
+"dd.expressions.data-types.bit" = "e5a6d18c764778d9e6a0114de7e2993312d544507ffecc1fd91e99476f319556"
+"dd.expressions.data-types.blob" = "764df512444e9a8442c54725e5ebe8d833f1c7c57c682a23df1e993afc7bbd04"
+"dd.expressions.data-types.boolean" = "2d0fc82a09c5047c173cbd3ab16ea021596552683a33e51c18a9ed8463c069b9"
+"dd.expressions.data-types.date" = "6a3c5536967e4c817977f28acbfe6a422dcace5ea94795206e7e724b53180f11"
+"dd.expressions.data-types.decimal-prec-scale" = "f68ea1ac1627129dd38583586edca21c96bb2a9e4f5a6f66f1e09cb7bd661c53"
+"dd.expressions.data-types.double" = "c4016c1473568099ec73bbfeeefca6308836ef81d2483b54d5db8b80ec0ac8a1"
+"dd.expressions.data-types.float" = "c046777886b65d5592dbf9c71ada4dea7fca5dcd4525a3c6f8ad236bde5ec771"
+"dd.expressions.data-types.geometry" = "9a106dd8238fcf94456b309ed43e9e86df3cca68621e7bd54b88ad3996aa5592"
+"dd.expressions.data-types.hugeint" = "46ca8433207ead16e47c05ebb9ad74f243961c1fd61c5185282219c833b9ce2d"
+"dd.expressions.data-types.integer" = "17550203530609f0c318bff57a854843511d50baedb4e02f8e3423a300c3a682"
+"dd.expressions.data-types.interval" = "a1e67b33bd36625438fb8f1ba8c67b00b24f8e2ce4f2db2ec0395ffd25fe800b"
+"dd.expressions.data-types.json" = "b032283db8c990eefe976c96778752963ba958078fc653c3efc30bd72ae2abfb"
+"dd.expressions.data-types.smallint" = "7b09254f8080e71d38ec73ce8992952d7ef79ed0ca2faf951f3f4a06d64c2f78"
+"dd.expressions.data-types.time" = "228b8fc1b72ab36341f28719f46645f9570d73a2197aab0ae8564221d5eefa75"
+"dd.expressions.data-types.timestamp" = "399ca0279977b32e0dbd909c7d111a6ae687e8bf72087635fad18587c96d35c8"
+"dd.expressions.data-types.timestamp-with-time-zone" = "3c7942f5d5ef686542259a16aee6a70ef7cc7e55df12c2433cefb2c147af2867"
+"dd.expressions.data-types.tinyint" = "a63fe235b494595e8652c41f40ff0ca88e782fcb5dc9852c30b7d1a04d80beca"
+"dd.expressions.data-types.ubigint" = "8f19bcc97d2d5bde96a3ba39ae7918d7b8d9cfa154e50b8a5ff69fa3080264af"
+"dd.expressions.data-types.uhugeint" = "d3a024f130fc1778c1ae878c631eade41d838bcb5f44fc40681849a988896071"
+"dd.expressions.data-types.uinteger" = "b6cef2681d6e96c3ef4e6199f5bc1f6ddea8807ccbf341ddb126c03ffd442049"
+"dd.expressions.data-types.usmallint" = "bca4e968dc6f495196fdb6f97f995ef070169b6f9992cf1ac7ffb33b9d05f969"
+"dd.expressions.data-types.utinyint" = "b71c137cf69188a4ee83e484bdc4cabf88c07920623fdfeaeac403321baed6dd"
+"dd.expressions.data-types.uuid" = "b1d60362253bc586f9a3f47846208dfcb611eca578cc942eb49ec29d3a998703"
+"dd.expressions.data-types.varchar" = "55f2f35131fec33c3e35214639185af38389e0fcbc3ae86cbc8fe30a2100cf46"
+"dd.expressions.data-types.variant" = "403893c4fe909dc47bc78613c9272208ef33db84e171838368886182962e3d14"
+"dd.expressions.date.date-literal" = "f9e45f938152cbe4064ef2701fcdf956698d3f018113dcbe014e3a0a0a3030bc"
+"dd.expressions.date.op-minus" = "60848ac1c26fcfb68ee134e11194b2c6e58e178b6624fafae396cd26f01a74df"
+"dd.expressions.date.op-plus" = "02d940e46dbf57837776428683cc71d7ceeba57d24b2f3a31b2cb01744e0e775"
+"dd.expressions.enum.enum-type" = "e010f0a28e851aa3f90cd502f2a74b0c93cd73abe0c1f070600cefa059c6b50f"
+"dd.expressions.friendly-sql.trailing-comma" = "951cee4fbe3d93bd9fe95b20d793834bfeaa83b6c23de16300c2c16e20866b22"
+"dd.expressions.functions-overview" = "1e0c52ba9e41b3ca5c16123493e9596cb11f6488ee741ba176768cc150287e0a"
+"dd.expressions.functions-overview.dot-call" = "8e611f01cfc95b01e41020d103c5044343f53e092abfdcd0adb2721024dee78b"
+"dd.expressions.geometry.op-and-and" = "15277aca646fb4f4a7f65a2ff108c16fd430fbaff54e482619e0c7fb0d8b6379"
+"dd.expressions.in" = "61e2ceaa273c61f7949b4358bd2fe3e0abcd75d6a02cc7393270e688c195c9df"
+"dd.expressions.interval.interval-string" = "680f7f4dea3eeab4b9da91ec735bcec9f3032463fcb75f32028ab441ca3ccda9"
+"dd.expressions.interval.interval-unit" = "8bf3d81576d68cd3a38f5dc8ee9f3646a6c2c6d2a990f63dec5d11c68532bb1c"
+"dd.expressions.interval.op-minus" = "60848ac1c26fcfb68ee134e11194b2c6e58e178b6624fafae396cd26f01a74df"
+"dd.expressions.interval.op-plus" = "02d940e46dbf57837776428683cc71d7ceeba57d24b2f3a31b2cb01744e0e775"
+"dd.expressions.json-functions.op-arrow" = "b21f6233f1be7160458df4a05a79c20cd9e90e3b0aeba1b5af64268bf45515ed"
+"dd.expressions.json-functions.op-arrow-text" = "f586f4178c5f9197fcc995b9b2844e822f9e463cdcfe1fe91b63885737fc03e1"
+"dd.expressions.keywords-and-identifiers.backtick-identifier" = "accac9968f55323af7efc9e4dead63f81c8fba8cf8a72964a6e68a4352cf388c"
+"dd.expressions.keywords-and-identifiers.identifier" = "e965d1b657175a72589184b2984c9c3b7873f6c4ecee090ed61d793bb00c0d00"
+"dd.expressions.keywords-and-identifiers.quoted-identifier" = "34a1a80e24e918097778e612429113d90dc3f5fbd2b18dbf58ba8e508fb0d4ea"
+"dd.expressions.list.list-comprehension" = "fec549361f0d8a8373b0b93e1fbb564ed4305c5733cdfea0b15d1e3914fff127"
+"dd.expressions.list.list-literal" = "f9fe6c95baf8c485101996214f2aa0eaa27b20d885b6a96154e9752fcb7ca5a0"
+"dd.expressions.list.list-type" = "19559d878e54293d708887200a045c5b95e07a7799788d14e7f35b4a7faf9b25"
+"dd.expressions.list.op-and-and" = "15277aca646fb4f4a7f65a2ff108c16fd430fbaff54e482619e0c7fb0d8b6379"
+"dd.expressions.list.op-arrow-distance" = "737f73e9a1267ffa26b0afc2843e88ff4064052ccfa9841e12383f11dc6748c0"
+"dd.expressions.list.op-colon-subscript" = "de8a1d36d7ef4a55c98182641c477295ee963e872a459ea67f730f701d875b6b"
+"dd.expressions.list.op-concat" = "8b2f8ee6ca002244e52e52dbe160abdc39612e88135f861f7eac3130c82ee13a"
+"dd.expressions.list.op-subscript" = "1100eeb2d8c5fe214e11cabb3781ad154b6707b32d5bced64393413b4894751a"
+"dd.expressions.literal-types.bit-string" = "011aac088c65db57fd881adedfa004384dd0c571dbf057dfe085b0b668adfba4"
+"dd.expressions.literal-types.decimal-literal" = "186c7e69637ce4f9ba22b36a63c6aa283e0b65acf91028e0bf1651c249ede44e"
+"dd.expressions.literal-types.digit-separators" = "4e08052a68f5d71e3355f906b2a562e8a89191256cac28b6860c717254c15a16"
+"dd.expressions.literal-types.e-notation" = "9020d9962377a28f684a5ef2b9fd796974e3ac945ab01797e7b5614f80526061"
+"dd.expressions.literal-types.escape-string" = "3dc45a763cc86e679708f08f883f24cd8915b4bd39bbf24e92488f078d46da8d"
+"dd.expressions.literal-types.hex-string" = "5aa2f647839f9682189258a0fa6b17cfc2db4fc8648951e690e0ed883c8b0b6c"
+"dd.expressions.literal-types.integer-literal" = "30c24e46f960e81f7cfbee3b91bc290ed580489acd7ff243407f7d8bac16fc21"
+"dd.expressions.literal-types.null-literal" = "daf13e926b76862a71a252b2d0905f3a1e381916ba970a9486271adf972d2156"
+"dd.expressions.literal-types.string" = "6ffd42cf58d6d9caa288378d9d20238e1e9fbf479796b093f1e683aabe3e47b8"
+"dd.expressions.literal-types.string-continuation" = "e06b01ed2f7bd37950c63a38fa3023c8097a53ad7ab82c1bc15b2746560ec001"
+"dd.expressions.logical-operators.and-or" = "f0779533675c7107a89aae8d61d467be63721f03a878f024fad51d66abb02f04"
+"dd.expressions.logical-operators.not" = "62b36ac25ead5c149eea2d579128a74a7ac06338943767676316e75019e30ea0"
+"dd.expressions.map.map-literal" = "e7c7d7afc34c32ad333b2a4341acae0a83493182efea7a607acd0b5557649f0e"
+"dd.expressions.map.map-type" = "3331c8b38fb8d96563c76905a98179be237953b18e2dbdbc97fa79188ad31e6d"
+"dd.expressions.map.op-subscript" = "6c825c8b7f8373668461bef6d4e63eb459aa790eea4542c68084d3961d276e83"
+"dd.expressions.numeric.op-amp" = "f60bfd75df7f2274f879853dc82e17066c8e56edccd9a2810c73fd1a35a52d08"
+"dd.expressions.numeric.op-bang" = "f886565d5c558b399c59adc15f9c325d66250b2c82d2cd2d8f8cbb6d8a30f98f"
+"dd.expressions.numeric.op-caret" = "9b52760d5dc675d67806b679924ff075d5de1dec391d1368eb136fff2dcab2d8"
+"dd.expressions.numeric.op-minus" = "60848ac1c26fcfb68ee134e11194b2c6e58e178b6624fafae396cd26f01a74df"
+"dd.expressions.numeric.op-percent" = "52f8cc6c0e011a38b4ba3883fb5ee942ee8fca54d625ef11c6a5ed54c117af08"
+"dd.expressions.numeric.op-pipe" = "716cd6dbcd785223415a6b7014adf50141830d46c7d164fe024a9280a1a87a51"
+"dd.expressions.numeric.op-plus" = "02d940e46dbf57837776428683cc71d7ceeba57d24b2f3a31b2cb01744e0e775"
+"dd.expressions.numeric.op-shift-left" = "e41181617c01e6b066977b6b276542f90ea4731d091d9d11a7b5a94a2800c06e"
+"dd.expressions.numeric.op-shift-right" = "96c9c1218982fa5c9f5ce0b11cf1c38dcbc7a20144df84976c7b5ff3d7997170"
+"dd.expressions.numeric.op-slash" = "7f1856e6562241532098da1b411e8d7531ace8d20d4c3a9f7f3c49c4b9cdd07d"
+"dd.expressions.numeric.op-slash-slash" = "ffff003a20d3df624cc355c29d622c4f443a2ec289be2c52c83215072c09c7a2"
+"dd.expressions.numeric.op-star" = "bca0cae623adb3e6d82819c5086493a46a2961e17c11cc1610eab32274b0c1a4"
+"dd.expressions.numeric.op-star-star" = "c6555589b207bdae07afc9a99ffaea3beb0b6af6ea86334f94ad05cf2e7206e5"
+"dd.expressions.numeric.op-tilde" = "7d3efbaa6cfa07a505fa952f5e9613adad736ffff7ddb05e08fad82523da99f7"
+"dd.expressions.numeric.op-x" = "49f564d5a11512fbb8a504ac031a156f162d41888b3e62ec2488dacf2417d73c"
+"dd.expressions.pattern-matching.glob" = "9141a13eadf8ef6775de7352bb12ea9d5d53fb0d69971d5ae64f563d3e78d86f"
+"dd.expressions.pattern-matching.op-bang-tilde-star" = "2fcc900a633eab3ce033f19f66c37b52129a6966f82b43c9c2950c3ad3bcdb66"
+"dd.expressions.pattern-matching.op-bang-tilde-tilde" = "9d52ea182d8461bbff5ef58ed4a9bb042af3e61d438529b886c88f7e19117049"
+"dd.expressions.pattern-matching.op-bang-tilde-tilde-star" = "0b7403a6a5c2ea419157ba1873eb7758b202f96c2c4cfc2543bf8283d988e451"
+"dd.expressions.pattern-matching.op-tilde-star" = "2e7e572f75573774cc6ae1ebf66853fef163a355e3b9a25ae12620df3146a28a"
+"dd.expressions.pattern-matching.op-tilde-tilde" = "370b84b30595169388481e0322685b608e7c2b6f491b978990accfaf08f17c8b"
+"dd.expressions.pattern-matching.op-tilde-tilde-star" = "b0729dad869da1970e88e412b4ce385a618757b3fdfd3549d2e55622ace63b38"
+"dd.expressions.pattern-matching.op-tilde-tilde-tilde" = "a0e34a18752a5246d429e0323227c1fea8f83adfc9f2ee1457a4563dc3d86d0a"
+"dd.expressions.pattern-matching.similar-to" = "a1c6eb201a8a93dade585b07474b8c3273d1825064e7a9e74071f2fa334209cf"
+"dd.expressions.prepared-statements.auto-parameter" = "0d7d32685cd4fb2d888bf569c8f1ff5107a398a57920b2668de224cd0610559e"
+"dd.expressions.prepared-statements.positional-parameter" = "8ed93a559ffae264004e9eb46aded55915c36906745ff558dad5b972fa36fce2"
+"dd.expressions.star.columns-columns-lambda" = "e3f9d4a1dbd3091f28f1ab6a6f73d52ab5ea8b70656e2468681078d5fa127578"
+"dd.expressions.star.subscript-dot" = "f209c69a9d1cb8c9ddeb094300e9961c1135b68196298e5ad83da53a3252763c"
+"dd.expressions.struct.op-dot" = "70f727dc015be767397035869d4119b105ad9e9ca62f03e54ef2c89aecded99c"
+
+[review.definitions]
+"dd.expressions.comparison-operators.op-lt-gt" = "8a65875ff5b43c521c32d3ac0a41d8efb1a58dd2c6dd1278a5a780373e1b8a02"
+"dd.expressions.data-types.array" = "10eca460b00f5dc031c2a7294846c1b6a70bf58807ef5b0cf7af971e130a7629"
+"dd.expressions.data-types.bigint" = "f04c8d7e5f904324493acd14e07b4aaab9a9d6efc69bcf943ac79ad05ccb61e6"
+"dd.expressions.data-types.bignum" = "f490801841dc4cd7e1d85e9754d33f88d8576e19751bac92fa2108396b381ebf"
+"dd.expressions.data-types.bit" = "8503c39315db38113ee434151968560df3a2af446da70547f39b74ce6bb30e4c"
+"dd.expressions.data-types.blob" = "3b6aad6c1c7f46b58b7725732171ebf6e49b4c390afd2b115d31ddbdf2d83772"
+"dd.expressions.data-types.boolean" = "1f89f8d742dcc0ed4a14279d7d3103907a5a0f71b04b93e0e49b2bea4381831f"
+"dd.expressions.data-types.date" = "167badbec21ac2777236b88d710d9dcb455fba837008be1eb3bef77a1dedabe9"
+"dd.expressions.data-types.decimal-prec-scale" = "a6038b92031dbfefc1a5eaf3761f70ffa4d3c63b30d5c0bbcc0f13fe7e6390c2"
+"dd.expressions.data-types.double" = "65d0fdf4c96044d3b37b0ff011d00bd4cd4568b7b2e1f25ac81c0b7f030d8822"
+"dd.expressions.data-types.float" = "3636545a1c4d925e7cdf602041ee0711a3b7f92ac98e166cef171382932e923b"
+"dd.expressions.data-types.geometry" = "72a8a28c724a867b16f541869a1f4f02b9c7d5aa400d899a81419324e6356a00"
+"dd.expressions.data-types.hugeint" = "129ee81416f714ef8898deea6c6f4d96142091dcfb1381ed7df4cf84bcd108c8"
+"dd.expressions.data-types.integer" = "c1a210794d9c142194bbae5b8274f8de870d7ea163e05c7cf1a311dd6acdc2ac"
+"dd.expressions.data-types.interval" = "ca0197632c628f7baace78680fe6a87353fe3d0da7fbe17dce14246b5f2c685d"
+"dd.expressions.data-types.json" = "8f25ca56808e24037add185498c2e77143bfe9530eb4a9d0cbc45d75e1c28a58"
+"dd.expressions.data-types.smallint" = "35e61cf201027a519e15fab63da11e99ef72325ebde610ba260c13b72d1b8fb1"
+"dd.expressions.data-types.time" = "0b861f890f0580976c41e464e0251b3fd0e2f4448ca06b440a21dff9f838d12b"
+"dd.expressions.data-types.timestamp" = "f2ee1f0123e8e37624800de27874d80f5922a3e06611ab9e2d8833dc47bb58e2"
+"dd.expressions.data-types.timestamp-with-time-zone" = "0dfda072f7d15f4d77c795286eeee49b9767527659d5ec67f4e7b6cbeb2e2614"
+"dd.expressions.data-types.tinyint" = "bb65445d4d74aa8382971f3a489e4def281dc1e0094b36f8d4205593b025bbd2"
+"dd.expressions.data-types.ubigint" = "9b1deaaa0e59617873afa0eaf9523cc55a161946aba0a0965c57cd4b7112c9cf"
+"dd.expressions.data-types.uhugeint" = "1d4918cd6d3ee0a13992efebf9187233fc66075c0c9187f2aa27669f9aca6179"
+"dd.expressions.data-types.uinteger" = "1bfa08109b662d0caf8a2737db2c975585ce8a4155ede750ecb44fee5201896c"
+"dd.expressions.data-types.usmallint" = "ebdfdc453cf09d955fb2d7cbee5861fdf486dd45ddfbe3778243ca42738b2b40"
+"dd.expressions.data-types.utinyint" = "943516111e17f3679d2176d8ee51f8c2391dfb9e56167a9c92107410c0b445c8"
+"dd.expressions.data-types.uuid" = "5b02605c45cce8aa9fd6608266f0cddd818c6cdc916b20c65ff25c03b538e068"
+"dd.expressions.data-types.varchar" = "c9f2e77ec9ff22b11ebffc0b75898fb84501d40edf057d318c198724c0ef00fe"
+"dd.expressions.data-types.variant" = "d7696620dd2a8016c5e467dc5da7f3b29f4babad7a0018d7b43e1e84fb4f8f56"
+"dd.expressions.date.date-literal" = "61157dc21ec555e8a198f48ae957f45534eed6ebfc21a8bc35386d7eac1d22c4"
+"dd.expressions.date.op-minus" = "5e34664cf532ee62b12988aa9d981359c11166bfe52413ba75405b0c412ae86f"
+"dd.expressions.date.op-plus" = "0901cad67b9f2f227e06c9ea324b9203353bfdd78b8f6f3a6e2bbd602a946d2f"
+"dd.expressions.enum.enum-type" = "18fa15b0d6b58583025a839819fc124df51904becf7dd033ed9994ffbe2041a9"
+"dd.expressions.friendly-sql.trailing-comma" = "02fd13601b007941e274fe8991f3a88c84823426d46fe59801c4ef85c11dac16"
+"dd.expressions.functions-overview" = "efc641224ebb50a065f864a5dbd28781639f2d8904a8fbe146db2de1eab5de37"
+"dd.expressions.functions-overview.dot-call" = "015ca72fd8ca8e7e7b514bc955f500b8555286adf1a8da632cc68d2eb89561f9"
+"dd.expressions.geometry.op-and-and" = "5250c76529f4398c22c89c17a22a6e89047f0cb5502fa8c28aca57cc99dfd352"
+"dd.expressions.in" = "6d3ba361e3a84f45b769c828752fab414ee5e7f01147bfc97e5b0beb09dc8958"
+"dd.expressions.interval.interval-string" = "783d0ec61ffe691670c8bb8645c0e4216141697c7eeaf18ceace2c03ef744dfd"
+"dd.expressions.interval.interval-unit" = "15a8d5e5ad515cd0498b6bb1b41ad222d7f135fda9875cefa49aeb5d6e6d381d"
+"dd.expressions.interval.op-minus" = "01b050fb642eb32b5e3f96374a0fa0b91dcb937c45666a6d869bd5becf2d9d63"
+"dd.expressions.interval.op-plus" = "fa52fac2567ba5598ee236a605d9cdbb74d1a1ebafeefdb0dfe5cbdca52b9116"
+"dd.expressions.json-functions.op-arrow" = "b4915fde6d2a106dffe67363a3e0e16f241e972ee1e4f783d166a9b60c757bc0"
+"dd.expressions.json-functions.op-arrow-text" = "3fcd5db99b292e4adfa6c2b7e8120e15ced6d89f94d6510b6e0e016d0d2b71f3"
+"dd.expressions.keywords-and-identifiers.backtick-identifier" = "d02991f2d42d437b011df3ccf9313c59c62a05610f09798ab6968022dcdd0ea7"
+"dd.expressions.keywords-and-identifiers.identifier" = "f3d2fb8b64626546ffe4bc8d0f32b01f245e7aa9c48fe570451b04734200a203"
+"dd.expressions.keywords-and-identifiers.quoted-identifier" = "de7a8f1400b730b5e9dfab6162677cad168e5398b11df71b5480a3f1d2c59674"
+"dd.expressions.list.list-comprehension" = "81d844e231c19061a4e21b7216db2a07cca2940c0fb19124ae60e1f85ea4f07c"
+"dd.expressions.list.list-literal" = "4c67887437081bed88863119781041bdf4b555f40a932a551404eeefdbb7ffa3"
+"dd.expressions.list.list-type" = "6c01ddfa64d1723d8263ae4f6fe4eccde560d28fa6c746985860d26c2ce781f4"
+"dd.expressions.list.op-and-and" = "87f0f057da3760e0415e0055e18b961f3d60994e63828b117284861d02d74246"
+"dd.expressions.list.op-arrow-distance" = "0d3bf888707d76da460a5793e94b0682467d32968ba1d35c860edf467ab8aa45"
+"dd.expressions.list.op-colon-subscript" = "5f947d2baec5591aa2ff82def8274709d17effc3f21058b5778e1550d72fabab"
+"dd.expressions.list.op-concat" = "faefc7a7faa00af39192f75f72f55d57698f823d65c39ee64d57f65175bffea1"
+"dd.expressions.list.op-subscript" = "89c61ea05056c79f82d96e1515e9455803f2d28507bbb1df0a23c02228f436e4"
+"dd.expressions.literal-types.bit-string" = "bc9e321ddfe8fdd9922d3a5ebed92fce454347dd8076f7241a59e9d32b1fa38d"
+"dd.expressions.literal-types.decimal-literal" = "98e2494d6b9756e2d6d750ac5fac577c8c9ac4b8a63b96fdd758d8a2a7c58177"
+"dd.expressions.literal-types.digit-separators" = "eba7333efc898e5660e413ad80ce13afd473daa9c57cf04daca5c5c76b1bea45"
+"dd.expressions.literal-types.e-notation" = "7d9ee5146af06fc632df03c2e40c09306e34f7880f66d8abb1eaa1d9214c6e85"
+"dd.expressions.literal-types.escape-string" = "7a201f3681d3a63db6c74f9f621c30267e2d405fc04f267beb43547a151055e2"
+"dd.expressions.literal-types.hex-string" = "35ecfe068397851d05b8a964324c1f5212a8566d04719daa091e8b61dbd8c5a9"
+"dd.expressions.literal-types.integer-literal" = "bf72e488d39acd6fdf53d7431a5d971325af0ec50874dc51fcf94a45ba6ffba1"
+"dd.expressions.literal-types.null-literal" = "83a83130256ef2816f5ce928cbf155e93bc930638c406b70770398c0448a8b8b"
+"dd.expressions.literal-types.string" = "18f72c93ed4609f18177d81e2eda57aadab0362e735798a545c90f0143957f21"
+"dd.expressions.literal-types.string-continuation" = "18a7f6ba9c70060579752c1f05c3cc7369b6e640fdc44fc4cf0e1314bb6aead7"
+"dd.expressions.logical-operators.and-or" = "90e9f3604f3e52b22a6315fa7336df0adba9fcafe3426cc1c54d199438bbdfbd"
+"dd.expressions.logical-operators.not" = "53c723a8a554955cd56aff1d16eec49bd430348be3fadb6ad259b018cb2659b7"
+"dd.expressions.map.map-literal" = "3ea88afcaec66f7d4289f436179f91ea564363c37478b2a4fba111ba46b1418d"
+"dd.expressions.map.map-type" = "2d1798f98a288581e16559745ac5a4bb5b1cb1d8c64de2faf3a20bae4ac513c6"
+"dd.expressions.map.op-subscript" = "c025fb67efeae6bd2774f84376d86992f2c7a13a0bc04ce8c3769a5e74ea5ea9"
+"dd.expressions.numeric.op-amp" = "43fa65550801df8147a4c0f0d849743fa4226fff41a0162bbe72ce3be383eaa5"
+"dd.expressions.numeric.op-bang" = "65b3e86922aace9de06b0d3d6085f8e2e2f481f3d52b9a4b8b1d12a1efa8fd25"
+"dd.expressions.numeric.op-caret" = "9e1c6d2df5c79901aeeb495f97a3d2f22a047fb41d44d74ed761f69080e1148f"
+"dd.expressions.numeric.op-minus" = "63f1c32fb98a82368434dbf3e3aa7cb0a15fe565fcc2dfd1ffc74424cad6edab"
+"dd.expressions.numeric.op-percent" = "76d62716665054b44b1bb37a98ede6816fe8a2db3b6ef569b0ee9d5bda831be5"
+"dd.expressions.numeric.op-pipe" = "3bf2aa6c454aa1bf28875fd701c85a947f5988c165c7ea3feb773a765a67b806"
+"dd.expressions.numeric.op-plus" = "a1d5a5afdd09f94a4377194337673c8bf2a9aede2f285209317c2ae13e7bfcd3"
+"dd.expressions.numeric.op-shift-left" = "46947a5e2f11fcd28e54bdd74fe6de45d2d963da0ce811c6f632c7e9fbed8660"
+"dd.expressions.numeric.op-shift-right" = "390d19a77a4db56f64999cf87ac5a8b09416575fe4987e3e742eab6d9db7b814"
+"dd.expressions.numeric.op-slash" = "3d0f41a4973779d26e1c7969758a232ac93e9552eb51efc9430098f6bb6853fb"
+"dd.expressions.numeric.op-slash-slash" = "39b3252702a97b9eac94119c9348589bfe5b4ef27c95de72a388fd167f7b616c"
+"dd.expressions.numeric.op-star" = "c4c2504999d946e53e685dde0adc18681658ab86f8905deca313d23c23e59c7e"
+"dd.expressions.numeric.op-star-star" = "04c29dcb305bb293d1adff7dc2b525eef21e48f53a9cb492889ff4b8376bfc2d"
+"dd.expressions.numeric.op-tilde" = "5f1760e93d0cdcfef30d297bede6d0aaf01009b5eaf48e1f4c2e7b2a5b0562f9"
+"dd.expressions.numeric.op-x" = "84189312c89c233ffd058398a2d5895e8629267073fbd00b5b42f4ddf1224764"
+"dd.expressions.pattern-matching.glob" = "989fc3d406f8b907f4f494da53c6ff85e14072d7ba541a68714e4a9d921011ed"
+"dd.expressions.pattern-matching.op-bang-tilde-star" = "8cca5f52d27d8f9066e3fe7f0d2000bfeff66a675a96274584b58dd24776e771"
+"dd.expressions.pattern-matching.op-bang-tilde-tilde" = "7f0f0446d1641256f336fd7a7df8af220adffe63490cbff317672333c52db772"
+"dd.expressions.pattern-matching.op-bang-tilde-tilde-star" = "55a1fa88c5d1d41ccbb91fec17096b6bebd2942a92e8e1851e454238b8d56257"
+"dd.expressions.pattern-matching.op-tilde-star" = "3ec1793df97a1c118151e5e4611b4844f996aed6bf4a0ab3c064f3dc8e8064db"
+"dd.expressions.pattern-matching.op-tilde-tilde" = "7b73152d2133199dcd2b8c2f57f26966ceb12d72415f6ab269fe3f8901dd8f8c"
+"dd.expressions.pattern-matching.op-tilde-tilde-star" = "ed7455e212caa8d63c1e3aa96c512e803db320f21e17d6ce10a16a10edc1cd41"
+"dd.expressions.pattern-matching.op-tilde-tilde-tilde" = "b6c60d9d297e8725905a1e9fe9570053b0fbc6d1eb696c70d53c15007104c702"
+"dd.expressions.pattern-matching.similar-to" = "6c9ca4775a3a5d791f0a2b0379c2592293ebe03bccfd3e62a922e97b2735121d"
+"dd.expressions.prepared-statements.auto-parameter" = "e2cfa0d5eb59f0d1edc3e3cbc86f45a04ab538a5f6af503e5ff07a234b72b4e2"
+"dd.expressions.prepared-statements.positional-parameter" = "87e3b341d3d2f05f8f2d322d394b3abfb2955a6da092300c557f45e926daeac0"
+"dd.expressions.star.columns-columns-lambda" = "74605ce628ac28c38eabd87f11916a22c9ee226ca7a031e2eec1dda10f40bdf9"
+"dd.expressions.star.subscript-dot" = "7144980a1784a3a7cd6f8b3f40d45ab26a6b08d9872060a219cd8d5b156f1540"
+"dd.expressions.struct.op-dot" = "63e99e07d41f20826f6b19b083ff8eb08b8f0b5249b5521b6fbc0b8d30d4c3c4"
+
+[[review]]
+id = "dd-expressions-009"
+family = "expressions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:29:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.data-types.list",
+]
+note = "b/c (stricter reading): o001 'documented form with every required part' case k994a541dae04 SELECT CAST ( NULL AS LIST ) omits the element type overview.md's DDL column requires (INTEGER[]); receipt semantic_error. No reading for LIST, unlike ARRAY/TUPLE/UNION."
+
+[review.fingerprints]
+"dd.expressions.data-types.list" = "de38e9e38e0490969678bc22e192d9ad4256e5e23efece4e6afb7fa0391a9751"
+
+[review.definitions]
+"dd.expressions.data-types.list" = "2914ccf9abad796785b06feafd62e9def42950987da1fe5e7aa0287a95b05b96"
+
+[[review]]
+id = "dd-expressions-010"
+family = "expressions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:29:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.data-types.map",
+]
+note = "b/c (stricter reading): o001 case k46bf7b23ccd2 SELECT CAST ( NULL AS MAP ) omits key/value types overview.md's DDL column requires (MAP(INTEGER, VARCHAR)); receipt semantic_error; tree custom{name:\"MAP\"}. No reading for MAP, unlike ARRAY/TUPLE/UNION."
+
+[review.fingerprints]
+"dd.expressions.data-types.map" = "db11905a0de76d37a5e09256207d98049461258e44edb6804a2c5f6c2375b566"
+
+[review.definitions]
+"dd.expressions.data-types.map" = "ca4e58a08669a45ae70666758657376622f701bad1548f003d9b197e09582c7f"
+
+[[review]]
+id = "dd-expressions-011"
+family = "expressions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:29:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.data-types.struct",
+]
+note = "d (stricter reading): o001 k304ab5142c38 SELECT CAST ( NULL AS STRUCT ) -> {\"data_type\":\"custom\",\"name\":\"STRUCT\"}. struct.md L71: bare STRUCT is the built-in empty struct, and the parser has a struct node (STRUCT(...) -> data_type struct, fields); here typed as user-defined."
+
+[review.fingerprints]
+"dd.expressions.data-types.struct" = "3b3c14311429c46d7d4dd061f01e9b514289d2cd4220ef2e1ffaf4f1964e54ca"
+
+[review.definitions]
+"dd.expressions.data-types.struct" = "a14cb1002e28a0222a1eb143b8b32b592761cd9ab8001c9b493a82f117ba2de0"
+
+[[review]]
+id = "dd-expressions-012"
+family = "expressions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:29:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.data-types.tuple",
+]
+note = "d: member types land in a raw string. o001/o003/o006 k93d531fcf985 SELECT CAST ( NULL AS TUPLE ( INTEGER ) ) -> {\"data_type\":\"custom\",\"name\":\"TUPLE( INTEGER )\"}; o005 kf47a7b5378bb -> name \"TUPLE( INTEGER , INTEGER )\". No member list, no typed members."
+
+[review.fingerprints]
+"dd.expressions.data-types.tuple" = "2e2f4c9bfe86ed1c1b832a72067858edfb1e99dcfa5951ff2e66bb1b06d56756"
+
+[review.definitions]
+"dd.expressions.data-types.tuple" = "290a10ce60cc372768b753e4ab5b4905cf4014a1ceb74a286378b8c2129d67e6"
+
+[[review]]
+id = "dd-expressions-013"
+family = "expressions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:29:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.data-types.union",
+]
+note = "d (stricter reading): quoting lost. o018 k63e92b6366cf UNION ( \"f1 Q\" INTEGER ) -> fields [[\"f1 Q\",...]], o019 keaaf1d2b36e3 UNION ( \"SELECT\" INTEGER ) -> [[\"SELECT\",...]]: plain strings, no quoted flag (same shape as unquoted f1), though function names carry quoted:true."
+
+[review.fingerprints]
+"dd.expressions.data-types.union" = "70859802479de369d14e8ec63c50a864453bff7d32da256cbd9a4c719d2ed8b2"
+
+[review.definitions]
+"dd.expressions.data-types.union" = "d486d5a56f80622faa71245d238c18bed2d0e2f33dfd1d76e7b4de0462c6e1ee"
+
+[[review]]
+id = "dd-expressions-014"
+family = "expressions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:29:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.geometry.geometry-crs-type",
+]
+note = "d: CRS operand lands in a raw string. o001/o003 k488cf0d706c1 SELECT CAST ( NULL AS GEOMETRY ( 'm' ) ) -> {\"data_type\":\"custom\",\"name\":\"GEOMETRY( 'm' )\"}, not geometry with a crs field; the parser has a geometry node (bare GEOMETRY -> data_type geometry)."
+
+[review.fingerprints]
+"dd.expressions.geometry.geometry-crs-type" = "0d0cbc337b8a5c3879cc7f748958e26f6b26cc1715f18763632824b6788b8248"
+
+[review.definitions]
+"dd.expressions.geometry.geometry-crs-type" = "a5284d6b1582f5c7669e49a96626e15c4be200e18c64396256639c009101b8cf"
+
+[[review]]
+id = "dd-expressions-015"
+family = "expressions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:29:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.interval.extract",
+]
+note = "(d) o001/o003/o005 ke3289627ecbc `SELECT ( EXTRACT ( year FROM v1 ) )` -> function{name:\"extract\",args:[literal string \"year\",column v1]}: bare part turned into string literal, FROM dropped; same tree as 'year'. Stricter reading (DuckDB desugars to date_part)."
+
+[review.fingerprints]
+"dd.expressions.interval.extract" = "e487432330d9cf33c0e520ecbbe635551ad9df7c481a86810d3d726e3c93d29f"
+
+[review.definitions]
+"dd.expressions.interval.extract" = "35ba7ca3de544e180075e977649b138a1981c1fb2fd19781b71ce96fbcb587da"
+
+[[review]]
+id = "dd-expressions-016"
+family = "expressions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:29:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.keywords-and-identifiers.qualified-name",
+]
+note = "(d) o002/o004/o006 k25a44b7d9997 `SELECT ( d1 . v1 . t1 . c1 )` -> dot{dot{column{name:v1,table:d1},field:t1},field:c1}: database as table, schema as column; o007 `v1 . t1 . c1` -> column{name:t1,table:v1}. Stricter reading."
+
+[review.fingerprints]
+"dd.expressions.keywords-and-identifiers.qualified-name" = "a774ef6338e7757a057a0ce005ae506b11d8f3eb00a1c67ea3fb91a854003d3c"
+
+[review.definitions]
+"dd.expressions.keywords-and-identifiers.qualified-name" = "2faa57f55fbd937cc3bc3b0cf614b99f6b0c6deecb87bddfbca0f47b8fcd8537"
+
+[[review]]
+id = "dd-expressions-017"
+family = "expressions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:29:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.lambda.lambda-expression",
+]
+note = "(a) docs Syntax block `lambda ⟨parameters⟩ : ⟨expression⟩`; catalogue `LAMBDA <param-name> [ , <param-name> ... ] : <expr>` renames and expands the placeholders, so it is not token for token. Stricter reading; (b)-(d) and the outcome check hold."
+
+[review.fingerprints]
+"dd.expressions.lambda.lambda-expression" = "9eb5f6bb601b5cb38f7e2d928c11bbebbd587c7f44e5d3637312504e568fb5b0"
+
+[review.definitions]
+"dd.expressions.lambda.lambda-expression" = "3dbd256289738e41cde19cfe4b4704c4bb1b40eb5a9cb1985b4ac3cb11a2ec88"
+
+[[review]]
+id = "dd-expressions-018"
+family = "expressions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:29:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.list.op-contained-by",
+]
+note = "(a)+(b), stricter reading: page prints `list1 <@ list2` (list.md L25; List Operators: both sides are lists) but grammar is `<x> <@ <y>`; o002/o004 'a valid operand' filled with an integer: ka9c9994140cf `SELECT ( 1 <@ 1 )`, receipt semantic_error. No list operand case."
+
+[review.fingerprints]
+"dd.expressions.list.op-contained-by" = "935dcacf24c2c921328df4fe79e22876f8d3e5850405d1dc02cdaa10135548df"
+
+[review.definitions]
+"dd.expressions.list.op-contained-by" = "2f5d341d722ca6d4cf66cc6d506981c740af145a2b2e35088e0ffb8043d7f264"
+
+[[review]]
+id = "dd-expressions-019"
+family = "expressions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:29:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.list.op-contains",
+]
+note = "(a)+(b), stricter reading: page prints `list1 @> list2` (list.md L26; List Operators: both sides are lists) but grammar is `<x> @> <y>`; o002/o004 'a valid operand' filled with an integer: keed063ed2cf4 `SELECT ( 1 @> 1 )`, receipt semantic_error. No list operand case."
+
+[review.fingerprints]
+"dd.expressions.list.op-contains" = "a57c642568a0ab846b28086eb1b3a85754b6643101ac6e0e1c3b36a923a9b96e"
+
+[review.definitions]
+"dd.expressions.list.op-contains" = "563f96148a28ae1d4baa9ebeddeb10d8aeb0117b73a50bd2bbe308c5ab1077a6"
+
+[[review]]
+id = "dd-expressions-020"
+family = "expressions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:29:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.list.op-spaceship",
+]
+note = "(a)+(b), stricter reading: page prints `list1 <=> list2` (list.md L24, alias of list_cosine_distance) but grammar is `<x> <=> <y>`; o002/o004 'a valid operand' filled with an integer: k51c749494fde `SELECT ( 1 <=> 1 )`, receipt semantic_error. No list operand case."
+
+[review.fingerprints]
+"dd.expressions.list.op-spaceship" = "7119a8ee537b868a8a5e8012c28701cdf8de23f8ff7a39dc50de0b6ee42f6b1f"
+
+[review.definitions]
+"dd.expressions.list.op-spaceship" = "d750043994b955cd1d240e5719b0a52c00da92a1dbeb78e9c66dbd6ddedbb2a8"
+
+[[review]]
+id = "dd-expressions-021"
+family = "expressions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:29:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.list.open-slice",
+]
+note = "(a) branch `[ <end> ] [ : <step> ]` admits end omitted with a step (`[b::s]`); Slicing prose: then end must be replaced with `-`. (d) stricter: o008 k10559aeee987 `[ 1 , 2 ] [ :- :1 ]` tree slice{this:null,expression:null,step:1}, the `-` branch is not recorded."
+
+[review.fingerprints]
+"dd.expressions.list.open-slice" = "918ef3546ecbe36eb4ace09fb4216d201484baa22d06e8d9e6ab74879ebd58b0"
+
+[review.definitions]
+"dd.expressions.list.open-slice" = "386f2d0d147277ba5dae8e759d8ff7aa1f47c9dcc25560745e9ccd8712797c5e"
+
+[[review]]
+id = "dd-expressions-022"
+family = "expressions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:29:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.literal-types.dollar-quoted-string",
+]
+note = "(d) stricter reading: o002 option_present <tag>, kf899437b2320 `SELECT $t$a$t$` -> literal{dollar_string,value:'a'}, identical to o001 `$$a$$`; the tag the SQL wrote is lost, and it is needed to re-emit a body that contains $$. (a)(b)(c) and outcomes hold."
+
+[review.fingerprints]
+"dd.expressions.literal-types.dollar-quoted-string" = "fe12d50f0c051404c3e07c78206a4e485f1b38dab1882fe6993ea670f94f1ab4"
+
+[review.definitions]
+"dd.expressions.literal-types.dollar-quoted-string" = "8e31aa76563a0db06d311703bdf6be151f594ecfefd9997531915ee5b7a15e69"
+
+[[review]]
+id = "dd-expressions-023"
+family = "expressions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:29:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.numeric.decimal-type",
+]
+note = "(a) numeric.md 'Specifying the WIDTH and the SCALE' documents a trailing comma `DECIMAL(10,)`, which `[ ( [ <width> [ , <scale> ] ] ) ]` cannot produce. (d) stricter: o003 k07e29eb266c9 NUMERIC -> {decimal,null,null}, the same as DECIMAL; o007 `DECIMAL ( )` is also the same."
+
+[review.fingerprints]
+"dd.expressions.numeric.decimal-type" = "5341d89fc88a06f6338a5c65b2f7486097c2b4781fda80f6aa4352ef09866d2e"
+
+[review.definitions]
+"dd.expressions.numeric.decimal-type" = "bb427b0f36f7d5b2738f13b81e5a176832295943c85a5024d3be784e54d3d955"
+
+[[review]]
+id = "dd-expressions-024"
+family = "expressions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:29:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.numeric.integer-aliases",
+]
+note = "(d) stricter reading: 8 of 9 aliases become unresolved raw type names, e.g. o002 kbd24a724da9d `CAST ( NULL AS INT16 )` -> {data_type:custom,name:'INT16'}, but INT128 -> int128 and UTINYINT -> uint8. The tree loses that INT16 is SMALLINT. (a)(b)(c) and outcomes hold."
+
+[review.fingerprints]
+"dd.expressions.numeric.integer-aliases" = "c72962fe694db82306170bb35b244bb3a961b10b74cebf96e54323aebd0bf8d7"
+
+[review.definitions]
+"dd.expressions.numeric.integer-aliases" = "b4506d6e3fb62945f8ba2aacf8ccfb5f38ef39682222c0de400d63d7c7d68227"
+
+[[review]]
+id = "dd-expressions-025"
+family = "expressions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:29:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.pattern-matching.like",
+]
+note = "c: o012 'a valid operand' for <escape_character> (and o004/o009/o014) use only 'SELECT ( 'a' NOT LIKE 'a%' ESCAPE v1 )' [semantic_error]: bare identifier v1 is the wrong-kind fill for a string; docs use ESCAPE '$'. No valid escape case. Stricter reading."
+
+[review.fingerprints]
+"dd.expressions.pattern-matching.like" = "a1938af5e759207703efb354cc6050595b81d6613a67eb557c66d4fe61272942"
+
+[review.definitions]
+"dd.expressions.pattern-matching.like" = "6e660e7c6a25326e98f250065f2e7e1414b1795cffd9c88cfee629173b4bdc03"
+
+[[review]]
+id = "dd-expressions-026"
+family = "expressions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:29:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.pattern-matching.op-bang-tilde",
+]
+note = "d: 'SELECT ( 'a' !~ 'a' )' becomes not{function{name:'regexp_matches',no_parens:false}}, so the '!~' the SQL wrote is lost. Docs make the mapping depend on regex_match_operator_semantics (full -> regexp_full_match). Stricter reading; a/b/c and outcome check hold."
+
+[review.fingerprints]
+"dd.expressions.pattern-matching.op-bang-tilde" = "bb38436902a4daf1875870604c4a7fc57560b105ad30274254b401479131cd99"
+
+[review.definitions]
+"dd.expressions.pattern-matching.op-bang-tilde" = "fa05175b158de57ee9e5f730d3e127f328279b64e938dd9cd2040b6f3c738c59"
+
+[[review]]
+id = "dd-expressions-027"
+family = "expressions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:29:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.pattern-matching.op-tilde",
+]
+note = "d: 'SELECT ( 'a' ~ 'a' )' becomes function{name:'regexp_matches',no_parens:false}, so the '~' operator is lost. Docs say the mapping depends on regex_match_operator_semantics (full -> regexp_full_match). '~*' keeps its operator. Stricter reading; a/b/c and outcome check hold."
+
+[review.fingerprints]
+"dd.expressions.pattern-matching.op-tilde" = "1131ac54faa7c7aec9ec2763ad612215914fb67d1405b88d979a6ce56a58ca51"
+
+[review.definitions]
+"dd.expressions.pattern-matching.op-tilde" = "35061c6bce375f83aa8a7603be7581ec469b012c0dc57b9947bf07f7e235eea2"
+
+[[review]]
+id = "dd-expressions-028"
+family = "expressions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:29:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.prepared-statements.named-parameter",
+]
+note = "d: o005 'SELECT ( $\"n1 Q\" )' [runtime_error/accepted] gives parameter{name:'n1 Q',quoted:false}, so the double quotes are lost. a/b/c and the outcome check otherwise hold."
+
+[review.fingerprints]
+"dd.expressions.prepared-statements.named-parameter" = "821aa18e18a3ef71dac69c93c818388ce9825195dab577ecf15958d6be679689"
+
+[review.definitions]
+"dd.expressions.prepared-statements.named-parameter" = "5b208b5377781dcfef961b44af98c6259289f9cd8267379f39cbed923f85fcb6"
+
+[[review]]
+id = "dd-expressions-029"
+family = "expressions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:29:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.star.unpack",
+]
+note = "d: 'SELECT ( UNPACK ( COLUMNS ( v1 ) ) )' becomes function{name:'unpack',args:[columns{...,unpack:null}]}: UNPACK is a plain call while the columns node's own unpack flag stays null, but '*COLUMNS' (documented equivalent) sets unpack:true. Stricter reading."
+
+[review.fingerprints]
+"dd.expressions.star.unpack" = "a7fb3d00bb3c56fdc59b52891f37b407289fe6a2f6e3cdaa508e49f15eb2b0e7"
+
+[review.definitions]
+"dd.expressions.star.unpack" = "1a3c5e1a86aa6c707da247cdb8a9a759477e40062a63190326c3c7bb7bb82ac8"
