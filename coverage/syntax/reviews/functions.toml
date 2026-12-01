@@ -10046,3 +10046,1482 @@ note = "re-bound: set_quantifier rename, diff-checked. Not re-read: scripts/chec
 "sf.functions.year.yearofweekiso" = "99142578d596d4c5a58552cff783581a017b0d4e1d0db8037f3129b9ddac000f"
 "sf.functions.zeroifnull" = "7f2372e28de9982819d5dfa4ff8bbcb53c50106f36310b3a49167099b7756820"
 "sf.functions.zipf" = "921bfbd0662555085db34d058597afbc6cddbc03d9fbd343ef16caaef267d070"
+
+[[review]]
+id = "functions-037"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.add-months",
+]
+note = "b, ruling 8': page ADD_MONTHS(<date_or_timestamp_expr>, ...): \"date or timestamp expression\"; only valid case o003 k558717d87e9e `SELECT ADD_MONTHS ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.add-months" = "e56cf43d9e60d91d786049c475e3c60e9262a47b5e736ff10241c5424b1ddac9"
+
+[review.definitions]
+"sf.functions.add-months" = "1ac10b8cefee3742c85a69ad878526c469b3e6be7c3dacff14bce7725cf69e9f"
+
+[[review]]
+id = "functions-038"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.as-decimal-number.as-decimal",
+]
+note = "b, ruling 8': page AS_DECIMAL(<variant_expr>): \"An expression that evaluates to a value of type VARIANT\"; only valid case o003 k797ad8f6291e `SELECT AS_DECIMAL ( 1 ) ;` fills it with integer 1, refused errno 1007 (type). Stricter reading: NUMBER is not VARIANT."
+
+[review.fingerprints]
+"sf.functions.as-decimal-number.as-decimal" = "2039720c5997e67cce5c2745c10b2e443324b54103189a78ec915317dcaf9a01"
+
+[review.definitions]
+"sf.functions.as-decimal-number.as-decimal" = "8821f29737244dcd86b0981c5dfb7653d0cdcd5991829391c765c95d1501884e"
+
+[[review]]
+id = "functions-039"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.as-decimal-number.as-number",
+]
+note = "b, ruling 8': page AS_NUMBER(<variant_expr>): \"An expression that evaluates to a value of type VARIANT\"; only valid case o003 kc799be3b4b74 `SELECT AS_NUMBER ( 1 ) ;` fills it with integer 1, refused errno 1007 (type). Stricter reading: NUMBER is not VARIANT."
+
+[review.fingerprints]
+"sf.functions.as-decimal-number.as-number" = "68e0c8ccc6c54e4bcb729f489b03e1973c3908b0b2b1c59a7182b5e442a3fad3"
+
+[review.definitions]
+"sf.functions.as-decimal-number.as-number" = "936d92e3cfa870f86cf32ac25919d3e0776ba966da067cdbe0c91c4b90dd5983"
+
+[[review]]
+id = "functions-040"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.as-integer",
+]
+note = "b, ruling 8': page AS_INTEGER(<variant_expr>): \"An expression that evaluates to a value of type VARIANT\"; only valid case o003 k5355474831ff `SELECT AS_INTEGER ( 1 ) ;` fills it with integer 1, refused errno 1007 (type). Stricter reading: NUMBER is not VARIANT."
+
+[review.fingerprints]
+"sf.functions.as-integer" = "560b0c7bddfe5ed24d454bf0cb659a1ab77683f31ab0340fe69a75812678aec3"
+
+[review.definitions]
+"sf.functions.as-integer" = "09b564f4e33b08c273c5ce2060b0db99c7f88c426b0c9cda9e1b0b361fc50083"
+
+[[review]]
+id = "functions-041"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.as-timestamp.as-timestamp-ltz",
+]
+note = "b, ruling 8': page AS_TIMESTAMP_LTZ(<variant_expr>): \"An expression that evaluates to a value of type VARIANT\"; only valid case o003 k17f09e6c423b `SELECT AS_TIMESTAMP_LTZ ( 1 ) ;` fills it with integer 1, refused errno 1007 (type). Stricter reading: NUMBER is not VARIANT."
+
+[review.fingerprints]
+"sf.functions.as-timestamp.as-timestamp-ltz" = "62372f57c2fae447fc6f670a257d35aec6b005b2b5c05c9a40d45fecf2dee628"
+
+[review.definitions]
+"sf.functions.as-timestamp.as-timestamp-ltz" = "e7a95b598ee12296f33cdd2e079f4587aa204ddcb5dc2be91ee692bc54008923"
+
+[[review]]
+id = "functions-042"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.as-timestamp.as-timestamp-ntz",
+]
+note = "b, ruling 8': page AS_TIMESTAMP_NTZ(<variant_expr>): \"An expression that evaluates to a value of type VARIANT\"; only valid case o003 k557e01aec6d9 `SELECT AS_TIMESTAMP_NTZ ( 1 ) ;` fills it with integer 1, refused errno 1007 (type). Stricter reading: NUMBER is not VARIANT."
+
+[review.fingerprints]
+"sf.functions.as-timestamp.as-timestamp-ntz" = "0e69c0916cc0d51d0e2820e6ce196b476daea1b8d9aa05990143fc21849b63bc"
+
+[review.definitions]
+"sf.functions.as-timestamp.as-timestamp-ntz" = "6e8389dafdbffb1e098787fa895ed04794ddb40bc6d4c511c009f73ade6c3267"
+
+[[review]]
+id = "functions-043"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.as-timestamp.as-timestamp-tz",
+]
+note = "b, ruling 8': page AS_TIMESTAMP_TZ(<variant_expr>): \"An expression that evaluates to a value of type VARIANT\"; only valid case o003 ke074e800431e `SELECT AS_TIMESTAMP_TZ ( 1 ) ;` fills it with integer 1, refused errno 1007 (type). Stricter reading: NUMBER is not VARIANT."
+
+[review.fingerprints]
+"sf.functions.as-timestamp.as-timestamp-tz" = "1e07427317214b7d500fe6b0288ced24b5296b3832005be90611cd7e29813694"
+
+[review.definitions]
+"sf.functions.as-timestamp.as-timestamp-tz" = "0643437bcba176dc1ebaee7f79f194795eb3aae528389d9e8be89404177b4a41"
+
+[[review]]
+id = "functions-044"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.date-part.date-part",
+]
+note = "b, ruling 8': page types <date_interval_time_or_timestamp_expr>: \"A date, an interval, a time, or a timestamp\"; only valid case o005 k71a5787960ae `SELECT DATE_PART ( DAY , 1 ) ;` fills it with integer 1, refused errno 2016 (type)."
+
+[review.fingerprints]
+"sf.functions.date-part.date-part" = "5606c29792423af32257a8a52fb93e7347ab44155f8600306fcb9bfd03bb4fd0"
+
+[review.definitions]
+"sf.functions.date-part.date-part" = "9f49216bf91cd218db92f5b0c30d2c53cfc234e2e7af0c5d168803587cfa11c5"
+
+[[review]]
+id = "functions-045"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.date-part.date-part-from",
+]
+note = "b, ruling 8': page types <date_interval_time_or_timestamp_expr>: \"A date, an interval, a time, or a timestamp\"; only valid case o005 kecb4066fdf62 `SELECT DATE_PART ( DAY FROM 1 ) ;` fills it with integer 1, refused errno 2016 (type)."
+
+[review.fingerprints]
+"sf.functions.date-part.date-part-from" = "ae62eb65d631308f6d3aae4d70a68962aa4b407a1c4b60e02d060a8a6ebba744"
+
+[review.definitions]
+"sf.functions.date-part.date-part-from" = "61413f283d03f6eb65d925aabe6cc618762575abaf4fd2fd4d81ba4d2e6f1f6e"
+
+[[review]]
+id = "functions-046"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.date-trunc",
+]
+note = "b, ruling 8': page types <date_or_time_expr>: \"must evaluate to a date, time, or timestamp\"; only valid case o005 kd304f67abe36 `SELECT DATE_TRUNC ( DAY , 1 ) ;` fills it with integer 1, refused errno 2016 (type)."
+
+[review.fingerprints]
+"sf.functions.date-trunc" = "f612a3662c28bdbd110883a4ffc81cd283fbfef4cf39290c67ad014367a7cd4f"
+
+[review.definitions]
+"sf.functions.date-trunc" = "7c6e3cf3dc987731bed7ddefb8d4accb3a01a2cd0408c233b68315ee4f8e99cb"
+
+[[review]]
+id = "functions-047"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.dateadd",
+]
+note = "b, ruling 8': page types <date_or_time_expr>: \"must evaluate to a date, time, or timestamp\"; only valid case o007 kb37d87cc7001 `SELECT DATEADD ( DAY , 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.dateadd" = "27e148520e2c1b1ef23603fa234dbe7e52ab3030dae225d3a895e502a789f1e9"
+
+[review.definitions]
+"sf.functions.dateadd" = "628f7a94d3c99e07447d5252610f1f2ffd49756a2754f1ed947f50816ee53af7"
+
+[[review]]
+id = "functions-048"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.datediff.datediff",
+]
+note = "b, ruling 8': page types <date_or_time_expr1/2>: \"Must be a date, a time, a timestamp\"; only valid case o005/o007 kabcf99250ea7 `SELECT DATEDIFF ( DAY , 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.datediff.datediff" = "de9e27145e4bd6275722a1364a5415e65e242453263d173460b3f996d56fe8da"
+
+[review.definitions]
+"sf.functions.datediff.datediff" = "de29c46b8f47fe8554ea28e2fb93d0625c92372e0ec6bc878d8754e241e31819"
+
+[[review]]
+id = "functions-049"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.dayname",
+]
+note = "b, ruling 8': page DAYNAME(<date_or_timestamp_expr>): \"A date or a timestamp\"; only valid case o003 k74fb362dd39c `SELECT DAYNAME ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.dayname" = "b708a0f4749322764b11f838d6732ada57bc7ee87ba82af47eafc132d71f44bc"
+
+[review.definitions]
+"sf.functions.dayname" = "dd9db8e78b44cebf0b47c0b44371bd0e8eecae99ba335d6d86f7fcb1cb5f2b5a"
+
+[[review]]
+id = "functions-050"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.extract.extract",
+]
+note = "b, ruling 8': page types <date_interval_time_or_timestamp_expr>: \"A date, an interval, a time, or a timestamp\"; only valid case o005 kb759689d3ba6 `SELECT EXTRACT ( DAY , 1 ) ;` fills it with integer 1, refused errno 2016 (type)."
+
+[review.fingerprints]
+"sf.functions.extract.extract" = "d079ceaaa44e6d33804aecbcfe3b546f3166c8a51240ae1d452c430edd240482"
+
+[review.definitions]
+"sf.functions.extract.extract" = "142049a81e70639e084bc829a61a3858800a2890e22389e7ef5a23514bcded1f"
+
+[[review]]
+id = "functions-051"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.extract.extract-from",
+]
+note = "b, ruling 8': page types <date_interval_time_or_timestamp_expr>: \"A date, an interval, a time, or a timestamp\"; only valid case o005 k6f41f8ac6d0f `SELECT EXTRACT ( DAY FROM 1 ) ;` fills it with integer 1, refused errno 2016 (type)."
+
+[review.fingerprints]
+"sf.functions.extract.extract-from" = "93f108672b89729e8203bcdf009d713d447389d35bbd61925152c0de32db8775"
+
+[review.definitions]
+"sf.functions.extract.extract-from" = "f251caee7b0494781525f6fbe1f98aaae895f92f752918bab47db966e4c8a28b"
+
+[[review]]
+id = "functions-052"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.generate-column-description",
+]
+note = "b, ruling 8': page prose types <expr>: \"Output of the INFER_SCHEMA function formatted as an array\"; only valid case o003 kfd25d363a13d `SELECT GENERATE_COLUMN_DESCRIPTION ( 1 , 'm' ) ;` fills it with integer 1, refused errno 1044 (type). Stricter reading: <expr> typed by prose only."
+
+[review.fingerprints]
+"sf.functions.generate-column-description" = "6b0b597dd759d82c3127360706c8b82bbc272e242f75545cc03fc01af73b3453"
+
+[review.definitions]
+"sf.functions.generate-column-description" = "280f5706d72b77f9666d9fc939cc9f84d657d4fc156a7c9da72e7b355956d330"
+
+[[review]]
+id = "functions-053"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.grouping",
+]
+note = "b, ruling 11: page: GROUPING describes rows \"produced by a GROUP BY query\"; every positive case is outside GROUP BY: o001 k612e32b8825c `SELECT GROUPING ( 1 ) ;`, o004 k77995918d670 `SELECT GROUPING ( 1 , 1 ) ;`, both refused errno 2058."
+
+[review.fingerprints]
+"sf.functions.grouping" = "bfc16ebb100917304333faf94ad8789c21c864630634f565ff30b8f9145c2426"
+
+[review.definitions]
+"sf.functions.grouping" = "98bed871cb525f0b6e4057f24ab336beecaee1c0e5b098c05e86d36f9a216005"
+
+[[review]]
+id = "functions-054"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.grouping-id",
+]
+note = "b, ruling 11: page: GROUPING_ID describes rows \"produced by a GROUP BY query\"; every positive case is outside GROUP BY: o001 k247f40a1e283 `SELECT GROUPING_ID ( 1 ) ;`, o004 k63679f78aa6d `SELECT GROUPING_ID ( 1 , 1 ) ;`, both refused errno 2058."
+
+[review.fingerprints]
+"sf.functions.grouping-id" = "42cc9b99f16d3424faef8ff13c162405cb3a3a22ea969a9b646083d50f95ac8e"
+
+[review.definitions]
+"sf.functions.grouping-id" = "aea54ddf69b08ef2d8d346d1c469fa1ce7927b762d4b16d3e8f13083d6da4a71"
+
+[[review]]
+id = "functions-055"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.hll-export.hll-export",
+]
+note = "b, ruling 8': page HLL_EXPORT(<binary_expr>): \"evaluates to a HyperLogLog state in BINARY format\"; only valid case o003 k4791e65df519 `SELECT HLL_EXPORT ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.hll-export.hll-export" = "25c567cd06608241dc26dfc7741bdf36d57b9eae08bc4271bef8e901f938239a"
+
+[review.definitions]
+"sf.functions.hll-export.hll-export" = "f8fa461584a0eec099e32f3d791166f7d8c2b2992faae579325be4054d334185"
+
+[[review]]
+id = "functions-056"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.hour-minute-second.hour",
+]
+note = "b, ruling 8': page HOUR(<time_interval_or_timestamp_expr>): \"A time, an interval, or a timestamp\"; only valid case o003 k70674d070f28 `SELECT HOUR ( 1 ) ;` fills it with integer 1, refused errno 2016 (type)."
+
+[review.fingerprints]
+"sf.functions.hour-minute-second.hour" = "52063583de31218dc657d17cab19b122c73f6b30286ed19023d2151a151eee51"
+
+[review.definitions]
+"sf.functions.hour-minute-second.hour" = "7460696fe166031447f9243d3c78435c65d629a3277248be9057a7f48f04421e"
+
+[[review]]
+id = "functions-057"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.hour-minute-second.minute",
+]
+note = "b, ruling 8': page MINUTE(<time_interval_or_timestamp_expr>): \"A time, an interval, or a timestamp\"; only valid case o003 k23e9a009b27d `SELECT MINUTE ( 1 ) ;` fills it with integer 1, refused errno 2016 (type)."
+
+[review.fingerprints]
+"sf.functions.hour-minute-second.minute" = "ab975310f1e513fd25d12c5046848c72f3b06db88bf1f683d33df86fd8e9908a"
+
+[review.definitions]
+"sf.functions.hour-minute-second.minute" = "06f72ed8a84ce37dd1ac0abe39dc0160396f1a6cf62d8352ca9be6fcad8d5a03"
+
+[[review]]
+id = "functions-058"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.hour-minute-second.second",
+]
+note = "b, ruling 8': page SECOND(<time_interval_or_timestamp_expr>): \"A time, an interval, or a timestamp\"; only valid case o003 k0c30bbfde4fc `SELECT SECOND ( 1 ) ;` fills it with integer 1, refused errno 2016 (type)."
+
+[review.fingerprints]
+"sf.functions.hour-minute-second.second" = "efdab56b3d92eabdd26850a07a4be3acf45eea0f9f59f40647df9c4931d6e806"
+
+[review.definitions]
+"sf.functions.hour-minute-second.second" = "0e54ed29251e821cb01fcabe601abf9562278d597fc109db82a78cbcc2a7b3da"
+
+[[review]]
+id = "functions-059"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.last-day",
+]
+note = "b, ruling 8': page LAST_DAY(<date_or_timestamp_expr> ...): \"A date or a timestamp\"; only valid case o003 k2a10bec3becc `SELECT LAST_DAY ( 1 ) ;` fills it with integer 1, refused errno 2016 (type). All other positives also pass 1."
+
+[review.fingerprints]
+"sf.functions.last-day" = "64e4caa08e82bac4328b0c30deb940b393a17cd8c6fb71e61d5b905af700ec5d"
+
+[review.definitions]
+"sf.functions.last-day" = "194c6b338d6bac7b1dbf2d7b19da2612be13cb0d9aa04d9f3e5ae12488c4df01"
+
+[[review]]
+id = "functions-060"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.monthname",
+]
+note = "b, ruling 8': page MONTHNAME(<date_or_timestamp_expr>): \"A date or a timestamp\"; only valid case o003 k447b8f57bd9e `SELECT MONTHNAME ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.monthname" = "3c9ca894f13b3a498c9b659638fe201f2b5c7e3772fb5db4acef31f78f23b42f"
+
+[review.definitions]
+"sf.functions.monthname" = "6c7bc7b3f6288561cce44470a71cf0d65d6b34ea35279947e64e23c214c75353"
+
+[[review]]
+id = "functions-061"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.months-between",
+]
+note = "b, ruling 8': page types <date_expr1>, <date_expr2>: \"The date to subtract from\"; only valid case o003/o005 k3793e5fed427 `SELECT MONTHS_BETWEEN ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.months-between" = "59c88c2f32ebaf50566f542975f80768a38df67ebd79cbe587dea05990e9f015"
+
+[review.definitions]
+"sf.functions.months-between" = "275ebe6449317169c12717974e93ddd5ada084b02dd2233b36a42486315f0a34"
+
+[[review]]
+id = "functions-062"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.next-day",
+]
+note = "b, ruling 8': page NEXT_DAY(<date_or_timestamp_expr>, ...): \"A date or a timestamp\"; only valid case o003 kd69e3aab556a `SELECT NEXT_DAY ( 1 , 'm' ) ;` fills it with integer 1, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.next-day" = "0ed74624ffaaaf56b6b912ac13a1adebc548c2c1a89b705fff2b344c569abb01"
+
+[review.definitions]
+"sf.functions.next-day" = "d2bee3b2ba71f6970af46abd8ad931835c353eb337c5ca615eb75fee1a1eaa5d"
+
+[[review]]
+id = "functions-063"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-area",
+]
+note = "b, ruling 8': page ST_AREA(<geography_or_geometry_expression>): \"The argument must be of type GEOGRAPHY or GEOMETRY\"; only valid case o003 kc741511beb9a `SELECT ST_AREA ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-area" = "de14d53fb3e816e399d80568149f85f65901e276c5aa6361f0336fa835177530"
+
+[review.definitions]
+"sf.functions.st-area" = "88d0b81ca2c815092f7598bd6d833c07273b89ba7cdd547b06e5e07f735e93bb"
+
+[[review]]
+id = "functions-064"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-asewkb",
+]
+note = "b, ruling 8': page ST_ASEWKB(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 k87f1309144e2 `SELECT ST_ASEWKB ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-asewkb" = "6d4ec0ddead7e216c38d579c2e02cc95d5ff36f8479fe124b469eb71c65a4a2a"
+
+[review.definitions]
+"sf.functions.st-asewkb" = "e1ff22ac4b9a4679cc292cef5d14b0ef55ac4c4e789f5f6f0f0024c185b34b07"
+
+[[review]]
+id = "functions-065"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-asewkt",
+]
+note = "b, ruling 8': page ST_ASEWKT(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 k6c4bcfdeb9f0 `SELECT ST_ASEWKT ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-asewkt" = "7bc34f74d635aa2a4361eab11eaf42afcb816de9e19cd9730a30c9c1efb9f8c3"
+
+[review.definitions]
+"sf.functions.st-asewkt" = "a311cad078140db2dbde2c46834428b802ae150102da5bbfe0569dfd1a617318"
+
+[[review]]
+id = "functions-066"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-asgeojson",
+]
+note = "b, ruling 8': page ST_ASGEOJSON(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 k570ddd2348fd `SELECT ST_ASGEOJSON ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-asgeojson" = "546289a44613b669104cd271270c6d754203f1a7921a220153a1dc80c45509d3"
+
+[review.definitions]
+"sf.functions.st-asgeojson" = "611d9a5fb470ab8e85a9b74a3966a24ac091c5b7cd732a0712b7ac1ca02400fa"
+
+[[review]]
+id = "functions-067"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-aswkb.st-asbinary",
+]
+note = "b, ruling 8': page ST_ASBINARY(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 ke897a638a732 `SELECT ST_ASBINARY ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-aswkb.st-asbinary" = "e5f13715949a00dabf9fb6933153b7ebd4febb02f687a33977930edcc2edd738"
+
+[review.definitions]
+"sf.functions.st-aswkb.st-asbinary" = "84d6f8d9bc324f551b8f2d5a9df10ecd5fd6b284d25dbecfe9485f12fcc71eb3"
+
+[[review]]
+id = "functions-068"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-aswkb.st-aswkb",
+]
+note = "b, ruling 8': page ST_ASWKB(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 kf8f0fc01d0df `SELECT ST_ASWKB ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-aswkb.st-aswkb" = "e1b12e71fe787c008076d15207f722b592182dc944fa83a66a523d6b0768060c"
+
+[review.definitions]
+"sf.functions.st-aswkb.st-aswkb" = "ccae51d0ccf5197a41b300d21c6a0be6dc4b08f0ccf174b99af7a429d08950e8"
+
+[[review]]
+id = "functions-069"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-aswkt.st-astext",
+]
+note = "b, ruling 8': page ST_ASTEXT(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 kd16d1c28f0b5 `SELECT ST_ASTEXT ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-aswkt.st-astext" = "ef4932332fd064ed055c0899304f21b05ffd106c7b4474e725f76be7310b769d"
+
+[review.definitions]
+"sf.functions.st-aswkt.st-astext" = "b5c960527d1f5b1b72e454baf22bfcae531b8b6c9984a2bb06173e4c5a198786"
+
+[[review]]
+id = "functions-070"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-aswkt.st-aswkt",
+]
+note = "b, ruling 8': page ST_ASWKT(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 k18691dc9fe7b `SELECT ST_ASWKT ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-aswkt.st-aswkt" = "cc2eba20db4581f1a2642718d5581c06fe28cedb0c4e9113e79cbdcc93be31fa"
+
+[review.definitions]
+"sf.functions.st-aswkt.st-aswkt" = "9fbfc304bc2f52233b708b3f872773f0005efbb9b19b44a1e30393fb9c90ef0c"
+
+[[review]]
+id = "functions-071"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-azimuth",
+]
+note = "b, ruling 8': page types both args: \"A GEOGRAPHY object that is a Point\"; only valid case o003/o005/o007/o009 k577cade30e41 `SELECT ST_AZIMUTH ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type). Live page checked, same typing."
+
+[review.fingerprints]
+"sf.functions.st-azimuth" = "28e65e8bed97ecc5288901c0697a89d2356f862db75c25383732e709810af522"
+
+[review.definitions]
+"sf.functions.st-azimuth" = "dac7544efd070c531b9e426ee1fedd23d78107736a27684b328cac9554b265f0"
+
+[[review]]
+id = "functions-072"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-centroid",
+]
+note = "b, ruling 8': page ST_CENTROID(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 kae1682338203 `SELECT ST_CENTROID ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-centroid" = "ce04240c9e6ba2bf7d7025c2b55d90e37c5e9e4378f6b2263a28af387ac85454"
+
+[review.definitions]
+"sf.functions.st-centroid" = "21ddf0faf3a6d32b7bf0bcb28ded3806f58ffe832b2227755b5e045961038bc8"
+
+[[review]]
+id = "functions-073"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-collect.st-collect",
+]
+note = "b, ruling 8': page types both args: \"A GEOGRAPHY object\"; only valid case o003/o005 k53a1fa1a4dcc `SELECT ST_COLLECT ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type). Also o007 k1121e7e5c839 `SELECT ST_COLLECT ( 1 ) ;` 1044."
+
+[review.fingerprints]
+"sf.functions.st-collect.st-collect" = "23688e5a7cbbb68570aca3e64db5aaf263772a8c621cb8a04ea7819b10c58c21"
+
+[review.definitions]
+"sf.functions.st-collect.st-collect" = "3a03591a316f526765d8b32beea3639c9f8fea45c3c7dc627ca2b19f908e8e0e"
+
+[[review]]
+id = "functions-074"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-contains",
+]
+note = "b, ruling 8': page types both args: \"A GEOGRAPHY object that is not a GeometryCollection\"; only valid case o003-o009 kb1f5ff76e7d3 `SELECT ST_CONTAINS ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-contains" = "1138702b6ee54b557ac8fb5567bc1cc1b5d48539c045b756832845ccfba1b5b8"
+
+[review.definitions]
+"sf.functions.st-contains" = "204ff8af775a8f45432fb40640cd7fb6819623319ccdf63f8b70f02e8ccc0be8"
+
+[[review]]
+id = "functions-075"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-coveredby",
+]
+note = "b, ruling 8': page types both args: \"A GEOGRAPHY object that is not a GeometryCollection\"; only valid case o003-o009 k3e6b8d2041ee `SELECT ST_COVEREDBY ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-coveredby" = "b853aed5976c7fd340bc6776130718cbd8af5589bd0e1bbaad38f99845e89146"
+
+[review.definitions]
+"sf.functions.st-coveredby" = "cdca6bd8c0c5e09bf1a40749ab204d81e32cdd7fcba5d242cb12ab71a33669f2"
+
+[[review]]
+id = "functions-076"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-covers",
+]
+note = "b, ruling 8': page types both args: \"A GEOGRAPHY object that is not a GeometryCollection\"; only valid case o003-o009 k84c7263cbcba `SELECT ST_COVERS ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-covers" = "0145dccc94376463ad33fdc060009ef8b72e9cfe628dc6629ff57215bef5ea87"
+
+[review.definitions]
+"sf.functions.st-covers" = "be7493190647039f9ff520a11f3922667de9ba5e8c84e661e1e3265cf8735d53"
+
+[[review]]
+id = "functions-077"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-difference",
+]
+note = "b, ruling 8': page types both args: \"A GEOGRAPHY object\"; only valid case o003/o005 kb2ee18082787 `SELECT ST_DIFFERENCE ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-difference" = "0c5bc9a052bab6bea0517d233c56ddfcd50e6abdd1c0fd86400dc2540c30dfca"
+
+[review.definitions]
+"sf.functions.st-difference" = "499e2eb0ea15d4479d1890779004e04b274988c390ea36edb69192bdf8148159"
+
+[[review]]
+id = "functions-078"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-dimension",
+]
+note = "b, ruling 8': page ST_DIMENSION(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 kb3047e1b0c2c `SELECT ST_DIMENSION ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-dimension" = "d91a2febbdaffbc6df9bc854faff29ccc4bd4ccb343c80ca350a5615a4217a48"
+
+[review.definitions]
+"sf.functions.st-dimension" = "939e91306ae0a303c8b695d272903a16fef87c0f294f527a76b2a80da4d10582"
+
+[[review]]
+id = "functions-079"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-disjoint",
+]
+note = "b, ruling 8': page types both args: \"A GEOGRAPHY object\"; only valid case o003-o009 k274bf99e2791 `SELECT ST_DISJOINT ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-disjoint" = "ae1c913a584b0ba557f9fd0d69a30869d532eb8a22b57c8c7a50a6322f781494"
+
+[review.definitions]
+"sf.functions.st-disjoint" = "e63ad76d9841ad17c25f0da2fa04e00b9db95cd6450601a0e5f8c2ff176b9717"
+
+[[review]]
+id = "functions-080"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-distance",
+]
+note = "b, ruling 8': page types both args: \"The argument must be of type GEOGRAPHY or GEOMETRY\"; only valid case o003/o005 kb8c0fa45309c `SELECT ST_DISTANCE ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-distance" = "52ad357659b285a9e0330397946864f215226e2c236f456c9639e0f0ab725b4e"
+
+[review.definitions]
+"sf.functions.st-distance" = "491343103efdfd69ea4d7dae7345dfe3031c02eb80f66ced51d1e467c80848ec"
+
+[[review]]
+id = "functions-081"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-endpoint",
+]
+note = "b, ruling 8': page ST_ENDPOINT(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 k17d605c2a792 `SELECT ST_ENDPOINT ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-endpoint" = "72a1299c9579ca07df65fff0ea040f5c7842876e28b8bb808b5942a0d3c92294"
+
+[review.definitions]
+"sf.functions.st-endpoint" = "c5eff464eb2b73145cded44a50ecbf96923704abfcde4043c1c493e5a37c0a73"
+
+[[review]]
+id = "functions-082"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-envelope",
+]
+note = "b, ruling 8': page ST_ENVELOPE(<geography_or_geometry_expression>): \"The argument must be of type GEOGRAPHY or GEOMETRY\"; only valid case o003 k962c1aaff6d9 `SELECT ST_ENVELOPE ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-envelope" = "2af0ed3540fa53f0f81b6586b8a295554eccfe079d66109b16bb4b18211a4de3"
+
+[review.definitions]
+"sf.functions.st-envelope" = "91c69f89f8c8e76a3ba7bdbf77f6dba2454ef60494df3d42ac4980a301a5ccb2"
+
+[[review]]
+id = "functions-083"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-geohash",
+]
+note = "b, ruling 8': page types <geography_expression>: \"must be an expression of type GEOGRAPHY\"; only valid case o003/o009 ka56c929f9bf2 `SELECT ST_GEOHASH ( 1 ) ;` fills it with integer 1, refused errno 1044 (type). (1 , 1) also 1044."
+
+[review.fingerprints]
+"sf.functions.st-geohash" = "6300be6b3c8e14dc9cb8832e6141be87aea560f606c0691f693f8f5993bb983b"
+
+[review.definitions]
+"sf.functions.st-geohash" = "100140d5984a15f2acb5020a89a148e6344132bf8c0213835ab3c937d2465bb7"
+
+[[review]]
+id = "functions-084"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-hausdorffdistance",
+]
+note = "b, ruling 8': page types both args: \"must be an expression of type GEOGRAPHY\"; only valid case o003/o005 k6349c5eda449 `SELECT ST_HAUSDORFFDISTANCE ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-hausdorffdistance" = "4430c2bc1399dc21b8af9b397ee2215c3e8a2699a90cfc2bef02109f50d13bda"
+
+[review.definitions]
+"sf.functions.st-hausdorffdistance" = "060b468f501d577d81e3ec98ccd4c383b6a2693f6a86432ae1fcc737019375b7"
+
+[[review]]
+id = "functions-085"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-interpolate",
+]
+note = "b, ruling 8': page types <geography_expression>: \"The GEOGRAPHY object to interpolate\"; only valid case o003 k339d3c306005 `SELECT ST_INTERPOLATE ( 1 ) ;` fills it with integer 1, refused errno 1044 (type). The (1 , v1) case got 904."
+
+[review.fingerprints]
+"sf.functions.st-interpolate" = "c774d86da941d45c6c8e24fa37baf23d754f903aaf3a2de68bd0b0147256cb7b"
+
+[review.definitions]
+"sf.functions.st-interpolate" = "2f3041228893e2bc726e09fd7483777dc8dd8e9005181140df60a934bb84040f"
+
+[[review]]
+id = "functions-086"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-intersection",
+]
+note = "b, ruling 8': page types the arguments ('A GEOGRAPHY object.'); only valid case for o003/o005 is k6e8cb05dc88f `SELECT ST_INTERSECTION ( 1 , 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-intersection" = "8d39c4d00f41c42944a130f8bf4b36567f1e814ed503cb3bb26a976e62519c3e"
+
+[review.definitions]
+"sf.functions.st-intersection" = "66c9a2d76bb49517564fb2cab1382ac422d3230fd54c81b017200d27d8c70155"
+
+[[review]]
+id = "functions-087"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-intersects",
+]
+note = "b, ruling 8': page types the arguments ('A GEOGRAPHY object.'/'A GEOMETRY object.'); only valid case for o003/o005/o007/o009 is k74d2743d98e1 `SELECT ST_INTERSECTS ( 1 , 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-intersects" = "810931627a414e0e5c507f39707986dc67e89482504952ee0dce17ff8646cb94"
+
+[review.definitions]
+"sf.functions.st-intersects" = "511cd5c9dfa6bca4564980e1e7d937048fdd824ab69e53697b43f4500e1d2ddc"
+
+[[review]]
+id = "functions-088"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-isvalid",
+]
+note = "b, ruling 8': page types the argument ('The argument must be an expression of type GEOGRAPHY or GEOMETRY'); only valid case for o003 is k6f5d9dbb9b71 `SELECT ST_ISVALID ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-isvalid" = "b2d8d5794269cd39854e58d1377de5ac573a77fe69087d80ef3aec1ec936cbbb"
+
+[review.definitions]
+"sf.functions.st-isvalid" = "7bfac940b5d8522d4df4c29ffeea5aa2e114b1708eff4d672b16926bb756a777"
+
+[[review]]
+id = "functions-089"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-length",
+]
+note = "b, ruling 8': page types the argument ('must be of type GEOGRAPHY or GEOMETRY'); only valid case for o003 is kbc7077eab3ab `SELECT ST_LENGTH ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-length" = "3da1efe878f03c04c4d55cd7af2f74f584358da1ab69c219cf0741e338976bc1"
+
+[review.definitions]
+"sf.functions.st-length" = "737dd6164c3bce54ee0650295ca20cfc32bc33221fe54da5aae4d635dad2f324"
+
+[[review]]
+id = "functions-090"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-makeline",
+]
+note = "b, ruling 8': page types the arguments ('A GEOGRAPHY object'/'A GEOMETRY object' (Point, MultiPoint, LineString)); only valid case for o003/o005/o007/o009 is kd82639c022ed `SELECT ST_MAKELINE ( 1 , 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-makeline" = "e52240b825102208eba69a708f63f3aa55ba21daf85edc7d06538190917f2a34"
+
+[review.definitions]
+"sf.functions.st-makeline" = "0d89095504ee69ccb9238f358d1a320bf475a5655e258a9af8c3b5e195bb62fb"
+
+[[review]]
+id = "functions-091"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-makepolygon",
+]
+note = "b, ruling 8': page types the argument ('A GEOGRAPHY or GEOMETRY object that represents a LineString'); only valid case for o003 is kd9c35f097f62 `SELECT ST_MAKEPOLYGON ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-makepolygon" = "e9802d07bb3862b839262a09875200bd8a042b85984f6ef910ec05d0d6462d99"
+
+[review.definitions]
+"sf.functions.st-makepolygon" = "f8ef1593dca3d492651dc5cb1dd7d686d3915dc9fa05d3daadb84b2f8d447db1"
+
+[[review]]
+id = "functions-092"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-makepolygonoriented",
+]
+note = "b, ruling 8': page types the argument ('A GEOGRAPHY object that represents a LineString'); only valid case for o003 is k09094c197dd7 `SELECT ST_MAKEPOLYGONORIENTED ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-makepolygonoriented" = "54e971c42e55f5b9e537d8586cebd02e7fdec6dff7446380569c8619a2779c0f"
+
+[review.definitions]
+"sf.functions.st-makepolygonoriented" = "14cc7d78791edea779f24f8d2afdba56f0772121ef81685a367636a971e686ba"
+
+[[review]]
+id = "functions-093"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-npoints",
+]
+note = "b, ruling 8': page types the argument ('The argument must be an expression of type GEOGRAPHY or GEOMETRY'); only valid case for o003 is kea039144c136 `SELECT ST_NPOINTS ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-npoints" = "01ec771c4042c835722a01877ee8f114cd8528eb9c57535754b0256d013cec3c"
+
+[review.definitions]
+"sf.functions.st-npoints" = "f2f72f70f033cf4523f2e129c35609d587fdd8e35a58dc130767168c4d361e75"
+
+[[review]]
+id = "functions-094"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-perimeter",
+]
+note = "b, ruling 8': page types the argument ('must be of type GEOGRAPHY or GEOMETRY'); only valid case for o003 is k60bd045a6dc6 `SELECT ST_PERIMETER ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-perimeter" = "9d533fcc88cee72c1a2dc107b1c50296bb426afcaff298395045c2ffd3cac00c"
+
+[review.definitions]
+"sf.functions.st-perimeter" = "07ba11abd8ed108fd93f64630da6953853481055d77cef03bb307400482920b4"
+
+[[review]]
+id = "functions-095"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-srid",
+]
+note = "b, ruling 8': page types the argument ('The argument must be an expression of type GEOGRAPHY or GEOMETRY'); only valid case for o003 is k0f384d15f803 `SELECT ST_SRID ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-srid" = "93316f6bfa34b301d5a5e646ccd97a0c929abcb1b831e8d5288366468d76d49f"
+
+[review.definitions]
+"sf.functions.st-srid" = "c7a598c0d1fcccff0ad3889fb9b363bed8f981bb6bb799c572f1295a7454a08c"
+
+[[review]]
+id = "functions-096"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-startpoint",
+]
+note = "b, ruling 8': page types the argument ('must be an expression of type GEOGRAPHY or GEOMETRY that represents a LineString'); only valid case for o003 is kedcad8d92f33 `SELECT ST_STARTPOINT ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-startpoint" = "edb8c2dddabcfca813ac1adca36860c43a68f8c8d0460a391ac56d8d2d091979"
+
+[review.definitions]
+"sf.functions.st-startpoint" = "cdc70e74ca81eaeae3ac507b72c42b1dda607f20d377a5f6cb966ec79f352286"
+
+[[review]]
+id = "functions-097"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-symdifference",
+]
+note = "b, ruling 8': page types the arguments ('A GEOGRAPHY object.'); only valid case for o003/o005 is kdda56a8b574f `SELECT ST_SYMDIFFERENCE ( 1 , 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-symdifference" = "9a2c1a876442d1b0dc8558830056123e2f0f30c72e87e704c5f956ff02d34c24"
+
+[review.definitions]
+"sf.functions.st-symdifference" = "34aaf54d2d43b05c438361719a7ce4226d2f0370ed941d17662d66c85900b556"
+
+[[review]]
+id = "functions-098"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-union",
+]
+note = "b, ruling 8': page types the arguments ('A GEOGRAPHY object.'); only valid case for o003/o005 is k5b42b18ab249 `SELECT ST_UNION ( 1 , 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-union" = "b4835474f166a8ef115383e65fa6ce386961b2a7f595e200f58619f5e6e51420"
+
+[review.definitions]
+"sf.functions.st-union" = "0ae8fe5794f267652b851378314a370d6ac7186515b9e8a91bb1b8d0ad640414"
+
+[[review]]
+id = "functions-099"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-within",
+]
+note = "b, ruling 8': page types the arguments ('A GEOGRAPHY object'/'A GEOMETRY object'); only valid case for o003/o005/o007/o009 is kbb3d92654e05 `SELECT ST_WITHIN ( 1 , 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-within" = "0eeebffc18be66b9d5ac013189fbf36567fbe15eed1c99965e246709112929e5"
+
+[review.definitions]
+"sf.functions.st-within" = "8d79eed1cf439591492fa9d642d5dfaf46b1224fb3891ad7bc40618ed24ce839"
+
+[[review]]
+id = "functions-100"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-x",
+]
+note = "b, ruling 8': page types the argument ('must be an expression of the type GEOGRAPHY or GEOMETRY'); only valid case for o003 is k5c5b16d0b402 `SELECT ST_X ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-x" = "79006f7adf3d4c829e25513b7432684f2a6f2a5b13b7ccef7256ce28168e1fdc"
+
+[review.definitions]
+"sf.functions.st-x" = "3808f43ac576628d75236d130a22906903dfb2a1434fbcfa84f7779a202c545c"
+
+[[review]]
+id = "functions-101"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-xmax",
+]
+note = "b, ruling 8': page types the argument ('The argument must be an expression of type GEOGRAPHY or GEOMETRY'); only valid case for o003 is k49a1385d002b `SELECT ST_XMAX ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-xmax" = "0aa775ba5bbf4e6ae4e54506144138bca559ee8ebea1615baf44c6ae09d04948"
+
+[review.definitions]
+"sf.functions.st-xmax" = "c868e290e045f9f25a7ea0679f3c5b035208216c13bc272f45eaa224ca62824b"
+
+[[review]]
+id = "functions-102"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-xmin",
+]
+note = "b, ruling 8': page types the argument ('The argument must be an expression of type GEOGRAPHY or GEOMETRY'); only valid case for o003 is k790bae289a87 `SELECT ST_XMIN ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-xmin" = "e5f37a511e9c1dd4e3b409514aaf97147363b718d1d083cd9cf57b595443e337"
+
+[review.definitions]
+"sf.functions.st-xmin" = "c8513d10b34d5af49c330a819284776f50a3ac322166a8191449c9ee83550264"
+
+[[review]]
+id = "functions-103"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-y",
+]
+note = "b, ruling 8': page types the argument ('must be an expression of the type GEOGRAPHY or GEOMETRY'); only valid case for o003 is k86d406f5a781 `SELECT ST_Y ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-y" = "7bdf0d7d252a241e0a5c13582d038211eeff6059119f69a0006a16ce3c8f39e1"
+
+[review.definitions]
+"sf.functions.st-y" = "65c209c192fe5db697c63f5896094bb65c41586414558b3c9de10eb290011ed7"
+
+[[review]]
+id = "functions-104"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-ymax",
+]
+note = "b, ruling 8': page types the argument ('The argument must be an expression of type GEOGRAPHY or GEOMETRY'); only valid case for o003 is kc8c534bd1424 `SELECT ST_YMAX ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-ymax" = "91d6fdf7387c9e96cabc39fbad0c82dcc26364827372864ee7724cfac1f2057c"
+
+[review.definitions]
+"sf.functions.st-ymax" = "876e66874195aa7eb4d80a1009fcb16737b8a8ed3aafc24f6e23e967cf15b57f"
+
+[[review]]
+id = "functions-105"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.st-ymin",
+]
+note = "b, ruling 8': page types the argument ('The argument must be an expression of type GEOGRAPHY or GEOMETRY'); only valid case for o003 is kbbd4064b58f7 `SELECT ST_YMIN ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.st-ymin" = "e531da2c829c83fb9c2e1cec42ed9a603056d1f49fddfa15615a3b6a906499b3"
+
+[review.definitions]
+"sf.functions.st-ymin" = "5ed259f9d447e97b1fa34474146bb9340374c8dc1747df30f6ce279beea29295"
+
+[[review]]
+id = "functions-106"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.timeadd",
+]
+note = "b, ruling 8': page: 'date_or_time_expr must evaluate to a date, time, or timestamp'; only valid case for o007 is k13addeec5564 `SELECT TIMEADD ( DAY , 1 , 1 ) ;`, integer 1 for the date/time, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.timeadd" = "9ece8fc37c1d455802f160c95155c6708bbf903b1e621376d5da340a171d126a"
+
+[review.definitions]
+"sf.functions.timeadd" = "1c7386eb0bd78284fdb45cff2400c4fdce0ca6291b2b11ba1625e3342fff2b9a"
+
+[[review]]
+id = "functions-107"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.timediff",
+]
+note = "b, ruling 8': page: date_or_time_expr1/2 'Must be a date, a time, a timestamp'; every valid case for o005/o007 uses integer 1: kaff362f392fc `SELECT TIMEDIFF ( DAY , 1 , 1 ) ;` (also k3e581fdffeba), refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.timediff" = "ed7b3b22f25275741ec8a077744b1b917bbe6bf34241d0d63730a9a59d62dd22"
+
+[review.definitions]
+"sf.functions.timediff" = "d26b4a66ed8bf83b8221e6d661116a66e4a09195fef3277fa0aae5ab6e7bdc12"
+
+[[review]]
+id = "functions-108"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.timestampadd",
+]
+note = "b, ruling 8': page: 'date_or_time_expr must evaluate to a date, time, or timestamp'; only valid case for o007 is k3db8601791f6 `SELECT TIMESTAMPADD ( DAY , 1 , 1 ) ;`, integer 1 for the date/time, refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.timestampadd" = "e4c5e7afba831d9b3710bbf09c868618793d2ad2cfdbb0d5aeb8b755c499d4cf"
+
+[review.definitions]
+"sf.functions.timestampadd" = "75780470c3317b9917f3b6ff77d51a17e8e1d47b15336f5e8178112dfe66faa8"
+
+[[review]]
+id = "functions-109"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.timestampdiff",
+]
+note = "b, ruling 8': page: date_or_time_expr1/2 'Must be a date, a time, a timestamp'; every valid case for o005/o007 uses integer 1: k08440d9159cf `SELECT TIMESTAMPDIFF ( DAY , 1 , 1 ) ;` (also k27b5661830d8), refused errno 1044 (type)."
+
+[review.fingerprints]
+"sf.functions.timestampdiff" = "8c6e85d8751b445246c90145315f818ca1cbf7e71017303d4178453133932596"
+
+[review.definitions]
+"sf.functions.timestampdiff" = "966506d1d5e416d1251cc05b9bb0c4776b57d8e817a47b2ee395fe874a274029"
+
+[[review]]
+id = "functions-110"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.to-object",
+]
+note = "b, ruling 8': signature is <expr> but prose types it: 'An expression that evaluates to a VARIANT that contains an OBJECT' ('all other input values' error); only valid case for o003 is k011800a00731 `SELECT TO_OBJECT ( 1 ) ;`, refused errno 1007 (type)."
+
+[review.fingerprints]
+"sf.functions.to-object" = "3557ea635214175ee66b4ddfeeec78d3ce776fb9f7ece30a3211f76ee0d5fcba"
+
+[review.definitions]
+"sf.functions.to-object" = "a857630783687d14e58d32f74ca6a7396ee0d9049096896e6c3c051ddb6a4601"
+
+[[review]]
+id = "functions-111"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.year.day",
+]
+note = "b, ruling 8': page types the argument (`DAY( <date_interval_or_timestamp_expr> )`, 'A date, an interval, or a timestamp'); only valid case for o003 is k9cf808751990 `SELECT DAY ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
+
+[review.fingerprints]
+"sf.functions.year.day" = "3fc80bde2f578adf6c2cf6e3a3f202f426b541369d18008ea31371a9e7fbd1b0"
+
+[review.definitions]
+"sf.functions.year.day" = "21acdfc0b344bdcd2a73836d132b2bdf0891d8c4a1dbaac4db83088f0437dc6c"
+
+[[review]]
+id = "functions-112"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.year.dayofmonth",
+]
+note = "b, ruling 8': page types the argument (`DAYOFMONTH( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is ka742924220e7 `SELECT DAYOFMONTH ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
+
+[review.fingerprints]
+"sf.functions.year.dayofmonth" = "14810dee404aa694a6569338d0387733d2f960d822c9e67c48a0290a8ce304ae"
+
+[review.definitions]
+"sf.functions.year.dayofmonth" = "0a66dc1db92f131d37811a730a2303e3016e2adba488c8cedb72568507580a41"
+
+[[review]]
+id = "functions-113"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.year.dayofweek",
+]
+note = "b, ruling 8': page types the argument (`DAYOFWEEK( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is ka503e8fa7e29 `SELECT DAYOFWEEK ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
+
+[review.fingerprints]
+"sf.functions.year.dayofweek" = "9a17a978eccf3efb6d6ba2b16dc1514142014824aa50d7c0e483d5f4816fc078"
+
+[review.definitions]
+"sf.functions.year.dayofweek" = "7e1c84bd29fd0d83b649959f1252b3be03a3d23918f2fa003fa92bdeb6852e5e"
+
+[[review]]
+id = "functions-114"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.year.dayofweekiso",
+]
+note = "b, ruling 8': page types the argument (`DAYOFWEEKISO( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is k5ca1f1e09b6a `SELECT DAYOFWEEKISO ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
+
+[review.fingerprints]
+"sf.functions.year.dayofweekiso" = "35d60ea0adfa47257e4311d9f1a692cdafe9a6bf7ec55c72d9b0ba8c482278db"
+
+[review.definitions]
+"sf.functions.year.dayofweekiso" = "47023e90ab1e59dee63aa2056349af7d88279f7847e53bd9bdae065fdab63e73"
+
+[[review]]
+id = "functions-115"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.year.dayofyear",
+]
+note = "b, ruling 8': page types the argument (`DAYOFYEAR( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is kadb51958688c `SELECT DAYOFYEAR ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
+
+[review.fingerprints]
+"sf.functions.year.dayofyear" = "5d9f4c3bf2486ccb65034a2dfd320d7b030bd8ba3ddd07827257c1d1d4978176"
+
+[review.definitions]
+"sf.functions.year.dayofyear" = "f79713ba3b7d1bf5fd614a0b03c2090aa634915c229109efb87ff17f38819f69"
+
+[[review]]
+id = "functions-116"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.year.month",
+]
+note = "b, ruling 8': page types the argument (`MONTH( <date_interval_or_timestamp_expr> )`, 'A date, an interval, or a timestamp'); only valid case for o003 is k5c8590257509 `SELECT MONTH ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
+
+[review.fingerprints]
+"sf.functions.year.month" = "995511ac8ad464d09247d61504bda0abb6f0b900e0aa0b9a79047ea33eab4b02"
+
+[review.definitions]
+"sf.functions.year.month" = "3b027f99e3d87229a7d79fe462cdc126148332bfb5fec4f62f4e6e182164a701"
+
+[[review]]
+id = "functions-117"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.year.quarter",
+]
+note = "b, ruling 8': page types the argument (`QUARTER( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is k67585cac7275 `SELECT QUARTER ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
+
+[review.fingerprints]
+"sf.functions.year.quarter" = "6c3a6ecb4edb80f0ec78a099eb8cb977f8878258454dbb9d26ef5a13eb742582"
+
+[review.definitions]
+"sf.functions.year.quarter" = "05420c02459ee13e80d36a47798753485ce857d8b0c5218702d9e710e1ada0e8"
+
+[[review]]
+id = "functions-118"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.year.week",
+]
+note = "b, ruling 8': page types the argument (`WEEK( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is k6523ba91ccaa `SELECT WEEK ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
+
+[review.fingerprints]
+"sf.functions.year.week" = "c14c1718ebaa01ed39f066fcd9f34026f3feb22c1bb946f6a024ccb99bc2d55b"
+
+[review.definitions]
+"sf.functions.year.week" = "c853bd04ab2b5d8264ca8930d8b1643377ea010f50129c140998f9dcf42e8808"
+
+[[review]]
+id = "functions-119"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.year.weekiso",
+]
+note = "b, ruling 8': page types the argument (`WEEKISO( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is kf763e02c2fa5 `SELECT WEEKISO ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
+
+[review.fingerprints]
+"sf.functions.year.weekiso" = "f16923b1727480fc4276123b22897b51f01e5258df92adfa0c76e4f0d4f80f52"
+
+[review.definitions]
+"sf.functions.year.weekiso" = "928294d6d39df8746e9d307b15633dd5d3dbe314a9efdb41ec39478776f12481"
+
+[[review]]
+id = "functions-120"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.year.weekofyear",
+]
+note = "b, ruling 8': page types the argument (`WEEKOFYEAR( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is kf81404b21f19 `SELECT WEEKOFYEAR ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
+
+[review.fingerprints]
+"sf.functions.year.weekofyear" = "3f0593eb50fb2b0c3f1caa54b06396dc15d84d5c338863f0a9ba07c440f4ed3f"
+
+[review.definitions]
+"sf.functions.year.weekofyear" = "a831fa3b38add1ee09287738d506d999c3bc65d8d625547f70c613b56eb4584c"
+
+[[review]]
+id = "functions-121"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.year.year",
+]
+note = "b, ruling 8': page types the argument (`YEAR( <date_interval_or_timestamp_expr> )`, 'A date, an interval, or a timestamp'); only valid case for o003 is k2d2a4b30e683 `SELECT YEAR ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
+
+[review.fingerprints]
+"sf.functions.year.year" = "db226d099380543b47b69cc71b3df3574af75268aa991c83b3c0bfe237811471"
+
+[review.definitions]
+"sf.functions.year.year" = "735e8d2455d30532f933f6471c5217e62ec1153c1519a32771a2c3f3255b80f9"
+
+[[review]]
+id = "functions-122"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.year.yearofweek",
+]
+note = "b, ruling 8': page types the argument (`YEAROFWEEK( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is k3ee71b5b5a22 `SELECT YEAROFWEEK ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
+
+[review.fingerprints]
+"sf.functions.year.yearofweek" = "3743f828e898ff89aaf1a442fd4436c237f2220c46dbaac9472be80880193579"
+
+[review.definitions]
+"sf.functions.year.yearofweek" = "251ef042852b76799b21b4825c9b574fb95a54891c969939d5e0f48fbb5f776c"
+
+[[review]]
+id = "functions-123"
+family = "functions"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T04:52:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.functions.year.yearofweekiso",
+]
+note = "b, ruling 8': page types the argument (`YEAROFWEEKISO( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is k879edb987d6f `SELECT YEAROFWEEKISO ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
+
+[review.fingerprints]
+"sf.functions.year.yearofweekiso" = "f559d8a46daa869a60856fb9a2906eb99b0cd2180db6c3c37b29ce3cfca15e33"
+
+[review.definitions]
+"sf.functions.year.yearofweekiso" = "99142578d596d4c5a58552cff783581a017b0d4e1d0db8037f3129b9ddac000f"
