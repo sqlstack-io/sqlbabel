@@ -13,6 +13,8 @@ pub const TEXT_TYPE_STARTS: &[&str] = &[
     "GEOMETRY",
     "GEOGRAPHY",
 ];
+/// How Databricks marks a nested field that holds no NULL in the recorded rows, which no conversion claims.
+pub const NOT_NULL_MARKER: &str = " NOT NULL";
 /// How a decimal type starts, before its precision and scale.
 pub const DECIMAL_START: &str = "DECIMAL(";
 /// How a TIME type with a precision starts.
@@ -85,6 +87,7 @@ pub const ERROR_CLASS_KINDS: &[(&str, ErrorKind)] = &[
     ("ILLEGAL_SEQUENCE_BOUNDARIES", ErrorKind::InvalidArgument),
     ("COLLECTION_SIZE_LIMIT_EXCEEDED", ErrorKind::InvalidArgument),
     ("USER_RAISED_EXCEPTION", ErrorKind::UserRaised),
+    ("MALFORMED_RECORD_IN_PARSING", ErrorKind::JsonParse),
     ("INVALID_IP_ADDRESS", ErrorKind::InvalidArgument),
     ("INVALID_CIDR_BLOCK", ErrorKind::InvalidArgument),
     (
@@ -154,9 +157,19 @@ pub const FORMAT_PROPERTY: &str = "file_format_property";
 pub const TABLE_FORMAT: &str = "DELTA";
 /// The parser's nodes of a function call: a plain call, and one with an aggregate's DISTINCT, ORDER BY or FILTER.
 pub const CALL_NODES: &[&str] = &["function", "aggregate_function"];
-/// The functions an effect case may call, by name: built-ins that read only their arguments; any other may read files, secrets, the caller's identity or the workspace.
+/// The functions an effect case may call, by name: built-ins that read only their arguments, and `current_timezone`, which reads only the session's time zone; any other may read files, secrets, the caller's identity or the workspace.
 pub const EFFECT_FUNCTIONS: &[&str] = &[
-    "abs", "lower", "upper", "length", "concat", "substr", "round", "mod", "coalesce", "array",
+    "abs",
+    "lower",
+    "upper",
+    "length",
+    "concat",
+    "substr",
+    "round",
+    "mod",
+    "coalesce",
+    "array",
+    "current_timezone",
 ];
 /// The alias a table-rows probe gives its table, so it orders by the whole row; no case names a column so.
 pub const PROBE_ROW_ALIAS: &str = "sqlbabel_probe_row";

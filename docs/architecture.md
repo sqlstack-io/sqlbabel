@@ -470,7 +470,7 @@ refuse when `RECORDER=0`. Every target needs `DIALECT`; no dialect is the defaul
 |---|---|
 | `make pending DIALECT=<d>` | Lists what is not recorded yet: the syntax suite's unmet obligations (`syntax-coverage missing`) and, for Snowflake, writes the translation suite's pending cases. |
 | `make check-syntax DIALECT=<d>` | Reparses every recorded syntax case of `coverage/syntax-<d>` (`coverage/syntax` for Snowflake) and compares with its receipts: `syntax-coverage diff` against the baseline where there is one, `summary` otherwise. `make check-ci` runs it for Snowflake, SQLite and DuckDB. |
-| `make record-syntax DIALECT=<d>` | Runs the dialect's syntax referee, `scripts/run_<d>_receipts.py run`, with its arguments in `RECORD_ARGS`. Snowflake's capture tool and the Postgres referee are not in the repository yet, so it refuses those. |
+| `make record-syntax DIALECT=<d>` | Runs the dialect's syntax referee, `scripts/run_<d>_receipts.py run`, with its arguments in `RECORD_ARGS`. Snowflake's capture tool is not in the repository yet, so it refuses Snowflake. |
 | `make check-convert DIALECT=snowflake [CASES=<folder>]` | Replays recorded translations on DuckDB (`make verify-recorded`, or only `CASES`). |
 | `make record-convert DIALECT=snowflake` | Writes the pending cases and records them on Snowflake (Flow, below). |
 

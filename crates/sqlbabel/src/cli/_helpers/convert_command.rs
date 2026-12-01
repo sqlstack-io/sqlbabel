@@ -973,10 +973,12 @@ fn dialect_report(
         })
         .cloned()
         .collect();
+    let macros = with_helpers(Vec::new(), &converted_sql);
     Ok(ConvertReport {
         converted: refusals.is_empty(),
         profile: reporting.profile.to_owned(),
         assumptions,
+        macros,
         sql: converted_sql,
         divergence_failures: divergence_failures(&divergences, policy),
         divergences: listed(divergences),
