@@ -471,6 +471,9 @@ pub struct CreateIndex {
     /// Snowflake: CREATE OR REPLACE INDEX
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub or_replace: bool,
+    /// SQLite: the schema written before the index's name
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub schema: Option<Identifier>,
 }
 
 impl CreateIndex {
@@ -491,6 +494,7 @@ impl CreateIndex {
             with_options: Vec::new(),
             on_filegroup: None,
             or_replace: false,
+            schema: None,
         }
     }
 }
