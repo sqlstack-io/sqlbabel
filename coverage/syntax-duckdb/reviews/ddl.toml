@@ -2,68 +2,6 @@
 # unchanged; a changes_requested review names what blocks the form at that fingerprint.
 
 [[review]]
-id = "dd-ddl-001"
-family = "ddl"
-parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
-reviewed_utc = "2026-12-01T03:30:00Z"
-verdict = "approved"
-forms = [
-  "dd.ddl.alter-table.add-constraint",
-  "dd.ddl.alter-table.alter",
-  "dd.ddl.alter-table.drop",
-  "dd.ddl.alter-table.rename-to",
-  "dd.ddl.alter-table.rename-to.syntax",
-  "dd.ddl.alter-view",
-  "dd.ddl.comment-on",
-  "dd.ddl.create-index.drop-index",
-  "dd.ddl.create-macro",
-  "dd.ddl.create-schema",
-  "dd.ddl.create-schema.nested",
-  "dd.ddl.create-sequence.if-not-exists",
-  "dd.ddl.create-table.as",
-  "dd.ddl.create-trigger.drop-trigger-on",
-  "dd.ddl.create-view.secure",
-  "dd.ddl.create-view.view-as",
-]
-note = "Read in full under review brief version 1 against the pinned duckdb-web b68c2955 page and its railroad diagrams (byte-equal to the recorded page hashes), the obligations, the cases with their DuckDB 2.0.0 receipts and the parse trees of the parser at b615ee93a; every scored case agrees with its DuckDB receipt."
-
-[review.fingerprints]
-"dd.ddl.alter-table.add-constraint" = "f88c34329c3a5b27c7b6be22406bf7c26203ff7a71fca78dc6477b345d5066af"
-"dd.ddl.alter-table.alter" = "f60b82acb02d1d8c557cf0428ef58437165de290aef3772e58fcab42cb67a9eb"
-"dd.ddl.alter-table.drop" = "380b1d7f8a917e20de1cadef57160e94adb89e93cd67a1ec82cd9d718bfecd48"
-"dd.ddl.alter-table.rename-to" = "78e175c1f9c86caaf6d345c4ddf0a1d8561a6ea3a4b36f33f401a8ff94635970"
-"dd.ddl.alter-table.rename-to.syntax" = "ea6b5ea8639f3e1541a57dbbd556401a4080c5e1c361f328acbf3405e8cdad9a"
-"dd.ddl.alter-view" = "1a0717a6dba266c3e1d5c6a17c30e614ec77dbd9115c3717279401e1b8877aac"
-"dd.ddl.comment-on" = "4e571dd9427c9417284b82ad25bab6055d8c61474a3016cafabbe1ee119724df"
-"dd.ddl.create-index.drop-index" = "b52ed2c0c6ac75b86901c5d20fe699faa652068c9ee5f756e33139693631f8ba"
-"dd.ddl.create-macro" = "34b556952f5d9cdf460c0bd64a35dcfa1e33a872b221abd0f4b046ce137bca57"
-"dd.ddl.create-schema" = "1f7a744daca0248bbb693ba0672e01ed1a59a67772c9fe5a087661810b34bdb8"
-"dd.ddl.create-schema.nested" = "a6b2b3501c670a7091996cf5e723126fe4312f6dfcc44457c910c2303f332e01"
-"dd.ddl.create-sequence.if-not-exists" = "1a247d7335bb0abd865cfee09d9f2ab9f7ee14ec51f4b4edcbff034275954195"
-"dd.ddl.create-table.as" = "a045acbb9b00bed29bf3b1ae636a5e277915714b4bfaf80911749447f7bd3de6"
-"dd.ddl.create-trigger.drop-trigger-on" = "68af4cfd807927d4ff416003d6c710d2ec0a22f7e58f6d97b865537764ece619"
-"dd.ddl.create-view.secure" = "042aca81ef0a81064b516d255c9b39ccd35b8385694f414ab8c82516f90fd2c4"
-"dd.ddl.create-view.view-as" = "d065bfd368cadc93ac815a0996cbc43a246f6c325ef171ec6535d4f4505f2cb5"
-
-[review.definitions]
-"dd.ddl.alter-table.add-constraint" = "1b64f793946d6b622404b01075d988ef09249e3385cad250c931cea3d974d4df"
-"dd.ddl.alter-table.alter" = "564e914e3f6901eed9c97e6f0848f2753e1fd5154109a5341e5a1907b0cd395e"
-"dd.ddl.alter-table.drop" = "79c9079cbf876350f62fe8ef98bdef13d2dc168d3c080f6cc275dccbe86da9a3"
-"dd.ddl.alter-table.rename-to" = "e8382cbad3ce0bc08f922f78c0248034fb1cc355e9c648ba2b023b91256f8d3d"
-"dd.ddl.alter-table.rename-to.syntax" = "81fcb2423f96fe87328cec475c06b60c888204761f9f869f6b5ec5df12b7892a"
-"dd.ddl.alter-view" = "037c34d3b15325f734654dca3242f459bc7b3aa9432077023efeb73d683fbef4"
-"dd.ddl.comment-on" = "e9580428d1c26a44860d99398ead8195e7352f681908e28ef8e140321b487267"
-"dd.ddl.create-index.drop-index" = "da24c21a71d99bdc76b5c5ebb3dc84663221c1f212689c6c228820b161f982b5"
-"dd.ddl.create-macro" = "7a01710c9ab039898b74c6efae95e6bd24ddc08f988e81451e50b1d7d09e6a9f"
-"dd.ddl.create-schema" = "81373602d2e055772d70085280b00b837995a176ea877acba87d6921791632b7"
-"dd.ddl.create-schema.nested" = "0bd051f9668c0255bb32b6ce6bf9147dd4b6f361bb3db9620ca985e5b804a23d"
-"dd.ddl.create-sequence.if-not-exists" = "b49ba32a03be687858659da8eba3be8396e16dcd738152c5a123b6e4ff37d337"
-"dd.ddl.create-table.as" = "d84df7c16721efc60d314b0f3ae4308269b27e33b9a9a75d2a05f57c61f03235"
-"dd.ddl.create-trigger.drop-trigger-on" = "d48cdfcf7e06ff0ffccf4b95588f8fd13563cc55e7929a5ef411aca9f5e975de"
-"dd.ddl.create-view.secure" = "4a9b0e9c3acfccea941b9546f7311455c0550ef221ce6a178ad4728848661d38"
-"dd.ddl.create-view.view-as" = "f4e8f912c6f5cf96ff3454701eda5bc6949206df6ab74ecd3f508d0a9e1636a1"
-
-[[review]]
 id = "dd-ddl-002"
 family = "ddl"
 parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
@@ -135,12 +73,233 @@ note = "The tree loses meaning — field-name quoting lost: o055 kc931176c685f S
 id = "dd-ddl-006"
 family = "ddl"
 parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
-reviewed_utc = "2026-12-01T16:26:59Z"
-verdict = "changes_requested"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.alter-table.add-constraint",
+]
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 13 pairs give identical results, catalog, settings, variables and table rows. 18 pairs raise the same error, with the same state, on both spellings. Each counts only because a pair making the same change on this form succeeded with identical results: A name in backquotes, 2 pairs from cases kbda8bc8db466, kd511f902ed94, is covered by [ALTER TABLE t1 ADD CONSTRAINT \"SELECT\" PRIMARY KEY ( c1 )] ~ [ALTER TABLE t1 ADD CONSTRAINT `SELECT` PRIMARY KEY ( c1 )] (case k17e5c80bcacb, after the standard setup). A comma added at the end, 12 pairs from cases k429f9f345644, k51b5adf408b8, k6160862cd9af, k8ad884425040, kbda8bc8db466, kd511f902ed94, is covered by [ALTER TABLE t1 ADD CONSTRAINT \"SELECT\" PRIMARY KEY ( c1 )] ~ [ALTER TABLE t1 ADD CONSTRAINT \"SELECT\" PRIMARY KEY ( c1 , )] (case k17e5c80bcacb, after the standard setup). A name written as a string literal, 4 pairs from cases k429f9f345644, k8ad884425040, kd511f902ed94, is covered by [ALTER TABLE t1 ADD CONSTRAINT \"SELECT\" PRIMARY KEY ( c1 )] ~ [ALTER TABLE 't1' ADD CONSTRAINT \"SELECT\" PRIMARY KEY ( c1 )] (case k17e5c80bcacb, after the standard setup)."
+
+[review.fingerprints]
+"dd.ddl.alter-table.add-constraint" = "f88c34329c3a5b27c7b6be22406bf7c26203ff7a71fca78dc6477b345d5066af"
+
+[review.definitions]
+"dd.ddl.alter-table.add-constraint" = "1b64f793946d6b622404b01075d988ef09249e3385cad250c931cea3d974d4df"
+
+[[review]]
+id = "dd-ddl-007"
+family = "ddl"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.alter-table.alter",
+]
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 8 pairs give identical results, catalog, settings, variables and table rows. 13 pairs raise the same error, with the same state, on both spellings. Each counts only because a pair making the same change on this form succeeded with identical results: A name in backquotes, 3 pairs from cases k1bf53ab1ca2c, kda1b1bd3b5c0, kdc2653552b87, is covered by [ALTER TABLE \"SELECT\" . s1 . t1 ALTER c1 SET DEFAULT 1] ~ [ALTER TABLE `SELECT` . s1 . t1 ALTER c1 SET DEFAULT 1] (after CREATE TABLE t1 (c1 INTEGER, c2 INTEGER); INSERT INTO t1 VALUES (1, 2), (3, 4); CREATE TABLE t2 (c1 INTEGER, c2 INTEGER); INSERT INTO t2 VALUES (1, 5); CREATE TABLE t3 (c1 INTEGER, c2 INTEGER); INSERT INTO t3 VALUES (7, 8); ATTACH ':memory:' AS \"SELECT\"; CREATE SCHEMA \"SELECT\".s1; CREATE TABLE \"SELECT\".s1.t1 (c1 INTEGER, c2 INTEGER)). A comma added at the end, 8 pairs from cases k1bf53ab1ca2c, k32c311d59719, k8449080422cc, kb0f42158454c, kda1b1bd3b5c0, kdc2653552b87, ke6b35754df16, kf380b8ae2d40, is covered by [ALTER TABLE IF EXISTS s1 . t1 ALTER COLUMN c1 SET DEFAULT 1] ~ [ALTER TABLE IF EXISTS s1 . t1 ALTER COLUMN c1 SET DEFAULT 1 ,] (case k7305a5f17699, after the case's own setup). A name written as a string literal, 2 pairs from cases k32c311d59719, kdc2653552b87, is covered by [ALTER TABLE t1 ALTER c1 SET DEFAULT 1] ~ [ALTER TABLE 't1' ALTER c1 SET DEFAULT 1] (case kbf0f23bb1e6f, after the standard setup)."
+
+[review.fingerprints]
+"dd.ddl.alter-table.alter" = "f60b82acb02d1d8c557cf0428ef58437165de290aef3772e58fcab42cb67a9eb"
+
+[review.definitions]
+"dd.ddl.alter-table.alter" = "564e914e3f6901eed9c97e6f0848f2753e1fd5154109a5341e5a1907b0cd395e"
+
+[[review]]
+id = "dd-ddl-008"
+family = "ddl"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.alter-table.drop",
+]
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 11 pairs give identical results, catalog, settings, variables and table rows. 25 pairs raise the same error, with the same state, on both spellings. Each counts only because a pair making the same change on this form succeeded with identical results: A name in backquotes, 4 pairs from cases k4da9ed79316d, k572867e71a88, k5c38b10ade7f, k85135a46e872, is covered by [ALTER TABLE \"SELECT\" DROP c1] ~ [ALTER TABLE `SELECT` DROP c1] (after CREATE TABLE t1 (c1 INTEGER, c2 INTEGER); INSERT INTO t1 VALUES (1, 2), (3, 4); CREATE TABLE t2 (c1 INTEGER, c2 INTEGER); INSERT INTO t2 VALUES (1, 5); CREATE TABLE t3 (c1 INTEGER, c2 INTEGER); INSERT INTO t3 VALUES (7, 8); CREATE TABLE \"SELECT\" (c1 INTEGER, c2 INTEGER); INSERT INTO \"SELECT\" VALUES (1, 2)). A comma added at the end, 13 pairs from cases k231b00729b6e, k429ab430d67c, k4da9ed79316d, k572867e71a88, k5c38b10ade7f, k6d7ce17cedf7, k78143fd5be23, k85135a46e872, k9e039d2ecd9a, k9f28d24bf594, ka18c9e448483, ka396eed4f880, kd3c2461cbc70, is covered by [ALTER TABLE IF EXISTS memory . s1 . t1 DROP COLUMN IF EXISTS c1 . f1 . f1] ~ [ALTER TABLE IF EXISTS memory . s1 . t1 DROP COLUMN IF EXISTS c1 . f1 . f1 ,] (case k5dc267bf333b, after the case's own setup). COLUMN left out, 1 pair from case k6d7ce17cedf7, is covered by [ALTER TABLE IF EXISTS memory . s1 . t1 DROP COLUMN IF EXISTS c1 . f1 . f1] ~ [ALTER TABLE IF EXISTS memory . s1 . t1 DROP IF EXISTS c1 . f1 . f1] (case k5dc267bf333b, after the case's own setup). A name written as a string literal, 7 pairs from cases k572867e71a88, k6d7ce17cedf7, k78143fd5be23, k85135a46e872, k9f28d24bf594, ka396eed4f880, kd3c2461cbc70, is covered by [ALTER TABLE t1 DROP c1] ~ [ALTER TABLE 't1' DROP c1] (case k6af9e6660a36, after the standard setup)."
+
+[review.fingerprints]
+"dd.ddl.alter-table.drop" = "380b1d7f8a917e20de1cadef57160e94adb89e93cd67a1ec82cd9d718bfecd48"
+
+[review.definitions]
+"dd.ddl.alter-table.drop" = "79c9079cbf876350f62fe8ef98bdef13d2dc168d3c080f6cc275dccbe86da9a3"
+
+[[review]]
+id = "dd-ddl-009"
+family = "ddl"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.alter-table.rename-to",
+]
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 6 pairs give identical results, catalog, settings, variables and table rows. 41 pairs raise the same error, with the same state, on both spellings. Each counts only because a pair making the same change on this form succeeded with identical results: A name in backquotes, 4 pairs from cases k3409d691cb37, kbbfd0c3b0750, ke3a4983235bd, kf6c50e3646dd, is covered by [ALTER TABLE t1 RENAME \"SELECT\" TO c2] ~ [ALTER TABLE t1 RENAME `SELECT` TO c2] (after CREATE TABLE t1 (c1 INTEGER, \"SELECT\" INTEGER)). A comma added at the end, 15 pairs from cases k3409d691cb37, k5b6dc915609a, k6cbe6c15a910, k6e6acc86ee99, k7100eeb13008, k76472317f537, k9c6bc5d38c6e, kb964d2297f7c, kbbfd0c3b0750, ke0426253680b, ke3a4983235bd, kf58c602df7f2, kf6c50e3646dd, kf73918d6ded6, kf7cf671216bc, is covered by [ALTER TABLE IF EXISTS memory . s1 . t1 RENAME COLUMN c1 . f1 . f1 TO c2] ~ [ALTER TABLE IF EXISTS memory . s1 . t1 RENAME COLUMN c1 . f1 . f1 TO c2 ,] (case k430371235ee7, after the case's own setup). A name written as a string literal, 22 pairs from cases k3409d691cb37, k5b6dc915609a, k6cbe6c15a910, k6e6acc86ee99, k7100eeb13008, k76472317f537, k9c6bc5d38c6e, kb964d2297f7c, kbbfd0c3b0750, ke0426253680b, ke3a4983235bd, kf58c602df7f2, kf6c50e3646dd, kf73918d6ded6, kf7cf671216bc, is covered by [ALTER TABLE IF EXISTS memory . s1 . t1 RENAME COLUMN c1 . f1 . f1 TO c2] ~ [ALTER TABLE IF EXISTS memory . s1 . t1 RENAME COLUMN c1 . f1 . f1 TO 'c2'] (case k430371235ee7, after the case's own setup)."
+
+[review.fingerprints]
+"dd.ddl.alter-table.rename-to" = "78e175c1f9c86caaf6d345c4ddf0a1d8561a6ea3a4b36f33f401a8ff94635970"
+
+[review.definitions]
+"dd.ddl.alter-table.rename-to" = "e8382cbad3ce0bc08f922f78c0248034fb1cc355e9c648ba2b023b91256f8d3d"
+
+[[review]]
+id = "dd-ddl-010"
+family = "ddl"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.alter-table.rename-to.syntax",
+]
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 16 pairs give identical results, catalog, settings, variables and table rows. 14 pairs raise the same error, with the same state, on both spellings. Each counts only because a pair making the same change on this form succeeded with identical results: A name in backquotes, 2 pairs from cases k247615eaeb17, kf0f3d857493f, is covered by [ALTER TABLE t1 RENAME TO \"SELECT\"] ~ [ALTER TABLE t1 RENAME TO `SELECT`] (case k18371b508206, after the standard setup). A comma added at the end, 6 pairs from cases k247615eaeb17, k5c3ee140cf0b, k865cc5ffef3d, ka48b353e2863, ke0412794c743, kf0f3d857493f, is covered by [ALTER TABLE IF EXISTS s1 . t1 RENAME TO n2] ~ [ALTER TABLE IF EXISTS s1 . t1 RENAME TO n2 ,] (case k0f2a7e934910, after the case's own setup). A name written as a string literal, 6 pairs from cases k247615eaeb17, k5c3ee140cf0b, k865cc5ffef3d, ka48b353e2863, ke0412794c743, kf0f3d857493f, is covered by [ALTER TABLE IF EXISTS s1 . t1 RENAME TO n2] ~ [ALTER TABLE IF EXISTS s1 . t1 RENAME TO 'n2'] (case k0f2a7e934910, after the case's own setup)."
+
+[review.fingerprints]
+"dd.ddl.alter-table.rename-to.syntax" = "ea6b5ea8639f3e1541a57dbbd556401a4080c5e1c361f328acbf3405e8cdad9a"
+
+[review.definitions]
+"dd.ddl.alter-table.rename-to.syntax" = "81fcb2423f96fe87328cec475c06b60c888204761f9f869f6b5ec5df12b7892a"
+
+[[review]]
+id = "dd-ddl-011"
+family = "ddl"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.alter-view",
+]
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 5 pairs give identical results, catalog, settings, variables and table rows. 4 pairs raise the same error, with the same state, on both spellings. Each counts only because a pair making the same change on this form succeeded with identical results: A name in backquotes, 1 pair from case ka9a29960cf54, is covered by [ALTER VIEW v1 RENAME TO \"SELECT\"] ~ [ALTER VIEW v1 RENAME TO `SELECT`] (case k0f33ff3be4ca, after the standard setup). A name written as a string literal, 3 pairs from cases k75b88acead8b, k77091236bbf3, ka9a29960cf54, is covered by [ALTER VIEW v1 RENAME TO \"SELECT\"] ~ [ALTER VIEW 'v1' RENAME TO \"SELECT\"] (case k0f33ff3be4ca, after the standard setup)."
+
+[review.fingerprints]
+"dd.ddl.alter-view" = "1a0717a6dba266c3e1d5c6a17c30e614ec77dbd9115c3717279401e1b8877aac"
+
+[review.definitions]
+"dd.ddl.alter-view" = "037c34d3b15325f734654dca3242f459bc7b3aa9432077023efeb73d683fbef4"
+
+[[review]]
+id = "dd-ddl-012"
+family = "ddl"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.comment-on",
+]
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 3 pairs give identical results, catalog, settings, variables and table rows. 7 pairs raise the same error, with the same state, on both spellings. Each counts only because a pair making the same change on this form succeeded with identical results: A name in backquotes, 2 pairs from cases k2809513fab48, kf8baa3e2968c, is covered by [COMMENT ON TABLE \"SELECT\" IS 'm'] ~ [COMMENT ON TABLE `SELECT` IS 'm'] (after CREATE TABLE \"SELECT\" (c1 INTEGER, c2 INTEGER); INSERT INTO \"SELECT\" VALUES (1, 2)). A name written as a string literal, 5 pairs from cases k8e5f3c42e5ba, k939d2ad2c3c2, ka38b6ffbdc15, kb09ebb09884c, kdc1779cc1404, is covered by [COMMENT ON TABLE t1 IS NULL] ~ [COMMENT ON TABLE 't1' IS NULL] (case k30ef21c1a418, after the standard setup)."
+
+[review.fingerprints]
+"dd.ddl.comment-on" = "4e571dd9427c9417284b82ad25bab6055d8c61474a3016cafabbe1ee119724df"
+
+[review.definitions]
+"dd.ddl.comment-on" = "e9580428d1c26a44860d99398ead8195e7352f681908e28ef8e140321b487267"
+
+[[review]]
+id = "dd-ddl-013"
+family = "ddl"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.create-index.drop-index",
+]
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 1 pairs give identical results, catalog, settings, variables and table rows. 4 pairs raise the same error, with the same state, on both spellings. Each counts only because a pair making the same change on this form succeeded with identical results: A name in backquotes, 1 pair from case k8c4d14dfd46a, is covered by [DROP INDEX \"SELECT\"] ~ [DROP INDEX `SELECT`] (after CREATE TABLE t1 (c1 INTEGER, c2 INTEGER); INSERT INTO t1 VALUES (1, 2), (3, 4); CREATE TABLE t2 (c1 INTEGER, c2 INTEGER); INSERT INTO t2 VALUES (1, 5); CREATE TABLE t3 (c1 INTEGER, c2 INTEGER); INSERT INTO t3 VALUES (7, 8); CREATE INDEX \"SELECT\" ON t1 (c1)). A comma added at the end, 3 pairs from cases k5af829361a05, k8c4d14dfd46a, ke7adfcc742a1, is covered by [DROP INDEX IF EXISTS n1] ~ [DROP INDEX IF EXISTS n1 ,] (case k351db50a5563, after the case's own setup)."
+
+[review.fingerprints]
+"dd.ddl.create-index.drop-index" = "b52ed2c0c6ac75b86901c5d20fe699faa652068c9ee5f756e33139693631f8ba"
+
+[review.definitions]
+"dd.ddl.create-index.drop-index" = "da24c21a71d99bdc76b5c5ebb3dc84663221c1f212689c6c228820b161f982b5"
+
+[[review]]
+id = "dd-ddl-014"
+family = "ddl"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.create-macro",
+]
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 112 pairs give identical results, catalog, settings, variables and table rows. 41 pairs raise the same error, with the same state, on both spellings. Each counts only because a pair making the same change on this form succeeded with identical results: INTEGER in backquotes, 12 pairs from cases k6c400a1e7049, k94568411e28b, kf7c1d632a394, is covered by [CREATE OR REPLACE TEMPORARY MACRO m1 ( p1 INTEGER , p2 INTEGER , p3 INTEGER := 1 , ) AS TABLE ( SELECT 1 ) , ( p6 INTEGER , p2 , p4 , p5 ) AS TABLE ( SELECT 1 )] ~ [CREATE OR REPLACE TEMPORARY MACRO m1 ( p1 `INTEGER` , p2 INTEGER , p3 INTEGER := 1 , ) AS TABLE ( SELECT 1 ) , ( p6 INTEGER , p2 , p4 , p5 ) AS TABLE ( SELECT 1 )] (in an empty database, a pair built for this change on this form). A name in backquotes, 1 pair from case k633159e5c6fd, is covered by [CREATE MACRO m1 ( ) AS 1 , ( p1 , p2 , p4 , \"SELECT\" ) AS 1] ~ [CREATE MACRO m1 ( ) AS 1 , ( p1 , p2 , p4 , `SELECT` ) AS 1] (case k0c73e3be4693, after the case's own setup). A comma added before ), 4 pairs from cases k6c400a1e7049, k94568411e28b, kf7c1d632a394, is covered by [CREATE MACRO m1 ( ) AS 1 , ( p1 , p2 , p4 , \"p5 Q\" ) AS 1] ~ [CREATE MACRO m1 ( ) AS 1 , ( p1 , p2 , p4 , \"p5 Q\" , ) AS 1] (case k0387a7293ab4, after the case's own setup). A comma added at the end, 6 pairs from cases k0a4808c8a26f, k633159e5c6fd, k6c400a1e7049, k94568411e28b, kf7c1d632a394, is covered by [CREATE MACRO m1 ( ) AS 1 , ( p1 , p2 , p4 , \"p5 Q\" ) AS 1] ~ [CREATE MACRO m1 ( ) AS 1 , ( p1 , p2 , p4 , \"p5 Q\" ) AS 1 ,] (case k0387a7293ab4, after the case's own setup). INTEGER in double quotes, 12 pairs from cases k6c400a1e7049, k94568411e28b, kf7c1d632a394, is covered by [CREATE OR REPLACE TEMPORARY MACRO m1 ( p1 INTEGER , p2 INTEGER , p3 INTEGER := 1 , ) AS TABLE ( SELECT 1 ) , ( p6 INTEGER , p2 , p4 , p5 ) AS TABLE ( SELECT 1 )] ~ [CREATE OR REPLACE TEMPORARY MACRO m1 ( p1 \"INTEGER\" , p2 INTEGER , p3 INTEGER := 1 , ) AS TABLE ( SELECT 1 ) , ( p6 INTEGER , p2 , p4 , p5 ) AS TABLE ( SELECT 1 )] (in an empty database, a pair built for this change on this form). A list comma left out, 3 pairs from cases k6c400a1e7049, k94568411e28b, kf7c1d632a394, is covered by [CREATE OR REPLACE TEMPORARY MACRO m1 ( p1 INTEGER , p2 INTEGER , p3 INTEGER := 1 , ) AS TABLE ( SELECT 1 ) , ( p6 INTEGER , p2 , p4 , p5 ) AS TABLE ( SELECT 1 )] ~ [CREATE OR REPLACE TEMPORARY MACRO m1 ( p1 INTEGER , p2 INTEGER , p3 INTEGER := 1 ) AS TABLE ( SELECT 1 ) , ( p6 INTEGER , p2 , p4 , p5 ) AS TABLE ( SELECT 1 )] (in an empty database, a pair built for this change on this form). TEMPORARY replaced, 3 pairs from cases k6c400a1e7049, k94568411e28b, kf7c1d632a394, is covered by [CREATE TEMPORARY MACRO IF NOT EXISTS m1 ( ) AS 1] ~ [CREATE TEMP MACRO IF NOT EXISTS m1 ( ) AS 1] (case k6b27fd314148, after the case's own setup)."
+
+[review.fingerprints]
+"dd.ddl.create-macro" = "34b556952f5d9cdf460c0bd64a35dcfa1e33a872b221abd0f4b046ce137bca57"
+
+[review.definitions]
+"dd.ddl.create-macro" = "7a01710c9ab039898b74c6efae95e6bd24ddc08f988e81451e50b1d7d09e6a9f"
+
+[[review]]
+id = "dd-ddl-015"
+family = "ddl"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.create-schema",
+]
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 4 pairs give identical results, catalog, settings, variables and table rows."
+
+[review.fingerprints]
+"dd.ddl.create-schema" = "1f7a744daca0248bbb693ba0672e01ed1a59a67772c9fe5a087661810b34bdb8"
+
+[review.definitions]
+"dd.ddl.create-schema" = "81373602d2e055772d70085280b00b837995a176ea877acba87d6921791632b7"
+
+[[review]]
+id = "dd-ddl-016"
+family = "ddl"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.create-schema.nested",
+]
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 1 pairs give identical results, catalog, settings, variables and table rows. 3 pairs raise the same error, with the same state, on both spellings. Each counts only because a pair making the same change on this form succeeded with identical results: A name in backquotes, 1 pair from case kae58e5125e55, is covered by [CREATE SCHEMA \"SELECT\" . s1] ~ [CREATE SCHEMA `SELECT` . s1] (after ATTACH ':memory:' AS \"SELECT\"). A name written as a string literal, 2 pairs from cases k585b22ed1d87, kae58e5125e55, is covered by [CREATE SCHEMA s1 . s1] ~ [CREATE SCHEMA s1 . 's1'] (case k459563562051, after the standard setup)."
+
+[review.fingerprints]
+"dd.ddl.create-schema.nested" = "a6b2b3501c670a7091996cf5e723126fe4312f6dfcc44457c910c2303f332e01"
+
+[review.definitions]
+"dd.ddl.create-schema.nested" = "0bd051f9668c0255bb32b6ce6bf9147dd4b6f361bb3db9620ca985e5b804a23d"
+
+[[review]]
+id = "dd-ddl-017"
+family = "ddl"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.create-sequence.if-not-exists",
+]
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 2 pairs give identical results, catalog, settings, variables and table rows."
+
+[review.fingerprints]
+"dd.ddl.create-sequence.if-not-exists" = "1a247d7335bb0abd865cfee09d9f2ab9f7ee14ec51f4b4edcbff034275954195"
+
+[review.definitions]
+"dd.ddl.create-sequence.if-not-exists" = "b49ba32a03be687858659da8eba3be8396e16dcd738152c5a123b6e4ff37d337"
+
+[[review]]
+id = "dd-ddl-018"
+family = "ddl"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.create-table.as",
+]
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 86 pairs give identical results, catalog, settings, variables and table rows. 44 pairs raise the same error, with the same state, on both spellings. Each counts only because a pair making the same change on this form succeeded with identical results: INTEGER in backquotes, 12 pairs from cases k4877f0b20102, k7fca6470f9a8, k8ce5f21a5202, kcd950bb33e2b, kcdeaddb10fce, kdd8b780de4b1, ke4f31426249c, kf0660b1bae90, is covered by [CREATE OR REPLACE TEMPORARY TABLE t1 ( c1 INTEGER )] ~ [CREATE OR REPLACE TEMPORARY TABLE t1 ( c1 `INTEGER` )] (case k1178d8b9b04c, after the case's own setup). A name in backquotes, 1 pair from case kcdeaddb10fce, is covered by [CREATE OR REPLACE TABLE t1 ( \"SELECT\" INTEGER )] ~ [CREATE OR REPLACE TABLE t1 ( `SELECT` INTEGER )] (case k47959e659149, after the case's own setup). A comma added before ), 3 pairs from cases k4877f0b20102, k7fca6470f9a8, kdd8b780de4b1, is covered by [CREATE OR REPLACE TABLE t1 AS SELECT * FROM ( SELECT * FROM ( SELECT * FROM ( SELECT * FROM ( SELECT * FROM ( SELECT * FROM ( SELECT * FROM ( SELECT 1 ) ) ) ) ) ) )] ~ [CREATE OR REPLACE TABLE t1 AS SELECT * FROM ( SELECT * FROM ( SELECT * FROM ( SELECT * FROM ( SELECT * FROM ( SELECT * FROM ( SELECT * FROM ( SELECT 1 , ) ) ) ) ) ) )] (case k2efc3acf2305, after the case's own setup). A comma added at the end, 10 pairs from cases k4877f0b20102, k7fca6470f9a8, k8ce5f21a5202, ka1e55aa58b25, kca9c85e5b8fb, kcd950bb33e2b, kcdeaddb10fce, kdd8b780de4b1, ke4f31426249c, kf0660b1bae90, is covered by [CREATE OR REPLACE TEMPORARY TABLE t1 ( c1 INTEGER )] ~ [CREATE OR REPLACE TEMPORARY TABLE t1 ( c1 INTEGER , )] (case k1178d8b9b04c, after the case's own setup). INTEGER in double quotes, 12 pairs from cases k4877f0b20102, k7fca6470f9a8, k8ce5f21a5202, kcd950bb33e2b, kcdeaddb10fce, kdd8b780de4b1, ke4f31426249c, kf0660b1bae90, is covered by [CREATE OR REPLACE TEMPORARY TABLE t1 ( c1 INTEGER )] ~ [CREATE OR REPLACE TEMPORARY TABLE t1 ( c1 \"INTEGER\" )] (case k1178d8b9b04c, after the case's own setup). A name written as a string literal, 2 pairs from cases kcd950bb33e2b, kf0660b1bae90, is covered by [CREATE OR REPLACE TEMPORARY TABLE t1 ( c1 INTEGER )] ~ [CREATE OR REPLACE TEMPORARY TABLE 't1' ( c1 INTEGER )] (case k1178d8b9b04c, after the case's own setup). TEMPORARY replaced, 4 pairs from cases k4877f0b20102, k568cff3017d3, k7fca6470f9a8, kdd8b780de4b1, is covered by [CREATE OR REPLACE TEMPORARY TABLE t1 ( c1 INTEGER )] ~ [CREATE OR REPLACE TEMP TABLE t1 ( c1 INTEGER )] (case k1178d8b9b04c, after the case's own setup)."
+
+[review.fingerprints]
+"dd.ddl.create-table.as" = "a045acbb9b00bed29bf3b1ae636a5e277915714b4bfaf80911749447f7bd3de6"
+
+[review.definitions]
+"dd.ddl.create-table.as" = "d84df7c16721efc60d314b0f3ae4308269b27e33b9a9a75d2a05f57c61f03235"
+
+[[review]]
+id = "dd-ddl-019"
+family = "ddl"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
 forms = [
   "dd.ddl.create-table.named-check",
 ]
-note = "Fold: distinct meaning needs distinct trees, and SQLBabel accepts spellings DuckDB refuses. On the pinned engine (DuckDB 2.0.0, the receipts' version) duckdb.extract_statements refuses each of these, while SQLBabel gives each the tree of the case it changes: CREATE TABLE 't1' ( c1 INTEGER , c1 INTEGER , CONSTRAINT k1 CHECK ( 1 ) ); c1 \"INTEGER\" and c1 `INTEGER` for c1 INTEGER; CONSTRAINT 'k1'; and a comma before the closing parenthesis of the column list."
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. An earlier changes request counted the transformer errors DuckDB's extract_statements raises (a duplicate column, a duplicate ENUM value) as parser refusals; only a Parser Error is one, and each of those variants raises its original's own error. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 34 pairs give identical results, catalog, settings, variables and table rows. 7 pairs raise the same error, with the same state, on both spellings. Each counts only because a pair making the same change on this form succeeded with identical results: INTEGER in backquotes, 2 pairs from case kf8279480df67, is covered by [CREATE TABLE \"SELECT\" ( c1 INTEGER , CONSTRAINT k1 CHECK ( 1 ) )] ~ [CREATE TABLE \"SELECT\" ( c1 `INTEGER` , CONSTRAINT k1 CHECK ( 1 ) )] (case k0c244a75f613, after the case's own setup). A comma added at the end, 1 pair from case kf8279480df67, is covered by [CREATE TABLE \"SELECT\" ( c1 INTEGER , CONSTRAINT k1 CHECK ( 1 ) )] ~ [CREATE TABLE \"SELECT\" ( c1 INTEGER , CONSTRAINT k1 CHECK ( 1 ) , )] (case k0c244a75f613, after the case's own setup). INTEGER in double quotes, 2 pairs from case kf8279480df67, is covered by [CREATE TABLE \"SELECT\" ( c1 INTEGER , CONSTRAINT k1 CHECK ( 1 ) )] ~ [CREATE TABLE \"SELECT\" ( c1 \"INTEGER\" , CONSTRAINT k1 CHECK ( 1 ) )] (case k0c244a75f613, after the case's own setup). A name written as a string literal, 2 pairs from case kf8279480df67, is covered by [CREATE TABLE \"SELECT\" ( c1 INTEGER , CONSTRAINT k1 CHECK ( 1 ) )] ~ [CREATE TABLE \"SELECT\" ( c1 INTEGER , CONSTRAINT 'k1' CHECK ( 1 ) )] (case k0c244a75f613, after the case's own setup)."
 
 [review.fingerprints]
 "dd.ddl.create-table.named-check" = "0bf3ff548542a29384d4aae3c67a0ef9a75a9050e80ef6593bf3df3365ac9da1"
@@ -149,18 +308,69 @@ note = "Fold: distinct meaning needs distinct trees, and SQLBabel accepts spelli
 "dd.ddl.create-table.named-check" = "d58360297f3e6e90721918bae48bccf73c9a9cf13cea1b61c37bbc0232f9da1e"
 
 [[review]]
-id = "dd-ddl-007"
+id = "dd-ddl-020"
 family = "ddl"
 parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
-reviewed_utc = "2026-12-01T16:26:59Z"
-verdict = "changes_requested"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.create-trigger.drop-trigger-on",
+]
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 1 pairs give identical results, catalog, settings, variables and table rows. 4 pairs raise the same error, with the same state, on both spellings. Each counts only because a pair making the same change on this form succeeded with identical results: A name in backquotes, 1 pair from case k2120af855783, is covered by [DROP TRIGGER \"SELECT\" ON t1] ~ [DROP TRIGGER `SELECT` ON t1] (after CREATE TABLE t1 (c1 INTEGER, c2 INTEGER); INSERT INTO t1 VALUES (1, 2), (3, 4); CREATE TABLE t2 (c1 INTEGER, c2 INTEGER); INSERT INTO t2 VALUES (1, 5); CREATE TABLE t3 (c1 INTEGER, c2 INTEGER); INSERT INTO t3 VALUES (7, 8); CREATE TRIGGER \"SELECT\" AFTER INSERT ON t1 FOR EACH ROW INSERT INTO t2 VALUES ( NEW.c1 , 1 )). A name written as a string literal, 3 pairs from cases k2120af855783, k30ad4edad0f7, kb9bbfa19bd8a, is covered by [DROP TRIGGER IF EXISTS n1 ON t1] ~ [DROP TRIGGER IF EXISTS n1 ON 't1'] (case k785d7dbc5953, after the standard setup)."
+
+[review.fingerprints]
+"dd.ddl.create-trigger.drop-trigger-on" = "68af4cfd807927d4ff416003d6c710d2ec0a22f7e58f6d97b865537764ece619"
+
+[review.definitions]
+"dd.ddl.create-trigger.drop-trigger-on" = "d48cdfcf7e06ff0ffccf4b95588f8fd13563cc55e7929a5ef411aca9f5e975de"
+
+[[review]]
+id = "dd-ddl-021"
+family = "ddl"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
 forms = [
   "dd.ddl.create-type.or-replace",
 ]
-note = "Fold: distinct meaning needs distinct trees, and SQLBabel accepts spellings DuckDB refuses. On the pinned engine (DuckDB 2.0.0, the receipts' version) duckdb.extract_statements refuses CREATE OR REPLACE TYPE 'n1' AS ENUM ( 'e1' , 'e1' ) and CREATE OR REPLACE TYPE n1 AS ENUM ( 'e1' , 'e1' , ), while SQLBabel gives each the tree of CREATE OR REPLACE TYPE n1 AS ENUM ( 'e1' , 'e1' )."
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. An earlier changes request counted the transformer errors DuckDB's extract_statements raises (a duplicate column, a duplicate ENUM value) as parser refusals; only a Parser Error is one, and each of those variants raises its original's own error. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 10 pairs give identical results, catalog, settings, variables and table rows. 2 pairs raise the same error, with the same state, on both spellings. Each counts only because a pair making the same change on this form succeeded with identical results: A comma added at the end, 1 pair from case k494d7c8be76e, is covered by [CREATE OR REPLACE TYPE n1 AS ENUM ( 'e1' )] ~ [CREATE OR REPLACE TYPE n1 AS ENUM ( 'e1' , )] (case k47d8a1265d51, after the case's own setup). A name written as a string literal, 1 pair from case k494d7c8be76e, is covered by [CREATE OR REPLACE TYPE n1 AS ENUM ( 'e1' )] ~ [CREATE OR REPLACE TYPE 'n1' AS ENUM ( 'e1' )] (case k47d8a1265d51, after the case's own setup)."
 
 [review.fingerprints]
 "dd.ddl.create-type.or-replace" = "acd878c38564cecb7eef71cd496442a20669156350f64de6bec9db0aa3491ee6"
 
 [review.definitions]
 "dd.ddl.create-type.or-replace" = "d201be57d42a22f608097fafd86442440217f975f3ecf149e3fbba4992542716"
+
+[[review]]
+id = "dd-ddl-022"
+family = "ddl"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.create-view.secure",
+]
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 25 pairs give identical results, catalog, settings, variables and table rows. 1 pairs raise the same error, with the same state, on both spellings. Each counts only because a pair making the same change on this form succeeded with identical results: A comma added at the end, 1 pair from case kd4557fdfa7e6, is covered by [CREATE SECURE VIEW v1 AS SELECT * FROM ( SELECT 1 )] ~ [CREATE SECURE VIEW v1 AS SELECT * FROM ( SELECT 1 , )] (case k1684c5b40dfe, after the case's own setup)."
+
+[review.fingerprints]
+"dd.ddl.create-view.secure" = "042aca81ef0a81064b516d255c9b39ccd35b8385694f414ab8c82516f90fd2c4"
+
+[review.definitions]
+"dd.ddl.create-view.secure" = "4a9b0e9c3acfccea941b9546f7311455c0550ef221ce6a178ad4728848661d38"
+
+[[review]]
+id = "dd-ddl-023"
+family = "ddl"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
+forms = [
+  "dd.ddl.create-view.view-as",
+]
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 49 pairs give identical results, catalog, settings, variables and table rows. 16 pairs raise the same error, with the same state, on both spellings. Each counts only because a pair making the same change on this form succeeded with identical results: A name in backquotes, 1 pair from case k99d020582c6b, is covered by [CREATE OR REPLACE VIEW \"SELECT\" AS SELECT 1] ~ [CREATE OR REPLACE VIEW `SELECT` AS SELECT 1] (case k527f47e83ce2, after the case's own setup). A comma added before ), 3 pairs from cases k751f64a1a2b8, kdf96259c5e8b, ke5e420c8e34c, is covered by [CREATE OR REPLACE VIEW t1 ( \"c1 Q\" ) AS SELECT 1] ~ [CREATE OR REPLACE VIEW t1 ( \"c1 Q\" , ) AS SELECT 1] (case k0e3da0707c5c, after the case's own setup). A comma added at the end, 9 pairs from cases k16251beb9b5d, k2eeeb7951af7, k33a98559cb63, k751f64a1a2b8, k99d020582c6b, ka7d9daef3d32, kbf0c03cc48ec, kdf96259c5e8b, ke5e420c8e34c, is covered by [CREATE OR REPLACE VIEW t1 ( \"c1 Q\" ) AS SELECT 1] ~ [CREATE OR REPLACE VIEW t1 ( \"c1 Q\" ) AS SELECT 1 ,] (case k0e3da0707c5c, after the case's own setup). TEMPORARY replaced, 3 pairs from cases k751f64a1a2b8, kdf96259c5e8b, ke5e420c8e34c, is covered by [CREATE TEMPORARY VIEW t1 AS SELECT 1] ~ [CREATE TEMP VIEW t1 AS SELECT 1] (case k2e13ad412b9d, after the case's own setup)."
+
+[review.fingerprints]
+"dd.ddl.create-view.view-as" = "d065bfd368cadc93ac815a0996cbc43a246f6c325ef171ec6535d4f4505f2cb5"
+
+[review.definitions]
+"dd.ddl.create-view.view-as" = "f4e8f912c6f5cf96ff3454701eda5bc6949206df6ab74ecd3f508d0a9e1636a1"

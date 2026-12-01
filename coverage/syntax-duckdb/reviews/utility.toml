@@ -9,17 +9,10 @@ reviewed_utc = "2026-12-01T03:30:00Z"
 verdict = "approved"
 forms = [
   "dd.utility.analyze",
-  "dd.utility.call",
   "dd.utility.describe",
   "dd.utility.extension-repositories.install-path",
   "dd.utility.list-tables.show-tables",
   "dd.utility.list-tables.show-tables-from",
-  "dd.utility.pragmas.pragma",
-  "dd.utility.pragmas.pragma-assign",
-  "dd.utility.pragmas.pragma-call",
-  "dd.utility.prepare.execute",
-  "dd.utility.profiling.explain",
-  "dd.utility.profiling.explain-analyze",
   "dd.utility.show.show-databases",
   "dd.utility.show.show-schemas",
   "dd.utility.summarize",
@@ -28,34 +21,20 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 
 [review.fingerprints]
 "dd.utility.analyze" = "a5988c7455565b4c96c70cbc94ac2159fc6a9a0600311afdd0854de803cab856"
-"dd.utility.call" = "c8b9ee47938e3b905fc1d2ea7b8c25803631dcb402e8d519e8744323a8cfaf00"
 "dd.utility.describe" = "b157b71da18cf8c9dd8b324e525d256ea081ad06b2d528e0dab203f804883362"
 "dd.utility.extension-repositories.install-path" = "aba1a76d887265247f9efc4e28ae438ce8eba1164a54041a329ee40311cd9f0b"
 "dd.utility.list-tables.show-tables" = "34442c40651a08f124c82305c310f4128f6f34bff22e029b3a0f1b5d2cb3e7be"
 "dd.utility.list-tables.show-tables-from" = "02ec5f36e2767be19b61998efabb44b3014ada5d069bad076d1b191b272faef7"
-"dd.utility.pragmas.pragma" = "a5cb443a831153170c89071b1eb4ece6f774277087d6382572f0da9b85c0023b"
-"dd.utility.pragmas.pragma-assign" = "97fbdf48669e53c2598ed93978a82729543755e5a60b16c9d24bb2909a5f8713"
-"dd.utility.pragmas.pragma-call" = "7eaf748850192ad88c733ce7ee1312e24bb9813d7582e37cf807b6c27b081d76"
-"dd.utility.prepare.execute" = "07bbf2c497b87d4b63ca14e4c37185e16f1bf68983252f729c7d2d287ffcf0c2"
-"dd.utility.profiling.explain" = "b65d53db53ed559e4835a2016fb9230e44b121fecdd312dc7a3808bb73de19c6"
-"dd.utility.profiling.explain-analyze" = "e69777d47dcb75827550ff3ee049774d28a4a540ecf2d67c487e82912e66d9de"
 "dd.utility.show.show-databases" = "81eba6a9855cbdccf280e787a8358797ce18335fa8925df01a436063f2d0bde7"
 "dd.utility.show.show-schemas" = "621badc56983525e4718cb554a1a9558312f34e4413151399c5898dbb52898f0"
 "dd.utility.summarize" = "c22d9517ec5242468bf14a4e3b75b984c6799a4e98a5ee6a7b1a61de4df40e24"
 
 [review.definitions]
 "dd.utility.analyze" = "931258301fd1f1d11a28548611f47505f7cc132cc7ce51005ee2f228672ed939"
-"dd.utility.call" = "8b8fa6b67a427db58e1dc3dd05721bbf4eb60655e6c8416f5992edf7a9e5addb"
 "dd.utility.describe" = "f6e77c457c9594a9db1f772a8583c9b3c58f7676b2d17beb7aaeb9ff0e8ca2e4"
 "dd.utility.extension-repositories.install-path" = "74f7c0cf39c3d5a4e92ea5614a574b919d7b53c0bf2dcca09f17a9697ff6d325"
 "dd.utility.list-tables.show-tables" = "fe92d0fe2da4d15c78d3531444b28209775aa60deb20f45f126817329ba346e1"
 "dd.utility.list-tables.show-tables-from" = "a92afd074e93cdbb80ff03a715c7896b64c0653497199290f839c5ad647cf4f7"
-"dd.utility.pragmas.pragma" = "6629017a8cc2c69d9a55c2094e081f27328b7bd6e1948ddbe0260bc2c1e41a47"
-"dd.utility.pragmas.pragma-assign" = "f50fc411dfa29d6ab4a1d391d7cdced2251252b7c46f02bde1aea8976dc1718e"
-"dd.utility.pragmas.pragma-call" = "3a5b3dde2c4c8b64eb60f819276145b1064138e9f0c48570da163aff485c2b79"
-"dd.utility.prepare.execute" = "fb82386fd811b25b8e2ed679f1f67ccbdaa8a555c6e35f25a789e651ba5b1f6d"
-"dd.utility.profiling.explain" = "2b840e37413ebae013d5eb9926de26f84807138c86bf23a15bfc0a3a249e2e7d"
-"dd.utility.profiling.explain-analyze" = "c10545ea1fb51411be1a6faa98734467bb6fa9edc07fe6005fb57572b5d11ce2"
 "dd.utility.show.show-databases" = "704e0ad16bee45b6b343ebb29ee91360a4f01f07b6674044178432a82da8dc45"
 "dd.utility.show.show-schemas" = "823414acfb7ef20f9aec883200997de334bc539dda86a5e85a98dcf6d1e99fdc"
 "dd.utility.summarize" = "d417c287ae21aad172f05d926808010755fe2f0ac03dc42180823156c47c00f6"
@@ -239,10 +218,129 @@ verdict = "changes_requested"
 forms = [
   "dd.utility.prepare.prepare-as",
 ]
-note = "Fold: distinct meaning needs distinct trees, and SQLBabel accepts spellings DuckDB refuses. On the pinned engine (DuckDB 2.0.0, the receipts' version) duckdb.extract_statements refuses PREPARE 's1' ( INTEGER ) AS SELECT 1, PREPARE s1 ( \"INTEGER\" ) and ( `INTEGER` ), PREPARE s1 ( INTEGER , ) AS SELECT 1 and PREPARE s1 ( INTEGER ) AS SELECT 1 , while SQLBabel gives each the tree of PREPARE s1 ( INTEGER ) AS SELECT 1."
+note = "Same-error pairs with no successful run of the same change, so the fold screen cannot clear them. The pinned engine, DuckDB 2.0.0 (the receipts' version), refuses every PREPARE with a parameter type list at transform time, after parsing: \"Not implemented Error: TypeList for prepared statement has not been implemented\" (receipts kb03ed8805421 and kd0d8282a0be4, phase unsupported_feature). SQLBabel gives one tree to PREPARE s1 ( INTEGER ) AS SELECT 1 and to INTEGER in backquotes or double quotes, and to a comma before the type list's closing parenthesis (8 pairs from cases kb03ed8805421 and kd0d8282a0be4). Each variant raises its original's error, and no setup lets a type list run, so no run shows that DuckDB gives these spellings the same meaning. Elsewhere in DuckDB a quoted type name is a user type name, not the keyword. The other changes the screen makes pass: a string name and a trailing comma give identical results on PREPARE s1 AS SELECT 1. The form stays unverified until a receipt or a pinned page line settles the quoted and comma-ended type list."
 
 [review.fingerprints]
 "dd.utility.prepare.prepare-as" = "3d8cc08745e4e4d22ce5e5b25f02bd25d0621e1611d8f95702cc516ced4717ef"
 
 [review.definitions]
 "dd.utility.prepare.prepare-as" = "e15fe09fe7411fa18ddd374f16890b6f18c3366c3e51c1715a44de4e6e3ae1ac"
+
+[[review]]
+id = "dd-utility-013"
+family = "utility"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
+forms = [
+  "dd.utility.call",
+]
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 1 pairs give identical results, catalog, settings, variables and table rows."
+
+[review.fingerprints]
+"dd.utility.call" = "c8b9ee47938e3b905fc1d2ea7b8c25803631dcb402e8d519e8744323a8cfaf00"
+
+[review.definitions]
+"dd.utility.call" = "8b8fa6b67a427db58e1dc3dd05721bbf4eb60655e6c8416f5992edf7a9e5addb"
+
+[[review]]
+id = "dd-utility-014"
+family = "utility"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
+forms = [
+  "dd.utility.pragmas.pragma",
+]
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 1 pairs raise the same error, with the same state, on both spellings. Each counts only because a pair making the same change on this form succeeded with identical results: A name in backquotes, 1 pair from case kc055641c9d90, is covered by [PRAGMA \"version\"] ~ [PRAGMA `version`] (in an empty database, a pair built for this change on this form)."
+
+[review.fingerprints]
+"dd.utility.pragmas.pragma" = "a5cb443a831153170c89071b1eb4ece6f774277087d6382572f0da9b85c0023b"
+
+[review.definitions]
+"dd.utility.pragmas.pragma" = "6629017a8cc2c69d9a55c2094e081f27328b7bd6e1948ddbe0260bc2c1e41a47"
+
+[[review]]
+id = "dd-utility-015"
+family = "utility"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
+forms = [
+  "dd.utility.pragmas.pragma-assign",
+]
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 4 pairs raise the same error, with the same state, on both spellings. Each counts only because a pair making the same change on this form succeeded with identical results: A name in backquotes, 1 pair from case k0c7e9d8bd4d9, is covered by [PRAGMA \"threads\" = 1] ~ [PRAGMA `threads` = 1] (in an empty database, a pair built for this change on this form). A comma added at the end, 3 pairs from cases k0c7e9d8bd4d9, ka238bd89a6cc, ke53bc22f1174, is covered by [PRAGMA threads = 1] ~ [PRAGMA threads = 1 ,] (in an empty database, a pair built for this change on this form)."
+
+[review.fingerprints]
+"dd.utility.pragmas.pragma-assign" = "97fbdf48669e53c2598ed93978a82729543755e5a60b16c9d24bb2909a5f8713"
+
+[review.definitions]
+"dd.utility.pragmas.pragma-assign" = "f50fc411dfa29d6ab4a1d391d7cdced2251252b7c46f02bde1aea8976dc1718e"
+
+[[review]]
+id = "dd-utility-016"
+family = "utility"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
+forms = [
+  "dd.utility.pragmas.pragma-call",
+]
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 5 pairs raise the same error, with the same state, on both spellings. Each counts only because a pair making the same change on this form succeeded with identical results: A name in backquotes, 1 pair from case k6c6e59cce810, is covered by [PRAGMA \"table_info\" ( 't1' )] ~ [PRAGMA `table_info` ( 't1' )] (after CREATE TABLE t1 (c1 INTEGER, c2 INTEGER); INSERT INTO t1 VALUES (1, 2), (3, 4); CREATE TABLE t2 (c1 INTEGER, c2 INTEGER); INSERT INTO t2 VALUES (1, 5); CREATE TABLE t3 (c1 INTEGER, c2 INTEGER); INSERT INTO t3 VALUES (7, 8), a pair built for this change on this form). A comma added at the end, 4 pairs from cases k0be0d2d81616, k38ff057930f1, k6c6e59cce810, kb460ce3892a1, is covered by [PRAGMA table_info ( 't1' )] ~ [PRAGMA table_info ( 't1' , )] (after CREATE TABLE t1 (c1 INTEGER, c2 INTEGER); INSERT INTO t1 VALUES (1, 2), (3, 4); CREATE TABLE t2 (c1 INTEGER, c2 INTEGER); INSERT INTO t2 VALUES (1, 5); CREATE TABLE t3 (c1 INTEGER, c2 INTEGER); INSERT INTO t3 VALUES (7, 8), a pair built for this change on this form)."
+
+[review.fingerprints]
+"dd.utility.pragmas.pragma-call" = "7eaf748850192ad88c733ce7ee1312e24bb9813d7582e37cf807b6c27b081d76"
+
+[review.definitions]
+"dd.utility.pragmas.pragma-call" = "3a5b3dde2c4c8b64eb60f819276145b1064138e9f0c48570da163aff485c2b79"
+
+[[review]]
+id = "dd-utility-017"
+family = "utility"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
+forms = [
+  "dd.utility.prepare.execute",
+]
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 6 pairs raise the same error, with the same state, on both spellings. Each counts only because a pair making the same change on this form succeeded with identical results: A name in backquotes, 1 pair from case k4ed844c065ac, is covered by [EXECUTE \"s3\"] ~ [EXECUTE `s3`] (after PREPARE s3 AS SELECT 42, a pair built for this change on this form). A comma added at the end, 2 pairs from cases k5fd15d300e8f, k9411129d0ec8, is covered by [EXECUTE s1 ( 1 , 1 )] ~ [EXECUTE s1 ( 1 , 1 , )] (after PREPARE s1 AS SELECT $1, $2). A name written as a string literal, 3 pairs from cases k5fd15d300e8f, k9411129d0ec8, kd96ce88e1e4a, is covered by [EXECUTE s1 ( 1 , 1 )] ~ [EXECUTE 's1' ( 1 , 1 )] (after PREPARE s1 AS SELECT $1, $2)."
+
+[review.fingerprints]
+"dd.utility.prepare.execute" = "07bbf2c497b87d4b63ca14e4c37185e16f1bf68983252f729c7d2d287ffcf0c2"
+
+[review.definitions]
+"dd.utility.prepare.execute" = "fb82386fd811b25b8e2ed679f1f67ccbdaa8a555c6e35f25a789e651ba5b1f6d"
+
+[[review]]
+id = "dd-utility-018"
+family = "utility"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
+forms = [
+  "dd.utility.profiling.explain",
+]
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 19 pairs give identical results, catalog, settings, variables and table rows."
+
+[review.fingerprints]
+"dd.utility.profiling.explain" = "b65d53db53ed559e4835a2016fb9230e44b121fecdd312dc7a3808bb73de19c6"
+
+[review.definitions]
+"dd.utility.profiling.explain" = "2b840e37413ebae013d5eb9926de26f84807138c86bf23a15bfc0a3a249e2e7d"
+
+[[review]]
+id = "dd-utility-019"
+family = "utility"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
+forms = [
+  "dd.utility.profiling.explain-analyze",
+]
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 16 pairs give identical results, catalog, settings, variables and table rows. 3 pairs whose original differs from run to run (sampling or timings) give the same set of outcomes over 40 runs of each spelling, with digits removed from timings."
+
+[review.fingerprints]
+"dd.utility.profiling.explain-analyze" = "e69777d47dcb75827550ff3ee049774d28a4a540ecf2d67c487e82912e66d9de"
+
+[review.definitions]
+"dd.utility.profiling.explain-analyze" = "c10545ea1fb51411be1a6faa98734467bb6fa9edc07fe6005fb57572b5d11ce2"

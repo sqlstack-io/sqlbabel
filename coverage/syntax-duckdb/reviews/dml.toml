@@ -9,26 +9,14 @@ reviewed_utc = "2026-12-01T03:30:00Z"
 verdict = "approved"
 forms = [
   "dd.dml.copy.from-database-to-schema",
-  "dd.dml.delete.delete-from",
-  "dd.dml.delete.truncate",
-  "dd.dml.update",
-  "dd.dml.update.returning",
 ]
 note = "Read in full under review brief version 1 against the pinned duckdb-web b68c2955 page and its railroad diagrams (byte-equal to the recorded page hashes), the obligations, the cases with their DuckDB 2.0.0 receipts and the parse trees of the parser at b615ee93a; every scored case agrees with its DuckDB receipt."
 
 [review.fingerprints]
 "dd.dml.copy.from-database-to-schema" = "b4c26a13858c3c54768ab9420f6c697769e8f99f6b82203906d2e5fc35304b20"
-"dd.dml.delete.delete-from" = "56b4123eb5cfd7799185cf598b9f3e23631d89928c40dbaec124f4429c9c8b4a"
-"dd.dml.delete.truncate" = "d5271fb03f4c6f4bab8b4f30173a7fd8125d0cdf5485e096e534a97c20ef3e9c"
-"dd.dml.update" = "dc45123e344d6b515828238ba520580ae52a049329d1103bf02646e89a4b0833"
-"dd.dml.update.returning" = "6ff9b16ae8fa0aef440e6405e9478ba1f366945fb6bfb3cd3774f563b359fda1"
 
 [review.definitions]
 "dd.dml.copy.from-database-to-schema" = "0600b56d1a247b3efa8a81ff6feab87cf194379fc5f112cd59e9deff9db3d6bc"
-"dd.dml.delete.delete-from" = "92d2674a8ecf73e52ba4390bf1afacbfe26191da4903d0903aff3e74938f2461"
-"dd.dml.delete.truncate" = "33cedbf115b6fb03a4190e53b8859e566d909bf27fcb38652c19cf0490bc67f1"
-"dd.dml.update" = "f3db0c044650de06e3abf09af5ca2e979ef43a380517088e4fb4b762917e5609"
-"dd.dml.update.returning" = "1fcd5a1a69cc706a5cf42012f85d433a619b7cd837d71d9a1d4b6d9198ca01db"
 
 [[review]]
 id = "dd-dml-002"
@@ -131,3 +119,71 @@ note = "The tree loses meaning — merge actions stored as raw strings: o001 kfa
 
 [review.definitions]
 "dd.dml.merge-into.using-columns" = "795e01bae7f353877e3586f48c6ff8e2af093718fd86f96810fe2e02468d28d1"
+
+[[review]]
+id = "dd-dml-008"
+family = "dml"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
+forms = [
+  "dd.dml.delete.delete-from",
+]
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 98 pairs give identical results, catalog, settings, variables and table rows. 5 pairs whose original differs from run to run (sampling or timings) give the same set of outcomes over 40 runs of each spelling, with digits removed from timings. 27 pairs raise the same error, with the same state, on both spellings. Each counts only because a pair making the same change on this form succeeded with identical results: A name in backquotes, 2 pairs from cases ka600d42e0dcc, kb543b89ebac7, is covered by [DELETE FROM t1 USING ( t1 JOIN t2 ON TRUE ) AS \"SELECT\"] ~ [DELETE FROM t1 USING ( t1 JOIN t2 ON TRUE ) AS `SELECT`] (case k3608cf2dc171, after the standard setup). A comma added before ), 3 pairs from cases k3f80df31fca2, k460b7e591725, ke62aa8f7acc1, is covered by [DELETE FROM t1 USING ( VALUES ( 1 ) )] ~ [DELETE FROM t1 USING ( VALUES ( 1 , ) )] (case k6a2f1f470722, after the standard setup). A comma added at the end, 5 pairs from cases k387f5037ae2f, k3e5909cf48c6, k3f80df31fca2, k460b7e591725, ke62aa8f7acc1, is covered by [DELETE FROM t1 RETURNING COLUMNS ( LAMBDA c :TRUE )] ~ [DELETE FROM t1 RETURNING COLUMNS ( LAMBDA c :TRUE ) ,] (case k0bd12ee848af, after the standard setup). A comma added before WHERE, 3 pairs from cases k387f5037ae2f, k460b7e591725, ke62aa8f7acc1, is covered by [DELETE FROM memory . s1 . t1 USING t1 a1 TABLESAMPLE 10 % , t1 a1 TABLESAMPLE 10 % WHERE 1 RETURNING COLUMNS ( LAMBDA c , i :TRUE ) , 1 AS a1] ~ [DELETE FROM memory . s1 . t1 USING t1 a1 TABLESAMPLE 10 % , t1 a1 TABLESAMPLE 10 % , WHERE 1 RETURNING COLUMNS ( LAMBDA c , i :TRUE ) , 1 AS a1] (case k4f81c943fb12, after the standard setup). A name written as a string literal, 14 pairs from cases k387f5037ae2f, k3e5909cf48c6, k3f80df31fca2, k460b7e591725, ke62aa8f7acc1, is covered by [DELETE FROM t1 RETURNING COLUMNS ( LAMBDA c :TRUE )] ~ [DELETE FROM 't1' RETURNING COLUMNS ( LAMBDA c :TRUE )] (case k0bd12ee848af, after the standard setup)."
+
+[review.fingerprints]
+"dd.dml.delete.delete-from" = "56b4123eb5cfd7799185cf598b9f3e23631d89928c40dbaec124f4429c9c8b4a"
+
+[review.definitions]
+"dd.dml.delete.delete-from" = "92d2674a8ecf73e52ba4390bf1afacbfe26191da4903d0903aff3e74938f2461"
+
+[[review]]
+id = "dd-dml-009"
+family = "dml"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
+forms = [
+  "dd.dml.delete.truncate",
+]
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 1 pairs give identical results, catalog, settings, variables and table rows. 1 pairs raise the same error, with the same state, on both spellings. Each counts only because a pair making the same change on this form succeeded with identical results: A name in backquotes, 1 pair from case k95d1bc872e78, is covered by [TRUNCATE \"SELECT\"] ~ [TRUNCATE `SELECT`] (after CREATE TABLE \"SELECT\" (c1 INTEGER, c2 INTEGER); INSERT INTO \"SELECT\" VALUES (1, 2))."
+
+[review.fingerprints]
+"dd.dml.delete.truncate" = "d5271fb03f4c6f4bab8b4f30173a7fd8125d0cdf5485e096e534a97c20ef3e9c"
+
+[review.definitions]
+"dd.dml.delete.truncate" = "33cedbf115b6fb03a4190e53b8859e566d909bf27fcb38652c19cf0490bc67f1"
+
+[[review]]
+id = "dd-dml-010"
+family = "dml"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
+forms = [
+  "dd.dml.update",
+]
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 15 pairs give identical results, catalog, settings, variables and table rows. 19 pairs raise the same error, with the same state, on both spellings. Each counts only because a pair making the same change on this form succeeded with identical results: A name in backquotes, 3 pairs from cases k5b9adccf4c89, k78ea1789dfd3, kb89aefc27a22, is covered by [UPDATE t1 \"SELECT\" SET c1 = 1] ~ [UPDATE t1 `SELECT` SET c1 = 1] (case k3eb4042981ef, after the standard setup). A comma added at the end, 8 pairs from cases k2edad3e2cdc3, k388a4c7c6faf, k5b9adccf4c89, k78ea1789dfd3, k9e9935890ed3, kb89aefc27a22, kf7d6ac89cf7a, kfdb066d8841a, is covered by [UPDATE s1 . t1 SET c1 = ( SELECT 1 )] ~ [UPDATE s1 . t1 SET c1 = ( SELECT 1 , )] (case k3d5251b245f9, after the standard setup). A comma added before FROM, 2 pairs from cases ka390804776d9, kcd46d13f4864, is covered by [UPDATE s1 . t1 AS a1 SET c1 = 1 , c2 = 1 FROM t2 WHERE 1] ~ [UPDATE s1 . t1 AS a1 SET c1 = 1 , c2 = 1 , FROM t2 WHERE 1] (after CREATE TABLE t1 (c1 INTEGER, c2 INTEGER); INSERT INTO t1 VALUES (1, 2), (3, 4); CREATE TABLE t2 (c1 INTEGER, c2 INTEGER); INSERT INTO t2 VALUES (1, 5); CREATE TABLE t3 (c1 INTEGER, c2 INTEGER); INSERT INTO t3 VALUES (7, 8); CREATE SCHEMA s1; CREATE TABLE s1.t1 (c1 INTEGER, c2 INTEGER); INSERT INTO s1.t1 VALUES (1, 2), a pair built for this change on this form). A comma added before WHERE, 2 pairs from cases ka390804776d9, kcd46d13f4864, is covered by [UPDATE s1 . t1 AS a1 SET c1 = 1 , c2 = 1 FROM t2 WHERE 1] ~ [UPDATE s1 . t1 AS a1 SET c1 = 1 , c2 = 1 FROM t2 , WHERE 1] (after CREATE TABLE t1 (c1 INTEGER, c2 INTEGER); INSERT INTO t1 VALUES (1, 2), (3, 4); CREATE TABLE t2 (c1 INTEGER, c2 INTEGER); INSERT INTO t2 VALUES (1, 5); CREATE TABLE t3 (c1 INTEGER, c2 INTEGER); INSERT INTO t3 VALUES (7, 8); CREATE SCHEMA s1; CREATE TABLE s1.t1 (c1 INTEGER, c2 INTEGER); INSERT INTO s1.t1 VALUES (1, 2), a pair built for this change on this form). A name written as a string literal, 4 pairs from cases k388a4c7c6faf, k78ea1789dfd3, ka390804776d9, kcd46d13f4864, is covered by [UPDATE t1 \"SELECT\" SET c1 = 1] ~ [UPDATE 't1' \"SELECT\" SET c1 = 1] (case k3eb4042981ef, after the standard setup)."
+
+[review.fingerprints]
+"dd.dml.update" = "dc45123e344d6b515828238ba520580ae52a049329d1103bf02646e89a4b0833"
+
+[review.definitions]
+"dd.dml.update" = "f3db0c044650de06e3abf09af5ca2e979ef43a380517088e4fb4b762917e5609"
+
+[[review]]
+id = "dd-dml-011"
+family = "dml"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
+forms = [
+  "dd.dml.update.returning",
+]
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 16 pairs give identical results, catalog, settings, variables and table rows. 22 pairs raise the same error, with the same state, on both spellings. Each counts only because a pair making the same change on this form succeeded with identical results: A name in backquotes, 2 pairs from cases k478911382d1a, kb74693d20ae5, is covered by [UPDATE t1 SET c1 = 1 RETURNING 1 \"SELECT\"] ~ [UPDATE t1 SET c1 = 1 RETURNING 1 `SELECT`] (case kf63b931a07d9, after the standard setup). A comma added at the end, 7 pairs from cases k06e54fb11210, k3cf9ae425f2b, k464067e93a09, k478911382d1a, kad190759ad50, kb74693d20ae5, keafcd92905f8, is covered by [UPDATE t1 SET c1 = 1 RETURNING 1] ~ [UPDATE t1 SET c1 = 1 RETURNING 1 ,] (case k36ef8db54f61, after the standard setup). A comma added before RETURNING, 5 pairs from cases k3cf9ae425f2b, k478911382d1a, kad190759ad50, kb74693d20ae5, keafcd92905f8, is covered by [UPDATE t1 SET c1 = 1 RETURNING 1] ~ [UPDATE t1 SET c1 = 1 , RETURNING 1] (case k36ef8db54f61, after the standard setup). A comma added before WHERE, 2 pairs from cases k06e54fb11210, k464067e93a09, is covered by [UPDATE t1 SET c1 = 1 , c2 = 1 WHERE 1 RETURNING 1 AS a1 , 1 AS a1] ~ [UPDATE t1 SET c1 = 1 , c2 = 1 , WHERE 1 RETURNING 1 AS a1 , 1 AS a1] (after CREATE TABLE t1 (c1 INTEGER, c2 INTEGER); INSERT INTO t1 VALUES (1, 2), (3, 4); CREATE TABLE t2 (c1 INTEGER, c2 INTEGER); INSERT INTO t2 VALUES (1, 5); CREATE TABLE t3 (c1 INTEGER, c2 INTEGER); INSERT INTO t3 VALUES (7, 8), a pair built for this change on this form). A name written as a string literal, 6 pairs from cases k06e54fb11210, k464067e93a09, kb74693d20ae5, keafcd92905f8, is covered by [UPDATE t1 SET c1 = 1 RETURNING 1] ~ [UPDATE 't1' SET c1 = 1 RETURNING 1] (case k36ef8db54f61, after the standard setup)."
+
+[review.fingerprints]
+"dd.dml.update.returning" = "6ff9b16ae8fa0aef440e6405e9478ba1f366945fb6bfb3cd3774f563b359fda1"
+
+[review.definitions]
+"dd.dml.update.returning" = "1fcd5a1a69cc706a5cf42012f85d433a619b7cd837d71d9a1d4b6d9198ca01db"

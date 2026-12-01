@@ -23,7 +23,6 @@ forms = [
   "dd.query.values",
   "dd.query.where",
   "dd.query.window",
-  "dd.query.with.data-modifying",
   "dd.query.with.table-statement",
   "dd.query.with.using-key-aggregates",
 ]
@@ -45,7 +44,6 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.query.values" = "c91076d0bf7bfadf18d2caa95e5df8266e974e762aa412221456a280de623779"
 "dd.query.where" = "014ce47fde22e8421404badd920a6a4ae55276965584768084c8d30695badc4f"
 "dd.query.window" = "97363dd357412df070fd986febd592f02d5acacea78f7e337fa393ba0ffce92b"
-"dd.query.with.data-modifying" = "8eb835aec6d9a997e6a3d8ebb8475c59e0376c6398611f81929fa6e4f7481885"
 "dd.query.with.table-statement" = "782d8e8705e9b1e6afd27387718819d1de1195eaa3704a779d8731f12061d423"
 "dd.query.with.using-key-aggregates" = "248cb08d459122e1b2627eb73910ebc455567582be454e98edd9820025f3283e"
 
@@ -65,7 +63,6 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.query.values" = "13c29216b933988d017d447730f3f8fc57f26fa7da541ed5f833fdf11dc1fba9"
 "dd.query.where" = "186b9aeb7faac755a51221558163c75aef236f9df42f597071c788f24b0a268c"
 "dd.query.window" = "4b8d81421ed96fae9783aa8fa01d959aab232c6d44cb7c7e0da3c8766b178645"
-"dd.query.with.data-modifying" = "a220bf2a7ff525956a98cf7b769e214f910652ef24b21f19217caf958970b0fe"
 "dd.query.with.table-statement" = "6567ce7586c2bcbd589b5491e0643f2ab05e6758852d1bbed6eaf75a0e0361d6"
 "dd.query.with.using-key-aggregates" = "5d97b8f70d7935eb8b5cb35d732b16469e380a872711689f2a9edec04e973c6a"
 
@@ -204,3 +201,20 @@ note = "The grammar does not match the page, under the stricter documented-use s
 
 [review.definitions]
 "dd.query.with" = "3ecf9373b6c44586132f63243dafc7a19fe6e623240048e08cb7c8694b6cbc7f"
+
+[[review]]
+id = "dd-query-010"
+family = "query"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:49:11Z"
+verdict = "approved"
+forms = [
+  "dd.query.with.data-modifying",
+]
+note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagrams, the obligations, and the cases with their DuckDB 2.0.0 receipts; every scored case agrees with its receipt. Recorded again at the same fingerprint and definition so that the approval names the runs that clear the fold screen (distinct meaning needs distinct trees) for the spellings SQLBabel parses to one tree. Settled on runs of the pinned engine, DuckDB 2.0.0 (the receipts' version), because DuckDB serializes the parse tree of SELECT statements only. Each pair of spellings SQLBabel parses to one tree ran twice, original and variant, each in a fresh in-memory database after the case's setup, or after the standard setup (schemas s1 and s1.s2; tables t1, t2, t3 and s1.t1 of two INTEGER columns c1 and c2, with rows; view v1 over t1; sequence q1; macro m0(a)) where the case's own setup leaves the original failing. 13 pairs give identical results, catalog, settings, variables and table rows. 26 pairs raise the same error, with the same state, on both spellings. Each counts only because a pair making the same change on this form succeeded with identical results: A comma added before ), 6 pairs from cases k14dd08860de5, k8856d42c5dac, k9fe13c21bb53, is covered by [WITH t1 AS ( UPDATE t2 SET c1 = 1 RETURNING * ) INSERT INTO t3 SELECT * FROM t1] ~ [WITH t1 AS ( UPDATE t2 SET c1 = 1 RETURNING * , ) INSERT INTO t3 SELECT * FROM t1] (case k627efefdfad8, after the standard setup). A comma added at the end, 2 pairs from cases k8856d42c5dac, k9fe13c21bb53, is covered by [WITH t1 AS ( UPDATE t2 SET c1 = 1 RETURNING * ) INSERT INTO t3 SELECT * FROM t1] ~ [WITH t1 AS ( UPDATE t2 SET c1 = 1 RETURNING * ) INSERT INTO t3 SELECT * FROM t1 ,] (case k627efefdfad8, after the standard setup). A comma added before FROM, 1 pair from case k9fe13c21bb53, is covered by [WITH t1 AS ( UPDATE t2 SET c1 = 1 RETURNING * ) INSERT INTO t3 SELECT * FROM t1] ~ [WITH t1 AS ( UPDATE t2 SET c1 = 1 RETURNING * ) INSERT INTO t3 SELECT * , FROM t1] (case k627efefdfad8, after the standard setup). A comma added before RETURNING, 3 pairs from cases k14dd08860de5, k8856d42c5dac, k9fe13c21bb53, is covered by [WITH t1 AS ( UPDATE t2 SET c1 = 1 RETURNING * ) INSERT INTO t3 SELECT * FROM t1] ~ [WITH t1 AS ( UPDATE t2 SET c1 = 1 , RETURNING * ) INSERT INTO t3 SELECT * FROM t1] (case k627efefdfad8, after the standard setup). A string literal written in double quotes, 1 pair from case k18777815266a, is covered by [WITH t1 AS ( COPY t2 TO 'p1.csv' ) DELETE FROM t3] ~ [WITH t1 AS ( COPY t2 TO \"p1.csv\" ) DELETE FROM t3] (after CREATE TABLE t1 (c1 INTEGER, c2 INTEGER); INSERT INTO t1 VALUES (1, 2), (3, 4); CREATE TABLE t2 (c1 INTEGER, c2 INTEGER); INSERT INTO t2 VALUES (1, 5); CREATE TABLE t3 (c1 INTEGER, c2 INTEGER); INSERT INTO t3 VALUES (7, 8)). A name written as a string literal, 13 pairs from cases k14dd08860de5, k18777815266a, k8856d42c5dac, k9fe13c21bb53, is covered by [WITH t1 AS ( UPDATE t2 SET c1 = 1 RETURNING * ) INSERT INTO t3 SELECT * FROM t1] ~ [WITH 't1' AS ( UPDATE t2 SET c1 = 1 RETURNING * ) INSERT INTO t3 SELECT * FROM t1] (case k627efefdfad8, after the standard setup)."
+
+[review.fingerprints]
+"dd.query.with.data-modifying" = "8eb835aec6d9a997e6a3d8ebb8475c59e0376c6398611f81929fa6e4f7481885"
+
+[review.definitions]
+"dd.query.with.data-modifying" = "a220bf2a7ff525956a98cf7b769e214f910652ef24b21f19217caf958970b0fe"
