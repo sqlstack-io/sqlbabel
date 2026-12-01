@@ -23,8 +23,9 @@ only what differs.
   Integer `+`, `-`, `*` and `/` that leave 64 bits give a REAL in SQLite and an error in DuckDB;
   operands conversion knows on every row, all leaving 64 bits, compute in doubles as SQLite does;
   otherwise the plain operator relies on the `integer_overflow_real` divergence, and DuckDB raises
-  rather than return a value. No case in the evidence reaches the divergence, so this measure has no
-  `declared-refusals.toml`.
+  rather than return a value. `expr.binary-operators` t075 shows it: one row of `x1 + x2` leaves
+  64 bits and SQLite returns a REAL, while DuckDB raises. `declared-refusals.toml` sets that raise
+  aside once a reviewer signs its group, so the form counts as matching with declared refusals.
 - Bound parameters: a case binding its markers (`binding = [...]`, see `docs/architecture.md`)
   records SQLite's rows with each value bound through `sqlite3_bind_*`; verify replays the
   conversion as a prepared statement executed with the same values.
