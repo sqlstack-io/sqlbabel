@@ -13,7 +13,7 @@
     "catalogue/utility.toml": "76f11080429b2658f4bfea2a16085d15b0b78fb3001d8fae358d0e7fd577809d",
     "sources.toml": "766addff3715a351aca0d4984ee27feb67d355cd128007a2aae9fdcecff61898"
   },
-  "parser_tree": "bcb05fe0809294772fbe2736fd523635b60eb3a7",
+  "parser_tree": "24db23dae4bb9b4de8c754741e4ed2e6c737e5a5",
   "forms": {
     "pg.ddl.alter-aggregate.owner-to": "verified",
     "pg.ddl.alter-aggregate.rename-to": "verified",
