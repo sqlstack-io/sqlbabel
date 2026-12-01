@@ -42,6 +42,8 @@ struct Table {
     name: String,
     sql: String,
     columns: Columns,
+    /// Whether its rows come from inline VALUES or a table, which Databricks evaluates expressions on.
+    reads_values: bool,
 }
 
 /// The DuckDB SQL of a statement and its result columns, or the refusal of its first unhandled part.
@@ -64,6 +66,7 @@ pub(crate) fn defined_query(
             name: name.clone(),
             sql: String::new(),
             columns: columns.clone(),
+            reads_values: true,
         })
         .collect();
     query(node, log, &outer, false)
@@ -429,7 +432,11 @@ fn set_operation(
         kind.to_ascii_uppercase(),
         if all { "ALL " } else { "" }
     ));
-    let scope = Scope::reading(None, columns.clone());
+    let scope = Scope {
+        reads_values: reads_rows(field(operation, "left"), &tables)
+            || reads_rows(field(operation, "right"), &tables),
+        ..Scope::reading(None, columns.clone())
+    };
     if let Some(order_by) = operation.get("order_by").filter(|order| !order.is_null()) {
         if top && columns.iter().any(|(_, data_type)| data_type.is_interval()) {
             return Err(refused(
@@ -582,6 +589,7 @@ fn common_tables(
                     sql: format!("{} AS ({sql})", quoted(&name)),
                     name,
                     columns,
+                    reads_values: reads_rows(body, &visible),
                 }
             }
         };
@@ -601,6 +609,33 @@ fn reads_values(node: &Value) -> bool {
                 .iter()
                 .any(|source| node_kind(source).is_some_and(|(kind, _)| kind == VALUES_KIND))
         })
+}
+
+/// Whether `node` reads rows Databricks evaluates expressions on before folding a NULL operand: inline VALUES anywhere in it, or a table that is not one of `tables` read from constants.
+fn reads_rows(node: &Value, tables: &[Table]) -> bool {
+    match node {
+        Value::Object(fields) => fields.iter().any(|(kind, payload)| match kind.as_str() {
+            VALUES_KIND if fields.len() == 1 => true,
+            "table" if fields.len() == 1 => {
+                match identifier(payload.get("name").unwrap_or(&Value::Null)) {
+                    Ok(name) => named_rows(&name, tables),
+                    Err(_) => true,
+                }
+            }
+            _ => reads_rows(payload, tables),
+        }),
+        Value::Array(items) => items.iter().any(|item| reads_rows(item, tables)),
+        _ => false,
+    }
+}
+
+/// Whether the table `name` reads rows Databricks evaluates expressions on: one of `tables` defined from such rows, or none of them.
+fn named_rows(name: &str, tables: &[Table]) -> bool {
+    let defined = tables
+        .iter()
+        .rev()
+        .find(|table| table.name.eq_ignore_ascii_case(name));
+    defined.is_none_or(|table| table.reads_values)
 }
 
 /// `WITH` and the definitions of `tables`, or nothing when there are none.
@@ -664,6 +699,7 @@ fn fixture(name: &str, node: &Value, log: &ProvenanceLog) -> Result<Table, Refus
         name: name.to_owned(),
         sql: format!("{} AS (SELECT * FROM {rows})", quoted(name)),
         columns,
+        reads_values: true,
     })
 }
 
@@ -801,7 +837,17 @@ fn from(
         rest.push((source(field(payload, "this"), tables, log)?, Some(join)));
     }
     views.extend(list(select, "lateral_views").iter().cloned());
-    let (scope, sql) = joined(source(first, tables, log)?, rest, &views, log)?;
+    let reads_values = reads_rows(node, tables)
+        || joins
+            .iter()
+            .chain(&views)
+            .any(|item| reads_rows(item, tables));
+    let (scope, sql) = joined(
+        source(first, tables, log)?,
+        rest,
+        &views,
+        (log, reads_values),
+    )?;
     Ok((scope, Some(sql)))
 }
 

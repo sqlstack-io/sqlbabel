@@ -37,17 +37,25 @@ enum Combined {
     Filtered(String),
 }
 
-/// The scope and DuckDB `FROM` of `first` joined in turn with each source, by its join node or, for `None`, a comma.
+/// The scope and DuckDB `FROM` of `first` joined in turn with each source, by its join node or, for `None`, a comma; `reads_values` when any reads rows of inline VALUES or a table.
 pub(crate) fn joined(
     first: Source,
     rest: Vec<(Source, Option<&Value>)>,
     laterals: &[Value],
-    log: &ProvenanceLog,
+    (log, reads_values): (&ProvenanceLog, bool),
 ) -> Result<(Scope, String), Refusal> {
     if rest.is_empty() && laterals.is_empty() {
-        return Ok((Scope::reading(Some(first.name), first.columns), first.sql));
+        let scope = Scope {
+            reads_values,
+            ..Scope::reading(Some(first.name), first.columns)
+        };
+        return Ok((scope, first.sql));
     }
-    let mut scope = added(Scope::default(), &first);
+    let empty = Scope {
+        reads_values,
+        ..Scope::default()
+    };
+    let mut scope = added(empty, &first);
     let mut sql = first.sql.clone();
     for (right, join) in rest {
         let _rule = log.rule(JOIN_RULE);
