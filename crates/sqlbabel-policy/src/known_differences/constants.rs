@@ -445,37 +445,6 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
         failure: DivergenceFailure::Value,
     },
     KnownDifference {
-        name: "random",
-        title: "RANDOM gives different values in DuckDB",
-        differs: "Random values differ from Snowflake's by nature.",
-        details: None,
-        fine_when: "Anything that needs only random values.",
-        wrong_when: "Anything expecting Snowflake's random values: they differ, with no error.",
-        failure: DivergenceFailure::Value,
-    },
-    KnownDifference {
-        name: "uuid",
-        title: "UUID_STRING gives different identifiers in DuckDB",
-        differs: "Generated identifiers differ from Snowflake's, but each stays unique within one \
-                  run.",
-        details: None,
-        fine_when: "Anything that needs only unique identifiers.",
-        wrong_when: "Anything expecting the identifiers Snowflake generated: they differ, with no \
-                     error.",
-        failure: DivergenceFailure::Value,
-    },
-    KnownDifference {
-        name: "sequences",
-        title: "SEQ1, SEQ2, SEQ4 and SEQ8 give different values in DuckDB",
-        differs: "Sequence values and gaps differ from Snowflake's, but values stay unique within \
-                  one run.",
-        details: None,
-        fine_when: "Anything that needs only unique values.",
-        wrong_when: "Anything expecting Snowflake's sequence values or gaps: they differ, with no \
-                     error.",
-        failure: DivergenceFailure::Value,
-    },
-    KnownDifference {
         name: "initcap_text",
         title: "INITCAP raises an error for text with unusual characters",
         differs: "Snowflake's INITCAP capitalises after whitespace and many punctuation \

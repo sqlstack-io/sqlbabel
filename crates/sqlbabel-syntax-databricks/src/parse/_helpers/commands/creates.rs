@@ -1041,6 +1041,7 @@ impl Parser<'_> {
                 include_columns: Vec::new(),
                 modifiers,
                 has_constraint_keyword,
+                autoincrement: false,
             },
             false => TableConstraint::Unique {
                 name,

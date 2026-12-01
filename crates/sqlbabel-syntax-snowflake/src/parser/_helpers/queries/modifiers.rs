@@ -1207,6 +1207,7 @@ impl Parser {
             replace_on: None,
             replace_using: Vec::new(),
             table_keyword: false,
+            on_conflict_chain: Vec::new(),
         })))
     }
 
@@ -1327,6 +1328,7 @@ impl Parser {
             assignments: Vec::new(),
             current_of: None,
             returning_aliases: Vec::new(),
+            conflict_action: None,
         })))
     }
 

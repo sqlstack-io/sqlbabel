@@ -116,9 +116,13 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
     }
 }
 
-/// A marker bound to a value: DuckDB's `$n`, or the value's typed literal where it is written in place, of the storage class of the value bound, which DuckDB types the parameter by.
+/// A marker bound to a value: DuckDB's `$n`, or the value's typed literal where it is written in place, of the storage class of the value bound, which DuckDB types the parameter by. An integer written in place is a known value, so arithmetic over it relies on no divergence its value cannot reach.
 fn bound_parameter(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
-    let payload = understood(payload, BOUND_PARAMETER_KIND, &["number", "class", "value"])?;
+    let payload = understood(
+        payload,
+        BOUND_PARAMETER_KIND,
+        &["number", "class", "value", "known"],
+    )?;
     let class = match field(payload, "class").as_str() {
         Some("integer") => StorageClass::Integer,
         Some("real") => StorageClass::Real,
@@ -143,7 +147,11 @@ fn bound_parameter(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> 
         Some(value) => value.to_owned(),
         None => format!("${number}"),
     };
-    Ok(Emitted::of(sql, class))
+    let emitted = Emitted::of(sql, class);
+    Ok(match field(payload, "known").as_i64() {
+        Some(integer) => emitted.with_values(vec![Some(Literal::Integer(integer))]),
+        None => emitted,
+    })
 }
 
 /// The `this` operand of a one-operand node.

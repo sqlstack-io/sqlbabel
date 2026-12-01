@@ -5,8 +5,9 @@ use sqlbabel_syntax::expressions::names::models::{Identifier, Literal};
 use sqlbabel_syntax::expressions::operators::models::UnaryOp;
 use sqlbabel_syntax::expressions::statements::models::{Commit, Pragma, Rollback, Transaction};
 
+use crate::parse::_helpers::commands::utility::utility;
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, identifier, is_nm};
-use crate::parse::_helpers::tree::nodes::{column_from, command, literal, var};
+use crate::parse::_helpers::tree::nodes::{column_from, literal, var};
 use crate::parse::constants::{TRANSACTION_KINDS, TRANSACTION_MARKER};
 use crate::scan::models::{NumberKind, Token, TokenKind};
 
@@ -85,25 +86,22 @@ impl Parser<'_> {
         Ok(Expression::Rollback(Box::new(Rollback { savepoint, this })))
     }
 
-    /// `SAVEPOINT nm` or `RELEASE savepoint_opt nm`, which no node holds: a gap named for its keyword.
+    /// `SAVEPOINT nm` or `RELEASE [SAVEPOINT] nm`, its kind the keywords as written.
     pub(crate) fn savepoint_statement(&mut self) -> Parsing<Expression> {
-        let start: usize = self.offset();
-        let release: bool = self.eat_kw("RELEASE");
-        match release {
-            true => {
-                self.eat_kw("SAVEPOINT");
+        let kind: &str = match self.eat_kw("RELEASE") {
+            true if self.eat_kw("SAVEPOINT") => "RELEASE SAVEPOINT",
+            true => "RELEASE",
+            false => {
+                self.expect_kw("SAVEPOINT")?;
+                "SAVEPOINT"
             }
-            false => self.expect_kw("SAVEPOINT")?,
-        }
-        self.name(is_nm)?;
-        self.gap(
-            match release {
-                true => "release",
-                false => "savepoint",
-            },
-            start,
-        );
-        Ok(command(""))
+        };
+        let name: Identifier = self.name(is_nm)?;
+        Ok(utility(
+            kind,
+            Vec::new(),
+            vec![Expression::Identifier(name)],
+        ))
     }
 
     /// `PRAGMA nm dbnm [EQ nmnum | LP nmnum RP | EQ minus_num | LP minus_num RP]`.

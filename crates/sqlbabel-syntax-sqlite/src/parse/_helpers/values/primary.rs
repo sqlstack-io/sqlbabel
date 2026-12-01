@@ -9,12 +9,12 @@ use sqlbabel_syntax::tokens::models::SourceSpan;
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, identifier, is_idj, is_ids, is_nm};
 use crate::parse::_helpers::tree::nodes::{
-    case, cast, column_from, exists, literal, null, paren, tuple,
+    case, cast, column_from, exists, function, literal, null, paren, tuple, var,
 };
 use crate::parse::constants::{
-    MAX_COLUMN_PARTS, MAX_TYPE_MODIFIERS, MAX_VARIABLE_NUMBER, VARIABLE_RANGE,
+    MAX_COLUMN_PARTS, MAX_TYPE_MODIFIERS, MAX_VARIABLE_NUMBER, RAISE_NAME, VARIABLE_RANGE,
 };
-use crate::scan::constants::{FIRST_NON_ASCII, UNRECOGNIZED_TOKEN};
+use crate::scan::constants::UNRECOGNIZED_TOKEN;
 use crate::scan::models::{NumberKind, Token, TokenKind};
 
 /// `sqlite3AffinityType`'s spellings the shared tree has a type for, with no modifiers.
@@ -192,7 +192,7 @@ impl Parser<'_> {
         )
     }
 
-    /// `VARIABLE`: plain parameters as nodes, Tcl and `#` forms as a gap, `#NNN` refused.
+    /// `VARIABLE`: `?`, `:`, `@` and `$` parameters as nodes, a Tcl name kept whole; `#` forms as a gap, `#NNN` refused.
     fn variable(&mut self, token: &Token) -> Parsing<Expression> {
         let text: &str = token.value.as_str();
         let (sigil, rest) = text.split_at(1);
@@ -211,17 +211,14 @@ impl Parser<'_> {
             ("#", _, true) => return Err(self.error_at(token)),
             _ => {}
         }
-        let plain: bool = rest
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte >= FIRST_NON_ASCII);
         let style: Option<ParameterStyle> = match sigil {
             ":" => Some(ParameterStyle::Colon),
             "@" => Some(ParameterStyle::At),
             "$" => Some(ParameterStyle::Dollar),
             _ => None,
         };
-        match (style, plain) {
-            (Some(style), true) => Ok(Expression::Parameter(Box::new(Parameter {
+        match style {
+            Some(style) => Ok(Expression::Parameter(Box::new(Parameter {
                 name: Some(rest.to_owned()),
                 index: None,
                 style,
@@ -230,7 +227,7 @@ impl Parser<'_> {
                 expression: None,
                 span: SourceSpan::default(),
             }))),
-            _ => {
+            None => {
                 self.gap("parameter", token.start);
                 Ok(null())
             }
@@ -363,21 +360,26 @@ impl Parser<'_> {
         ))
     }
 
-    /// `RAISE (...)`, which only a trigger program may run: a gap.
+    /// `RAISE ( IGNORE )` or `RAISE ( ROLLBACK|ABORT|FAIL , expr )`: a call of its kind and message.
     fn raise_expression(&mut self) -> Parsing<Expression> {
-        let start: usize = self.offset();
         self.expect_kw("RAISE")?;
         self.expect_op("LP")?;
-        if !self.eat_kw("IGNORE") {
-            match self.kind_at(0) {
-                Some(TokenKind::Keyword("ROLLBACK" | "ABORT" | "FAIL")) => self.at += 1,
-                _ => return Err(self.error()),
+        let mut args: Vec<Expression> = Vec::new();
+        match self.kind_at(0) {
+            Some(TokenKind::Keyword(kind @ "IGNORE")) => {
+                self.at += 1;
+                args.push(var(kind));
             }
-            self.expect_op("COMMA")?;
-            self.expression()?;
+            Some(TokenKind::Keyword(kind @ ("ROLLBACK" | "ABORT" | "FAIL"))) => {
+                self.at += 1;
+                args.push(var(kind));
+                self.expect_op("COMMA")?;
+                args.push(self.expression()?);
+            }
+            _ => return Err(self.error()),
         }
         self.expect_op("RP")?;
-        self.gap("raise", start);
-        Ok(null())
+        let name: Identifier = Identifier::new(RAISE_NAME);
+        Ok(Expression::Function(Box::new(function(vec![name], args))))
     }
 }

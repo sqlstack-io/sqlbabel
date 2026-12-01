@@ -7,8 +7,11 @@ use sqlbabel_syntax::expressions::queries::models::{Ordered, Select, Where, With
 use sqlbabel_syntax::expressions::statements::models::{Delete, Insert, Update};
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_nm};
-use crate::parse::_helpers::tree::nodes::{binary, delete, insert, tuple, update};
-use crate::parse::constants::{DO_NOTHING, MAX_COLUMN};
+use crate::parse::_helpers::tree::nodes::{binary, clause, delete, insert, tuple, update, var};
+use crate::parse::constants::{DO_NOTHING, INDEXED_IN_TRIGGER, MAX_COLUMN, NOT_INDEXED_IN_TRIGGER};
+
+/// An upsert: its first `ON CONFLICT` clause, the clauses after it, and its `RETURNING` items.
+type Upserts = (Option<Box<Expression>>, Vec<Expression>, Vec<Expression>);
 
 /// One `setlist` entry: the columns it names and the value they are set to.
 struct Assignment {
@@ -87,7 +90,6 @@ fn set_clauses(list: Vec<Assignment>) -> (Vec<(Identifier, Expression)>, Vec<Exp
 impl Parser<'_> {
     /// `with insert_cmd INTO xfullname idlist_opt select upsert`, or `... DEFAULT VALUES returning`.
     pub(crate) fn insert_statement(&mut self, with: Option<With>) -> Parsing<Expression> {
-        let start: usize = self.offset();
         let keyword_span = self.token_range(self.at);
         let replace: bool = self.eat_kw("REPLACE");
         let conflict_action: Option<String> = match replace {
@@ -110,7 +112,7 @@ impl Parser<'_> {
         if self.op("LP") {
             node.columns = self.id_list()?;
         }
-        if self.kw("DEFAULT") {
+        if self.kw("DEFAULT") && !self.in_trigger {
             self.at += 1;
             self.expect_kw("VALUES")?;
             node.default_values = true;
@@ -126,20 +128,19 @@ impl Parser<'_> {
                 }
                 query => node.query = Some(query),
             }
-            (node.on_conflict, node.returning) = self.upsert(start)?;
+            (node.on_conflict, node.on_conflict_chain, node.returning) = self.upsert()?;
         }
         node.with = with;
         Ok(Expression::Insert(Box::new(node)))
     }
 
     /// `upsert`: `ON CONFLICT` clauses, each with its target and action, then `returning`.
-    fn upsert(&mut self, start: usize) -> Parsing<(Option<Box<Expression>>, Vec<Expression>)> {
+    fn upsert(&mut self) -> Parsing<Upserts> {
         let mut on_conflict: Option<Box<Expression>> = None;
-        let mut upserts: usize = 0;
+        let mut chain: Vec<Expression> = Vec::new();
         while self.kw("ON") {
             self.at += 1;
             self.expect_kw("CONFLICT")?;
-            upserts += 1;
             let mut node: OnConflict = OnConflict {
                 duplicate: None,
                 expressions: Vec::new(),
@@ -185,18 +186,17 @@ impl Parser<'_> {
                     node.where_ = Some(Box::new(self.expression()?));
                 }
             }
-            if on_conflict.is_none() {
-                on_conflict = Some(Box::new(Expression::OnConflict(Box::new(node))));
+            let clause: Expression = Expression::OnConflict(Box::new(node));
+            match on_conflict {
+                None => on_conflict = Some(Box::new(clause)),
+                Some(_) => chain.push(clause),
             }
             if !targeted {
                 break;
             }
         }
         let returning: Vec<Expression> = self.returning()?;
-        if upserts > 1 {
-            self.gap("upsert_chain", start);
-        }
-        Ok((on_conflict, returning))
+        Ok((on_conflict, chain, returning))
     }
 
     /// `setlist`: `nm = expr` or `( idlist ) = expr`, separated by commas.
@@ -237,22 +237,26 @@ impl Parser<'_> {
         Ok(list)
     }
 
-    /// `indexed_opt`: `INDEXED BY nm` or `NOT INDEXED`, which no node holds, as a gap.
-    fn indexed_option(&mut self, start: usize) -> Parsing<()> {
-        if self.kw("INDEXED") {
-            self.at += 1;
+    /// `indexed_opt`: `INDEXED BY nm` or `NOT INDEXED` as the table's hint; `tridxby` refuses both on a trigger's DML target.
+    pub(crate) fn indexed_option(&mut self, dml_target: bool) -> Parsing<Option<Expression>> {
+        let (hint, refusal): (Expression, &str) = if self.eat_kw("INDEXED") {
             self.expect_kw("BY")?;
-            self.expect_token(is_nm)?;
-            self.gap("indexed_by", start);
-        } else if self.kw("NOT") {
-            self.at += 1;
+            let index: Identifier = self.name(is_nm)?;
+            let hint: Expression = clause("INDEXED BY", vec![Expression::Identifier(index)]);
+            (hint, INDEXED_IN_TRIGGER)
+        } else if self.eat_kw("NOT") {
             self.expect_kw("INDEXED")?;
-            self.gap("indexed_by", start);
+            (var("NOT INDEXED"), NOT_INDEXED_IN_TRIGGER)
+        } else {
+            return Ok(None);
+        };
+        if dml_target && self.in_trigger {
+            self.defer(self.error_with(refusal, self.offset(), true));
         }
-        Ok(())
+        Ok(Some(hint))
     }
 
-    /// `where_opt_ret`: `[WHERE expr] [RETURNING selcollist]`.
+    /// `where_opt_ret`: `[WHERE expr] [RETURNING selcollist]`; a trigger program's `where_opt` has no `RETURNING`.
     fn where_returning(&mut self) -> Parsing<(Option<Where>, Vec<Expression>)> {
         let where_clause: Option<Where> = match self.eat_kw("WHERE") {
             true => Some(Where {
@@ -260,21 +264,23 @@ impl Parser<'_> {
             }),
             false => None,
         };
-        Ok((where_clause, self.returning()?))
+        let returning: Vec<Expression> = match self.in_trigger {
+            true => Vec::new(),
+            false => self.returning()?,
+        };
+        Ok((where_clause, returning))
     }
 
     /// `with UPDATE orconf xfullname indexed_opt SET setlist from where_opt_ret`.
     pub(crate) fn update_statement(&mut self, with: Option<With>) -> Parsing<Expression> {
-        let start: usize = self.offset();
         let keyword_span = self.token_range(self.at);
         self.expect_kw("UPDATE")?;
-        if self.or_conflict()?.is_some() {
-            self.gap("update_conflict", start);
-        }
-        let target: TableRef = self.aliased_full_name()?;
-        self.indexed_option(start)?;
+        let conflict_action: Option<String> = self.or_conflict()?;
+        let mut target: TableRef = self.aliased_full_name()?;
+        target.hints.extend(self.indexed_option(true)?);
         let mut node: Update = update(target);
         node.keyword_span = keyword_span;
+        node.conflict_action = conflict_action;
         self.expect_kw("SET")?;
         (node.set, node.assignments) = set_clauses(self.set_list()?);
         if self.eat_kw("FROM") {
@@ -294,12 +300,11 @@ impl Parser<'_> {
 
     /// `with DELETE FROM xfullname indexed_opt where_opt_ret`.
     pub(crate) fn delete_statement(&mut self, with: Option<With>) -> Parsing<Expression> {
-        let start: usize = self.offset();
         let keyword_span = self.token_range(self.at);
         self.expect_kw("DELETE")?;
         self.expect_kw("FROM")?;
         let mut target: TableRef = self.aliased_full_name()?;
-        self.indexed_option(start)?;
+        target.hints.extend(self.indexed_option(true)?);
         let alias: Option<Identifier> = target.alias.take();
         target.alias_explicit_as = false;
         let mut node: Delete = delete(target);
