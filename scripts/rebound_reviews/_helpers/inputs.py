@@ -10,6 +10,8 @@ from typing import Any
 from scripts.rebound_reviews.constants import (
     APPROVED,
     FAILED_VERDICT,
+    OMITTED_CLASS,
+    OMITTED_REBOUND_NOTE,
     QUANTIFIER_CLASS,
     REBOUND_NOTE,
     STAGE_CLASS,
@@ -81,6 +83,8 @@ def rebound(*, reviews: Path) -> list[Rebound]:
                 if note.startswith(REBOUND_NOTE)
                 else STAGE_CLASS
                 if note.startswith(STAGE_REBOUND_NOTE)
+                else OMITTED_CLASS
+                if note.startswith(OMITTED_REBOUND_NOTE)
                 else None
             )
             if diff_class is not None:

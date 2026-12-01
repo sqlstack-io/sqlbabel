@@ -26,3 +26,13 @@ class StageReboundTestCase:
     new_case: dict[str, object]
     expected_code: int
     expected_fragment: str
+
+
+@dataclass(frozen=True)
+class OmittedReboundTestCase:
+    description: str
+    old_tree: str
+    new_tree: str
+    expected_code: int
+    expected_fragment: str
+    sql: str = "ALTER FUNCTION f1() STRICT"

@@ -510,7 +510,7 @@ pub struct ResultsReport {
     pub unsigned: Vec<String>,
     pub not_translatable: Vec<NotTranslatableGroup>,
     pub worklist: Vec<WorkItem>,
-    /// Translatable query-result forms with no matching or refused statement: the capture queue.
+    /// Translatable query-result forms with no matching, refused or pending statement: the capture queue.
     pub capture_forms: Vec<String>,
     /// Translatable DDL, DML, session and utility forms with none, needing an effect receipt.
     pub effect_receipt_forms: Vec<String>,
