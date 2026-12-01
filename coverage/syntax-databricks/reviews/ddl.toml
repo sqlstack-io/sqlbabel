@@ -2224,3 +2224,26 @@ note = "Read in full at 987bbba34 under review brief v3 by three independent rea
 [review.definitions]
 "db.ddl.alter-table-manage-column.alter-change-comment-first" = "6152b71005c1fdbb4c07abe7d2d60e8bc973e39598d1ec27dae830c12e9250b0"
 "db.ddl.create-sql-function" = "1c2908b1f42ecf278f6d00ab4008005680eca183b281f369065cc33a8e732f37"
+
+[[review]]
+id = "db-ddl-110"
+family = "ddl"
+parser_tree = "49d706b9f82ae3e0aa1fcf8faad453bf692d8bb9"
+reviewed_utc = "2026-12-01T13:10:34Z"
+verdict = "approved"
+forms = [
+  "db.ddl.alter-connection",
+  "db.ddl.alter-table-manage-column.alter-change-comment-first",
+  "db.ddl.alter-table-manage-column.alter-change-set-mask",
+]
+note = "Read in full at fa4e17a7e under review brief v3 by independent read-only reviewers, one per form with a follow-up on each fixed finding, from the Databricks SQL 2026.44 and 2026.45 receipts, the local documentation pages, the obligations with the limits and hand rows, and the parse trees of every case. Each approved form passes the grammar, coverage, wrong-kind, tree and outcome criteria, and no two cases of a form with different SQL give one tree. The trees now keep ALTER ... OWNER TO as an owner property, a struct field path part by part (including after FIRST, AFTER and DROP MASK, as a field of its column), and relation options in their own list. Cases with expect observe are recorded, not scored."
+
+[review.fingerprints]
+"db.ddl.alter-connection" = "51bf28e63cfd107685efd4f5abb78d1c537336a469bc798ea46f8241b8a87c1a"
+"db.ddl.alter-table-manage-column.alter-change-comment-first" = "6c7580eddd5c7120e28893d742aafe076ff1e2eb7eb79e0ee82a7f7e7f24b7dc"
+"db.ddl.alter-table-manage-column.alter-change-set-mask" = "d1a342e64300c8ace2a4b0c2c337b717c93fae9ef8a30189034987725936a02d"
+
+[review.definitions]
+"db.ddl.alter-connection" = "fe2e1f4ef5f428e259a59f4c6b721e68bf34be8f88ce03d0ad4317804db2273c"
+"db.ddl.alter-table-manage-column.alter-change-comment-first" = "6152b71005c1fdbb4c07abe7d2d60e8bc973e39598d1ec27dae830c12e9250b0"
+"db.ddl.alter-table-manage-column.alter-change-set-mask" = "46441e783c41bc842e19c49362f6a8ff0a139f34dc6e4cc2f482ca9be79aba8b"

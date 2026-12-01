@@ -1485,3 +1485,20 @@ note = "Read in full at 870649879 under review brief v3 by three independent rea
 "db.expressions.time-type.time" = "5c6837877273ad8628b95806c4517e0c8c186746f0190d10d2d5d5db8d8e7921"
 "db.expressions.tinyint-type" = "0cdccf14b5f1f15099107cfd0cec82b887dc334ed9c2e02d07728747b7fda574"
 "db.expressions.variant-type" = "c94d94b9bb1f4b169303a7e215d15087208426a85196ef9f42a1fbf92c49843e"
+
+[[review]]
+id = "db-expressions-073"
+family = "expressions"
+parser_tree = "49d706b9f82ae3e0aa1fcf8faad453bf692d8bb9"
+reviewed_utc = "2026-12-01T13:10:34Z"
+verdict = "approved"
+forms = [
+  "db.expressions.names.identifier.syntax",
+]
+note = "Read in full at fa4e17a7e under review brief v3 by independent read-only reviewers, one per form with a follow-up on each fixed finding, from the Databricks SQL 2026.44 and 2026.45 receipts, the local documentation pages, the obligations with the limits and hand rows, and the parse trees of every case. Each approved form passes the grammar, coverage, wrong-kind, tree and outcome criteria, and no two cases of a form with different SQL give one tree. The trees now keep ALTER ... OWNER TO as an owner property, a struct field path part by part (including after FIRST, AFTER and DROP MASK, as a field of its column), and relation options in their own list. Cases with expect observe are recorded, not scored."
+
+[review.fingerprints]
+"db.expressions.names.identifier.syntax" = "7ce972b7de7f7a4a3583b3ff1fd922c643ae081e643537ea62685dc36323586c"
+
+[review.definitions]
+"db.expressions.names.identifier.syntax" = "ec2762405900ed29f02b257d168940f2913ae606a923df6f1aa6d78534fe9eea"
