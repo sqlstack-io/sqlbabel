@@ -101,13 +101,19 @@ const TERMINATION_STATEMENTS: &[&str] = &[
     "SELECT CASE WHEN a THEN 1 ELSE 2 END FROM t",
 ];
 
-pub(crate) fn decision(sql: &str) -> Decision {
+/// How the `dialect` parser (the generic one when `None`) decides `sql`, or `OverBudget` when it does not return within the budget.
+pub(crate) fn decision(dialect: Option<DialectType>, sql: &str) -> Decision {
     let (sender, receiver) = mpsc::channel();
     let input = sql.to_owned();
     std::thread::Builder::new()
         .stack_size(PARSE_STACK)
         .spawn(move || {
-            let parse = std::panic::AssertUnwindSafe(|| Parser::parse_sql(&input));
+            let parse = std::panic::AssertUnwindSafe(|| {
+                dialect.map_or_else(
+                    || Parser::parse_sql(&input),
+                    |dialect| Dialect::get(dialect).parse(&input),
+                )
+            });
             let outcome = std::panic::catch_unwind(parse)
                 .map(|parsed| parsed.map(|_| ()).map_err(|error| error.to_string()));
             sender.send(outcome.map_err(|_| ())).ok();
@@ -133,7 +139,7 @@ pub(crate) fn decisions_outside(
 ) -> Vec<(String, Decision)> {
     inputs
         .iter()
-        .map(|sql| (sql.clone(), decision(sql)))
+        .map(|sql| (sql.clone(), decision(None, sql)))
         .filter(|(_, decided)| !allowed.contains(decided))
         .collect()
 }
