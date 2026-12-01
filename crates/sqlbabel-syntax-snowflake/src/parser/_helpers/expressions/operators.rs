@@ -572,8 +572,12 @@ impl Parser {
         seq.with = self.match_token(TokenType::With);
 
         loop {
+            let before_comma = self.current;
             if self.match_sequence_option_comma(!seq.property_order.is_empty())? {
                 break;
+            }
+            if self.current > before_comma && self.is_snowflake() {
+                seq.property_order.push(SeqPropKind::Comma);
             }
 
             if self.match_token(TokenType::Increment) || self.match_identifier("INCREMENT") {

@@ -271,6 +271,7 @@ impl Parser {
                 unnest: Some(Box::new(unnest_expr)),
                 is_field: false,
                 span: SourceSpan::default(),
+                trailing_comma: false,
             })));
         }
 
@@ -286,6 +287,7 @@ impl Parser {
                     unnest: None,
                     is_field: true,
                     span: SourceSpan::default(),
+                    trailing_comma: false,
                 })));
             }
             return Err(self.parse_error("Expected expression or parenthesized list after IN"));
@@ -304,6 +306,7 @@ impl Parser {
                 unnest: None,
                 is_field: false,
                 span: SourceSpan::default(),
+                trailing_comma: false,
             })));
         }
 
@@ -325,6 +328,7 @@ impl Parser {
             unnest: None,
             is_field: false,
             span: SourceSpan::default(),
+            trailing_comma: false,
         })))
     }
 
@@ -1129,6 +1133,7 @@ impl Parser {
                             unnest: None,
                             is_field: false,
                             span: SourceSpan::default(),
+                            trailing_comma: false,
                         }));
                     }
                 } else if self.match_token(TokenType::As) {

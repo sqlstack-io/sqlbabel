@@ -977,6 +977,8 @@ pub enum SeqPropKind {
     NoMinvalueWord,
     /// NOMAXVALUE (single word, Oracle)
     NoMaxvalueWord,
+    /// A comma written between two options, which Snowflake reads
+    Comma,
 }
 
 /// CREATE SYNONYM statement (TSQL)
@@ -1539,6 +1541,9 @@ pub struct ObjectProperty {
     /// Whether an optional `=` was written before the value, as in Snowflake's ALTER SEQUENCE SET INCREMENT [ BY ] [ = ]
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub eq: bool,
+    /// Whether a comma was written after it, before the next property, which Snowflake reads where a page shows none
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub comma: bool,
 }
 
 /// Snowflake `EXECUTE ALERT | TASK [ GRAPH ] | DCM PROJECT <name>` with its action.

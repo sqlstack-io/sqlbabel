@@ -745,6 +745,7 @@ impl Parser {
                 keyword_span: Default::default(),
                 comma_spans: Default::default(),
                 expressions: vec![Expression::Subquery(Box::new(subquery))],
+                trailing_comma: false,
             });
             select.order_by = order_by;
             select.offset = offset;

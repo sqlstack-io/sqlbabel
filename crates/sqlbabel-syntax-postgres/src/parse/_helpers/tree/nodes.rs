@@ -127,6 +127,7 @@ pub(crate) fn in_list(
         unnest: None,
         is_field: false,
         span: SourceSpan(None),
+        trailing_comma: false,
     }))
 }
 
