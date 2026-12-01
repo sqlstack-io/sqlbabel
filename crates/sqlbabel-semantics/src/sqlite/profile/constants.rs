@@ -7,3 +7,8 @@ pub(crate) const SQLITE_VALUES_COLUMN: &str = "column";
 pub(crate) const LIKELIHOOD: &str = "likelihood";
 /// The largest probability LIKELIHOOD takes.
 pub(crate) const LIKELIHOOD_MOST: f64 = 1.0;
+
+/// The code of the shared check that refuses a window name no WINDOW clause defines.
+pub(crate) const UNKNOWN_WINDOW_CODE: &str = "E232";
+/// How that check's unknown-window findings begin, for a call's window and a window's base alike.
+pub(crate) const UNKNOWN_WINDOW: &str = "Unknown named window ";

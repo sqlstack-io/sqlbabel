@@ -14,8 +14,10 @@ pub fn statement_lineage_and_findings(
     context: LineageContext<'_>,
 ) -> (QueryLineage, Vec<NameFinding>) {
     let _analysis: Analysis = analysing();
-    let mut found: Vec<NameFinding> = analysed_findings(statement, context);
-    found.extend(dialect_rules(context.profile).statement_refusals(statement, context));
+    let rules = dialect_rules(context.profile);
+    let mut found: Vec<NameFinding> =
+        rules.reported_findings(statement, analysed_findings(statement, context));
+    found.extend(rules.statement_refusals(statement, context));
     let lineage: QueryLineage = analysed_lineage(statement, context);
     (lineage, ordered_findings(statement, found))
 }
