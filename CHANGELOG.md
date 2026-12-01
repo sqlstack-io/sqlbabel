@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.44.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.43.0...v0.44.0) (2026-12-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* **sqlite-syntax:** [allow] random, uuid and sequences are errors; delete the keys.
+* with --dialect databricks, postgres or sqlite, --strict and [allow] now refuse known differences, [allow] must name that dialect's known differences, and --session takes only declared parameters.
+
+### Features
+
+* **databricks:** convert structs and VARIANT, and refuse a NULL operand beside one that can raise ([#371](https://github.com/sqlstack-io/sqlbabel/issues/371)) ([f2d0f00](https://github.com/sqlstack-io/sqlbabel/commit/f2d0f005e47b2239e04fdb1c27717f2e9d4f3796))
+* **postgres:** translate DDL, DML, session and utility forms to DuckDB ([#364](https://github.com/sqlstack-io/sqlbabel/issues/364)) ([65769a4](https://github.com/sqlstack-io/sqlbabel/commit/65769a4ac70675feffd8624ba62881b77eefe493))
+* **syntax-coverage:** record PostgreSQL syntax receipts on the image pinned by digest ([#375](https://github.com/sqlstack-io/sqlbabel/issues/375)) ([0d6b9d7](https://github.com/sqlstack-io/sqlbabel/commit/0d6b9d769ce1c17d3c8637d8f0068e40ae30221c))
+
+
+### Bug Fixes
+
+* **coverage:** a pending statement counts as refused against every form it keys ([#372](https://github.com/sqlstack-io/sqlbabel/issues/372)) ([bba09ad](https://github.com/sqlstack-io/sqlbabel/commit/bba09ad3d4708e5c30b4df3a54c2c8c0ff03cf82))
+* **databricks:** refuse any call or VALUES cell with a NULL argument beside one that can raise ([#376](https://github.com/sqlstack-io/sqlbabel/issues/376)) ([9eab414](https://github.com/sqlstack-io/sqlbabel/commit/9eab414b5104530e43107156153d7cce210c2dcf))
+* honour --strict, [allow] and --session for every source dialect ([#366](https://github.com/sqlstack-io/sqlbabel/issues/366)) ([f85c186](https://github.com/sqlstack-io/sqlbabel/commit/f85c18625dc8f569425d97c235e4ee84389eada4))
+* **sqlite-syntax:** parse every documented SQLite statement into trees and check that each declared divergence is reached ([#374](https://github.com/sqlstack-io/sqlbabel/issues/374)) ([f7ba0fa](https://github.com/sqlstack-io/sqlbabel/commit/f7ba0fa1ff3845789142a3ce0a2c9b6461392ab0))
+
 ## [0.43.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.42.0...v0.43.0) (2026-12-01)
 
 
