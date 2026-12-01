@@ -1515,6 +1515,11 @@ pub const RESERVED_PROPERTY_PREFIXES: &[&str] = &[
 pub const TIME_ZONE_NAMES: &[&str] = &["TIME ZONE", "TIMEZONE"];
 /// The zone both engines name alike besides `Area/Place` names.
 pub const UTC_ZONE: &str = "UTC";
+/// Why a statement reading or writing times is refused once the script sets a zone other than UTC, before the zone.
+pub const SCRIPT_ZONE_REASON: &str = "session_zone: no rule converts a statement reading or writing times after the script sets the session time zone to";
+/// Why, after the zone: the conversions of times hold for a UTC session only.
+pub const SCRIPT_ZONE_DETAIL: &str =
+    "where Databricks reads and writes times in that zone and the converted SQL reads them in UTC";
 /// The node of the keyword `DEFAULT` written in a value's place.
 pub const DEFAULT_KEYWORD_KIND: &str = "default_keyword";
 /// The node of a bare keyword, such as `DEFAULT` or `DELETE`.

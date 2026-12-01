@@ -4,6 +4,9 @@ use crate::databricks::analysis::main::analyze_effect::analyze_effect;
 use crate::databricks::conversion::models::EffectProbe;
 use crate::databricks::conversion::tests::test_types::{EffectTestCase, ProbeTestCase};
 
+/// What the refusal of a statement that depends on the session zone, after the script sets a zone other than UTC, says.
+const SCRIPT_ZONE: &str = "after the script sets the session time zone to";
+
 #[test]
 fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_are_refused() {
     let test_cases = [
@@ -326,6 +329,87 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             statements: &["SET TIME ZONE 'America/New_York'", "SET TIME ZONE '+02:00'"],
             expected_statements: &[],
             expected_refusal: "`+02:00` is no zone name",
+        },
+        EffectTestCase {
+            description: "seconds written as a time after the script sets a zone other than UTC are refused, as Databricks writes them in that zone",
+            setup: &["CREATE TABLE log (z STRING)"],
+            statements: &[
+                "SET TIME ZONE 'Asia/Kolkata'",
+                "INSERT INTO log SELECT from_unixtime(0) AS z",
+            ],
+            expected_statements: &[],
+            expected_refusal: SCRIPT_ZONE,
+        },
+        EffectTestCase {
+            description: "the hour of an instant after the script sets a zone other than UTC is refused",
+            setup: &["CREATE TABLE log (n INT)"],
+            statements: &[
+                "SET TIME ZONE 'Asia/Kolkata'",
+                "INSERT INTO log SELECT hour(timestamp_seconds(0)) AS n",
+            ],
+            expected_statements: &[],
+            expected_refusal: SCRIPT_ZONE,
+        },
+        EffectTestCase {
+            description: "the date of an instant after the script sets a zone other than UTC is refused",
+            setup: &["CREATE TABLE log (d DATE)"],
+            statements: &[
+                "SET TIME ZONE 'Asia/Kolkata'",
+                "INSERT INTO log SELECT to_date(timestamp_seconds(-3600)) AS d",
+            ],
+            expected_statements: &[],
+            expected_refusal: SCRIPT_ZONE,
+        },
+        EffectTestCase {
+            description: "a zone set in the setup holds for the statements",
+            setup: &[
+                "CREATE TABLE log (z STRING)",
+                "SET TIME ZONE 'Asia/Kolkata'",
+            ],
+            statements: &["INSERT INTO log SELECT from_unixtime(0) AS z"],
+            expected_statements: &[],
+            expected_refusal: SCRIPT_ZONE,
+        },
+        EffectTestCase {
+            description: "a session variable set from an instant after the script sets a zone other than UTC is refused",
+            setup: &[
+                "DECLARE VARIABLE v STRING",
+                "SET TIME ZONE 'America/New_York'",
+            ],
+            statements: &["SET VAR v = from_unixtime(0)"],
+            expected_statements: &[],
+            expected_refusal: SCRIPT_ZONE,
+        },
+        EffectTestCase {
+            description: "seconds written as a time once the script sets UTC again convert",
+            setup: &["CREATE TABLE log (z STRING)"],
+            statements: &[
+                "SET TIME ZONE 'Asia/Kolkata'",
+                "SET TIME ZONE 'Etc/UTC'",
+                "INSERT INTO log SELECT from_unixtime(0) AS z",
+            ],
+            expected_statements: &[
+                "SET TimeZone = 'Asia/Kolkata'",
+                "SET TimeZone = 'Etc/UTC'",
+                "INSERT INTO \"log\" SELECT CASE WHEN CAST(0 AS BIGINT) IS NULL THEN NULL \
+                 WHEN CAST(0 AS BIGINT) BETWEEN -62135596800 AND 253402300799 \
+                 THEN strftime(make_timestamp(CAST(0 AS BIGINT) * 1000000), '%Y-%m-%d %H:%M:%S') \
+                 ELSE CAST(error('the year of the time is outside those no rule shows Databricks writing') AS VARCHAR) END AS \"z\"",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "the session zone read and a number stored after the script sets a zone other than UTC convert",
+            setup: &["CREATE TABLE log (z STRING, n INT)"],
+            statements: &[
+                "SET TIME ZONE 'Asia/Kolkata'",
+                "INSERT INTO log SELECT current_timezone() AS z, abs(-7) AS n",
+            ],
+            expected_statements: &[
+                "SET TimeZone = 'Asia/Kolkata'",
+                "INSERT INTO \"log\" SELECT current_setting('TimeZone') AS \"z\", abs(-7) AS \"n\"",
+            ],
+            expected_refusal: "",
         },
         EffectTestCase {
             description: "a rolled-back insert into a table committed through the catalog",
