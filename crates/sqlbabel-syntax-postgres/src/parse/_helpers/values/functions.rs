@@ -535,9 +535,7 @@ fn clause(keyword: &str, operand: Expression) -> Expression {
     keyword_call(keyword, vec![operand], Vec::new())
 }
 
-/// The function gram.y makes of a special call written with keywords: `POSITION ( a IN b )` is
-/// `position(b, a)`, `SUBSTRING ( a FOR c )` is `substring(a, 1, c)`, and `TRIM ( LEADING x FROM y )`
-/// is `ltrim(y, x)`.
+/// The function gram.y makes of a special call written with keywords, such as `ltrim(y, x)` of `TRIM ( LEADING x FROM y )`.
 fn gram_call(written: KeywordCall) -> Expression {
     let KeywordCall {
         kind,
