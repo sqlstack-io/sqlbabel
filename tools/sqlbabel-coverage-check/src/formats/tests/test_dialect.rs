@@ -37,6 +37,22 @@ fn given_a_dialect_file_when_loading_then_the_root_loads_as_that_dialect() {
             expected_engine_versions: &[Some("18.6")],
         },
         DialectLoadTestCase {
+            description: "a Postgres root pinning an engine release without a floor",
+            tree: |root| {
+                postgres_tree(root);
+                replace(
+                    root,
+                    "dialect.toml",
+                    "syntax_codes",
+                    "engine_pin = \"18.6\"\nsyntax_codes",
+                );
+            },
+            expected_dialect: "postgres",
+            expected_families: &POSTGRES_FAMILIES,
+            expected_first_query_form: "pg.query.select",
+            expected_engine_versions: &[Some("18.6")],
+        },
+        DialectLoadTestCase {
             description: "a Postgres root whose /2 receipt has no query id or warehouse",
             tree: |root| {
                 postgres_tree(root);
@@ -310,6 +326,30 @@ fn given_a_dialect_fault_when_loading_then_the_problem_is_named() {
             description: "a /2 root without syntax codes",
             mutate: |root| replace(root, "dialect.toml", "syntax_codes = [\"42601\"]\n", ""),
             expected_problem: "dialect.toml: syntax_codes",
+        },
+        FormatFaultTestCase {
+            description: "an engine floor after the engine pin",
+            mutate: |root| {
+                replace(
+                    root,
+                    "dialect.toml",
+                    "syntax_codes",
+                    "engine_pin = \"2026.45\"\nengine_floor = \"2026.47\"\nsyntax_codes",
+                )
+            },
+            expected_problem: "dialect.toml: engine_floor is a YEAR.N release set with engine_pin",
+        },
+        FormatFaultTestCase {
+            description: "an engine floor without an engine pin",
+            mutate: |root| {
+                replace(
+                    root,
+                    "dialect.toml",
+                    "syntax_codes",
+                    "engine_floor = \"2026.44\"\nsyntax_codes",
+                )
+            },
+            expected_problem: "dialect.toml: engine_floor is a YEAR.N release set with engine_pin",
         },
         FormatFaultTestCase {
             description: "an unknown key",
