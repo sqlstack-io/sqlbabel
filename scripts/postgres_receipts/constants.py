@@ -8,7 +8,8 @@ ENGINE: str = "postgres"
 ENGINE_VERSION: str = "18.6"
 ENGINE_BUILD: str = "18.6 (Debian 18.6-1.pgdg13+2)"
 IMAGE: str = "postgres"
-PINNED_IMAGE: re.Pattern[str] = re.compile(r"postgres@(sha256:[0-9a-f]{64})")
+IMAGE_DIGEST: str = "sha256:bd5dfa494a5a259704365813dbfa5fa6b3e69be7348d43b547f540c730478583"
+PINNED_IMAGE: str = f"{IMAGE}@{IMAGE_DIGEST}"
 RECEIPT_FORMAT: str = "sqlquack-syntax-receipt/3"
 RUN_AUDIT_FORMAT: str = "sqlbabel-postgres-run-audit/1"
 RUN_PREFIX: str = "postgres-18.6-"
@@ -47,12 +48,24 @@ UNION ALL SELECT 'role', rolname FROM pg_roles
 UNION ALL SELECT 'subscription', subname FROM pg_subscription
 UNION ALL SELECT 'replication_slot', slot_name FROM pg_replication_slots
 UNION ALL SELECT 'prepared_transaction', gid FROM pg_prepared_xacts
+UNION ALL SELECT 'role_setting', setdatabase || '/' || setrole FROM pg_db_role_setting
 UNION ALL SELECT 'system_setting', name FROM pg_file_settings
     WHERE sourcefile LIKE '%/postgresql.auto.conf'
 """
 DATABASE_KIND: str = "database"
 SYSTEM_SETTING_KIND: str = "system_setting"
 CLEANUP_PASSES: int = 3
+USER_OBJECTS_SQL: str = """  -- database-local catalogues holding a row from the first user OID
+WITH catalogues AS MATERIALIZED (
+  SELECT c.relname FROM pg_catalog.pg_class AS c
+  JOIN pg_catalog.pg_attribute AS a ON a.attrelid = c.oid AND a.attname = 'oid'
+  WHERE c.relnamespace = 'pg_catalog'::regnamespace AND c.relkind = 'r' AND NOT c.relisshared
+)
+SELECT relname FROM catalogues
+WHERE (xpath('/row/n/text()', query_to_xml(
+  format('SELECT count(*) AS n FROM pg_catalog.%I WHERE oid >= 16384', relname), false, true, ''
+)))[1]::text::int > 0
+"""
 
 DO_BLOCK: str = "do_block"
 SQL_FUNCTION: str = "sql_function"

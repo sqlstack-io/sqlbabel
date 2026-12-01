@@ -84,9 +84,9 @@ def unrecorded(*, cases: list[Row], receipts: dict[str, Row]) -> list[Row]:
 
 
 def pinned_image(image: str) -> str:
-    """`postgres@sha256:…`, the only image reference a run accepts."""
-    if PINNED_IMAGE.fullmatch(image) is None:
-        raise argparse.ArgumentTypeError(f"{image} is not postgres@sha256:<digest>")
+    """The pinned digest's reference, the only image a run accepts."""
+    if image != PINNED_IMAGE:
+        raise argparse.ArgumentTypeError(f"{image} is not the pinned {PINNED_IMAGE}")
     return image
 
 

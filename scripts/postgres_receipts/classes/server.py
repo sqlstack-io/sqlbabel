@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import shlex
 import subprocess
 import time
@@ -18,6 +17,7 @@ from scripts.postgres_receipts.constants import (
     ENGINE_BUILD,
     ENV_DOCKER,
     IMAGE,
+    IMAGE_DIGEST,
     MAINTENANCE_DATABASE,
     OID_SQL,
     PARSE_DATABASE,
@@ -128,10 +128,9 @@ class Server:
         digests: list[str] = json.loads(
             self._docker("image", "inspect", "--format", "{{json .RepoDigests}}", self.reference())
         )
-        pinned: re.Match[str] | None = PINNED_IMAGE.fullmatch(self.image)
-        if pinned is None or not any(entry == self.image for entry in digests):
-            raise RefereeError(f"{IMAGE} is not {self.image}: {digests}")
-        return pinned.group(1)
+        if self.image != PINNED_IMAGE or PINNED_IMAGE not in digests:
+            raise RefereeError(f"{IMAGE} is not {PINNED_IMAGE}: {digests}")
+        return IMAGE_DIGEST
 
     def remove(self) -> None:
         """Remove the container, its anonymous data volume and its network, if there are any."""

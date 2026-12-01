@@ -23,13 +23,25 @@ from scripts.postgres_receipts.models import Failure, Observation, Undecided
 from scripts.postgres_receipts.types import Row
 
 
-def parse_only(*, client: Client, check: str, sql: str) -> Failure | None:
-    """The check's statement run in a rolled-back transaction: the error it raised, or None."""
+def literal(value: str) -> str:
+    """A value as a single-quoted SQL string."""
+    return "'" + value.replace("'", "''") + "'"
+
+
+def parse_only(*, client: Client, check: str, sql: str, session: dict[str, str]) -> Failure | None:
+    """The check run in a rolled-back transaction under the case's session: its error, or None."""
     client.require(BEGIN)
     try:
+        for name, value in sorted(session.items()):
+            client.require(f"SELECT set_config({literal(name)}, {literal(value)}, true)")
         return client.run(check_text(check=check, sql=sql))
     finally:
         client.require(ROLLBACK)
+
+
+def session_of(case: Row) -> dict[str, str]:
+    """The case's session parameters as text."""
+    return {str(k): str(v) for k, v in cast("dict[str, object]", case["session"]).items()}
 
 
 def execute(*, server: Server, case: Row) -> Failure | None:
@@ -39,10 +51,7 @@ def execute(*, server: Server, case: Row) -> Failure | None:
     if autocommit:
         server.current().require(CREATE_DATABASE.format(name=THROWAWAY_DATABASE))
         database = THROWAWAY_DATABASE
-    session: dict[str, str] = {
-        str(k): str(v) for k, v in cast("dict[str, object]", case["session"]).items()
-    }
-    client: Client = server.connect(database=database, session=session)
+    client: Client = server.connect(database=database, session=session_of(case))
     try:
         if not autocommit:
             client.require(BEGIN)
@@ -60,7 +69,9 @@ def observe(*, server: Server, case: Row) -> tuple[Observation | Undecided, Row]
     sql: str = str(case["sql"])
     check: str = parser_check(sql)
     try:
-        refusal: Failure | None = parse_only(client=server.current(), check=check, sql=sql)
+        refusal: Failure | None = parse_only(
+            client=server.current(), check=check, sql=sql, session=session_of(case)
+        )
         failure: Failure | None = None
         if not refused(refusal):
             failure = execute(server=server, case=case)
