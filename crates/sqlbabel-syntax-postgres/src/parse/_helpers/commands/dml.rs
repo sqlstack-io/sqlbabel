@@ -112,9 +112,9 @@ impl Parser<'_> {
         self.indirection(Expression::Identifier(name))
     }
 
-    /// The `SET` of `ON CONFLICT` or `MERGE`: `col = expr` items, or else the `(targets, source)` list.
+    /// The `SET` of `MERGE`: `col = expr` items, or else the `(targets, source)` list.
     fn set_clauses(&mut self) -> Parsing<Vec<Expression>> {
-        let (clauses, assignments) = self.set_clause_list()?;
+        let (clauses, assignments) = self.set_clause_list(true)?;
         Ok(match assignments.is_empty() {
             true => clauses
                 .into_iter()
@@ -124,8 +124,8 @@ impl Parser<'_> {
         })
     }
 
-    /// `set_clause_list` as pairs, and as `(targets, source)` items when a `(cols) = source` is no row.
-    fn set_clause_list(&mut self) -> Parsing<SetClauses> {
+    /// `set_clause_list` as pairs, and as `(targets, source)` items when a `(cols) = source` is no row or `split_rows` is off.
+    fn set_clause_list(&mut self, split_rows: bool) -> Parsing<SetClauses> {
         let mut clauses: Vec<(Identifier, Expression)> = Vec::new();
         let mut assignments: Vec<Expression> = Vec::new();
         let mut unsplit: bool = false;
@@ -139,7 +139,7 @@ impl Parser<'_> {
             let value: Expression = self.a_expr()?;
             let pairs: Vec<(Expression, Expression)> = match multiple {
                 false => vec![(targets[0].clone(), value.clone())],
-                true => match row_items(&value, targets.len()) {
+                true => match row_items(&value, targets.len()).filter(|_| split_rows) {
                     Some(items) => targets.iter().cloned().zip(items).collect(),
                     None => {
                         unsplit = true;
@@ -276,12 +276,11 @@ impl Parser<'_> {
         }
         self.expect_kw("do")?;
         if self.eat_kw("nothing") {
-            node.action = Some(Box::new(Expression::Identifier(Identifier::new("NOTHING"))));
+            node.do_nothing = true;
         } else {
             self.expect_kw("update")?;
             self.expect_kw("set")?;
-            let assignments: Vec<Expression> = self.set_clauses()?;
-            node.action = Some(Box::new(tuple(assignments)));
+            (node.do_update, node.do_update_assignments) = self.set_clause_list(false)?;
             if self.eat_kw("where") {
                 node.where_ = Some(Box::new(self.a_expr()?));
             }
@@ -289,7 +288,7 @@ impl Parser<'_> {
         Ok(Expression::OnConflict(Box::new(node)))
     }
 
-    /// `index_elem`: a column, a call, or `( a_expr )`, with collation, operator class and order.
+    /// `index_elem`: a bare column, a windowless call, or `( a_expr )`, with collation, operator class and order.
     fn index_element(&mut self) -> Parsing<Expression> {
         let this: Expression = match self.is_char('(') {
             true => {
@@ -298,7 +297,15 @@ impl Parser<'_> {
                 self.expect_char(')')?;
                 inner
             }
-            false => self.c_expr(crate::parse::_helpers::values::expressions::Flavor::B)?,
+            false
+                if self.is(is_col_id)
+                    && !self.char_at(1, '(')
+                    && !self.char_at(1, '.')
+                    && !self.char_at(1, '[') =>
+            {
+                self.c_expr(crate::parse::_helpers::values::expressions::Flavor::B)?
+            }
+            false => self.windowless_call()?,
         };
         let mut options: Vec<Expression> = Vec::new();
         if self.eat_kw("collate") {
@@ -336,7 +343,7 @@ impl Parser<'_> {
         let mut node = update(relation);
         node.keyword_span = keyword_span;
         self.expect_kw("set")?;
-        (node.set, node.assignments) = self.set_clause_list()?;
+        (node.set, node.assignments) = self.set_clause_list(true)?;
         if self.eat_kw("from") {
             let (items, joins, comma_spans) = self.parse_from_list()?;
             node.from_clause = Some(From {

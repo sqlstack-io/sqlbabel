@@ -1050,13 +1050,13 @@ pub struct OnConflict {
     pub constraint: Option<Box<Expression>>,
     #[serde(default)]
     pub where_: Option<Box<Expression>>,
-    /// SQLite: `DO NOTHING`
+    /// SQLite and PostgreSQL: `DO NOTHING`
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub do_nothing: bool,
-    /// SQLite: `DO UPDATE SET`'s column and value pairs, as `Update::set` holds them
+    /// SQLite and PostgreSQL: `DO UPDATE SET`'s column and value pairs, as `Update::set` holds them
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub do_update: Vec<(Identifier, Expression)>,
-    /// SQLite: `DO UPDATE SET` as `(targets, source)` items when a row value is assigned, as `Update::assignments` holds them
+    /// SQLite and PostgreSQL: `DO UPDATE SET` as `(targets, source)` items when a row value is assigned, as `Update::assignments` holds them
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub do_update_assignments: Vec<Expression>,
 }
