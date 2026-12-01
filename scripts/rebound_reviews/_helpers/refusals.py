@@ -7,11 +7,12 @@ from dataclasses import replace
 from typing import Any
 
 from scripts.rebound_reviews._helpers.fingerprints import form_fingerprint, tree_sha256
-from scripts.rebound_reviews._helpers.trees import quantifier_difference
+from scripts.rebound_reviews._helpers.trees import omitted_difference, quantifier_difference
 from scripts.rebound_reviews.constants import (
     ACCEPTED_VERDICT,
     EXPECT_ACCEPT,
     EXPECT_KEY,
+    OMITTED_CLASS,
     REJECTED,
     STAGE_KEY,
     STAGE_OF_PHASE,
@@ -50,10 +51,13 @@ def refusal(
         if tree_sha256(new[line.case_id]) != line.tree_sha256:
             return f"{line.case_id}: the new dump is not the current parser's tree"
         reviewed[line.case_id] = tree_sha256(old[line.case_id])
-        difference: str | None = quantifier_difference(
-            old=json.loads(old[line.case_id]),
-            new=json.loads(new[line.case_id]),
-            sql=str(recorded.get(line.case_id, {}).get("sql", "")),
+        before: Any = json.loads(old[line.case_id])
+        after: Any = json.loads(new[line.case_id])
+        sql: str = str(recorded.get(line.case_id, {}).get("sql", ""))
+        difference: str | None = (
+            omitted_difference(old=before, new=after, sql=sql)
+            if claim.diff_class == OMITTED_CLASS
+            else quantifier_difference(old=before, new=after, sql=sql)
         )
         if difference is not None:
             return f"{line.case_id}: {difference}"
