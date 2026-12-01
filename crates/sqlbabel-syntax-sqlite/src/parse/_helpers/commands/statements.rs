@@ -5,20 +5,14 @@ use sqlbabel_syntax::expressions::queries::models::With;
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing};
 use crate::parse::_helpers::tree::nodes::command;
-use crate::parse::constants::{GAP_STATEMENTS, WITH_STATEMENTS};
+use crate::parse::constants::WITH_STATEMENTS;
 use crate::scan::models::TokenKind;
 
 /// The gap's name for a statement keyword: the keyword in lower case.
 fn gap_name(keyword: &str) -> &'static str {
     match keyword {
-        "EXPLAIN" => "explain",
         "CREATE" => "create",
-        "DROP" => "drop",
-        "VACUUM" => "vacuum",
-        "ATTACH" => "attach",
-        "DETACH" => "detach",
-        "REINDEX" => "reindex",
-        _ => "analyze",
+        _ => "drop",
     }
 }
 
@@ -51,9 +45,12 @@ impl Parser<'_> {
             Some(TokenKind::Keyword("ROLLBACK")) => self.rollback_statement(),
             Some(TokenKind::Keyword("SAVEPOINT" | "RELEASE")) => self.savepoint_statement(),
             Some(TokenKind::Keyword("PRAGMA")) => self.pragma_statement(),
-            Some(TokenKind::Keyword(keyword)) if GAP_STATEMENTS.contains(&keyword) => {
-                self.statement_gap(keyword, start)
-            }
+            Some(TokenKind::Keyword("ANALYZE")) => self.analyze_statement(),
+            Some(TokenKind::Keyword("ATTACH")) => self.attach_statement(),
+            Some(TokenKind::Keyword("DETACH")) => self.detach_statement(),
+            Some(TokenKind::Keyword("REINDEX")) => self.reindex_statement(),
+            Some(TokenKind::Keyword("VACUUM")) => self.vacuum_statement(),
+            Some(TokenKind::Keyword("EXPLAIN")) => self.explain_statement(),
             _ => Err(self.error()),
         }
     }
