@@ -10,6 +10,8 @@ const STAND_IN: &str = "translation/functions/count-if.toml#t009";
 const ROW_ORDER: &str = "[[uncredited]]\ncases = [\"translation/functions/count-if.toml#t001\"]\nreason = \"unspecified_row_order\"\n";
 /// The codes of a statement whose row-order guard raised.
 const ROW_ORDER_RAISED: &[&str] = &["divergence:aggregate_row_order"];
+/// The codes of a statement whose float accumulation raised for its order of addition.
+const FLOAT_ORDER_RAISED: &[&str] = &["divergence:float_sum_order"];
 
 #[test]
 fn given_uncredited_cases_when_measuring_then_they_count_for_no_form_and_never_hide_a_gap() {
@@ -147,6 +149,36 @@ fn given_uncredited_cases_when_measuring_then_they_count_for_no_form_and_never_h
             expected_problem: "is Refused, not a declared divergence",
         },
         UncreditedTestCase {
+            description: "a case whose float accumulation raised beside a matching stand-in: the form matches on the stand-in",
+            uncredited: ROW_ORDER,
+            obligations: both.clone(),
+            listed: (StatementOutcome::DeclaredDivergence, FLOAT_ORDER_RAISED),
+            stand_in: StatementOutcome::Matching,
+            expected_state: Some(ResultState::Matching),
+            expected_uncredited: (1, 1),
+            expected_problem: "",
+        },
+        UncreditedTestCase {
+            description: "a case whose float accumulation raised beside a refused stand-in: the raise earns no credit",
+            uncredited: ROW_ORDER,
+            obligations: both.clone(),
+            listed: (StatementOutcome::DeclaredDivergence, FLOAT_ORDER_RAISED),
+            stand_in: StatementOutcome::Refused,
+            expected_state: Some(ResultState::Refused),
+            expected_uncredited: (1, 1),
+            expected_problem: "",
+        },
+        UncreditedTestCase {
+            description: "a float accumulation raise no uncredited section lists: it counts against the form",
+            uncredited: "",
+            obligations: both.clone(),
+            listed: (StatementOutcome::DeclaredDivergence, FLOAT_ORDER_RAISED),
+            stand_in: StatementOutcome::Matching,
+            expected_state: Some(ResultState::Refused),
+            expected_uncredited: (0, 0),
+            expected_problem: "",
+        },
+        UncreditedTestCase {
             description: "the listed case diverges for another reason",
             uncredited: ROW_ORDER,
             obligations: both,
@@ -157,7 +189,7 @@ fn given_uncredited_cases_when_measuring_then_they_count_for_no_form_and_never_h
             stand_in: StatementOutcome::Matching,
             expected_state: None,
             expected_uncredited: (0, 0),
-            expected_problem: "is DeclaredDivergence, not a declared divergence of aggregate_row_order",
+            expected_problem: "is DeclaredDivergence, not a declared divergence of aggregate_row_order or float_sum_order",
         },
     ];
     for test_case in test_cases {

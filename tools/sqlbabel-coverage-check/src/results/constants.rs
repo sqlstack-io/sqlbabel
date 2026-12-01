@@ -80,8 +80,8 @@ pub const MICROSECOND_RECEIPT_DIRS: [&str; 2] = ["microseconds/results", "micros
 pub const EFFECT_RESULTS_DIR: &str = "results";
 /// The phases a probe is read in, which name its Arrow files `<hash>.p<index>.<phase>.arrow`.
 pub const PROBE_PHASES: [&str; 2] = ["before", "after"];
-/// The declared divergences whose raise shows a result depends on a row order the source engine leaves unspecified.
-pub const ROW_ORDER_DIVERGENCES: [&str; 1] = ["aggregate_row_order"];
+/// The declared divergences whose raise shows a result depends on a row order the source engine leaves unspecified: an aggregate's order of rows, and a float accumulation's order of addition.
+pub const ROW_ORDER_DIVERGENCES: [&str; 2] = ["aggregate_row_order", "float_sum_order"];
 
 /// The keys of a policy divergence that let a DOUBLE result differ within ULPs.
 pub const TOLERANCE_KEYS: [&str; 2] = ["float64_ulps", "float64_family_ulps"];
