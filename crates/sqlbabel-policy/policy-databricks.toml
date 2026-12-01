@@ -169,6 +169,11 @@ duckdb = "VARCHAR"
 reason = "Compared by Databricks's text: a JSON object of each field's text in declared order, a NULL field as null."
 
 [[comparator.type_equality]]
+snowflake = "VARIANT"
+duckdb = "VARCHAR"
+reason = "Compared by Databricks's text: JSON with keys in byte order and no whitespace outside strings."
+
+[[comparator.type_equality]]
 snowflake = "VOID"
 duckdb = "VARCHAR"
 reason = "A VOID column holds only NULLs, which DuckDB writes as a VARCHAR column of NULLs."
@@ -507,3 +512,14 @@ replay = "warn"
 default = "allow"
 failure = "value"
 reason = "CURRENT_TIMEZONE converts as DuckDB's session time zone, which is the Databricks session's zone only when the caller sets DuckDB's TimeZone to that zone, spelled as Databricks reports it: 'Etc/UTC' for a default warehouse session. In any other DuckDB session it returns a different zone silently. Strict mode refuses it unless the caller confirms the zone with --session TIMEZONE=Etc/UTC."
+
+# DuckDB's JSON keeps decimal numbers as doubles, reads lenient spellings Databricks does not and keeps
+# repeated keys, while Databricks keeps exact decimals, reads a valid prefix of longer text and keeps the
+# last of repeated keys. The converted SQL reads only JSON both are shown to read alike and raises otherwise.
+
+[divergences.json_fidelity]
+constructs = ["fn:PARSE_JSON", "fn:TRY_PARSE_JSON"]
+replay = "warn"
+default = "allow"
+failure = "loud"
+reason = "DuckDB's JSON keeps decimal numbers as doubles, reads a different set of lenient spellings and keeps repeated keys, where Databricks keeps exact decimals, reads a valid prefix of longer text and keeps the last of repeated keys. The converted SQL raises for any document DuckDB might read differently, for text DuckDB does not read as JSON whose first character could open a value, and for a string it would write with an escape no recording shows. The failure is loud, never a wrong value."

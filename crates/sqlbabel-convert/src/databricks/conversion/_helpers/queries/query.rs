@@ -1,6 +1,8 @@
 //! A query to DuckDB: the input fixture, one query block over it, and its clauses.
 
 use serde_json::Value;
+use sqlbabel_blocks::raises::main::raised::raised;
+use sqlbabel_blocks::semi_structured::main::json_output::json_output;
 use sqlbabel_diagnostics::provenance::models::ProvenanceLog;
 use sqlbabel_diagnostics::refusals::models::Refusal;
 
@@ -30,7 +32,7 @@ use crate::databricks::conversion::constants::{
     ALL_KEYWORD, AUTO_SUBQUERY_NAME, BINARY_COLLATION, CALENDAR_EQUALITY, COLLATION_KIND,
     CONTROL_CHARACTERS, CONTROL_ERROR, FIXTURE_RULE, FUNCTION_KIND, IDENTIFIER_NAME,
     LAMBDA_ELEMENT, LOWER_CASE_COLLATION, ORDER_RULE, RENDERED_ELEMENTS, SELECT_RULE,
-    SET_OPERATION_RULE, VALUES_KIND, WINDOW_KIND,
+    SET_OPERATION_RULE, VALUES_KIND, VARIANT_ESCAPE_ERROR, WINDOW_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
 
@@ -96,7 +98,7 @@ fn query(
                 .map(|(name, data_type)| {
                     let value = column_read(None, name, *data_type);
                     let value = match top {
-                        true => rendered(&value),
+                        true => rendered(&value, log),
                         false => value.sql,
                     };
                     format!("{value} AS {}", quoted(name))
@@ -231,7 +233,7 @@ fn select(
         .iter()
         .map(|(name, emitted)| {
             let value = match top {
-                true => rendered(emitted),
+                true => rendered(emitted, log),
                 false => emitted.sql.clone(),
             };
             format!("{value} AS {}", quoted(name))
@@ -408,6 +410,7 @@ fn set_operation(
                     | DatabricksType::CalendarInterval
                     | DatabricksType::Map(..)
                     | DatabricksType::Struct(_)
+                    | DatabricksType::Variant
             ) || matches!(data_type, DatabricksType::Array(element) if element.is_float())
         })
     {
@@ -452,7 +455,7 @@ fn set_operation(
 }
 
 /// A result column as Databricks returns it: an array as a JSON list of each element's text, an interval as its text, VOID as text NULLs.
-fn rendered(emitted: &Emitted) -> String {
+fn rendered(emitted: &Emitted, log: &ProvenanceLog) -> String {
     if let Some(text) = interval_text(emitted) {
         return text;
     }
@@ -469,9 +472,19 @@ fn rendered(emitted: &Emitted) -> String {
         ),
         DatabricksType::Map(key, value) => map_text(&emitted.sql, key, value),
         DatabricksType::Struct(fields) => struct_text(&emitted.sql, fields),
+        DatabricksType::Variant => variant_text(&emitted.sql, log),
         DatabricksType::Null => format!("CAST({} AS VARCHAR)", emitted.sql),
         _ => emitted.sql.clone(),
     }
+}
+
+/// A VARIANT as Databricks returns it: JSON with keys in byte order at every depth, raising for a string escape other than a quote, backslash, line feed or tab, which no recording shows Databricks writing.
+fn variant_text(variant: &str, log: &ProvenanceLog) -> String {
+    let text = format!("CAST({} AS VARCHAR)", json_output(variant, log));
+    format!(
+        "(CASE WHEN regexp_matches({text}, '\\\\[bfru]|\\x7f') THEN {raise} ELSE {text} END)",
+        raise = raised(VARIANT_ESCAPE_ERROR)
+    )
 }
 
 /// A map as Databricks returns it: a JSON object of each key's and value's text in insertion order, a NULL value as `null`.
@@ -1188,10 +1201,10 @@ fn positioned(scope: &Scope, position: usize) -> Result<Emitted, Refusal> {
 
 /// One ordering item of `key`, with its null ordering written out as Databricks applies it.
 fn item(key: Emitted, ordered: &Payload) -> Result<String, Refusal> {
-    if let DatabricksType::Struct(_) = key.data_type {
+    if let DatabricksType::Struct(_) | DatabricksType::Variant = key.data_type {
         return Err(refused(
             "order_by",
-            "no rule orders by a struct as Databricks does".to_owned(),
+            "no rule orders by a struct or VARIANT as Databricks does".to_owned(),
         ));
     }
     if let DatabricksType::Array(_) = key.data_type {

@@ -301,10 +301,10 @@ fn grouping_sets(item: &Value, site: Site<'_>) -> Result<Option<Vec<Vec<String>>
 /// A grouping key's SQL, refused where DuckDB would read it as a position or Databricks groups it otherwise.
 fn key(key: Emitted) -> Result<String, Refusal> {
     let key = not_positional(key, "group_by")?;
-    if let DatabricksType::Struct(_) = key.data_type {
+    if let DatabricksType::Struct(_) | DatabricksType::Variant = key.data_type {
         return Err(refused(
             "group_by",
-            "no rule groups by a struct as Databricks does".to_owned(),
+            "no rule groups by a struct or VARIANT as Databricks does".to_owned(),
         ));
     }
     if key.data_type == DatabricksType::CalendarInterval {

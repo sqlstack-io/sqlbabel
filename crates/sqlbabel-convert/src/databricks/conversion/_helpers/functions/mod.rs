@@ -18,5 +18,6 @@ pub(crate) mod strings;
 pub(crate) mod structs;
 pub(crate) mod units;
 pub(crate) mod urls;
+pub(crate) mod variants;
 pub(crate) mod vectors;
 pub(crate) mod zones;
