@@ -415,7 +415,7 @@ pub enum ResultState {
     Matching,
     /// As `Matching`, but some statement returns the rows only within a declared float tolerance.
     MatchingWithinUlps,
-    /// As `Matching` or `MatchingWithinUlps` once the statements of signed-off declared-refusal groups are set aside: DuckDB raises on those where the source returned rows. Never counted as matching.
+    /// As `Matching` once the statements of signed-off declared-refusal groups are set aside: DuckDB raises on those where the source returned rows. A form matching only within ULPs stays `MatchingWithinUlps`. Never counted as matching.
     MatchingWithDeclaredRefusals,
     /// None refused or differs, and none returns compared rows: only types or matching errors.
     SyntaxOnly,

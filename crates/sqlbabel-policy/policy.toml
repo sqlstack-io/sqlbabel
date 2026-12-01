@@ -514,27 +514,6 @@ default = "refuse"
 failure = "value"
 reason = "HASH converts to a DuckDB 64-bit hash, NUMBER(19,0) signed, that is deterministic and equal for equal inputs within one run, but never Snowflake's value. Joins, grouping, deduplication and change detection by hash keep working; anything that depends on the value itself does not: literal hash values in expected test output, hashes stored and compared with Snowflake-computed ones, HASH(x) % n bucketing or sampling, and ordering by a hash. A wrong hash looks like a right one, so HASH is refused by default; a project that needs only internal consistency opts in with hash = true under [allow] in its sqlbabel.toml."
 
-[divergences.random]
-constructs = ["fn:RANDOM"]
-replay = "warn"
-default = "allow"
-failure = "value"
-reason = "Random values differ from Snowflake by nature."
-
-[divergences.uuid]
-constructs = ["fn:UUID_STRING"]
-replay = "warn"
-default = "allow"
-failure = "value"
-reason = "Generated identifiers differ from Snowflake; each stays unique within one run."
-
-[divergences.sequences]
-constructs = ["fn:SEQ1", "fn:SEQ2", "fn:SEQ4", "fn:SEQ8"]
-replay = "warn"
-default = "refuse"
-failure = "value"
-reason = "Sequence values and gaps differ from Snowflake; values stay unique within one run."
-
 [divergences.initcap_text]
 constructs = ["fn:INITCAP"]
 replay = "warn"

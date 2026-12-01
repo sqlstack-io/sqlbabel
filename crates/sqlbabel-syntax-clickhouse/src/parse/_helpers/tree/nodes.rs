@@ -544,6 +544,7 @@ pub(crate) fn insert(table: TableRef) -> Insert {
         replace_on: None,
         replace_using: Vec::new(),
         table_keyword: false,
+        on_conflict_chain: Vec::new(),
     }
 }
 
