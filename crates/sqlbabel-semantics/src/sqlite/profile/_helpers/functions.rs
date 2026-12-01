@@ -26,7 +26,14 @@ fn catalog() -> HashMap<&'static str, Vec<Form>> {
         let Ok(least) = least.parse::<usize>() else {
             continue;
         };
-        let most: Option<usize> = most.parse::<usize>().ok();
+        let most: Option<usize> = if most.is_empty() {
+            None
+        } else {
+            let Ok(most) = most.parse::<usize>() else {
+                continue;
+            };
+            Some(most)
+        };
         names
             .entry(name)
             .or_default()

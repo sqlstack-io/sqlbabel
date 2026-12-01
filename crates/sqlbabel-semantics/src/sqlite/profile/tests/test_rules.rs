@@ -105,6 +105,44 @@ fn given_a_statement_sqlite_3_54_1_refuses_without_a_schema_when_checking_then_i
             expected_findings: &[("E247", "max() may not be used as a window function", 0)],
         },
         QueryFindingsTestCase {
+            description: "a wrong argument count in CREATE TABLE's AS query, which runs now",
+            sql: "CREATE TABLE g AS SELECT abs ( 1 , 2 )",
+            expected_findings: &[(
+                "E240",
+                "Invalid arity for function 'abs': got 2, expected 1",
+                25,
+            )],
+        },
+        QueryFindingsTestCase {
+            description: "a wrong argument count in an EXISTS result list, which SQLite resolves",
+            sql: "SELECT EXISTS ( SELECT abs ( 1 , 2 ) )",
+            expected_findings: &[(
+                "E240",
+                "Invalid arity for function 'abs': got 2, expected 1",
+                23,
+            )],
+        },
+        QueryFindingsTestCase {
+            description: "* with no FROM in an EXISTS body",
+            sql: "SELECT EXISTS ( SELECT * )",
+            expected_findings: &[("E241", "SELECT * reads no table without a FROM clause", 0)],
+        },
+        QueryFindingsTestCase {
+            description: "a sub-select of two columns tested against a sub-select of one",
+            sql: "SELECT ( SELECT 1 , 2 ) IN ( SELECT 1 )",
+            expected_findings: &[("E243", "Sub-select returns 1 columns, expected 2", 0)],
+        },
+        QueryFindingsTestCase {
+            description: "a wrong width in the WHERE of an EXISTS body, which SQLite codes",
+            sql: "SELECT EXISTS ( SELECT 1 WHERE 1 IN ( SELECT 1 , 2 ) )",
+            expected_findings: &[("E243", "Sub-select returns 2 columns, expected 1", 0)],
+        },
+        QueryFindingsTestCase {
+            description: "a wrong-width IN beside a column under AND, which SQLite codes",
+            sql: "SELECT c1 AND 1 IN ( SELECT 1 , 2 ) FROM t1",
+            expected_findings: &[("E243", "Sub-select returns 2 columns, expected 1", 0)],
+        },
+        QueryFindingsTestCase {
             description: "a row value as a result column (receipt: row value misused)",
             sql: "SELECT ( ( 1 , 1 ) )",
             expected_findings: &[("E248", "A row value cannot be a result column", 0)],
@@ -191,6 +229,81 @@ fn given_a_neighbour_sqlite_3_54_1_accepts_when_checking_then_no_rule_is_found()
         QueryFindingsTestCase {
             description: "OVER on max with one argument, the window form",
             sql: "SELECT max ( 1 ) OVER ( )",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "a view's query, which SQLite compiles only when the view is read",
+            sql: "CREATE VIEW v AS SELECT abs ( 1 , 2 )",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "a trigger program, which SQLite compiles only when the trigger fires",
+            sql: "CREATE TRIGGER tr AFTER INSERT ON t1 BEGIN UPDATE t2 SET c1 = 1 FROM t2 ; END",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "a column default, which SQLite compiles only when it is used",
+            sql: "CREATE TABLE g ( x , a DEFAULT ( likelihood ( 1 , 1 ) ) )",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "a CTE no query reads",
+            sql: "WITH x AS ( SELECT ( 1 , 2 ) ) SELECT 1",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "a sub-select of two columns in an EXISTS result list, which SQLite never codes",
+            sql: "SELECT EXISTS ( SELECT ( SELECT 1 , 2 ) )",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "a wrong-width IN in an EXISTS result list",
+            sql: "SELECT EXISTS ( SELECT 1 IN ( SELECT 1 , 2 ) )",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "a row value in a FROM sub-select's column nothing reads",
+            sql: "SELECT y FROM ( SELECT ( 1 , 2 ) AS x , 1 AS y )",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "another table given the UPDATE target's name as alias",
+            sql: "UPDATE t1 SET c1 = 1 FROM t2 AS t1",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "the target table again, once with an alias equal to its name and once without",
+            sql: "UPDATE t1 AS t1 SET c1 = 1 FROM t1",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "two sub-selects of the same width compared by IN",
+            sql: "SELECT ( SELECT 1 , 2 ) IN ( SELECT 1 , 2 )",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "a named window no call uses",
+            sql: "SELECT 1 WINDOW w AS ( ORDER BY abs ( 1 , 2 ) )",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "a row value in an UPDATE's FROM sub-select column nothing reads",
+            sql: "UPDATE t1 SET c1 = 1 FROM ( SELECT ( 1 , 2 ) AS x , 1 AS y )",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "a wrong-width IN beside a constant AND, which SQLite folds away",
+            sql: "SELECT 0 AND 1 IN ( SELECT 1 , 2 )",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "a wrong-width IN beside a constant OR",
+            sql: "SELECT c1 FROM t1 WHERE 1 OR c1 IN ( SELECT 1 , 2 )",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "a wrong-width IN as an EXISTS body's sort key, which SQLite drops",
+            sql: "SELECT EXISTS ( SELECT 1 FROM t1 ORDER BY c1 IN ( SELECT 1 , 2 ) )",
             expected_findings: &[],
         },
         QueryFindingsTestCase {

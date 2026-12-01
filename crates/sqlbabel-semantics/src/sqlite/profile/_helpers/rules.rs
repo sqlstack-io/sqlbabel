@@ -2,29 +2,178 @@
 
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::ExpressionWalk;
-use sqlbabel_syntax::expressions::names::models::{Literal, TableRef};
+use sqlbabel_syntax::expressions::names::models::{Identifier, Literal, TableRef};
 use sqlbabel_syntax::expressions::operators::models::In;
 use sqlbabel_syntax::expressions::queries::models::Select;
 use sqlbabel_syntax::expressions::statements::models::{Insert, Update};
 use sqlbabel_syntax::tokens::models::Span;
+use sqlbabel_syntax::traversal::types::AstNode;
 
 use crate::lineage::constants::{SCOPE_PHASE, TYPE_PHASE};
 use crate::lineage::models::{LineageContext, NameFinding};
 use crate::sqlite::profile::_helpers::functions::{sqlite_arities, sqlite_scalar_only};
 use crate::sqlite::profile::constants::{LIKELIHOOD, LIKELIHOOD_MOST};
 
-/// The SQLite refusals anywhere in `statement`, in the order its nodes are walked.
+/// Which checks SQLite makes where the walk is: widths and row values only where it codes them.
+#[derive(Clone, Copy)]
+struct Reach {
+    /// Whether SQLite codes the expressions here.
+    coded: bool,
+    /// Whether SQLite codes the result list of a query here.
+    results: bool,
+}
+
+const CODED: Reach = Reach {
+    coded: true,
+    results: true,
+};
+
+/// The SQLite refusals in what `statement` compiles now: not a view, trigger or column default.
 pub(crate) fn statement_rules(
     statement: &Expression,
     context: LineageContext<'_>,
 ) -> Vec<NameFinding> {
-    statement
-        .dfs()
-        .flat_map(|node| node_rules(node, context))
-        .collect()
+    match statement {
+        Expression::CreateView(_) | Expression::CreateTrigger(_) => Vec::new(),
+        Expression::CreateTable(create) => create
+            .as_select
+            .as_ref()
+            .map_or_else(Vec::new, |query| visit(query, CODED, context)),
+        _ => visit(statement, CODED, context),
+    }
 }
 
-fn node_rules(node: &Expression, context: LineageContext<'_>) -> Vec<NameFinding> {
+/// The refusals in `node` and the children SQLite compiles, in walk order.
+fn visit(node: &Expression, reach: Reach, context: LineageContext<'_>) -> Vec<NameFinding> {
+    let skipped: Vec<usize> = uncompiled(node);
+    let mut found: Vec<NameFinding> = node_rules(node, reach, context);
+    for child in node.children() {
+        if !skipped.contains(&address(child)) {
+            found.extend(visit(child, child_reach(node, child, reach), context));
+        }
+    }
+    found
+}
+
+fn address(node: &Expression) -> usize {
+    std::ptr::from_ref(node) as usize
+}
+
+/// The children SQLite may not compile: CTE bodies, unread ones never, and unused named windows.
+fn uncompiled(node: &Expression) -> Vec<usize> {
+    let mut skipped: Vec<usize> = Vec::new();
+    let with = match node {
+        Expression::Select(select) => select.with.as_ref(),
+        Expression::Union(union) => union.with.as_ref(),
+        Expression::Intersect(intersect) => intersect.with.as_ref(),
+        Expression::Except(except) => except.with.as_ref(),
+        Expression::Insert(insert) => insert.with.as_ref(),
+        Expression::Update(update) => update.with.as_ref(),
+        Expression::Delete(delete) => delete.with.as_ref(),
+        _ => None,
+    };
+    skipped.extend(
+        with.iter()
+            .flat_map(|with| &with.ctes)
+            .map(|cte| address(&cte.this)),
+    );
+    if let Expression::Select(select) = node {
+        for window in select.windows.iter().flatten() {
+            window.visit_syntax_untracked(&mut |child| skipped.push(address(child)), &mut |_| {});
+        }
+    }
+    skipped
+}
+
+/// How far SQLite codes `child`: an EXISTS or FROM sub-select's result list may never be coded.
+fn child_reach(node: &Expression, child: &Expression, reach: Reach) -> Reach {
+    let address: usize = address(child);
+    if folded(node) || sort_keys(node).any(|key| self::address(key) == address) {
+        return Reach {
+            coded: false,
+            results: reach.results,
+        };
+    }
+    match node {
+        Expression::Exists(_) => Reach {
+            coded: reach.coded,
+            results: false,
+        },
+        Expression::Subquery(_)
+        | Expression::Paren(_)
+        | Expression::Union(_)
+        | Expression::Intersect(_)
+        | Expression::Except(_) => reach,
+        Expression::Select(select) => {
+            let derived: bool = select
+                .from
+                .iter()
+                .flat_map(|from| &from.expressions)
+                .chain(select.joins.iter().map(|join| &join.this))
+                .any(|source| self::address(source) == address);
+            if select
+                .expressions
+                .iter()
+                .any(|projection| self::address(projection) == address)
+            {
+                Reach {
+                    coded: reach.coded && reach.results,
+                    results: true,
+                }
+            } else {
+                Reach {
+                    coded: reach.coded,
+                    results: !derived,
+                }
+            }
+        }
+        Expression::Update(update) => Reach {
+            coded: reach.coded,
+            results: !update
+                .from_clause
+                .iter()
+                .flat_map(|from| &from.expressions)
+                .chain(update.from_joins.iter().map(|join| &join.this))
+                .any(|source| self::address(source) == address),
+        },
+        _ => Reach {
+            coded: reach.coded,
+            results: true,
+        },
+    }
+}
+
+/// Whether `node` is an AND or OR beside a constant, whose other side SQLite may drop uncoded.
+fn folded(node: &Expression) -> bool {
+    let constant = |side: &Expression| match bare(side) {
+        Expression::Boolean(_) => true,
+        Expression::Literal(literal) => matches!(literal.as_ref(), Literal::Number(_)),
+        _ => false,
+    };
+    match node {
+        Expression::And(pair) | Expression::Or(pair) => {
+            constant(&pair.left) || constant(&pair.right)
+        }
+        _ => false,
+    }
+}
+
+/// The ORDER BY keys of a query, which SQLite drops uncoded when the order cannot matter.
+fn sort_keys(node: &Expression) -> impl Iterator<Item = &Expression> {
+    let order = match node {
+        Expression::Select(select) => select.order_by.as_ref(),
+        Expression::Union(union) => union.order_by.as_ref(),
+        Expression::Intersect(intersect) => intersect.order_by.as_ref(),
+        Expression::Except(except) => except.order_by.as_ref(),
+        _ => None,
+    };
+    order
+        .into_iter()
+        .flat_map(|order| &order.expressions)
+        .map(|key| &key.this)
+}
+
+fn node_rules(node: &Expression, reach: Reach, context: LineageContext<'_>) -> Vec<NameFinding> {
     match node {
         Expression::Function(function) => {
             call_rules((&function.name, &function.args), context, node)
@@ -33,8 +182,8 @@ fn node_rules(node: &Expression, context: LineageContext<'_>) -> Vec<NameFinding
             call_rules((&function.name, &function.args), context, node)
         }
         Expression::WindowFunction(window) => window_rule(&window.this, context, node),
-        Expression::Select(select) => select_rules(select, node),
-        Expression::In(test) => in_rule(test, node),
+        Expression::Select(select) => select_rules(select, reach, node),
+        Expression::In(test) if reach.coded => in_rule(test, node),
         Expression::Insert(insert) => insert_rule(insert, node),
         Expression::Update(update) => update_rules(update, node),
         _ => Vec::new(),
@@ -193,8 +342,8 @@ fn window_rule(
     )]
 }
 
-/// `*` with no FROM, and a row value or a sub-select of several columns as a result column.
-fn select_rules(select: &Select, node: &Expression) -> Vec<NameFinding> {
+/// `*` with no FROM, and in a coded result list a row value or a sub-select of several columns.
+fn select_rules(select: &Select, reach: Reach, node: &Expression) -> Vec<NameFinding> {
     let mut found: Vec<NameFinding> = Vec::new();
     if select.from.is_none()
         && let Some(star) = select
@@ -208,6 +357,9 @@ fn select_rules(select: &Select, node: &Expression) -> Vec<NameFinding> {
             star,
             node,
         ));
+    }
+    if !(reach.coded && reach.results) {
+        return found;
     }
     for projection in &select.expressions {
         match bare(projection) {
@@ -240,6 +392,10 @@ fn in_rule(test: &In, node: &Expression) -> Vec<NameFinding> {
     };
     let expected: usize = match bare(&test.this) {
         Expression::Tuple(row) => row.expressions.len(),
+        subquery @ Expression::Subquery(_) => match query_width(subquery) {
+            Some(width) => width,
+            None => return Vec::new(),
+        },
         _ => 1,
     };
     match query_width(query) {
@@ -283,6 +439,14 @@ fn reference_name(table: &TableRef) -> &str {
         .map_or(&table.name.name, |alias| &alias.name)
 }
 
+/// Whether `table` is the UPDATE `target` again, as `sameSrcAlias`: same table, same or no alias.
+fn same_source(target: &TableRef, table: &TableRef) -> bool {
+    let folded = |name: Option<&Identifier>| name.map(|name| name.name.to_ascii_lowercase());
+    target.name.name.eq_ignore_ascii_case(&table.name.name)
+        && folded(target.schema.as_ref()) == folded(table.schema.as_ref())
+        && folded(target.alias.as_ref()) == folded(table.alias.as_ref())
+}
+
 /// The UPDATE target named again in FROM, and a row assignment its sub-select does not fill.
 fn update_rules(update: &Update, node: &Expression) -> Vec<NameFinding> {
     let mut found: Vec<NameFinding> = Vec::new();
@@ -294,7 +458,7 @@ fn update_rules(update: &Update, node: &Expression) -> Vec<NameFinding> {
         .chain(update.from_joins.iter().map(|join| &join.this));
     for item in items {
         if let Expression::Table(table) = item
-            && reference_name(table).eq_ignore_ascii_case(target)
+            && same_source(&update.table, table)
         {
             found.push(issue(
                 ("E244", SCOPE_PHASE),
