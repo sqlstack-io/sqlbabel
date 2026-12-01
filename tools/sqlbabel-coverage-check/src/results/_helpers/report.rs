@@ -136,7 +136,9 @@ pub(crate) fn link_all<'a>(
                 .push(&statement.reference);
         }
         let refused = statement.outcome.refused();
+        let pending = !statement.outcome.recorded();
         let mut forms = match (refused, statement.outcome) {
+            _ if pending => linked.forms.union(&linked.refused_forms).cloned().collect(),
             (true, _) => linked.refused_forms,
             (false, StatementOutcome::Differs) => linked.carried,
             (false, _) => linked.credited,
@@ -254,7 +256,7 @@ pub(crate) fn form_results(
     }
 }
 
-/// Forms with no matching or refused statement: the capture queue, and the effect-receipt gap.
+/// Forms with no matching, refused or pending statement: the capture queue, and the effect-receipt gap.
 fn needing_forms(forms: &[FormResult]) -> (Vec<String>, Vec<String>) {
     let rank = |family: &str| QUERY_FAMILIES.iter().position(|name| *name == family);
     let mut needing: Vec<&FormResult> = forms

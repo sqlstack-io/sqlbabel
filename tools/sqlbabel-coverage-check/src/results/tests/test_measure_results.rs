@@ -9,8 +9,8 @@ use crate::results::tests::helpers::{
 use crate::results::tests::test_types::MicrosecondReceiptTestCase;
 use crate::results::tests::test_types::{
     CallShapeTestCase, FormStateTestCase, LinkTestCase, ListedMatchTestCase,
-    PolicyToleranceTestCase, RefusalTestCase, RefusedConstructTestCase, ToleranceProblemTestCase,
-    ToleranceTestCase, TypedCallTestCase,
+    PendingRefusalTestCase, PolicyToleranceTestCase, RefusalTestCase, RefusedConstructTestCase,
+    ToleranceProblemTestCase, ToleranceTestCase, TypedCallTestCase,
 };
 
 /// Text calls go to `sf.functions.length`, geometry ones to `sf.functions.length-geometry`.
@@ -102,11 +102,22 @@ fn given_linked_statements_when_measuring_then_the_form_takes_the_weakest_state(
             expected_translatable: 12,
         },
         FormStateTestCase {
-            description: "converts but nothing recorded",
+            description: "converts but nothing recorded: a missing receipt counts against the form",
             outcomes: &[StatementOutcome::UnrecordedTranslates],
             list: nothing,
             review: nothing,
-            expected_state: ResultState::SyntaxOnly,
+            expected_state: ResultState::Refused,
+            expected_translatable: 12,
+        },
+        FormStateTestCase {
+            description: "a pending case beside a matching one still counts against the form",
+            outcomes: &[
+                StatementOutcome::Matching,
+                StatementOutcome::UnrecordedTranslates,
+            ],
+            list: nothing,
+            review: nothing,
+            expected_state: ResultState::Refused,
             expected_translatable: 12,
         },
         FormStateTestCase {
@@ -292,6 +303,7 @@ fn given_a_two_construct_link_when_measuring_then_it_links_only_when_both_are_us
             expected_iff: (ResultState::Refused, 2),
             expected_top: ResultState::Refused,
             expected_blocked_forms: 2,
+            expected_pending_forms: 1,
         },
         LinkTestCase {
             description: "IFF alone: only the function form links",
@@ -299,6 +311,7 @@ fn given_a_two_construct_link_when_measuring_then_it_links_only_when_both_are_us
             expected_iff: (ResultState::Refused, 2),
             expected_top: ResultState::Unmeasured,
             expected_blocked_forms: 1,
+            expected_pending_forms: 1,
         },
     ];
     for test_case in test_cases {
@@ -368,12 +381,69 @@ fn given_a_two_construct_link_when_measuring_then_it_links_only_when_both_are_us
             "{}",
             test_case.description
         );
+        let pending = report
+            .worklist
+            .iter()
+            .find(|item| item.kind == "needs_receipt" && item.subject == "f.toml#pending")
+            .map(|item| item.forms);
+        assert_eq!(
+            pending,
+            Some(test_case.expected_pending_forms),
+            "{}",
+            test_case.description
+        );
         assert_eq!(
             report.capture_statements,
             ["f.toml#pending"],
             "{}",
             test_case.description
         );
+    }
+}
+
+#[test]
+fn given_a_pending_case_refusing_one_construct_when_measuring_then_every_form_it_keys_counts_it() {
+    let test_cases = [
+        PendingRefusalTestCase {
+            description: "a recorded refusal of COUNT_IF leaves IFF to its matching statement",
+            outcome: StatementOutcome::Refused,
+            constructs: &["fn:COUNT_IF", "fn:IFF"],
+            refused: "fn:COUNT_IF",
+            form: IFF,
+            expected_state: ResultState::NoObligations,
+        },
+        PendingRefusalTestCase {
+            description: "a pending refusal of COUNT_IF counts against IFF, which it also keys",
+            outcome: StatementOutcome::UnrecordedRefused,
+            constructs: &["fn:COUNT_IF", "fn:IFF"],
+            refused: "fn:COUNT_IF",
+            form: IFF,
+            expected_state: ResultState::Refused,
+        },
+        PendingRefusalTestCase {
+            description: "a pending refusal naming a form the statement does not key counts against that form too",
+            outcome: StatementOutcome::UnrecordedRefused,
+            constructs: &["fn:COUNT_IF"],
+            refused: "node:select",
+            form: SELECT,
+            expected_state: ResultState::Refused,
+        },
+    ];
+    for test_case in test_cases {
+        let mut refusing = statement("f.toml#refusing", test_case.outcome, test_case.constructs);
+        refusing.refused = vec![test_case.refused.to_owned()];
+        let statements = vec![
+            refusing,
+            statement(
+                "f.toml#iff",
+                StatementOutcome::Matching,
+                &["fn:IFF", "node:select"],
+            ),
+        ];
+
+        let (state, _, _) = form_state(statements, test_case.form);
+
+        assert_eq!(state, test_case.expected_state, "{}", test_case.description);
     }
 }
 
