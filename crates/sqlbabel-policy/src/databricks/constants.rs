@@ -262,4 +262,21 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
                      'UTC' for 'Etc/UTC': the converted SQL returns that zone, with no error.",
         failure: DivergenceFailure::Value,
     },
+    KnownDifference {
+        name: "json_fidelity",
+        title: "JSON that DuckDB might read differently raises an error",
+        differs: "DuckDB reads JSON numbers, spellings and repeated keys differently from \
+                  Databricks, which also reads a valid start of longer text.",
+        details: Some(
+            "DuckDB's JSON keeps decimal numbers as doubles, accepts a different set of relaxed \
+             spellings and keeps repeated keys. Databricks keeps exact decimals, keeps the last \
+             of repeated keys and reads the valid start of text that goes on. PARSE_JSON and \
+             TRY_PARSE_JSON are affected.",
+        ),
+        fine_when: "The JSON is one plain document both engines read the same way.",
+        wrong_when: "The JSON holds a long decimal, a relaxed spelling, a repeated key or text \
+                     after its first value: DuckDB raises an error where Databricks returns a \
+                     value, never a different value.",
+        failure: DivergenceFailure::Loud,
+    },
 ];

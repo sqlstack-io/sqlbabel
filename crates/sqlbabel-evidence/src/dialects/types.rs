@@ -64,6 +64,11 @@ pub trait EvidenceProfile: std::fmt::Debug + Sync {
         None
     }
 
+    /// A recorded result type as a conversion claims it; a profile whose types carry markers no conversion can claim, such as nullability, drops them.
+    fn claimable_type(&self, type_name: &str) -> String {
+        type_name.to_owned()
+    }
+
     /// Whether every recorded cell of column `index` is a NULL of no type, which no claimed type contradicts; `false` where a NULL keeps its column's type.
     fn untyped_nulls(&self, _rows: &RecordedResult, _index: usize) -> bool {
         false

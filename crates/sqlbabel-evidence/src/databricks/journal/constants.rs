@@ -1,5 +1,7 @@
 //! How the Databricks recording tool writes its journals.
 
+use sqlbabel_diagnostics::failures::models::ErrorKind;
+
 /// The client every Databricks journal was recorded through.
 pub const DATABRICKS_CONNECTOR: &str = "Databricks SQL Statement Execution API 2.0";
 /// What names the importer in the results it writes.
@@ -21,6 +23,21 @@ pub const RECORDABLE_ERROR_CLASSES: &[&str] = &[
     "USER_RAISED_EXCEPTION",
     "COLLECTION_SIZE_LIMIT_EXCEEDED",
     "DUPLICATED_MAP_KEY",
+];
+/// Databricks error messages that name no error class or SQLSTATE but that the case's own SQL raises, each the whole message, with the kind of error it is.
+pub const RECORDABLE_UNCLASSED_MESSAGES: &[(&str, ErrorKind)] = &[
+    (
+        "The key array and value array of MapData must have the same length.",
+        ErrorKind::InvalidArgument,
+    ),
+    ("integer overflow", ErrorKind::NumericOverflow),
+];
+/// How Databricks error messages open that name no error class or SQLSTATE but that the case's own SQL raises, each followed by the SQL's own text or position.
+pub const RECORDABLE_UNCLASSED_OPENINGS: &[&str] = &[
+    "Invalid XPath '",
+    "The duration and time inputs to window must be an integer, long or string literal.; line ",
+    "Unrecognized token '",
+    "Invalid UTF-8 start byte ",
 ];
 /// What opens a Databricks error class at the start of its message.
 pub const ERROR_CLASS_OPEN: char = '[';
