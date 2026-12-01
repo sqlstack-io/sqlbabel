@@ -2925,3 +2925,1827 @@ note = "(a) stricter reading, alias omitted (as aggregates.grouping, numeric.abs
 
 [review.definitions]
 "dd.functions.list.list-has-any" = "b127bc6bea96b2e44c730b726bbd6cee8c1b875e137aabbc6801249371dc5e9c"
+
+[[review]]
+id = "dd-functions-118"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "approved"
+forms = [
+  "dd.functions.sql-to-and-from-json.json-deserialize-sql",
+  "dd.functions.sql-to-and-from-json.json-serialize-plan",
+  "dd.functions.sql-to-and-from-json.json-serialize-sql",
+  "dd.functions.struct.row",
+  "dd.functions.struct.struct-concat",
+  "dd.functions.struct.struct-extract-at",
+  "dd.functions.struct.struct-insert",
+  "dd.functions.struct.struct-keys",
+  "dd.functions.struct.struct-pack",
+  "dd.functions.struct.struct-update",
+  "dd.functions.struct.struct-values",
+  "dd.functions.text.array-extract",
+  "dd.functions.text.ascii",
+  "dd.functions.text.bar",
+  "dd.functions.text.bin",
+  "dd.functions.text.bit-length",
+  "dd.functions.text.chr",
+  "dd.functions.text.concat",
+  "dd.functions.text.concat-ws",
+  "dd.functions.text.contains",
+  "dd.functions.text.damerau-levenshtein",
+  "dd.functions.text.format",
+  "dd.functions.text.formatreadabledecimalsize",
+  "dd.functions.text.from-base64",
+  "dd.functions.text.greatest",
+  "dd.functions.text.hamming",
+  "dd.functions.text.hash",
+  "dd.functions.text.hex",
+  "dd.functions.text.ilike-escape",
+  "dd.functions.text.instr",
+  "dd.functions.text.jaccard",
+  "dd.functions.text.jaro-similarity",
+  "dd.functions.text.jaro-winkler-similarity",
+  "dd.functions.text.least",
+  "dd.functions.text.left",
+  "dd.functions.text.left-grapheme",
+  "dd.functions.text.length",
+  "dd.functions.text.length-grapheme",
+  "dd.functions.text.levenshtein",
+  "dd.functions.text.like-escape",
+  "dd.functions.text.lower",
+  "dd.functions.text.lpad",
+  "dd.functions.text.ltrim",
+  "dd.functions.text.md5",
+  "dd.functions.text.md5-number",
+  "dd.functions.text.md5-number-lower",
+  "dd.functions.text.md5-number-upper",
+  "dd.functions.text.nfc-normalize",
+  "dd.functions.text.not-ilike-escape",
+  "dd.functions.text.not-like-escape",
+  "dd.functions.text.prefix",
+  "dd.functions.text.printf",
+  "dd.functions.text.regexp-escape",
+  "dd.functions.text.regexp-split-to-table",
+  "dd.functions.text.repeat",
+  "dd.functions.text.replace",
+  "dd.functions.text.reverse",
+  "dd.functions.text.right",
+  "dd.functions.text.right-grapheme",
+  "dd.functions.text.rpad",
+  "dd.functions.text.rtrim",
+  "dd.functions.text.split-part",
+  "dd.functions.text.string-split",
+  "dd.functions.text.strip-accents",
+  "dd.functions.text.strlen",
+  "dd.functions.text.substring",
+  "dd.functions.text.substring-grapheme",
+  "dd.functions.text.suffix",
+  "dd.functions.text.to-base",
+  "dd.functions.text.to-base64",
+  "dd.functions.text.translate",
+  "dd.functions.text.trim",
+  "dd.functions.text.unicode",
+  "dd.functions.text.upper",
+  "dd.functions.text.url-decode",
+  "dd.functions.text.url-encode",
+  "dd.functions.time.make-time",
+  "dd.functions.timestamp.age",
+  "dd.functions.timestamp.ago",
+  "dd.functions.timestamp.century",
+  "dd.functions.timestamp.current-localtimestamp",
+  "dd.functions.timestamp.date-part",
+  "dd.functions.timestamp.dayname",
+  "dd.functions.timestamp.epoch",
+  "dd.functions.timestamp.epoch-ms",
+  "dd.functions.timestamp.epoch-ns",
+  "dd.functions.timestamp.epoch-us",
+  "dd.functions.timestamp.greatest",
+  "dd.functions.timestamp.isfinite",
+  "dd.functions.timestamp.isinf",
+  "dd.functions.timestamp.julian",
+  "dd.functions.timestamp.last-day",
+  "dd.functions.timestamp.least",
+  "dd.functions.timestamp.make-timestamp",
+  "dd.functions.timestamp.make-timestamp-ms",
+  "dd.functions.timestamp.make-timestamp-ns",
+  "dd.functions.timestamp.monthname",
+  "dd.functions.timestamp.strftime",
+  "dd.functions.timestamptz.age",
+  "dd.functions.timestamptz.current-localtime",
+  "dd.functions.timestamptz.current-localtimestamp",
+  "dd.functions.timestamptz.date-part",
+  "dd.functions.timestamptz.epoch-ns",
+  "dd.functions.timestamptz.epoch-us",
+  "dd.functions.timestamptz.get-current-timestamp",
+  "dd.functions.timestamptz.greatest",
+  "dd.functions.timestamptz.isfinite",
+  "dd.functions.timestamptz.isinf",
+  "dd.functions.timestamptz.last-day",
+  "dd.functions.timestamptz.least",
+  "dd.functions.timestamptz.make-timestamptz",
+  "dd.functions.timestamptz.now",
+  "dd.functions.timestamptz.strftime",
+  "dd.functions.timestamptz.strptime",
+  "dd.functions.timestamptz.timetz-byte-comparable",
+  "dd.functions.timestamptz.timezone",
+  "dd.functions.timestamptz.to-timestamp",
+  "dd.functions.timestamptz.transaction-timestamp",
+  "dd.functions.union.union-extract",
+  "dd.functions.union.union-tag",
+  "dd.functions.union.union-value",
+  "dd.functions.utility.alias",
+  "dd.functions.utility.can-cast-implicitly",
+  "dd.functions.utility.checkpoint",
+  "dd.functions.utility.coalesce",
+  "dd.functions.utility.constant-or-null",
+  "dd.functions.utility.create-sort-key",
+  "dd.functions.utility.current-catalog",
+  "dd.functions.utility.current-database",
+  "dd.functions.utility.current-query",
+  "dd.functions.utility.current-query-id",
+  "dd.functions.utility.current-schema",
+  "dd.functions.utility.current-schemas",
+  "dd.functions.utility.current-setting",
+  "dd.functions.utility.currval",
+  "dd.functions.utility.duckdb-format-sql",
+  "dd.functions.utility.error",
+  "dd.functions.utility.force-checkpoint",
+  "dd.functions.utility.gen-random-uuid",
+  "dd.functions.utility.get-type",
+  "dd.functions.utility.getvariable",
+  "dd.functions.utility.hash",
+  "dd.functions.utility.if",
+  "dd.functions.utility.ifnull",
+  "dd.functions.utility.is-histogram-other-bin",
+  "dd.functions.utility.md5",
+  "dd.functions.utility.md5-number",
+  "dd.functions.utility.md5-number-lower",
+  "dd.functions.utility.md5-number-upper",
+  "dd.functions.utility.nextval",
+  "dd.functions.utility.nullif",
+  "dd.functions.utility.parse-formatted-bytes",
+  "dd.functions.utility.pg-typeof",
+  "dd.functions.utility.sha1",
+  "dd.functions.utility.sha256",
+  "dd.functions.utility.sleep-ms",
+  "dd.functions.utility.stats",
+  "dd.functions.utility.txid-current",
+  "dd.functions.utility.typeof",
+  "dd.functions.utility.uuid",
+  "dd.functions.utility.uuid-extract-timestamp",
+  "dd.functions.utility.uuid-extract-version",
+  "dd.functions.utility.uuidv4",
+  "dd.functions.utility.uuidv7",
+  "dd.functions.utility.version",
+  "dd.functions.variant.variant-contains",
+  "dd.functions.variant.variant-group-array",
+]
+note = "Read in full under review brief version 1 against the pinned duckdb-web b68c2955 page and its railroad diagrams (byte-equal to the recorded page hashes), the obligations, the cases with their DuckDB 2.0.0 receipts and the parse trees of the parser at main f85c1862 (parser tree a4eb5dae); every scored case agrees with its DuckDB receipt."
+
+[review.fingerprints]
+"dd.functions.sql-to-and-from-json.json-deserialize-sql" = "2d83ab76b3777d05c6744fcc8ecc10778a52649daadb8c22297996914a298682"
+"dd.functions.sql-to-and-from-json.json-serialize-plan" = "181bf01c48a33552f081f14c26a8a8a8158b5a505ffc7905acf332bc36703738"
+"dd.functions.sql-to-and-from-json.json-serialize-sql" = "e224c74376610c0032f72c81cb2c407ecdf2c08c3534c3b8f25ce05a30a25572"
+"dd.functions.struct.row" = "7474e007b2e50c7ee4e3b862542846be0126ea84f4cd308111bff762e99382b6"
+"dd.functions.struct.struct-concat" = "f1d92880ff7248a9c5b7050bffbf1e69de5c436f1880557c31c649bf9db2e9be"
+"dd.functions.struct.struct-extract-at" = "b85ae3917d638b6bd5bae73b79d3edb699835af8065af76f2140573f1a06ba64"
+"dd.functions.struct.struct-insert" = "cc1f83fe592856fbe317a4571e35a5ca6e7a8be785c9700486ea472077f5b381"
+"dd.functions.struct.struct-keys" = "2691549bb47fe59e890f6b1eee45730cd3eb5a75ca77c4de9b20e3c505153a5f"
+"dd.functions.struct.struct-pack" = "a2317a5eb8b83607c50a0f9abca9a2de851dbdbb87e67dffddb11b479ace7c05"
+"dd.functions.struct.struct-update" = "58b9866d269dc2efcf08cf69265d37bbf66e417b857c35f6768f59239626b0f0"
+"dd.functions.struct.struct-values" = "f9478919abc56d9a4ce263f6d3d1f273998928360c13e7ea983b6a4747198c6a"
+"dd.functions.text.array-extract" = "dea5df9b0c9accb25dacf5ea15f05ea1de3d56ff939e65c38bebd122896ca51f"
+"dd.functions.text.ascii" = "cc79e1427c0597ead4f0b29c04b7ac18f1629c8bcfb8a2e43dbc279bb37b8387"
+"dd.functions.text.bar" = "83fdaf5bc06fbb567c760fa288b07001ccb1ac495e81b7087a5493d93ef8d59e"
+"dd.functions.text.bin" = "5ff5ac498455fb6142e9a071b7cac0d870ee929b10024ef38ba38683d8586c89"
+"dd.functions.text.bit-length" = "56eccd513200a6b6453e95ce494fb32b3a75e6f21845f7e1106e204fb0b3e323"
+"dd.functions.text.chr" = "1b7d9aa0471c913640233d6cc1ac8d1a9da9fa94f6cc2cc456e75aed4907f3b7"
+"dd.functions.text.concat" = "8eac17a3f403f3784710b5bcc9390f9b040e71ade1ae1e9d7d081967c875b4e5"
+"dd.functions.text.concat-ws" = "935ec61efd427b92f4d90b01417651bece84f388f0549a82ba8b2f6e5e95d14b"
+"dd.functions.text.contains" = "a23649de9abe0934b441686e2a519c9cb36f5058e63e59a729d19467c68613d6"
+"dd.functions.text.damerau-levenshtein" = "bbe90e1d4763afaca11a728e1b79ff8a0c02a7109f36eb46b34c9084dba130fd"
+"dd.functions.text.format" = "74be712c482f687f028b92e97f74386e5779eacb88c7124e636440be2c7e21fe"
+"dd.functions.text.formatreadabledecimalsize" = "d0b9ddfed79000ad1c503ff826682fd93342be7e560e637f2cd77086f9fa957a"
+"dd.functions.text.from-base64" = "0dd721b6acffb5975dcbda0ef321eaf78a285f54f4ef8bfae8ad18e5fcc06464"
+"dd.functions.text.greatest" = "2d403432ddb443bc049286cef86149539ffbb847ffb8d4c50ae8cfcc54327219"
+"dd.functions.text.hamming" = "e7628453908d9952ef37a683e7a4d0d853d0d98e6a6ee4951012eebb83b19ea6"
+"dd.functions.text.hash" = "866e3f8d4c282a35e4a3c90d4f9c8a7dcc5ebe36f1a9951eb9de3a846f3cf951"
+"dd.functions.text.hex" = "f7292d8e209b6c1ba1ba9da5070735dc5a9efb1463659bc1e597e178f07707fb"
+"dd.functions.text.ilike-escape" = "0450561f8465f927bd1184800a92693eb10eb93b6f89f249a3d9f1c14fd959c9"
+"dd.functions.text.instr" = "885515cb964ddca74228f12cc6c00360cabe19e9114cefbd4bb964932d909452"
+"dd.functions.text.jaccard" = "18ab42aafbad4120239f6b20d4f24fe2e0176786ecb9526468b94a6321194ca3"
+"dd.functions.text.jaro-similarity" = "e3160e4e578322cb8987d779eba2a358383cfd3f92890e916858c28f3c8b943c"
+"dd.functions.text.jaro-winkler-similarity" = "c24452e223d799743b29da03781bf3de5e4c89086019e0a9ab9275909ca2e30b"
+"dd.functions.text.least" = "a82cfd4923cbd231e2ca85c2242b680204d87fabd964be4a737e92bb574e69b1"
+"dd.functions.text.left" = "83594a0e436f217fad1dc8fee39c151230fa0646ca942090a7d46bfef8064f14"
+"dd.functions.text.left-grapheme" = "f5a9bdb0854e2cc92f342857895b64c4fbe41eafb1f5cb22e89565c79b9970f1"
+"dd.functions.text.length" = "2f63daeaba1b0d26dd11631a3d0614ec19a39d1166d2cd33bc678f2bb8187de6"
+"dd.functions.text.length-grapheme" = "aab29453d0d514c1babb6ddbb5b2e0c0963dad60422f36bd7638f06e13b9809a"
+"dd.functions.text.levenshtein" = "2e469effc74959e3e257ff7f64c84f97d6880e317c14a81bbec2bedc1cbeaffe"
+"dd.functions.text.like-escape" = "355e9b1d31d2ccc0327a1732b2251890f9092ba16080742273e41055d6218338"
+"dd.functions.text.lower" = "aa553099fe4627039e3e1531a2dc9801f0abeedb97bbfbe92757308383672740"
+"dd.functions.text.lpad" = "c041aaa15dac21b9baf796c95805527cd00e64b61ec360fb23d0b905f4bdbdf3"
+"dd.functions.text.ltrim" = "6e3480df86ecbd3dca91e75119caf27f047d70ca39ebaab5d8a3b06308c4eaae"
+"dd.functions.text.md5" = "c45c46a5357371af17e80a622b25d4e13eb20a98f2f9d886e1117facbb2e93bf"
+"dd.functions.text.md5-number" = "6a2bf91f93b508b27724e6287b3d772ab92aadf5d4674ad3d4d0d6654773def0"
+"dd.functions.text.md5-number-lower" = "9bcae0d68313e21abbc2cb28c21ad1d49fab11057eec3ecbfb6bd36e3f4ec2ae"
+"dd.functions.text.md5-number-upper" = "f3cb0f001edd0c37270ff8d9e0414f3cba5f76810cc965f1921f8cf603e230b3"
+"dd.functions.text.nfc-normalize" = "558b934c4d243698794a0dbfc8bd620f840fca93c29205a41001584dee199051"
+"dd.functions.text.not-ilike-escape" = "4beaa37fa594064dd56aa880e2cf76880da3b98821b2b0e77373540cebdc382c"
+"dd.functions.text.not-like-escape" = "d0785b6c33acbb6f89c0a677be3955634fee80d5db444075062ccbbddee71169"
+"dd.functions.text.prefix" = "8f5e3ad6f8340236656fbd6fd8034cf42784c96bceac06b514f7b630680f9e8a"
+"dd.functions.text.printf" = "cdfbe192b876b809d03bc8b242e9f50255b5bc8371bfe3d7f8ddcea815489bc6"
+"dd.functions.text.regexp-escape" = "9f0e62a56228b7ca89f17e7436d1499fe8418015966934430c1e8cc33ff4d654"
+"dd.functions.text.regexp-split-to-table" = "0cb92ec145119bc788f37d9d06a1cc168ddcd54a45f48d0918a98f8b77a15a14"
+"dd.functions.text.repeat" = "87f95932f6f87510d07ccb28a6cb81b936d648a59a429dafa77dfd6dcd131f26"
+"dd.functions.text.replace" = "e8186b5b8a17d0326f34e1914886d23f1573b4a6ba7d497576b7f66d5399fe24"
+"dd.functions.text.reverse" = "4c6f141b836346e33205e6c7809b1484b8cddcd6127dc1471b5139b4729a2b3c"
+"dd.functions.text.right" = "12cc4469bf39e9dd9666f300122012da34c2af4208238d31db8200923113a053"
+"dd.functions.text.right-grapheme" = "79dd629ab5a096348afff6395ffafbaf4e2dee3a223757b95ca0e88b484d5f20"
+"dd.functions.text.rpad" = "16233e0c3d4210a9162fe7ca85b5c6af5c9da8042b1064d4dac12163b0a332f1"
+"dd.functions.text.rtrim" = "cda204c52af44797ea266301f830cc115ec90f7917d485a55ea2e071e3bfceab"
+"dd.functions.text.split-part" = "171da85e16a9621f83f95860cbc84782049503af36515a7195aba54c083ae4b9"
+"dd.functions.text.string-split" = "e4702265e2d0f96bd1bff53481828ffa364123782e5863cd6b218165ae106d75"
+"dd.functions.text.strip-accents" = "c9e286f611a6c217d7400bf6c3719586b87999b9e5ccd6261e30513550fefa68"
+"dd.functions.text.strlen" = "3efa9719afd35fb1e3e6a83c80593fed0b8805d565affd98c1651748d108d18e"
+"dd.functions.text.substring" = "31e8d5c424570c9f2a2b09e6d731894c76cab76d97f177a84d200bb42f446127"
+"dd.functions.text.substring-grapheme" = "8eef8baffaa6b2ab1e720a788e095adc26fa57e86184c78bcf3c894cace9770c"
+"dd.functions.text.suffix" = "a9480ea5b5cdf03628f27c97844dd598d03d78634429fa87f9f4f9dd9ff60d1a"
+"dd.functions.text.to-base" = "7c23c4431a62973ce7a063c64bde7accd7b36bc26957be3987a6aad8a28ae922"
+"dd.functions.text.to-base64" = "e5a97278b08b11d171494b05cc9cc1858762a4023e9112bc5e9a40f2bea7a2b6"
+"dd.functions.text.translate" = "d96cd5c7c15043553edcb07b1342a80e3793b06b74e4c31e0bbd1675cef1eff2"
+"dd.functions.text.trim" = "8379f5fed9ce5ba8b58a1ff4ab18e0b83e2c25df127f72b65ef88ea932f71bc9"
+"dd.functions.text.unicode" = "36cae104ef848c9cec9b6c6c4a6976ece03d0dbfaf0305b9b2a47fe28df014ec"
+"dd.functions.text.upper" = "c0a563939dbce14a6e119e842c0e733a1284f25290c88173544575a93ab66f34"
+"dd.functions.text.url-decode" = "f1d39d215ff8040c50a18070dee69e17fa821fc3f335c9a95c94e0d97a96a60f"
+"dd.functions.text.url-encode" = "a1d14a8ebcc200fc190efa302d7126eeadc5a865b86453d14be98bf2b9568595"
+"dd.functions.time.make-time" = "e611cbcfee19674124d8c6ca0f1895de726668ea449a4bd4ec5aa05d3b60f340"
+"dd.functions.timestamp.age" = "188532c5e2f02c77cf66e78cabff30eed386dc19679cd4c694faa816fadcc6a1"
+"dd.functions.timestamp.ago" = "04cddc27d1982d091246dbc1f41d1b788baaa6c4aebb79fcb0efe122b3d66248"
+"dd.functions.timestamp.century" = "70bbea487de19d517b6a51250505233792dc352f2d82f25f139bcf0e19c60fc9"
+"dd.functions.timestamp.current-localtimestamp" = "c1ead5dbdf70185132d72b262d9e71c56642a9bf869f22ce536368b51c72a7b8"
+"dd.functions.timestamp.date-part" = "b5ba7b9fdc1f829b9438b64b1bab0f51a37466b489f19088f947df35f5c13e7e"
+"dd.functions.timestamp.dayname" = "87deda546d8cb55bb2807f0a939c3327e0976dceab70ecd9869b9afa0efc9bb5"
+"dd.functions.timestamp.epoch" = "c5cc5d6d39e33dca5542f9ad36d5c9d605b33d2503e3c9bd1d0d0143b9db2cc3"
+"dd.functions.timestamp.epoch-ms" = "1f4e76a84148ae89441c9e82c2ef14248f4e12feb8c4202ec4f4df0599dc6379"
+"dd.functions.timestamp.epoch-ns" = "c6fa886283bdc3204e90c156cbd0fa70220ee13884c0a58ff071828728eace01"
+"dd.functions.timestamp.epoch-us" = "7247070bf582370aba8bebe611eda831102db8caa4d2a49b8ca87a8f1b5a4f14"
+"dd.functions.timestamp.greatest" = "dcbf0fcb902e48075811c7bbecc288a66e8b1311d4b048b686a166255fc8a44c"
+"dd.functions.timestamp.isfinite" = "061bb6e27245fb0c914aa5b76fa3ba82818129ea90de846f423ded65c9719488"
+"dd.functions.timestamp.isinf" = "1b6a836dd489a1954f25cecb8b0fa20ce58e6ec3085172b5dbe27f1fea7d5950"
+"dd.functions.timestamp.julian" = "0d10bbfdfb5ab0685975bd6f56fa2c401425eb4c8cbf995a80edb2dadaedea6e"
+"dd.functions.timestamp.last-day" = "b44c186ea2f1672a7553e733e1403e492016ce96d3ba518e53da8fde338e1779"
+"dd.functions.timestamp.least" = "651b07f4c7ee4882f71f5f2e2a9912c5e90fddd5332a71142db784a3ab92c22e"
+"dd.functions.timestamp.make-timestamp" = "b7046f22a8b46af22c12a4db813c5a84b70072af716b0cc83a7a8b68459e7f77"
+"dd.functions.timestamp.make-timestamp-ms" = "6a34759ff462cafd9b86ea72f560f7436e8d840ff826bc5f33a59541c681a57f"
+"dd.functions.timestamp.make-timestamp-ns" = "4c012f6ca08721150fb02240e935afbc55036ea04a1bc8f493e4b79c50fad809"
+"dd.functions.timestamp.monthname" = "472715ea5b02366cb814fe9e9f93438d70654cec322506e4b2b16ee841cee6a2"
+"dd.functions.timestamp.strftime" = "9045b268638b7f1e86541e8de0a4f214c9e68bfd19d1098ea2abd03fd6d9e5dc"
+"dd.functions.timestamptz.age" = "188532c5e2f02c77cf66e78cabff30eed386dc19679cd4c694faa816fadcc6a1"
+"dd.functions.timestamptz.current-localtime" = "bdc74a5568d7e0ca1f691a74bfa91f6e75828436f2fe48007cce361e935c9c89"
+"dd.functions.timestamptz.current-localtimestamp" = "c1ead5dbdf70185132d72b262d9e71c56642a9bf869f22ce536368b51c72a7b8"
+"dd.functions.timestamptz.date-part" = "4d4bf9db7a45ad30f3aa67bc060378e2b0cd461f1431564664d045dc3cc7152c"
+"dd.functions.timestamptz.epoch-ns" = "c6fa886283bdc3204e90c156cbd0fa70220ee13884c0a58ff071828728eace01"
+"dd.functions.timestamptz.epoch-us" = "7247070bf582370aba8bebe611eda831102db8caa4d2a49b8ca87a8f1b5a4f14"
+"dd.functions.timestamptz.get-current-timestamp" = "0c564fd71fbae431ee4069fd02db57b04028b2b9ba104827f263da42ff209c31"
+"dd.functions.timestamptz.greatest" = "dcbf0fcb902e48075811c7bbecc288a66e8b1311d4b048b686a166255fc8a44c"
+"dd.functions.timestamptz.isfinite" = "061bb6e27245fb0c914aa5b76fa3ba82818129ea90de846f423ded65c9719488"
+"dd.functions.timestamptz.isinf" = "1b6a836dd489a1954f25cecb8b0fa20ce58e6ec3085172b5dbe27f1fea7d5950"
+"dd.functions.timestamptz.last-day" = "b44c186ea2f1672a7553e733e1403e492016ce96d3ba518e53da8fde338e1779"
+"dd.functions.timestamptz.least" = "651b07f4c7ee4882f71f5f2e2a9912c5e90fddd5332a71142db784a3ab92c22e"
+"dd.functions.timestamptz.make-timestamptz" = "9e85eafaf37ca93378c054a0907fec32f34ee89139c88df8871e98453f207e55"
+"dd.functions.timestamptz.now" = "feb4e8d2a79e244a631fb2a61f43be569317c2f6466782065568c7d30a3baff4"
+"dd.functions.timestamptz.strftime" = "9045b268638b7f1e86541e8de0a4f214c9e68bfd19d1098ea2abd03fd6d9e5dc"
+"dd.functions.timestamptz.strptime" = "5578a9c374f7c51b37a1c47855ff1a1a18eedc08a683393c334db3edad2c7971"
+"dd.functions.timestamptz.timetz-byte-comparable" = "67148729898c03b465894ed15ab5853d4c3a6c640806fc7214fd725b02619729"
+"dd.functions.timestamptz.timezone" = "6b181a440f9a4a14c0b25f0a8642ede77f9453dcbb4b91494be3551d08c5ce96"
+"dd.functions.timestamptz.to-timestamp" = "838f8149f03fee029cc5924ed1ae177c1043eea6872596c6a6c28bf4dc8159f8"
+"dd.functions.timestamptz.transaction-timestamp" = "d05f4656e7d5cb22a38751bcad0f6aaa0eb0ffedf5a372f20315c56e765c6acc"
+"dd.functions.union.union-extract" = "98cb30d59c785eaa829a0c4b2650b975e4d2d1fc1cb04b02f75da03e32ac93cd"
+"dd.functions.union.union-tag" = "1438d08c45087be4f24ba5a3d849fdc086c7d781bbd103644273559f441fea19"
+"dd.functions.union.union-value" = "c70950cf29df0b26aeecccc31452cffab108399767a15df1f0b6ae776993d6d3"
+"dd.functions.utility.alias" = "ddc557e2ac2dc5160a7163801d80579ceb132d7a185950a00964c40e21afc1b9"
+"dd.functions.utility.can-cast-implicitly" = "d5e09c0c049f472029ef7f5f25c1660c2257f31ddcb5e8e6dd7fd93234be7e53"
+"dd.functions.utility.checkpoint" = "275b0799292774585aab9bee62bbada355d4fbcb1d89e4ffa2e4fb283900c509"
+"dd.functions.utility.coalesce" = "b52693565fa83897b7c9aca38429a6f3082b5f466f6a84eac414444772cf115a"
+"dd.functions.utility.constant-or-null" = "f16c5aecb98c759c6440098699de726e9d34a8ed62cb342603ffa3321d59cba1"
+"dd.functions.utility.create-sort-key" = "753efd95aed28e2f8c1fa9eddcbe683fa13dfd8b0e1c3c73d6bbba78b3e6e59b"
+"dd.functions.utility.current-catalog" = "68418a285b5b111ae17466098a36cd7bb6dc72455cc01176adef69d85954f8e2"
+"dd.functions.utility.current-database" = "67074297b079b71b72c43e0e7eef727f98ee63aff7c970ab00c6b68be74f7a31"
+"dd.functions.utility.current-query" = "42ba1d099e46d84c7d2ed2434657e1e82001da8065ad1b70c2285744a6b0d685"
+"dd.functions.utility.current-query-id" = "268d71d910cde4c85b436c3dafdbfeeb0105b22380abe8562a7de8d01631bd39"
+"dd.functions.utility.current-schema" = "5917934baf86a32c1fda849d18b9417b3227cc674540309148aed8a17a0f2d02"
+"dd.functions.utility.current-schemas" = "e30d31b0803b48a2eaf593315228264631ecbff62c8a0f258f40f880196c76e6"
+"dd.functions.utility.current-setting" = "7329a72914e9b2b1bb54258580d9c6905f4ca34a4a6f478e09cacf6d2ed3ef42"
+"dd.functions.utility.currval" = "9e33b77d7c04f38b23d4dbfc83053002c30f8cd691299c21877af83c8846c368"
+"dd.functions.utility.duckdb-format-sql" = "787f469c31085f73934a5ccdde1a65be045b3d00a8a03e10adea51d14df7b2f4"
+"dd.functions.utility.error" = "88fddac2347882acd125ee3becce787190a3ab8baed6e511e02995cc712c2b88"
+"dd.functions.utility.force-checkpoint" = "d2d0c614ac8e6628364d0e110d38bf32ccb096ed97214662735764c75aac0e46"
+"dd.functions.utility.gen-random-uuid" = "e4c48cb639648d00d1df7225baaf5a1b74341d982570c0bbdf1fdb168e1970d2"
+"dd.functions.utility.get-type" = "63d2ae594b14f3795666f743fd8d2ca63c3146298359a2610ed26b5e7b39f914"
+"dd.functions.utility.getvariable" = "372293c6e2238bfc7316c98353b0e292aa9fc0be4bcf87c165d928a94f38a2f5"
+"dd.functions.utility.hash" = "866e3f8d4c282a35e4a3c90d4f9c8a7dcc5ebe36f1a9951eb9de3a846f3cf951"
+"dd.functions.utility.if" = "3516cfdfc7db62b7204f753edc36500dd73e1fababef037d56edbfc04aa88ae4"
+"dd.functions.utility.ifnull" = "753607a955f6671eead8fb16a8c0c862fdd90cdc3d7f18c28b0c0f9d163ba1f3"
+"dd.functions.utility.is-histogram-other-bin" = "755ecef873fcf4e335bbdd6734b8964ff548aae8506f259e4f055f0c9c64802b"
+"dd.functions.utility.md5" = "c45c46a5357371af17e80a622b25d4e13eb20a98f2f9d886e1117facbb2e93bf"
+"dd.functions.utility.md5-number" = "6a2bf91f93b508b27724e6287b3d772ab92aadf5d4674ad3d4d0d6654773def0"
+"dd.functions.utility.md5-number-lower" = "9bcae0d68313e21abbc2cb28c21ad1d49fab11057eec3ecbfb6bd36e3f4ec2ae"
+"dd.functions.utility.md5-number-upper" = "f3cb0f001edd0c37270ff8d9e0414f3cba5f76810cc965f1921f8cf603e230b3"
+"dd.functions.utility.nextval" = "2b77b5dc7b245cac76f5b9e2277d8dfd1d9b8fa79f4c456a2e63025c5961ce96"
+"dd.functions.utility.nullif" = "e087d7ca6b02cb3518beccfc34cfde60ac33a977f4c9df5442450c43f746cfce"
+"dd.functions.utility.parse-formatted-bytes" = "db51a2315559c91d228a7d1c15392ffaab1ac68e32bd7257093333d9d65016d0"
+"dd.functions.utility.pg-typeof" = "d8935bb472072c76f43a6d6dc7222194271fbf223dfac0fd29b9bb304ff113f4"
+"dd.functions.utility.sha1" = "b64a7aa2e0b62e83094c5fbd379cd4f0c32f82848ad0cacaf044c60c926012bc"
+"dd.functions.utility.sha256" = "145fd2ffcb2307cc4611d5cfba82a0a0836f788b8bbd6b10746b90c901460c78"
+"dd.functions.utility.sleep-ms" = "07f63fa1155fbe119c1212d88daace458d9431699bb8648f746d4bcd77246b74"
+"dd.functions.utility.stats" = "b3d069385350aad1088c2994e380d7aa5cf6022cc7ac03e367a5e36aa24a090d"
+"dd.functions.utility.txid-current" = "a96b88d64cbcd7555d10094340ad864cbbeb9056bff79323bf9ed5a012fffcc4"
+"dd.functions.utility.typeof" = "fed5ee9e77b991ae77ef91d3714ff1cdddf16884c66c9647d41b3aa31451dead"
+"dd.functions.utility.uuid" = "f0f095cc11f0c33bd31a07862a2cf9ea8edda5aa044be40d781dd8d0056cd2af"
+"dd.functions.utility.uuid-extract-timestamp" = "a3676a70bd86278fa03144a6543b923ca6910acc069a8307e0ef4478cb23fa4c"
+"dd.functions.utility.uuid-extract-version" = "615a3db7be796514df534c6e55c8a5237b905361be812f67b179f31636e63780"
+"dd.functions.utility.uuidv4" = "f3c5b0948f28e97a920eeb83a0493e4a8a44c0ce289ec3fe3d4dc3af0bd303ae"
+"dd.functions.utility.uuidv7" = "7bea66445656b4e57fdc6d1e14691f7aa29a2b845efe34789baee1f0d379b9a9"
+"dd.functions.utility.version" = "ffcd2bd8171645bc0aaf0210d9858c4e24b63864680db4195e9a0072aad4167b"
+"dd.functions.variant.variant-contains" = "b3f6df5ad9905adcdd666fc923f55ad393b4151fc3a3d58de4b28474e3b900c9"
+"dd.functions.variant.variant-group-array" = "98a9e30c00e70d2262084c4038f9f376665482fc8ceafcf7decdd7c0da255ba8"
+
+[review.definitions]
+"dd.functions.sql-to-and-from-json.json-deserialize-sql" = "e62f1a8228a35b8ef2ea34179e4ac58a42af8382cdfcd4522ee240967f15b9dd"
+"dd.functions.sql-to-and-from-json.json-serialize-plan" = "a4296d0f9c601faac96a646059e19f87747f00cddcd397bd42952a8196d3823a"
+"dd.functions.sql-to-and-from-json.json-serialize-sql" = "0e8c90bdb76a79843b6a3db8cc38606b19ab4a29b41003518d2a4a60d5f17ec8"
+"dd.functions.struct.row" = "6ebe1fe49cc7b3b57dd35f039563ba85b16cfd9c844d8cd7f8449dbb6b97cd4d"
+"dd.functions.struct.struct-concat" = "21ffc6aa9e3d42a9e897022ec20f4bdbad987e05f88bae29242d8e74f5fd7b5a"
+"dd.functions.struct.struct-extract-at" = "ce8c23228e9f38d1038ad070bdd47500397f9c203ac34732c39bbffa0fa99f52"
+"dd.functions.struct.struct-insert" = "36311af103f08a792691c31599b635036aba53a7ec86efa43d4025a7174f64cf"
+"dd.functions.struct.struct-keys" = "389d362785a063b8a3cf7ee3672eb36c67e91ede0e0c49253386f6b8ece30a1a"
+"dd.functions.struct.struct-pack" = "c6a3f3fa3e2f68809a15e137998a30a7acc3bf24ed8f1dacc25f27b1c84cc7eb"
+"dd.functions.struct.struct-update" = "20c433104ecbe653009ef6ca9dd459ba90cb951d1cf02f77a0383e4bff24801d"
+"dd.functions.struct.struct-values" = "426bf91033aba7fe8b5c8e5ba505854335b4cee30607bdcbc60727e3a9a0c819"
+"dd.functions.text.array-extract" = "7851e6b2eaaa10fbe153c49cee842e6f31da505381a2609520b9d37568119b72"
+"dd.functions.text.ascii" = "b1c24084363b0714114e88fab4df109df6d88a53ce76f66a76efaacc402fff49"
+"dd.functions.text.bar" = "588d748059ed09b783256d1f6d151b6063edd32b7078a804905236b6e4086115"
+"dd.functions.text.bin" = "beadd98ead265837e03cb6b18432a939a92c4bf3b886e4758818bb566740498a"
+"dd.functions.text.bit-length" = "037b248c31d63c5bc0ffa19516339b27af94859f33c5de0a7171284edcefa407"
+"dd.functions.text.chr" = "125a422d82e9e941a6cc243f526fdba1dfa82549c093399ad6dec64df8b9e9fc"
+"dd.functions.text.concat" = "dff5ae1de1f6087d9839dbce723fbbc5206e0b4cd1d54d9ee7093a42b7cb07ab"
+"dd.functions.text.concat-ws" = "c38e4a79a7ee7c1b05a54054fab6ba77ba11caf247896fceca104faddbdce208"
+"dd.functions.text.contains" = "366cf56d79031296af0468ffd15eb17ecba32a326667bb98892b2684596ff322"
+"dd.functions.text.damerau-levenshtein" = "24b56d7ada433afd296343f937f454e6f5bfb6c20280d840d61e4f5841defb71"
+"dd.functions.text.format" = "24af571a22a23f5e9c9ddb92ce6d9edf43c6a3ae98d469534c8933d5da54a227"
+"dd.functions.text.formatreadabledecimalsize" = "47f9f9b79770eee2255e9bfc729aed97d480371def60b083a04dac30ec0a20c4"
+"dd.functions.text.from-base64" = "5bb55bfc9ddfe3b34ee95d3ede7412356b59add9d061034457c9b89e4e32c008"
+"dd.functions.text.greatest" = "5b9f0615d1a680b2debbf39691646d9dd7fbceec6a5d6b21bf155a962a1bf308"
+"dd.functions.text.hamming" = "07289e816f5b58c3c50e519ed3c400331b945d311e4d315d9b2dbc7d3358f756"
+"dd.functions.text.hash" = "28a30a4f8b4873393367cf87f95916e785077dc95c56674447f19e5bfaed2c8f"
+"dd.functions.text.hex" = "dc95f6e516ee1522070b755e2d8f59e08083c7bb6b4e824d7f130eea424d3a2d"
+"dd.functions.text.ilike-escape" = "d2dac9dd3e5e28e7c88f89b57308c6cf16c1636097453a1aee141493a4ea048a"
+"dd.functions.text.instr" = "1b04204cb3befe512cb51905c99f9f70a831db18e6aad59a1a9e03d6d49c7078"
+"dd.functions.text.jaccard" = "e82ef63afa54249c5988d66693e57bd5afc82f548fe4435e8b713c0b33a2409b"
+"dd.functions.text.jaro-similarity" = "68d0ccaaa14a9af05ccf60c8e18d08ec27d2cc53c33a6c7f306bd16a3bbeffee"
+"dd.functions.text.jaro-winkler-similarity" = "9af7acdee51b19cb24d5f726d1804b75768f648a1995411e363edd3e2868067a"
+"dd.functions.text.least" = "a4ae2f8fb2233becdcb5733df5df36290d5b9d627ec2a617a4eaf41911029c01"
+"dd.functions.text.left" = "930c2ae00ffdbe19a31ef0208238ac55c4124f9059909a6e8191f124ae8588f5"
+"dd.functions.text.left-grapheme" = "82177fbe0f2b429ef882af315100d1059c2c8d428a60d77871df55a777760124"
+"dd.functions.text.length" = "8720352a6f2fee0631704d17c715b21f9ec80de2dcc5d8318024ef7282cab4e1"
+"dd.functions.text.length-grapheme" = "874acb95c87c39f08b8c6be2aba97c79c5d2205d6b15ebbda8f732895b8fbe62"
+"dd.functions.text.levenshtein" = "6126b40580a79caada5d2617a87f3c4fb03bbe36b542f336ca2f9ecb79bdd7e7"
+"dd.functions.text.like-escape" = "b985e8b834b3ad8cc282e6f8ba61d0faf16fd7b5055e4d12b463b1a3d42d4b12"
+"dd.functions.text.lower" = "523bdcf0c10e65414e1b1e689dde1a9d955fc5a336211daf98566cb1218031ef"
+"dd.functions.text.lpad" = "d85a44e224d349b984d5f70d2cf299053f7a564ebf26b5430f4261f8725521e9"
+"dd.functions.text.ltrim" = "325f2f0b78a8d16f819364accfce501a4e0ad276eb736eb96503d9fe5f4d72f0"
+"dd.functions.text.md5" = "1c2be1b95923fb3e3420aa699e4631dbf31d3b63d01921500951e0001a08d318"
+"dd.functions.text.md5-number" = "d1d6128ef03db1c0dbb069ea83eb8b8f83828af776a55c85e10176a9740ecb20"
+"dd.functions.text.md5-number-lower" = "a6b30d1863fc113c796dc015a6651096c949b48e2fcb2f99535ba20063368741"
+"dd.functions.text.md5-number-upper" = "df4119b45ee981539a7cd3db0ee509a57500157826c3f98310863b1e65d7078d"
+"dd.functions.text.nfc-normalize" = "cb97f271049fe30a2fc3e156b80fa735d381a3c8ff50191b1c7ae30312a76bb2"
+"dd.functions.text.not-ilike-escape" = "14b9d7f22ec382816de6ce34f0cbdfdc2f303e90b15cef32adcdd987d8b80c02"
+"dd.functions.text.not-like-escape" = "e984e198f11f2ca58a138cf85414a858fa2ae8588d1c200f4875d9ddaaee6dd0"
+"dd.functions.text.prefix" = "36fc576990eaaa71f54455ebcf40d13b1cbb76595d8be4f9d44f09f80058ad85"
+"dd.functions.text.printf" = "95c25b91b4e77bcc7ef80646a2bcf060c8455f8d29e69a410056eca583b07ab6"
+"dd.functions.text.regexp-escape" = "6f368f4943ef236d34cbb3411adf312ecac775da38fea2aa83350a21c94f105e"
+"dd.functions.text.regexp-split-to-table" = "fc455a68a41c752260c642d048b227176bdc439239464d448a8a7e962a9979be"
+"dd.functions.text.repeat" = "540f68d03a9f616ccf925f1ff00c59b6f0ff2ca80e7b301441b367081b3d993c"
+"dd.functions.text.replace" = "31490848917b3184c5131ba76a99945e738304730a3dc83650e81853de0015a4"
+"dd.functions.text.reverse" = "bce04fd37914dd5a1c572650a17fd3b37dbde11e948f6595ffe04b24c4ed75ca"
+"dd.functions.text.right" = "75e83925a720fbd33649e81d93b490b846be343cbb94dac349da5bd02f5bf06e"
+"dd.functions.text.right-grapheme" = "c2d6cca1c16dae7ccec80781e41e70aabb44987737374412f9636346643bd714"
+"dd.functions.text.rpad" = "7412e0a06540f2cce7345874094318446c7f4df710f2e79962b99174e1e3fa34"
+"dd.functions.text.rtrim" = "be77c49eae1cd488acc803c7af473d1675d62528663dd0c505dbe36b0e0413f6"
+"dd.functions.text.split-part" = "885b0c52d01454b9621f602134f4b92c010279515d41f0ee63a05304f848c5fd"
+"dd.functions.text.string-split" = "9abf50eeae6668b22f859ccc783880a48508c38483224918363ef59c7ba104fd"
+"dd.functions.text.strip-accents" = "ef3ea262053b61788c208857e95afae1468164a76ecc04c956ac0a59d52e2119"
+"dd.functions.text.strlen" = "3e614d721abe8f92af1a43f47e0ff9c174749131cec852f42263cf6ca1ff8ae0"
+"dd.functions.text.substring" = "acd9948d2d6aead01d0e242aeac3847bff001a7b42d59a64334643c17b1932fa"
+"dd.functions.text.substring-grapheme" = "18e92a10767c43a953c2cadcf11014a85694d8bfad815dca2e28ca3efcc3c139"
+"dd.functions.text.suffix" = "e55b51ae0d1ab5a997ec797b439dc38462cc83e4ad8e1a5fa1ddc05b24dfb8f6"
+"dd.functions.text.to-base" = "e4eb30d1b9520de2172e225e88d4e84b6878fefddd1bf26af3244a36dc301b7e"
+"dd.functions.text.to-base64" = "69d647f23b8517a1eb0da630ffc9bf2080ad733239adedc4da17fbba09d9b084"
+"dd.functions.text.translate" = "468ee8cbb1dc63996a309cc08acc08c6ca25ee1f9f347de6e399fe8da5fb7ac8"
+"dd.functions.text.trim" = "9cf8c2ee8cb288d67120fc0c9d5dc28c61ca31d37c2d395184adafae3e2982d0"
+"dd.functions.text.unicode" = "a1870c6551459f47078d83f6a3b0117135c753368fa5b706a84dc59a958c17c7"
+"dd.functions.text.upper" = "4e4afa848381c347ea484f869addd549e5e164eda276e0eb3f109157ce11e40d"
+"dd.functions.text.url-decode" = "f251642b558969d148ea93076567230dcf28b67ef7b4a7327cd9b3da1b598a9d"
+"dd.functions.text.url-encode" = "cc15b4d82ea0fd043e345143c09546016266e455b266b149d60099d8a1563552"
+"dd.functions.time.make-time" = "d01c8415371d1159fde05a6598e6ee9e6ac344078716c17ef9214d072212a1ed"
+"dd.functions.timestamp.age" = "0a18a77d35b6c81681ba8d1b6654b666d288cf17fb1a3aaaf2de4c169a275cd3"
+"dd.functions.timestamp.ago" = "cd088c2653f870b78fc18efc8b98c7ae21de19b64421393e95f6969e02166a52"
+"dd.functions.timestamp.century" = "187d2971cce1f0be706caae146b05de23db7ac88e0ccd9c99bcf8ef67577a997"
+"dd.functions.timestamp.current-localtimestamp" = "b5b48f730cede24a359cbe1e2b65d4dbe6c2d4d8d9c2e3140f312360711a0cbe"
+"dd.functions.timestamp.date-part" = "08ec3e7ee4121bf231138d9831b6f55d20dd54a4fea8ad176cce145679f9d19a"
+"dd.functions.timestamp.dayname" = "6e5b8288be1d83a45bd34c10ef27cb17a36dc4ae0d47836278cbd1af09b1729b"
+"dd.functions.timestamp.epoch" = "74e893b42070d14fb396e3c3162603b25140004ba06c5cbd9c0ab25b7ec744e6"
+"dd.functions.timestamp.epoch-ms" = "98007aecd41b71f697fe0d182c191193d9934b15ea37d9330891aa70e0e28e90"
+"dd.functions.timestamp.epoch-ns" = "c9a1eadbab1311fc86022a6af07515746e667ca44d7d411b0f3f2651e71274cc"
+"dd.functions.timestamp.epoch-us" = "55683a1dfd73569855ed175a4b28aad13a0f5ec2165af294d92e8c6120773606"
+"dd.functions.timestamp.greatest" = "d5b81cba64bcd3d04a177106330bcd1acd21e04e032d65136c9a33cc34a00888"
+"dd.functions.timestamp.isfinite" = "3f54838e355b1754c7e4f64d06afb75ee1097cc0ad8d5c5c9971aac377272930"
+"dd.functions.timestamp.isinf" = "76185ec766681c078bde7d69eab6c9aa788e1654fbca5412a8b65c173de98884"
+"dd.functions.timestamp.julian" = "5b5a0f5992bcc2d3b0cbe365fc969d7227bb7e35d41727538244b752640ba8cd"
+"dd.functions.timestamp.last-day" = "861242724f5a0c95e296066f9a92ef64683d4395931b10d3072fd32df50b74bf"
+"dd.functions.timestamp.least" = "c6110e69a0740994d10781f947161d6c6359832c946c9182f8fae12d6f45917b"
+"dd.functions.timestamp.make-timestamp" = "d0bcffc9e936e427579ecc4545d14aae08b21325f4dc5a2dec8a5ecbcaced459"
+"dd.functions.timestamp.make-timestamp-ms" = "8e5f6f69ec6d5d6125f01b3b0871a3c61a39422d3534a26e224a26db1c6297b8"
+"dd.functions.timestamp.make-timestamp-ns" = "f3468b0c50a1977b926d3058c21116991425c1da3231682bc65a83ca2e72b124"
+"dd.functions.timestamp.monthname" = "b4b976fffb0d5028e09b2c86bdced2fee14b4d356524d0805f4daa12751e0aa7"
+"dd.functions.timestamp.strftime" = "ee33976b7e4e548bd3a05095eaa06f5f366d4b49b930699022471bb20e115b9c"
+"dd.functions.timestamptz.age" = "bb7b437e5d367689cf13d6c03752707aa93a1866d4a7e1232e5d9c2f0e546049"
+"dd.functions.timestamptz.current-localtime" = "c8dbe8887dc9ad5e68e9f91effe419c149aeb54b773c112436b3c2ef211f8a12"
+"dd.functions.timestamptz.current-localtimestamp" = "619c71aeecbab520314194a4e214cad1d9b1cee6b2684b1d36dd330b2105e05a"
+"dd.functions.timestamptz.date-part" = "c3dedb7978ea374024152726d9b3f9181a57c033e4dcb7dee22078450e687591"
+"dd.functions.timestamptz.epoch-ns" = "937bdac9ac7559a6ae85cbc30a85b9494612ec469113fd90c4030dee43625c91"
+"dd.functions.timestamptz.epoch-us" = "2b2b81f668d09f34deba2ed4454a45f8e0df1d3f3d9f4b479e820a77d3c2a61d"
+"dd.functions.timestamptz.get-current-timestamp" = "037f5875e94663b3ce00311451f2f78b4efecde529a6dd4cb617a28e82f5bdce"
+"dd.functions.timestamptz.greatest" = "369f2e485c9c099be32160f4f545f0a84b9fedcdd29574a8fb4a4f7953f448f6"
+"dd.functions.timestamptz.isfinite" = "3e03467299824ea6ae17035332f85c4efe6b4e28c502daaf35a929934305133b"
+"dd.functions.timestamptz.isinf" = "203f2c3c3ee0a22dc5cd8b75115ae0d5c01dead03712ca6c363f08e88eb143bf"
+"dd.functions.timestamptz.last-day" = "bdcec647dc5d6087d31713bcef40273f1d7646446571bb00667f16888dd0034f"
+"dd.functions.timestamptz.least" = "59ebc15d98d44a62bb07ffc7fa7b76d2330198cac3bfeac0b0ddd23272f1681f"
+"dd.functions.timestamptz.make-timestamptz" = "61e3b9da20526467a0b0c09bf2cd73d1e52725e904919b873a79583da991af13"
+"dd.functions.timestamptz.now" = "cc431685554548c9a13b87d75acadb424d63d954cfdc40b7c366993723284cb9"
+"dd.functions.timestamptz.strftime" = "e37465521619d06daba9f522d5a52e3802ffd8c15adc9cb88e6625cefbfe3368"
+"dd.functions.timestamptz.strptime" = "eb5f221d4cc62e3734780ca05177492d57513fb3f178b451502caae9e256da57"
+"dd.functions.timestamptz.timetz-byte-comparable" = "b7353ac043ab1d58f1f09d15414825129a95d7fd5be52d5949d9c93eaaedf120"
+"dd.functions.timestamptz.timezone" = "8a073b7ea2c13afb705e4b94f7fdf7d0254957ac2b27dbe1f4b62e1aa3f90273"
+"dd.functions.timestamptz.to-timestamp" = "e23491683350b9d04ad56003a75aac06f4c1266d68b380dc2a6ea2c2b69f852a"
+"dd.functions.timestamptz.transaction-timestamp" = "7193353d805da23c5120808e778b24bedb01bffc41a81cb777b5460661c36da9"
+"dd.functions.union.union-extract" = "8fe8c38f98ff7d6f1669e31b4459ad27762c4dabafcf91a82ec9a72451a252d4"
+"dd.functions.union.union-tag" = "3c7ad31f36eed44c187103a7699f483f719b9b9932ab3c103df68d05657b4c21"
+"dd.functions.union.union-value" = "4299732ef87c2f96146b07b29d98340a64c1116ea5b02eb4ac5b8af42f9fd1b9"
+"dd.functions.utility.alias" = "0d2881962419e8bef19ee8cb2159a1913661a0c7dc4579337d9a07175bc6ddf1"
+"dd.functions.utility.can-cast-implicitly" = "455543fa0da6c23a26f55839a4a1736f15b855ada9b703aea3b18e3cd071ee26"
+"dd.functions.utility.checkpoint" = "adb4037275bc878f48dfe9a57d9e18fc38d43ffd0721e2ea0acad34a6caa5e8d"
+"dd.functions.utility.coalesce" = "569bb7079de9f246e445a5d5f9a619c95c31a17e6406ff855340fab4dd987d24"
+"dd.functions.utility.constant-or-null" = "36df6fedcfcd64b86431aa3e812c91bec688fc219ca74859918026a2500db0ec"
+"dd.functions.utility.create-sort-key" = "ddce683cf6c4c00baecdc973102ca70d5346baa7a272f2264aa4c7ce03f05901"
+"dd.functions.utility.current-catalog" = "5f1cbb603c9c30d53a9ee7b0c05effe42a08429bd33680893f3e8b5c1bf34608"
+"dd.functions.utility.current-database" = "5a2a59ccc4759d8a8bdf30ce2d04d24b68cb265d2dde4be0968889236869e461"
+"dd.functions.utility.current-query" = "4eac4d61f7fd8429ac3a43d9591b1a27c81f5150aba13c73e18c54534624bffe"
+"dd.functions.utility.current-query-id" = "2333429882b89fd1739692f935d63aafae61851fd01101b70a936b3eec065290"
+"dd.functions.utility.current-schema" = "89a017325502a11da21ede883290ef1692aefe91b1592c1a1086200a7380b85c"
+"dd.functions.utility.current-schemas" = "f954013da0485a2c4b31ff738dacc42fcb65d9856456b9f32ab3253e1b5d0dbd"
+"dd.functions.utility.current-setting" = "f03188b8cdecc4f6511c99c063c807e08bba33e2a7e81ee542c1dbccbfce1a23"
+"dd.functions.utility.currval" = "0b50403b01cfea50b8d3dbab9ed86bd66f4fca9a44f16dbc7bb0f2cbaa9eef4a"
+"dd.functions.utility.duckdb-format-sql" = "841789ba2204ea294d54ef6362ce486068f9e5092b2ed5696c1f6489f9a8010c"
+"dd.functions.utility.error" = "c15959013ba369fedf4bc204dcc2f7070d31258c665cb3d28c2941bb92d50353"
+"dd.functions.utility.force-checkpoint" = "715f469edfeac05dec112b5ba1ae2105b66fe72a05ddad0358785c6d6f288c1c"
+"dd.functions.utility.gen-random-uuid" = "e9cdc66d658b7cf1aa84034513eb5ab8a87cbc40c663e9fe40440be13ec56d16"
+"dd.functions.utility.get-type" = "67a1b08eb27aa878f9af02e4f180f5c63ab71a0bdaa6e98acba901f3d0e8ed9b"
+"dd.functions.utility.getvariable" = "dedd31f1461711c64dd839fb514ef6b17d40d8a2cea30e70a9f3a5a784a9d3e9"
+"dd.functions.utility.hash" = "7edf8341d9aa7ddfc6f9c91afeec47c4034e5c0274d11530a87abd94bdf44558"
+"dd.functions.utility.if" = "689bdf534d30ee4f9ad203a8285883212d964cad41391eeabb1a1e4a62ce7816"
+"dd.functions.utility.ifnull" = "998e910a83043516b7144e1635894833214a7d8a0d053340937bfe0935cf8ee6"
+"dd.functions.utility.is-histogram-other-bin" = "66b7920d204de8954d1e0fd329295ae1de8b0002830cbfee8076eea3f7eac90a"
+"dd.functions.utility.md5" = "4e2ec8e7959b72b7392aee2b169e8e56a8baa6980414ac7c0684c117d4fce962"
+"dd.functions.utility.md5-number" = "8800e267c1c81722ccd778249cfed1c62a4befa90dc7b446af40bbdf6e13f837"
+"dd.functions.utility.md5-number-lower" = "17a03fe3d6c111d930a340f2cbf917b19bf78a7f617a35db3c08769636a91fd1"
+"dd.functions.utility.md5-number-upper" = "63e136280118e8b3d9a13a1b56b0baa3bb28ccd550cfc7a64f1b2646f30eba75"
+"dd.functions.utility.nextval" = "104963536a0373becbe78b25efcafb8dacd0ca77453274cd98facdf074f8e766"
+"dd.functions.utility.nullif" = "241c8e4b9a2064d8ff7a59f204e530c63944e94df8e91aaeca27630a734c318b"
+"dd.functions.utility.parse-formatted-bytes" = "2c51cd6fe465162c84597b0a33f0abf7cfa40e0f45c18f8d5d78b39f86c45ba2"
+"dd.functions.utility.pg-typeof" = "96884790e3b74128583475723dfe5cfb45ae64b8a4e5f9a489161563ba8fe62f"
+"dd.functions.utility.sha1" = "fe45c1fb09ceffffa42cd03d958b1b191308f5938264761983951b808ebe52b7"
+"dd.functions.utility.sha256" = "05214261bb3d955533457e614859e5056d9fda67529bcf9728e54b981b081107"
+"dd.functions.utility.sleep-ms" = "88387b42821b4848f8c3e1cbee12e0eac6cb546f590a4a15520067a7f32a6aa8"
+"dd.functions.utility.stats" = "73a721c2ba4d391dc29527dde65a02193ff0a579810584b7b1a8db9cd6d40195"
+"dd.functions.utility.txid-current" = "ce76b6127da01275dbf6017c3c7f176c101fba24a97011923bfffabebc591203"
+"dd.functions.utility.typeof" = "d3ec9e9d24167e55e6aaecd32a4cf4f13089c68b24971e018af57d2644e728c8"
+"dd.functions.utility.uuid" = "bad1bae4111db729b229c2bdd9af8d5d70d5fe6415caa5ea5083f98773fde089"
+"dd.functions.utility.uuid-extract-timestamp" = "1d683af3298995635b32dee162e64282a63de3e909dff1b37d9f476c665c044b"
+"dd.functions.utility.uuid-extract-version" = "413b4175784370a0e431ecda7821605195a9f3e42ebca280de667232c01fa1db"
+"dd.functions.utility.uuidv4" = "e881975397cbe90778da727952aa65587c939f6408ff1834b6fc55e2ddc3b737"
+"dd.functions.utility.uuidv7" = "7af8477458e89f5417ff0fc51aac215a20a629607b717d13d34058cfd2bc8fde"
+"dd.functions.utility.version" = "561e3a451e6895c355f6373157b85bca912fc179ba526e7994e4f90c90da847c"
+"dd.functions.variant.variant-contains" = "7058481f94dfcb076192622ea76fd93234add1ffd743dbf2ca8de182f1aa47da"
+"dd.functions.variant.variant-group-array" = "f89a5bce0373239929528c28cad5cb360c267bf94eb935d1b69a20787534a33f"
+
+[[review]]
+id = "dd-functions-119"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.regular-expressions.regexp-split-to-table",
+]
+note = "(c) ruling 10, as regexp-split-to-array: options, which the page lists only as quoted literals ('c','i','l',...), filled with bare v1: o005/o007 k39945728634f SELECT REGEXP_SPLIT_TO_TABLE ( 'a' , 'a' , v1 ) -> column node v1. (a), (d) and outcome hold."
+
+[review.fingerprints]
+"dd.functions.regular-expressions.regexp-split-to-table" = "114ca89496be6fdc2a91864fe4f0acfcbf235215891910434a552632afec150f"
+
+[review.definitions]
+"dd.functions.regular-expressions.regexp-split-to-table" = "e2dad76c12f4d8c5c8fa5a1e94fefd11c0800d9966ee2da46834cd5b09530486"
+
+[[review]]
+id = "dd-functions-120"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.secrets-manager.which-secret",
+]
+note = "(b) ruling 9, stricter reading: page prose calls it a scalar function but its only example is FROM which_secret('s3://...', 's3'); the only positive o001 kfee7e145ac90 SELECT WHICH_SECRET ( 'p1.csv' , 'm' ) is in the select list (semantic_error), so the FROM use is never parsed."
+
+[review.fingerprints]
+"dd.functions.secrets-manager.which-secret" = "60d4bc0d138ef9fe3af302111a4467c756b213794ccf42e26a91a2df15d53f63"
+
+[review.definitions]
+"dd.functions.secrets-manager.which-secret" = "f51753b64a7fccc79075cbc2d79439774ee6df2a9da388bfa5ddc2a27f14f3b0"
+
+[[review]]
+id = "dd-functions-121"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.sql-to-and-from-json.json-execute-serialized-sql",
+]
+note = "(b) ruling 9: the table row gives Type Table and the prose says \"the json_execute_serialized_sql(varchar) table function\"; the only positive o001 kfd9755e50a32 SELECT JSON_EXECUTE_SERIALIZED_SQL ( v1 ) calls it in the select list (semantic_error)."
+
+[review.fingerprints]
+"dd.functions.sql-to-and-from-json.json-execute-serialized-sql" = "d98e1fa8227c97a9051b34397ed8c78cb739efe80d6284a32b5e31e330c64d9c"
+
+[review.definitions]
+"dd.functions.sql-to-and-from-json.json-execute-serialized-sql" = "7821af71c7e3de07a2ccb9b2b08d2e46861bf54cfefb253fbe4f15a15952989f"
+
+[[review]]
+id = "dd-functions-122"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.struct.remap-struct",
+]
+note = "(b) ruling 8': page types defaults as \"a STRUCT of constant values\" and target_type as a value of the target type (NULL::STRUCT(...)); only case ke65e67a409e3 REMAP_STRUCT ( v1 , INT , v1 , 1 ) fills defaults with number 1 and target_type with INT (tree column INT), semantic_error."
+
+[review.fingerprints]
+"dd.functions.struct.remap-struct" = "2ee3b868a84a5414a9615c868677521e83b256f0e5701f43a94cac113a21a353"
+
+[review.definitions]
+"dd.functions.struct.remap-struct" = "d8e42094f7d965fb8447f9973422583392c28f28db1f6789234680a05dadf64b"
+
+[[review]]
+id = "dd-functions-123"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.struct.struct-contains",
+]
+note = "(a) ruling 4': grammar writes struct_has(struct, entry), but struct.md prints struct_has only bare, in the Alias row (L92). Also, stricter: entry is a value (example struct_contains(row(1, 2, 3), 2)) but o004 fills key name 'k' on {'k':1}, semantic_error."
+
+[review.fingerprints]
+"dd.functions.struct.struct-contains" = "4d31b879d68d22aaf1d4cb82f2cf06be39bdad121a150aa4f82384dc16ea11cb"
+
+[review.definitions]
+"dd.functions.struct.struct-contains" = "22f05f738392d2be0e06cd1710b81a8ec734e7d5ee8f00488e23b1b57cba2e1d"
+
+[[review]]
+id = "dd-functions-124"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.struct.struct-extract",
+]
+note = "(b) ruling 8', as op-subscript: page gives struct_extract(struct, idx) for TUPLEs only (example row(42, 84), 1); the only idx case o005/o006 k00ea5a9bcc3b STRUCT_EXTRACT ( { 'k' :1 } , 1 ) indexes a named struct, semantic_error. (a), (d) and outcome hold."
+
+[review.fingerprints]
+"dd.functions.struct.struct-extract" = "8b1f4de2f798f829b48f2d2e684fdc3f1fc5d53439070e25fb7b55e6f3568c60"
+
+[review.definitions]
+"dd.functions.struct.struct-extract" = "bb72edf5e130643ad6e98aafedfc8c167a51f853ea8b056a28e0b77a69c88427"
+
+[[review]]
+id = "dd-functions-125"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.struct.struct-position",
+]
+note = "(a) ruling 4': grammar writes struct_indexof(struct, entry), but struct.md prints struct_indexof only bare, in the Alias row (L149). Also, stricter: entry is a value (example struct_position(row(1, 2, 3), 2)) but o004 fills key name 'k' on {'k':1}, semantic_error."
+
+[review.fingerprints]
+"dd.functions.struct.struct-position" = "c0a6aeb9f13ee3ca95e847e1963516b9834b6fd4e6f672e7858427ea59b05e99"
+
+[review.definitions]
+"dd.functions.struct.struct-position" = "ccead29b73dd864a833a418c6f02cc9b275833dc5926e7f63e60b72e255c2335"
+
+[[review]]
+id = "dd-functions-126"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.text.array-slice",
+]
+note = "(a) ruling 4': grammar writes list_slice(list, begin, end), but text.md prints list_slice only bare, in the array_slice Alias row (L199), and in no table or heading. Cases (o007-o011 LIST_SLICE ( [ 1 , 2 ] , 1 , 2 )), trees and outcomes hold."
+
+[review.fingerprints]
+"dd.functions.text.array-slice" = "d6056f9aecced34c5c01e493feea73747d3bfadb2c1625c36cbf22f86db5183d"
+
+[review.definitions]
+"dd.functions.text.array-slice" = "b3cb162292f4739f114fc267a1448126cf98f696417267d4808bcd0384496a32"
+
+[[review]]
+id = "dd-functions-127"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.text.format-bytes",
+]
+note = "(a) ruling 4': grammar writes formatReadableSize(integer) and pg_size_pretty(integer), but text.md prints both only bare in the format_bytes Alias row (L291), in no table or heading. Cases, trees and outcomes hold."
+
+[review.fingerprints]
+"dd.functions.text.format-bytes" = "2ddf4fcd3f39f4f0ad5229efe5dca0f41970eb15818c7a8c7d564fbce34442b2"
+
+[review.definitions]
+"dd.functions.text.format-bytes" = "8b8528a25305078e297c4337cc04235d224f815b2e83f6459e9e833f361c437e"
+
+[[review]]
+id = "dd-functions-128"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.text.parse-dirname",
+]
+note = "(c) ruling 10: separator values are a fixed option list (system, both_slash, forward_slash, backslash; example passes 'system'), but o003/o005 fill it with bare v1: PARSE_DIRNAME ( 'p1.csv' , v1 ) -> column v1. Stricter reading: page prose backticks the words unquoted."
+
+[review.fingerprints]
+"dd.functions.text.parse-dirname" = "a17e56e4a264459ef380ae472d4b655120eeee53b012e2f0b017d37bc106adaa"
+
+[review.definitions]
+"dd.functions.text.parse-dirname" = "1e4b3ba924766a75e531e5af33eb7ebe1c6b8da3d57e2237dace79ffcc62e00c"
+
+[[review]]
+id = "dd-functions-129"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.text.parse-dirpath",
+]
+note = "(c) ruling 10: separator values are a fixed option list (system, both_slash, ...; example passes 'forward_slash'), but o003/o005 fill it with bare v1: PARSE_DIRPATH ( 'p1.csv' , v1 ) -> column v1. Stricter reading: page prose backticks the words unquoted."
+
+[review.fingerprints]
+"dd.functions.text.parse-dirpath" = "32a05f9a065569173df2826028b5fc84f62ab4976e81e7edaf36c5e570b51c1a"
+
+[review.definitions]
+"dd.functions.text.parse-dirpath" = "16fecd9ca9138c7fbe7f5c0313ef9c26f7c2069ac7536e5769fc00fe7e4a58b7"
+
+[[review]]
+id = "dd-functions-130"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.text.parse-filename",
+]
+note = "(c) ruling 10: separator values are a fixed option list (system, both_slash, ...; example passes 'forward_slash'), but o006/o008/o011 fill it with bare v1: PARSE_FILENAME ( 'a' , v1 , v1 ) -> column v1. Stricter reading. trim_extension v1 alone is fine (ruling 6)."
+
+[review.fingerprints]
+"dd.functions.text.parse-filename" = "f82f8cfaa6147af0bb1e3f227bc767977c63dc4fb25d928dd8519d4ad7badf69"
+
+[review.definitions]
+"dd.functions.text.parse-filename" = "bfbd918e1d7495a834a53f0a4e33e0d191becee267c0e8f062cd08afcc65e8b2"
+
+[[review]]
+id = "dd-functions-131"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.text.parse-path",
+]
+note = "(c) ruling 10: separator values are a fixed option list (system, both_slash, ...; example passes 'system'), but o003/o005 fill it with bare v1: PARSE_PATH ( 'p1.csv' , v1 ) -> column v1. Stricter reading: page prose backticks the words unquoted."
+
+[review.fingerprints]
+"dd.functions.text.parse-path" = "2fe15a268646d9e149ff0ca85870833cfe4fd9e10c65eeb05a61bd55e1cc3d1d"
+
+[review.definitions]
+"dd.functions.text.parse-path" = "5435ef94c250ce5c5cb493981f7bd479c1be657e0a66162755f96bf539c52976"
+
+[[review]]
+id = "dd-functions-132"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.text.read-text",
+]
+note = "(c) ruling 10: source is 'a filename, a list of filenames, or a glob pattern' but o001/o002 fill it with bare v1: READ_TEXT ( v1 ) -> column v1. Also (b) ruling 9 on the stricter reading: the linked read_file guide calls it a table function used in FROM; only SELECT-list calls."
+
+[review.fingerprints]
+"dd.functions.text.read-text" = "87e4335f58cf42b76cef1ebaa489dd826c7353322a3c813bfd7b75cdfd1bd623"
+
+[review.definitions]
+"dd.functions.text.read-text" = "48a95a5b384c65dec68662be10cf3913f405ae25e128caa9f188ea2b80bb39c4"
+
+[[review]]
+id = "dd-functions-133"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.text.regexp-extract",
+]
+note = "(c) o007 fills group, which the page says 'must be a constant value', with v1; o010/o018 fill regex options (only quoted 'c','i',... per linked options table) with bare v1; o015/o022/o023 fill name_list (['first_name','last_name']) with v1/\"v1 Q\"/\"SELECT\" -> column."
+
+[review.fingerprints]
+"dd.functions.text.regexp-extract" = "4054ca81e89d111b43b6fa4971596f98a7777201e77445916f8c6458b78e896b"
+
+[review.definitions]
+"dd.functions.text.regexp-extract" = "4637ae255a4a50c0cc1e9f8a2eeb6ef06a582d15d49d4bc0833b08f3e0eee22e"
+
+[[review]]
+id = "dd-functions-134"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.text.regexp-extract-all",
+]
+note = "(c) ruling 10: o010/o018 fill regex options (only quoted 'c','i',... per linked options table) with bare v1; ruling 14: o015/o022/o023 fill name_list (page: ['name', 'age']) with v1/\"v1 Q\"/\"SELECT\", tree reads a column."
+
+[review.fingerprints]
+"dd.functions.text.regexp-extract-all" = "67c06dc1903ec9ec20fd131dc6e7771f5b0ea0e52119ae9ee7f7a41526fc852a"
+
+[review.definitions]
+"dd.functions.text.regexp-extract-all" = "46be4081f94c3bbd94b413123ce1534bf102473a83c9fae4c79507e1712b1ebe"
+
+[[review]]
+id = "dd-functions-135"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.text.regexp-full-match",
+]
+note = "(c) ruling 10/14: the page prose says col2 is the optional regex options (quoted 'c','i',... per linked table), but o005/o007/o010/o011 fill it with v1, \"v1 Q\", \"SELECT\", which the tree reads as columns. Stricter reading; grammar copies col2 as printed, (a) fine."
+
+[review.fingerprints]
+"dd.functions.text.regexp-full-match" = "ce66ca278f6b8dc2f2ee773df6c5b7a3c7da1bdbce9b5be04438a9490fbe9f0c"
+
+[review.definitions]
+"dd.functions.text.regexp-full-match" = "b84a59251544d1fe0ae9badd2a1eb0dbe0a0036ca3fc11529aa088d9d947af04"
+
+[[review]]
+id = "dd-functions-136"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.text.regexp-matches",
+]
+note = "(c) ruling 10: options take only quoted values ('c','i','l',... in the linked options table; the page examples pass 'i'), but o005/o007 fill it with bare v1: REGEXP_MATCHES ( 'a' , 'a' , v1 ) -> column v1. Stricter reading: the list sits on the linked regex page."
+
+[review.fingerprints]
+"dd.functions.text.regexp-matches" = "ae1c3c8cc539788bd4cfa97490589c13231a2f1bcf94de807a29dde4ea16c361"
+
+[review.definitions]
+"dd.functions.text.regexp-matches" = "7fba88ef55c4c4f24ecabe70ba6bb22cc69416b7040c86cc8fbf46e37665d0e4"
+
+[[review]]
+id = "dd-functions-137"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.text.regexp-replace",
+]
+note = "(c) ruling 10: options take only quoted values ('c','i','g',... in the linked options table), but o007/o009 fill it with bare v1: REGEXP_REPLACE ( 'a' , 'a' , v1 , v1 ) -> column v1. Stricter reading: the list sits on the linked regex page."
+
+[review.fingerprints]
+"dd.functions.text.regexp-replace" = "bb11eddee639214da39ddf0b4b3558ddc304b5e5edb0c1af345c315808bb0c12"
+
+[review.definitions]
+"dd.functions.text.regexp-replace" = "2ae6622069d7e3d79d5860dca2aad5f5da1c2fe70f528d8ebb529b0b50ca3ff4"
+
+[[review]]
+id = "dd-functions-138"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.text.sha1",
+]
+note = "(b) ruling 8', stricter reading: the section prose covers STRING values and the example is sha1('🦆'), but the only valid case is SHA1 ( 1 ), a number literal that DuckDB refuses in the binder (semantic_error). The signature only says value."
+
+[review.fingerprints]
+"dd.functions.text.sha1" = "064c7962fd12d1f2656dbd95dd506afb31e74a572777d7430910dfa40867a87d"
+
+[review.definitions]
+"dd.functions.text.sha1" = "f64c54183c6071d6b86b46bbcfad20b9f4bfdf4ec89e60e62e04ae5d123f8396"
+
+[[review]]
+id = "dd-functions-139"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.text.sha256",
+]
+note = "(b) ruling 8', stricter reading: the section prose covers STRING values and the example is sha256('🦆'), but the only valid case is SHA256 ( 1 ), a number literal that DuckDB refuses in the binder (semantic_error). The signature only says value."
+
+[review.fingerprints]
+"dd.functions.text.sha256" = "fc3c0cdec0b9b54a6939ad7b13f955b16e2334ed9f0b8d5d332a9df05324181b"
+
+[review.definitions]
+"dd.functions.text.sha256" = "237d0d992347988b144b283a9d42161480664cfae51c7850ca1e3a87135343d8"
+
+[[review]]
+id = "dd-functions-140"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.text.starts-with",
+]
+note = "(a) ruling 12: text.md Alias row for starts_with prints `^@` (overview: string ^@ search_string); grammar has only starts_with(string, search_string), so the operator spelling is never catalogued or tested. Cases and trees otherwise fine."
+
+[review.fingerprints]
+"dd.functions.text.starts-with" = "865db2757cb6e25f0b02ac5aa03578e9d1e17c503b84d635650ecdc4a9e300c7"
+
+[review.definitions]
+"dd.functions.text.starts-with" = "adc9c305f383fa4e908c9309b0664aff93dadfaf5ff08caa672a21b7504098c0"
+
+[[review]]
+id = "dd-functions-141"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.text.string-split-regex",
+]
+note = "(c) ruling 10: options, whose values the linked regex page lists only as quoted literals ('c','i',...), filled with bare v1: o005/o007 k1b4a68b50341 STRING_SPLIT_REGEX ( 'a' , 'a' , v1 ), o011/o013 k53fce8545b6f, o017/o019 k0915c1213c39 -> column v1."
+
+[review.fingerprints]
+"dd.functions.text.string-split-regex" = "b69a1ab25e54ec4184b85b55a9f2095fc415a9d0adaa1cdc53420d1d0deb88f6"
+
+[review.definitions]
+"dd.functions.text.string-split-regex" = "af736d1bbef2e7d3762939810ca2c38057fe84804f1eb204c2e89ce465118c4a"
+
+[[review]]
+id = "dd-functions-142"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.text.unbin",
+]
+note = "(b) ruling 8': text.md converts value from binary representation (example unbin('0110')); both valid cases k211f1273da23 UNBIN ( 1 ) and ke04fd536ebdb FROM_BINARY ( 1 ) pass an integer that DuckDB refuses in the binder (semantic_error). Same as blob.unbin."
+
+[review.fingerprints]
+"dd.functions.text.unbin" = "db8689fee7dc28eb8b8d70d7489d1ab4dbb4722fb99b77f4949bb6845f6ee4d7"
+
+[review.definitions]
+"dd.functions.text.unbin" = "d8cabb7895e5e4621613348a30da9c46e4fdb88faf0e2723aabce778ee7e6856"
+
+[[review]]
+id = "dd-functions-143"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.text.unhex",
+]
+note = "(b) ruling 8': text.md converts value from hexadecimal representation (example unhex('2A')); both valid cases kf8ce0244c107 UNHEX ( 1 ) and k71ea84c05b2f FROM_HEX ( 1 ) pass an integer refused in the binder (semantic_error). Same as blob.unhex."
+
+[review.fingerprints]
+"dd.functions.text.unhex" = "2dca6245f0be42a799645a4e8716a080bbc472cdbfabfb9adac821d65ce19cc1"
+
+[review.definitions]
+"dd.functions.text.unhex" = "1cf17d209eceb7c28b933acab1bcb1539540296400db4b90a2a115eda3a0760d"
+
+[[review]]
+id = "dd-functions-144"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.time.current-localtime",
+]
+note = "(a) rulings 4'/12: time.md Alias row prints `localtime` (no parentheses necessary) and never localtime(); grammar writes `localtime()`, so the documented bare keyword is untested (o002 k61ea5d79c8c8 LOCALTIME ( )). As date.today."
+
+[review.fingerprints]
+"dd.functions.time.current-localtime" = "22a60ec3420a24068b6f9d16fa33637abc99192cfdfc27a67f13e6c87778a2b9"
+
+[review.definitions]
+"dd.functions.time.current-localtime" = "c9e0055b89c4be10a5801566cb91aeda5c196f3e3f3c92d50d151fef04de9445"
+
+[[review]]
+id = "dd-functions-145"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.time.date-diff",
+]
+note = "(a) ruling 4': time.md Alias row prints bare `datediff`, grammar writes datediff(part, starttime, endtime). Also (c): o003/o008 fill part with bare `year` (column node) where datepart.md says parts are strings; times are `1` (8')."
+
+[review.fingerprints]
+"dd.functions.time.date-diff" = "7ef8c834aeacee0f421f855004717af29a750f7e92153ce93496b3e6ac81c328"
+
+[review.definitions]
+"dd.functions.time.date-diff" = "41b0b781098a57a12a923f84ea289a7abb60d30c98bc4a6bd936ce2480980457"
+
+[[review]]
+id = "dd-functions-146"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.time.date-part",
+]
+note = "(a) ruling 4': time.md Alias row prints bare `datepart` and never with arguments; grammar writes datepart(part, time). Cases otherwise fine: DATE_PART ( 'minute' , TIME '14:21:13' ) with string and time literal nodes."
+
+[review.fingerprints]
+"dd.functions.time.date-part" = "6536b5dc9c1a70aad2b1a90a77e45eadcc925fa8b9492d3cb8b9db88dc7c3334"
+
+[review.definitions]
+"dd.functions.time.date-part" = "cf470af629b0ec8e81ede2959a035c214a1111f384f27d54a51ddcaf4022d416"
+
+[[review]]
+id = "dd-functions-147"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.time.date-sub",
+]
+note = "(a) ruling 4': time.md Alias row prints bare `datesub`, grammar writes datesub(part, starttime, endtime). Also (c): o003/o008 fill part with bare `year` (column node) where datepart.md says parts are strings; times are `1` (8')."
+
+[review.fingerprints]
+"dd.functions.time.date-sub" = "eff3c4774725d8c4202cbb16f19a629a6e2131c2a5740fc73634d6fe7f90b589"
+
+[review.definitions]
+"dd.functions.time.date-sub" = "38c0d2d3e38915a2e850c33fe03f126d081a8fd6e03822665b774547c91c291a"
+
+[[review]]
+id = "dd-functions-148"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.time.get-current-time",
+]
+note = "(a) rulings 4'/12: time.md Alias row prints `current_time` (no parentheses necessary), never current_time(); grammar writes `current_time()`, so the bare keyword is untested (o002 k39587f43dc74 CURRENT_TIME ( )). As date.today."
+
+[review.fingerprints]
+"dd.functions.time.get-current-time" = "d791756fa539cc269c138b087ac6ba7dcea22ee7f2f3b16ef7e4d9cdfa0d7247"
+
+[review.definitions]
+"dd.functions.time.get-current-time" = "dc0cce8cc4c19606e1ff57afa96e1bd51e0dcfd2c6253fd26f9ba4557bcafed1"
+
+[[review]]
+id = "dd-functions-149"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.timestamp.date-diff",
+]
+note = "(c) o003 kebf008db3070 DATE_DIFF ( year , 1 , 1 ) fills part with bare `year` (column node) where datepart.md says parts are strings; (b) ruling 8': starttimestamp/endtimestamp only filled with integer 1, refused in binder."
+
+[review.fingerprints]
+"dd.functions.timestamp.date-diff" = "471e33aa2cb737bd916b62fedef0c7e6c2cd9048d53f0cb78efd73addd792ee0"
+
+[review.definitions]
+"dd.functions.timestamp.date-diff" = "bd62d5571d437440da09fe9d08c743ecc0c5e2488e2238dd16ea26c1006d6496"
+
+[[review]]
+id = "dd-functions-150"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.timestamp.date-sub",
+]
+note = "(c) o003 k292c2cf876a3 DATE_SUB ( year , 1 , 1 ) fills part with bare `year` (column node) where datepart.md says parts are strings; (b) ruling 8': starttimestamp/endtimestamp only filled with integer 1, refused in binder."
+
+[review.fingerprints]
+"dd.functions.timestamp.date-sub" = "9631dbc6e288d40908582fd316e34c700bc421e4d2a7701f3153d7cc6b0aeff8"
+
+[review.definitions]
+"dd.functions.timestamp.date-sub" = "acd9a94d87e0f0fc371749a6272f166c77cc72839b71cb1be61bc7972c57c0a3"
+
+[[review]]
+id = "dd-functions-151"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.timestamp.date-trunc",
+]
+note = "(c) o001/o003 k4bbf4e9bd0da DATE_TRUNC ( year , v1 ) fills part with bare `year`, tree column year, where datepart.md says parts are specified by strings (page example date_trunc('hour', ...)). Grammar matches heading."
+
+[review.fingerprints]
+"dd.functions.timestamp.date-trunc" = "90c87c39c47bb6693ece7788ec23e4dedcf3686e6c936d927a08bf8616e274e8"
+
+[review.definitions]
+"dd.functions.timestamp.date-trunc" = "9deb0cfe2626dd14b9a262138759dd3d6f7053c8268b8c172711c871745ff197"
+
+[[review]]
+id = "dd-functions-152"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.timestamp.generate-series",
+]
+note = "(b) ruling 9: timestamp.md lists generate_series under Timestamp Table Functions (\"available table functions\"); the only positive ke338c03e7bc3 SELECT GENERATE_SERIES ( v1 , v1 , v1 ) is in the select list, so FROM use is never tested."
+
+[review.fingerprints]
+"dd.functions.timestamp.generate-series" = "ba5de6236c1f49ec0f6658237440f36dd059108e9719ef8be6ab6d85d16ff8ad"
+
+[review.definitions]
+"dd.functions.timestamp.generate-series" = "2832b5187e77bc0ea9c413b8345fd0714a42896cc4062dc08512c7a432b9e62b"
+
+[[review]]
+id = "dd-functions-153"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.timestamp.icu-calendar-names",
+]
+note = "(b) ruling 9: data_types/timestamp.md calls icu_calendar_names() a table function and shows FROM icu_calendar_names(); the only positive ke2113d0c9252 SELECT ICU_CALENDAR_NAMES ( ) is in the select list (semantic_error)."
+
+[review.fingerprints]
+"dd.functions.timestamp.icu-calendar-names" = "938f784fd38bd480d4468bb1261a9de598394f0a1f4a924ac623206459b900d8"
+
+[review.definitions]
+"dd.functions.timestamp.icu-calendar-names" = "c2d4cd479d69a92b6f141fbe327dae1f834135f09420e6d4eacd9cd960d7abb4"
+
+[[review]]
+id = "dd-functions-154"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.timestamp.range",
+]
+note = "(b) ruling 9: page lists range under Timestamp Table Functions (\"available table functions\"); only positive o001 k94cdaae99638 SELECT RANGE ( v1 , v1 , v1 ) calls it in the select list (tree select.expressions[function RANGE]), semantic_error; FROM use never tested."
+
+[review.fingerprints]
+"dd.functions.timestamp.range" = "5f313bc51cad877c59e2f8877c3a514df7cb9683c68c668599401537250deaaf"
+
+[review.definitions]
+"dd.functions.timestamp.range" = "0201403d3549ab518fa8068228c22ff2efe54439205e482de97802d4aab20c0b"
+
+[[review]]
+id = "dd-functions-155"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.timestamp.strptime",
+]
+note = "(b) placeholder format-list split at the hyphen: o004/o006 k9621b4ba0abe STRPTIME ( v1 , v1 - [ 1 , 2 ] ) gives {sub:{left:v1,right:array[1,2]}}, a subtraction, and o005 omits \"list\" as v1 - ; page means a list of format strings; semantic_error. Ruling 8'."
+
+[review.fingerprints]
+"dd.functions.timestamp.strptime" = "09785aa183389bca45c7c2e8990bcb686e3400d4c9b15148f8295e72527396b5"
+
+[review.definitions]
+"dd.functions.timestamp.strptime" = "452b6d28bc4f15eae4fa339d6bab3dd677b6030bf71d367f83cc8efe5f90a5a5"
+
+[[review]]
+id = "dd-functions-156"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.timestamp.time-bucket",
+]
+note = "(b) ruling 8', as date.time-bucket: o005/o007 offset 'a valid operand' k9ccbf5f4c772 TIME_BUCKET ( v1 , v1 , 1 ) fills offset with {literal_type:number,value:1}; page anchors at 2000-01-01[ + offset], example INTERVAL '5 minutes'; semantic_error."
+
+[review.fingerprints]
+"dd.functions.timestamp.time-bucket" = "06c4b4007891d426ba2ab3c92f491e701d0f5c2dd1950555ac31c64b73f9403a"
+
+[review.definitions]
+"dd.functions.timestamp.time-bucket" = "05c871faab8a4ca671c93a8743663ffe7eb16d0ddf36b2c808ba489c6f92f36d"
+
+[[review]]
+id = "dd-functions-157"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.timestamp.try-strptime",
+]
+note = "(b) placeholder format-list split at the hyphen: o004/o006 k026d7594d339 TRY_STRPTIME ( v1 , v1 - [ 1 , 2 ] ) parses as a subtraction {sub:{v1,array[1,2]}}, o005 omits \"list\" as v1 - ; page means a list of format strings; semantic_error. Ruling 8'."
+
+[review.fingerprints]
+"dd.functions.timestamp.try-strptime" = "124a116c42f81ce0e04c4c800b9dd5a7a94fd9dba7f176f9899f4b848b45c83f"
+
+[review.definitions]
+"dd.functions.timestamp.try-strptime" = "5a9f380496f1a1f74e7146988c0a5d70f77c221cfed607ceb880179d2e6e1067"
+
+[[review]]
+id = "dd-functions-158"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.timestamptz.date-diff",
+]
+note = "(c) as date.date-diff: o003 kebf008db3070 DATE_DIFF ( year , 1 , 1 ) fills part with bare year, tree {column:{name:year}}; datepart.md says parts are strings. Also (b) ruling 8', stricter: start/end timestamptz filled with number 1, semantic_error."
+
+[review.fingerprints]
+"dd.functions.timestamptz.date-diff" = "471e33aa2cb737bd916b62fedef0c7e6c2cd9048d53f0cb78efd73addd792ee0"
+
+[review.definitions]
+"dd.functions.timestamptz.date-diff" = "1f612eb25b84b700db39570715e87e20f6bdbcc6d75b7d9e7e5e197f0587cff7"
+
+[[review]]
+id = "dd-functions-159"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.timestamptz.date-sub",
+]
+note = "(c) as date.date-sub: o003 k292c2cf876a3 DATE_SUB ( year , 1 , 1 ) fills part with bare year, tree {column:{name:year}}; datepart.md says parts are strings. Also (b) ruling 8', stricter: start/end timestamptz filled with number 1, semantic_error."
+
+[review.fingerprints]
+"dd.functions.timestamptz.date-sub" = "9631dbc6e288d40908582fd316e34c700bc421e4d2a7701f3153d7cc6b0aeff8"
+
+[review.definitions]
+"dd.functions.timestamptz.date-sub" = "aa0ecc136720ec59448c15a6f138d7d87549b1fbe9f1f6d969d4d3bf075f6509"
+
+[[review]]
+id = "dd-functions-160"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.timestamptz.date-trunc",
+]
+note = "(c) as date.date-trunc: o001/o003 k4bbf4e9bd0da DATE_TRUNC ( year , v1 ) fills part with bare year, tree {column:{name:year,quoted:false}}; datepart.md: parts are specified by strings."
+
+[review.fingerprints]
+"dd.functions.timestamptz.date-trunc" = "90c87c39c47bb6693ece7788ec23e4dedcf3686e6c936d927a08bf8616e274e8"
+
+[review.definitions]
+"dd.functions.timestamptz.date-trunc" = "6eaf1dfba212be7700e0745de3aa4ae5d81ef003829b278d5f0d559a7cc60b2b"
+
+[[review]]
+id = "dd-functions-161"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.timestamptz.generate-series",
+]
+note = "(b) ruling 9: page lists generate_series under ICU Timestamp Table Functions (\"available table functions\"); only positive o001 ke338c03e7bc3 SELECT GENERATE_SERIES ( v1 , v1 , v1 ) is in the select list, semantic_error; FROM use never tested."
+
+[review.fingerprints]
+"dd.functions.timestamptz.generate-series" = "ba5de6236c1f49ec0f6658237440f36dd059108e9719ef8be6ab6d85d16ff8ad"
+
+[review.definitions]
+"dd.functions.timestamptz.generate-series" = "c5bdafd57ea6bcaede7875e600b514c56bd32ecaa0a401221c70374edae09830"
+
+[[review]]
+id = "dd-functions-162"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.timestamptz.range",
+]
+note = "(b) ruling 9: page lists range under ICU Timestamp Table Functions (\"available table functions\"); only positive o001 k94cdaae99638 SELECT RANGE ( v1 , v1 , v1 ) is in the select list, semantic_error; FROM use never tested."
+
+[review.fingerprints]
+"dd.functions.timestamptz.range" = "5f313bc51cad877c59e2f8877c3a514df7cb9683c68c668599401537250deaaf"
+
+[review.definitions]
+"dd.functions.timestamptz.range" = "faff31e7505d30b65b9bb5f983f372dd3dddf2f470697ea972797e74a4a1bb57"
+
+[[review]]
+id = "dd-functions-163"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.timestamptz.time-bucket",
+]
+note = "(b) ruling 8', as date.time-bucket: o005/o007 offset k9ccbf5f4c772 TIME_BUCKET ( v1 , v1 , 1 ) fills offset with number 1, page example INTERVAL '5 minutes', semantic_error. Also o011 origin and o017 timezone share one SQL TIME_BUCKET ( v1 , v1 , v1 )."
+
+[review.fingerprints]
+"dd.functions.timestamptz.time-bucket" = "06c4b4007891d426ba2ab3c92f491e701d0f5c2dd1950555ac31c64b73f9403a"
+
+[review.definitions]
+"dd.functions.timestamptz.time-bucket" = "a52d99fd6c9911ab8e149c0d0e9e0a5ca46fcb3697a9b66fb0f1f50df38bbb20"
+
+[[review]]
+id = "dd-functions-164"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.timezones.pg-timezone-names",
+]
+note = "(b) ruling 9: timezones.md calls it \"the pg_timezone_names() table function\" and shows FROM pg_timezone_names(); only positive o001 k5000cc9941e7 SELECT PG_TIMEZONE_NAMES ( ) is in the select list, semantic_error."
+
+[review.fingerprints]
+"dd.functions.timezones.pg-timezone-names" = "e84a5433042c9af921d5a55329dc760a8853997cf01ca3fcfc5984915b4acfdf"
+
+[review.definitions]
+"dd.functions.timezones.pg-timezone-names" = "1843db135bbbc6303041126370bfd82246b11012d2c1e2cca933580753ed9e55"
+
+[[review]]
+id = "dd-functions-165"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.unnest.unnest-options",
+]
+note = "b ruling 16: the page fixes recursive, max_depth, keep_parent_names, but o003/o008/o013/o020 k09b250c15824 UNNEST ( 1 , v1 := TRUE , v1 := v1 , v1 := TRUE ) names all three v1. b ruling 8': page says LIST or STRUCT arg; only valid o001/o002 UNNEST ( 1 ), semantic_error."
+
+[review.fingerprints]
+"dd.functions.unnest.unnest-options" = "59a090f64a7c236bfc3ccf83db893696af18ac816a3dafcf70da89e86a915c36"
+
+[review.definitions]
+"dd.functions.unnest.unnest-options" = "178836c6fa5c19422a7ddcb754ab9387889c8175b2f53e370691bc44891c482f"
+
+[[review]]
+id = "dd-functions-166"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.utility.count-if",
+]
+note = "b ruling 8': page types x as 'the BOOLEAN argument x'; the only valid case o001/o002 k4272b2b2ebd0 SELECT COUNT_IF ( 1 ) fills it with a number literal, receipt semantic_error. Grammar, negatives and tree are otherwise fine."
+
+[review.fingerprints]
+"dd.functions.utility.count-if" = "a1ba8573ecc9acc8a8dd6aa18e666f67d2fc2e8c6535cc49f517fb68f8d55ab4"
+
+[review.definitions]
+"dd.functions.utility.count-if" = "2da286a1101c097c60480ead7b326edf59ef06615cadf753585512918aef7e10"
+
+[[review]]
+id = "dd-functions-167"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.utility.equi-width-bins",
+]
+note = "b ruling 16: the page fixes the parameter name nice (nice := false), but o001/o008/o010 k5c321b72c722 EQUI_WIDTH_BINS ( v1 , v1 , v1 , v1 := v1 ) names it v1; tree named_argument name v1. nice is never tested. a and the outcome check hold."
+
+[review.fingerprints]
+"dd.functions.utility.equi-width-bins" = "3974f133c35959e5242b6d808e363c762bdc2c7d3a1dc0b08a55b7978565e0a5"
+
+[review.definitions]
+"dd.functions.utility.equi-width-bins" = "4e46d358b56ff96b7ac3c0b3fea8141efefc790ef940fd48dc1ecc59a6d7a064"
+
+[[review]]
+id = "dd-functions-168"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.utility.generate-series",
+]
+note = "b ruling 9: anchor 'Utility Table Functions' (a table function used in FROM), but every positive is in the SELECT list: o001 k06f145d6c26f SELECT GENERATE_SERIES ( v1 ), o002/o012 k69fc338d2110 SELECT GENERATE_SERIES ( 1 , v1 , 1 ). a holds."
+
+[review.fingerprints]
+"dd.functions.utility.generate-series" = "a751e6bba32b105a18d7e516cb85957c3fb4934c943d8895b4d302a1a8533d6c"
+
+[review.definitions]
+"dd.functions.utility.generate-series" = "e50db0fc310bb604ac4b73463209a918b9fa478908804f21eed133dbef89c290"
+
+[[review]]
+id = "dd-functions-169"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.utility.get-block-size",
+]
+note = "c ruling 10, stricter reading: page gives the database name only as a quoted string (get_block_size('file_db')); o001/o002 k19cd8947717b SELECT GET_BLOCK_SIZE ( d1 ) fills it with a bare name, tree column d1, semantic_error."
+
+[review.fingerprints]
+"dd.functions.utility.get-block-size" = "da86048678afe4a5105ef9655cbc2b800cb696d4f7725cde4074f7ee0de1d75c"
+
+[review.definitions]
+"dd.functions.utility.get-block-size" = "2a182d8dc7b82b0d781fce4a39f5ba83bd01c48ea33fbb7bc4b5ba2d1d5c2469"
+
+[[review]]
+id = "dd-functions-170"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.utility.getenv",
+]
+note = "c ruling 10, stricter reading: page passes the environment variable name only as a quoted string (getenv('HOME')); o001/o002 k33e3860ec4cb SELECT GETENV ( v1 ) fills it with a bare name, tree column v1, semantic_error."
+
+[review.fingerprints]
+"dd.functions.utility.getenv" = "53e0e74b93204c612f145ec26d2e725b502417fc150a4c9874a8e0ee905fc76f"
+
+[review.definitions]
+"dd.functions.utility.getenv" = "b22328392a40322cd8abf3cf080c2b349ab38b9cae7068b859819d5e52a6edd6"
+
+[[review]]
+id = "dd-functions-171"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.utility.glob",
+]
+note = "b ruling 9: anchor 'Utility Table Functions' (FROM), but the only positive o001/o002 ka3d04c83fd1d is SELECT GLOB ( v1 ) in the SELECT list. c ruling 10: search_path (a file path pattern, example glob('*')) filled with bare v1 -> column node."
+
+[review.fingerprints]
+"dd.functions.utility.glob" = "3ba8856e37660a62c7cbe41966c8f5abb097b97418f580a351fcf10cb624b350"
+
+[review.definitions]
+"dd.functions.utility.glob" = "911415a03b3f9264c72bd581f45dd15eec121506ead127227fcb7fc5a9fc1f09"
+
+[[review]]
+id = "dd-functions-172"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.utility.icu-sort-key",
+]
+note = "c rulings 10/14, stricter: collator is a locale string (example icu_sort_key('ö', 'DE')); o004 k71ede74540ad ICU_SORT_KEY ( 'a' , v1 ), o007 \"v1 Q\", o008 \"SELECT\" all give column nodes, semantic_error. 'Collator is optional' prose is not class 13."
+
+[review.fingerprints]
+"dd.functions.utility.icu-sort-key" = "112328abf1c7b664c91faa29bb8855a7d226dc864cbceccbebccb61f857fc258"
+
+[review.definitions]
+"dd.functions.utility.icu-sort-key" = "29bc96ed55905fd03abbb395de9fcdfde37f53189b4dede1b3d59fbab01f5c28"
+
+[[review]]
+id = "dd-functions-173"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.utility.in-search-path",
+]
+note = "c rulings 10/14, stricter: page passes database and schema names only as quoted strings (in_search_path('memory', 'main')); o003/o004 k8991903384fe IN_SEARCH_PATH ( v1 , v1 ) and o007-o010 \"v1 Q\"/\"SELECT\" give column nodes, semantic_error."
+
+[review.fingerprints]
+"dd.functions.utility.in-search-path" = "acd22711a1ade84492ef283159c2974fa8dd703eccb8d18f2d8c585a16323cd8"
+
+[review.definitions]
+"dd.functions.utility.in-search-path" = "d7abae1859fdf8d8d1d9ec85b20e73fac416e68ae876e7619bcc86252708472e"
+
+[[review]]
+id = "dd-functions-174"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.utility.make-type",
+]
+note = "c rulings 10/14: the type name is a string (example make_type('DECIMAL', 10, 2)); o001/o002 kb45ce05b39d9 MAKE_TYPE ( n1 ), o005 \"n1 Q\", o006 \"SELECT\" give column nodes, semantic_error. Stricter reading."
+
+[review.fingerprints]
+"dd.functions.utility.make-type" = "a300b66186ffaa88e166ac953361f8b9186cc5f4c8b873e7ff43e223075eda59"
+
+[review.definitions]
+"dd.functions.utility.make-type" = "f5deff8447dfd9a0f1a6bec0688f9bc473cd87fe7cdefc9c70a1842039ff1699"
+
+[[review]]
+id = "dd-functions-175"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.utility.query",
+]
+note = "(b) ruling 9: page calls query a \"Table function\", but the only positive case calls it in the SELECT list (SELECT QUERY ( 'm' )); no FROM/CALL case."
+
+[review.fingerprints]
+"dd.functions.utility.query" = "e93e32359de257e353d8058ffbc39fb617ab5b7ea60d1fc34f7e0dbe68a9bf43"
+
+[review.definitions]
+"dd.functions.utility.query" = "acc2e814284136cc0ee4ecca961bdeb287dc05aac04c0e56dde33d0eb58bc2c3"
+
+[[review]]
+id = "dd-functions-176"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.utility.query-table",
+]
+note = "(b) ruling 9: page calls query_table a \"Table function\"; every positive case is SELECT QUERY_TABLE ( v1 ... ). Also (c) ruling 14: string tbl_name (page 't1') filled with \"v1 Q\"/\"SELECT\", tree {\"column\":{\"quoted\":true}} (o009-o012)."
+
+[review.fingerprints]
+"dd.functions.utility.query-table" = "ab02da0d303ab6963b55fcf369d981b0c959bcf29b7386bd31246ea002f18bb2"
+
+[review.definitions]
+"dd.functions.utility.query-table" = "92f7fd8eb654d3658be6cdc3c8c4b573755d88e231edb272c32577c771935785"
+
+[[review]]
+id = "dd-functions-177"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.utility.range",
+]
+note = "(b) ruling 9: page lists range under Utility Table Functions (\"used in place of a table in a FROM clause\"); every positive case is SELECT RANGE ( ... ) in the SELECT list."
+
+[review.fingerprints]
+"dd.functions.utility.range" = "47bd08408cbaaf030d17bb971b128cc369df328bbd07ed154b1267e6c5140d6f"
+
+[review.definitions]
+"dd.functions.utility.range" = "26be43124ab95b9d9aab2f36299e89abf8fd7e75b4e3e4fd6e0a276d78a1aa7c"
+
+[[review]]
+id = "dd-functions-178"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.utility.read-blob",
+]
+note = "(c) ruling 10: source is \"a filename, a list of filenames, or a glob pattern\" (page example 'hello.bin'); o001/o002 fill it with bare identifier v1 (SELECT READ_BLOB ( v1 ), tree column v1). Stricter reading taken: list-of-filenames alternative still string-valued."
+
+[review.fingerprints]
+"dd.functions.utility.read-blob" = "cf1757bd015a94d3d9aaff78f32a563bcd91af965042f40d2e0f6f6007a8de43"
+
+[review.definitions]
+"dd.functions.utility.read-blob" = "c72a2ccb8f362dd5121ce7baf9e3782acc3921c6cc47a1582eb411156a6d6c37"
+
+[[review]]
+id = "dd-functions-179"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.utility.read-text",
+]
+note = "(c) ruling 10: source is \"a filename, a list of filenames, or a glob pattern\" (page example 'hello.txt'); o001/o002 fill it with bare identifier v1 (SELECT READ_TEXT ( v1 ), tree column v1). Stricter reading taken."
+
+[review.fingerprints]
+"dd.functions.utility.read-text" = "87e4335f58cf42b76cef1ebaa489dd826c7353322a3c813bfd7b75cdfd1bd623"
+
+[review.definitions]
+"dd.functions.utility.read-text" = "ed8bad9256c1324c0f50fdf39c2bc85467cb0ff58afd39247d0e6d2c3ee0f4d0"
+
+[[review]]
+id = "dd-functions-180"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.utility.repeat",
+]
+note = "(b) ruling 9: this form's anchor is Utility Table Functions (repeat returns a table); every positive case is SELECT REPEAT ( 1 , 1 ) in the SELECT list, which is the scalar repeat, not the table function."
+
+[review.fingerprints]
+"dd.functions.utility.repeat" = "bb6345a3d9d74a7e1ffa7af4621f157aa4ca6147f4c3da87e9afcbf434ff420b"
+
+[review.definitions]
+"dd.functions.utility.repeat" = "b50f304fd144285b160adea37cce074bed4ead05020ab91cb75c075cb0adf5d9"
+
+[[review]]
+id = "dd-functions-181"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.utility.repeat-row",
+]
+note = "(b) ruling 9: table function called only as SELECT REPEAT_ROW ( v1 , 1 ). Also (b) ruling 16 spirit: page example passes num_rows by name (num_rows = 3); o004 passes it positionally, so the documented named parameter is never tested."
+
+[review.fingerprints]
+"dd.functions.utility.repeat-row" = "28740da1ece201759379a9b352e8243121fc541ec049fb0bd45964f6f98133d2"
+
+[review.definitions]
+"dd.functions.utility.repeat-row" = "5cdcd82fcf862346d4d4ff30a88fb1f0e143a9bdb1b4a2b09e2ebfe6edd335de"
+
+[[review]]
+id = "dd-functions-182"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.utility.replace-type",
+]
+note = "(b) ruling 8': page says types are supplied as NULL-typed values (NULL::VARCHAR); o005/o006 fill source_type/target_type with bare INT, tree {\"column\":{\"name\":\"INT\"}}, semantic_error. Judgement call: INT is a type name, not v1-style column; stricter reading."
+
+[review.fingerprints]
+"dd.functions.utility.replace-type" = "2848f4c83b0cb84158c81ae2ded7dcccf329063a81e32e411ee1ee73c8e968e0"
+
+[review.definitions]
+"dd.functions.utility.replace-type" = "159e8bbd3df928ec56b058b38506734b3b53a2c68a6b45ef8b65465fde4ff550"
+
+[[review]]
+id = "dd-functions-183"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.utility.sql-tokenize",
+]
+note = "(b) ruling 9: page lists sql_tokenize under Utility Table Functions (\"Returns a table\"); the only positive case is SELECT SQL_TOKENIZE ( v1 ) in the SELECT list."
+
+[review.fingerprints]
+"dd.functions.utility.sql-tokenize" = "47f1c495c15565dd3846b5d8de0bd739130a5c6b99e6c701251cf844e77ad21c"
+
+[review.definitions]
+"dd.functions.utility.sql-tokenize" = "86c3daf29b3e3285606ccad7d1f455e23def8d57601b8f3c5bb2cb39dbe39eaf"
+
+[[review]]
+id = "dd-functions-184"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.utility.unnest",
+]
+note = "(b) ruling 9: page lists unnest(list) under Utility Table Functions; the only positive case is SELECT UNNEST ( [ 1 , 2 ] ) in the SELECT list. Stricter reading: SELECT-list unnest is documented elsewhere, not on this page."
+
+[review.fingerprints]
+"dd.functions.utility.unnest" = "87754c332a583d386872c833cc7a721e920745fa2e7d3db0fb78a6fa4f83fbe8"
+
+[review.definitions]
+"dd.functions.utility.unnest" = "a6b388e3610ad87a3bf6713d0eeb25d2dc615b43f3081ee1f95880d0f155db2b"
+
+[[review]]
+id = "dd-functions-185"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.variant.variant-array-length",
+]
+note = "(b) ruling 8': page types v as a VARIANT array; the only valid case o002 fills it with DECIMAL literal 1.5 (SELECT VARIANT_ARRAY_LENGTH ( 1.5 )), refused in the binder (semantic_error)."
+
+[review.fingerprints]
+"dd.functions.variant.variant-array-length" = "b540df275c64c29479575e58d676888571354a07500e91b3ed94c5d081e94de6"
+
+[review.definitions]
+"dd.functions.variant.variant-array-length" = "34c4b3161adec80768df668f5809b3397137588aaf9d1ebd5097a6ca6207a47e"
+
+[[review]]
+id = "dd-functions-186"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.variant.variant-comparator",
+]
+note = "(b) ruling 8': page types v as a VARIANT value; the only valid case o002 fills it with DECIMAL literal 1.5 (SELECT VARIANT_COMPARATOR ( 1.5 )), refused in the binder (semantic_error)."
+
+[review.fingerprints]
+"dd.functions.variant.variant-comparator" = "aac6ae4756f0d98e846857f1d1e7b260907dc1121f60e0eabf7773467d25926d"
+
+[review.definitions]
+"dd.functions.variant.variant-comparator" = "e7df55a2e10c003a9d7c034b73992e20d874370a7d513c402281eb1c41e49ee5"
+
+[[review]]
+id = "dd-functions-187"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.variant.variant-exists",
+]
+note = "(b) ruling 8': page types v as a VARIANT object; the only valid case o003 is SELECT VARIANT_EXISTS ( 1.5 , 'k' ), a DECIMAL literal refused in the binder (semantic_error; no column involved)."
+
+[review.fingerprints]
+"dd.functions.variant.variant-exists" = "c03cf425e26935f74436036ad050e86b85c7c8bab5b384cb9b6e558ba130b68f"
+
+[review.definitions]
+"dd.functions.variant.variant-exists" = "bef8f1534e25d0481070d4d2fc5e8a6fea345e850c7b45586190f4ac214f761a"
+
+[[review]]
+id = "dd-functions-188"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.variant.variant-extract",
+]
+note = "(b) ruling 8': page types v as VARIANT; the only valid case o003 is SELECT VARIANT_EXTRACT ( 1.5 , v1 ), a DECIMAL literal, semantic_error. Stricter reading: v1 may also cause the binder error, but 1.5 alone fails elsewhere."
+
+[review.fingerprints]
+"dd.functions.variant.variant-extract" = "00932610e58bfc07ff3952abbc71c8989b5307e345628a57f497cbc2a5acd608"
+
+[review.definitions]
+"dd.functions.variant.variant-extract" = "d1b12c9fca10fe1387b7fbd64f18264003b41c143d6703f1f15e7c3a807cad24"
+
+[[review]]
+id = "dd-functions-189"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.variant.variant-extract-string",
+]
+note = "(b) ruling 8': page types v as VARIANT; the only valid case o003 is SELECT VARIANT_EXTRACT_STRING ( 1.5 , v1 ), a DECIMAL literal, semantic_error. Stricter reading: v1 may also cause the binder error."
+
+[review.fingerprints]
+"dd.functions.variant.variant-extract-string" = "384827c3b7c1f623a16985bcec6a15f399be077e5f783cb25ee76fd57b5899a1"
+
+[review.definitions]
+"dd.functions.variant.variant-extract-string" = "476d3f614658f8dcb85740a9166e77150d9af0ecb98b79443789853704549a75"
+
+[[review]]
+id = "dd-functions-190"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.variant.variant-group-object",
+]
+note = "(b) ruling 8': page says \"value is a VARIANT\"; the only valid case o004 is SELECT VARIANT_GROUP_OBJECT ( 'k' , 1 ), an INTEGER literal refused in the binder (semantic_error; no column involved)."
+
+[review.fingerprints]
+"dd.functions.variant.variant-group-object" = "b66c9f7c789af18eedbb8c2fec5117abc8c73ef663c24b5b91b32b35ae546007"
+
+[review.definitions]
+"dd.functions.variant.variant-group-object" = "33a169543bda31987d7e833c535ba25bdedf8c4a4597ddd90148990efaf80636"
+
+[[review]]
+id = "dd-functions-191"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.variant.variant-keys",
+]
+note = "(b) ruling 8': page types v as a VARIANT object; the only valid case o002 fills it with DECIMAL literal 1.5 (SELECT VARIANT_KEYS ( 1.5 )), refused in the binder (semantic_error)."
+
+[review.fingerprints]
+"dd.functions.variant.variant-keys" = "6b910eccbf9308f5c440b58afe442d9ffab7ed80fba87080da44bb60abcb842a"
+
+[review.definitions]
+"dd.functions.variant.variant-keys" = "eab902befae0556e748a752b4391c73564613c5a361050136943b28a56df3afa"
+
+[[review]]
+id = "dd-functions-192"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.variant.variant-normalize",
+]
+note = "(b) ruling 8': page types v as a VARIANT value; the only valid case o002 fills it with DECIMAL literal 1.5 (SELECT VARIANT_NORMALIZE ( 1.5 )), refused in the binder (semantic_error)."
+
+[review.fingerprints]
+"dd.functions.variant.variant-normalize" = "ad8b64a1c244ac85ce26d814016dd9d185b271bf933f97339c693e3adeebcd94"
+
+[review.definitions]
+"dd.functions.variant.variant-normalize" = "f3900ada2b6959ae4fa5f9f505ae82128d090c3a8921ca0792573fab083ec4f9"
+
+[[review]]
+id = "dd-functions-193"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.variant.variant-type",
+]
+note = "(b) ruling 8': page types v as a VARIANT value; the only valid case o002 fills it with DECIMAL literal 1.5 (SELECT VARIANT_TYPE ( 1.5 )), refused in the binder (semantic_error)."
+
+[review.fingerprints]
+"dd.functions.variant.variant-type" = "061a770e52c0734c7792d310fb8e85f457ff394fcc7e9109956ba5213a569c04"
+
+[review.definitions]
+"dd.functions.variant.variant-type" = "7a8ec2756c9fca54690535ea68aa0b709cd385b5daece6133c784380ad5db6f5"
+
+[[review]]
+id = "dd-functions-194"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.variant.variant-typeof",
+]
+note = "(b) ruling 8': page types v as a VARIANT value; the only valid case o002 fills it with DECIMAL literal 1.5 (SELECT VARIANT_TYPEOF ( 1.5 )), refused in the binder (semantic_error)."
+
+[review.fingerprints]
+"dd.functions.variant.variant-typeof" = "8cdabb5cf0f0654c5dd6101bb0d2f2253d6067e7faea0a0dfab3366ef14130b9"
+
+[review.definitions]
+"dd.functions.variant.variant-typeof" = "1e99b7adcfece855a83f553cbc791caaeb104cf9a3cabba0e8c977b39ff1f6de"
+
+[[review]]
+id = "dd-functions-195"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:32:04Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.window-functions.dense-rank",
+]
+note = "(b) ruling 11: dense_rank is a window function documented with OVER; both positive cases (SELECT DENSE_RANK ( ), SELECT RANK_DENSE ( )) call it with no OVER clause and get semantic_error."
+
+[review.fingerprints]
+"dd.functions.window-functions.dense-rank" = "df9622bbe7dde1304a7b034f66d06c65bd94bd0fc5ee088a826c3f0c40c9627a"
+
+[review.definitions]
+"dd.functions.window-functions.dense-rank" = "e0986fb03885ecf25995ba52f1669276598db190e717e0b520cf90860a5b1b8f"
