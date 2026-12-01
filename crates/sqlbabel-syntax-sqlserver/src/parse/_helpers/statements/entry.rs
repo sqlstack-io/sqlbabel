@@ -77,6 +77,7 @@ const CURSOR_WORDS: [&str; 14] = [
 
 fn block(body: Vec<ScriptingStatement>) -> ScriptingBlock {
     ScriptingBlock {
+        begin_label_clause: None,
         span: SourceSpan(None),
         declarations: Vec::new(),
         body,
@@ -329,6 +330,7 @@ impl<'sql> Parser<'sql> {
         let body: Vec<ScriptingStatement> = body?;
         Ok(Expression::ScriptingBlock(Box::new(block(vec![
             ScriptingStatement::While(ScriptingWhile {
+                begin_label_clause: None,
                 span: SourceSpan(None),
                 condition,
                 keyword: ScriptingLoopKeyword::Do,
@@ -374,6 +376,8 @@ impl<'sql> Parser<'sql> {
                     return Err(self.gap("transaction_mark", start));
                 }
                 Ok(Expression::Transaction(Box::new(Transaction {
+                    behavior: None,
+                    transaction_keyword: false,
                     this: name,
                     modes: None,
                     mark: None,
@@ -458,6 +462,7 @@ impl<'sql> Parser<'sql> {
             return Err(self.gap("commit_durability", self.offset()));
         }
         Ok(Expression::Commit(Box::new(Commit {
+            transaction_keyword: false,
             chain: None,
             this,
             durability: None,
@@ -475,6 +480,8 @@ impl<'sql> Parser<'sql> {
             }
         };
         Ok(Expression::Rollback(Box::new(Rollback {
+            savepoint_keyword: false,
+            transaction_keyword: false,
             savepoint: None,
             this,
         })))

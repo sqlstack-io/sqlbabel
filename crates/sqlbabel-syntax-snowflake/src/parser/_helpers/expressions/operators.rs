@@ -572,9 +572,7 @@ impl Parser {
         seq.with = self.match_token(TokenType::With);
 
         loop {
-            self.match_token(TokenType::Comma);
-
-            if self.is_at_end() || self.check(TokenType::Semicolon) {
+            if self.match_sequence_option_comma(!seq.property_order.is_empty())? {
                 break;
             }
 

@@ -2224,3 +2224,89 @@ note = "Read in full at 987bbba34 under review brief v3 by three independent rea
 [review.definitions]
 "db.ddl.alter-table-manage-column.alter-change-comment-first" = "6152b71005c1fdbb4c07abe7d2d60e8bc973e39598d1ec27dae830c12e9250b0"
 "db.ddl.create-sql-function" = "1c2908b1f42ecf278f6d00ab4008005680eca183b281f369065cc33a8e732f37"
+
+[[review]]
+id = "db-ddl-110"
+family = "ddl"
+parser_tree = "49d706b9f82ae3e0aa1fcf8faad453bf692d8bb9"
+reviewed_utc = "2026-12-01T13:10:34Z"
+verdict = "approved"
+forms = [
+  "db.ddl.alter-connection",
+  "db.ddl.alter-table-manage-column.alter-change-comment-first",
+  "db.ddl.alter-table-manage-column.alter-change-set-mask",
+]
+note = "Read in full at fa4e17a7e under review brief v3 by independent read-only reviewers, one per form with a follow-up on each fixed finding, from the Databricks SQL 2026.44 and 2026.45 receipts, the local documentation pages, the obligations with the limits and hand rows, and the parse trees of every case. Each approved form passes the grammar, coverage, wrong-kind, tree and outcome criteria, and no two cases of a form with different SQL give one tree. The trees now keep ALTER ... OWNER TO as an owner property, a struct field path part by part (including after FIRST, AFTER and DROP MASK, as a field of its column), and relation options in their own list. Cases with expect observe are recorded, not scored."
+
+[review.fingerprints]
+"db.ddl.alter-connection" = "51bf28e63cfd107685efd4f5abb78d1c537336a469bc798ea46f8241b8a87c1a"
+"db.ddl.alter-table-manage-column.alter-change-comment-first" = "6c7580eddd5c7120e28893d742aafe076ff1e2eb7eb79e0ee82a7f7e7f24b7dc"
+"db.ddl.alter-table-manage-column.alter-change-set-mask" = "d1a342e64300c8ace2a4b0c2c337b717c93fae9ef8a30189034987725936a02d"
+
+[review.definitions]
+"db.ddl.alter-connection" = "fe2e1f4ef5f428e259a59f4c6b721e68bf34be8f88ce03d0ad4317804db2273c"
+"db.ddl.alter-table-manage-column.alter-change-comment-first" = "6152b71005c1fdbb4c07abe7d2d60e8bc973e39598d1ec27dae830c12e9250b0"
+"db.ddl.alter-table-manage-column.alter-change-set-mask" = "46441e783c41bc842e19c49362f6a8ff0a139f34dc6e4cc2f482ca9be79aba8b"
+
+[[review]]
+id = "db-ddl-111"
+family = "ddl"
+parser_tree = "a0996d9c13219ac2da74f25bd63182fa0eed6f62"
+reviewed_utc = "2026-12-01T15:02:50Z"
+verdict = "approved"
+forms = [
+  "db.ddl.alter-schema-set-managed-location",
+  "db.ddl.create-table-like",
+]
+note = "Read in full at f8d7d7225 under review brief v3 by independent read-only reviewers, one per form with a follow-up on each fixed finding, from the Databricks SQL 2026.44 and 2026.45 receipts, the local documentation pages, the obligations with the limits and hand rows, and the parse trees of every case. Each approved form passes the grammar, coverage, wrong-kind, tree and outcome criteria, and no two cases of a form with different SQL give one tree. The trees now keep a function or a begin label named by an IDENTIFIER clause as the clause's argument, and a documented Runtime-only positive whose receipts all ran past the parser is scored. Cases with expect observe are recorded, not scored."
+
+[review.fingerprints]
+"db.ddl.alter-schema-set-managed-location" = "0d9782d6698e89cc69208b8feaf1f455f062cc50ccd2a3f9f88c7dc62ec78f98"
+"db.ddl.create-table-like" = "a23bd527b10b2c92eadcd5b35bb74ab295aa7dc2e28fc301d5bb336a81520bba"
+
+[review.definitions]
+"db.ddl.alter-schema-set-managed-location" = "15b8aa9b57f8fc225800974cd0b5c9cd86a25f5dbdf8d265caa523ea40938fb4"
+"db.ddl.create-table-like" = "53781d308bf71782cdf55b0ee4826fa5f4874a39ae955832d4993aa9594357fa"
+
+[[review]]
+id = "db-ddl-112"
+family = "ddl"
+parser_tree = "66efd2724a8f4ff6edf67bacd3b72239727e83fd"
+reviewed_utc = "2026-12-01T21:16:01Z"
+verdict = "approved"
+forms = [
+  "db.ddl.alter-table.alter-table-set-external",
+  "db.ddl.alter-view-set-managed",
+  "db.ddl.create-table-hiveformat",
+  "db.ddl.create-view.temporary-view-using",
+]
+note = "Independent re-read at ec8005236 after #387 moved these forms' fingerprints, against the pinned documentation pages, the readings and limit rows, every case with its Databricks SQL receipt, and the local parse tree of every case. Every case's outcome agrees with its receipt, no accepted case is opaque, no two cases of one form share a tree, and a fold screen of every accepted case found no variant that changes one token and keeps the tree. alter-table-set-external keeps DRY RUN as a SetProperty value; alter-view-set-managed is a structured alter_object; create-table-hiveformat carries row_format, file_format, partitioned_by and location properties where it was opaque before; temporary-view-using is a utility_statement with the table, USING and OPTIONS as properties, and its typed column list is the colTypeList the limits row cites; load is a load_data with local, overwrite and partition fields. Each of the five stays unverified on awaiting_observation until its pending cases are recorded."
+
+[review.fingerprints]
+"db.ddl.alter-table.alter-table-set-external" = "f16bfaf28c6dd5f0b4a82b5e55b94ff720e1df3775bd1f7b3eed78b0487122de"
+"db.ddl.alter-view-set-managed" = "b1a00fcc4e18ceddcb36853b064d2d812741b5a92c3783cd04eeeceecb357d42"
+"db.ddl.create-table-hiveformat" = "0c592c1e9aa6649b00da1ff5e7afa04f6e0b0d7ce0262e64c8af933f3b490e19"
+"db.ddl.create-view.temporary-view-using" = "2ddb5e579003f84f6a83d9f38bee98da0dfa6278ba2dab1b7cedc66015d88fe9"
+
+[review.definitions]
+"db.ddl.alter-table.alter-table-set-external" = "8ee92f8a6d1a63c726c866bef575af111bad63a106d7757a7319a8ec2cc2bcfa"
+"db.ddl.alter-view-set-managed" = "8ffecef0b440777e3b34fdf68ad573ad31c70df44f323d8a2b3fa9c455d5a562"
+"db.ddl.create-table-hiveformat" = "2f1ac2ef5e477a2511d1eaaad824fc3f0a18b0852f9f7bfbc39b5aa42bca79f3"
+"db.ddl.create-view.temporary-view-using" = "67359ca70ec961ee5c3023bfa477892588efcefec9aec040641b636f6457f072"
+
+[[review]]
+id = "db-ddl-113"
+family = "ddl"
+parser_tree = "66efd2724a8f4ff6edf67bacd3b72239727e83fd"
+reviewed_utc = "2026-12-01T21:16:01Z"
+verdict = "changes_requested"
+forms = [
+  "db.ddl.create-sql-function",
+]
+note = "Re-read at ec8005236 against the page, the reading, 115 cases with their receipts and every tree. Fixed since db-ddl-109: RETURNS TABLE columns are now returns_table_parameters with name, type and comment rather than a raw body string, and a fold screen of every accepted case found no two spellings sharing a tree. Still open: the page's Parameters read 'RETURNS TABLE is supported for LANGUAGE SQL and for LANGUAGE PYTHON polymorphic UDTFs (Databricks Runtime 18.1 and above)', but the reading at limits.toml quotes only the LANGUAGE SQL half and puts RETURNS TABLE on the SQL line alone, with no case of RETURNS TABLE with LANGUAGE PYTHON. Other Runtime-only spellings on Databricks pages (REPLACE ON BY NAME at 18.1, APPLY (CHECKPOINT) at 16.3, chained literals at 18.0) are kept as observed [[limit]] rows whose receipts record the warehouse's answer. The Python table function needs the same: an observed row such as RETURNS TABLE ( c INT ) LANGUAGE PYTHON AS a dollar-quoted body, or a reading reason that quotes the whole sentence and says why the spelling stays out."
+
+[review.fingerprints]
+"db.ddl.create-sql-function" = "289f700109099bc969cae2e5269fb3dd59fecff8c1f6547af2586c8d824c5386"
+
+[review.definitions]
+"db.ddl.create-sql-function" = "1c2908b1f42ecf278f6d00ab4008005680eca183b281f369065cc33a8e732f37"

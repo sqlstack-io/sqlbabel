@@ -2940,6 +2940,20 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sl.query.window-defn.o025"
+kind = "positive"
+required = true
+anchor = "doc.syntax.window-defn / Syntax"
+note = "a quoted base window name copies the window defined with those quotes, the frameless one, whose count is 2"
+
+[[obligation]]
+id = "sl.query.window-defn.o026"
+kind = "positive"
+required = true
+anchor = "doc.syntax.window-defn / Syntax"
+note = "the bare base name copies the ordered window, whose first count is 1, so json ( 'x' ) fails at run time"
+
+[[obligation]]
 id = "sl.query.with-clause.o001"
 kind = "positive"
 required = true

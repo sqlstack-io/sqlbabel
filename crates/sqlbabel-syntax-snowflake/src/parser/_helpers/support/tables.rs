@@ -102,6 +102,8 @@ impl Parser {
         });
 
         Ok(Some(Expression::boxed_table(TableRef {
+            indexed_by: None,
+            not_indexed: false,
             parenthesized: false,
             sample_call: None,
             name: name_ident,
@@ -127,6 +129,7 @@ impl Parser {
             catalog_parts: Vec::new(),
             schema_omitted: false,
             watermark: None,
+            options: Vec::new(),
         })))
     }
 

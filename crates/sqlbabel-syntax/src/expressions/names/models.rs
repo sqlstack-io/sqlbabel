@@ -316,6 +316,9 @@ pub struct TableRef {
     /// Databricks: `WATERMARK ... DELAY OF ...` after the table
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub watermark: Option<Box<Watermark>>,
+    /// Databricks: the `WITH ( key = value, ... )` options written after the table name, each a property
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub options: Vec<Expression>,
     /// TSQL table hints: WITH (TABLOCK, INDEX(myindex), ...)
     #[serde(default)]
     pub hints: Vec<Expression>,
@@ -349,11 +352,19 @@ pub struct TableRef {
     /// Databricks: the relation was written in parentheses, as in `FROM ( t )`
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub parenthesized: bool,
+    /// SQLite: the index `INDEXED BY` names
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub indexed_by: Option<Box<Identifier>>,
+    /// SQLite: `NOT INDEXED`
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub not_indexed: bool,
 }
 
 impl TableRef {
     pub fn new(name: impl Into<String>) -> Self {
         Self {
+            indexed_by: None,
+            not_indexed: false,
             sample_call: None,
             name: Identifier::new(name),
             schema: None,
@@ -368,6 +379,7 @@ impl TableRef {
             final_: false,
             table_sample: None,
             hints: Vec::new(),
+            options: Vec::new(),
             system_time: None,
             partitions: Vec::new(),
             identifier_func: None,
@@ -404,6 +416,8 @@ impl TableRef {
     /// Create from an Identifier, preserving the quoted flag
     pub fn from_identifier(name: Identifier) -> Self {
         Self {
+            indexed_by: None,
+            not_indexed: false,
             parenthesized: false,
             sample_call: None,
             name,
@@ -419,6 +433,7 @@ impl TableRef {
             final_: false,
             table_sample: None,
             hints: Vec::new(),
+            options: Vec::new(),
             system_time: None,
             partitions: Vec::new(),
             identifier_func: None,

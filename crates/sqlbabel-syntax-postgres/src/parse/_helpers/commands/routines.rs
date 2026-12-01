@@ -40,6 +40,15 @@ const SPECIAL_SETTINGS: [&str; 8] = [
     "transaction",
 ];
 
+/// A written tree's `generic_set` of a word that has its own `set_rest_more` form, such as `SET ROLE = x`.
+const GENERIC_SET_OPTION: &str = "SET PARAMETER";
+
+/// `GENERIC_SET_OPTION` with `DEFAULT`.
+const GENERIC_SET_DEFAULT_OPTION: &str = "SET PARAMETER DEFAULT";
+
+/// A written tree's bare `SET NAMES`, which no page equates with `SET NAMES DEFAULT` and which sets no value.
+const BARE_NAMES_OPTION: &str = "SET NAMES";
+
 /// The words that begin a `transaction_mode_item`.
 const TRANSACTION_MODE_WORDS: [&str; 4] = ["isolation", "read", "deferrable", "not"];
 
@@ -461,6 +470,11 @@ impl Parser<'_> {
         {
             return self.special_setting();
         }
+        let special: bool = self.written
+            && !self.char_at(1, '.')
+            && self
+                .keyword_at(0)
+                .is_some_and(|word| SPECIAL_SETTINGS.contains(&word));
         let name: Expression = self.setting_name()?;
         if self.eat_kw("from") {
             self.expect_kw("current")?;
@@ -469,12 +483,16 @@ impl Parser<'_> {
         if !(self.eat_kw("to") || self.eat_char('=')) {
             return Err(self.error());
         }
+        let (set, set_default): (&str, &str) = match special {
+            true => (GENERIC_SET_OPTION, GENERIC_SET_DEFAULT_OPTION),
+            false => ("SET", "SET DEFAULT"),
+        };
         if self.eat_kw("default") {
-            return Ok(option("SET DEFAULT", vec![name]));
+            return Ok(option(set_default, vec![name]));
         }
         let mut values: Vec<Expression> = vec![name];
         values.extend(self.comma_list(|parser| parser.setting_value())?);
-        Ok(option("SET", values))
+        Ok(option(set, values))
     }
 
     /// `var_value`: `opt_boolean_or_string` or `NumericOnly`.
@@ -513,6 +531,11 @@ impl Parser<'_> {
             "schema" => ("search_path", Some(self.sconst()?)),
             "names" => match self.sconst_at(0) {
                 true => ("client_encoding", Some(self.sconst()?)),
+                false if self.written && !self.kw("default") => {
+                    let name: Expression =
+                        Expression::Identifier(Identifier::new("client_encoding"));
+                    return Ok(option(BARE_NAMES_OPTION, vec![name]));
+                }
                 false => {
                     self.eat_kw("default");
                     ("client_encoding", None)

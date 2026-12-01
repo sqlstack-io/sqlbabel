@@ -3620,3 +3620,42 @@ ids = [
   "pg.functions.json.jsonb-extract-path.o006",
   "pg.functions.json.jsonb-extract-path.o012",
 ]
+
+[[retired]]
+retired_in = "a93021db2a2f2ad0d1f76560b7574afc670687bc"
+reason = "the bytes to remove may be omitted in gram.y's trim_list (TRIM ( LEADING FROM x ) parses; PostgreSQL refuses it only when it resolves the function), so omitting them is no parser negative; limits.toml suppresses the derivation"
+ids = [
+  "pg.functions.binarystring.trim-from.o018",
+]
+
+[[retired]]
+retired_in = "e36db562692a05f45dae42c3a0eb009326af4ba4"
+reason = "the page requires at least one of start and count, so limits.toml reads FROM and FOR as a choice of FROM with an optional FOR, or FOR alone; the optional FROM's present, absent, missing-operand and operand obligations and the all-options interaction no longer derive"
+ids = [
+  "pg.functions.binarystring.substring.o006",
+  "pg.functions.binarystring.substring.o007",
+  "pg.functions.binarystring.substring.o008",
+  "pg.functions.binarystring.substring.o009",
+  "pg.functions.binarystring.substring.o016",
+  "pg.functions.bitstring.substring.o006",
+  "pg.functions.bitstring.substring.o007",
+  "pg.functions.bitstring.substring.o008",
+  "pg.functions.bitstring.substring.o009",
+  "pg.functions.bitstring.substring.o016",
+  "pg.functions.string.substring.o006",
+  "pg.functions.string.substring.o007",
+  "pg.functions.string.substring.o008",
+  "pg.functions.string.substring.o009",
+  "pg.functions.string.substring.o016",
+]
+
+[[retired]]
+retired_in = "ba9b09084bc632286bc670420c7e3e118544bf00"
+reason = "INSERT's ON CONFLICT was derived from the conflict_target and conflict_action placeholders, so its cases only ever filled DO NOTHING after a column list; the reading now writes in the page's definitions, and the target's alternatives, DO UPDATE's SET shapes and both WHERE clauses are checked under new ids"
+ids = [
+  "pg.dml.insert.o042",
+  "pg.dml.insert.o043",
+  "pg.dml.insert.o047",
+  "pg.dml.insert.o048",
+  "pg.dml.insert.o084",
+]

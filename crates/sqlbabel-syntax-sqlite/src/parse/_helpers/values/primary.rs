@@ -3,16 +3,17 @@
 use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::names::models::{BooleanLiteral, Identifier, Literal};
 use sqlbabel_syntax::expressions::operators::models::{Parameter, ParameterStyle, Placeholder};
+use sqlbabel_syntax::expressions::schema_objects::models::Raise;
 use sqlbabel_syntax::expressions::types::models::DataType;
 use sqlbabel_syntax::tokens::models::SeparatorSpans;
 use sqlbabel_syntax::tokens::models::SourceSpan;
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, identifier, is_idj, is_ids, is_nm};
 use crate::parse::_helpers::tree::nodes::{
-    case, cast, column_from, exists, function, literal, null, paren, tuple, var,
+    case, cast, column_from, exists, literal, null, paren, tuple,
 };
 use crate::parse::constants::{
-    MAX_COLUMN_PARTS, MAX_TYPE_MODIFIERS, MAX_VARIABLE_NUMBER, RAISE_NAME, VARIABLE_RANGE,
+    FOLDED_SPELLINGS, MAX_COLUMN_PARTS, MAX_TYPE_MODIFIERS, MAX_VARIABLE_NUMBER, VARIABLE_RANGE,
 };
 use crate::scan::constants::UNRECOGNIZED_TOKEN;
 use crate::scan::models::{NumberKind, Token, TokenKind};
@@ -262,11 +263,11 @@ impl Parser<'_> {
 
     /// `typetoken`: the type its name spells, or a custom type holding the text as written.
     pub(crate) fn type_token(&mut self) -> Parsing<DataType> {
-        self.type_words(usize::MAX)
+        self.type_words(usize::MAX, false)
     }
 
-    /// `typetoken` read from at most `limit` words of its name.
-    pub(crate) fn type_words(&mut self, limit: usize) -> Parsing<DataType> {
+    /// `typetoken` from at most `limit` words; a `declared` type keeps a folded spelling as SQLite stores it.
+    pub(crate) fn type_words(&mut self, limit: usize, declared: bool) -> Parsing<DataType> {
         let first: usize = self.at;
         let mut words: Vec<Token> = Vec::new();
         while words.len() < limit && self.is(is_ids) {
@@ -291,7 +292,9 @@ impl Parser<'_> {
             .collect::<Vec<String>>()
             .join(" ");
         let known: Option<DataType> = match (plain_words, lengths) {
-            (true, Some(lengths)) => named_type(&name, &lengths),
+            (true, Some(lengths)) if !(declared && FOLDED_SPELLINGS.contains(&name.as_str())) => {
+                named_type(&name, &lengths)
+            }
             _ => None,
         };
         Ok(known.unwrap_or_else(|| DataType::Custom {
@@ -360,26 +363,26 @@ impl Parser<'_> {
         ))
     }
 
-    /// `RAISE ( IGNORE )` or `RAISE ( ROLLBACK|ABORT|FAIL , expr )`: a call of its kind and message.
+    /// `RAISE ( IGNORE )` or `RAISE ( ROLLBACK|ABORT|FAIL , expr )`: its action and message.
     fn raise_expression(&mut self) -> Parsing<Expression> {
         self.expect_kw("RAISE")?;
         self.expect_op("LP")?;
-        let mut args: Vec<Expression> = Vec::new();
-        match self.kind_at(0) {
-            Some(TokenKind::Keyword(kind @ "IGNORE")) => {
+        let (action, message): (&str, Option<Box<Expression>>) = match self.kind_at(0) {
+            Some(TokenKind::Keyword(action @ "IGNORE")) => {
                 self.at += 1;
-                args.push(var(kind));
+                (action, None)
             }
-            Some(TokenKind::Keyword(kind @ ("ROLLBACK" | "ABORT" | "FAIL"))) => {
+            Some(TokenKind::Keyword(action @ ("ROLLBACK" | "ABORT" | "FAIL"))) => {
                 self.at += 1;
-                args.push(var(kind));
                 self.expect_op("COMMA")?;
-                args.push(self.expression()?);
+                (action, Some(Box::new(self.expression()?)))
             }
             _ => return Err(self.error()),
-        }
+        };
         self.expect_op("RP")?;
-        let name: Identifier = Identifier::new(RAISE_NAME);
-        Ok(Expression::Function(Box::new(function(vec![name], args))))
+        Ok(Expression::Raise(Box::new(Raise {
+            action: action.to_owned(),
+            message,
+        })))
     }
 }

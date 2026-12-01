@@ -3004,16 +3004,224 @@ target = "<query>"
 note = "a bare literal in place of <query>"
 
 [[obligation]]
-id = "pg.dml.insert.o042"
+id = "pg.dml.insert.o167"
 kind = "option_present"
 required = true
-target = "[ ON CONFLICT [ <conflict_target> ] <conflict_action> ]"
+target = "[ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ ,…"
 
 [[obligation]]
-id = "pg.dml.insert.o043"
+id = "pg.dml.insert.o168"
 kind = "option_absent"
 required = true
-target = "[ ON CONFLICT [ <conflict_target> ] <conflict_action> ]"
+target = "[ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ ,…"
+
+[[obligation]]
+id = "pg.dml.insert.o169"
+kind = "alternative"
+required = true
+target = "{ [ { ( { <index_column_name> | ( <index_expression> ) } [… → [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ , <index_column_name> ] ) [ WHERE <index_predicate> ] | ON CONSTRAINT <constraint_name> } ] DO NOTHING"
+
+[[obligation]]
+id = "pg.dml.insert.o170"
+kind = "alternative"
+required = true
+target = "{ [ { ( { <index_column_name> | ( <index_expression> ) } [… → [ <conflict_target> ] DO UPDATE SET { <column_name> = { <expression> | DEFAULT } | ( <column_name> [ , ... ] ) = [ ROW ] ( { <expression> | DEFAULT } [ , ... ] ) | ( <column_name> [ , ... ] ) = ( <sub-SELECT> ) } [ , <column_name> = <expression> ] [ WHERE <condition> ]"
+
+[[obligation]]
+id = "pg.dml.insert.o171"
+kind = "option_present"
+required = true
+target = "[ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ , <index_column_name> ]…"
+
+[[obligation]]
+id = "pg.dml.insert.o172"
+kind = "option_absent"
+required = true
+target = "[ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ , <index_column_name> ]…"
+
+[[obligation]]
+id = "pg.dml.insert.o173"
+kind = "alternative"
+required = true
+target = "{ ( { <index_column_name> | ( <index_expression> ) } [… → ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ , <index_column_name> ] ) [ WHERE <index_predicate> ]"
+
+[[obligation]]
+id = "pg.dml.insert.o174"
+kind = "alternative"
+required = true
+target = "{ ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [… → ON CONSTRAINT <constraint_name>"
+
+[[obligation]]
+id = "pg.dml.insert.o175"
+kind = "alternative"
+required = true
+target = "{ <index_column_name> | ( <index_expression> ) } → <index_column_name>"
+
+[[obligation]]
+id = "pg.dml.insert.o176"
+kind = "alternative"
+required = true
+target = "{ <index_column_name> | ( <index_expression> ) } → ( <index_expression> )"
+
+[[obligation]]
+id = "pg.dml.insert.o177"
+kind = "operand_type_class"
+required = true
+target = "<index_column_name> in [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ ,…"
+note = "a valid identifier"
+
+[[obligation]]
+id = "pg.dml.insert.o178"
+kind = "negative_neighbour"
+required = true
+target = "<index_column_name> in [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ ,…"
+note = "a string literal in place of <index_column_name>"
+
+[[obligation]]
+id = "pg.dml.insert.o179"
+kind = "required_operand_missing"
+required = true
+target = "<index_expression> in [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ ,…"
+note = "omit <index_expression>"
+
+[[obligation]]
+id = "pg.dml.insert.o180"
+kind = "operand_type_class"
+required = true
+target = "<index_expression> in [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ ,…"
+note = "a valid expression"
+
+[[obligation]]
+id = "pg.dml.insert.o181"
+kind = "option_present"
+required = true
+target = "[ COLLATE <collation> ]"
+
+[[obligation]]
+id = "pg.dml.insert.o182"
+kind = "option_absent"
+required = true
+target = "[ COLLATE <collation> ]"
+
+[[obligation]]
+id = "pg.dml.insert.o183"
+kind = "required_operand_missing"
+required = true
+target = "<collation> in [ COLLATE <collation> ]"
+note = "omit <collation>"
+
+[[obligation]]
+id = "pg.dml.insert.o184"
+kind = "operand_type_class"
+required = true
+target = "<collation> in [ COLLATE <collation> ]"
+note = "a valid identifier"
+
+[[obligation]]
+id = "pg.dml.insert.o185"
+kind = "negative_neighbour"
+required = true
+target = "<collation> in [ COLLATE <collation> ]"
+note = "a string literal in place of <collation>"
+
+[[obligation]]
+id = "pg.dml.insert.o186"
+kind = "option_present"
+required = true
+target = "[ <opclass> ]"
+
+[[obligation]]
+id = "pg.dml.insert.o187"
+kind = "option_absent"
+required = true
+target = "[ <opclass> ]"
+
+[[obligation]]
+id = "pg.dml.insert.o188"
+kind = "operand_type_class"
+required = true
+target = "<opclass> in [ <opclass> ]"
+note = "a valid operand"
+
+[[obligation]]
+id = "pg.dml.insert.o189"
+kind = "option_present"
+required = true
+target = "[ , <index_column_name> ]"
+
+[[obligation]]
+id = "pg.dml.insert.o190"
+kind = "option_absent"
+required = true
+target = "[ , <index_column_name> ]"
+
+[[obligation]]
+id = "pg.dml.insert.o191"
+kind = "required_operand_missing"
+required = true
+target = "<index_column_name> in [ , <index_column_name> ]"
+note = "omit <index_column_name>"
+
+[[obligation]]
+id = "pg.dml.insert.o192"
+kind = "operand_type_class"
+required = true
+target = "<index_column_name> in [ , <index_column_name> ]"
+note = "a valid identifier"
+
+[[obligation]]
+id = "pg.dml.insert.o193"
+kind = "negative_neighbour"
+required = true
+target = "<index_column_name> in [ , <index_column_name> ]"
+note = "a string literal in place of <index_column_name>"
+
+[[obligation]]
+id = "pg.dml.insert.o194"
+kind = "option_present"
+required = true
+target = "[ WHERE <index_predicate> ]"
+
+[[obligation]]
+id = "pg.dml.insert.o195"
+kind = "option_absent"
+required = true
+target = "[ WHERE <index_predicate> ]"
+
+[[obligation]]
+id = "pg.dml.insert.o196"
+kind = "required_operand_missing"
+required = true
+target = "<index_predicate> in [ WHERE <index_predicate> ]"
+note = "omit <index_predicate>"
+
+[[obligation]]
+id = "pg.dml.insert.o197"
+kind = "operand_type_class"
+required = true
+target = "<index_predicate> in [ WHERE <index_predicate> ]"
+note = "a valid expression"
+
+[[obligation]]
+id = "pg.dml.insert.o198"
+kind = "required_operand_missing"
+required = true
+target = "<constraint_name> in [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ ,…"
+note = "omit <constraint_name>"
+
+[[obligation]]
+id = "pg.dml.insert.o199"
+kind = "operand_type_class"
+required = true
+target = "<constraint_name> in [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ ,…"
+note = "a valid identifier"
+
+[[obligation]]
+id = "pg.dml.insert.o200"
+kind = "negative_neighbour"
+required = true
+target = "<constraint_name> in [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ ,…"
+note = "a string literal in place of <constraint_name>"
 
 [[obligation]]
 id = "pg.dml.insert.o044"
@@ -3035,18 +3243,261 @@ target = "<conflict_target> in [ <conflict_target> ]"
 note = "a valid operand"
 
 [[obligation]]
-id = "pg.dml.insert.o047"
-kind = "required_operand_missing"
+id = "pg.dml.insert.o201"
+kind = "alternative"
 required = true
-target = "<conflict_action> in [ ON CONFLICT [ <conflict_target> ] <conflict_action> ]"
-note = "omit <conflict_action>"
+target = "{ <column_name> = { <expression> | DEFAULT } | ( <column_name> [ , ... ] )… → <column_name> = { <expression> | DEFAULT }"
 
 [[obligation]]
-id = "pg.dml.insert.o048"
+id = "pg.dml.insert.o202"
+kind = "alternative"
+required = true
+target = "{ <column_name> = { <expression> | DEFAULT } | (… → ( <column_name> [ , ... ] ) = [ ROW ] ( { <expression> | DEFAULT } [ , ... ] )"
+
+[[obligation]]
+id = "pg.dml.insert.o203"
+kind = "alternative"
+required = true
+target = "{ <column_name> = { <expression> | DEFAULT } | ( <column_name> [ , ...… → ( <column_name> [ , ... ] ) = ( <sub-SELECT> )"
+
+[[obligation]]
+id = "pg.dml.insert.o204"
+kind = "required_operand_missing"
+required = true
+target = "<column_name> in [ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] […"
+note = "omit <column_name>"
+
+[[obligation]]
+id = "pg.dml.insert.o205"
 kind = "operand_type_class"
 required = true
-target = "<conflict_action> in [ ON CONFLICT [ <conflict_target> ] <conflict_action> ]"
+target = "<column_name> in [ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] […"
+note = "a valid identifier"
+
+[[obligation]]
+id = "pg.dml.insert.o206"
+kind = "negative_neighbour"
+required = true
+target = "<column_name> in [ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] […"
+note = "a string literal in place of <column_name>"
+
+[[obligation]]
+id = "pg.dml.insert.o207"
+kind = "alternative"
+required = true
+target = "{ <expression> | DEFAULT } → <expression> #2"
+
+[[obligation]]
+id = "pg.dml.insert.o208"
+kind = "alternative"
+required = true
+target = "{ <expression> | DEFAULT } → DEFAULT #2"
+
+[[obligation]]
+id = "pg.dml.insert.o209"
+kind = "operand_type_class"
+required = true
+target = "<expression> in [ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] […"
+note = "a valid expression"
+
+[[obligation]]
+id = "pg.dml.insert.o210"
+kind = "required_operand_missing"
+required = true
+target = "<column_name> in [ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [… #2"
+note = "omit <column_name>"
+
+[[obligation]]
+id = "pg.dml.insert.o211"
+kind = "operand_type_class"
+required = true
+target = "<column_name> in [ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [… #2"
+note = "a valid identifier"
+
+[[obligation]]
+id = "pg.dml.insert.o212"
+kind = "negative_neighbour"
+required = true
+target = "<column_name> in [ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [… #2"
+note = "a string literal in place of <column_name>"
+
+[[obligation]]
+id = "pg.dml.insert.o213"
+kind = "option_present"
+required = true
+target = "[ , ... ] #3"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "pg.dml.insert.o214"
+kind = "option_absent"
+required = true
+target = "[ , ... ] #3"
+
+[[obligation]]
+id = "pg.dml.insert.o215"
+kind = "option_present"
+required = true
+target = "[ ROW ]"
+
+[[obligation]]
+id = "pg.dml.insert.o216"
+kind = "option_absent"
+required = true
+target = "[ ROW ]"
+
+[[obligation]]
+id = "pg.dml.insert.o217"
+kind = "alternative"
+required = true
+target = "{ <expression> | DEFAULT } → <expression> #3"
+
+[[obligation]]
+id = "pg.dml.insert.o218"
+kind = "alternative"
+required = true
+target = "{ <expression> | DEFAULT } → DEFAULT #3"
+
+[[obligation]]
+id = "pg.dml.insert.o219"
+kind = "operand_type_class"
+required = true
+target = "<expression> in [ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [… #2"
+note = "a valid expression"
+
+[[obligation]]
+id = "pg.dml.insert.o220"
+kind = "option_present"
+required = true
+target = "[ , ... ] #4"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "pg.dml.insert.o221"
+kind = "option_absent"
+required = true
+target = "[ , ... ] #4"
+
+[[obligation]]
+id = "pg.dml.insert.o222"
+kind = "required_operand_missing"
+required = true
+target = "<column_name> in [ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [… #3"
+note = "omit <column_name>"
+
+[[obligation]]
+id = "pg.dml.insert.o223"
+kind = "operand_type_class"
+required = true
+target = "<column_name> in [ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [… #3"
+note = "a valid identifier"
+
+[[obligation]]
+id = "pg.dml.insert.o224"
+kind = "negative_neighbour"
+required = true
+target = "<column_name> in [ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [… #3"
+note = "a string literal in place of <column_name>"
+
+[[obligation]]
+id = "pg.dml.insert.o225"
+kind = "option_present"
+required = true
+target = "[ , ... ] #5"
+note = "the list continued at least once"
+
+[[obligation]]
+id = "pg.dml.insert.o226"
+kind = "option_absent"
+required = true
+target = "[ , ... ] #5"
+
+[[obligation]]
+id = "pg.dml.insert.o227"
+kind = "required_operand_missing"
+required = true
+target = "<sub-SELECT> in [ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] […"
+note = "omit <sub-SELECT>"
+
+[[obligation]]
+id = "pg.dml.insert.o228"
+kind = "operand_type_class"
+required = true
+target = "<sub-SELECT> in [ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] […"
 note = "a valid operand"
+
+[[obligation]]
+id = "pg.dml.insert.o229"
+kind = "option_present"
+required = true
+target = "[ , <column_name> = <expression> ]"
+
+[[obligation]]
+id = "pg.dml.insert.o230"
+kind = "option_absent"
+required = true
+target = "[ , <column_name> = <expression> ]"
+
+[[obligation]]
+id = "pg.dml.insert.o231"
+kind = "required_operand_missing"
+required = true
+target = "<column_name> in [ , <column_name> = <expression> ]"
+note = "omit <column_name>"
+
+[[obligation]]
+id = "pg.dml.insert.o232"
+kind = "operand_type_class"
+required = true
+target = "<column_name> in [ , <column_name> = <expression> ]"
+note = "a valid identifier"
+
+[[obligation]]
+id = "pg.dml.insert.o233"
+kind = "negative_neighbour"
+required = true
+target = "<column_name> in [ , <column_name> = <expression> ]"
+note = "a string literal in place of <column_name>"
+
+[[obligation]]
+id = "pg.dml.insert.o234"
+kind = "required_operand_missing"
+required = true
+target = "<expression> in [ , <column_name> = <expression> ]"
+note = "omit <expression>"
+
+[[obligation]]
+id = "pg.dml.insert.o235"
+kind = "operand_type_class"
+required = true
+target = "<expression> in [ , <column_name> = <expression> ]"
+note = "a valid expression"
+
+[[obligation]]
+id = "pg.dml.insert.o236"
+kind = "option_present"
+required = true
+target = "[ WHERE <condition> ]"
+
+[[obligation]]
+id = "pg.dml.insert.o237"
+kind = "option_absent"
+required = true
+target = "[ WHERE <condition> ]"
+
+[[obligation]]
+id = "pg.dml.insert.o238"
+kind = "required_operand_missing"
+required = true
+target = "<condition> in [ WHERE <condition> ]"
+note = "omit <condition>"
+
+[[obligation]]
+id = "pg.dml.insert.o239"
+kind = "operand_type_class"
+required = true
+target = "<condition> in [ WHERE <condition> ]"
+note = "a valid expression"
 
 [[obligation]]
 id = "pg.dml.insert.o125"
@@ -3355,10 +3806,100 @@ required = true
 note = "the form without its required { DEFAULT VALUES | [ ( <column_name> [ , ... ] ) ] [ OVERRIDING { SYSTEM | USER } VALUE ] { VALUES ( { <expression> | DEFAULT } [ , ... ] ) [ , ( <expression> ) ] | <query> } }"
 
 [[obligation]]
-id = "pg.dml.insert.o084"
+id = "pg.dml.insert.o240"
 kind = "negative_neighbour"
 required = true
-note = "the form without its required CONFLICT in [ ON CONFLICT [ <conflict_target> ] <conflict_action> ]"
+note = "the form without its required CONFLICT in [ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ ,…"
+
+[[obligation]]
+id = "pg.dml.insert.o241"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ) in [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ , <index_column_name> ]…"
+
+[[obligation]]
+id = "pg.dml.insert.o242"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required { <index_column_name> | ( <index_expression> ) } in [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ , <index_column_name> ]…"
+
+[[obligation]]
+id = "pg.dml.insert.o243"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ON after CONFLICT in [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ , <index_column_name> ]…"
+
+[[obligation]]
+id = "pg.dml.insert.o244"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required CONSTRAINT in [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ , <index_column_name> ]…"
+
+[[obligation]]
+id = "pg.dml.insert.o245"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required DO in [ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ ,…"
+
+[[obligation]]
+id = "pg.dml.insert.o246"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required NOTHING in [ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ ,…"
+
+[[obligation]]
+id = "pg.dml.insert.o247"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required DO after CONFLICT in [ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ ,…"
+
+[[obligation]]
+id = "pg.dml.insert.o248"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required UPDATE in [ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ ,…"
+
+[[obligation]]
+id = "pg.dml.insert.o249"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required SET in [ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ ,…"
+
+[[obligation]]
+id = "pg.dml.insert.o250"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required { <expression> | DEFAULT } in [ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ ,…"
+
+[[obligation]]
+id = "pg.dml.insert.o251"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ) in [ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ ,…"
+
+[[obligation]]
+id = "pg.dml.insert.o252"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ( in [ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ ,…"
+
+[[obligation]]
+id = "pg.dml.insert.o253"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required ) in [ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ ,… #2"
+
+[[obligation]]
+id = "pg.dml.insert.o254"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required { <column_name> = { <expression> | DEFAULT } | ( <column_name> [ , ... ] ) = [ ROW ] ( { <expression> | DEFAULT } [ , ... ] ) | ( <column_name> [ , ... ] ) = ( <sub-SELECT> ) } in [ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ ,…"
+
+[[obligation]]
+id = "pg.dml.insert.o255"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ , <index_column_name> ] ) [ WHERE <index_predicate> ] | ON CONSTRAINT <constraint_name> } ] DO NOTHING | [ <conflict_target> ] DO UPDATE SET { <column_name> = { <expression> | DEFAULT } | ( <column_name> [ , ... ] ) = [ ROW ] ( { <expression> | DEFAULT } [ , ... ] ) | ( <column_name> [ , ... ] ) = ( <sub-SELECT> ) } [ , <column_name> = <expression> ] [ WHERE <condition> ] } in [ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ ,…"
 
 [[obligation]]
 id = "pg.dml.insert.o152"
@@ -3469,6 +4010,54 @@ id = "pg.dml.insert.o096"
 kind = "identifier_class"
 required = true
 target = "<column_name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "pg.dml.insert.o256"
+kind = "identifier_class"
+required = true
+target = "<index_column_name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "pg.dml.insert.o257"
+kind = "identifier_class"
+required = true
+target = "<index_column_name>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "pg.dml.insert.o258"
+kind = "identifier_class"
+required = true
+target = "<collation>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "pg.dml.insert.o259"
+kind = "identifier_class"
+required = true
+target = "<collation>"
+anchor = "doc.identifiers-syntax"
+note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "pg.dml.insert.o260"
+kind = "identifier_class"
+required = true
+target = "<constraint_name>"
+anchor = "doc.identifiers-syntax"
+note = "quoted: a double-quoted identifier with blanks and mixed case"
+
+[[obligation]]
+id = "pg.dml.insert.o261"
+kind = "identifier_class"
+required = true
+target = "<constraint_name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
@@ -5318,6 +5907,13 @@ note = "a sub-SELECT reading the updated row, with FROM and WHERE"
 
 [[obligation]]
 id = "pg.dml.update.o184"
+kind = "positive"
+required = true
+anchor = "doc.sql-update / Synopsis"
+note = "a quoted \"ROW\" ( ... ) source: a call of a function named ROW, not a row constructor; gram.y accepts it and analysis refuses it"
+
+[[obligation]]
+id = "pg.dml.update.o185"
 kind = "positive"
 required = true
 anchor = "doc.sql-update / Synopsis"

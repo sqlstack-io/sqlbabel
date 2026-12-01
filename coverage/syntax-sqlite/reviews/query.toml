@@ -151,3 +151,74 @@ note = "Re-read on the one point the earlier review held against it: the keyword
 
 [review.definitions]
 "sl.query.table-or-subquery.table" = "310c3a319f9dfbeb62230ded560ae74fd58550a7cfe1ab98052fa43201696a3e"
+
+[[review]]
+id = "sl-query-006"
+family = "query"
+parser_tree = "0d7acfbbaba7471cc5bb4d047347f3e7519197be"
+reviewed_utc = "2026-12-01T15:04:27Z"
+verdict = "changes_requested"
+forms = [
+  "sl.query.window-defn",
+]
+note = "Fold: distinct meaning needs distinct trees. The base window name is dropped: d23d203149fe `WINDOW w1 AS ( \"SELECT\" )`, 2b8a01801946 `WINDOW w1 AS ( \"w1 Q\" )` and cbc062e57ea6 `WINDOW w1 AS ( )` give one tree, as do `AS ( w2 )` and `AS ( )`. windowfunctions.html (Window Chaining) says the new window copies the base window's PARTITION BY and ORDER BY, so naming a base window changes the window. The tree must keep base-window-name."
+
+[review.fingerprints]
+"sl.query.window-defn" = "3c163d9444a013d3550af6049059cf0b7db29156c9dffa94f83b4eb00c4191f8"
+
+[review.definitions]
+"sl.query.window-defn" = "58a995b62ccef8866b046bfb8be9acbab772d0dd507efed0502d3ce794962462"
+
+[[review]]
+id = "sl-query-007"
+family = "query"
+parser_tree = "fc157868205fc992e716072160c2281cb05608dc"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "approved"
+forms = [
+  "sl.query.table-or-subquery.table",
+]
+note = "Re-read on the parser at 283474194 against the pinned SQLite 3.54.1 pages, the receipts at evidence 45087914, every tree that changed since the earlier review, the one-token screen and pairs of the form's own cases that share a tree. The one-token screen finds only identifier quoting of a keyword where only a name can stand: \"SELECT\", `SELECT` and 'SELECT' all name the same thing there (lang_keywords: quoted keywords are identifiers, and a single-quoted keyword where a string cannot stand is read as one). Run on SQLite 3.54.1 (apsw 3.54.1.0 build), all three spellings reach the same table, column, alias, index, savepoint and attached schema; only window names keep their quotes, which is why over-clause, window-defn and window-function-invocation are not in this approval."
+
+[review.fingerprints]
+"sl.query.table-or-subquery.table" = "6cad07440fe3eac9f07ff0027b246cf547e184c98cf12796df4b18ff80d07ea4"
+
+[review.definitions]
+"sl.query.table-or-subquery.table" = "310c3a319f9dfbeb62230ded560ae74fd58550a7cfe1ab98052fa43201696a3e"
+
+[[review]]
+id = "sl-query-008"
+family = "query"
+parser_tree = "fc157868205fc992e716072160c2281cb05608dc"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "changes_requested"
+forms = [
+  "sl.query.window-defn",
+]
+note = "Fold: `WINDOW w1 AS ( 'w2' )` and `WINDOW w1 AS ( w2 )` give one tree, because the base window name is stored with quoted:false whatever the spelling. lang_keywords reads a single-quoted token as a name only for a keyword where a string cannot stand, and w2 is no keyword; no receipt records a quoted base window name. SQLite 3.54.1 (the pinned version, run locally from the apsw 3.54.1.0 build, so not a recorded receipt) keeps quotes in window names it resolves (in OVER, ( \"w1\" ) and ( 'w1' ) do not reach window w1), so the tree should keep the quoting here too. The defect the earlier flip held against the form is fixed: the base window name is kept (`AS ( w2 )` differs from `AS ( )`)."
+
+[review.fingerprints]
+"sl.query.window-defn" = "14ef0986554d4206f863440868e68e3fbc5a763eaec82a30d9bddf590fa778b9"
+
+[review.definitions]
+"sl.query.window-defn" = "58a995b62ccef8866b046bfb8be9acbab772d0dd507efed0502d3ce794962462"
+
+[[review]]
+id = "sl-query-009"
+family = "query"
+parser_tree = "baff8f81e8add0e9f445a69baff8039cef1f57ad"
+reviewed_utc = "2026-12-01T19:44:03Z"
+verdict = "approved"
+forms = [
+  "sl.query.select-core.select",
+  "sl.query.window-defn",
+]
+note = "Re-read on the parser at 6a3b0c074 against the pinned SQLite 3.54.1 pages, the receipts at evidence b450be1b, every tree that changed, the one-token screen and pairs of the form's own cases that share a tree. What the earlier reviews held against these forms is settled. A window name is now kept as SQLite matches it, the token as written with its quotes, in WINDOW, OVER ( name ), OVER name and the base window, so w1, \"w1\", 'w1' and `w1` give different trees; the screen no longer flags any window-name quoting. Receipts on 3.54.1 show the quoted and bare names reach different windows: with WINDOW w1 AS ( ORDER BY c1 ) , \"w1\" AS ( ), OVER ( \"w1\" ) (over-clause k988565b98a88) and OVER \"w1\" (window-function-invocation k840c85ea87cd) read the frameless window, count 2, while OVER ( w1 ) (k778e852e2985) and OVER w1 (kd9e4177f2e05) read the ordered one, count 1; a base window ( \"w2\" ) (window-defn k7b59c0dca1c6) and ( w2 ) (k616df73848c0) do the same. select-core.select changes only in that kept quoting. = beside == in an UPDATE SET and a DO UPDATE SET is settled by receipt: UPDATE t9 SET c1 == 2 (sql-stmt k23eb0f9f3f4a) and ON CONFLICT ( c1 ) DO UPDATE SET c2 == 2 (upsert-clause kd0552daa3342) assign, and the value read back is 2. The other flags pass: == as the equals operator (lang_expr: Equals can be either = or ==), \"SELECT\" written in backquotes or single quotes where only a name can stand (lang_keywords), and \"COUNT\" or `COUNT` as the function COUNT (a quoted function name is looked up without its quotes: expr.function kddc41a0c1090 SELECT ( \"SELECT\" ( 1 ) ) fails with no such function: SELECT)."
+
+[review.fingerprints]
+"sl.query.select-core.select" = "aef6c161fdbe9ce71efe16f72ce066fa09e1370c8d3f71917f3aa2620db3764c"
+"sl.query.window-defn" = "b4a880033423b8c84d2869659e5fd143c9a6f150933f819c2ebb8bd86565dd4e"
+
+[review.definitions]
+"sl.query.select-core.select" = "021ea87bcd70bbe492dde3dabd1513dbb52afd9ac33feaf20de204cd4d0d63fe"
+"sl.query.window-defn" = "36bb836136df5073361686521b83b5b694c9d30d70c1f1815e3c04583bfd96cd"

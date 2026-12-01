@@ -9783,3 +9783,441 @@ note = "Re-read on the one point the earlier review held against it: the AS befo
 "pg.functions.json.json-to-recordset" = "c9b8ba9b76217a7d6da3f0f92edf888139ea23a462a02b03e567642ec6039f25"
 "pg.functions.json.jsonb-to-record" = "a3eeeb46198891528104470e95f5b0506f6fadd384b6ed9214111f37e646cde7"
 "pg.functions.json.jsonb-to-recordset" = "783b6b57a5d8af34730970b47d2c0761222683b7e4d7e96d0f8fbf462bae3010"
+
+[[review]]
+id = "pg-functions-272"
+family = "functions"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T12:49:48Z"
+verdict = "approved"
+forms = [
+  "pg.functions.admin.pg-split-walfile-name",
+  "pg.functions.admin.pg-walfile-name-offset",
+  "pg.functions.info.has-column-privilege",
+  "pg.functions.info.pg-get-expr",
+  "pg.functions.info.pg-input-error-info",
+  "pg.functions.json.json-populate-record",
+  "pg.functions.json.json-populate-recordset",
+  "pg.functions.json.jsonb-path-query",
+  "pg.functions.json.jsonb-path-query-tz",
+  "pg.functions.json.jsonb-populate-record",
+  "pg.functions.json.jsonb-populate-record-valid",
+  "pg.functions.json.jsonb-populate-recordset",
+  "pg.functions.srf.generate-series",
+  "pg.functions.textsearch.ts-parse",
+  "pg.functions.textsearch.ts-rank",
+  "pg.functions.textsearch.ts-rank-cd",
+  "pg.functions.textsearch.ts-stat",
+  "pg.functions.textsearch.ts-token-type",
+]
+note = "Re-read against the PostgreSQL 18.6 release SGML, the obligations, every case with its 18.6 receipt, and the strict parser's trees at tree 629988ab, after the set-returning calls moved into FROM and typed values replaced integer 1. Each positive is accepted and each negative is a 42601 syntax error. Placement and values follow the pinned pages: FROM for the set-returning functions as their examples show, a row-typed NULL :: PG_AM base and an array input for the recordsets, pg_attrdef's columns for pg_get_expr, a real[] weights array for ts_rank and ts_rank_cd, and a smallint column number and oids for has_column_privilege. jsonb_populate_record_valid gets jsonb, which pg_proc takes, although the page lists json. Every tree is a plain function call with its arguments in order, and none is opaque."
+
+[review.fingerprints]
+"pg.functions.admin.pg-split-walfile-name" = "9d205ca58f9faed2f54a87b436030ad3a26cd9937aa4803d9d89b489eabc285c"
+"pg.functions.admin.pg-walfile-name-offset" = "d91ce7b9d6f8768ba0472147e9cd84b01a07c564324471950083d8930c2b4da6"
+"pg.functions.info.has-column-privilege" = "57928d2503d8964ddbf69916cec024b730db6356397a76b58031d38d150211b6"
+"pg.functions.info.pg-get-expr" = "aa7f41b9e39e913fbcfeebc53adfb0a661f3b9c248278327af76a1588200dfbd"
+"pg.functions.info.pg-input-error-info" = "0376b74c8b80ac4b480e8af95d845bbcf092539dc6b2fb9e9f2ebb6256d9f425"
+"pg.functions.json.json-populate-record" = "56edf9b785d64febbeb6845e73cacb0f5b48c4eb216b8e4c4937aab4db4ae742"
+"pg.functions.json.json-populate-recordset" = "656a7bd4a70cbaf46a1a2ceeb8f1ae34b39bc14ee18a53903404f68690008389"
+"pg.functions.json.jsonb-path-query" = "1a54514c69b78e911995db09a45196353d1e782d2d743784b90e5a1373d303c7"
+"pg.functions.json.jsonb-path-query-tz" = "a46e0c0ac87af1f0f57a3f8f9c137e38e0dce619b386dbb5007b4c4ef7e83dfe"
+"pg.functions.json.jsonb-populate-record" = "057c3a1a74d1c27697c151e00b9eca03b2faf99217ed88464d193126bc4ea916"
+"pg.functions.json.jsonb-populate-record-valid" = "ceb86176aa62bb5c192e8e1afcca35685cb76e34134c7b7672c1e71d1b9e3df6"
+"pg.functions.json.jsonb-populate-recordset" = "668d0cdd4d39047e6c5e40000208c35b44d22cbc54d805aa3eff758900d0c011"
+"pg.functions.srf.generate-series" = "30e2127b6a8f38c4a24a4e137942c6508dd6bec15802486fa0534dd8f3ade4f2"
+"pg.functions.textsearch.ts-parse" = "b8b9fbbd66286801b5a48d15f138d7d410965ba18859e5beb8cf6775e0c2cbb2"
+"pg.functions.textsearch.ts-rank" = "5b58b458d38d34dc1dbfc0275d7a38f216e78c819e4d4ddbd4568cd16a982d9b"
+"pg.functions.textsearch.ts-rank-cd" = "cbe4607c11be75357a916d50f34abe91e2bddf98200266f6a26863cb1471c1da"
+"pg.functions.textsearch.ts-stat" = "6c0d155cec786ac4eedad00f99ee7500e82f43fa13f1a0649459ea9a22065da0"
+"pg.functions.textsearch.ts-token-type" = "ea552f5196475e17bfcf80eace7e47cb038ffda54c5629a82ffe318e127906ff"
+
+[review.definitions]
+"pg.functions.admin.pg-split-walfile-name" = "36cfc914d70da7981afb91b8ed2615dc07187cf782b4a6ca6d8cc17e078a16e4"
+"pg.functions.admin.pg-walfile-name-offset" = "b46df715a0d459e9572d440efcbadb0a67757948af77a16a551d8a228a18ef74"
+"pg.functions.info.has-column-privilege" = "276128b412d43abbb6b8c941c24d492016a717354891df42ba085e5d05e24dc5"
+"pg.functions.info.pg-get-expr" = "640571e9ff5cf66d829f3ad89b8d8879f5a123c2a261300c6a7fded38b518770"
+"pg.functions.info.pg-input-error-info" = "5bb7506bfbe9deda9e86bfcaac79ccd76da598c1f8b2326cebe1685c66b145b9"
+"pg.functions.json.json-populate-record" = "d54eb1b693740133d8934fef962d9ed1091435d98397b792ee728c00d5c1f9ad"
+"pg.functions.json.json-populate-recordset" = "34095f7c03cf382bc4f6285a4b0c2b1e64a9511289653e41ef04f9a5280360c9"
+"pg.functions.json.jsonb-path-query" = "ecd9dea3bf49f1782d8395b72c8bad97eb6d759c0d130dc2e40f61cb82e6c3c6"
+"pg.functions.json.jsonb-path-query-tz" = "5ceff5bf7c0a422d14aa712031f5039280ba97bf21c1ed198882c139982df569"
+"pg.functions.json.jsonb-populate-record" = "ebac16bb4c4433e664147402dfac03040bef0f5560b0135da410f0091ed1fe0f"
+"pg.functions.json.jsonb-populate-record-valid" = "c27e16c922f220ed382d1aa37de12412c365098e6e46f2bab19123994c4a89f9"
+"pg.functions.json.jsonb-populate-recordset" = "1c91760f0da0bcd1d25d318cbc5395e420c45fe92059ff6f8423488a3a44a917"
+"pg.functions.srf.generate-series" = "00dcccb8e7186ff246a5fab489c6f721f26e9cc0cd9b3443a553f087b6531947"
+"pg.functions.textsearch.ts-parse" = "14744f9e03b5a1efe98cf91faae8458a3527c662ed9af47f627838f9e510f8d6"
+"pg.functions.textsearch.ts-rank" = "e219b3d79c601307698a5961b083b5a72bcb8493fa49ddad49051329b354899d"
+"pg.functions.textsearch.ts-rank-cd" = "423794be9ead480faa7803565884851e86d50222e3d9c56d5d1f22eabaab2b98"
+"pg.functions.textsearch.ts-stat" = "7b93bce606e7e0d037744f019c84a2974ea3034a59fdbf2063abf5ab100dce93"
+"pg.functions.textsearch.ts-token-type" = "0a0cd5cc066e4f2eb7e4e933b28cbd2d3406fb07a231f0b879d3b8330aee31a4"
+
+[[review]]
+id = "pg-functions-273"
+family = "functions"
+parser_tree = "7ddc8165db197a85452a7cf7b04e451fc2e92765"
+reviewed_utc = "2026-12-01T13:38:39Z"
+verdict = "approved"
+forms = [
+  "pg.functions.binarystring.overlay-placing-from",
+  "pg.functions.binarystring.position-in",
+  "pg.functions.binarystring.substring",
+  "pg.functions.binarystring.trim-from",
+  "pg.functions.bitstring.overlay-placing-from",
+  "pg.functions.bitstring.position-in",
+  "pg.functions.bitstring.substring",
+  "pg.functions.string.overlay-placing-from",
+  "pg.functions.string.position-in",
+  "pg.functions.string.substring",
+  "pg.functions.string.substring-from",
+  "pg.functions.string.substring-from-for",
+  "pg.functions.string.substring-similar-escape",
+  "pg.functions.string.trim-from",
+]
+note = "Re-read against the PostgreSQL 18.6 release SGML, gram.y's substr_list, position_list, overlay_list and trim_list, the obligations, every case with its 18.6 receipt, and the strict parser's trees at tree 7ddc8165. Each call keeps its keywords as written and in source order: POSITION x IN y, OVERLAY with PLACING, FROM and FOR, SUBSTRING with FROM and FOR (FOR before FROM stays so), SIMILAR and ESCAPE, and TRIM with LEADING, TRAILING or BOTH and FROM, bytes before FROM as the operand. The comma spellings of SUBSTRING and OVERLAY stay plain calls, and POSITION with a comma is refused, since gram.y has no plain spelling for it. Each positive is accepted or, for the two pattern forms, fails only at run time on an escape of the right type; each negative is a 42601. The one-token screen finds no variant with the same tree, and no two of a form's cases share one. The page asks for at least one of start and count, so substring's FROM or FOR is a required choice, and the bare call, which gram.y reads as substring(x), is rightly no negative; the bytea trim without bytes to remove is likewise withdrawn."
+
+[review.fingerprints]
+"pg.functions.binarystring.overlay-placing-from" = "0c70fc2d5e85f053412682984aafdd28d5df678cd245625eda6bdd83d9334c48"
+"pg.functions.binarystring.position-in" = "745e5ca528bc7dc8ed825e4785a6f287e4020a4c4bc48ccc3c6982ea514eb5be"
+"pg.functions.binarystring.substring" = "3286200ebcf7df00e024cec92b7e774e089c039f2b34608174b21de556e5de15"
+"pg.functions.binarystring.trim-from" = "db74fbaa0417be2a3d144d104d37cb0d025fb2c9a61f383313b9f4c30e6e284c"
+"pg.functions.bitstring.overlay-placing-from" = "8896710d6172d98ed10f2584baaaa882b32c3bfe49a26df310bf054d2c1bbfde"
+"pg.functions.bitstring.position-in" = "1d8d04bf603666c5f0aa461ffc8e14bb119d9bd1bd773076932986d36126778b"
+"pg.functions.bitstring.substring" = "48ebcb22f5a5911a7208f5daf129e68349081d3b0f9e7990cb28574d73e97275"
+"pg.functions.string.overlay-placing-from" = "ae44d7d5a52fef1145126d223d8a30ac64ee308e3fd036763e2afe6c059287a8"
+"pg.functions.string.position-in" = "366b35278ae1de2e801af45b61b42722903ecd5dab34c54e9bd5829606747bd6"
+"pg.functions.string.substring" = "f0c2b3ac4749c3a5995b819b13b1db46200c1caf83b478dd3e876b8243d28908"
+"pg.functions.string.substring-from" = "8fcbfd4a8c91f134e514c330da6372c7f2a10041584f0460ca4d33d64cf0b2af"
+"pg.functions.string.substring-from-for" = "0cead8d88554ce6a712c1411a74790cdc95472345139abaf88a06e1fbd3f9c2d"
+"pg.functions.string.substring-similar-escape" = "eaf98cb56ebb527e9d483309b41b1f99b1377c433b6f02ef7b9ef581d9c053c4"
+"pg.functions.string.trim-from" = "718590b36b1c74bab607f9c79afe91c2ee79b878c8ad364f80a50c61cf3b4045"
+
+[review.definitions]
+"pg.functions.binarystring.overlay-placing-from" = "b92ccbbb36f5c1d7fc915093fe1a48f5bebe86d0fa9aa02da9ca2628ad4dfb13"
+"pg.functions.binarystring.position-in" = "6292e0e96066054eeda8266c00d3ffbf27ce0baf7ce4aaccc49da733f3ae47f2"
+"pg.functions.binarystring.substring" = "0493a4f0e4a29970135391d9d1f781da2958073da2822169ea73c9f67e085ec6"
+"pg.functions.binarystring.trim-from" = "cc013591aa78aef069d33ecff284ae75e3c39140e0fff4fc3b5e63549d8dec40"
+"pg.functions.bitstring.overlay-placing-from" = "52f11e8a0d16db4f03429654ff26221ac056edec3b98fa62e0fdaecd2b95cbe4"
+"pg.functions.bitstring.position-in" = "ef78a9dbf381475fcaa0c85bcd2fc954fd58df52ba8d88d2d30fcb0d04f998c4"
+"pg.functions.bitstring.substring" = "298e17216dda7ae866356e322ebcf0123be98ff7609517b1874a7954f097f3de"
+"pg.functions.string.overlay-placing-from" = "590fdd4a77986e04e1e32b0296929e692abee328d6f6f020680cc3b306a58aa7"
+"pg.functions.string.position-in" = "a075dfb615ae6deba48a10b5beae6c640ead92744b445ca3decbd791655fe66e"
+"pg.functions.string.substring" = "265e28d4ffa107e3a430706a43ecaa36bebb78432117fc82c6f4e1f6068546aa"
+"pg.functions.string.substring-from" = "9048abd4c0ef76a2ac3e07e9a66fc1ddf3042b49c80275a29d516bd458d6b3a4"
+"pg.functions.string.substring-from-for" = "08dff2e9b8dbda0e8848b29e7ca1723306805300bb719c290aae19ae3c318b4a"
+"pg.functions.string.substring-similar-escape" = "7ae202e626f718b2d920052a756d7c3bd748d5506a8aa8674453b4e5274f0ece"
+"pg.functions.string.trim-from" = "8b6dab2aa56e64c13cce872b878e5302ab0d562c3a3acfe33bffdf45d7b4ee02"
+
+[[review]]
+id = "pg-functions-274"
+family = "functions"
+parser_tree = "7ddc8165db197a85452a7cf7b04e451fc2e92765"
+reviewed_utc = "2026-12-01T13:38:39Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.binarystring.trim",
+]
+note = "Tree: the bare spelling loses TRIM. o001 `SELECT TRIM ( BYTEA 'ab' , BYTEA 'ab' )` gives the plain call btrim('ab'::bytea, 'ab'::bytea), the same tree as the call written btrim ( BYTEA 'ab' , BYTEA 'ab' ). gram.y lowers the TRIM spelling to pg_catalog.btrim, while an unqualified btrim resolves through search_path, and the page documents trim, not btrim, so the two can differ in meaning. The LEADING, TRAILING and BOTH spellings are kept as TRIM calls, so the bare one should be too. Obligations, cases and receipts hold."
+
+[review.fingerprints]
+"pg.functions.binarystring.trim" = "58ff36a7cb0125da45d07b8490047fe0227457b54a5190528e3d10385be78d8f"
+
+[review.definitions]
+"pg.functions.binarystring.trim" = "c556545cbe397f636a12927d48431bd047143552832299a3732bd8c731b5abbe"
+
+[[review]]
+id = "pg-functions-275"
+family = "functions"
+parser_tree = "7ddc8165db197a85452a7cf7b04e451fc2e92765"
+reviewed_utc = "2026-12-01T13:38:39Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.trim",
+]
+note = "Tree: the bare spelling loses TRIM. o001 `SELECT TRIM ( 'day' )` gives the plain call btrim('day'), the same tree as `SELECT btrim ( 'day' )`; `TRIM ( 'day' , 'd' )` and `btrim ( 'day' , 'd' )` also share one tree. gram.y lowers the TRIM spelling to pg_catalog.btrim, while an unqualified btrim resolves through search_path, and the page documents trim, not btrim, so the two can differ in meaning. TRIM ( BOTH 'day' , 'd' ) is kept as a TRIM call, so the bare spelling should be one too. Obligations, cases and receipts hold."
+
+[review.fingerprints]
+"pg.functions.string.trim" = "4c84f987780c77aa98472b9dbfa582efa9dec3ff3c0573560a0a83e0358878a6"
+
+[review.definitions]
+"pg.functions.string.trim" = "3704687532dbea32e2526fb4f2bf6420c295dcc92c4a092da8f6240d0da979a9"
+
+[[review]]
+id = "pg-functions-276"
+family = "functions"
+parser_tree = "bcb05fe0809294772fbe2736fd523635b60eb3a7"
+reviewed_utc = "2026-12-01T13:56:51Z"
+verdict = "approved"
+forms = [
+  "pg.functions.binarystring.trim",
+  "pg.functions.string.trim",
+]
+note = "Re-read against the PostgreSQL 18.6 release SGML (func.sgml:2941 for text, func.sgml:4514 for bytea), gram.y's trim_list and its TRIM productions, the obligations, every case with its 18.6 receipt, and the strict parser's trees at tree bcb05fe0. The bare spelling TRIM ( x [, y] ) is now a TRIM keyword call with no options, so it no longer shares a tree with a written btrim call, which resolves to whatever btrim the search path finds while gram.y calls pg_catalog.btrim. It also stays apart from TRIM ( BOTH x ), the documented default, and from TRIM ( FROM x ), since the tree keeps what is written. The one-token screen tries 522 variants of the 10 accepted cases and finds none with the same tree, and no two of a form's cases share one. Each positive is accepted and each negative is a 42601, as before."
+
+[review.fingerprints]
+"pg.functions.binarystring.trim" = "70a5d70c665908e4b5d4a8462562edc311975fe3dda493e79dc3fbe75cb94ac5"
+"pg.functions.string.trim" = "4cdf2c673a1fe2525a6867b21fa48e7116b1c88d2416502ba942e98af7f2f2ea"
+
+[review.definitions]
+"pg.functions.binarystring.trim" = "c556545cbe397f636a12927d48431bd047143552832299a3732bd8c731b5abbe"
+"pg.functions.string.trim" = "3704687532dbea32e2526fb4f2bf6420c295dcc92c4a092da8f6240d0da979a9"
+
+[[review]]
+id = "pg-functions-277"
+family = "functions"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.aggregate.json-arrayagg",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `SELECT JSON_ARRAYAGG ( 1 )` and `SELECT JSON_ARRAYAGG ( 1 ABSENT ON NULL )` give one tree (context-dependent default: json_array (func.sgml:16474) and json_arrayagg (func.sgml:22328) say only what ABSENT ON NULL does, not that it is the default, while json_object's default is NULL ON NULL)."
+
+[review.fingerprints]
+"pg.functions.aggregate.json-arrayagg" = "c396d03f7dd6eab9f9e3ae338454041b859f140ed8dd21c0de3bca206c464bd1"
+
+[review.definitions]
+"pg.functions.aggregate.json-arrayagg" = "3037a1db0ab1a5580bc7b6e67793b6d4c896059ac3ad6a5a0d0f7995fb80702c"
+
+[[review]]
+id = "pg-functions-278"
+family = "functions"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.aggregate.json-objectagg",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `SELECT JSON_OBJECTAGG ( 1 :1 )` and `SELECT JSON_OBJECTAGG ( 1 :1 WITHOUT UNIQUE )` give one tree (no page says WITHOUT UNIQUE [KEYS] is the default (func.sgml:16571, 16654, 16744 describe only WITH UNIQUE)). `SELECT JSON_OBJECTAGG ( 1 :1 WITHOUT UNIQUE )` and `SELECT JSON_OBJECTAGG ( 1 VALUE 1 )` give one tree (no page says WITHOUT UNIQUE [KEYS] is the default (func.sgml:16571, 16654, 16744 describe only WITH UNIQUE))."
+
+[review.fingerprints]
+"pg.functions.aggregate.json-objectagg" = "7b1f07946ed8e6ebeb69f2e569d52ec5479b3616166b5d7eab5392617ecaf557"
+
+[review.definitions]
+"pg.functions.aggregate.json-objectagg" = "c83d415f6af6344dff8476b56cd20d2a97f522cb7b16c032009d9a2c4dfc8363"
+
+[[review]]
+id = "pg-functions-279"
+family = "functions"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.json",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `SELECT JSON ( 1 )` and `SELECT JSON ( 1 WITHOUT UNIQUE )` give one tree (no page says WITHOUT UNIQUE [KEYS] is the default (func.sgml:16571, 16654, 16744 describe only WITH UNIQUE))."
+
+[review.fingerprints]
+"pg.functions.json.json" = "9c08036cf84b3914a35cff7566a9d4ee22cb7b92f74839a16963dbe2eff17c46"
+
+[review.definitions]
+"pg.functions.json.json" = "4b8e0b546f598b387d4412a984a4d006954f7c3d58ffd61246388fb65094ad97"
+
+[[review]]
+id = "pg-functions-280"
+family = "functions"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.json-array",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `SELECT JSON_ARRAY ( 1 )` and `SELECT JSON_ARRAY ( 1 ABSENT ON NULL )` give one tree (context-dependent default: json_array (func.sgml:16474) and json_arrayagg (func.sgml:22328) say only what ABSENT ON NULL does, not that it is the default, while json_object's default is NULL ON NULL)."
+
+[review.fingerprints]
+"pg.functions.json.json-array" = "6554645374939c6db1e3f03d71518e7ca6dff3634006f7a2fc71481708739b8a"
+
+[review.definitions]
+"pg.functions.json.json-array" = "71b8534cc22fc4fbf00c034ce3d9e17cb3cf3f72025d5b3c869f999b4cca807e"
+
+[[review]]
+id = "pg-functions-281"
+family = "functions"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.json-object-value-format-json-encoding",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `SELECT JSON_OBJECT ( 1 :1 )` and `SELECT JSON_OBJECT ( 1 :1 WITHOUT UNIQUE )` give one tree (no page says WITHOUT UNIQUE [KEYS] is the default (func.sgml:16571, 16654, 16744 describe only WITH UNIQUE)). `SELECT JSON_OBJECT ( 1 :1 WITHOUT UNIQUE )` and `SELECT JSON_OBJECT ( 1 VALUE 1 )` give one tree (no page says WITHOUT UNIQUE [KEYS] is the default (func.sgml:16571, 16654, 16744 describe only WITH UNIQUE))."
+
+[review.fingerprints]
+"pg.functions.json.json-object-value-format-json-encoding" = "3934b114c1c76ad37c4e89dab235d82a5074fdcc8055ab3f05caed78ebd0aae8"
+
+[review.definitions]
+"pg.functions.json.json-object-value-format-json-encoding" = "98972c74f64ef7a156e519304f6ccbf2dd7fb4bd91e9973f4e89750a2e18f4ef"
+
+[[review]]
+id = "pg-functions-282"
+family = "functions"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.xml.xmltable-passing-columns",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `SELECT * FROM XMLTABLE ( 1 PASSING 1 COLUMNS t1 INT NULL )` and `SELECT * FROM XMLTABLE ( 1 PASSING BY REF 1 COLUMNS t1 INT )` give one tree (no page says an XMLTABLE column is NULL by default (func.sgml:15479 documents only NOT NULL)). `SELECT * FROM XMLTABLE ( 1 PASSING 1 COLUMNS t1 INT )` and `SELECT * FROM XMLTABLE ( 1 PASSING 1 COLUMNS t1 INT NULL )` give one tree (no page says an XMLTABLE column is NULL by default (func.sgml:15479 documents only NOT NULL)). `SELECT * FROM XMLTABLE ( 1 PASSING 1 COLUMNS t1 INT NULL )` and `SELECT * FROM XMLTABLE ( 1 PASSING 1 COLUMNS t1 INT )` give one tree (no page says an XMLTABLE column is NULL by default (func.sgml:15479 documents only NOT NULL))."
+
+[review.fingerprints]
+"pg.functions.xml.xmltable-passing-columns" = "824efa0554e6e789ae39beefcf2a3f1d26360189dc1d7e5523e8792deb419231"
+
+[review.definitions]
+"pg.functions.xml.xmltable-passing-columns" = "83f41a893d3c868dc27c6fa77f879058dc71418dc9bc64c48e5c11abac2d53cb"
+
+[[review]]
+id = "pg-functions-283"
+family = "functions"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "approved"
+forms = [
+  "pg.functions.datatype-xml.xmlserialize-as",
+]
+resolves = ["pg-functions-240"]
+note = "Re-read on the one point the earlier review held against it: SELECT XMLSERIALIZE ( DOCUMENT XML '<a/>' AS TEXT NO INDENT ) has the tree of the call without the option. The pinned PostgreSQL 18.6 docs say NO INDENT is the default (datatype.sgml:4535, \"NO INDENT (which is the default)\"), so the two spellings mean the same and one tree is right; INDENT keeps its own tree. DOCUMENT, CONTENT and INDENT stay fixed labels no name can replace. Fingerprint and definition are those of the earlier full review, whose other findings held, so the form is approved."
+
+[review.fingerprints]
+"pg.functions.datatype-xml.xmlserialize-as" = "101e67b3c54ec078b909c36735de3de1c6afc4fa54710fa23e4a9acc1a1b4b7b"
+
+[review.definitions]
+"pg.functions.datatype-xml.xmlserialize-as" = "bda58c1a89accdafef5d441d073ab845969268d6ddc9ab376345d0e579f2dfec"
+
+[[review]]
+id = "pg-functions-284"
+family = "functions"
+parser_tree = "b41f0d27679796f4e703efb1aa098f7cedfd9cd9"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "approved"
+forms = [
+  "pg.functions.admin.pg-replication-origin-xact-setup",
+  "pg.functions.datetime.date-add",
+  "pg.functions.datetime.date-subtract",
+  "pg.functions.datetime.date-trunc",
+  "pg.functions.datetime.pg-sleep-until",
+  "pg.functions.formatting.to-char",
+  "pg.functions.srf.generate-series",
+  "pg.functions.xml.xmltable-passing-columns",
+]
+note = "Re-read on the parser at 283474194 against the pinned PostgreSQL 18.6 SGML, the receipts at evidence 45087914, every tree that changed since the earlier review, the one-token screen and pairs of the form's own cases that share a tree. The admin, datetime, formatting and generate-series forms change only in the cast name of TIMESTAMPTZ or TIMETZ, now a custom type name. In XMLTABLE a column's NULL is now kept apart from a bare column, which the earlier review held against it, and BY REF and BY VALUE are accepted but ignored (func.sgml:15355)."
+
+[review.fingerprints]
+"pg.functions.admin.pg-replication-origin-xact-setup" = "3eb47f6c5d124e242fd7e0aa7b413e8230db735209caadaaab87d538590be2c5"
+"pg.functions.datetime.date-add" = "18344ba9731ec0e0d789e9e805a06ce942c10d244c37104e61e84ebe81e90d67"
+"pg.functions.datetime.date-subtract" = "adaef6a7d73461fdc45984af40d55fd647a2d2ba0cc4f8316f65f493eaf0eaea"
+"pg.functions.datetime.date-trunc" = "3089a8b695854297d97dc9bf7a37624c92d0bac55b7eecde56d0278aec39838e"
+"pg.functions.datetime.pg-sleep-until" = "09ae22d1f11c5f322ffde0a2730a9fbe596eb67ad2c81350b5a17cfbf2d24c11"
+"pg.functions.formatting.to-char" = "7ea826f1227623d3e319621426d89228eee1e832a2cc0879c3e3f59eec24b70a"
+"pg.functions.srf.generate-series" = "9b64a3c365756d4c989e96c617abcdac4001bad689bc41692ad72da426d18016"
+"pg.functions.xml.xmltable-passing-columns" = "832c8281851b90e065aff05cb53357c42a6aa12d9133d5b9ad2da68a63e81a2e"
+
+[review.definitions]
+"pg.functions.admin.pg-replication-origin-xact-setup" = "81791c5622b0873c8b65fa408e974f449273dd6a56e666cc988eda9df6fe8b4f"
+"pg.functions.datetime.date-add" = "383a122651bc364d47848c48e5480e67cf12a145910f6338ca8d6179f743c39d"
+"pg.functions.datetime.date-subtract" = "5a4322b858676112216aca18101fc86c352be18f5c6243aabfc823ac86284c98"
+"pg.functions.datetime.date-trunc" = "531c8af751e158d38d513e04c41b38714db19bd4f66c360b8b761bdf0f3e25a6"
+"pg.functions.datetime.pg-sleep-until" = "41c545c637ac11d06b1c8c561aa9c3b7d9fbbea80d5823ea08be99cac9c5a6d7"
+"pg.functions.formatting.to-char" = "09232fafcd72e728aab3f5c96141138c74894566ae63543a927eb87847413fee"
+"pg.functions.srf.generate-series" = "00dcccb8e7186ff246a5fab489c6f721f26e9cc0cd9b3443a553f087b6531947"
+"pg.functions.xml.xmltable-passing-columns" = "83f41a893d3c868dc27c6fa77f879058dc71418dc9bc64c48e5c11abac2d53cb"
+
+[[review]]
+id = "pg-functions-285"
+family = "functions"
+parser_tree = "b41f0d27679796f4e703efb1aa098f7cedfd9cd9"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.aggregate.json-arrayagg",
+]
+note = "Fold: `ENCODING \"UTF8\"` and `ENCODING UTF8` give one tree. UTF8 is not a PostgreSQL keyword, so the quoted spelling is a name, and syntax.sgml:193 says quoting makes a name case-sensitive while unquoted names fold to lower case, so the two are different names. No page says JSON encoding names compare case-insensitively, and no receipt records a quoted encoding name. Keep the quoting in the tree, or record a case that settles it. What the earlier review held against the form is fixed: ABSENT ON NULL and NULL ON NULL are now options of their own."
+
+[review.fingerprints]
+"pg.functions.aggregate.json-arrayagg" = "aa5726e118aa724ed8ddbf001c6e51d794b378eb9ddf6206565596862ce3eedc"
+
+[review.definitions]
+"pg.functions.aggregate.json-arrayagg" = "3037a1db0ab1a5580bc7b6e67793b6d4c896059ac3ad6a5a0d0f7995fb80702c"
+
+[[review]]
+id = "pg-functions-286"
+family = "functions"
+parser_tree = "b41f0d27679796f4e703efb1aa098f7cedfd9cd9"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.aggregate.json-objectagg",
+]
+note = "Fold: `ENCODING \"UTF8\"` and `ENCODING UTF8` give one tree. UTF8 is not a PostgreSQL keyword, so the quoted spelling is a name, and syntax.sgml:193 says quoting makes a name case-sensitive while unquoted names fold to lower case, so the two are different names. No page says JSON encoding names compare case-insensitively, and no receipt records a quoted encoding name. Keep the quoting in the tree, or record a case that settles it. What the earlier review held against the form is fixed: WITHOUT UNIQUE is kept, and `:` ~ VALUE (func.sgml:22344, with the example at 16588) and an omitted ~ NULL ON NULL (func.sgml:16584; json_objectagg behaves like json_object, 22349) are the page's own equivalences."
+
+[review.fingerprints]
+"pg.functions.aggregate.json-objectagg" = "66859b13539dfc1b7290b42e7e1214c904c49aeb7cc6ea20c3c5f66df5524d9c"
+
+[review.definitions]
+"pg.functions.aggregate.json-objectagg" = "c83d415f6af6344dff8476b56cd20d2a97f522cb7b16c032009d9a2c4dfc8363"
+
+[[review]]
+id = "pg-functions-287"
+family = "functions"
+parser_tree = "b41f0d27679796f4e703efb1aa098f7cedfd9cd9"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.json",
+]
+note = "Fold: `ENCODING \"UTF8\"` and `ENCODING UTF8` give one tree. UTF8 is not a PostgreSQL keyword, so the quoted spelling is a name, and syntax.sgml:193 says quoting makes a name case-sensitive while unquoted names fold to lower case, so the two are different names. No page says JSON encoding names compare case-insensitively, and no receipt records a quoted encoding name. Keep the quoting in the tree, or record a case that settles it. What the earlier review held against the form is fixed: WITHOUT UNIQUE is kept apart from the bare call."
+
+[review.fingerprints]
+"pg.functions.json.json" = "f51c899221ee371570bd4edadee150ec38dbb28a89bdcd3e2af5141df7ff0034"
+
+[review.definitions]
+"pg.functions.json.json" = "4b8e0b546f598b387d4412a984a4d006954f7c3d58ffd61246388fb65094ad97"
+
+[[review]]
+id = "pg-functions-288"
+family = "functions"
+parser_tree = "b41f0d27679796f4e703efb1aa098f7cedfd9cd9"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.json-array",
+]
+note = "Fold: `ENCODING \"UTF8\"` and `ENCODING UTF8` give one tree. UTF8 is not a PostgreSQL keyword, so the quoted spelling is a name, and syntax.sgml:193 says quoting makes a name case-sensitive while unquoted names fold to lower case, so the two are different names. No page says JSON encoding names compare case-insensitively, and no receipt records a quoted encoding name. Keep the quoting in the tree, or record a case that settles it. What the earlier review held against the form is fixed: ABSENT ON NULL is now an option of its own."
+
+[review.fingerprints]
+"pg.functions.json.json-array" = "81832c27ba17cd1c7e51e78b973421d0429584cd0eb3af416588e20d63f41ba3"
+
+[review.definitions]
+"pg.functions.json.json-array" = "71b8534cc22fc4fbf00c034ce3d9e17cb3cf3f72025d5b3c869f999b4cca807e"
+
+[[review]]
+id = "pg-functions-289"
+family = "functions"
+parser_tree = "b41f0d27679796f4e703efb1aa098f7cedfd9cd9"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.json-object-value-format-json-encoding",
+]
+note = "Fold: `ENCODING \"UTF8\"` and `ENCODING UTF8` give one tree. UTF8 is not a PostgreSQL keyword, so the quoted spelling is a name, and syntax.sgml:193 says quoting makes a name case-sensitive while unquoted names fold to lower case, so the two are different names. No page says JSON encoding names compare case-insensitively, and no receipt records a quoted encoding name. Keep the quoting in the tree, or record a case that settles it. What the earlier review held against the form is fixed: WITHOUT UNIQUE is kept, and `:` ~ VALUE (func.sgml:16565, example at 16588) and an omitted ~ NULL ON NULL (func.sgml:16584) are the page's own equivalences."
+
+[review.fingerprints]
+"pg.functions.json.json-object-value-format-json-encoding" = "ed5dfb65874654c05344292237db77aa0c42c011214a4906a3b7d8620443afe7"
+
+[review.definitions]
+"pg.functions.json.json-object-value-format-json-encoding" = "98972c74f64ef7a156e519304f6ccbf2dd7fb4bd91e9973f4e89750a2e18f4ef"
+
+[[review]]
+id = "pg-functions-290"
+family = "functions"
+parser_tree = "b41f0d27679796f4e703efb1aa098f7cedfd9cd9"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.json-serialize",
+]
+note = "Unchanged: every tree of this form is the one pg-functions-246 held against it. `... RETURNING TEXT FORMAT JSON ENCODING UTF8 )` still stores RETURNING, ENCODING and UTF8 as var tuples among the options, and ENCODING UTF8 appears only in a semantic_error case (kd94c6d6aa00c, 42804). The one-token screen also folds `ENCODING \"UTF8\"` into `ENCODING UTF8`, which no page or receipt supports (syntax.sgml:193: quoting makes a name case-sensitive)."
+
+[review.fingerprints]
+"pg.functions.json.json-serialize" = "acd3ff9d772a4c967cb40eb5bdc880470bc0bc98711751a37cb830871a3238c4"
+
+[review.definitions]
+"pg.functions.json.json-serialize" = "c59065b38753085363eaa28a136a86894ef6d0cf809bc0dff4432cfc096cc1cd"

@@ -7023,3 +7023,93 @@ note = "a table implementation overloaded with a scalar implementation"
 anchor = "doc.sql.statements.create-macro / Overloading"
 sql = "CREATE MACRO m1 ( ) AS TABLE ( SELECT 1 ) , ( p1 ) AS 1"
 context = "raw"
+
+# DuckDB 2.0.0's grammar reads seven type keywords as another type's name (INT as INTEGER, REAL as
+# FLOAT, DEC and NUMERIC as DECIMAL, CHAR, CHARACTER and NCHAR as VARCHAR). Quoted, each is a type
+# name of its own, which its parse tree keeps and its binder resolves; these cases record DuckDB
+# accepting the quoted spellings.
+
+[[limit]]
+form = "dd.expressions.data-types.integer"
+kind = "positive"
+note = "a double-quoted INT, a type name the binder resolves, not the keyword the grammar reads as INTEGER"
+anchor = "doc.sql.data-types.overview / General-Purpose Data Types"
+sql = "SELECT CAST ( NULL AS \"INT\" )"
+context = "raw"
+
+[[limit]]
+form = "dd.expressions.data-types.integer"
+kind = "positive"
+note = "a backquoted INT"
+anchor = "doc.sql.data-types.overview / General-Purpose Data Types"
+sql = "SELECT CAST ( NULL AS `INT` )"
+context = "raw"
+
+[[limit]]
+form = "dd.expressions.data-types.float"
+kind = "positive"
+note = "a double-quoted REAL, a type name, not the keyword the grammar reads as FLOAT"
+anchor = "doc.sql.data-types.overview / General-Purpose Data Types"
+sql = "SELECT CAST ( NULL AS \"REAL\" )"
+context = "raw"
+
+[[limit]]
+form = "dd.expressions.data-types.varchar"
+kind = "positive"
+note = "a double-quoted CHAR, a type name, not the keyword the grammar reads as VARCHAR"
+anchor = "doc.sql.data-types.overview / General-Purpose Data Types"
+sql = "SELECT CAST ( NULL AS \"CHAR\" )"
+context = "raw"
+
+[[limit]]
+form = "dd.expressions.data-types.decimal-prec-scale"
+kind = "positive"
+note = "a double-quoted NUMERIC with its modifiers, a type name, not the keyword the grammar reads as DECIMAL"
+anchor = "doc.sql.data-types.overview / General-Purpose Data Types"
+sql = "SELECT CAST ( NULL AS \"NUMERIC\" ( 18 , 3 ) )"
+context = "raw"
+
+# DuckDB 2.0.0 takes a string as a table, constraint, type or statement name, a quoted type name
+# that names a built-in type, and a trailing comma in a table's elements, an ENUM's members and a
+# select list. These cases record it accepting each spelling without the other errors of the
+# generated cases they vary (a duplicate column, a duplicate ENUM member, a typed PREPARE).
+
+[[limit]]
+form = "dd.ddl.create-table.named-check"
+kind = "positive"
+note = "a string table name"
+anchor = "doc.sql.statements.create-table / Check Constraints"
+sql = "CREATE TABLE 't1' ( c1 INTEGER , c2 INTEGER , CONSTRAINT k1 CHECK ( 1 ) )"
+context = "raw"
+
+[[limit]]
+form = "dd.ddl.create-table.named-check"
+kind = "positive"
+note = "double-quoted and backquoted column types, a string constraint name and a trailing comma"
+anchor = "doc.sql.statements.create-table / Check Constraints"
+sql = "CREATE TABLE t1 ( c1 \"INTEGER\" , c2 `INTEGER` , CONSTRAINT 'k1' CHECK ( 1 ) , )"
+context = "raw"
+
+[[limit]]
+form = "dd.ddl.create-type.or-replace"
+kind = "positive"
+note = "a string type name and a trailing comma after the last member"
+anchor = "doc.sql.statements.create-type / Examples"
+sql = "CREATE OR REPLACE TYPE 'n1' AS ENUM ( 'e1' , 'e2' , )"
+context = "raw"
+
+[[limit]]
+form = "dd.utility.prepare.prepare-as"
+kind = "positive"
+note = "a string statement name and a trailing comma in the select list"
+anchor = "doc.sql.statements.prepare / `PREPARE` / Syntax"
+sql = "PREPARE 's1' AS SELECT 1 ,"
+context = "raw"
+
+[[limit]]
+form = "dd.utility.prepare.prepare-as"
+kind = "positive"
+note = "a double-quoted parameter type and a trailing comma; any parameter type list is refused after parsing, as the generated cases record"
+anchor = "doc.sql.statements.prepare / `PREPARE` / Syntax"
+sql = "PREPARE s1 ( \"INTEGER\" , ) AS SELECT 1"
+context = "raw"

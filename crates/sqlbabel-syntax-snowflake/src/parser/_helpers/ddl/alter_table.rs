@@ -76,6 +76,7 @@ impl Parser {
                 actions.push(AlterTableAction::AlterColumn {
                     comment_written: None,
                     name,
+                    field_path: Vec::new(),
                     action,
                     use_modify_keyword: false,
                     column_keyword: column_keyword && self.is_snowflake(),

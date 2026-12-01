@@ -43,7 +43,8 @@ fn postgres_output_type(schema: &TypedShopSchema, sql: &str) -> Option<String> {
 
 /// The first output's type under Engine::Postgres, when the native parser reads one statement whole.
 pub(crate) fn native_postgres_output_type(schema: &TypedShopSchema, sql: &str) -> Option<String> {
-    let parsed = sqlbabel_syntax_postgres::parse_strict(sql)
+    sqlbabel_syntax_postgres::parse_strict(sql).ok()?;
+    let parsed = sqlbabel_syntax_postgres::parse(sql)
         .ok()
         .filter(|parsed| parsed.gaps.is_empty())?;
     let [statement] = parsed.statements.as_slice() else {
@@ -183,9 +184,11 @@ pub(crate) fn window_only_answers(name: &str) -> Vec<(&'static str, [bool; 3])> 
         .collect()
 }
 
-/// The one statement of `sql` as the native PostgreSQL parser reads it.
+/// The one statement of `sql` as the native PostgreSQL parser lowers it for analysis, once it reads `sql` whole.
 pub(crate) fn native_postgres_statement(sql: &str) -> Expression {
     sqlbabel_syntax_postgres::parse_strict(sql)
+        .unwrap_or_else(|failure| panic!("{sql}: {failure:?}"));
+    sqlbabel_syntax_postgres::parse(sql)
         .unwrap_or_else(|failure| panic!("{sql}: {failure:?}"))
         .statements
         .remove(0)

@@ -624,8 +624,11 @@ impl Parser<'_> {
                 self.at -= 1;
                 self.expect_kw("json")?;
                 let json_type: Option<String> = self.json_predicate_type();
-                let unique_keys: Option<JsonUniqueKeys> =
-                    self.json_key_uniqueness().then_some(JsonUniqueKeys::With);
+                let unique_keys: Option<JsonUniqueKeys> = match self.json_key_uniqueness() {
+                    Some(true) => Some(JsonUniqueKeys::With),
+                    Some(false) if self.written => Some(JsonUniqueKeys::Without),
+                    _ => None,
+                };
                 let node: Expression = Expression::IsJson(Box::new(IsJson {
                     this: left,
                     json_type,

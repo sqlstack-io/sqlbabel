@@ -175,6 +175,8 @@ pub const SORT_PAIR: usize = 2;
 pub const SORT_TRIPLE: usize = 3;
 /// The field naming the window an `OVER` reads.
 pub const WINDOW_NAME_FIELD: &str = "window_name";
+/// The field an `OVER name` written without parentheses repeats its name in.
+pub const WINDOW_ALIAS_FIELD: &str = "alias";
 /// The compound operator that alone takes `ALL`.
 pub const UNION_KIND: &str = "union";
 

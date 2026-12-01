@@ -1057,6 +1057,9 @@ impl Parser {
         };
 
         Ok(Expression::OnConflict(Box::new(OnConflict {
+            do_nothing: false,
+            do_update: Vec::new(),
+            do_update_assignments: Vec::new(),
             duplicate: None,
             expressions: Vec::new(),
             action,
@@ -1078,6 +1081,7 @@ impl Parser {
             let args = self.parse_expression_list()?;
             self.expect_token(TokenType::RParen)?;
             return Ok(Expression::Function(Box::new(Function {
+                name_clause: None,
                 argument_span: Default::default(),
                 name_span: Default::default(),
                 on_error: None,
@@ -1105,6 +1109,8 @@ impl Parser {
         let table = if self.match_token(TokenType::Dot) {
             let second_name = self.expect_identifier_or_safe_keyword_with_quoted()?;
             TableRef {
+                indexed_by: None,
+                not_indexed: false,
                 parenthesized: false,
                 sample_call: None,
                 name: second_name,
@@ -1120,6 +1126,7 @@ impl Parser {
                 final_: false,
                 table_sample: None,
                 hints: Vec::new(),
+                options: Vec::new(),
                 system_time: None,
                 partitions: Vec::new(),
                 identifier_func: None,
@@ -1338,6 +1345,8 @@ impl Parser {
             if self.match_token(TokenType::Dot) {
                 let table_name = self.expect_identifier_with_quoted()?;
                 TableRef {
+                    indexed_by: None,
+                    not_indexed: false,
                     parenthesized: false,
                     sample_call: None,
                     name: table_name,
@@ -1353,6 +1362,7 @@ impl Parser {
                     final_: false,
                     table_sample: None,
                     hints: Vec::new(),
+                    options: Vec::new(),
                     system_time: None,
                     partitions: Vec::new(),
                     identifier_func: None,
@@ -1366,6 +1376,8 @@ impl Parser {
                 }
             } else {
                 TableRef {
+                    indexed_by: None,
+                    not_indexed: false,
                     parenthesized: false,
                     sample_call: None,
                     name: second_name,
@@ -1381,6 +1393,7 @@ impl Parser {
                     final_: false,
                     table_sample: None,
                     hints: Vec::new(),
+                    options: Vec::new(),
                     system_time: None,
                     partitions: Vec::new(),
                     identifier_func: None,
@@ -1407,6 +1420,8 @@ impl Parser {
                 if self.match_token(TokenType::Dot) {
                     let table_name = self.expect_identifier_with_quoted()?;
                     TableRef {
+                        indexed_by: None,
+                        not_indexed: false,
                         parenthesized: false,
                         sample_call: None,
                         name: table_name,
@@ -1422,6 +1437,7 @@ impl Parser {
                         final_: false,
                         table_sample: None,
                         hints: Vec::new(),
+                        options: Vec::new(),
                         system_time: None,
                         partitions: Vec::new(),
                         identifier_func: None,
@@ -1435,6 +1451,8 @@ impl Parser {
                     }
                 } else {
                     TableRef {
+                        indexed_by: None,
+                        not_indexed: false,
                         parenthesized: false,
                         sample_call: None,
                         name: second_name,
@@ -1450,6 +1468,7 @@ impl Parser {
                         final_: false,
                         table_sample: None,
                         hints: Vec::new(),
+                        options: Vec::new(),
                         system_time: None,
                         partitions: Vec::new(),
                         identifier_func: None,

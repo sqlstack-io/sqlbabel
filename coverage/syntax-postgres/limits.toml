@@ -73,6 +73,33 @@ reason = "with_query spelled as its definition's name AS ( query ), so nesting g
 # Derived negatives that are valid PostgreSQL.
 
 [[suppress]]
+form = "pg.functions.binarystring.substring"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required { FROM <start integer> [ FOR <count integer> ] | FOR <count integer> }"
+reason = "without FROM or FOR the call is SUBSTRING ( x ), which gram.y reads as the plain call substring(x) (func_arg_list_opt); PostgreSQL refuses it only when no function matches (42883), so it is no parser negative"
+
+[[suppress]]
+form = "pg.functions.bitstring.substring"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required { FROM <start integer> [ FOR <count integer> ] | FOR <count integer> }"
+reason = "without FROM or FOR the call is SUBSTRING ( x ), which gram.y reads as the plain call substring(x) (func_arg_list_opt); PostgreSQL refuses it only when no function matches (42883), so it is no parser negative"
+
+[[suppress]]
+form = "pg.functions.string.substring"
+kind = "negative_neighbour"
+target = ""
+note = "the form without its required { FROM <start integer> [ FOR <count integer> ] | FOR <count integer> }"
+reason = "without FROM or FOR the call is SUBSTRING ( x ), which gram.y reads as the plain call substring(x) (func_arg_list_opt); PostgreSQL refuses it only when no function matches (42883), so it is no parser negative"
+
+[[suppress]]
+form = "pg.functions.binarystring.trim-from"
+kind = "required_operand_missing"
+target = "<bytesremoved bytea>"
+reason = "gram.y's trim_list takes FROM with no bytes to remove, so TRIM ( LEADING FROM BYTEA 'ab' ) parses and PostgreSQL refuses it only when it resolves the function; omitting them is no parser negative"
+
+[[suppress]]
 form = "pg.query.select.select"
 kind = "identifier_class"
 target = "<output_name>"
@@ -519,8 +546,8 @@ context = "raw"
 [[reading]]
 form = "pg.dml.insert"
 grammar_sha256 = "ac79f1af095557311dd1a001d3435dc52241911fc13259281fdc4e65ca9334d7"
-grammar = ["[ WITH [ RECURSIVE ] <with_query_name> AS ( <with_subquery> ) [ , <with_query_name> AS ( <with_subquery> ) ] ] INSERT INTO <table_name> [ AS <alias> ] { DEFAULT VALUES | [ ( <column_name> [, ...] ) ] [ OVERRIDING { SYSTEM | USER } VALUE ] { VALUES ( { <expression> | DEFAULT } [, ...] ) [ , ( <expression> ) ] | <query> } } [ ON CONFLICT [ <conflict_target> ] <conflict_action> ] [ RETURNING [ WITH ( { OLD | NEW } AS <output_alias> [ , NEW AS <output_alias> ] ) ] { * | <output_expression> [ [ AS ] <output_name> ] } [ , <output_expression> ] ]"]
-reason = "DEFAULT VALUES takes no column list and no OVERRIDING clause (gram.y insert_rest: DEFAULT VALUES is its own alternative); with_query and the VALUES, WITH ( ... ) and RETURNING lists written out as the generic rewrites write them"
+grammar = ["[ WITH [ RECURSIVE ] <with_query_name> AS ( <with_subquery> ) [ , <with_query_name> AS ( <with_subquery> ) ] ] INSERT INTO <table_name> [ AS <alias> ] { DEFAULT VALUES | [ ( <column_name> [, ...] ) ] [ OVERRIDING { SYSTEM | USER } VALUE ] { VALUES ( { <expression> | DEFAULT } [, ...] ) [ , ( <expression> ) ] | <query> } } [ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ , <index_column_name> ] ) [ WHERE <index_predicate> ] | ON CONSTRAINT <constraint_name> } ] DO NOTHING | [ <conflict_target> ] DO UPDATE SET { <column_name> = { <expression> | DEFAULT } | ( <column_name> [, ...] ) = [ ROW ] ( { <expression> | DEFAULT } [, ...] ) | ( <column_name> [, ...] ) = ( <sub-SELECT> ) } [ , <column_name> = <expression> ] [ WHERE <condition> ] } ] [ RETURNING [ WITH ( { OLD | NEW } AS <output_alias> [ , NEW AS <output_alias> ] ) ] { * | <output_expression> [ [ AS ] <output_name> ] } [ , <output_expression> ] ]"]
+reason = "DEFAULT VALUES takes no column list and no OVERRIDING clause (gram.y insert_rest: DEFAULT VALUES is its own alternative); with_query and the VALUES, WITH ( ... ) and RETURNING lists written out as the generic rewrites write them; the page's conflict_target and conflict_action definitions written in, the target's alternatives tried with DO NOTHING and every SET shape of DO UPDATE after an optional target, which the page requires but only parse analysis checks (gram.y opt_conf_expr, set_clause_list), with a second SET item written out"
 
 [[reading]]
 form = "pg.dml.copy.pre-9-0-from"
@@ -2185,6 +2212,26 @@ form = "pg.functions.string.parse-ident"
 grammar_sha256 = "36f341ed540c16eaa982fe732884dc45abf28bf71a28aadbe2996d43a8933c7f"
 grammar = ["PARSE_IDENT ( <qualified_identifier text> [ , <strict_mode boolean> ] )"]
 reason = "the signature writes a parameter's default as DEFAULT value, which is not call syntax: a call may leave out a trailing run of defaulted parameters, so each is optional from the first defaulted one on (gram.y func_arg_list takes the arguments given)"
+
+# Functions: readings of keyword calls whose synopses bracket every clause though one is required.
+
+[[reading]]
+form = "pg.functions.binarystring.substring"
+grammar_sha256 = "f38add0d9c2c7364ff618593559779a85cb76c4c77d9674bf697d1240bafb363"
+grammar = ["SUBSTRING ( <bytes bytea> { FROM <start integer> [ FOR <count integer> ] | FOR <count integer> } )"]
+reason = "the page says to provide at least one of start and count, though the synopsis brackets both: with neither, SUBSTRING ( x ) is the plain call substring(x), which no function matches (42883)"
+
+[[reading]]
+form = "pg.functions.bitstring.substring"
+grammar_sha256 = "c0cea3f060933ba8d016a98ed124e0f7185ac2a56be6b2965d414fbddbc15168"
+grammar = ["SUBSTRING ( <bits bit> { FROM <start integer> [ FOR <count integer> ] | FOR <count integer> } )"]
+reason = "the page says to provide at least one of start and count, though the synopsis brackets both: with neither, SUBSTRING ( x ) is the plain call substring(x), which no function matches (42883)"
+
+[[reading]]
+form = "pg.functions.string.substring"
+grammar_sha256 = "d29a8b377f2a80b0143bcc664fe64f491af34b7108830297d7785c74133c9996"
+grammar = ["SUBSTRING ( <string text> { FROM <start integer> [ FOR <count integer> ] | FOR <count integer> } )"]
+reason = "the page says to provide at least one of start and count, though the synopsis brackets both: with neither, SUBSTRING ( x ) is the plain call substring(x), which no function matches (42883)"
 
 # Functions: readings of SQL/JSON constructors whose synopses bracket parts gram.y requires.
 
@@ -7525,6 +7572,61 @@ target = "{ OLD | NEW }"
 note = "NEW first in a two-item WITH list (gram.y returning_with_clause: WITH ( returning_options ), a list of returning_option_kind AS ColId in any order)"
 anchor = "doc.sql-delete / Synopsis"
 sql = "DELETE FROM t1 RETURNING WITH ( NEW AS n1 , OLD AS o1 ) n1.c1 , o1.c1"
+context = "raw"
+
+# A partitioning strategy is an identifier gram.y compares with the strategies without regard to
+# case, so a quoted strategy is the strategy; these cases record PostgreSQL accepting it.
+
+[[limit]]
+form = "pg.ddl.create-table.table-name"
+kind = "positive"
+note = "a quoted partitioning strategy in upper case: gram.y's PartitionSpec takes an identifier and matches it without regard to case"
+anchor = "doc.sql-createtable / Synopsis"
+sql = "CREATE TABLE t1 ( c1 INT ) PARTITION BY \"RANGE\" ( c1 )"
+context = "raw"
+
+[[limit]]
+form = "pg.ddl.create-table.table-name"
+kind = "positive"
+note = "a quoted partitioning strategy in lower case"
+anchor = "doc.sql-createtable / Synopsis"
+sql = "CREATE TABLE t1 ( c1 INT ) PARTITION BY \"list\" ( c1 )"
+context = "raw"
+
+[[limit]]
+form = "pg.ddl.create-table.of"
+kind = "positive"
+note = "a quoted partitioning strategy after OF type_name"
+anchor = "doc.sql-createtable / Synopsis"
+sql = "CREATE TABLE t1 OF t2 PARTITION BY \"RANGE\" ( c1 )"
+context = "raw"
+
+[[limit]]
+form = "pg.ddl.create-table.partition-of"
+kind = "positive"
+note = "a quoted partitioning strategy after a partition bound"
+anchor = "doc.sql-createtable / Synopsis"
+sql = "CREATE TABLE t1 PARTITION OF t2 FOR VALUES IN ( 1 ) PARTITION BY \"Hash\" ( c1 )"
+context = "raw"
+
+# ENCODING is taken only with a bytea input, so the generated cases, which pass JSON, never showed it accepted.
+
+[[limit]]
+form = "pg.functions.json.json-serialize"
+kind = "positive"
+note = "FORMAT JSON ENCODING UTF8 on a bytea input, the only input ENCODING is allowed with"
+anchor = "doc.functions-json / Processing and Creating JSON Data"
+sql = "SELECT JSON_SERIALIZE ( CAST ( '{}' AS BYTEA ) FORMAT JSON ENCODING UTF8 RETURNING BYTEA )"
+context = "raw"
+
+# A quoted ROW is an identifier, so "ROW" ( ... ) calls a function, which an UPDATE refuses as a multiple-column source.
+
+[[limit]]
+form = "pg.dml.update"
+kind = "positive"
+note = "a quoted \"ROW\" ( ... ) source: a call of a function named ROW, not a row constructor; gram.y accepts it and analysis refuses it"
+anchor = "doc.sql-update / Synopsis"
+sql = "UPDATE t1 SET ( c1 , c2 ) = \"ROW\" ( 1 , 1 )"
 context = "raw"
 
 # A one-column assignment from a parenthesized value that is no sub-select and no ROW() is

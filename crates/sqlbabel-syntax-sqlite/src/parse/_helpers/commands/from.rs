@@ -238,9 +238,8 @@ impl Parser<'_> {
                     let alias: Option<TableAlias> = self.table_alias()?;
                     aliased(self.spanned(first, call), alias)
                 } else {
-                    let mut relation: TableRef = table(name);
                     let alias: Option<TableAlias> = self.table_alias()?;
-                    relation.hints.extend(self.indexed_option(false)?);
+                    let relation: TableRef = self.indexed_option(table(name), false)?;
                     aliased(Expression::Table(Box::new(relation)), alias)
                 }
             }

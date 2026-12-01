@@ -114,6 +114,8 @@ impl Parser {
         }
 
         Ok(Expression::CreateTable(Box::new(CreateTable {
+            strict: false,
+            without_rowid: false,
             name,
             on_cluster: None,
             columns,
@@ -285,6 +287,8 @@ impl Parser {
             Vec::new()
         };
         Ok(Expression::CreateTable(Box::new(CreateTable {
+            strict: false,
+            without_rowid: false,
             name,
             on_cluster: on_cluster.clone(),
             columns: Vec::new(),
@@ -354,6 +358,8 @@ impl Parser {
         } = leading;
 
         Ok(Expression::CreateTable(Box::new(CreateTable {
+            strict: false,
+            without_rowid: false,
             name,
             on_cluster: on_cluster.clone(),
             columns: Vec::new(),
@@ -462,6 +468,8 @@ impl Parser {
         let on_commit = { None };
 
         Ok(Expression::CreateTable(Box::new(CreateTable {
+            strict: false,
+            without_rowid: false,
             name,
             on_cluster: on_cluster.clone(),
             columns: Vec::new(),
@@ -560,6 +568,8 @@ impl Parser {
             None
         };
         Ok(Expression::CreateTable(Box::new(CreateTable {
+            strict: false,
+            without_rowid: false,
             name,
             on_cluster: on_cluster.clone(),
             columns: Vec::new(),
@@ -630,6 +640,8 @@ impl Parser {
         self.skip();
         let source_ref = self.parse_object_name_ref()?;
         Ok(Expression::CreateTable(Box::new(CreateTable {
+            strict: false,
+            without_rowid: false,
             name,
             on_cluster: on_cluster.clone(),
             columns: Vec::new(),
@@ -702,6 +714,8 @@ impl Parser {
 
         let tags = self.parse_tags()?;
         Ok(Expression::CreateTable(Box::new(CreateTable {
+            strict: false,
+            without_rowid: false,
             name,
             on_cluster: on_cluster.clone(),
             columns: Vec::new(),
@@ -778,6 +792,8 @@ impl Parser {
         };
 
         Ok(Expression::CreateTable(Box::new(CreateTable {
+            strict: false,
+            without_rowid: false,
             name,
             on_cluster: on_cluster.clone(),
             columns: Vec::new(),
@@ -857,6 +873,8 @@ impl Parser {
             subquery
         };
         Ok(Expression::CreateTable(Box::new(CreateTable {
+            strict: false,
+            without_rowid: false,
             name,
             on_cluster: on_cluster.clone(),
             columns: Vec::new(),

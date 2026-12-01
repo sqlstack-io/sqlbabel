@@ -3,7 +3,8 @@ name: Distributions
 # Builds and smoke tests the linux-x86_64 wheels when a pull request changes what goes into them,
 # and on every push to main, so a distribution-only failure shows at the landing rather than at the
 # next release. Both also run the command line's convert tests with DuckDB compiled in. Every
-# platform and the sdists build nightly and for each release. Neither blocks a landing.
+# platform and the sdists build nightly, for each release and when this workflow is run by hand.
+# Neither blocks a landing.
 on:
   push:
     branches: [main]
@@ -17,7 +18,14 @@ on:
       - "rust-toolchain.toml"
       - ".github/workflows/build-distributions.yml"
       - ".github/workflows/distributions.yml"
+      - ".github/scripts/maturin_from_pypi.sh"
   workflow_dispatch:
+    inputs:
+      maturin-fallback:
+        description: "Test the maturin fallback: make maturin-action's download fail, so every build uses maturin from PyPI"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -31,8 +39,10 @@ jobs:
     name: Distributions
     uses: ./.github/workflows/build-distributions.yml
     with:
-      platforms: ${{ github.event_name == 'workflow_dispatch' && '' || 'linux-x86_64' }}
+      # An empty list builds every platform. `a && '' || b` would always give b, as '' is false.
+      platforms: ${{ github.event_name != 'workflow_dispatch' && 'linux-x86_64' || '' }}
       sdist: ${{ github.event_name == 'workflow_dispatch' }}
+      maturin-fallback: ${{ inputs.maturin-fallback == true }}
 
   # The command line built with `bundled` alone, as the sqlbabel wheel compiles DuckDB in: no system
   # DuckDB.

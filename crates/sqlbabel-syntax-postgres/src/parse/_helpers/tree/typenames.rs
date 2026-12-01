@@ -2,12 +2,14 @@
 
 use sqlbabel_syntax::DataType;
 use sqlbabel_syntax::expressions::names::models::{Identifier, Literal};
+use sqlbabel_syntax::expressions::types::models::TypeSpelling;
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_col_label, is_type_function_name};
 use crate::parse::_helpers::tree::nodes::type_name_text;
 use crate::parse::constants::{
-    BIT_TYPE, CATALOGUE_SCHEMA, DEFAULT_LENGTH, FLOAT4_MAX_PRECISION, FLOAT8_MAX_PRECISION,
-    INTERVAL_FIELDS, INTERVAL_TYPE, NUMERIC_TYPE, SECOND_FIELD, SETOF_PREFIX, VARBIT_TYPE,
+    BIT_TYPE, CATALOGUE_SCHEMA, DEC_TYPE, DEFAULT_LENGTH, FLOAT4_MAX_PRECISION,
+    FLOAT8_MAX_PRECISION, INTERVAL_FIELDS, INTERVAL_TYPE, KEYWORD_SPELLED_TYPES, NUMERIC_TYPE,
+    SECOND_FIELD, SETOF_PREFIX, VARBIT_TYPE,
 };
 use crate::parse::errors::ParseError;
 use crate::parse::main::format_type::format_type;
@@ -298,7 +300,21 @@ impl Parser<'_> {
             }
             Some("decimal" | "dec" | "numeric") => {
                 self.at += 1;
-                self.modified_type(NUMERIC_TYPE)
+                match self.modified_type(NUMERIC_TYPE)? {
+                    DataType::Decimal {
+                        precision, scale, ..
+                    } if self.written && keyword == Some("dec") => Ok(DataType::Decimal {
+                        precision,
+                        scale,
+                        spelling: Some(TypeSpelling::Dec),
+                    }),
+                    DataType::Custom { name } if self.written && keyword == Some("dec") => {
+                        Ok(DataType::Custom {
+                            name: name.replacen(NUMERIC_TYPE, DEC_TYPE, 1),
+                        })
+                    }
+                    other => Ok(other),
+                }
             }
             Some("boolean") => {
                 self.at += 1;
@@ -483,6 +499,7 @@ impl Parser<'_> {
             .and_then(|last| self.tokens.get(last))
             .map_or(start, |token| token.end);
         let name: Option<&str> = match parts.as_slice() {
+            [name] if self.written && KEYWORD_SPELLED_TYPES.contains(&name.name.as_str()) => None,
             [name] => Some(&name.name),
             [schema, name] if schema.name == CATALOGUE_SCHEMA => Some(&name.name),
             _ => None,

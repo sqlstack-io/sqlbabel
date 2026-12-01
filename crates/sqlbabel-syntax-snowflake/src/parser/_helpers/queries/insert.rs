@@ -418,6 +418,7 @@ impl Parser {
             };
             self.expect_token(TokenType::RParen)?;
             function_target = Some(Box::new(Expression::Function(Box::new(Function {
+                name_clause: None,
                 argument_span: Default::default(),
                 name_span: Default::default(),
                 on_error: None,
@@ -455,6 +456,8 @@ impl Parser {
             };
             let trailing_comments = self.previous_trailing_comments().to_vec();
             TableRef {
+                indexed_by: None,
+                not_indexed: false,
                 parenthesized: false,
                 sample_call: None,
                 name,
@@ -470,6 +473,7 @@ impl Parser {
                 final_: false,
                 table_sample: None,
                 hints: Vec::new(),
+                options: Vec::new(),
                 system_time: None,
                 partitions: Vec::new(),
                 identifier_func: None,
@@ -484,6 +488,8 @@ impl Parser {
         } else {
             let trailing_comments = self.previous_trailing_comments().to_vec();
             TableRef {
+                indexed_by: None,
+                not_indexed: false,
                 parenthesized: false,
                 sample_call: None,
                 name: table_name,
@@ -498,6 +504,7 @@ impl Parser {
                 final_: false,
                 table_sample: None,
                 hints: Vec::new(),
+                options: Vec::new(),
                 system_time: None,
                 trailing_comments,
                 partitions: Vec::new(),
@@ -612,6 +619,8 @@ impl Parser {
                 let name = self.expect_identifier_with_quoted()?;
                 let trailing_comments = self.previous_trailing_comments().to_vec();
                 TableRef {
+                    indexed_by: None,
+                    not_indexed: false,
                     parenthesized: false,
                     sample_call: None,
                     name,
@@ -627,6 +636,7 @@ impl Parser {
                     final_: false,
                     table_sample: None,
                     hints: Vec::new(),
+                    options: Vec::new(),
                     system_time: None,
                     partitions: Vec::new(),
                     identifier_func: None,
@@ -641,6 +651,8 @@ impl Parser {
             } else {
                 let trailing_comments = self.previous_trailing_comments().to_vec();
                 TableRef {
+                    indexed_by: None,
+                    not_indexed: false,
                     parenthesized: false,
                     sample_call: None,
                     name: source_name,
@@ -656,6 +668,7 @@ impl Parser {
                     final_: false,
                     table_sample: None,
                     hints: Vec::new(),
+                    options: Vec::new(),
                     system_time: None,
                     partitions: Vec::new(),
                     identifier_func: None,
@@ -717,6 +730,9 @@ impl Parser {
                 }
 
                 Some(Box::new(Expression::OnConflict(Box::new(OnConflict {
+                    do_nothing: false,
+                    do_update: Vec::new(),
+                    do_update_assignments: Vec::new(),
                     duplicate: Some(Box::new(Expression::Boolean(BooleanLiteral {
                         value: true,
                     }))),

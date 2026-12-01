@@ -71,6 +71,7 @@ impl Parser<'_> {
             })
             .collect();
         Ok(Expression::Attach(Box::new(Attach {
+            database_keyword: false,
             this: Box::new(this),
             exists,
             expressions,
@@ -110,6 +111,7 @@ impl Parser<'_> {
         let exists: bool = self.eat_kws(&["IF", "EXISTS"]);
         let name: Identifier = self.name(is_identifier)?;
         Ok(Expression::Detach(Box::new(Detach {
+            database_keyword: false,
             this: Box::new(Expression::Identifier(name)),
             exists,
         })))
@@ -206,11 +208,14 @@ impl Parser<'_> {
         }
         Ok(match word.as_str() {
             "COMMIT" | "END" => Expression::Commit(Box::new(Commit {
+                transaction_keyword: false,
                 chain: None,
                 this: None,
                 durability: None,
             })),
             "ROLLBACK" | "ABORT" => Expression::Rollback(Box::new(Rollback {
+                savepoint_keyword: false,
+                transaction_keyword: false,
                 savepoint: None,
                 this: None,
             })),
@@ -223,6 +228,8 @@ impl Parser<'_> {
                     None
                 };
                 Expression::Transaction(Box::new(Transaction {
+                    behavior: None,
+                    transaction_keyword: false,
                     this: None,
                     modes,
                     mark: Some(Box::new(var(&word))),

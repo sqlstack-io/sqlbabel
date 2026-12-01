@@ -9,7 +9,8 @@ use crate::parse::_helpers::tree::cursor::{
     Parser, Parsing, is_col_label, is_identifier, is_type_name,
 };
 use crate::parse::constants::{
-    INTEGER_TYPE, INTERVAL_UNITS, MAP_TYPE_PARAMETERS, REAL_TYPE, WITH_TIME_ZONE,
+    INTEGER_TYPE, INTERVAL_UNITS, MAP_TYPE_PARAMETERS, REAL_TYPE, RENAMED_TYPE_KEYWORDS,
+    WITH_TIME_ZONE,
 };
 
 /// `ENUM`, whose string modifiers are its members.
@@ -44,6 +45,13 @@ fn is_bare(part: &Identifier) -> bool {
             .name
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '$')
+}
+
+/// Whether a name part spells, in any case, a type keyword DuckDB's grammar reads as another type.
+fn is_renamed_keyword(part: &Identifier) -> bool {
+    RENAMED_TYPE_KEYWORDS
+        .iter()
+        .any(|keyword| part.name.eq_ignore_ascii_case(keyword))
 }
 
 /// One type name part, quoted when it was quoted and needs quotes, quotes doubled.
@@ -432,6 +440,9 @@ impl Parser<'_> {
         let start: usize = self.at;
         let modifiers: Vec<Expression> = self.type_modifiers()?;
         let name: String = match parts.as_slice() {
+            [part] if part.quoted && is_renamed_keyword(part) => {
+                format!("\"{}\"", part.name)
+            }
             [part] if is_bare(part) => part.name.to_ascii_uppercase(),
             _ => parts
                 .iter()

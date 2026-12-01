@@ -553,6 +553,9 @@ pub struct CreateFunction {
     /// Snowflake `RETURNS TABLE ( ... )` columns with their quoting; a column may have no type
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub returns_table_columns: Option<Vec<ColumnDef>>,
+    /// Databricks `RETURNS TABLE ( ... )` columns, each read as a parameter is, with its type, NOT NULL, DEFAULT and COMMENT
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub returns_table_parameters: Vec<FunctionParameter>,
     /// True if LANGUAGE clause appears before RETURNS clause
     #[serde(default)]
     pub language_first: bool,
@@ -787,6 +790,7 @@ impl CreateFunction {
             sql_data_access: None,
             returns_table_body: None,
             returns_table_columns: None,
+            returns_table_parameters: Vec::new(),
             language_first: false,
             set_options: Vec::new(),
             strict: false,
@@ -1698,4 +1702,26 @@ pub struct AlterDefaultPrivileges {
     pub options: Vec<Expression>,
     /// The GRANT or REVOKE, whose kind names the objects, e.g. TABLES
     pub action: Expression,
+}
+
+/// SQLite: `RAISE ( IGNORE )` or `RAISE ( ROLLBACK | ABORT | FAIL , message )` in a trigger program.
+#[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Raise {
+    /// The action as written: `IGNORE`, `ROLLBACK`, `ABORT` or `FAIL`
+    pub action: String,
+    /// The error message; absent after `IGNORE`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub message: Option<Box<Expression>>,
+}
+
+/// SQLite: `CREATE VIRTUAL TABLE [IF NOT EXISTS] name USING module [( arguments )]`.
+#[derive(sqlbabel_derive::AstNode, Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CreateVirtualTable {
+    pub name: TableRef,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub if_not_exists: bool,
+    pub module: Identifier,
+    /// Each module argument's text as written, which SQLite passes to the module unparsed; absent without parentheses
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub arguments: Option<Vec<String>>,
 }

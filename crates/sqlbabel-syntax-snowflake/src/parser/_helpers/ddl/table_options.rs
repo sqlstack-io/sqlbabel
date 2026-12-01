@@ -1106,7 +1106,12 @@ impl Parser {
         let mut options: Vec<(String, String)> = Vec::new();
         let tidb_options: Vec<TiDBTableOption> = Vec::new();
         loop {
-            self.match_token(TokenType::Comma);
+            if self.match_token(TokenType::Comma)
+                && self.is_snowflake()
+                && self.check(TokenType::As)
+            {
+                return Err(self.parse_error("Expected a table property after the comma"));
+            }
 
             if self.check(TokenType::Default) {
                 let saved = self.current;
@@ -1438,6 +1443,7 @@ impl Parser {
                 self.expect_token(TokenType::RParen)?;
 
                 partition_exprs.push(Expression::Function(Box::new(Function {
+                    name_clause: None,
                     argument_span: Default::default(),
                     name_span: Default::default(),
                     on_error: None,

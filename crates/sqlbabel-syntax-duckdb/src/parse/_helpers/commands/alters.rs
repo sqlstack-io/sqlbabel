@@ -155,6 +155,7 @@ impl Parser<'_> {
                 Ok(name) => TableAction::Tree(Box::new(AlterTableAction::AlterColumn {
                     comment_written: None,
                     name,
+                    field_path: Vec::new(),
                     action,
                     use_modify_keyword: false,
                     column_keyword: false,

@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.46.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.45.0...v0.46.0) (2026-12-01)
+
+
+### Features
+
+* **databricks-syntax:** keep owners, field paths, relation options and IDENTIFIER clauses in trees, and score Runtime-only positives ([#387](https://github.com/sqlstack-io/sqlbabel/issues/387)) ([ec80052](https://github.com/sqlstack-io/sqlbabel/commit/ec8005236e3091d54ada44123ec2f185ec3daa38))
+
+## [0.45.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.44.0...v0.45.0) (2026-12-01)
+
+
+### Features
+
+* **sqlite:** refuse what SQLite refuses at compile time without a schema ([#380](https://github.com/sqlstack-io/sqlbabel/issues/380)) ([a5a5a28](https://github.com/sqlstack-io/sqlbabel/commit/a5a5a289c70203923812dfc564c69bba1e5a7cb2))
+
+
+### Bug Fixes
+
+* **databricks:** refuse a DEFAULT value after a script sets a zone other than UTC ([#384](https://github.com/sqlstack-io/sqlbabel/issues/384)) ([061259e](https://github.com/sqlstack-io/sqlbabel/commit/061259eb62eb3a5c5ed07448f8fc96626ac5cc79))
+* **databricks:** refuse statements reading times after a script sets a zone other than UTC ([#381](https://github.com/sqlstack-io/sqlbabel/issues/381)) ([39986d6](https://github.com/sqlstack-io/sqlbabel/commit/39986d66f8c91f37de639d0e7a2d9c579386425e))
+* **postgres-syntax:** generate function cases that use each form as its page documents ([#378](https://github.com/sqlstack-io/sqlbabel/issues/378)) ([72fadd2](https://github.com/sqlstack-io/sqlbabel/commit/72fadd26b8b64e67c16aa01fc306a2e183a55a29))
+* **postgres-syntax:** keep the keywords of SUBSTRING, POSITION, OVERLAY and TRIM in the written tree ([#389](https://github.com/sqlstack-io/sqlbabel/issues/389)) ([f18c658](https://github.com/sqlstack-io/sqlbabel/commit/f18c658607b7e2e1895786a108c44b1ba178fe6b))
+* **rebound-reviews:** refuse a re-bind whose form had changes requested since its last approval ([#388](https://github.com/sqlstack-io/sqlbabel/issues/388)) ([840dbbe](https://github.com/sqlstack-io/sqlbabel/commit/840dbbe0b1cd930bedd4809199a874efec46dbc3))
+* **snowflake-syntax:** refuse an ALTER SESSION SET item the parser cannot read instead of looping forever ([#390](https://github.com/sqlstack-io/sqlbabel/issues/390)) ([6aebe1f](https://github.com/sqlstack-io/sqlbabel/commit/6aebe1f970d0716ef306cb1440c35c6229d263e9))
+
 ## [0.44.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.43.0...v0.44.0) (2026-12-01)
 
 

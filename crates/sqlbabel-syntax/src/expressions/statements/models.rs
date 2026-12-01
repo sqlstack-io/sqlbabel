@@ -784,6 +784,9 @@ pub struct UtilityStatement {
     /// The statement's operands in order: names, values, settings or a statement
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub operands: Vec<Expression>,
+    /// SQLite: the file `VACUUM INTO` writes
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub into: Option<Box<Expression>>,
 }
 
 /// COMMENT ON statement
@@ -1047,6 +1050,9 @@ pub struct Attach {
     pub exists: bool,
     #[serde(default)]
     pub expressions: Vec<Expression>,
+    /// SQLite: the `DATABASE` keyword was written
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub database_keyword: bool,
 }
 
 /// Detach
@@ -1055,6 +1061,9 @@ pub struct Detach {
     pub this: Box<Expression>,
     #[serde(default)]
     pub exists: bool,
+    /// SQLite: the `DATABASE` keyword was written
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub database_keyword: bool,
 }
 
 /// Install
@@ -1328,6 +1337,12 @@ pub struct Transaction {
     pub modes: Option<Box<Expression>>,
     #[serde(default)]
     pub mark: Option<Box<Expression>>,
+    /// SQLite: `DEFERRED`, `IMMEDIATE` or `EXCLUSIVE`, as written
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub behavior: Option<String>,
+    /// SQLite: the `TRANSACTION` keyword was written
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub transaction_keyword: bool,
 }
 
 /// Commit
@@ -1339,6 +1354,9 @@ pub struct Commit {
     pub this: Option<Box<Expression>>,
     #[serde(default)]
     pub durability: Option<Box<Expression>>,
+    /// SQLite: the `TRANSACTION` keyword was written
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub transaction_keyword: bool,
 }
 
 /// Rollback
@@ -1348,6 +1366,12 @@ pub struct Rollback {
     pub savepoint: Option<Box<Expression>>,
     #[serde(default)]
     pub this: Option<Box<Expression>>,
+    /// SQLite: the `TRANSACTION` keyword was written
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub transaction_keyword: bool,
+    /// SQLite: the `SAVEPOINT` keyword was written after `TO`
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub savepoint_keyword: bool,
 }
 
 /// AlterSession

@@ -415,3 +415,20 @@ note = "Read in full at c0cf1d70b under review brief v3 by eight independent rea
 "db.dml.insert-into.into-replace-on" = "2bd582d6024a9e89adb31d3d63f4f4d719255b580ee0b0792517f3c5c3cc3480"
 "db.dml.insert-overwrite-directory" = "cf7d61dcfc0a14da22b6006a83f9aecb963171ba49e82213b349b89a6cd6069c"
 "db.dml.merge-into" = "07710d52448fcf6fb46d0a78960f144607c8f14d3500d9a01d7c6a4f562b0176"
+
+[[review]]
+id = "db-dml-023"
+family = "dml"
+parser_tree = "66efd2724a8f4ff6edf67bacd3b72239727e83fd"
+reviewed_utc = "2026-12-01T21:16:01Z"
+verdict = "approved"
+forms = [
+  "db.dml.load",
+]
+note = "Independent re-read at ec8005236 after #387 moved these forms' fingerprints, against the pinned documentation pages, the readings and limit rows, every case with its Databricks SQL receipt, and the local parse tree of every case. Every case's outcome agrees with its receipt, no accepted case is opaque, no two cases of one form share a tree, and a fold screen of every accepted case found no variant that changes one token and keeps the tree. alter-table-set-external keeps DRY RUN as a SetProperty value; alter-view-set-managed is a structured alter_object; create-table-hiveformat carries row_format, file_format, partitioned_by and location properties where it was opaque before; temporary-view-using is a utility_statement with the table, USING and OPTIONS as properties, and its typed column list is the colTypeList the limits row cites; load is a load_data with local, overwrite and partition fields. Each of the five stays unverified on awaiting_observation until its pending cases are recorded."
+
+[review.fingerprints]
+"db.dml.load" = "4acf6eb108dbc68b1efe86fcdecaff4b9a6f4ba9a32f80e96524ce2ac0bb41d5"
+
+[review.definitions]
+"db.dml.load" = "7258b7c3d4a2485b016858a9416d7e3bae3ccc543e30501f1635da6a8089b9f9"

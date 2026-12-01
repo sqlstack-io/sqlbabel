@@ -63393,6 +63393,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "pg.ddl.create-table.of.o117"
+kind = "positive"
+required = true
+anchor = "doc.sql-createtable / Synopsis"
+note = "a quoted partitioning strategy after OF type_name"
+
+[[obligation]]
 id = "pg.ddl.create-table.partition-of.o001"
 kind = "positive"
 required = true
@@ -64126,6 +64133,13 @@ required = true
 target = "<tablespace_name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "pg.ddl.create-table.partition-of.o122"
+kind = "positive"
+required = true
+anchor = "doc.sql-createtable / Synopsis"
+note = "a quoted partitioning strategy after a partition bound"
 
 [[obligation]]
 id = "pg.ddl.create-table.table-name.o001"
@@ -65006,6 +65020,20 @@ required = true
 target = "<column_constraint>"
 anchor = "doc.sql-createtable / Synopsis"
 note = "INCLUDE in a column-level UNIQUE constraint: the page lists index_parameters there, but gram.y ColConstraintElem takes only opt_definition and OptConsTableSpace"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o143"
+kind = "positive"
+required = true
+anchor = "doc.sql-createtable / Synopsis"
+note = "a quoted partitioning strategy in upper case: gram.y's PartitionSpec takes an identifier and matches it without regard to case"
+
+[[obligation]]
+id = "pg.ddl.create-table.table-name.o144"
+kind = "positive"
+required = true
+anchor = "doc.sql-createtable / Synopsis"
+note = "a quoted partitioning strategy in lower case"
 
 [[obligation]]
 id = "pg.ddl.create-tablespace.o001"

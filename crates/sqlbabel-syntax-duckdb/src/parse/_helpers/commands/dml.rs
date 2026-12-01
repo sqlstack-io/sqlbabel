@@ -110,6 +110,9 @@ impl Parser<'_> {
     fn on_conflict(&mut self) -> Parsing<Expression> {
         self.at += 2;
         let mut node: OnConflict = OnConflict {
+            do_nothing: false,
+            do_update: Vec::new(),
+            do_update_assignments: Vec::new(),
             duplicate: None,
             expressions: Vec::new(),
             action: None,
