@@ -1,5 +1,7 @@
 //! How the Databricks recording tool writes its journals.
 
+use sqlbabel_diagnostics::failures::models::ErrorKind;
+
 /// The client every Databricks journal was recorded through.
 pub const DATABRICKS_CONNECTOR: &str = "Databricks SQL Statement Execution API 2.0";
 /// What names the importer in the results it writes.
@@ -22,10 +24,13 @@ pub const RECORDABLE_ERROR_CLASSES: &[&str] = &[
     "COLLECTION_SIZE_LIMIT_EXCEEDED",
     "DUPLICATED_MAP_KEY",
 ];
-/// Databricks error messages that name no error class or SQLSTATE but that the case's own SQL raises, each the whole message.
-pub const RECORDABLE_UNCLASSED_MESSAGES: &[&str] = &[
-    "The key array and value array of MapData must have the same length.",
-    "integer overflow",
+/// Databricks error messages that name no error class or SQLSTATE but that the case's own SQL raises, each the whole message, with the kind of error it is.
+pub const RECORDABLE_UNCLASSED_MESSAGES: &[(&str, ErrorKind)] = &[
+    (
+        "The key array and value array of MapData must have the same length.",
+        ErrorKind::InvalidArgument,
+    ),
+    ("integer overflow", ErrorKind::NumericOverflow),
 ];
 /// How Databricks error messages open that name no error class or SQLSTATE but that the case's own SQL raises, each followed by the SQL's own text or position.
 pub const RECORDABLE_UNCLASSED_OPENINGS: &[&str] = &[

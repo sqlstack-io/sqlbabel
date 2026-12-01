@@ -103,6 +103,21 @@ fn given_a_recorded_databricks_error_when_read_then_its_class_names_the_kind() {
             expected_kind: Some(ErrorKind::InvalidArgument),
         },
         FailureKindTestCase {
+            description: "REPEAT's integer overflow, a whole message without a class, is a numeric overflow",
+            message: Some("integer overflow"),
+            expected_kind: Some(ErrorKind::NumericOverflow),
+        },
+        FailureKindTestCase {
+            description: "MAP_FROM_ARRAYS of arrays of other lengths, a whole message without a class, is an invalid argument",
+            message: Some("The key array and value array of MapData must have the same length."),
+            expected_kind: Some(ErrorKind::InvalidArgument),
+        },
+        FailureKindTestCase {
+            description: "a message without a class that only opens like a known one has no kind",
+            message: Some("integer overflow in the account's quota"),
+            expected_kind: None,
+        },
+        FailureKindTestCase {
             description: "a class no kind is known for",
             message: Some("[H3_INVALID_CELL_ID] -7 is not a valid H3 cell ID SQLSTATE: 22023"),
             expected_kind: None,
