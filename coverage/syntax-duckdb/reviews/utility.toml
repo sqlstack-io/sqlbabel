@@ -72,7 +72,7 @@ verdict = "changes_requested"
 forms = [
   "dd.utility.attach.detach",
 ]
-note = "d (strict): DATABASE lost. o005 `DETACH DATABASE d1` tree {\"detach\":{\"this\":{\"identifier\":{\"name\":\"d1\"..}},\"exists\":false}} is identical to o001 `DETACH d1`, so o002/o005 leave no trace of the DATABASE keyword. a, b, c and the outcome hold."
+note = "The tree loses meaning, under the stricter documented-use standard: DATABASE lost. o005 `DETACH DATABASE d1` tree {\"detach\":{\"this\":{\"identifier\":{\"name\":\"d1\"..}},\"exists\":false}} is identical to o001 `DETACH d1`, so o002/o005 leave no trace of the DATABASE keyword. a, b, c and the outcome hold."
 
 [review.fingerprints]
 "dd.utility.attach.detach" = "8326a40bfc1f22cf3edacd576537aedbedaea3e5427d11fccdad8f9152be2e3c"
@@ -89,7 +89,7 @@ verdict = "changes_requested"
 forms = [
   "dd.utility.attach.options",
 ]
-note = "a: page lets values be quoted or unquoted, or any expression; grammar requires STORAGE_VERSION '<version>'/ENCRYPTION_KEY '<key>' (o032 `STORAGE_VERSION m1` accepted). b/c: o003 `ATTACH m1 ( READ_ONLY )` tree has path function m1(READ_ONLY) and expressions:[], so the options clause is gone."
+note = "The grammar does not match the page: page lets values be quoted or unquoted, or any expression; grammar requires STORAGE_VERSION '<version>'/ENCRYPTION_KEY '<key>' (o032 `STORAGE_VERSION m1` accepted). Also, the tree loses meaning: o003 `ATTACH m1 ( READ_ONLY )` tree has path function m1(READ_ONLY) and expressions:[], so the options clause is gone."
 
 [review.fingerprints]
 "dd.utility.attach.options" = "09aaa0338fcc954c1cb45c3160b14ce8d955b857125c7ffc3719bb9544a7b9fa"
@@ -106,7 +106,7 @@ verdict = "changes_requested"
 forms = [
   "dd.utility.checkpoint",
 ]
-note = "d (strict): `FORCE CHECKPOINT d1` becomes call system.main.force_checkpoint with literal string 'd1'. FORCE is only in a function name, identifier d1 becomes a string literal, and qualifiers are invented. It mirrors DuckDB's own transform. a, b, c hold."
+note = "The tree loses meaning, under the stricter documented-use standard: `FORCE CHECKPOINT d1` becomes call system.main.force_checkpoint with literal string 'd1'. FORCE is only in a function name, identifier d1 becomes a string literal, and qualifiers are invented. It mirrors DuckDB's own transform. a, b, c hold."
 
 [review.fingerprints]
 "dd.utility.checkpoint" = "7e2b46fff54804fcb80f130c85bb1914c2fadd96002b075e5603e883214c81a2"
@@ -123,7 +123,7 @@ verdict = "changes_requested"
 forms = [
   "dd.utility.export.export-database",
 ]
-note = "Reading (strict): export.js expands copy-to-options as [ WITH ] ( ... ). The reading drops WITH and scores o013 `EXPORT DATABASE 'd1' WITH ( FORMAT csv )` as reject, not as an observed limit as README requires for documented spellings 2.0.0 refuses. Grammar, cases and trees are otherwise fine."
+note = "Reading under the stricter documented-use standard: export.js expands copy-to-options as [ WITH ] ( ... ). The reading drops WITH and scores o013 `EXPORT DATABASE 'd1' WITH ( FORMAT csv )` as reject, not as an observed limit as README requires for documented spellings 2.0.0 refuses. Grammar, cases and trees are otherwise fine."
 
 [review.fingerprints]
 "dd.utility.export.export-database" = "7611e3de8e523fc01628308e99aa226fb5d9a73d12eb68039e236d06695dbdf0"
@@ -140,7 +140,7 @@ verdict = "changes_requested"
 forms = [
   "dd.utility.export.import-database",
 ]
-note = "d (strict): `IMPORT DATABASE 'd1'` tree is {\"pragma\":{\"name\":\"import_database\",\"args\":['d1']}}, the same as PRAGMA import_database('d1'), so the IMPORT DATABASE keywords are lost. Semantically equal per page. a, b, c hold."
+note = "The tree loses meaning, under the stricter documented-use standard: `IMPORT DATABASE 'd1'` tree is {\"pragma\":{\"name\":\"import_database\",\"args\":['d1']}}, the same as PRAGMA import_database('d1'), so the IMPORT DATABASE keywords are lost. Semantically equal per page. a, b, c hold."
 
 [review.fingerprints]
 "dd.utility.export.import-database" = "b90486b302a3eb4f84e73c3e199d9546d715983faf0e3093f7274647aeb96f9f"
@@ -157,7 +157,7 @@ verdict = "changes_requested"
 forms = [
   "dd.utility.list-tables.show-all-tables",
 ]
-note = "d (strict): o003 `SHOW` tree has this:\"ALL TABLES\", identical to o002 `SHOW ALL TABLES`. It invents keywords the SQL did not write and cannot distinguish present from absent. Same meaning per page. a, b, c hold."
+note = "The tree loses meaning, under the stricter documented-use standard: o003 `SHOW` tree has this:\"ALL TABLES\", identical to o002 `SHOW ALL TABLES`. It invents keywords the SQL did not write and cannot distinguish present from absent. Same meaning per page. a, b, c hold."
 
 [review.fingerprints]
 "dd.utility.list-tables.show-all-tables" = "e36b2a9a84fefe00ff7b8768b986dce45d46860c21bca332fb59414e8c1a5ca1"
@@ -174,7 +174,7 @@ verdict = "changes_requested"
 forms = [
   "dd.utility.prepare.deallocate",
 ]
-note = "d (strict): PREPARE lost. o002 `DEALLOCATE PREPARE s1` tree drop_object{kind:\"PREPARED STATEMENT\",name s1,...} equals o001 `DEALLOCATE s1` except spans; no flag records PREPARE. a, b, c hold."
+note = "The tree loses meaning, under the stricter documented-use standard: PREPARE lost. o002 `DEALLOCATE PREPARE s1` tree drop_object{kind:\"PREPARED STATEMENT\",name s1,...} equals o001 `DEALLOCATE s1` except spans; no flag records PREPARE. a, b, c hold."
 
 [review.fingerprints]
 "dd.utility.prepare.deallocate" = "d4bf77eb78b9119c9c557ec094c61ec4a2682bb3e3358d384eba91d402ef149c"
@@ -191,7 +191,7 @@ verdict = "changes_requested"
 forms = [
   "dd.utility.profiling.explain-sql",
 ]
-note = "d (strict): (SQL) is stored as properties:[[\"sql\",\"\"]], a raw key/value pair with an invented empty value \"\" and no flag, in all cases (e.g. ka0e0fa9ae6a7 `EXPLAIN ( SQL ) SELECT 1`). a: prose list of statements is rendered faithfully; b, c hold."
+note = "The tree loses meaning, under the stricter documented-use standard: (SQL) is stored as properties:[[\"sql\",\"\"]], a raw key/value pair with an invented empty value \"\" and no flag, in all cases (e.g. ka0e0fa9ae6a7 `EXPLAIN ( SQL ) SELECT 1`). a: prose list of statements is rendered faithfully; b, c hold."
 
 [review.fingerprints]
 "dd.utility.profiling.explain-sql" = "5e36e8f44d6be49008487064cb5f824fd3ee3e801e8592c321793a1bdcf699de"
@@ -208,7 +208,7 @@ verdict = "changes_requested"
 forms = [
   "dd.utility.show.show",
 ]
-note = "d (strict): o001 `SHOW n1` tree is this:\"SETTING\" with target {\"table\":n1}. Page: under the default 'auto', SHOW describes a table if one exists, else shows the setting. The tree fixes a binder decision the parse cannot make. a, b, c hold."
+note = "The tree loses meaning, under the stricter documented-use standard: o001 `SHOW n1` tree is this:\"SETTING\" with target {\"table\":n1}. Page: under the default 'auto', SHOW describes a table if one exists, else shows the setting. The tree fixes a binder decision the parse cannot make. a, b, c hold."
 
 [review.fingerprints]
 "dd.utility.show.show" = "4e2c692361db1ed7b38b30b5aa77191f5b28358bb7442e5b95ddf97d2f374d66"
@@ -225,7 +225,7 @@ verdict = "changes_requested"
 forms = [
   "dd.utility.vacuum",
 ]
-note = "d: column names are bare strings, so quoting is lost. o017 `VACUUM t1 ( \"c1 Q\" )` gives columns:[\"c1 Q\"] and o018 `VACUUM t1 ( \"SELECT\" )` gives columns:[\"SELECT\"], with no quoted flag. a (vacuum.js) and b hold."
+note = "The tree loses meaning: column names are bare strings, so quoting is lost. o017 `VACUUM t1 ( \"c1 Q\" )` gives columns:[\"c1 Q\"] and o018 `VACUUM t1 ( \"SELECT\" )` gives columns:[\"SELECT\"], with no quoted flag. a (vacuum.js) and b hold."
 
 [review.fingerprints]
 "dd.utility.vacuum" = "2ca9ae46708b2d2a2f02e0cbe83470a961fc084d79dd7128fb0785802bb76762"

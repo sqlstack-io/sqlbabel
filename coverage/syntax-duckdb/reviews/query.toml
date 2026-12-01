@@ -78,7 +78,7 @@ verdict = "changes_requested"
 forms = [
   "dd.query.friendly-sql.replacement-scan",
 ]
-note = "(d) string literal lost: o001 k415dc9896a27 FROM 'p1.csv' gives table name {\"name\":\"p1.csv\",\"quoted\":false}, the same shape as o004 k11fc329f9bd2 FROM m1 -> {\"name\":\"m1\",\"quoted\":false}; file scan vs table not distinguishable."
+note = "The tree loses meaning — string literal lost: o001 k415dc9896a27 FROM 'p1.csv' gives table name {\"name\":\"p1.csv\",\"quoted\":false}, the same shape as o004 k11fc329f9bd2 FROM m1 -> {\"name\":\"m1\",\"quoted\":false}; file scan vs table not distinguishable."
 
 [review.fingerprints]
 "dd.query.friendly-sql.replacement-scan" = "a3ca0aedcb1eab1c42214651767e6914c408b80101b2ad8ff1a6121fdf4f9c04"
@@ -95,7 +95,7 @@ verdict = "changes_requested"
 forms = [
   "dd.query.from.with-ordinality",
 ]
-note = "(d) stricter reading: o001 kde4c9178ef06 FROM range ( 3 ) WITH ORDINALITY -> {\"lateral\":{\"this\":{\"function\":range},\"ordinality\":true}}: no LATERAL written, yet a lateral node, identical to FROM LATERAL range(3) WITH ORDINALITY (from.rs:361), while plain range(3) is a function node."
+note = "The tree loses meaning, under the stricter documented-use standard: o001 kde4c9178ef06 FROM range ( 3 ) WITH ORDINALITY -> {\"lateral\":{\"this\":{\"function\":range},\"ordinality\":true}}: no LATERAL written, yet a lateral node, identical to FROM LATERAL range(3) WITH ORDINALITY (from.rs:361), while plain range(3) is a function node."
 
 [review.fingerprints]
 "dd.query.from.with-ordinality" = "16d92f74f442b1e90e33c566cdd1a808e13c993492b41ba690e0cc56f32c836e"
@@ -112,7 +112,7 @@ verdict = "changes_requested"
 forms = [
   "dd.query.groupby",
 ]
-note = "(d) stricter reading: o007 GROUP BY GROUPING SETS ( ( ) ) -> {\"function\":{\"name\":\"GROUPING SETS\",\"args\":[{\"tuple\":{}}]}}; o017 CUBE ( 1 ), o018 ROLLUP ( 1 ) -> function names \"CUBE\"/\"ROLLUP\": constructs held in raw name strings though sqlbabel-syntax has Cube/Rollup/GroupingSets nodes."
+note = "The tree loses meaning, under the stricter documented-use standard: o007 GROUP BY GROUPING SETS ( ( ) ) -> {\"function\":{\"name\":\"GROUPING SETS\",\"args\":[{\"tuple\":{}}]}}; o017 CUBE ( 1 ), o018 ROLLUP ( 1 ) -> function names \"CUBE\"/\"ROLLUP\": constructs held in raw name strings though sqlbabel-syntax has Cube/Rollup/GroupingSets nodes."
 
 [review.fingerprints]
 "dd.query.groupby" = "3a6f1d381995399022c7258969eda23d859cdeb3ffc1f4c9218db4c3c3a4ee53"
@@ -129,7 +129,7 @@ verdict = "changes_requested"
 forms = [
   "dd.query.limit.fetch",
 ]
-note = "(d) o022 k57ce6d46a6db SELECT 1 UNION SELECT 2 FETCH FIRST ROW ONLY -> union \"limit\":{\"literal\":\"1\"}, no fetch: FETCH FIRST ROW ONLY lost and a count 1 invented, while the SELECT path keeps \"fetch\":{\"direction\":\"FIRST\",\"rows\":true} with no count (o001)."
+note = "The tree loses meaning — o022 k57ce6d46a6db SELECT 1 UNION SELECT 2 FETCH FIRST ROW ONLY -> union \"limit\":{\"literal\":\"1\"}, no fetch: FETCH FIRST ROW ONLY lost and a count 1 invented, while the SELECT path keeps \"fetch\":{\"direction\":\"FIRST\",\"rows\":true} with no count (o001)."
 
 [review.fingerprints]
 "dd.query.limit.fetch" = "fabcce051839c603268ed63e36bf2788899d6840635681e9120939260c1b6580"
@@ -146,7 +146,7 @@ verdict = "changes_requested"
 forms = [
   "dd.query.pivot.pivot-pivot-wider",
 ]
-note = "(a) stricter reading: the reading drops ORDER BY's documented '[ , <expr> [ ASC | DESC ] [ NULLS ... ] ... ]' (not renamed as its reason says) and its no-ON line narrows to <table-name> ... ORDER BY <expr> [ ASC | DESC ]; no case orders a PIVOT by two keys."
+note = "The grammar does not match the page, under the stricter documented-use standard: the reading drops ORDER BY's documented '[ , <expr> [ ASC | DESC ] [ NULLS ... ] ... ]' (not renamed as its reason says) and its no-ON line narrows to <table-name> ... ORDER BY <expr> [ ASC | DESC ]; no case orders a PIVOT by two keys."
 
 [review.fingerprints]
 "dd.query.pivot.pivot-pivot-wider" = "1d29831a43420417c0f28c979b3e890feb905685fa2d863014999ff48c470074"
@@ -163,7 +163,7 @@ verdict = "changes_requested"
 forms = [
   "dd.query.sample",
 ]
-note = "(d) o001 k5cd72abd9775 USING SAMPLE 10 -> \"method\":\"Percent\",\"is_percent\":false, but o010 USING SAMPLE 10 ROWS -> \"method\":\"Row\"; samples.md: 10 and 10 ROWS are both a row count, so the tree names a percent method for a row sample (from.rs:580)."
+note = "The tree loses meaning — o001 k5cd72abd9775 USING SAMPLE 10 -> \"method\":\"Percent\",\"is_percent\":false, but o010 USING SAMPLE 10 ROWS -> \"method\":\"Row\"; samples.md: 10 and 10 ROWS are both a row count, so the tree names a percent method for a row sample (from.rs:580)."
 
 [review.fingerprints]
 "dd.query.sample" = "fa82d085284e5809267e573ba3f34a51b3da6e116b8e405460c6d1788fb9b3e1"
@@ -180,7 +180,7 @@ verdict = "changes_requested"
 forms = [
   "dd.query.select-clause",
 ]
-note = "(b) stricter reading: o001 (no optional part) case k58d83915ca70 is SELECT DISTINCT 1, but <distinct-clause> ::= [ DISTINCT [ ON (...) ] | ALL ] is wholly optional (diagram skip branch); every case of the form carries DISTINCT, so a select list without it is never tested."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 (no optional part) case k58d83915ca70 is SELECT DISTINCT 1, but <distinct-clause> ::= [ DISTINCT [ ON (...) ] | ALL ] is wholly optional (diagram skip branch); every case of the form carries DISTINCT, so a select list without it is never tested."
 
 [review.fingerprints]
 "dd.query.select-clause" = "5ea9b59c41ea621cf4f70e48586ac344dc68e4d68d985bc0d56f2014df3f70c9"
@@ -197,7 +197,7 @@ verdict = "changes_requested"
 forms = [
   "dd.query.with",
 ]
-note = "(a) stricter reading: the reading writes the repeated CTE as '[ , <table-name2> [ ( <column-name> ) ] AS ( <select-node> ) ]', dropping the USING KEY, [ NOT ] MATERIALIZED and column-list continuation the diagram repeats; its reason covers only the parentheses and renaming."
+note = "The grammar does not match the page, under the stricter documented-use standard: the reading writes the repeated CTE as '[ , <table-name2> [ ( <column-name> ) ] AS ( <select-node> ) ]', dropping the USING KEY, [ NOT ] MATERIALIZED and column-list continuation the diagram repeats; its reason covers only the parentheses and renaming."
 
 [review.fingerprints]
 "dd.query.with" = "515cf77d5301bb66dcb9b871fc39519e7fc95bb7ee53706b047d476d38c88abb"

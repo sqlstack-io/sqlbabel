@@ -207,7 +207,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.aggregates.avg",
 ]
-note = "(a) stricter reading: page prints avg's alias as bare `mean` (Alias(es) row) but catalogue has mean(arg), adding ( arg ) not printed; first's arbitrary(A) was copied as printed. Cases, trees, outcomes fine (o003 SELECT MEAN ( 1 ))."
+note = "The grammar does not match the page, under the stricter documented-use standard: page prints avg's alias as bare `mean` (Alias(es) row) but catalogue has mean(arg), adding ( arg ) not printed; first's arbitrary(A) was copied as printed. Cases, trees, outcomes fine (o003 SELECT MEAN ( 1 ))."
 
 [review.fingerprints]
 "dd.functions.aggregates.avg" = "df80503c0eccb284957a66086befab5f1ec477810fa1ee0172335431ca3b1f66"
@@ -224,7 +224,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.aggregates.bool-and",
 ]
-note = "b, ruling 8 for typed arguments: aggregates.md says bool_and returns true if every input value is true; the only valid case k02cca6b27fc0 SELECT BOOL_AND ( 1 ) passes an integer and DuckDB refuses it in the binder (semantic_error)."
+note = "A documented use is not tested, a wrong-kind operand for typed arguments: aggregates.md says bool_and returns true if every input value is true; the only valid case k02cca6b27fc0 SELECT BOOL_AND ( 1 ) passes an integer and DuckDB refuses it in the binder (semantic_error)."
 
 [review.fingerprints]
 "dd.functions.aggregates.bool-and" = "11846ace5324ae0ebb43b92172447002ef4c11678c0abfc9e583fb301f6e2a5e"
@@ -241,7 +241,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.aggregates.bool-or",
 ]
-note = "b, ruling 8 for typed arguments: aggregates.md says bool_or returns true if any input value is true; the only valid case k5e2962d2c163 SELECT BOOL_OR ( 1 ) passes an integer and DuckDB refuses it in the binder (semantic_error)."
+note = "A documented use is not tested, a wrong-kind operand for typed arguments: aggregates.md says bool_or returns true if any input value is true; the only valid case k5e2962d2c163 SELECT BOOL_OR ( 1 ) passes an integer and DuckDB refuses it in the binder (semantic_error)."
 
 [review.fingerprints]
 "dd.functions.aggregates.bool-or" = "4a4c25ec494d7f3d57939600efd7a3b598f9548e460b7d18b424434dc872d107"
@@ -258,7 +258,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.aggregates.countif",
 ]
-note = "b, ruling 8 for typed arguments: aggregates.md says countif counts rows where arg is true; the only valid case k151511677afb SELECT COUNTIF ( 1 ) passes an integer and DuckDB refuses it in the binder (semantic_error)."
+note = "A documented use is not tested, a wrong-kind operand for typed arguments: aggregates.md says countif counts rows where arg is true; the only valid case k151511677afb SELECT COUNTIF ( 1 ) passes an integer and DuckDB refuses it in the binder (semantic_error)."
 
 [review.fingerprints]
 "dd.functions.aggregates.countif" = "00165c56fedd4da45398549cfa580268b0989c4d17438b6532bb0a73b73db3a8"
@@ -275,7 +275,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.aggregates.fsum",
 ]
-note = "a, stricter reading (aligned with aggregates.avg): the pinned aggregates.md Alias(es) row prints `sumkahan`, `kahan_sum` bare, without an argument list; the catalogue grammar writes sumkahan(arg) and kahan_sum(arg), adding argument tokens the page does not print. Cases and trees are otherwise sound."
+note = "The grammar does not match the page, under the stricter documented-use standard (aligned with aggregates.avg): the pinned aggregates.md Alias(es) row prints `sumkahan`, `kahan_sum` bare, without an argument list; the catalogue grammar writes sumkahan(arg) and kahan_sum(arg), adding argument tokens the page does not print. Cases and trees are otherwise sound."
 
 [review.fingerprints]
 "dd.functions.aggregates.fsum" = "6a6f1d31d60034ca76bbca81868cf120215cb94e60c4f33ee97d24ea7dae4102"
@@ -292,7 +292,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.aggregates.grouping",
 ]
-note = "(a) strict reading: aggregates.md Misc table documents grouping() with Alias grouping_id(); grammar [\"grouping()\"] omits it, unlike every aliased form in this batch (fsum, list, quantile_disc...). Also note o001 kf8f58035ff25 SELECT GROUPING ( ) -> \"name\":\"grouping\" (case lowered)."
+note = "The grammar does not match the page, under the stricter documented-use standard: aggregates.md Misc table documents grouping() with Alias grouping_id(); grammar [\"grouping()\"] omits it, unlike every aliased form in this batch (fsum, list, quantile_disc...). Also note o001 kf8f58035ff25 SELECT GROUPING ( ) -> \"name\":\"grouping\" (case lowered)."
 
 [review.fingerprints]
 "dd.functions.aggregates.grouping" = "3948ef33d3cb0a9a5ff10fb3fd6735800a9bf2821f01e72853b6f3f65003161a"
@@ -309,7 +309,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.aggregates.histogram-values",
 ]
-note = "b, table function in the select list only (as the duckdb_* forms): aggregates.md calls histogram_values a table macro over table source; o001 k7d4b83198dd4 and o007 k7c82114aab1e call it in SELECT (semantic_error), so the documented use is never tested."
+note = "A documented use is not tested, table function in the select list only (as the duckdb_* forms): aggregates.md calls histogram_values a table macro over table source; o001 k7d4b83198dd4 and o007 k7c82114aab1e call it in SELECT (semantic_error), so the documented use is never tested."
 
 [review.fingerprints]
 "dd.functions.aggregates.histogram-values" = "aefafbfc4604c74cecad5e748a3b54a0a70aa21f5a9eaf349972b0dcfecf5a33"
@@ -326,7 +326,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.aggregates.list",
 ]
-note = "a, stricter reading (aligned with aggregates.avg): the pinned aggregates.md Alias(es) row prints `array_agg` bare, without an argument list; the catalogue grammar writes array_agg(arg), adding argument tokens the page does not print. Cases and trees are otherwise sound."
+note = "The grammar does not match the page, under the stricter documented-use standard (aligned with aggregates.avg): the pinned aggregates.md Alias(es) row prints `array_agg` bare, without an argument list; the catalogue grammar writes array_agg(arg), adding argument tokens the page does not print. Cases and trees are otherwise sound."
 
 [review.fingerprints]
 "dd.functions.aggregates.list" = "b96a3a28155842a84a2c8bb7e2c81cec0cffcaa962c5f0c56116dc4930b1cb60"
@@ -570,7 +570,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.auto-detection.sniff-csv",
 ]
-note = "b: page documents only FROM sniff_csv('my_file.csv') (table function); o001 kce2caaec9ca5 SELECT SNIFF_CSV ( v1 ) puts it in select list, tree select.expressions[function]. c: <filename> o002/o007 filled with identifiers v1 / \"v1 Q\" (strict reading)"
+note = "A documented use is not tested: page documents only FROM sniff_csv('my_file.csv') (table function); o001 kce2caaec9ca5 SELECT SNIFF_CSV ( v1 ) puts it in select list, tree select.expressions[function]. c: <filename> o002/o007 filled with identifiers v1 / \"v1 Q\" under the stricter documented-use standard"
 
 [review.fingerprints]
 "dd.functions.auto-detection.sniff-csv" = "c10a1481bbf376734c0b2eb4c2b0d805e1f5d1888d327f130967947787a1cb96"
@@ -587,7 +587,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.bitstring.bit-count",
 ]
-note = "b, ruling 8 for typed arguments: bitstring.md types the argument as bit_count(bitstring); the only valid case k870369fa1f04 SELECT BIT_COUNT ( 'm' ) passes a non-bitstring string and DuckDB refuses it in the binder (semantic_error)."
+note = "A documented use is not tested, a wrong-kind operand for typed arguments: bitstring.md types the argument as bit_count(bitstring); the only valid case k870369fa1f04 SELECT BIT_COUNT ( 'm' ) passes a non-bitstring string and DuckDB refuses it in the binder (semantic_error)."
 
 [review.fingerprints]
 "dd.functions.bitstring.bit-count" = "53aa592990d086b1eece7391303bbca95cc779477d2173c8403dc7ebdd154e40"
@@ -604,7 +604,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.bitstring.octet-length",
 ]
-note = "b, ruling 8 for typed arguments: bitstring.md types the argument as octet_length(bitstring); the only valid case k2b862ab0b788 SELECT OCTET_LENGTH ( 'm' ) passes a non-bitstring string and DuckDB refuses it in the binder (semantic_error)."
+note = "A documented use is not tested, a wrong-kind operand for typed arguments: bitstring.md types the argument as octet_length(bitstring); the only valid case k2b862ab0b788 SELECT OCTET_LENGTH ( 'm' ) passes a non-bitstring string and DuckDB refuses it in the binder (semantic_error)."
 
 [review.fingerprints]
 "dd.functions.bitstring.octet-length" = "9eaadd0d4da17ada3a85d6d45c3569acf8ad1f6fd7c2a48e734ba88c62e4a89f"
@@ -621,7 +621,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.blob.decode",
 ]
-note = "c (stricter reading): page lists on_error values as literals 'strict'/'replace'/'ignore'; o005 valid fill is bare v1: k84a1bcab2723 SELECT DECODE ( v1 , v1 ), tree arg[1] {column:{name:v1,quoted:false}}. a, d, outcome ok"
+note = "A wrong-kind fill, under the stricter documented-use standard: page lists on_error values as literals 'strict'/'replace'/'ignore'; o005 valid fill is bare v1: k84a1bcab2723 SELECT DECODE ( v1 , v1 ), tree arg[1] {column:{name:v1,quoted:false}}. a, d, outcome ok"
 
 [review.fingerprints]
 "dd.functions.blob.decode" = "c81253fe623c6430511a04ef3bce76d7da4a8ecec21896d6cde36b8748c18a61"
@@ -638,7 +638,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.blob.read-blob",
 ]
-note = "b/c (stricter reading): page cites the read_blob guide, which calls it a table function (FROM read_blob('...')); o001/o002 only case SELECT READ_BLOB ( v1 ) puts it in select list with source (a filename) as bare v1: tree select.expressions[function READ_BLOB args[column v1]]"
+note = "A documented use is not tested and a wrong-kind fill, under the stricter documented-use standard: page cites the read_blob guide, which calls it a table function (FROM read_blob('...')); o001/o002 only case SELECT READ_BLOB ( v1 ) puts it in select list with source (a filename) as bare v1: tree select.expressions[function READ_BLOB args[column v1]]"
 
 [review.fingerprints]
 "dd.functions.blob.read-blob" = "cf1757bd015a94d3d9aaff78f32a563bcd91af965042f40d2e0f6f6007a8de43"
@@ -655,7 +655,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.blob.unbin",
 ]
-note = "b, ruling 8 for typed arguments: blob.md converts value from a binary representation (example unbin('0110')); both valid cases, k211f1273da23 UNBIN ( 1 ) and ke04fd536ebdb FROM_BINARY ( 1 ), pass an integer and DuckDB refuses them in the binder. The alias from_binary(value) is printed."
+note = "A documented use is not tested, a wrong-kind operand for typed arguments: blob.md converts value from a binary representation (example unbin('0110')); both valid cases, k211f1273da23 UNBIN ( 1 ) and ke04fd536ebdb FROM_BINARY ( 1 ), pass an integer and DuckDB refuses them in the binder. The alias from_binary(value) is printed."
 
 [review.fingerprints]
 "dd.functions.blob.unbin" = "db8689fee7dc28eb8b8d70d7489d1ab4dbb4722fb99b77f4949bb6845f6ee4d7"
@@ -672,7 +672,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.blob.unhex",
 ]
-note = "b, ruling 8 for typed arguments: blob.md converts value from a hexadecimal representation (example unhex('2A')); both valid cases, kf8ce0244c107 UNHEX ( 1 ) and k71ea84c05b2f FROM_HEX ( 1 ), pass an integer and DuckDB refuses them in the binder. The alias from_hex(value) is printed."
+note = "A documented use is not tested, a wrong-kind operand for typed arguments: blob.md converts value from a hexadecimal representation (example unhex('2A')); both valid cases, kf8ce0244c107 UNHEX ( 1 ) and k71ea84c05b2f FROM_HEX ( 1 ), pass an integer and DuckDB refuses them in the binder. The alias from_hex(value) is printed."
 
 [review.fingerprints]
 "dd.functions.blob.unhex" = "2dca6245f0be42a799645a4e8716a080bbc472cdbfabfb9adac821d65ce19cc1"
@@ -689,7 +689,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.collations.pragma-collations",
 ]
-note = "(b) stricter reading: page documents a table function, `FROM pragma_collations()`; the only positive o001 `SELECT PRAGMA_COLLATIONS ( )` calls it as a scalar in the select list, DuckDB fails in the binder, so the FROM form is never parsed."
+note = "A documented use is not tested, under the stricter documented-use standard: page documents a table function, `FROM pragma_collations()`; the only positive o001 `SELECT PRAGMA_COLLATIONS ( )` calls it as a scalar in the select list, DuckDB fails in the binder, so the FROM form is never parsed."
 
 [review.fingerprints]
 "dd.functions.collations.pragma-collations" = "a0213928af32f42dd09802dab1a21dcc270f82222705d87d03d4b3befdcd2287"
@@ -706,7 +706,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.creating-json.to-json",
 ]
-note = "(b) ruling 8 (stricter reading): o005 `SELECT ROW_TO_JSON ( [ 1 , 2 ] )` semantic_error; page says row_to_json only accepts STRUCT, so the only valid-operand case uses a list and fails in the binder. Grammar matches the table rows."
+note = "A documented use is not tested — a wrong-kind operand under the stricter documented-use standard: o005 `SELECT ROW_TO_JSON ( [ 1 , 2 ] )` semantic_error; page says row_to_json only accepts STRUCT, so the only valid-operand case uses a list and fails in the binder. Grammar matches the table rows."
 
 [review.fingerprints]
 "dd.functions.creating-json.to-json" = "faed57aba0a05912f90da11c8eb0325a7a73ebd3aef83ff9e3cc09c79cd8ed66"
@@ -723,7 +723,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.csv-overview.read-csv",
 ]
-note = "(a) overview.md (no Syntax block) never mentions read_csv_auto; grammar adds `read_csv_auto(<path> ...)`. (b) stricter: every valid case is `SELECT READ_CSV ( 'p1.csv' ... )`, a scalar call; the page only uses FROM read_csv(...) and DuckDB fails in the binder."
+note = "The grammar does not match the page — overview.md (no Syntax block) never mentions read_csv_auto; grammar adds `read_csv_auto(<path> ...)`. a documented use is not tested, under the stricter documented-use standard: every valid case is `SELECT READ_CSV ( 'p1.csv' ... )`, a scalar call; the page only uses FROM read_csv(...) and DuckDB fails in the binder."
 
 [review.fingerprints]
 "dd.functions.csv-overview.read-csv" = "ececa429cc9796f5a37bbc8f95f131ab286d0ec1bef24f96b762e3587bba2086"
@@ -740,7 +740,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.date.date-diff",
 ]
-note = "(a) ruling 4: date.md Alias row prints bare `datediff`, grammar writes `datediff(part, startdate, enddate)`. Also (c): o003/o008 fill part with bare `year` (column node) where datepart.md says parts are strings; start/end dates are `1`."
+note = "The grammar does not match the page — an alias written with an argument list the page does not print: date.md Alias row prints bare `datediff`, grammar writes `datediff(part, startdate, enddate)`. Also a wrong-kind fill: o003/o008 fill part with bare `year` (column node) where datepart.md says parts are strings; start/end dates are `1`."
 
 [review.fingerprints]
 "dd.functions.date.date-diff" = "7ef8c834aeacee0f421f855004717af29a750f7e92153ce93496b3e6ac81c328"
@@ -757,7 +757,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.date.date-part",
 ]
-note = "(a) ruling 4: date.md Alias row prints bare `datepart`, grammar writes `datepart(part, date)`. Cases otherwise fine: DATE_PART('year', DATE '1992-09-20') accepted, string and date literal nodes."
+note = "The grammar does not match the page — an alias written with an argument list the page does not print: date.md Alias row prints bare `datepart`, grammar writes `datepart(part, date)`. Cases otherwise fine: DATE_PART('year', DATE '1992-09-20') accepted, string and date literal nodes."
 
 [review.fingerprints]
 "dd.functions.date.date-part" = "d1f793e529ac12dc9e54c8ec35fef26c6a5857dcc6e57aaf79495f30dc411456"
@@ -774,7 +774,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.date.date-sub",
 ]
-note = "(a) ruling 4: date.md Alias row prints bare `datesub`, grammar writes `datesub(part, startdate, enddate)`. Also (c): o003/o008 fill part with bare `year` (column node) where datepart.md says parts are strings; start/end dates are `1`."
+note = "The grammar does not match the page — an alias written with an argument list the page does not print: date.md Alias row prints bare `datesub`, grammar writes `datesub(part, startdate, enddate)`. Also a wrong-kind fill: o003/o008 fill part with bare `year` (column node) where datepart.md says parts are strings; start/end dates are `1`."
 
 [review.fingerprints]
 "dd.functions.date.date-sub" = "eff3c4774725d8c4202cbb16f19a629a6e2131c2a5740fc73634d6fe7f90b589"
@@ -791,7 +791,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.date.date-trunc",
 ]
-note = "(a) ruling 4: date.md Alias row prints bare `datetrunc`, grammar writes `datetrunc(part, date)`. Also (c): o003/o006 fill part with bare `year`, a column node, where datepart.md says parts are specified by strings."
+note = "The grammar does not match the page — an alias written with an argument list the page does not print: date.md Alias row prints bare `datetrunc`, grammar writes `datetrunc(part, date)`. Also a wrong-kind fill: o003/o006 fill part with bare `year`, a column node, where datepart.md says parts are specified by strings."
 
 [review.fingerprints]
 "dd.functions.date.date-trunc" = "365b6f4a01f94b30b7a6533e7980a2ef92f7c58fb3b43d23344b5738f8439a25"
@@ -808,7 +808,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.date.extract",
 ]
-note = "(d) ruling 1: o001 `SELECT EXTRACT ( year FROM DATE '2026-01-01' )` -> {\"function\":{\"name\":\"extract\",\"args\":[{\"literal\":{\"literal_type\":\"string\",\"value\":\"year\"}},{\"literal\":{\"literal_type\":\"date\"...}}]}}: FROM lost, bare year turned into a string."
+note = "The tree loses meaning — special syntax lowered to a plain call that loses a keyword: o001 `SELECT EXTRACT ( year FROM DATE '2026-01-01' )` -> {\"function\":{\"name\":\"extract\",\"args\":[{\"literal\":{\"literal_type\":\"string\",\"value\":\"year\"}},{\"literal\":{\"literal_type\":\"date\"...}}]}}: FROM lost, bare year turned into a string."
 
 [review.fingerprints]
 "dd.functions.date.extract" = "2ef10a4437f47314be49832b712e3f9e4499477de5ff366f762fa2b2040f33f8"
@@ -825,7 +825,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.date.time-bucket",
 ]
-note = "(b) o007 offset 'a valid operand': k1412150f04ed SELECT TIME_BUCKET ( v1 , DATE '2026-01-01' , 1 ) fills offset with number literal {literal_type:number,value:1}; page anchors at 2000-01-01[ + offset], example INTERVAL '1 month'; semantic_error. Stricter reading, cf. ruling 8."
+note = "A documented use is not tested — o007 offset 'a valid operand': k1412150f04ed SELECT TIME_BUCKET ( v1 , DATE '2026-01-01' , 1 ) fills offset with number literal {literal_type:number,value:1}; page anchors at 2000-01-01[ + offset], example INTERVAL '1 month'; semantic_error. Under the stricter documented-use standard, cf. a wrong-kind operand."
 
 [review.fingerprints]
 "dd.functions.date.time-bucket" = "c16aa6713860e8d1ab06f8f90cc3e2dfac57998bf97ceb9f0035d74c16b0e17c"
@@ -842,7 +842,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.date.today",
 ]
-note = "(a) page Alias row prints `current_date` (no parentheses necessary); grammar writes `current_date()` with an argument list (ruling 4). Cases/outcomes otherwise fine: o002 k80bc347e72cb SELECT CURRENT_DATE ( ) -> function CURRENT_DATE args []."
+note = "The grammar does not match the page — page Alias row prints `current_date` (no parentheses necessary); grammar writes `current_date()` with an argument list (an alias written with an argument list the page does not print). Cases/outcomes otherwise fine: o002 k80bc347e72cb SELECT CURRENT_DATE ( ) -> function CURRENT_DATE args []."
 
 [review.fingerprints]
 "dd.functions.date.today" = "2d8929c6e2da5b96fe9929c5e7fe18d5f49b1b623a0523ebb65f8228f56349ed"
@@ -859,7 +859,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-available-metrics",
 ]
-note = "b (stricter reading): o001 only case kcb97747ea956 SELECT DUCKDB_AVAILABLE_METRICS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_AVAILABLE_METRICS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case kcb97747ea956 SELECT DUCKDB_AVAILABLE_METRICS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_AVAILABLE_METRICS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-available-metrics" = "bfddbc460b3e7538aea22814eb8a17427da9dbb42ab79b58cc2ef28ae4363686"
@@ -876,7 +876,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-columns",
 ]
-note = "b (stricter reading): o001 only case k2db937173e38 SELECT DUCKDB_COLUMNS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_COLUMNS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case k2db937173e38 SELECT DUCKDB_COLUMNS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_COLUMNS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-columns" = "b98d992b33ff16950b0bd389ae83234275dad2434381aa4dbe0dff94a108a677"
@@ -893,7 +893,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-connection-count",
 ]
-note = "b (stricter reading): o001 only case k086bcd90d956 SELECT DUCKDB_CONNECTION_COUNT ( ) puts the table function in the select list, tree {function:{name:DUCKDB_CONNECTION_COUNT,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case k086bcd90d956 SELECT DUCKDB_CONNECTION_COUNT ( ) puts the table function in the select list, tree {function:{name:DUCKDB_CONNECTION_COUNT,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-connection-count" = "97534df4b5c32a88818e239024bf22a357fcf007164c5dc094a44d6de1bfe2aa"
@@ -910,7 +910,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-constraints",
 ]
-note = "b (stricter reading): o001 only case k4b5e17dc9399 SELECT DUCKDB_CONSTRAINTS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_CONSTRAINTS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case k4b5e17dc9399 SELECT DUCKDB_CONSTRAINTS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_CONSTRAINTS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-constraints" = "951008b292155225b4a6b589ea443e2d68b0920a1f2b26157f47f0b96c676ab6"
@@ -927,7 +927,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-coordinate-systems",
 ]
-note = "b (stricter reading): o001 only case kb3d54ad45135 SELECT DUCKDB_COORDINATE_SYSTEMS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_COORDINATE_SYSTEMS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case kb3d54ad45135 SELECT DUCKDB_COORDINATE_SYSTEMS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_COORDINATE_SYSTEMS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-coordinate-systems" = "2f62f5be885655b5c1e9027ef04c7c5c6833837bcee67ee31e5f048bcf3a95ec"
@@ -944,7 +944,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-databases",
 ]
-note = "b (stricter reading): o001 only case kef5ea004e13a SELECT DUCKDB_DATABASES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_DATABASES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case kef5ea004e13a SELECT DUCKDB_DATABASES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_DATABASES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-databases" = "9d4e061c79f17907967abe552a28a8cb22ecec7784480c4fdc88bef3d50af7a1"
@@ -961,7 +961,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-dependencies",
 ]
-note = "b (stricter reading): o001 only case kd3dbfcdbea2f SELECT DUCKDB_DEPENDENCIES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_DEPENDENCIES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case kd3dbfcdbea2f SELECT DUCKDB_DEPENDENCIES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_DEPENDENCIES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-dependencies" = "751d96d11dd5543e0bcddb0441ecaf6164caeb25c7a88422104f689c50874ab9"
@@ -978,7 +978,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-extension-repositories",
 ]
-note = "b (stricter reading): o001 only case k1ee889827e3b SELECT DUCKDB_EXTENSION_REPOSITORIES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_EXTENSION_REPOSITORIES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case k1ee889827e3b SELECT DUCKDB_EXTENSION_REPOSITORIES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_EXTENSION_REPOSITORIES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-extension-repositories" = "567ad7110e6ff8cf747b91316373985756566f85866d9c9c589f69703bfa53f3"
@@ -995,7 +995,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-extensions",
 ]
-note = "b (stricter reading): o001 only case k82ae2088b8cd SELECT DUCKDB_EXTENSIONS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_EXTENSIONS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case k82ae2088b8cd SELECT DUCKDB_EXTENSIONS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_EXTENSIONS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-extensions" = "6ae47cdb2799e02f4943b92d6c9bc53c875bfad0447bb582c9412c9523b6d4bc"
@@ -1012,7 +1012,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-functions",
 ]
-note = "b (stricter reading): o001 only case k33126c0a81ba SELECT DUCKDB_FUNCTIONS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_FUNCTIONS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case k33126c0a81ba SELECT DUCKDB_FUNCTIONS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_FUNCTIONS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-functions" = "df6b4516b9e0900a0ac60d69ea49d631916b2598486390cba1bb32a0c4b19f69"
@@ -1029,7 +1029,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-grammar-extensions",
 ]
-note = "b (stricter reading): o001 only case k2f04245f2e12 SELECT DUCKDB_GRAMMAR_EXTENSIONS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_GRAMMAR_EXTENSIONS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case k2f04245f2e12 SELECT DUCKDB_GRAMMAR_EXTENSIONS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_GRAMMAR_EXTENSIONS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-grammar-extensions" = "7f856b1c3b81970f24af3ae0eb404f90462fb6c99575ce767891e259bf503296"
@@ -1046,7 +1046,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-indexes",
 ]
-note = "b (stricter reading): o001 only case k31ce53bc90bc SELECT DUCKDB_INDEXES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_INDEXES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case k31ce53bc90bc SELECT DUCKDB_INDEXES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_INDEXES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-indexes" = "3990f6167b38af61e826a33a56c7768eddd99aa44f52bf1a3cf91ae1ab14da8d"
@@ -1063,7 +1063,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-keywords",
 ]
-note = "b (stricter reading): o001 only case ka3b0b14d75f7 SELECT DUCKDB_KEYWORDS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_KEYWORDS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case ka3b0b14d75f7 SELECT DUCKDB_KEYWORDS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_KEYWORDS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-keywords" = "fbe8533d0336978f12b4c6e3238513ad8b42ce710b890628f09466c1d9173335"
@@ -1080,7 +1080,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-log-contexts",
 ]
-note = "b (stricter reading): o001 only case k52b815b65e9d SELECT DUCKDB_LOG_CONTEXTS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_LOG_CONTEXTS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case k52b815b65e9d SELECT DUCKDB_LOG_CONTEXTS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_LOG_CONTEXTS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-log-contexts" = "f3aa707161b751947c0859e7b4eabf09bd5e23147daab588e9ea0fa924065207"
@@ -1097,7 +1097,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-logs",
 ]
-note = "b (stricter reading): o001 only case k90b3fd096f66 SELECT DUCKDB_LOGS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_LOGS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case k90b3fd096f66 SELECT DUCKDB_LOGS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_LOGS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-logs" = "08010bbf7637769157fe1f45833f406ef936affa0b9997aa3367cb141e0c52d3"
@@ -1114,7 +1114,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-memory",
 ]
-note = "b (stricter reading): o001 only case k73f484045437 SELECT DUCKDB_MEMORY ( ) puts the table function in the select list, tree {function:{name:DUCKDB_MEMORY,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case k73f484045437 SELECT DUCKDB_MEMORY ( ) puts the table function in the select list, tree {function:{name:DUCKDB_MEMORY,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-memory" = "286655882c7412e5df94aca0a41f8f4a8db766210e99d351b6dad35557270084"
@@ -1131,7 +1131,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-optimizers",
 ]
-note = "b (stricter reading): o001 only case kace66145fde3 SELECT DUCKDB_OPTIMIZERS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_OPTIMIZERS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case kace66145fde3 SELECT DUCKDB_OPTIMIZERS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_OPTIMIZERS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-optimizers" = "ab12dfb91c64e30b40573dc1b6042edf456b4e67d4ea7c182391b8f4ad2dc41a"
@@ -1148,7 +1148,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-prepared-statements",
 ]
-note = "b (stricter reading): o001 only case k1cb91d112399 SELECT DUCKDB_PREPARED_STATEMENTS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_PREPARED_STATEMENTS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case k1cb91d112399 SELECT DUCKDB_PREPARED_STATEMENTS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_PREPARED_STATEMENTS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-prepared-statements" = "0107129b4e46b2de81eebc849bb169abf19c7f52c684120b4b4d7dd12dcf73db"
@@ -1165,7 +1165,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-profiling-settings",
 ]
-note = "b (stricter reading): o001 only case k613280847f28 SELECT DUCKDB_PROFILING_SETTINGS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_PROFILING_SETTINGS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case k613280847f28 SELECT DUCKDB_PROFILING_SETTINGS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_PROFILING_SETTINGS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-profiling-settings" = "f9db9dcc58b5e35edbdc8e9b7a2ebfda7d3a9ad13eb7aa4e218ba3ed5b1005c6"
@@ -1182,7 +1182,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-schemas",
 ]
-note = "b (stricter reading): o001 only case k70f49ab1ff8e SELECT DUCKDB_SCHEMAS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_SCHEMAS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case k70f49ab1ff8e SELECT DUCKDB_SCHEMAS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_SCHEMAS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-schemas" = "60c6f4ecbd1b852c73b418da45367861a13769ffe19049c0ae210f2c60b26241"
@@ -1199,7 +1199,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-secret-type-parameters",
 ]
-note = "b (stricter reading): o001 only case kb76ca7583cae SELECT DUCKDB_SECRET_TYPE_PARAMETERS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_SECRET_TYPE_PARAMETERS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case kb76ca7583cae SELECT DUCKDB_SECRET_TYPE_PARAMETERS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_SECRET_TYPE_PARAMETERS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-secret-type-parameters" = "60d231fd2ca5a8f139229a971c69ec05a7003c1629aa7e80277e61229fe1bea9"
@@ -1216,7 +1216,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-secret-types",
 ]
-note = "b (stricter reading): o001 only case kae2aa7f06a81 SELECT DUCKDB_SECRET_TYPES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_SECRET_TYPES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case kae2aa7f06a81 SELECT DUCKDB_SECRET_TYPES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_SECRET_TYPES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-secret-types" = "81900f81fba1a8831f139f69e7bf2341989ad5b36e3182bff0be7fae1e24def5"
@@ -1233,7 +1233,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-secrets",
 ]
-note = "b (stricter reading): o001 only case k856a5cfbfd59 SELECT DUCKDB_SECRETS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_SECRETS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case k856a5cfbfd59 SELECT DUCKDB_SECRETS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_SECRETS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-secrets" = "3d0f33146f0b91e6d0bcc5a73b869332b6a329fcb39b93cc35ccb17ccd35d9c6"
@@ -1250,7 +1250,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-sequences",
 ]
-note = "b (stricter reading): o001 only case k23fd10b6136c SELECT DUCKDB_SEQUENCES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_SEQUENCES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case k23fd10b6136c SELECT DUCKDB_SEQUENCES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_SEQUENCES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-sequences" = "dfe4af88e5f82e02e3a5739d75f202d304991cb8edbf87e49caf5a2f062b9022"
@@ -1267,7 +1267,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-settings",
 ]
-note = "b (stricter reading): o001 kbd8c542dfe66 SELECT DUCKDB_SETTINGS ( ) and o004/o006-o008 named-arg cases sit in the select list, tree {function:{name:DUCKDB_SETTINGS}}; page documents FROM/CALL use; receipts semantic_error, so := params never bind as table args."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 kbd8c542dfe66 SELECT DUCKDB_SETTINGS ( ) and o004/o006-o008 named-arg cases sit in the select list, tree {function:{name:DUCKDB_SETTINGS}}; page documents FROM/CALL use; receipts semantic_error, so := params never bind as table args."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-settings" = "e6b7ab67c83efc49d3ab26dcafc91092783e478995f2aa7faa14e41ac9ff69f7"
@@ -1284,7 +1284,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-tables",
 ]
-note = "b (stricter reading): o001 only case kb5eb9fef5ca0 SELECT DUCKDB_TABLES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_TABLES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case kb5eb9fef5ca0 SELECT DUCKDB_TABLES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_TABLES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-tables" = "5579027eaa2b5a22bf1e0a70ad7d5163c0031e6336cc9b9b8642f65c11084a5a"
@@ -1301,7 +1301,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-temporary-files",
 ]
-note = "b (stricter reading): o001 only case kfe8f273d46f2 SELECT DUCKDB_TEMPORARY_FILES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_TEMPORARY_FILES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case kfe8f273d46f2 SELECT DUCKDB_TEMPORARY_FILES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_TEMPORARY_FILES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-temporary-files" = "137c0d352f4c18320162c7f49c70545718ff20d9724d5600cc12e9d785a58595"
@@ -1318,7 +1318,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-triggers",
 ]
-note = "b (stricter reading): o001 only case k924cde828d86 SELECT DUCKDB_TRIGGERS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_TRIGGERS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case k924cde828d86 SELECT DUCKDB_TRIGGERS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_TRIGGERS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-triggers" = "74c246f1b72fb756d52ca58efe72b618ee1187c42c30b91562f40e6c5ac81d2f"
@@ -1335,7 +1335,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-types",
 ]
-note = "b (stricter reading): o001 only case k0523d0827298 SELECT DUCKDB_TYPES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_TYPES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case k0523d0827298 SELECT DUCKDB_TYPES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_TYPES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-types" = "0d53fdc262c846197241aed43ad2467be2a2743d7bd23bb4219c182e63d279b4"
@@ -1352,7 +1352,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-variables",
 ]
-note = "b (stricter reading): o001 only case kb9452e5f9c90 SELECT DUCKDB_VARIABLES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_VARIABLES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case kb9452e5f9c90 SELECT DUCKDB_VARIABLES ( ) puts the table function in the select list, tree {function:{name:DUCKDB_VARIABLES,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-variables" = "ed0a151d81c74bd5233cb887af986b8b16b8714b5958fcba77032ed8eb8fcc1e"
@@ -1369,7 +1369,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.duckdb-table-functions.duckdb-views",
 ]
-note = "b (stricter reading): o001 only case k4c96cfaa9c30 SELECT DUCKDB_VIEWS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_VIEWS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 only case k4c96cfaa9c30 SELECT DUCKDB_VIEWS ( ) puts the table function in the select list, tree {function:{name:DUCKDB_VIEWS,args:[]}}; page prose documents FROM/CALL use; receipt semantic_error (binder). No case in documented context."
 
 [review.fingerprints]
 "dd.functions.duckdb-table-functions.duckdb-views" = "47ac2182a586af82f92f5e6a70869199ca3eee6f33a0355a46347747c831c7f6"
@@ -1386,7 +1386,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.enum.enum-code",
 ]
-note = "b (ruling 8 by analogy, stricter reading): o002 'valid' operand case kaec3eeb08627 SELECT ENUM_CODE ( 1 ) fills enum_value with a number; page requires an enum value or NULL; receipt semantic_error. Tree {literal:{literal_type:number,value:1}}. a,c,d ok."
+note = "A documented use is not tested (a wrong-kind operand, under the stricter documented-use standard): o002 'valid' operand case kaec3eeb08627 SELECT ENUM_CODE ( 1 ) fills enum_value with a number; page requires an enum value or NULL; receipt semantic_error. Tree {literal:{literal_type:number,value:1}}. a,c,d ok."
 
 [review.fingerprints]
 "dd.functions.enum.enum-code" = "1f58a703b927c346c6a026214c46da723f3d4bcc74a8b7a9f34fe1c29678dc8c"
@@ -1717,7 +1717,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.geometry.st-aswkb",
 ]
-note = "(a) ruling 4': grammar line ST_AsBinary(<geometry>) adds an argument list, but the pinned geometry page prints the alias only bare, in the ST_AsWKB Alias row (`ST_AsBinary`), and nowhere with arguments."
+note = "The grammar does not match the page — an alias written with an argument list the page does not print: grammar line ST_AsBinary(<geometry>) adds an argument list, but the pinned geometry page prints the alias only bare, in the ST_AsWKB Alias row (`ST_AsBinary`), and nowhere with arguments."
 
 [review.fingerprints]
 "dd.functions.geometry.st-aswkb" = "8e9dfb0ae35145b60d0fa5a850b912ddf99dea4a9d24acc194bcbac5ed3bb95c"
@@ -1734,7 +1734,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.grouping-sets.grouping-id",
 ]
-note = "b, ruling 11 (context): the page documents GROUPING_ID only with GROUP BY GROUPING SETS/ROLLUP/CUBE; the only valid case o001/o002 k77dce7dd434e SELECT GROUPING_ID ( 1 ) has no GROUP BY, and DuckDB refuses it in the binder (semantic_error)."
+note = "A documented use is not tested, the required call context is missing (context): the page documents GROUPING_ID only with GROUP BY GROUPING SETS/ROLLUP/CUBE; the only valid case o001/o002 k77dce7dd434e SELECT GROUPING_ID ( 1 ) has no GROUP BY, and DuckDB refuses it in the binder (semantic_error)."
 
 [review.fingerprints]
 "dd.functions.grouping-sets.grouping-id" = "3441589194e70dd6699e62d56925f152fdbd44e3655edcda628e266a5e1a7910"
@@ -1751,7 +1751,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.how-to-tune-workloads.duckdb-external-file-cache",
 ]
-note = "(b) ruling 9: the page calls it as a table function (FROM duckdb_external_file_cache();), but the only positive case, o001 k7a8bec3b20d7, is SELECT DUCKDB_EXTERNAL_FILE_CACHE ( ) in the SELECT list (semantic_error)."
+note = "A documented use is not tested — a table function called only outside FROM: the page calls it as a table function (FROM duckdb_external_file_cache();), but the only positive case, o001 k7a8bec3b20d7, is SELECT DUCKDB_EXTERNAL_FILE_CACHE ( ) in the SELECT list (semantic_error)."
 
 [review.fingerprints]
 "dd.functions.how-to-tune-workloads.duckdb-external-file-cache" = "5d2811700f8632d575bf1bfaf675a92ff37c01b9b9eeccbb9051794801d3fe4d"
@@ -1768,7 +1768,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.json-functions.json-each",
 ]
-note = "(b) ruling 9: JSON table functions, used in FROM on the page, but every positive case is in the SELECT list (o001 kdd2c28c00e1a SELECT JSON_EACH ( '{}' ), o006 SELECT JSON_TREE ( '{}' ), semantic_error). (a): page prints `json_each(json[ ,path]` unclosed; grammar json_each(<json> [ , <path> ])."
+note = "A documented use is not tested — a table function called only outside FROM: JSON table functions, used in FROM on the page, but every positive case is in the SELECT list (o001 kdd2c28c00e1a SELECT JSON_EACH ( '{}' ), o006 SELECT JSON_TREE ( '{}' ), semantic_error). the grammar does not match the page: page prints `json_each(json[ ,path]` unclosed; grammar json_each(<json> [ , <path> ])."
 
 [review.fingerprints]
 "dd.functions.json-functions.json-each" = "773547da74bb72e572b0a06f055233120a27f7e45619dfb400d9c32ad1bc4b70"
@@ -1785,7 +1785,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.json-functions.json-extract-path",
 ]
-note = "(a) ruling 4': grammar json_extract_path(<json>, <path>) and json_extract_path_text(<json>, <path>), but the pinned page prints both only as bare names in the Alias column of the json_extract and json_extract_string rows; <json>/<path> also differ from the page's json, path."
+note = "The grammar does not match the page — an alias written with an argument list the page does not print: grammar json_extract_path(<json>, <path>) and json_extract_path_text(<json>, <path>), but the pinned page prints both only as bare names in the Alias column of the json_extract and json_extract_string rows; <json>/<path> also differ from the page's json, path."
 
 [review.fingerprints]
 "dd.functions.json-functions.json-extract-path" = "e2f1eb55704cefdbfca35432b96e0c0fd9622a2ca542313dfc8832cde111ceb3"
@@ -1802,7 +1802,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.json-functions.json-insert",
 ]
-note = "(b) ruling 8': the page types `value` as JSON text ('2', '\"duck\"'); the only valid case, o006 k50c7549fbc98 SELECT JSON_INSERT ( '{}' , 'p1.csv' , 1 ), fills it with number 1 and gets semantic_error (json_remove with the same json/path is accepted)."
+note = "A documented use is not tested — an argument the page types filled only with another kind: the page types `value` as JSON text ('2', '\"duck\"'); the only valid case, o006 k50c7549fbc98 SELECT JSON_INSERT ( '{}' , 'p1.csv' , 1 ), fills it with number 1 and gets semantic_error (json_remove with the same json/path is accepted)."
 
 [review.fingerprints]
 "dd.functions.json-functions.json-insert" = "b95859c46462c81de17e1449d2de7fb356ce3861749c97e756487fcad43d32c6"
@@ -1819,7 +1819,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.json-functions.json-replace",
 ]
-note = "(b) ruling 8': the page types `value` as JSON text ('2'); the only valid case, o006 k8f7adeae3ac0 SELECT JSON_REPLACE ( '{}' , 'p1.csv' , 1 ), fills it with number 1 and gets semantic_error."
+note = "A documented use is not tested — an argument the page types filled only with another kind: the page types `value` as JSON text ('2'); the only valid case, o006 k8f7adeae3ac0 SELECT JSON_REPLACE ( '{}' , 'p1.csv' , 1 ), fills it with number 1 and gets semantic_error."
 
 [review.fingerprints]
 "dd.functions.json-functions.json-replace" = "48cb9d715c63742cbdd74697417c620f7ce685f94dd4be6ab6899aee18c45c5f"
@@ -1836,7 +1836,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.json-functions.json-set",
 ]
-note = "(b) ruling 8': the page types `value` as JSON text ('2'); the only valid case, o006 kc5318f4cd2ee SELECT JSON_SET ( '{}' , 'p1.csv' , 1 ), fills it with number 1 and gets semantic_error."
+note = "A documented use is not tested — an argument the page types filled only with another kind: the page types `value` as JSON text ('2'); the only valid case, o006 kc5318f4cd2ee SELECT JSON_SET ( '{}' , 'p1.csv' , 1 ), fills it with number 1 and gets semantic_error."
 
 [review.fingerprints]
 "dd.functions.json-functions.json-set" = "a3f9ec39a6578bcca77d1387fa519035cbac9577d3e77afe6238f511949098cb"
@@ -1853,7 +1853,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.list.list-aggregate",
 ]
-note = "(c) ruling 10: the page gives function_name only as quoted literals ('min','sum','last','string_agg'); o004 kc67e1dd8f053 LIST_AGGREGATE ( [ 1 , 2 ] , v1 ) fills it with a bare name, tree {\"column\":{\"name\":{\"name\":\"v1\"}}}, semantic_error; same for o007-o016, o019, o020"
+note = "A wrong-kind fill — a string-only argument filled with an identifier: the page gives function_name only as quoted literals ('min','sum','last','string_agg'); o004 kc67e1dd8f053 LIST_AGGREGATE ( [ 1 , 2 ] , v1 ) fills it with a bare name, tree {\"column\":{\"name\":{\"name\":\"v1\"}}}, semantic_error; same for o007-o016, o019, o020"
 
 [review.fingerprints]
 "dd.functions.list.list-aggregate" = "c769a7e960f3bf1705e24e4bd7e29eaa99258b74987e60f8748e8fac65e16ab8"
@@ -1870,7 +1870,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.list.list-bool-and",
 ]
-note = "(b) ruling 8': page types list as booleans (example list_bool_and([true, false]); bool_and 'Returns true if every input value is true'). Only valid case o001/o002 kfc255ce6f9c9 SELECT LIST_BOOL_AND ( [ 1 , 2 ] ) fills an INTEGER list; receipt semantic_error."
+note = "A documented use is not tested — an argument the page types filled only with another kind: page types list as booleans (example list_bool_and([true, false]); bool_and 'Returns true if every input value is true'). Only valid case o001/o002 kfc255ce6f9c9 SELECT LIST_BOOL_AND ( [ 1 , 2 ] ) fills an INTEGER list; receipt semantic_error."
 
 [review.fingerprints]
 "dd.functions.list.list-bool-and" = "542624d70e5ea423a2b6376b15bce7337b5418a70330230adc1e299495d5d83f"
@@ -1887,7 +1887,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.list.list-bool-or",
 ]
-note = "(b) ruling 8': page types list as booleans (example list_bool_or([true, false]); bool_or 'Returns true if any input value is true'). Only valid case o001/o002 k1b626660a4c5 SELECT LIST_BOOL_OR ( [ 1 , 2 ] ) fills an INTEGER list; receipt semantic_error."
+note = "A documented use is not tested — an argument the page types filled only with another kind: page types list as booleans (example list_bool_or([true, false]); bool_or 'Returns true if any input value is true'). Only valid case o001/o002 k1b626660a4c5 SELECT LIST_BOOL_OR ( [ 1 , 2 ] ) fills an INTEGER list; receipt semantic_error."
 
 [review.fingerprints]
 "dd.functions.list.list-bool-or" = "6963b3d0b26bff696d0440a2baf7e50734ab02058d9b73b118d1e8fba85c1ce6"
@@ -1904,7 +1904,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.list.list-grade-up",
 ]
-note = "(c) ruling 10: col1/col2 are list_sort order options (page: 'ASC'/'DESC', 'NULLS FIRST'/'NULLS LAST', only quoted in SQL). o003/o005/o006/o008(+#2,#3,o025) k4b763971fd11 LIST_GRADE_UP([1,2], v1, v1) uses bare idents; o026-o029 \"v1 Q\"/\"SELECT\". Stricter reading."
+note = "A wrong-kind fill — a string-only argument filled with an identifier: col1/col2 are list_sort order options (page: 'ASC'/'DESC', 'NULLS FIRST'/'NULLS LAST', only quoted in SQL). o003/o005/o006/o008(+#2,#3,o025) k4b763971fd11 LIST_GRADE_UP([1,2], v1, v1) uses bare idents; o026-o029 \"v1 Q\"/\"SELECT\". Under the stricter documented-use standard."
 
 [review.fingerprints]
 "dd.functions.list.list-grade-up" = "59137ccf75bc2fad77bad737a29030dd958b5c880b5aebc83fbe04dc404c6b3a"
@@ -1921,7 +1921,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.list.list-reverse-sort",
 ]
-note = "(c) ruling 10: page gives col1 (NULL order) only as quoted literal 'NULLS LAST'; o005 kbcf2b62fe7b0 LIST_REVERSE_SORT([1,2], v1) fills it with bare column {\"column\":{\"name\":\"v1\"}}; o012/o013 test it as an identifier."
+note = "A wrong-kind fill — a string-only argument filled with an identifier: page gives col1 (NULL order) only as quoted literal 'NULLS LAST'; o005 kbcf2b62fe7b0 LIST_REVERSE_SORT([1,2], v1) fills it with bare column {\"column\":{\"name\":\"v1\"}}; o012/o013 test it as an identifier."
 
 [review.fingerprints]
 "dd.functions.list.list-reverse-sort" = "6c4eb598abecfe475ad2dc60844138c9c7f50dabe9f0310abb240f3f7ad02fec"
@@ -1938,7 +1938,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.list.list-select",
 ]
-note = "(b) ruling 8': value_list typed a list by signature; only valid case o003 k9217600e8401 LIST_SELECT ( 1 , v1 ) fills it with number literal {\"literal_type\":\"number\",\"value\":\"1\"}, receipt semantic_error. Strict reading: error may also come from v1."
+note = "A documented use is not tested — an argument the page types filled only with another kind: value_list typed a list by signature; only valid case o003 k9217600e8401 LIST_SELECT ( 1 , v1 ) fills it with number literal {\"literal_type\":\"number\",\"value\":\"1\"}, receipt semantic_error. Strict reading: error may also come from v1."
 
 [review.fingerprints]
 "dd.functions.list.list-select" = "4ee3f77198385317fe621595e0cfdd1f4a9835a3d2d7a86d6567f7e7242d7070"
@@ -1955,7 +1955,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.list.list-sort",
 ]
-note = "(c) ruling 10: page gives col1/col2 only as 'ASC'/'DESC', 'NULLS FIRST'; kf96220677e84 LIST_SORT([1,2], v1, v1) fills both with bare columns. (b) o021/o022 col2 cases k67b3e22fe19f/kf781ca3a730d pass one extra arg, so only col1 is filled."
+note = "A wrong-kind fill — a string-only argument filled with an identifier: page gives col1/col2 only as 'ASC'/'DESC', 'NULLS FIRST'; kf96220677e84 LIST_SORT([1,2], v1, v1) fills both with bare columns. a documented use is not tested — o021/o022 col2 cases k67b3e22fe19f/kf781ca3a730d pass one extra arg, so only col1 is filled."
 
 [review.fingerprints]
 "dd.functions.list.list-sort" = "3473f702d69632fe4777e21bec24bf50ae1ae0f4b719a19eac163ca368aa40f3"
@@ -2238,7 +2238,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.list.list-where",
 ]
-note = "b, ruling 8' (as list-select): signature types value_list as a list; only valid cases o003 k36f646497402 LIST_WHERE ( 1 , v1 ) and o006 kbd9bf6052e2e ARRAY_WHERE ( 1 , v1 ) fill it with {\"literal_type\":\"number\",\"value\":\"1\"}; semantic_error. Strict: error may come from v1."
+note = "A documented use is not tested, an argument the page types filled only with another kind (as list-select): signature types value_list as a list; only valid cases o003 k36f646497402 LIST_WHERE ( 1 , v1 ) and o006 kbd9bf6052e2e ARRAY_WHERE ( 1 , v1 ) fill it with {\"literal_type\":\"number\",\"value\":\"1\"}; semantic_error. Strict: error may come from v1."
 
 [review.fingerprints]
 "dd.functions.list.list-where" = "b91b144c59223b136a7f2e9140cec6163d260b1077eaecb56f3a1db8152680d2"
@@ -2255,7 +2255,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.loading-json.read-json",
 ]
-note = "b, ruling 9: the page calls these table functions and uses only FROM read_json('todos.json'); every positive is in SELECT, o001 k2b099c3e5f57 SELECT READ_JSON ( v1 ) (semantic_error). c, ruling 10: filename o002-o005, o008, o009 filled with bare v1, \"v1 Q\" or \"SELECT\" (column nodes)."
+note = "A documented use is not tested, a table function called only outside FROM: the page calls these table functions and uses only FROM read_json('todos.json'); every positive is in SELECT, o001 k2b099c3e5f57 SELECT READ_JSON ( v1 ) (semantic_error). c, a string-only argument filled with an identifier: filename o002-o005, o008, o009 filled with bare v1, \"v1 Q\" or \"SELECT\" (column nodes)."
 
 [review.fingerprints]
 "dd.functions.loading-json.read-json" = "ca0a1f67009a80554ca20c45be68df4d9f0877a03cccab3f44ed0460c0460d33"
@@ -2272,7 +2272,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.loading-json.read-json-objects",
 ]
-note = "b, ruling 9: the page calls these table functions (FROM read_json_objects('birds.json', ...)); every positive is in SELECT, o001 kebe1b8286a73 SELECT READ_JSON_OBJECTS ( v1 ). c, ruling 10: filename o002-o004, o007, o008 filled with bare v1, \"v1 Q\" or \"SELECT\"."
+note = "A documented use is not tested, a table function called only outside FROM: the page calls these table functions (FROM read_json_objects('birds.json', ...)); every positive is in SELECT, o001 kebe1b8286a73 SELECT READ_JSON_OBJECTS ( v1 ). c, a string-only argument filled with an identifier: filename o002-o004, o007, o008 filled with bare v1, \"v1 Q\" or \"SELECT\"."
 
 [review.fingerprints]
 "dd.functions.loading-json.read-json-objects" = "052ca60b214b119ea5daab0d5ca7abb54361733626a5e8b931555194a142e4b8"
@@ -2289,7 +2289,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.loading-json.read-json-objects-parameters",
 ]
-note = "b, ruling 9: table functions used only in FROM on the page; all positives are in SELECT. o003 k591ada8d4a9c SELECT READ_JSON_OBJECTS ( 'p1.csv' , v1 = 1 ) parses the parameter as {\"eq\":{left column v1,right 1}}, so it is never tested as a named parameter."
+note = "A documented use is not tested, a table function called only outside FROM: table functions used only in FROM on the page; all positives are in SELECT. o003 k591ada8d4a9c SELECT READ_JSON_OBJECTS ( 'p1.csv' , v1 = 1 ) parses the parameter as {\"eq\":{left column v1,right 1}}, so it is never tested as a named parameter."
 
 [review.fingerprints]
 "dd.functions.loading-json.read-json-objects-parameters" = "6e7e7763c64e19c77c9fb953c7632267a50682b8848d207a5f33b3709495ff9b"
@@ -2306,7 +2306,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.loading-json.read-json-parameters",
 ]
-note = "b, ruling 9: table functions used only in FROM on the page; all positives are in SELECT. o003 k5faa4b2d7245 SELECT READ_JSON ( 'p1.csv' , v1 = 1 ) parses the parameter as {\"eq\":{left column v1,right 1}}, so it is never tested as a named parameter."
+note = "A documented use is not tested, a table function called only outside FROM: table functions used only in FROM on the page; all positives are in SELECT. o003 k5faa4b2d7245 SELECT READ_JSON ( 'p1.csv' , v1 = 1 ) parses the parameter as {\"eq\":{left column v1,right 1}}, so it is never tested as a named parameter."
 
 [review.fingerprints]
 "dd.functions.loading-json.read-json-parameters" = "4622c10712eba98d6e0eb6e54b44e0771c55e7a6807c058b6e3449a098d5d415"
@@ -2323,7 +2323,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.logging-overview.disable-logging",
 ]
-note = "b, ruling 9: the page documents only CALL disable_logging(); the only positive, o001 kec30261716a8 SELECT DISABLE_LOGGING ( ), calls it in the SELECT list, tree {function:{name:DISABLE_LOGGING,args:[]}}, receipt semantic_error."
+note = "A documented use is not tested, a table function called only outside FROM: the page documents only CALL disable_logging(); the only positive, o001 kec30261716a8 SELECT DISABLE_LOGGING ( ), calls it in the SELECT list, tree {function:{name:DISABLE_LOGGING,args:[]}}, receipt semantic_error."
 
 [review.fingerprints]
 "dd.functions.logging-overview.disable-logging" = "d55e617b71760967378acb44f0642e7c693ee085f58c322fc0ab8b6f2b3e876f"
@@ -2340,7 +2340,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.logging-overview.duckdb-logs-parsed",
 ]
-note = "b, ruling 9: the page calls duckdb_logs_parsed() a macro and uses it only in FROM (SELECT ... FROM duckdb_logs_parsed('HTTP')); the only positive, o001 k7001f11ca8d5 SELECT DUCKDB_LOGS_PARSED ( 'm' ), is in the SELECT list (semantic_error)."
+note = "A documented use is not tested, a table function called only outside FROM: the page calls duckdb_logs_parsed() a macro and uses it only in FROM (SELECT ... FROM duckdb_logs_parsed('HTTP')); the only positive, o001 k7001f11ca8d5 SELECT DUCKDB_LOGS_PARSED ( 'm' ), is in the SELECT list (semantic_error)."
 
 [review.fingerprints]
 "dd.functions.logging-overview.duckdb-logs-parsed" = "46e362d467b9e600fc9e8b2563a819cabc8770afc8df3a63c25f3271b5ef9aa8"
@@ -2357,7 +2357,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.logging-overview.enable-logging",
 ]
-note = "b, stricter (as duckdb-settings): page uses only CALL enable_logging(storage = 'memory'); o001 and the parameter cases o002/o004/o006-o008 ka367476b8404 SELECT ENABLE_LOGGING ( v1 = 1 , v1 = 1 ) are in SELECT, parsed as eq. Only the positional o011/o012 use CALL."
+note = "A documented use is not tested, under the stricter documented-use standard (as duckdb-settings): page uses only CALL enable_logging(storage = 'memory'); o001 and the parameter cases o002/o004/o006-o008 ka367476b8404 SELECT ENABLE_LOGGING ( v1 = 1 , v1 = 1 ) are in SELECT, parsed as eq. Only the positional o011/o012 use CALL."
 
 [review.fingerprints]
 "dd.functions.logging-overview.enable-logging" = "5ea53e67dc795f686b78b39c838f4f9ec801691ef65761677ce6584b05772bbc"
@@ -2374,7 +2374,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.logging-overview.truncate-duckdb-logs",
 ]
-note = "b, ruling 9: the page documents only CALL truncate_duckdb_logs(); the only positive, o001 kc367cd08f3cd SELECT TRUNCATE_DUCKDB_LOGS ( ), calls it in the SELECT list, tree {function:{name:TRUNCATE_DUCKDB_LOGS,args:[]}}, receipt semantic_error."
+note = "A documented use is not tested, a table function called only outside FROM: the page documents only CALL truncate_duckdb_logs(); the only positive, o001 kc367cd08f3cd SELECT TRUNCATE_DUCKDB_LOGS ( ), calls it in the SELECT list, tree {function:{name:TRUNCATE_DUCKDB_LOGS,args:[]}}, receipt semantic_error."
 
 [review.fingerprints]
 "dd.functions.logging-overview.truncate-duckdb-logs" = "82e5c81e2da1562ec2215e8a76b33ee3ed9ba85bf3fbcb37bfae0f2aee2ba7e5"
@@ -2391,7 +2391,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.map.map-extract-value",
 ]
-note = "a, stricter reading (as aggregates.grouping): map.md map_extract_value(map, key) has Aliases row `map[key]`; grammar [\"map_extract_value(map, key)\"] omits it, while map-extract copies its alias element_at(map, key). b, c, d and outcomes hold."
+note = "The grammar does not match the page, under the stricter documented-use standard (as aggregates.grouping): map.md map_extract_value(map, key) has Aliases row `map[key]`; grammar [\"map_extract_value(map, key)\"] omits it, while map-extract copies its alias element_at(map, key). b, c, d and outcomes hold."
 
 [review.fingerprints]
 "dd.functions.map.map-extract-value" = "1a4d77f3595517e328fec67a04261d17c1e410b418919c836b1f43294f640ecd"
@@ -2408,7 +2408,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.map.switch",
 ]
-note = "a, stricter reading: map.md documents \"An optional third argument, switch(key, map, default)\" (table row and section), but grammar [\"switch(key, map)\"] has no default argument, so no present/absent case. Cases, trees (o001 SWITCH ( 'k' , MAP { 'k' :1 } )) and outcomes hold."
+note = "The grammar does not match the page, under the stricter documented-use standard: map.md documents \"An optional third argument, switch(key, map, default)\" (table row and section), but grammar [\"switch(key, map)\"] has no default argument, so no present/absent case. Cases, trees (o001 SWITCH ( 'k' , MAP { 'k' :1 } )) and outcomes hold."
 
 [review.fingerprints]
 "dd.functions.map.switch" = "68a3506693801717843a28800e7d1da1517ffe51936e23b024912d4aa6a2e821"
@@ -2425,7 +2425,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.metadata.parquet-bloom-probe",
 ]
-note = "b, ruling 9: page shows FROM parquet_bloom_probe(...); only positive kcc8bd29018d9 is SELECT PARQUET_BLOOM_PROBE ( 'p1.csv' , c1 , 1 ). a: page prints (filename, column_name, value), grammar (<path>, <column-name>, <value>). c, ruling 10: column_name is 'my_col' on page, filled with bare c1."
+note = "A documented use is not tested, a table function called only outside FROM: page shows FROM parquet_bloom_probe(...); only positive kcc8bd29018d9 is SELECT PARQUET_BLOOM_PROBE ( 'p1.csv' , c1 , 1 ). a: page prints (filename, column_name, value), grammar (<path>, <column-name>, <value>). c, a string-only argument filled with an identifier: column_name is 'my_col' on page, filled with bare c1."
 
 [review.fingerprints]
 "dd.functions.metadata.parquet-bloom-probe" = "471b1d8c5b484a7a465c56de6613bb13ea0d18ccd1f80d32360b5cefb8489e25"
@@ -2442,7 +2442,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.metadata.parquet-file-metadata",
 ]
-note = "b, ruling 9: metadata.md shows it only as FROM parquet_file_metadata('test.parquet'); the only positive (o001/o002 k6e722e77b6ca) is SELECT PARQUET_FILE_METADATA ( 'p1.csv' ) in the SELECT list, receipt semantic_error. a, c, d and outcomes hold."
+note = "A documented use is not tested, a table function called only outside FROM: metadata.md shows it only as FROM parquet_file_metadata('test.parquet'); the only positive (o001/o002 k6e722e77b6ca) is SELECT PARQUET_FILE_METADATA ( 'p1.csv' ) in the SELECT list, receipt semantic_error. a, c, d and outcomes hold."
 
 [review.fingerprints]
 "dd.functions.metadata.parquet-file-metadata" = "9157e3dee8d50b654df4de0d90d081bd4a318c17c571e56c098ca70f25e7c911"
@@ -2459,7 +2459,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.metadata.parquet-full-metadata",
 ]
-note = "b, ruling 9: metadata.md shows it only as FROM parquet_full_metadata('test.parquet'); the only positive (o001/o002 k64ac3c48cca5) is SELECT PARQUET_FULL_METADATA ( 'p1.csv' ) in the SELECT list, receipt semantic_error. a, c, d and outcomes hold."
+note = "A documented use is not tested, a table function called only outside FROM: metadata.md shows it only as FROM parquet_full_metadata('test.parquet'); the only positive (o001/o002 k64ac3c48cca5) is SELECT PARQUET_FULL_METADATA ( 'p1.csv' ) in the SELECT list, receipt semantic_error. a, c, d and outcomes hold."
 
 [review.fingerprints]
 "dd.functions.metadata.parquet-full-metadata" = "040ece27303ace5c9e315a633b0b415111f67948a4d187ad8efac3904ca74bd7"
@@ -2476,7 +2476,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.metadata.parquet-kv-metadata",
 ]
-note = "b, ruling 9: metadata.md shows it only as FROM parquet_kv_metadata('test.parquet'); the only positive (o001/o002 ke2e0355cdbb7) is SELECT PARQUET_KV_METADATA ( 'p1.csv' ) in the SELECT list, receipt semantic_error. a, c, d and outcomes hold."
+note = "A documented use is not tested, a table function called only outside FROM: metadata.md shows it only as FROM parquet_kv_metadata('test.parquet'); the only positive (o001/o002 ke2e0355cdbb7) is SELECT PARQUET_KV_METADATA ( 'p1.csv' ) in the SELECT list, receipt semantic_error. a, c, d and outcomes hold."
 
 [review.fingerprints]
 "dd.functions.metadata.parquet-kv-metadata" = "26be6cbcac839587d927dd00a3b5878daab5756724970b3590f4815da7f18a84"
@@ -2493,7 +2493,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.metadata.parquet-metadata",
 ]
-note = "b, ruling 9: metadata.md shows it only as FROM parquet_metadata('test.parquet'); the only positive (o001/o002 kc0d99f8ede7d) is SELECT PARQUET_METADATA ( 'p1.csv' ) in the SELECT list, receipt semantic_error. a, c, d and outcomes hold."
+note = "A documented use is not tested, a table function called only outside FROM: metadata.md shows it only as FROM parquet_metadata('test.parquet'); the only positive (o001/o002 kc0d99f8ede7d) is SELECT PARQUET_METADATA ( 'p1.csv' ) in the SELECT list, receipt semantic_error. a, c, d and outcomes hold."
 
 [review.fingerprints]
 "dd.functions.metadata.parquet-metadata" = "79e462a707890b4687d746a5551c3b39100b3cf792e980441f04ad3645ec33e5"
@@ -2510,7 +2510,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.metadata.parquet-schema",
 ]
-note = "b, ruling 9: metadata.md shows it only as FROM parquet_schema('test.parquet'); the only positive (o001/o002 kcba9fcf2cd93) is SELECT PARQUET_SCHEMA ( 'p1.csv' ) in the SELECT list, receipt semantic_error. a, c, d and outcomes hold."
+note = "A documented use is not tested, a table function called only outside FROM: metadata.md shows it only as FROM parquet_schema('test.parquet'); the only positive (o001/o002 kcba9fcf2cd93) is SELECT PARQUET_SCHEMA ( 'p1.csv' ) in the SELECT list, receipt semantic_error. a, c, d and outcomes hold."
 
 [review.fingerprints]
 "dd.functions.metadata.parquet-schema" = "ea0abf9b5b8622402b43e0a0df697ca37eebbe3ba2f048acf3396b756a77becd"
@@ -2527,7 +2527,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.numeric.abs",
 ]
-note = "a, stricter reading (as aggregates.grouping): numeric.md abs(x) has Alias row `@`; grammar [\"abs(x)\"] omits it (map-extract in this batch copies its alias). b: o002 ABS ( 1 ) accepted, o003/o004 rejected; d and outcomes hold."
+note = "The grammar does not match the page, under the stricter documented-use standard (as aggregates.grouping): numeric.md abs(x) has Alias row `@`; grammar [\"abs(x)\"] omits it (map-extract in this batch copies its alias). b: o002 ABS ( 1 ) accepted, o003/o004 rejected; d and outcomes hold."
 
 [review.fingerprints]
 "dd.functions.numeric.abs" = "2f178136abc2ed541af1948093c903c9ba398b03e67c1ba95ad81fae38704579"
@@ -2544,7 +2544,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.numeric.decimal-division",
 ]
-note = "a, stricter reading: numeric.md says \"An optional third argument sets the scale of the result\", but grammar [\"decimal_division(x, y)\"] has no third argument, so no present/absent case. Cases (o001 DECIMAL_DIVISION ( 1 , 1 )), trees and outcomes hold."
+note = "The grammar does not match the page, under the stricter documented-use standard: numeric.md says \"An optional third argument sets the scale of the result\", but grammar [\"decimal_division(x, y)\"] has no third argument, so no present/absent case. Cases (o001 DECIMAL_DIVISION ( 1 , 1 )), trees and outcomes hold."
 
 [review.fingerprints]
 "dd.functions.numeric.decimal-division" = "d09867408a3a8d55677d4fa4ae36890ea061a62304d9b962e362723f5d6f906f"
@@ -2561,7 +2561,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.overview.write-log",
 ]
-note = "(a) page has no Syntax block; its prose example writes write_log('A new duck...', level := 'debug', scope := 'connection', log_type := 'duckdb.docs.example.quack') but catalogue grammar omits log_type; o016-o020 test LOG_TYPE outside the grammar. Stricter reading."
+note = "The grammar does not match the page — page has no Syntax block; its prose example writes write_log('A new duck...', level := 'debug', scope := 'connection', log_type := 'duckdb.docs.example.quack') but catalogue grammar omits log_type; o016-o020 test LOG_TYPE outside the grammar. Under the stricter documented-use standard."
 
 [review.fingerprints]
 "dd.functions.overview.write-log" = "29a1e379383afbc81e730589273ba8b252fb8403918b27f1b47de63540877c49"
@@ -2578,7 +2578,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.parquet-overview.read-parquet",
 ]
-note = "(b) ruling 9: page shows read_parquet only in FROM; o001/o002 k9d5dee22a45b and o003 kcb5563d711a5 call it in the SELECT list only (SELECT READ_PARQUET ( v1 )). Stricter: (c) ruling 10, the path arg is filled with bare v1 -> column node."
+note = "A documented use is not tested — a table function called only outside FROM: page shows read_parquet only in FROM; o001/o002 k9d5dee22a45b and o003 kcb5563d711a5 call it in the SELECT list only (SELECT READ_PARQUET ( v1 )). Under the stricter documented-use standard, a wrong-kind fill — a string-only argument filled with an identifier, the path arg is filled with bare v1 -> column node."
 
 [review.fingerprints]
 "dd.functions.parquet-overview.read-parquet" = "338736340742508e8d89e98bb5d3451e10b0fddce743f36c3fb6f4c049315461"
@@ -2595,7 +2595,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.parquet-overview.read-parquet-parameters",
 ]
-note = "(b) ruling 9: table function (page: FROM read_parquet(...)); every positive (o001 k49740eb31645, o003 k68a7f7bd6492, o006 k83289dd79c16) is SELECT READ_PARQUET/PARQUET_SCAN ( ... ). Stricter (d): named param v1 = 1 lands as a generic eq node, not a named argument."
+note = "A documented use is not tested — a table function called only outside FROM: table function (page: FROM read_parquet(...)); every positive (o001 k49740eb31645, o003 k68a7f7bd6492, o006 k83289dd79c16) is SELECT READ_PARQUET/PARQUET_SCAN ( ... ). Under the stricter documented-use standard, the tree loses meaning: named param v1 = 1 lands as a generic eq node, not a named argument."
 
 [review.fingerprints]
 "dd.functions.parquet-overview.read-parquet-parameters" = "0ca9959a7b07034524df0424784732ed02b1d907f53a4601f51d22ef798b83e2"
@@ -2612,7 +2612,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.partitioned-writes.hive-partition-component",
 ]
-note = "(c) ruling 10, stricter reading: page shows name only as quoted strings ('year', 'a/b'); o001/o003 ka0f3f3f4eb26 fills it with bare n1 -> column node, semantic_error; o007/o008 treat the string arg as an identifier (\"n1 Q\", \"SELECT\" -> column)."
+note = "A wrong-kind fill — a string-only argument filled with an identifier, under the stricter documented-use standard: page shows name only as quoted strings ('year', 'a/b'); o001/o003 ka0f3f3f4eb26 fills it with bare n1 -> column node, semantic_error; o007/o008 treat the string arg as an identifier (\"n1 Q\", \"SELECT\" -> column)."
 
 [review.fingerprints]
 "dd.functions.partitioned-writes.hive-partition-component" = "cf371006567a10ab32ce45261329f6018f9615dc6c8dd8ab002da6d4bbb9f92a"
@@ -2629,7 +2629,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.peg-parser.check-peg-parser",
 ]
-note = "(b) ruling 9: page calls check_peg_parser a table function, shown as FROM check_peg_parser('SELECT 42'); only positive o001/o002 k7335225d8874 is SELECT CHECK_PEG_PARSER ( 'm' ) in the SELECT list."
+note = "A documented use is not tested — a table function called only outside FROM: page calls check_peg_parser a table function, shown as FROM check_peg_parser('SELECT 42'); only positive o001/o002 k7335225d8874 is SELECT CHECK_PEG_PARSER ( 'm' ) in the SELECT list."
 
 [review.fingerprints]
 "dd.functions.peg-parser.check-peg-parser" = "f8a24b6805db3687dc9a3e2d35c61b4d0cd96b88ca96082c83cf1511484dd6cb"
@@ -2646,7 +2646,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.pragmas.pragma-database-size",
 ]
-note = "(b) ruling 9: page shows CALL pragma_database_size(); the only positive o001 k3b9bd3af0668 is SELECT PRAGMA_DATABASE_SIZE ( ) in the SELECT list (tree: function in select.expressions)."
+note = "A documented use is not tested — a table function called only outside FROM: page shows CALL pragma_database_size(); the only positive o001 k3b9bd3af0668 is SELECT PRAGMA_DATABASE_SIZE ( ) in the SELECT list (tree: function in select.expressions)."
 
 [review.fingerprints]
 "dd.functions.pragmas.pragma-database-size" = "2ca2ae316dcb949329b4915a9317a36f2371bb124ac98a3a90a91fc6289fd6fb"
@@ -2663,7 +2663,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.pragmas.pragma-platform",
 ]
-note = "(b) ruling 9: page shows CALL pragma_platform(); the only positive o001 k2958a42880ef is SELECT PRAGMA_PLATFORM ( ) in the SELECT list (tree: function in select.expressions)."
+note = "A documented use is not tested — a table function called only outside FROM: page shows CALL pragma_platform(); the only positive o001 k2958a42880ef is SELECT PRAGMA_PLATFORM ( ) in the SELECT list (tree: function in select.expressions)."
 
 [review.fingerprints]
 "dd.functions.pragmas.pragma-platform" = "46421fdc8a890715d36c9fe445c9672d1662988e88ee652b6a14838a36bc270e"
@@ -2680,7 +2680,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.pragmas.pragma-storage-info",
 ]
-note = "(b) ruling 9: page shows CALL/FROM pragma_storage_info; positives are SELECT-list only. (b) o003/o005 keffc5d341d9d SELECT PRAGMA_STORAGE_INFO ( 'm' , v1 := TRUE ) drops the fixed name include_segment_info (named_argument name v1)."
+note = "A documented use is not tested — a table function called only outside FROM: page shows CALL/FROM pragma_storage_info; positives are SELECT-list only. a documented use is not tested — o003/o005 keffc5d341d9d SELECT PRAGMA_STORAGE_INFO ( 'm' , v1 := TRUE ) drops the fixed name include_segment_info (named_argument name v1)."
 
 [review.fingerprints]
 "dd.functions.pragmas.pragma-storage-info" = "fbd2afe3d3e3370eb0131f6e5b0499a40401ecd6f486664e2d1a6164c0a85f9a"
@@ -2697,7 +2697,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.pragmas.pragma-table-info",
 ]
-note = "(b) ruling 9: page shows CALL pragma_table_info('table_name'); the only positive o001/o002 k00a564628a1f is SELECT PRAGMA_TABLE_INFO ( 'm' ) in the SELECT list."
+note = "A documented use is not tested — a table function called only outside FROM: page shows CALL pragma_table_info('table_name'); the only positive o001/o002 k00a564628a1f is SELECT PRAGMA_TABLE_INFO ( 'm' ) in the SELECT list."
 
 [review.fingerprints]
 "dd.functions.pragmas.pragma-table-info" = "ee21b206b7d9fc561c721d67f9f4173b8e24190ae5ba9c75cad05dd5bf3ac0c5"
@@ -2714,7 +2714,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.pragmas.pragma-version",
 ]
-note = "(b) ruling 9: page shows CALL pragma_version(); the only positive o001 kc53f10ebf1c3 is SELECT PRAGMA_VERSION ( ) in the SELECT list (tree: function in select.expressions)."
+note = "A documented use is not tested — a table function called only outside FROM: page shows CALL pragma_version(); the only positive o001 kc53f10ebf1c3 is SELECT PRAGMA_VERSION ( ) in the SELECT list (tree: function in select.expressions)."
 
 [review.fingerprints]
 "dd.functions.pragmas.pragma-version" = "fca3fc878d1ae2c8d0445c5c98fc633b4d7115c0b6a3dbc4999ff3c80d3628fe"
@@ -2731,7 +2731,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.read-duckdb.read-duckdb",
 ]
-note = "(a) page syntax read_duckdb(<'path_to_database'>, table_name = <'table_to_read'>); vs grammar read_duckdb('<path>' [ , <parameter> = <value> ... ]). (b) ruling 9: page uses FROM read_duckdb(...); positives k30f47226119c, k25bd8c7a7179 are SELECT-list only."
+note = "The grammar does not match the page — page syntax read_duckdb(<'path_to_database'>, table_name = <'table_to_read'>); vs grammar read_duckdb('<path>' [ , <parameter> = <value> ... ]). a documented use is not tested — a table function called only outside FROM: page uses FROM read_duckdb(...); positives k30f47226119c, k25bd8c7a7179 are SELECT-list only."
 
 [review.fingerprints]
 "dd.functions.read-duckdb.read-duckdb" = "ed44787f0172fe8729a41a7a5d6743cea7c5091d4c9780ac2ea971e67a1274f4"
@@ -2748,7 +2748,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.regular-expressions.regexp-extract",
 ]
-note = "(c) ruling 10: options (page lists only 'c','i','l','m','n','p','g','s') filled with bare v1 (o008/o010 kbc5e9655126f, o016/o018 k5217ae70c702). (c)/(b): group must be constant; o005/o007 fill it with v1 = 0 (eq node), misreading default notation."
+note = "A wrong-kind fill — a string-only argument filled with an identifier: options (page lists only 'c','i','l','m','n','p','g','s') filled with bare v1 (o008/o010 kbc5e9655126f, o016/o018 k5217ae70c702). a wrong-kind fill and a documented use is not tested: group must be constant; o005/o007 fill it with v1 = 0 (eq node), misreading default notation."
 
 [review.fingerprints]
 "dd.functions.regular-expressions.regexp-extract" = "65b0bea0d1d6fe7c0d3f0095aa40175ca2c43b8e8bbc46991c441b85bbf77974"
@@ -2765,7 +2765,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.regular-expressions.regexp-extract-all",
 ]
-note = "(c) ruling 10: options filled with bare v1 (o008/o010 k328996a81d69, o016/o018 kc97de1369836 SELECT REGEXP_EXTRACT_ALL ( 'a' , 'a' , v1 , v1 )). (b): group cases o005/o007 write v1 = 0 (eq node), a comparison, not a group integer."
+note = "A wrong-kind fill — a string-only argument filled with an identifier: options filled with bare v1 (o008/o010 k328996a81d69, o016/o018 kc97de1369836 SELECT REGEXP_EXTRACT_ALL ( 'a' , 'a' , v1 , v1 )). a documented use is not tested: group cases o005/o007 write v1 = 0 (eq node), a comparison, not a group integer."
 
 [review.fingerprints]
 "dd.functions.regular-expressions.regexp-extract-all" = "5b022259161fd3667d99c9376c7a70052112715d127c77f1f03e0216171520db"
@@ -2782,7 +2782,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.regular-expressions.regexp-full-match",
 ]
-note = "(c) ruling 10: options, which the page lists only as quoted literals ('c','i',...), filled with bare v1: o005/o007 k4f682e10da88 SELECT REGEXP_FULL_MATCH ( 'a' , 'a' , v1 ) -> column node v1."
+note = "A wrong-kind fill — a string-only argument filled with an identifier: options, which the page lists only as quoted literals ('c','i',...), filled with bare v1: o005/o007 k4f682e10da88 SELECT REGEXP_FULL_MATCH ( 'a' , 'a' , v1 ) -> column node v1."
 
 [review.fingerprints]
 "dd.functions.regular-expressions.regexp-full-match" = "c3e983ef355f1229c7aa0a0fd5690cacf76769d6cadac1d4de295cfc61cf4abd"
@@ -2799,7 +2799,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.regular-expressions.regexp-matches",
 ]
-note = "(c) ruling 10: options, which the page lists only as quoted literals ('c','i',...), filled with bare v1: o005/o007 k670f18fe7b85 SELECT REGEXP_MATCHES ( 'a' , 'a%' , v1 ) -> column node v1."
+note = "A wrong-kind fill — a string-only argument filled with an identifier: options, which the page lists only as quoted literals ('c','i',...), filled with bare v1: o005/o007 k670f18fe7b85 SELECT REGEXP_MATCHES ( 'a' , 'a%' , v1 ) -> column node v1."
 
 [review.fingerprints]
 "dd.functions.regular-expressions.regexp-matches" = "e7df4d9e8f60d45b7650a99c101a3dddf78633df647d0bce77379d4b7b170020"
@@ -2816,7 +2816,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.regular-expressions.regexp-replace",
 ]
-note = "(c) ruling 10: options, which the page lists only as quoted literals ('g','i',...), filled with bare v1: o007/o009 kc23ccf3cc9f9 SELECT REGEXP_REPLACE ( 'a' , 'a%' , v1 , v1 ) -> column node v1."
+note = "A wrong-kind fill — a string-only argument filled with an identifier: options, which the page lists only as quoted literals ('g','i',...), filled with bare v1: o007/o009 kc23ccf3cc9f9 SELECT REGEXP_REPLACE ( 'a' , 'a%' , v1 , v1 ) -> column node v1."
 
 [review.fingerprints]
 "dd.functions.regular-expressions.regexp-replace" = "2325a4cfeab4c4a3165ade152cafdb5d6cf887e16ec2f1bef8a93b0b3a73883b"
@@ -2833,7 +2833,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.regular-expressions.regexp-split-to-array",
 ]
-note = "(c) ruling 10: options, which the page lists only as quoted literals ('c','i',...), filled with bare v1: o005/o007 k53fce8545b6f SELECT REGEXP_SPLIT_TO_ARRAY ( 'a' , 'a' , v1 ) -> column node v1."
+note = "A wrong-kind fill — a string-only argument filled with an identifier: options, which the page lists only as quoted literals ('c','i',...), filled with bare v1: o005/o007 k53fce8545b6f SELECT REGEXP_SPLIT_TO_ARRAY ( 'a' , 'a' , v1 ) -> column node v1."
 
 [review.fingerprints]
 "dd.functions.regular-expressions.regexp-split-to-array" = "7a296ef722c0d6938fe5ce762f4c778da7068655020928d5aacff11a1e3306b3"
@@ -2850,7 +2850,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.geometry.st-intersects-extent",
 ]
-note = "(a) stricter reading, alias omitted (as aggregates.grouping, numeric.abs, map.map-extract-value): geometry.md says ST_Intersects_Extent is equivalent to the && operator; the grammar omits it, and the operator's own form (expressions.geometry.op-and-and) has changes requested, so the alias is tested nowhere."
+note = "The grammar does not match the page, under the stricter documented-use standard, alias omitted (as aggregates.grouping, numeric.abs, map.map-extract-value): geometry.md says ST_Intersects_Extent is equivalent to the && operator; the grammar omits it, and the operator's own form (expressions.geometry.op-and-and) has changes requested, so the alias is tested nowhere."
 
 [review.fingerprints]
 "dd.functions.geometry.st-intersects-extent" = "a21953db000a4a7dc5d34c6d6ac38a14aa12261ce9b97768f14f20cac772fabb"
@@ -2867,7 +2867,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.list.list-cosine-distance",
 ]
-note = "(a) stricter reading, alias omitted (as aggregates.grouping, numeric.abs, map.map-extract-value): list.md prints the alias <=> for list_cosine_distance; the grammar omits it, and the operator's own form (expressions.list.op-spaceship) has changes requested, so the alias is tested nowhere."
+note = "The grammar does not match the page, under the stricter documented-use standard, alias omitted (as aggregates.grouping, numeric.abs, map.map-extract-value): list.md prints the alias <=> for list_cosine_distance; the grammar omits it, and the operator's own form (expressions.list.op-spaceship) has changes requested, so the alias is tested nowhere."
 
 [review.fingerprints]
 "dd.functions.list.list-cosine-distance" = "201ec3a018946a4189693312a7b250117399d38aa47f5d684c053d2841eba43e"
@@ -2884,7 +2884,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.list.list-distance",
 ]
-note = "(a) stricter reading, alias omitted (as aggregates.grouping, numeric.abs, map.map-extract-value): list.md prints the alias <-> for list_distance; the grammar omits it, and the operator's own form (expressions.list.op-arrow-distance) has changes requested, so the alias is tested nowhere."
+note = "The grammar does not match the page, under the stricter documented-use standard, alias omitted (as aggregates.grouping, numeric.abs, map.map-extract-value): list.md prints the alias <-> for list_distance; the grammar omits it, and the operator's own form (expressions.list.op-arrow-distance) has changes requested, so the alias is tested nowhere."
 
 [review.fingerprints]
 "dd.functions.list.list-distance" = "357df933b76559ceb771c841de7058dfb237aab468a608e240f4a407be0aa8f7"
@@ -2901,7 +2901,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.list.list-has-all",
 ]
-note = "(a) stricter reading, alias omitted (as aggregates.grouping, numeric.abs, map.map-extract-value): list.md prints the aliases <@ and @> for list_has_all; the grammar omits both, and their own forms (expressions.list.op-contained-by, op-contains) have changes requested, so the aliases are tested nowhere."
+note = "The grammar does not match the page, under the stricter documented-use standard, alias omitted (as aggregates.grouping, numeric.abs, map.map-extract-value): list.md prints the aliases <@ and @> for list_has_all; the grammar omits both, and their own forms (expressions.list.op-contained-by, op-contains) have changes requested, so the aliases are tested nowhere."
 
 [review.fingerprints]
 "dd.functions.list.list-has-all" = "df0201e5d8e901734ee3dab08b9404725d3187f29b5d12d0543c3534886af079"
@@ -2918,7 +2918,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.list.list-has-any",
 ]
-note = "(a) stricter reading, alias omitted (as aggregates.grouping, numeric.abs, map.map-extract-value): list.md prints the alias && for list_has_any; the grammar omits it, and the operator's own form (expressions.list.op-and-and) has changes requested, so the alias is tested nowhere."
+note = "The grammar does not match the page, under the stricter documented-use standard, alias omitted (as aggregates.grouping, numeric.abs, map.map-extract-value): list.md prints the alias && for list_has_any; the grammar omits it, and the operator's own form (expressions.list.op-and-and) has changes requested, so the alias is tested nowhere."
 
 [review.fingerprints]
 "dd.functions.list.list-has-any" = "c6bb0e95d06a489626cf45e91a54311f03786e28181d95c98430f0fd31130f63"
@@ -3444,7 +3444,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.regular-expressions.regexp-split-to-table",
 ]
-note = "(c) ruling 10, as regexp-split-to-array: options, which the page lists only as quoted literals ('c','i','l',...), filled with bare v1: o005/o007 k39945728634f SELECT REGEXP_SPLIT_TO_TABLE ( 'a' , 'a' , v1 ) -> column node v1. (a), (d) and outcome hold."
+note = "A wrong-kind fill — a string-only argument filled with an identifier, as regexp-split-to-array: options, which the page lists only as quoted literals ('c','i','l',...), filled with bare v1: o005/o007 k39945728634f SELECT REGEXP_SPLIT_TO_TABLE ( 'a' , 'a' , v1 ) -> column node v1. the grammar does not match the page, the tree loses meaning — and outcome hold."
 
 [review.fingerprints]
 "dd.functions.regular-expressions.regexp-split-to-table" = "114ca89496be6fdc2a91864fe4f0acfcbf235215891910434a552632afec150f"
@@ -3461,7 +3461,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.secrets-manager.which-secret",
 ]
-note = "(b) ruling 9, stricter reading: page prose calls it a scalar function but its only example is FROM which_secret('s3://...', 's3'); the only positive o001 kfee7e145ac90 SELECT WHICH_SECRET ( 'p1.csv' , 'm' ) is in the select list (semantic_error), so the FROM use is never parsed."
+note = "A documented use is not tested — a table function called only outside FROM, under the stricter documented-use standard: page prose calls it a scalar function but its only example is FROM which_secret('s3://...', 's3'); the only positive o001 kfee7e145ac90 SELECT WHICH_SECRET ( 'p1.csv' , 'm' ) is in the select list (semantic_error), so the FROM use is never parsed."
 
 [review.fingerprints]
 "dd.functions.secrets-manager.which-secret" = "60d4bc0d138ef9fe3af302111a4467c756b213794ccf42e26a91a2df15d53f63"
@@ -3478,7 +3478,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.sql-to-and-from-json.json-execute-serialized-sql",
 ]
-note = "(b) ruling 9: the table row gives Type Table and the prose says \"the json_execute_serialized_sql(varchar) table function\"; the only positive o001 kfd9755e50a32 SELECT JSON_EXECUTE_SERIALIZED_SQL ( v1 ) calls it in the select list (semantic_error)."
+note = "A documented use is not tested — a table function called only outside FROM: the table row gives Type Table and the prose says \"the json_execute_serialized_sql(varchar) table function\"; the only positive o001 kfd9755e50a32 SELECT JSON_EXECUTE_SERIALIZED_SQL ( v1 ) calls it in the select list (semantic_error)."
 
 [review.fingerprints]
 "dd.functions.sql-to-and-from-json.json-execute-serialized-sql" = "d98e1fa8227c97a9051b34397ed8c78cb739efe80d6284a32b5e31e330c64d9c"
@@ -3495,7 +3495,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.struct.remap-struct",
 ]
-note = "(b) ruling 8': page types defaults as \"a STRUCT of constant values\" and target_type as a value of the target type (NULL::STRUCT(...)); only case ke65e67a409e3 REMAP_STRUCT ( v1 , INT , v1 , 1 ) fills defaults with number 1 and target_type with INT (tree column INT), semantic_error."
+note = "A documented use is not tested — an argument the page types filled only with another kind: page types defaults as \"a STRUCT of constant values\" and target_type as a value of the target type (NULL::STRUCT(...)); only case ke65e67a409e3 REMAP_STRUCT ( v1 , INT , v1 , 1 ) fills defaults with number 1 and target_type with INT (tree column INT), semantic_error."
 
 [review.fingerprints]
 "dd.functions.struct.remap-struct" = "2ee3b868a84a5414a9615c868677521e83b256f0e5701f43a94cac113a21a353"
@@ -3512,7 +3512,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.struct.struct-contains",
 ]
-note = "(a) ruling 4': grammar writes struct_has(struct, entry), but struct.md prints struct_has only bare, in the Alias row (L92). Also, stricter: entry is a value (example struct_contains(row(1, 2, 3), 2)) but o004 fills key name 'k' on {'k':1}, semantic_error."
+note = "The grammar does not match the page — an alias written with an argument list the page does not print: grammar writes struct_has(struct, entry), but struct.md prints struct_has only bare, in the Alias row (L92). Also, under the stricter documented-use standard: entry is a value (example struct_contains(row(1, 2, 3), 2)) but o004 fills key name 'k' on {'k':1}, semantic_error."
 
 [review.fingerprints]
 "dd.functions.struct.struct-contains" = "4d31b879d68d22aaf1d4cb82f2cf06be39bdad121a150aa4f82384dc16ea11cb"
@@ -3529,7 +3529,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.struct.struct-extract",
 ]
-note = "(b) ruling 8', as op-subscript: page gives struct_extract(struct, idx) for TUPLEs only (example row(42, 84), 1); the only idx case o005/o006 k00ea5a9bcc3b STRUCT_EXTRACT ( { 'k' :1 } , 1 ) indexes a named struct, semantic_error. (a), (d) and outcome hold."
+note = "A documented use is not tested — an argument the page types filled only with another kind, as op-subscript: page gives struct_extract(struct, idx) for TUPLEs only (example row(42, 84), 1); the only idx case o005/o006 k00ea5a9bcc3b STRUCT_EXTRACT ( { 'k' :1 } , 1 ) indexes a named struct, semantic_error. the grammar does not match the page, the tree loses meaning — and outcome hold."
 
 [review.fingerprints]
 "dd.functions.struct.struct-extract" = "8b1f4de2f798f829b48f2d2e684fdc3f1fc5d53439070e25fb7b55e6f3568c60"
@@ -3546,7 +3546,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.struct.struct-position",
 ]
-note = "(a) ruling 4': grammar writes struct_indexof(struct, entry), but struct.md prints struct_indexof only bare, in the Alias row (L149). Also, stricter: entry is a value (example struct_position(row(1, 2, 3), 2)) but o004 fills key name 'k' on {'k':1}, semantic_error."
+note = "The grammar does not match the page — an alias written with an argument list the page does not print: grammar writes struct_indexof(struct, entry), but struct.md prints struct_indexof only bare, in the Alias row (L149). Also, under the stricter documented-use standard: entry is a value (example struct_position(row(1, 2, 3), 2)) but o004 fills key name 'k' on {'k':1}, semantic_error."
 
 [review.fingerprints]
 "dd.functions.struct.struct-position" = "c0a6aeb9f13ee3ca95e847e1963516b9834b6fd4e6f672e7858427ea59b05e99"
@@ -3563,7 +3563,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.text.array-slice",
 ]
-note = "(a) ruling 4': grammar writes list_slice(list, begin, end), but text.md prints list_slice only bare, in the array_slice Alias row (L199), and in no table or heading. Cases (o007-o011 LIST_SLICE ( [ 1 , 2 ] , 1 , 2 )), trees and outcomes hold."
+note = "The grammar does not match the page — an alias written with an argument list the page does not print: grammar writes list_slice(list, begin, end), but text.md prints list_slice only bare, in the array_slice Alias row (L199), and in no table or heading. Cases (o007-o011 LIST_SLICE ( [ 1 , 2 ] , 1 , 2 )), trees and outcomes hold."
 
 [review.fingerprints]
 "dd.functions.text.array-slice" = "d6056f9aecced34c5c01e493feea73747d3bfadb2c1625c36cbf22f86db5183d"
@@ -3580,7 +3580,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.text.format-bytes",
 ]
-note = "(a) ruling 4': grammar writes formatReadableSize(integer) and pg_size_pretty(integer), but text.md prints both only bare in the format_bytes Alias row (L291), in no table or heading. Cases, trees and outcomes hold."
+note = "The grammar does not match the page — an alias written with an argument list the page does not print: grammar writes formatReadableSize(integer) and pg_size_pretty(integer), but text.md prints both only bare in the format_bytes Alias row (L291), in no table or heading. Cases, trees and outcomes hold."
 
 [review.fingerprints]
 "dd.functions.text.format-bytes" = "2ddf4fcd3f39f4f0ad5229efe5dca0f41970eb15818c7a8c7d564fbce34442b2"
@@ -3597,7 +3597,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.text.parse-dirname",
 ]
-note = "(c) ruling 10: separator values are a fixed option list (system, both_slash, forward_slash, backslash; example passes 'system'), but o003/o005 fill it with bare v1: PARSE_DIRNAME ( 'p1.csv' , v1 ) -> column v1. Stricter reading: page prose backticks the words unquoted."
+note = "A wrong-kind fill — a string-only argument filled with an identifier: separator values are a fixed option list (system, both_slash, forward_slash, backslash; example passes 'system'), but o003/o005 fill it with bare v1: PARSE_DIRNAME ( 'p1.csv' , v1 ) -> column v1. Under the stricter documented-use standard: page prose backticks the words unquoted."
 
 [review.fingerprints]
 "dd.functions.text.parse-dirname" = "a17e56e4a264459ef380ae472d4b655120eeee53b012e2f0b017d37bc106adaa"
@@ -3614,7 +3614,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.text.parse-dirpath",
 ]
-note = "(c) ruling 10: separator values are a fixed option list (system, both_slash, ...; example passes 'forward_slash'), but o003/o005 fill it with bare v1: PARSE_DIRPATH ( 'p1.csv' , v1 ) -> column v1. Stricter reading: page prose backticks the words unquoted."
+note = "A wrong-kind fill — a string-only argument filled with an identifier: separator values are a fixed option list (system, both_slash, ...; example passes 'forward_slash'), but o003/o005 fill it with bare v1: PARSE_DIRPATH ( 'p1.csv' , v1 ) -> column v1. Under the stricter documented-use standard: page prose backticks the words unquoted."
 
 [review.fingerprints]
 "dd.functions.text.parse-dirpath" = "32a05f9a065569173df2826028b5fc84f62ab4976e81e7edaf36c5e570b51c1a"
@@ -3631,7 +3631,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.text.parse-filename",
 ]
-note = "(c) ruling 10: separator values are a fixed option list (system, both_slash, ...; example passes 'forward_slash'), but o006/o008/o011 fill it with bare v1: PARSE_FILENAME ( 'a' , v1 , v1 ) -> column v1. Stricter reading. trim_extension v1 alone is fine (ruling 6)."
+note = "A wrong-kind fill — a string-only argument filled with an identifier: separator values are a fixed option list (system, both_slash, ...; example passes 'forward_slash'), but o006/o008/o011 fill it with bare v1: PARSE_FILENAME ( 'a' , v1 , v1 ) -> column v1. Under the stricter documented-use standard. trim_extension v1 alone is fine (a bare column is a valid operand)."
 
 [review.fingerprints]
 "dd.functions.text.parse-filename" = "f82f8cfaa6147af0bb1e3f227bc767977c63dc4fb25d928dd8519d4ad7badf69"
@@ -3648,7 +3648,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.text.parse-path",
 ]
-note = "(c) ruling 10: separator values are a fixed option list (system, both_slash, ...; example passes 'system'), but o003/o005 fill it with bare v1: PARSE_PATH ( 'p1.csv' , v1 ) -> column v1. Stricter reading: page prose backticks the words unquoted."
+note = "A wrong-kind fill — a string-only argument filled with an identifier: separator values are a fixed option list (system, both_slash, ...; example passes 'system'), but o003/o005 fill it with bare v1: PARSE_PATH ( 'p1.csv' , v1 ) -> column v1. Under the stricter documented-use standard: page prose backticks the words unquoted."
 
 [review.fingerprints]
 "dd.functions.text.parse-path" = "2fe15a268646d9e149ff0ca85870833cfe4fd9e10c65eeb05a61bd55e1cc3d1d"
@@ -3665,7 +3665,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.text.read-text",
 ]
-note = "(c) ruling 10: source is 'a filename, a list of filenames, or a glob pattern' but o001/o002 fill it with bare v1: READ_TEXT ( v1 ) -> column v1. Also (b) ruling 9 on the stricter reading: the linked read_file guide calls it a table function used in FROM; only SELECT-list calls."
+note = "A wrong-kind fill — a string-only argument filled with an identifier: source is 'a filename, a list of filenames, or a glob pattern' but o001/o002 fill it with bare v1: READ_TEXT ( v1 ) -> column v1. Also a documented use is not tested — a table function called only outside FROM under the stricter documented-use standard: the linked read_file guide calls it a table function used in FROM; only SELECT-list calls."
 
 [review.fingerprints]
 "dd.functions.text.read-text" = "87e4335f58cf42b76cef1ebaa489dd826c7353322a3c813bfd7b75cdfd1bd623"
@@ -3682,7 +3682,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.text.regexp-extract",
 ]
-note = "(c) o007 fills group, which the page says 'must be a constant value', with v1; o010/o018 fill regex options (only quoted 'c','i',... per linked options table) with bare v1; o015/o022/o023 fill name_list (['first_name','last_name']) with v1/\"v1 Q\"/\"SELECT\" -> column."
+note = "A wrong-kind fill — o007 fills group, which the page says 'must be a constant value', with v1; o010/o018 fill regex options (only quoted 'c','i',... per linked options table) with bare v1; o015/o022/o023 fill name_list (['first_name','last_name']) with v1/\"v1 Q\"/\"SELECT\" -> column."
 
 [review.fingerprints]
 "dd.functions.text.regexp-extract" = "4054ca81e89d111b43b6fa4971596f98a7777201e77445916f8c6458b78e896b"
@@ -3699,7 +3699,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.text.regexp-extract-all",
 ]
-note = "(c) ruling 10: o010/o018 fill regex options (only quoted 'c','i',... per linked options table) with bare v1; ruling 14: o015/o022/o023 fill name_list (page: ['name', 'age']) with v1/\"v1 Q\"/\"SELECT\", tree reads a column."
+note = "A wrong-kind fill — a string-only argument filled with an identifier: o010/o018 fill regex options (only quoted 'c','i',... per linked options table) with bare v1; a string argument written as an identifier: o015/o022/o023 fill name_list (page: ['name', 'age']) with v1/\"v1 Q\"/\"SELECT\", tree reads a column."
 
 [review.fingerprints]
 "dd.functions.text.regexp-extract-all" = "67c06dc1903ec9ec20fd131dc6e7771f5b0ea0e52119ae9ee7f7a41526fc852a"
@@ -3716,7 +3716,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.text.regexp-full-match",
 ]
-note = "(c) ruling 10/14: the page prose says col2 is the optional regex options (quoted 'c','i',... per linked table), but o005/o007/o010/o011 fill it with v1, \"v1 Q\", \"SELECT\", which the tree reads as columns. Stricter reading; grammar copies col2 as printed, (a) fine."
+note = "A wrong-kind fill — a string-only argument filled with an identifier and a string argument written as an identifier: the page prose says col2 is the optional regex options (quoted 'c','i',... per linked table), but o005/o007/o010/o011 fill it with v1, \"v1 Q\", \"SELECT\", which the tree reads as columns. Under the stricter documented-use standard; grammar copies col2 as printed, the grammar does not match the page — fine."
 
 [review.fingerprints]
 "dd.functions.text.regexp-full-match" = "ce66ca278f6b8dc2f2ee773df6c5b7a3c7da1bdbce9b5be04438a9490fbe9f0c"
@@ -3733,7 +3733,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.text.regexp-matches",
 ]
-note = "(c) ruling 10: options take only quoted values ('c','i','l',... in the linked options table; the page examples pass 'i'), but o005/o007 fill it with bare v1: REGEXP_MATCHES ( 'a' , 'a' , v1 ) -> column v1. Stricter reading: the list sits on the linked regex page."
+note = "A wrong-kind fill — a string-only argument filled with an identifier: options take only quoted values ('c','i','l',... in the linked options table; the page examples pass 'i'), but o005/o007 fill it with bare v1: REGEXP_MATCHES ( 'a' , 'a' , v1 ) -> column v1. Under the stricter documented-use standard: the list sits on the linked regex page."
 
 [review.fingerprints]
 "dd.functions.text.regexp-matches" = "ae1c3c8cc539788bd4cfa97490589c13231a2f1bcf94de807a29dde4ea16c361"
@@ -3750,7 +3750,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.text.regexp-replace",
 ]
-note = "(c) ruling 10: options take only quoted values ('c','i','g',... in the linked options table), but o007/o009 fill it with bare v1: REGEXP_REPLACE ( 'a' , 'a' , v1 , v1 ) -> column v1. Stricter reading: the list sits on the linked regex page."
+note = "A wrong-kind fill — a string-only argument filled with an identifier: options take only quoted values ('c','i','g',... in the linked options table), but o007/o009 fill it with bare v1: REGEXP_REPLACE ( 'a' , 'a' , v1 , v1 ) -> column v1. Under the stricter documented-use standard: the list sits on the linked regex page."
 
 [review.fingerprints]
 "dd.functions.text.regexp-replace" = "bb11eddee639214da39ddf0b4b3558ddc304b5e5edb0c1af345c315808bb0c12"
@@ -3767,7 +3767,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.text.sha1",
 ]
-note = "(b) ruling 8', stricter reading: the section prose covers STRING values and the example is sha1('🦆'), but the only valid case is SHA1 ( 1 ), a number literal that DuckDB refuses in the binder (semantic_error). The signature only says value."
+note = "A documented use is not tested — an argument the page types filled only with another kind, under the stricter documented-use standard: the section prose covers STRING values and the example is sha1('🦆'), but the only valid case is SHA1 ( 1 ), a number literal that DuckDB refuses in the binder (semantic_error). The signature only says value."
 
 [review.fingerprints]
 "dd.functions.text.sha1" = "064c7962fd12d1f2656dbd95dd506afb31e74a572777d7430910dfa40867a87d"
@@ -3784,7 +3784,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.text.sha256",
 ]
-note = "(b) ruling 8', stricter reading: the section prose covers STRING values and the example is sha256('🦆'), but the only valid case is SHA256 ( 1 ), a number literal that DuckDB refuses in the binder (semantic_error). The signature only says value."
+note = "A documented use is not tested — an argument the page types filled only with another kind, under the stricter documented-use standard: the section prose covers STRING values and the example is sha256('🦆'), but the only valid case is SHA256 ( 1 ), a number literal that DuckDB refuses in the binder (semantic_error). The signature only says value."
 
 [review.fingerprints]
 "dd.functions.text.sha256" = "fc3c0cdec0b9b54a6939ad7b13f955b16e2334ed9f0b8d5d332a9df05324181b"
@@ -3801,7 +3801,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.text.starts-with",
 ]
-note = "(a) ruling 12: text.md Alias row for starts_with prints `^@` (overview: string ^@ search_string); grammar has only starts_with(string, search_string), so the operator spelling is never catalogued or tested. Cases and trees otherwise fine."
+note = "The grammar does not match the page — an alias the grammar omits: text.md Alias row for starts_with prints `^@` (overview: string ^@ search_string); grammar has only starts_with(string, search_string), so the operator spelling is never catalogued or tested. Cases and trees otherwise fine."
 
 [review.fingerprints]
 "dd.functions.text.starts-with" = "865db2757cb6e25f0b02ac5aa03578e9d1e17c503b84d635650ecdc4a9e300c7"
@@ -3818,7 +3818,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.text.string-split-regex",
 ]
-note = "(c) ruling 10: options, whose values the linked regex page lists only as quoted literals ('c','i',...), filled with bare v1: o005/o007 k1b4a68b50341 STRING_SPLIT_REGEX ( 'a' , 'a' , v1 ), o011/o013 k53fce8545b6f, o017/o019 k0915c1213c39 -> column v1."
+note = "A wrong-kind fill — a string-only argument filled with an identifier: options, whose values the linked regex page lists only as quoted literals ('c','i',...), filled with bare v1: o005/o007 k1b4a68b50341 STRING_SPLIT_REGEX ( 'a' , 'a' , v1 ), o011/o013 k53fce8545b6f, o017/o019 k0915c1213c39 -> column v1."
 
 [review.fingerprints]
 "dd.functions.text.string-split-regex" = "b69a1ab25e54ec4184b85b55a9f2095fc415a9d0adaa1cdc53420d1d0deb88f6"
@@ -3835,7 +3835,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.text.unbin",
 ]
-note = "(b) ruling 8': text.md converts value from binary representation (example unbin('0110')); both valid cases k211f1273da23 UNBIN ( 1 ) and ke04fd536ebdb FROM_BINARY ( 1 ) pass an integer that DuckDB refuses in the binder (semantic_error). Same as blob.unbin."
+note = "A documented use is not tested — an argument the page types filled only with another kind: text.md converts value from binary representation (example unbin('0110')); both valid cases k211f1273da23 UNBIN ( 1 ) and ke04fd536ebdb FROM_BINARY ( 1 ) pass an integer that DuckDB refuses in the binder (semantic_error). Same as blob.unbin."
 
 [review.fingerprints]
 "dd.functions.text.unbin" = "db8689fee7dc28eb8b8d70d7489d1ab4dbb4722fb99b77f4949bb6845f6ee4d7"
@@ -3852,7 +3852,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.text.unhex",
 ]
-note = "(b) ruling 8': text.md converts value from hexadecimal representation (example unhex('2A')); both valid cases kf8ce0244c107 UNHEX ( 1 ) and k71ea84c05b2f FROM_HEX ( 1 ) pass an integer refused in the binder (semantic_error). Same as blob.unhex."
+note = "A documented use is not tested — an argument the page types filled only with another kind: text.md converts value from hexadecimal representation (example unhex('2A')); both valid cases kf8ce0244c107 UNHEX ( 1 ) and k71ea84c05b2f FROM_HEX ( 1 ) pass an integer refused in the binder (semantic_error). Same as blob.unhex."
 
 [review.fingerprints]
 "dd.functions.text.unhex" = "2dca6245f0be42a799645a4e8716a080bbc472cdbfabfb9adac821d65ce19cc1"
@@ -3869,7 +3869,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.time.current-localtime",
 ]
-note = "(a) rulings 4'/12: time.md Alias row prints `localtime` (no parentheses necessary) and never localtime(); grammar writes `localtime()`, so the documented bare keyword is untested (o002 k61ea5d79c8c8 LOCALTIME ( )). As date.today."
+note = "The grammar does not match the page — an alias written with an argument list the page does not print and an alias the grammar omits: time.md Alias row prints `localtime` (no parentheses necessary) and never localtime(); grammar writes `localtime()`, so the documented bare keyword is untested (o002 k61ea5d79c8c8 LOCALTIME ( )). As date.today."
 
 [review.fingerprints]
 "dd.functions.time.current-localtime" = "22a60ec3420a24068b6f9d16fa33637abc99192cfdfc27a67f13e6c87778a2b9"
@@ -3886,7 +3886,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.time.date-diff",
 ]
-note = "(a) ruling 4': time.md Alias row prints bare `datediff`, grammar writes datediff(part, starttime, endtime). Also (c): o003/o008 fill part with bare `year` (column node) where datepart.md says parts are strings; times are `1` (8')."
+note = "The grammar does not match the page — an alias written with an argument list the page does not print: time.md Alias row prints bare `datediff`, grammar writes datediff(part, starttime, endtime). Also a wrong-kind fill: o003/o008 fill part with bare `year` (column node) where datepart.md says parts are strings; times are `1` (8')."
 
 [review.fingerprints]
 "dd.functions.time.date-diff" = "7ef8c834aeacee0f421f855004717af29a750f7e92153ce93496b3e6ac81c328"
@@ -3903,7 +3903,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.time.date-part",
 ]
-note = "(a) ruling 4': time.md Alias row prints bare `datepart` and never with arguments; grammar writes datepart(part, time). Cases otherwise fine: DATE_PART ( 'minute' , TIME '14:21:13' ) with string and time literal nodes."
+note = "The grammar does not match the page — an alias written with an argument list the page does not print: time.md Alias row prints bare `datepart` and never with arguments; grammar writes datepart(part, time). Cases otherwise fine: DATE_PART ( 'minute' , TIME '14:21:13' ) with string and time literal nodes."
 
 [review.fingerprints]
 "dd.functions.time.date-part" = "6536b5dc9c1a70aad2b1a90a77e45eadcc925fa8b9492d3cb8b9db88dc7c3334"
@@ -3920,7 +3920,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.time.date-sub",
 ]
-note = "(a) ruling 4': time.md Alias row prints bare `datesub`, grammar writes datesub(part, starttime, endtime). Also (c): o003/o008 fill part with bare `year` (column node) where datepart.md says parts are strings; times are `1` (8')."
+note = "The grammar does not match the page — an alias written with an argument list the page does not print: time.md Alias row prints bare `datesub`, grammar writes datesub(part, starttime, endtime). Also a wrong-kind fill: o003/o008 fill part with bare `year` (column node) where datepart.md says parts are strings; times are `1` (8')."
 
 [review.fingerprints]
 "dd.functions.time.date-sub" = "eff3c4774725d8c4202cbb16f19a629a6e2131c2a5740fc73634d6fe7f90b589"
@@ -3937,7 +3937,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.time.get-current-time",
 ]
-note = "(a) rulings 4'/12: time.md Alias row prints `current_time` (no parentheses necessary), never current_time(); grammar writes `current_time()`, so the bare keyword is untested (o002 k39587f43dc74 CURRENT_TIME ( )). As date.today."
+note = "The grammar does not match the page — an alias written with an argument list the page does not print and an alias the grammar omits: time.md Alias row prints `current_time` (no parentheses necessary), never current_time(); grammar writes `current_time()`, so the bare keyword is untested (o002 k39587f43dc74 CURRENT_TIME ( )). As date.today."
 
 [review.fingerprints]
 "dd.functions.time.get-current-time" = "d791756fa539cc269c138b087ac6ba7dcea22ee7f2f3b16ef7e4d9cdfa0d7247"
@@ -3954,7 +3954,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.timestamp.date-diff",
 ]
-note = "(c) o003 kebf008db3070 DATE_DIFF ( year , 1 , 1 ) fills part with bare `year` (column node) where datepart.md says parts are strings; (b) ruling 8': starttimestamp/endtimestamp only filled with integer 1, refused in binder."
+note = "A wrong-kind fill — o003 kebf008db3070 DATE_DIFF ( year , 1 , 1 ) fills part with bare `year` (column node) where datepart.md says parts are strings; a documented use is not tested — an argument the page types filled only with another kind: starttimestamp/endtimestamp only filled with integer 1, refused in binder."
 
 [review.fingerprints]
 "dd.functions.timestamp.date-diff" = "471e33aa2cb737bd916b62fedef0c7e6c2cd9048d53f0cb78efd73addd792ee0"
@@ -3971,7 +3971,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.timestamp.date-sub",
 ]
-note = "(c) o003 k292c2cf876a3 DATE_SUB ( year , 1 , 1 ) fills part with bare `year` (column node) where datepart.md says parts are strings; (b) ruling 8': starttimestamp/endtimestamp only filled with integer 1, refused in binder."
+note = "A wrong-kind fill — o003 k292c2cf876a3 DATE_SUB ( year , 1 , 1 ) fills part with bare `year` (column node) where datepart.md says parts are strings; a documented use is not tested — an argument the page types filled only with another kind: starttimestamp/endtimestamp only filled with integer 1, refused in binder."
 
 [review.fingerprints]
 "dd.functions.timestamp.date-sub" = "9631dbc6e288d40908582fd316e34c700bc421e4d2a7701f3153d7cc6b0aeff8"
@@ -3988,7 +3988,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.timestamp.date-trunc",
 ]
-note = "(c) o001/o003 k4bbf4e9bd0da DATE_TRUNC ( year , v1 ) fills part with bare `year`, tree column year, where datepart.md says parts are specified by strings (page example date_trunc('hour', ...)). Grammar matches heading."
+note = "A wrong-kind fill — o001/o003 k4bbf4e9bd0da DATE_TRUNC ( year , v1 ) fills part with bare `year`, tree column year, where datepart.md says parts are specified by strings (page example date_trunc('hour', ...)). Grammar matches heading."
 
 [review.fingerprints]
 "dd.functions.timestamp.date-trunc" = "90c87c39c47bb6693ece7788ec23e4dedcf3686e6c936d927a08bf8616e274e8"
@@ -4005,7 +4005,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.timestamp.generate-series",
 ]
-note = "(b) ruling 9: timestamp.md lists generate_series under Timestamp Table Functions (\"available table functions\"); the only positive ke338c03e7bc3 SELECT GENERATE_SERIES ( v1 , v1 , v1 ) is in the select list, so FROM use is never tested."
+note = "A documented use is not tested — a table function called only outside FROM: timestamp.md lists generate_series under Timestamp Table Functions (\"available table functions\"); the only positive ke338c03e7bc3 SELECT GENERATE_SERIES ( v1 , v1 , v1 ) is in the select list, so FROM use is never tested."
 
 [review.fingerprints]
 "dd.functions.timestamp.generate-series" = "ba5de6236c1f49ec0f6658237440f36dd059108e9719ef8be6ab6d85d16ff8ad"
@@ -4022,7 +4022,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.timestamp.icu-calendar-names",
 ]
-note = "(b) ruling 9: data_types/timestamp.md calls icu_calendar_names() a table function and shows FROM icu_calendar_names(); the only positive ke2113d0c9252 SELECT ICU_CALENDAR_NAMES ( ) is in the select list (semantic_error)."
+note = "A documented use is not tested — a table function called only outside FROM: data_types/timestamp.md calls icu_calendar_names() a table function and shows FROM icu_calendar_names(); the only positive ke2113d0c9252 SELECT ICU_CALENDAR_NAMES ( ) is in the select list (semantic_error)."
 
 [review.fingerprints]
 "dd.functions.timestamp.icu-calendar-names" = "938f784fd38bd480d4468bb1261a9de598394f0a1f4a924ac623206459b900d8"
@@ -4039,7 +4039,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.timestamp.range",
 ]
-note = "(b) ruling 9: page lists range under Timestamp Table Functions (\"available table functions\"); only positive o001 k94cdaae99638 SELECT RANGE ( v1 , v1 , v1 ) calls it in the select list (tree select.expressions[function RANGE]), semantic_error; FROM use never tested."
+note = "A documented use is not tested — a table function called only outside FROM: page lists range under Timestamp Table Functions (\"available table functions\"); only positive o001 k94cdaae99638 SELECT RANGE ( v1 , v1 , v1 ) calls it in the select list (tree select.expressions[function RANGE]), semantic_error; FROM use never tested."
 
 [review.fingerprints]
 "dd.functions.timestamp.range" = "5f313bc51cad877c59e2f8877c3a514df7cb9683c68c668599401537250deaaf"
@@ -4056,7 +4056,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.timestamp.strptime",
 ]
-note = "(b) placeholder format-list split at the hyphen: o004/o006 k9621b4ba0abe STRPTIME ( v1 , v1 - [ 1 , 2 ] ) gives {sub:{left:v1,right:array[1,2]}}, a subtraction, and o005 omits \"list\" as v1 - ; page means a list of format strings; semantic_error. Ruling 8'."
+note = "A documented use is not tested — placeholder format-list split at the hyphen: o004/o006 k9621b4ba0abe STRPTIME ( v1 , v1 - [ 1 , 2 ] ) gives {sub:{left:v1,right:array[1,2]}}, a subtraction, and o005 omits \"list\" as v1 - ; page means a list of format strings; semantic_error. an argument the page types filled only with another kind."
 
 [review.fingerprints]
 "dd.functions.timestamp.strptime" = "09785aa183389bca45c7c2e8990bcb686e3400d4c9b15148f8295e72527396b5"
@@ -4073,7 +4073,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.timestamp.time-bucket",
 ]
-note = "(b) ruling 8', as date.time-bucket: o005/o007 offset 'a valid operand' k9ccbf5f4c772 TIME_BUCKET ( v1 , v1 , 1 ) fills offset with {literal_type:number,value:1}; page anchors at 2000-01-01[ + offset], example INTERVAL '5 minutes'; semantic_error."
+note = "A documented use is not tested — an argument the page types filled only with another kind, as date.time-bucket: o005/o007 offset 'a valid operand' k9ccbf5f4c772 TIME_BUCKET ( v1 , v1 , 1 ) fills offset with {literal_type:number,value:1}; page anchors at 2000-01-01[ + offset], example INTERVAL '5 minutes'; semantic_error."
 
 [review.fingerprints]
 "dd.functions.timestamp.time-bucket" = "06c4b4007891d426ba2ab3c92f491e701d0f5c2dd1950555ac31c64b73f9403a"
@@ -4090,7 +4090,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.timestamp.try-strptime",
 ]
-note = "(b) placeholder format-list split at the hyphen: o004/o006 k026d7594d339 TRY_STRPTIME ( v1 , v1 - [ 1 , 2 ] ) parses as a subtraction {sub:{v1,array[1,2]}}, o005 omits \"list\" as v1 - ; page means a list of format strings; semantic_error. Ruling 8'."
+note = "A documented use is not tested — placeholder format-list split at the hyphen: o004/o006 k026d7594d339 TRY_STRPTIME ( v1 , v1 - [ 1 , 2 ] ) parses as a subtraction {sub:{v1,array[1,2]}}, o005 omits \"list\" as v1 - ; page means a list of format strings; semantic_error. an argument the page types filled only with another kind."
 
 [review.fingerprints]
 "dd.functions.timestamp.try-strptime" = "124a116c42f81ce0e04c4c800b9dd5a7a94fd9dba7f176f9899f4b848b45c83f"
@@ -4107,7 +4107,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.timestamptz.date-diff",
 ]
-note = "(c) as date.date-diff: o003 kebf008db3070 DATE_DIFF ( year , 1 , 1 ) fills part with bare year, tree {column:{name:year}}; datepart.md says parts are strings. Also (b) ruling 8', stricter: start/end timestamptz filled with number 1, semantic_error."
+note = "A wrong-kind fill, as date.date-diff: o003 kebf008db3070 DATE_DIFF ( year , 1 , 1 ) fills part with bare year, tree {column:{name:year}}; datepart.md says parts are strings. Also a documented use is not tested — an argument the page types filled only with another kind, under the stricter documented-use standard: start/end timestamptz filled with number 1, semantic_error."
 
 [review.fingerprints]
 "dd.functions.timestamptz.date-diff" = "471e33aa2cb737bd916b62fedef0c7e6c2cd9048d53f0cb78efd73addd792ee0"
@@ -4124,7 +4124,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.timestamptz.date-sub",
 ]
-note = "(c) as date.date-sub: o003 k292c2cf876a3 DATE_SUB ( year , 1 , 1 ) fills part with bare year, tree {column:{name:year}}; datepart.md says parts are strings. Also (b) ruling 8', stricter: start/end timestamptz filled with number 1, semantic_error."
+note = "A wrong-kind fill, as date.date-sub: o003 k292c2cf876a3 DATE_SUB ( year , 1 , 1 ) fills part with bare year, tree {column:{name:year}}; datepart.md says parts are strings. Also a documented use is not tested — an argument the page types filled only with another kind, under the stricter documented-use standard: start/end timestamptz filled with number 1, semantic_error."
 
 [review.fingerprints]
 "dd.functions.timestamptz.date-sub" = "9631dbc6e288d40908582fd316e34c700bc421e4d2a7701f3153d7cc6b0aeff8"
@@ -4141,7 +4141,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.timestamptz.date-trunc",
 ]
-note = "(c) as date.date-trunc: o001/o003 k4bbf4e9bd0da DATE_TRUNC ( year , v1 ) fills part with bare year, tree {column:{name:year,quoted:false}}; datepart.md: parts are specified by strings."
+note = "A wrong-kind fill, as date.date-trunc: o001/o003 k4bbf4e9bd0da DATE_TRUNC ( year , v1 ) fills part with bare year, tree {column:{name:year,quoted:false}}; datepart.md: parts are specified by strings."
 
 [review.fingerprints]
 "dd.functions.timestamptz.date-trunc" = "90c87c39c47bb6693ece7788ec23e4dedcf3686e6c936d927a08bf8616e274e8"
@@ -4158,7 +4158,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.timestamptz.generate-series",
 ]
-note = "(b) ruling 9: page lists generate_series under ICU Timestamp Table Functions (\"available table functions\"); only positive o001 ke338c03e7bc3 SELECT GENERATE_SERIES ( v1 , v1 , v1 ) is in the select list, semantic_error; FROM use never tested."
+note = "A documented use is not tested — a table function called only outside FROM: page lists generate_series under ICU Timestamp Table Functions (\"available table functions\"); only positive o001 ke338c03e7bc3 SELECT GENERATE_SERIES ( v1 , v1 , v1 ) is in the select list, semantic_error; FROM use never tested."
 
 [review.fingerprints]
 "dd.functions.timestamptz.generate-series" = "ba5de6236c1f49ec0f6658237440f36dd059108e9719ef8be6ab6d85d16ff8ad"
@@ -4175,7 +4175,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.timestamptz.range",
 ]
-note = "(b) ruling 9: page lists range under ICU Timestamp Table Functions (\"available table functions\"); only positive o001 k94cdaae99638 SELECT RANGE ( v1 , v1 , v1 ) is in the select list, semantic_error; FROM use never tested."
+note = "A documented use is not tested — a table function called only outside FROM: page lists range under ICU Timestamp Table Functions (\"available table functions\"); only positive o001 k94cdaae99638 SELECT RANGE ( v1 , v1 , v1 ) is in the select list, semantic_error; FROM use never tested."
 
 [review.fingerprints]
 "dd.functions.timestamptz.range" = "5f313bc51cad877c59e2f8877c3a514df7cb9683c68c668599401537250deaaf"
@@ -4192,7 +4192,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.timestamptz.time-bucket",
 ]
-note = "(b) ruling 8', as date.time-bucket: o005/o007 offset k9ccbf5f4c772 TIME_BUCKET ( v1 , v1 , 1 ) fills offset with number 1, page example INTERVAL '5 minutes', semantic_error. Also o011 origin and o017 timezone share one SQL TIME_BUCKET ( v1 , v1 , v1 )."
+note = "A documented use is not tested — an argument the page types filled only with another kind, as date.time-bucket: o005/o007 offset k9ccbf5f4c772 TIME_BUCKET ( v1 , v1 , 1 ) fills offset with number 1, page example INTERVAL '5 minutes', semantic_error. Also o011 origin and o017 timezone share one SQL TIME_BUCKET ( v1 , v1 , v1 )."
 
 [review.fingerprints]
 "dd.functions.timestamptz.time-bucket" = "06c4b4007891d426ba2ab3c92f491e701d0f5c2dd1950555ac31c64b73f9403a"
@@ -4209,7 +4209,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.timezones.pg-timezone-names",
 ]
-note = "(b) ruling 9: timezones.md calls it \"the pg_timezone_names() table function\" and shows FROM pg_timezone_names(); only positive o001 k5000cc9941e7 SELECT PG_TIMEZONE_NAMES ( ) is in the select list, semantic_error."
+note = "A documented use is not tested — a table function called only outside FROM: timezones.md calls it \"the pg_timezone_names() table function\" and shows FROM pg_timezone_names(); only positive o001 k5000cc9941e7 SELECT PG_TIMEZONE_NAMES ( ) is in the select list, semantic_error."
 
 [review.fingerprints]
 "dd.functions.timezones.pg-timezone-names" = "e84a5433042c9af921d5a55329dc760a8853997cf01ca3fcfc5984915b4acfdf"
@@ -4226,7 +4226,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.unnest.unnest-options",
 ]
-note = "b ruling 16: the page fixes recursive, max_depth, keep_parent_names, but o003/o008/o013/o020 k09b250c15824 UNNEST ( 1 , v1 := TRUE , v1 := v1 , v1 := TRUE ) names all three v1. b ruling 8': page says LIST or STRUCT arg; only valid o001/o002 UNNEST ( 1 ), semantic_error."
+note = "A documented use is not tested — a named parameter never tested by name: the page fixes recursive, max_depth, keep_parent_names, but o003/o008/o013/o020 k09b250c15824 UNNEST ( 1 , v1 := TRUE , v1 := v1 , v1 := TRUE ) names all three v1. b an argument the page types filled only with another kind: page says LIST or STRUCT arg; only valid o001/o002 UNNEST ( 1 ), semantic_error."
 
 [review.fingerprints]
 "dd.functions.unnest.unnest-options" = "59a090f64a7c236bfc3ccf83db893696af18ac816a3dafcf70da89e86a915c36"
@@ -4243,7 +4243,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.utility.count-if",
 ]
-note = "b ruling 8': page types x as 'the BOOLEAN argument x'; the only valid case o001/o002 k4272b2b2ebd0 SELECT COUNT_IF ( 1 ) fills it with a number literal, receipt semantic_error. Grammar, negatives and tree are otherwise fine."
+note = "A documented use is not tested — an argument the page types filled only with another kind: page types x as 'the BOOLEAN argument x'; the only valid case o001/o002 k4272b2b2ebd0 SELECT COUNT_IF ( 1 ) fills it with a number literal, receipt semantic_error. Grammar, negatives and tree are otherwise fine."
 
 [review.fingerprints]
 "dd.functions.utility.count-if" = "a1ba8573ecc9acc8a8dd6aa18e666f67d2fc2e8c6535cc49f517fb68f8d55ab4"
@@ -4260,7 +4260,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.utility.equi-width-bins",
 ]
-note = "b ruling 16: the page fixes the parameter name nice (nice := false), but o001/o008/o010 k5c321b72c722 EQUI_WIDTH_BINS ( v1 , v1 , v1 , v1 := v1 ) names it v1; tree named_argument name v1. nice is never tested. a and the outcome check hold."
+note = "A documented use is not tested — a named parameter never tested by name: the page fixes the parameter name nice (nice := false), but o001/o008/o010 k5c321b72c722 EQUI_WIDTH_BINS ( v1 , v1 , v1 , v1 := v1 ) names it v1; tree named_argument name v1. nice is never tested. a and the outcome check hold."
 
 [review.fingerprints]
 "dd.functions.utility.equi-width-bins" = "3974f133c35959e5242b6d808e363c762bdc2c7d3a1dc0b08a55b7978565e0a5"
@@ -4277,7 +4277,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.utility.generate-series",
 ]
-note = "b ruling 9: anchor 'Utility Table Functions' (a table function used in FROM), but every positive is in the SELECT list: o001 k06f145d6c26f SELECT GENERATE_SERIES ( v1 ), o002/o012 k69fc338d2110 SELECT GENERATE_SERIES ( 1 , v1 , 1 ). a holds."
+note = "A documented use is not tested — a table function called only outside FROM: anchor 'Utility Table Functions' (a table function used in FROM), but every positive is in the SELECT list: o001 k06f145d6c26f SELECT GENERATE_SERIES ( v1 ), o002/o012 k69fc338d2110 SELECT GENERATE_SERIES ( 1 , v1 , 1 ). a holds."
 
 [review.fingerprints]
 "dd.functions.utility.generate-series" = "a751e6bba32b105a18d7e516cb85957c3fb4934c943d8895b4d302a1a8533d6c"
@@ -4294,7 +4294,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.utility.get-block-size",
 ]
-note = "c ruling 10, stricter reading: page gives the database name only as a quoted string (get_block_size('file_db')); o001/o002 k19cd8947717b SELECT GET_BLOCK_SIZE ( d1 ) fills it with a bare name, tree column d1, semantic_error."
+note = "A wrong-kind fill — a string-only argument filled with an identifier, under the stricter documented-use standard: page gives the database name only as a quoted string (get_block_size('file_db')); o001/o002 k19cd8947717b SELECT GET_BLOCK_SIZE ( d1 ) fills it with a bare name, tree column d1, semantic_error."
 
 [review.fingerprints]
 "dd.functions.utility.get-block-size" = "da86048678afe4a5105ef9655cbc2b800cb696d4f7725cde4074f7ee0de1d75c"
@@ -4311,7 +4311,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.utility.getenv",
 ]
-note = "c ruling 10, stricter reading: page passes the environment variable name only as a quoted string (getenv('HOME')); o001/o002 k33e3860ec4cb SELECT GETENV ( v1 ) fills it with a bare name, tree column v1, semantic_error."
+note = "A wrong-kind fill — a string-only argument filled with an identifier, under the stricter documented-use standard: page passes the environment variable name only as a quoted string (getenv('HOME')); o001/o002 k33e3860ec4cb SELECT GETENV ( v1 ) fills it with a bare name, tree column v1, semantic_error."
 
 [review.fingerprints]
 "dd.functions.utility.getenv" = "53e0e74b93204c612f145ec26d2e725b502417fc150a4c9874a8e0ee905fc76f"
@@ -4328,7 +4328,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.utility.glob",
 ]
-note = "b ruling 9: anchor 'Utility Table Functions' (FROM), but the only positive o001/o002 ka3d04c83fd1d is SELECT GLOB ( v1 ) in the SELECT list. c ruling 10: search_path (a file path pattern, example glob('*')) filled with bare v1 -> column node."
+note = "A documented use is not tested — a table function called only outside FROM: anchor 'Utility Table Functions' (FROM), but the only positive o001/o002 ka3d04c83fd1d is SELECT GLOB ( v1 ) in the SELECT list. c a string-only argument filled with an identifier: search_path (a file path pattern, example glob('*')) filled with bare v1 -> column node."
 
 [review.fingerprints]
 "dd.functions.utility.glob" = "3ba8856e37660a62c7cbe41966c8f5abb097b97418f580a351fcf10cb624b350"
@@ -4345,7 +4345,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.utility.icu-sort-key",
 ]
-note = "c rulings 10/14, stricter: collator is a locale string (example icu_sort_key('ö', 'DE')); o004 k71ede74540ad ICU_SORT_KEY ( 'a' , v1 ), o007 \"v1 Q\", o008 \"SELECT\" all give column nodes, semantic_error. 'Collator is optional' prose is not class 13."
+note = "A wrong-kind fill — a string-only argument filled with an identifier and a string argument written as an identifier, under the stricter documented-use standard: collator is a locale string (example icu_sort_key('ö', 'DE')); o004 k71ede74540ad ICU_SORT_KEY ( 'a' , v1 ), o007 \"v1 Q\", o008 \"SELECT\" all give column nodes, semantic_error. 'Collator is optional' prose is not class 13."
 
 [review.fingerprints]
 "dd.functions.utility.icu-sort-key" = "112328abf1c7b664c91faa29bb8855a7d226dc864cbceccbebccb61f857fc258"
@@ -4362,7 +4362,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.utility.in-search-path",
 ]
-note = "c rulings 10/14, stricter: page passes database and schema names only as quoted strings (in_search_path('memory', 'main')); o003/o004 k8991903384fe IN_SEARCH_PATH ( v1 , v1 ) and o007-o010 \"v1 Q\"/\"SELECT\" give column nodes, semantic_error."
+note = "A wrong-kind fill — a string-only argument filled with an identifier and a string argument written as an identifier, under the stricter documented-use standard: page passes database and schema names only as quoted strings (in_search_path('memory', 'main')); o003/o004 k8991903384fe IN_SEARCH_PATH ( v1 , v1 ) and o007-o010 \"v1 Q\"/\"SELECT\" give column nodes, semantic_error."
 
 [review.fingerprints]
 "dd.functions.utility.in-search-path" = "acd22711a1ade84492ef283159c2974fa8dd703eccb8d18f2d8c585a16323cd8"
@@ -4379,7 +4379,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.utility.make-type",
 ]
-note = "c rulings 10/14: the type name is a string (example make_type('DECIMAL', 10, 2)); o001/o002 kb45ce05b39d9 MAKE_TYPE ( n1 ), o005 \"n1 Q\", o006 \"SELECT\" give column nodes, semantic_error. Stricter reading."
+note = "A wrong-kind fill — a string-only argument filled with an identifier and a string argument written as an identifier: the type name is a string (example make_type('DECIMAL', 10, 2)); o001/o002 kb45ce05b39d9 MAKE_TYPE ( n1 ), o005 \"n1 Q\", o006 \"SELECT\" give column nodes, semantic_error. Under the stricter documented-use standard."
 
 [review.fingerprints]
 "dd.functions.utility.make-type" = "a300b66186ffaa88e166ac953361f8b9186cc5f4c8b873e7ff43e223075eda59"
@@ -4396,7 +4396,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.utility.query",
 ]
-note = "(b) ruling 9: page calls query a \"Table function\", but the only positive case calls it in the SELECT list (SELECT QUERY ( 'm' )); no FROM/CALL case."
+note = "A documented use is not tested — a table function called only outside FROM: page calls query a \"Table function\", but the only positive case calls it in the SELECT list (SELECT QUERY ( 'm' )); no FROM/CALL case."
 
 [review.fingerprints]
 "dd.functions.utility.query" = "e93e32359de257e353d8058ffbc39fb617ab5b7ea60d1fc34f7e0dbe68a9bf43"
@@ -4413,7 +4413,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.utility.query-table",
 ]
-note = "(b) ruling 9: page calls query_table a \"Table function\"; every positive case is SELECT QUERY_TABLE ( v1 ... ). Also (c) ruling 14: string tbl_name (page 't1') filled with \"v1 Q\"/\"SELECT\", tree {\"column\":{\"quoted\":true}} (o009-o012)."
+note = "A documented use is not tested — a table function called only outside FROM: page calls query_table a \"Table function\"; every positive case is SELECT QUERY_TABLE ( v1 ... ). Also a wrong-kind fill — a string argument written as an identifier: string tbl_name (page 't1') filled with \"v1 Q\"/\"SELECT\", tree {\"column\":{\"quoted\":true}} (o009-o012)."
 
 [review.fingerprints]
 "dd.functions.utility.query-table" = "ab02da0d303ab6963b55fcf369d981b0c959bcf29b7386bd31246ea002f18bb2"
@@ -4430,7 +4430,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.utility.range",
 ]
-note = "(b) ruling 9: page lists range under Utility Table Functions (\"used in place of a table in a FROM clause\"); every positive case is SELECT RANGE ( ... ) in the SELECT list."
+note = "A documented use is not tested — a table function called only outside FROM: page lists range under Utility Table Functions (\"used in place of a table in a FROM clause\"); every positive case is SELECT RANGE ( ... ) in the SELECT list."
 
 [review.fingerprints]
 "dd.functions.utility.range" = "47bd08408cbaaf030d17bb971b128cc369df328bbd07ed154b1267e6c5140d6f"
@@ -4447,7 +4447,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.utility.read-blob",
 ]
-note = "(c) ruling 10: source is \"a filename, a list of filenames, or a glob pattern\" (page example 'hello.bin'); o001/o002 fill it with bare identifier v1 (SELECT READ_BLOB ( v1 ), tree column v1). Stricter reading taken: list-of-filenames alternative still string-valued."
+note = "A wrong-kind fill — a string-only argument filled with an identifier: source is \"a filename, a list of filenames, or a glob pattern\" (page example 'hello.bin'); o001/o002 fill it with bare identifier v1 (SELECT READ_BLOB ( v1 ), tree column v1). Under the stricter documented-use standard taken: list-of-filenames alternative still string-valued."
 
 [review.fingerprints]
 "dd.functions.utility.read-blob" = "cf1757bd015a94d3d9aaff78f32a563bcd91af965042f40d2e0f6f6007a8de43"
@@ -4464,7 +4464,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.utility.read-text",
 ]
-note = "(c) ruling 10: source is \"a filename, a list of filenames, or a glob pattern\" (page example 'hello.txt'); o001/o002 fill it with bare identifier v1 (SELECT READ_TEXT ( v1 ), tree column v1). Stricter reading taken."
+note = "A wrong-kind fill — a string-only argument filled with an identifier: source is \"a filename, a list of filenames, or a glob pattern\" (page example 'hello.txt'); o001/o002 fill it with bare identifier v1 (SELECT READ_TEXT ( v1 ), tree column v1). Under the stricter documented-use standard taken."
 
 [review.fingerprints]
 "dd.functions.utility.read-text" = "87e4335f58cf42b76cef1ebaa489dd826c7353322a3c813bfd7b75cdfd1bd623"
@@ -4481,7 +4481,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.utility.repeat",
 ]
-note = "(b) ruling 9: this form's anchor is Utility Table Functions (repeat returns a table); every positive case is SELECT REPEAT ( 1 , 1 ) in the SELECT list, which is the scalar repeat, not the table function."
+note = "A documented use is not tested — a table function called only outside FROM: this form's anchor is Utility Table Functions (repeat returns a table); every positive case is SELECT REPEAT ( 1 , 1 ) in the SELECT list, which is the scalar repeat, not the table function."
 
 [review.fingerprints]
 "dd.functions.utility.repeat" = "bb6345a3d9d74a7e1ffa7af4621f157aa4ca6147f4c3da87e9afcbf434ff420b"
@@ -4498,7 +4498,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.utility.repeat-row",
 ]
-note = "(b) ruling 9: table function called only as SELECT REPEAT_ROW ( v1 , 1 ). Also (b) ruling 16 spirit: page example passes num_rows by name (num_rows = 3); o004 passes it positionally, so the documented named parameter is never tested."
+note = "A documented use is not tested — a table function called only outside FROM: table function called only as SELECT REPEAT_ROW ( v1 , 1 ). Also a documented use is not tested — a named parameter never tested by name: page example passes num_rows by name (num_rows = 3); o004 passes it positionally, so the documented named parameter is never tested."
 
 [review.fingerprints]
 "dd.functions.utility.repeat-row" = "28740da1ece201759379a9b352e8243121fc541ec049fb0bd45964f6f98133d2"
@@ -4515,7 +4515,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.utility.replace-type",
 ]
-note = "(b) ruling 8': page says types are supplied as NULL-typed values (NULL::VARCHAR); o005/o006 fill source_type/target_type with bare INT, tree {\"column\":{\"name\":\"INT\"}}, semantic_error. Judgement call: INT is a type name, not v1-style column; stricter reading."
+note = "A documented use is not tested — an argument the page types filled only with another kind: page says types are supplied as NULL-typed values (NULL::VARCHAR); o005/o006 fill source_type/target_type with bare INT, tree {\"column\":{\"name\":\"INT\"}}, semantic_error. Judgement call: INT is a type name, not v1-style column; under the stricter documented-use standard."
 
 [review.fingerprints]
 "dd.functions.utility.replace-type" = "2848f4c83b0cb84158c81ae2ded7dcccf329063a81e32e411ee1ee73c8e968e0"
@@ -4532,7 +4532,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.utility.sql-tokenize",
 ]
-note = "(b) ruling 9: page lists sql_tokenize under Utility Table Functions (\"Returns a table\"); the only positive case is SELECT SQL_TOKENIZE ( v1 ) in the SELECT list."
+note = "A documented use is not tested — a table function called only outside FROM: page lists sql_tokenize under Utility Table Functions (\"Returns a table\"); the only positive case is SELECT SQL_TOKENIZE ( v1 ) in the SELECT list."
 
 [review.fingerprints]
 "dd.functions.utility.sql-tokenize" = "47f1c495c15565dd3846b5d8de0bd739130a5c6b99e6c701251cf844e77ad21c"
@@ -4549,7 +4549,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.utility.unnest",
 ]
-note = "(b) ruling 9: page lists unnest(list) under Utility Table Functions; the only positive case is SELECT UNNEST ( [ 1 , 2 ] ) in the SELECT list. Stricter reading: SELECT-list unnest is documented elsewhere, not on this page."
+note = "A documented use is not tested — a table function called only outside FROM: page lists unnest(list) under Utility Table Functions; the only positive case is SELECT UNNEST ( [ 1 , 2 ] ) in the SELECT list. Under the stricter documented-use standard: SELECT-list unnest is documented elsewhere, not on this page."
 
 [review.fingerprints]
 "dd.functions.utility.unnest" = "87754c332a583d386872c833cc7a721e920745fa2e7d3db0fb78a6fa4f83fbe8"
@@ -4566,7 +4566,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.variant.variant-array-length",
 ]
-note = "(b) ruling 8': page types v as a VARIANT array; the only valid case o002 fills it with DECIMAL literal 1.5 (SELECT VARIANT_ARRAY_LENGTH ( 1.5 )), refused in the binder (semantic_error)."
+note = "A documented use is not tested — an argument the page types filled only with another kind: page types v as a VARIANT array; the only valid case o002 fills it with DECIMAL literal 1.5 (SELECT VARIANT_ARRAY_LENGTH ( 1.5 )), refused in the binder (semantic_error)."
 
 [review.fingerprints]
 "dd.functions.variant.variant-array-length" = "b540df275c64c29479575e58d676888571354a07500e91b3ed94c5d081e94de6"
@@ -4583,7 +4583,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.variant.variant-comparator",
 ]
-note = "(b) ruling 8': page types v as a VARIANT value; the only valid case o002 fills it with DECIMAL literal 1.5 (SELECT VARIANT_COMPARATOR ( 1.5 )), refused in the binder (semantic_error)."
+note = "A documented use is not tested — an argument the page types filled only with another kind: page types v as a VARIANT value; the only valid case o002 fills it with DECIMAL literal 1.5 (SELECT VARIANT_COMPARATOR ( 1.5 )), refused in the binder (semantic_error)."
 
 [review.fingerprints]
 "dd.functions.variant.variant-comparator" = "aac6ae4756f0d98e846857f1d1e7b260907dc1121f60e0eabf7773467d25926d"
@@ -4600,7 +4600,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.variant.variant-exists",
 ]
-note = "(b) ruling 8': page types v as a VARIANT object; the only valid case o003 is SELECT VARIANT_EXISTS ( 1.5 , 'k' ), a DECIMAL literal refused in the binder (semantic_error; no column involved)."
+note = "A documented use is not tested — an argument the page types filled only with another kind: page types v as a VARIANT object; the only valid case o003 is SELECT VARIANT_EXISTS ( 1.5 , 'k' ), a DECIMAL literal refused in the binder (semantic_error; no column involved)."
 
 [review.fingerprints]
 "dd.functions.variant.variant-exists" = "c03cf425e26935f74436036ad050e86b85c7c8bab5b384cb9b6e558ba130b68f"
@@ -4617,7 +4617,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.variant.variant-extract",
 ]
-note = "(b) ruling 8': page types v as VARIANT; the only valid case o003 is SELECT VARIANT_EXTRACT ( 1.5 , v1 ), a DECIMAL literal, semantic_error. Stricter reading: v1 may also cause the binder error, but 1.5 alone fails elsewhere."
+note = "A documented use is not tested — an argument the page types filled only with another kind: page types v as VARIANT; the only valid case o003 is SELECT VARIANT_EXTRACT ( 1.5 , v1 ), a DECIMAL literal, semantic_error. Under the stricter documented-use standard: v1 may also cause the binder error, but 1.5 alone fails elsewhere."
 
 [review.fingerprints]
 "dd.functions.variant.variant-extract" = "00932610e58bfc07ff3952abbc71c8989b5307e345628a57f497cbc2a5acd608"
@@ -4634,7 +4634,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.variant.variant-extract-string",
 ]
-note = "(b) ruling 8': page types v as VARIANT; the only valid case o003 is SELECT VARIANT_EXTRACT_STRING ( 1.5 , v1 ), a DECIMAL literal, semantic_error. Stricter reading: v1 may also cause the binder error."
+note = "A documented use is not tested — an argument the page types filled only with another kind: page types v as VARIANT; the only valid case o003 is SELECT VARIANT_EXTRACT_STRING ( 1.5 , v1 ), a DECIMAL literal, semantic_error. Under the stricter documented-use standard: v1 may also cause the binder error."
 
 [review.fingerprints]
 "dd.functions.variant.variant-extract-string" = "384827c3b7c1f623a16985bcec6a15f399be077e5f783cb25ee76fd57b5899a1"
@@ -4651,7 +4651,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.variant.variant-group-object",
 ]
-note = "(b) ruling 8': page says \"value is a VARIANT\"; the only valid case o004 is SELECT VARIANT_GROUP_OBJECT ( 'k' , 1 ), an INTEGER literal refused in the binder (semantic_error; no column involved)."
+note = "A documented use is not tested — an argument the page types filled only with another kind: page says \"value is a VARIANT\"; the only valid case o004 is SELECT VARIANT_GROUP_OBJECT ( 'k' , 1 ), an INTEGER literal refused in the binder (semantic_error; no column involved)."
 
 [review.fingerprints]
 "dd.functions.variant.variant-group-object" = "b66c9f7c789af18eedbb8c2fec5117abc8c73ef663c24b5b91b32b35ae546007"
@@ -4668,7 +4668,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.variant.variant-keys",
 ]
-note = "(b) ruling 8': page types v as a VARIANT object; the only valid case o002 fills it with DECIMAL literal 1.5 (SELECT VARIANT_KEYS ( 1.5 )), refused in the binder (semantic_error)."
+note = "A documented use is not tested — an argument the page types filled only with another kind: page types v as a VARIANT object; the only valid case o002 fills it with DECIMAL literal 1.5 (SELECT VARIANT_KEYS ( 1.5 )), refused in the binder (semantic_error)."
 
 [review.fingerprints]
 "dd.functions.variant.variant-keys" = "6b910eccbf9308f5c440b58afe442d9ffab7ed80fba87080da44bb60abcb842a"
@@ -4685,7 +4685,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.variant.variant-normalize",
 ]
-note = "(b) ruling 8': page types v as a VARIANT value; the only valid case o002 fills it with DECIMAL literal 1.5 (SELECT VARIANT_NORMALIZE ( 1.5 )), refused in the binder (semantic_error)."
+note = "A documented use is not tested — an argument the page types filled only with another kind: page types v as a VARIANT value; the only valid case o002 fills it with DECIMAL literal 1.5 (SELECT VARIANT_NORMALIZE ( 1.5 )), refused in the binder (semantic_error)."
 
 [review.fingerprints]
 "dd.functions.variant.variant-normalize" = "ad8b64a1c244ac85ce26d814016dd9d185b271bf933f97339c693e3adeebcd94"
@@ -4702,7 +4702,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.variant.variant-type",
 ]
-note = "(b) ruling 8': page types v as a VARIANT value; the only valid case o002 fills it with DECIMAL literal 1.5 (SELECT VARIANT_TYPE ( 1.5 )), refused in the binder (semantic_error)."
+note = "A documented use is not tested — an argument the page types filled only with another kind: page types v as a VARIANT value; the only valid case o002 fills it with DECIMAL literal 1.5 (SELECT VARIANT_TYPE ( 1.5 )), refused in the binder (semantic_error)."
 
 [review.fingerprints]
 "dd.functions.variant.variant-type" = "061a770e52c0734c7792d310fb8e85f457ff394fcc7e9109956ba5213a569c04"
@@ -4719,7 +4719,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.variant.variant-typeof",
 ]
-note = "(b) ruling 8': page types v as a VARIANT value; the only valid case o002 fills it with DECIMAL literal 1.5 (SELECT VARIANT_TYPEOF ( 1.5 )), refused in the binder (semantic_error)."
+note = "A documented use is not tested — an argument the page types filled only with another kind: page types v as a VARIANT value; the only valid case o002 fills it with DECIMAL literal 1.5 (SELECT VARIANT_TYPEOF ( 1.5 )), refused in the binder (semantic_error)."
 
 [review.fingerprints]
 "dd.functions.variant.variant-typeof" = "8cdabb5cf0f0654c5dd6101bb0d2f2253d6067e7faea0a0dfab3366ef14130b9"
@@ -4736,7 +4736,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.window-functions.dense-rank",
 ]
-note = "(b) ruling 11: dense_rank is a window function documented with OVER; both positive cases (SELECT DENSE_RANK ( ), SELECT RANK_DENSE ( )) call it with no OVER clause and get semantic_error."
+note = "A documented use is not tested — the required call context is missing: dense_rank is a window function documented with OVER; both positive cases (SELECT DENSE_RANK ( ), SELECT RANK_DENSE ( )) call it with no OVER clause and get semantic_error."
 
 [review.fingerprints]
 "dd.functions.window-functions.dense-rank" = "df9622bbe7dde1304a7b034f66d06c65bd94bd0fc5ee088a826c3f0c40c9627a"
@@ -4753,7 +4753,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.utility.checkpoint",
 ]
-note = "(b) the page and the engine disagree, and the receipt wins: utility.md lists checkpoint(database) under Scalar Utility Functions (example checkpoint(my_db)), but DuckDB 2.0.0 refuses the only positive, o001/o002 ke09ad52f58cc SELECT CHECKPOINT ( d1 ): \"Function checkpoint is a table function but it was used as a scalar function\". The case expects acceptance, so the documented call is never tested as the engine takes it."
+note = "A documented use is not tested — the page and the engine disagree, and the receipt wins: utility.md lists checkpoint(database) under Scalar Utility Functions (example checkpoint(my_db)), but DuckDB 2.0.0 refuses the only positive, o001/o002 ke09ad52f58cc SELECT CHECKPOINT ( d1 ): \"Function checkpoint is a table function but it was used as a scalar function\". The case expects acceptance, so the documented call is never tested as the engine takes it."
 
 [review.fingerprints]
 "dd.functions.utility.checkpoint" = "275b0799292774585aab9bee62bbada355d4fbcb1d89e4ffa2e4fb283900c509"
@@ -4770,7 +4770,7 @@ verdict = "changes_requested"
 forms = [
   "dd.functions.utility.force-checkpoint",
 ]
-note = "(b) the page and the engine disagree, and the receipt wins: utility.md lists force_checkpoint(database) under Scalar Utility Functions (example force_checkpoint(my_db)), but DuckDB 2.0.0 refuses the only positive, o001/o002 k6ef4e7dc7c6c SELECT FORCE_CHECKPOINT ( d1 ): \"Function force_checkpoint is a table function but it was used as a scalar function\". The case expects acceptance, so the documented call is never tested as the engine takes it."
+note = "A documented use is not tested — the page and the engine disagree, and the receipt wins: utility.md lists force_checkpoint(database) under Scalar Utility Functions (example force_checkpoint(my_db)), but DuckDB 2.0.0 refuses the only positive, o001/o002 k6ef4e7dc7c6c SELECT FORCE_CHECKPOINT ( d1 ): \"Function force_checkpoint is a table function but it was used as a scalar function\". The case expects acceptance, so the documented call is never tested as the engine takes it."
 
 [review.fingerprints]
 "dd.functions.utility.force-checkpoint" = "d2d0c614ac8e6628364d0e110d38bf32ccb096ed97214662735764c75aac0e46"

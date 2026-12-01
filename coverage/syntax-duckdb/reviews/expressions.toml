@@ -84,7 +84,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.aggregates.subscript-dot",
 ]
-note = "d (strict): WHERE lost. o015 `f1 ( DISTINCT 1 , 1 ORDER BY 1 ) FILTER ( WHERE TRUE )` and o016 `f1 ( ) FILTER ( TRUE )` both give filter:{\"boolean\":{\"value\":true}}, with no trace of WHERE. a matches aggregate.js + GenerateFilterClause; b, c hold."
+note = "The tree loses meaning, under the stricter documented-use standard: WHERE lost. o015 `f1 ( DISTINCT 1 , 1 ORDER BY 1 ) FILTER ( WHERE TRUE )` and o016 `f1 ( ) FILTER ( TRUE )` both give filter:{\"boolean\":{\"value\":true}}, with no trace of WHERE. a matches aggregate.js + GenerateFilterClause; b, c hold."
 
 [review.fingerprints]
 "dd.expressions.aggregates.subscript-dot" = "2ff78bc5417bc17bd9fc0d88bcc06de69a0cc9da99907e37c8825ccd62be29d9"
@@ -101,7 +101,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.bitstring.op-pipe",
 ]
-note = "(d), stricter reading: o006 k4b4f6a5cbea4 SELECT '1011'::BITSTRING | '0001'::BITSTRING casts to {\"data_type\":\"bit\",\"length\":null} (CAST(NULL AS BIT) gives the same node): the BITSTRING keyword is lost. bitwise_or node, reading and (a)-(c) are fine."
+note = "The tree loses meaning, under the stricter documented-use standard: o006 k4b4f6a5cbea4 SELECT '1011'::BITSTRING | '0001'::BITSTRING casts to {\"data_type\":\"bit\",\"length\":null} (CAST(NULL AS BIT) gives the same node): the BITSTRING keyword is lost. bitwise_or node, reading and the grammar does not match the page — -a wrong-kind fill — are fine."
 
 [review.fingerprints]
 "dd.expressions.bitstring.op-pipe" = "c6e0ecde7509022fb8a58bf4c24fe8983c469af6107d21524f9ef06269c57bb2"
@@ -118,7 +118,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.comparison-operators.comparison-operators",
 ]
-note = "(b), stricter reading: o001 and o004 (<binary-operator>, valid operand) rest only on ka8c2142034a0 SELECT ( 1 + 1 ), tree {\"add\":{...}}; + is arithmetic, none of the section's comparison operators, so no case exercises a comparison. (a) matches rrdiagram2."
+note = "A documented use is not tested, under the stricter documented-use standard: o001 and o004 (<binary-operator>, valid operand) rest only on ka8c2142034a0 SELECT ( 1 + 1 ), tree {\"add\":{...}}; + is arithmetic, none of the section's comparison operators, so no case exercises a comparison. the grammar does not match the page — matches rrdiagram2."
 
 [review.fingerprints]
 "dd.expressions.comparison-operators.comparison-operators" = "39a3157716a28a17e40bb45d0b1411841f696153dea6b17cb42221299a164fa4"
@@ -135,7 +135,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.comparison-operators.isnull-notnull",
 ]
-note = "(d): o001 kf0bcc7a4b7dc SELECT ( 1 ISNULL ) -> is_null{not:false,postfix_form:false}, o005 k1818e26eb580 SELECT ( 1 NOTNULL ) -> {not:true,postfix_form:false}, same as IS [NOT] NULL; postfix_form exists for ISNULL/NOTNULL, so the keyword is lost."
+note = "The tree loses meaning: o001 kf0bcc7a4b7dc SELECT ( 1 ISNULL ) -> is_null{not:false,postfix_form:false}, o005 k1818e26eb580 SELECT ( 1 NOTNULL ) -> {not:true,postfix_form:false}, same as IS [NOT] NULL; postfix_form exists for ISNULL/NOTNULL, so the keyword is lost."
 
 [review.fingerprints]
 "dd.expressions.comparison-operators.isnull-notnull" = "17c1bbaa59e8e8d537b6d62e0bf45401bb5ea30c192f1d744425086f19daeb18"
@@ -152,7 +152,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.comparison-operators.op-bang-eq",
 ]
-note = "(d), stricter reading: o001/o003/o005 k80db7cbab951 SELECT ( 1 != 1 ) -> {\"neq\":{left,right}} with no written_as, identical to op-lt-gt's 1 <> 1 tree; BinaryOp.written_as has \"!=\" (BangEquals) for this and Databricks sets it, so != is lost."
+note = "The tree loses meaning, under the stricter documented-use standard: o001/o003/o005 k80db7cbab951 SELECT ( 1 != 1 ) -> {\"neq\":{left,right}} with no written_as, identical to op-lt-gt's 1 <> 1 tree; BinaryOp.written_as has \"!=\" (BangEquals) for this and Databricks sets it, so != is lost."
 
 [review.fingerprints]
 "dd.expressions.comparison-operators.op-bang-eq" = "73d70e0b4e04a72ad1fdf027359a19f3c80c61f9d15737271959e543f4b2e0a1"
@@ -169,7 +169,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.comparison-operators.op-eq-eq",
 ]
-note = "(d), stricter reading: o001/o003/o005 ka6d095409944 SELECT ( 1 == 1 ) -> {\"eq\":{left,right}} with no written_as, identical to op-eq's 1 = 1 tree; BinaryOp.written_as has \"==\" (DoubleEquals) for this and Databricks sets it, so == is lost."
+note = "The tree loses meaning, under the stricter documented-use standard: o001/o003/o005 ka6d095409944 SELECT ( 1 == 1 ) -> {\"eq\":{left,right}} with no written_as, identical to op-eq's 1 = 1 tree; BinaryOp.written_as has \"==\" (DoubleEquals) for this and Databricks sets it, so == is lost."
 
 [review.fingerprints]
 "dd.expressions.comparison-operators.op-eq-eq" = "0461125a99483a7592a91914339f0a0a77eaf706ca070a318bdbff21dbf83720"
@@ -482,7 +482,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.data-types.list",
 ]
-note = "b/c (stricter reading): o001 'documented form with every required part' case k994a541dae04 SELECT CAST ( NULL AS LIST ) omits the element type overview.md's DDL column requires (INTEGER[]); receipt semantic_error. No reading for LIST, unlike ARRAY/TUPLE/UNION."
+note = "A documented use is not tested and a wrong-kind fill, under the stricter documented-use standard: o001 'documented form with every required part' case k994a541dae04 SELECT CAST ( NULL AS LIST ) omits the element type overview.md's DDL column requires (INTEGER[]); receipt semantic_error. No reading for LIST, unlike ARRAY/TUPLE/UNION."
 
 [review.fingerprints]
 "dd.expressions.data-types.list" = "de38e9e38e0490969678bc22e192d9ad4256e5e23efece4e6afb7fa0391a9751"
@@ -499,7 +499,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.data-types.map",
 ]
-note = "b/c (stricter reading): o001 case k46bf7b23ccd2 SELECT CAST ( NULL AS MAP ) omits key/value types overview.md's DDL column requires (MAP(INTEGER, VARCHAR)); receipt semantic_error; tree custom{name:\"MAP\"}. No reading for MAP, unlike ARRAY/TUPLE/UNION."
+note = "A documented use is not tested and a wrong-kind fill, under the stricter documented-use standard: o001 case k46bf7b23ccd2 SELECT CAST ( NULL AS MAP ) omits key/value types overview.md's DDL column requires (MAP(INTEGER, VARCHAR)); receipt semantic_error; tree custom{name:\"MAP\"}. No reading for MAP, unlike ARRAY/TUPLE/UNION."
 
 [review.fingerprints]
 "dd.expressions.data-types.map" = "db11905a0de76d37a5e09256207d98049461258e44edb6804a2c5f6c2375b566"
@@ -516,7 +516,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.data-types.struct",
 ]
-note = "d (stricter reading): o001 k304ab5142c38 SELECT CAST ( NULL AS STRUCT ) -> {\"data_type\":\"custom\",\"name\":\"STRUCT\"}. struct.md L71: bare STRUCT is the built-in empty struct, and the parser has a struct node (STRUCT(...) -> data_type struct, fields); here typed as user-defined."
+note = "The tree loses meaning, under the stricter documented-use standard: o001 k304ab5142c38 SELECT CAST ( NULL AS STRUCT ) -> {\"data_type\":\"custom\",\"name\":\"STRUCT\"}. struct.md L71: bare STRUCT is the built-in empty struct, and the parser has a struct node (STRUCT(...) -> data_type struct, fields); here typed as user-defined."
 
 [review.fingerprints]
 "dd.expressions.data-types.struct" = "3b3c14311429c46d7d4dd061f01e9b514289d2cd4220ef2e1ffaf4f1964e54ca"
@@ -533,7 +533,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.data-types.tuple",
 ]
-note = "d: member types land in a raw string. o001/o003/o006 k93d531fcf985 SELECT CAST ( NULL AS TUPLE ( INTEGER ) ) -> {\"data_type\":\"custom\",\"name\":\"TUPLE( INTEGER )\"}; o005 kf47a7b5378bb -> name \"TUPLE( INTEGER , INTEGER )\". No member list, no typed members."
+note = "The tree loses meaning: member types land in a raw string. o001/o003/o006 k93d531fcf985 SELECT CAST ( NULL AS TUPLE ( INTEGER ) ) -> {\"data_type\":\"custom\",\"name\":\"TUPLE( INTEGER )\"}; o005 kf47a7b5378bb -> name \"TUPLE( INTEGER , INTEGER )\". No member list, no typed members."
 
 [review.fingerprints]
 "dd.expressions.data-types.tuple" = "2e2f4c9bfe86ed1c1b832a72067858edfb1e99dcfa5951ff2e66bb1b06d56756"
@@ -550,7 +550,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.data-types.union",
 ]
-note = "d (stricter reading): quoting lost. o018 k63e92b6366cf UNION ( \"f1 Q\" INTEGER ) -> fields [[\"f1 Q\",...]], o019 keaaf1d2b36e3 UNION ( \"SELECT\" INTEGER ) -> [[\"SELECT\",...]]: plain strings, no quoted flag (same shape as unquoted f1), though function names carry quoted:true."
+note = "The tree loses meaning, under the stricter documented-use standard: quoting lost. o018 k63e92b6366cf UNION ( \"f1 Q\" INTEGER ) -> fields [[\"f1 Q\",...]], o019 keaaf1d2b36e3 UNION ( \"SELECT\" INTEGER ) -> [[\"SELECT\",...]]: plain strings, no quoted flag (same shape as unquoted f1), though function names carry quoted:true."
 
 [review.fingerprints]
 "dd.expressions.data-types.union" = "70859802479de369d14e8ec63c50a864453bff7d32da256cbd9a4c719d2ed8b2"
@@ -567,7 +567,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.geometry.geometry-crs-type",
 ]
-note = "d: CRS operand lands in a raw string. o001/o003 k488cf0d706c1 SELECT CAST ( NULL AS GEOMETRY ( 'm' ) ) -> {\"data_type\":\"custom\",\"name\":\"GEOMETRY( 'm' )\"}, not geometry with a crs field; the parser has a geometry node (bare GEOMETRY -> data_type geometry)."
+note = "The tree loses meaning: CRS operand lands in a raw string. o001/o003 k488cf0d706c1 SELECT CAST ( NULL AS GEOMETRY ( 'm' ) ) -> {\"data_type\":\"custom\",\"name\":\"GEOMETRY( 'm' )\"}, not geometry with a crs field; the parser has a geometry node (bare GEOMETRY -> data_type geometry)."
 
 [review.fingerprints]
 "dd.expressions.geometry.geometry-crs-type" = "0d0cbc337b8a5c3879cc7f748958e26f6b26cc1715f18763632824b6788b8248"
@@ -584,7 +584,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.geometry.op-and-and",
 ]
-note = "b, ruling 8 (aligned with list.op-contains): geometry.md defines && on geometries ('POINT(5 5)'::GEOMETRY && ...); the only valid-operand case ke6bb2404ab82 SELECT ( 1 && 1 ) uses integers and DuckDB refuses it in the binder (semantic_error)."
+note = "A documented use is not tested, a wrong-kind operand (aligned with list.op-contains): geometry.md defines && on geometries ('POINT(5 5)'::GEOMETRY && ...); the only valid-operand case ke6bb2404ab82 SELECT ( 1 && 1 ) uses integers and DuckDB refuses it in the binder (semantic_error)."
 
 [review.fingerprints]
 "dd.expressions.geometry.op-and-and" = "15277aca646fb4f4a7f65a2ff108c16fd430fbaff54e482619e0c7fb0d8b6379"
@@ -601,7 +601,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.interval.extract",
 ]
-note = "(d) o001/o003/o005 ke3289627ecbc `SELECT ( EXTRACT ( year FROM v1 ) )` -> function{name:\"extract\",args:[literal string \"year\",column v1]}: bare part turned into string literal, FROM dropped; same tree as 'year'. Stricter reading (DuckDB desugars to date_part)."
+note = "The tree loses meaning — o001/o003/o005 ke3289627ecbc `SELECT ( EXTRACT ( year FROM v1 ) )` -> function{name:\"extract\",args:[literal string \"year\",column v1]}: bare part turned into string literal, FROM dropped; same tree as 'year'. Under the stricter documented-use standard (DuckDB desugars to date_part)."
 
 [review.fingerprints]
 "dd.expressions.interval.extract" = "e487432330d9cf33c0e520ecbbe635551ad9df7c481a86810d3d726e3c93d29f"
@@ -618,7 +618,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.keywords-and-identifiers.qualified-name",
 ]
-note = "(d) o002/o004/o006 k25a44b7d9997 `SELECT ( d1 . v1 . t1 . c1 )` -> dot{dot{column{name:v1,table:d1},field:t1},field:c1}: database as table, schema as column; o007 `v1 . t1 . c1` -> column{name:t1,table:v1}. Stricter reading."
+note = "The tree loses meaning — o002/o004/o006 k25a44b7d9997 `SELECT ( d1 . v1 . t1 . c1 )` -> dot{dot{column{name:v1,table:d1},field:t1},field:c1}: database as table, schema as column; o007 `v1 . t1 . c1` -> column{name:t1,table:v1}. Under the stricter documented-use standard."
 
 [review.fingerprints]
 "dd.expressions.keywords-and-identifiers.qualified-name" = "a774ef6338e7757a057a0ce005ae506b11d8f3eb00a1c67ea3fb91a854003d3c"
@@ -635,7 +635,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.lambda.lambda-expression",
 ]
-note = "(a) docs Syntax block `lambda ⟨parameters⟩ : ⟨expression⟩`; catalogue `LAMBDA <param-name> [ , <param-name> ... ] : <expr>` renames and expands the placeholders, so it is not token for token. Stricter reading; (b)-(d) and the outcome check hold."
+note = "The grammar does not match the page — docs Syntax block `lambda ⟨parameters⟩ : ⟨expression⟩`; catalogue `LAMBDA <param-name> [ , <param-name> ... ] : <expr>` renames and expands the placeholders, so it is not token for token. Under the stricter documented-use standard; a documented use is not tested — -the tree loses meaning — and the outcome check hold."
 
 [review.fingerprints]
 "dd.expressions.lambda.lambda-expression" = "9eb5f6bb601b5cb38f7e2d928c11bbebbd587c7f44e5d3637312504e568fb5b0"
@@ -652,7 +652,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.list.op-and-and",
 ]
-note = "b, ruling 8 (aligned with list.op-contains): list.md prints && as list_has_any(list1, list2) with list operands; the only valid-operand case ke6bb2404ab82 SELECT ( 1 && 1 ) fills both with integers and DuckDB refuses it in the binder (semantic_error)."
+note = "A documented use is not tested, a wrong-kind operand (aligned with list.op-contains): list.md prints && as list_has_any(list1, list2) with list operands; the only valid-operand case ke6bb2404ab82 SELECT ( 1 && 1 ) fills both with integers and DuckDB refuses it in the binder (semantic_error)."
 
 [review.fingerprints]
 "dd.expressions.list.op-and-and" = "15277aca646fb4f4a7f65a2ff108c16fd430fbaff54e482619e0c7fb0d8b6379"
@@ -669,7 +669,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.list.op-arrow-distance",
 ]
-note = "b, ruling 8 (aligned with list.op-contains): list.md prints `list1 <-> list2`; the only valid-operand case k9643484dc223 SELECT ( 1 <-> 1 ) uses integers and DuckDB refuses it in the binder (semantic_error)."
+note = "A documented use is not tested, a wrong-kind operand (aligned with list.op-contains): list.md prints `list1 <-> list2`; the only valid-operand case k9643484dc223 SELECT ( 1 <-> 1 ) uses integers and DuckDB refuses it in the binder (semantic_error)."
 
 [review.fingerprints]
 "dd.expressions.list.op-arrow-distance" = "737f73e9a1267ffa26b0afc2843e88ff4064052ccfa9841e12383f11dc6748c0"
@@ -686,7 +686,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.list.op-contained-by",
 ]
-note = "(a)+(b), stricter reading: page prints `list1 <@ list2` (list.md L25; List Operators: both sides are lists) but grammar is `<x> <@ <y>`; o002/o004 'a valid operand' filled with an integer: ka9c9994140cf `SELECT ( 1 <@ 1 )`, receipt semantic_error. No list operand case."
+note = "The grammar does not match the page and a documented use is not tested, under the stricter documented-use standard: page prints `list1 <@ list2` (list.md L25; List Operators: both sides are lists) but grammar is `<x> <@ <y>`; o002/o004 'a valid operand' filled with an integer: ka9c9994140cf `SELECT ( 1 <@ 1 )`, receipt semantic_error. No list operand case."
 
 [review.fingerprints]
 "dd.expressions.list.op-contained-by" = "935dcacf24c2c921328df4fe79e22876f8d3e5850405d1dc02cdaa10135548df"
@@ -703,7 +703,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.list.op-contains",
 ]
-note = "(a)+(b), stricter reading: page prints `list1 @> list2` (list.md L26; List Operators: both sides are lists) but grammar is `<x> @> <y>`; o002/o004 'a valid operand' filled with an integer: keed063ed2cf4 `SELECT ( 1 @> 1 )`, receipt semantic_error. No list operand case."
+note = "The grammar does not match the page and a documented use is not tested, under the stricter documented-use standard: page prints `list1 @> list2` (list.md L26; List Operators: both sides are lists) but grammar is `<x> @> <y>`; o002/o004 'a valid operand' filled with an integer: keed063ed2cf4 `SELECT ( 1 @> 1 )`, receipt semantic_error. No list operand case."
 
 [review.fingerprints]
 "dd.expressions.list.op-contains" = "a57c642568a0ab846b28086eb1b3a85754b6643101ac6e0e1c3b36a923a9b96e"
@@ -720,7 +720,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.list.op-spaceship",
 ]
-note = "(a)+(b), stricter reading: page prints `list1 <=> list2` (list.md L24, alias of list_cosine_distance) but grammar is `<x> <=> <y>`; o002/o004 'a valid operand' filled with an integer: k51c749494fde `SELECT ( 1 <=> 1 )`, receipt semantic_error. No list operand case."
+note = "The grammar does not match the page and a documented use is not tested, under the stricter documented-use standard: page prints `list1 <=> list2` (list.md L24, alias of list_cosine_distance) but grammar is `<x> <=> <y>`; o002/o004 'a valid operand' filled with an integer: k51c749494fde `SELECT ( 1 <=> 1 )`, receipt semantic_error. No list operand case."
 
 [review.fingerprints]
 "dd.expressions.list.op-spaceship" = "7119a8ee537b868a8a5e8012c28701cdf8de23f8ff7a39dc50de0b6ee42f6b1f"
@@ -737,7 +737,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.list.open-slice",
 ]
-note = "(a) branch `[ <end> ] [ : <step> ]` admits end omitted with a step (`[b::s]`); Slicing prose: then end must be replaced with `-`. (d) stricter: o008 k10559aeee987 `[ 1 , 2 ] [ :- :1 ]` tree slice{this:null,expression:null,step:1}, the `-` branch is not recorded."
+note = "The grammar does not match the page — branch `[ <end> ] [ : <step> ]` admits end omitted with a step (`[b::s]`); Slicing prose: then end must be replaced with `-`. the tree loses meaning, under the stricter documented-use standard: o008 k10559aeee987 `[ 1 , 2 ] [ :- :1 ]` tree slice{this:null,expression:null,step:1}, the `-` branch is not recorded."
 
 [review.fingerprints]
 "dd.expressions.list.open-slice" = "918ef3546ecbe36eb4ace09fb4216d201484baa22d06e8d9e6ab74879ebd58b0"
@@ -754,7 +754,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.literal-types.dollar-quoted-string",
 ]
-note = "(d) stricter reading: o002 option_present <tag>, kf899437b2320 `SELECT $t$a$t$` -> literal{dollar_string,value:'a'}, identical to o001 `$$a$$`; the tag the SQL wrote is lost, and it is needed to re-emit a body that contains $$. (a)(b)(c) and outcomes hold."
+note = "The tree loses meaning, under the stricter documented-use standard: o002 option_present <tag>, kf899437b2320 `SELECT $t$a$t$` -> literal{dollar_string,value:'a'}, identical to o001 `$$a$$`; the tag the SQL wrote is lost, and it is needed to re-emit a body that contains $$. the grammar does not match the page — a documented use is not tested — a wrong-kind fill — and outcomes hold."
 
 [review.fingerprints]
 "dd.expressions.literal-types.dollar-quoted-string" = "fe12d50f0c051404c3e07c78206a4e485f1b38dab1882fe6993ea670f94f1ab4"
@@ -771,7 +771,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.numeric.decimal-type",
 ]
-note = "(a) numeric.md 'Specifying the WIDTH and the SCALE' documents a trailing comma `DECIMAL(10,)`, which `[ ( [ <width> [ , <scale> ] ] ) ]` cannot produce. (d) stricter: o003 k07e29eb266c9 NUMERIC -> {decimal,null,null}, the same as DECIMAL; o007 `DECIMAL ( )` is also the same."
+note = "The grammar does not match the page — numeric.md 'Specifying the WIDTH and the SCALE' documents a trailing comma `DECIMAL(10,)`, which `[ ( [ <width> [ , <scale> ] ] ) ]` cannot produce. the tree loses meaning, under the stricter documented-use standard: o003 k07e29eb266c9 NUMERIC -> {decimal,null,null}, the same as DECIMAL; o007 `DECIMAL ( )` is also the same."
 
 [review.fingerprints]
 "dd.expressions.numeric.decimal-type" = "5341d89fc88a06f6338a5c65b2f7486097c2b4781fda80f6aa4352ef09866d2e"
@@ -788,7 +788,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.numeric.integer-aliases",
 ]
-note = "(d) stricter reading: 8 of 9 aliases become unresolved raw type names, e.g. o002 kbd24a724da9d `CAST ( NULL AS INT16 )` -> {data_type:custom,name:'INT16'}, but INT128 -> int128 and UTINYINT -> uint8. The tree loses that INT16 is SMALLINT. (a)(b)(c) and outcomes hold."
+note = "The tree loses meaning, under the stricter documented-use standard: 8 of 9 aliases become unresolved raw type names, e.g. o002 kbd24a724da9d `CAST ( NULL AS INT16 )` -> {data_type:custom,name:'INT16'}, but INT128 -> int128 and UTINYINT -> uint8. The tree loses that INT16 is SMALLINT. the grammar does not match the page — a documented use is not tested — a wrong-kind fill — and outcomes hold."
 
 [review.fingerprints]
 "dd.expressions.numeric.integer-aliases" = "c72962fe694db82306170bb35b244bb3a961b10b74cebf96e54323aebd0bf8d7"
@@ -805,7 +805,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.pattern-matching.like",
 ]
-note = "c: o012 'a valid operand' for <escape_character> (and o004/o009/o014) use only 'SELECT ( 'a' NOT LIKE 'a%' ESCAPE v1 )' [semantic_error]: bare identifier v1 is the wrong-kind fill for a string; docs use ESCAPE '$'. No valid escape case. Stricter reading."
+note = "A wrong-kind fill: o012 'a valid operand' for <escape_character> (and o004/o009/o014) use only 'SELECT ( 'a' NOT LIKE 'a%' ESCAPE v1 )' [semantic_error]: bare identifier v1 is the wrong-kind fill for a string; docs use ESCAPE '$'. No valid escape case. Under the stricter documented-use standard."
 
 [review.fingerprints]
 "dd.expressions.pattern-matching.like" = "a1938af5e759207703efb354cc6050595b81d6613a67eb557c66d4fe61272942"
@@ -822,7 +822,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.pattern-matching.op-bang-tilde",
 ]
-note = "d: 'SELECT ( 'a' !~ 'a' )' becomes not{function{name:'regexp_matches',no_parens:false}}, so the '!~' the SQL wrote is lost. Docs make the mapping depend on regex_match_operator_semantics (full -> regexp_full_match). Stricter reading; a/b/c and outcome check hold."
+note = "The tree loses meaning: 'SELECT ( 'a' !~ 'a' )' becomes not{function{name:'regexp_matches',no_parens:false}}, so the '!~' the SQL wrote is lost. Docs make the mapping depend on regex_match_operator_semantics (full -> regexp_full_match). Under the stricter documented-use standard; grammar, coverage, fills and outcomes check hold."
 
 [review.fingerprints]
 "dd.expressions.pattern-matching.op-bang-tilde" = "bb38436902a4daf1875870604c4a7fc57560b105ad30274254b401479131cd99"
@@ -839,7 +839,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.pattern-matching.op-tilde",
 ]
-note = "d: 'SELECT ( 'a' ~ 'a' )' becomes function{name:'regexp_matches',no_parens:false}, so the '~' operator is lost. Docs say the mapping depends on regex_match_operator_semantics (full -> regexp_full_match). '~*' keeps its operator. Stricter reading; a/b/c and outcome check hold."
+note = "The tree loses meaning: 'SELECT ( 'a' ~ 'a' )' becomes function{name:'regexp_matches',no_parens:false}, so the '~' operator is lost. Docs say the mapping depends on regex_match_operator_semantics (full -> regexp_full_match). '~*' keeps its operator. Under the stricter documented-use standard; grammar, coverage, fills and outcomes check hold."
 
 [review.fingerprints]
 "dd.expressions.pattern-matching.op-tilde" = "1131ac54faa7c7aec9ec2763ad612215914fb67d1405b88d979a6ce56a58ca51"
@@ -856,7 +856,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.prepared-statements.named-parameter",
 ]
-note = "d: o005 'SELECT ( $\"n1 Q\" )' [runtime_error/accepted] gives parameter{name:'n1 Q',quoted:false}, so the double quotes are lost. a/b/c and the outcome check otherwise hold."
+note = "The tree loses meaning: o005 'SELECT ( $\"n1 Q\" )' [runtime_error/accepted] gives parameter{name:'n1 Q',quoted:false}, so the double quotes are lost. Grammar, coverage, fills and the outcome check otherwise hold."
 
 [review.fingerprints]
 "dd.expressions.prepared-statements.named-parameter" = "821aa18e18a3ef71dac69c93c818388ce9825195dab577ecf15958d6be679689"
@@ -873,7 +873,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.star.unpack",
 ]
-note = "d: 'SELECT ( UNPACK ( COLUMNS ( v1 ) ) )' becomes function{name:'unpack',args:[columns{...,unpack:null}]}: UNPACK is a plain call while the columns node's own unpack flag stays null, but '*COLUMNS' (documented equivalent) sets unpack:true. Stricter reading."
+note = "The tree loses meaning: 'SELECT ( UNPACK ( COLUMNS ( v1 ) ) )' becomes function{name:'unpack',args:[columns{...,unpack:null}]}: UNPACK is a plain call while the columns node's own unpack flag stays null, but '*COLUMNS' (documented equivalent) sets unpack:true. Under the stricter documented-use standard."
 
 [review.fingerprints]
 "dd.expressions.star.unpack" = "a7fb3d00bb3c56fdc59b52891f37b407289fe6a2f6e3cdaa508e49f15eb2b0e7"
@@ -1003,7 +1003,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.struct.op-subscript",
 ]
-note = "b, ruling 8: struct.md gives struct[idx] for TUPLEs only (example (row(42, 84))[1]); the idx case k8abb2dd744c9 SELECT ( { 'k' :1 } [ 1 ] ) indexes a named struct and DuckDB refuses it in the binder (semantic_error)."
+note = "A documented use is not tested, a wrong-kind operand: struct.md gives struct[idx] for TUPLEs only (example (row(42, 84))[1]); the idx case k8abb2dd744c9 SELECT ( { 'k' :1 } [ 1 ] ) indexes a named struct and DuckDB refuses it in the binder (semantic_error)."
 
 [review.fingerprints]
 "dd.expressions.struct.op-subscript" = "b3be2454d9e16fc13611e97c5ce4886c927b2c6d8f7ad9c3e1ae4bbec47e9418"
@@ -1020,7 +1020,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.struct.struct-type",
 ]
-note = "d, stricter reading (aligned with union-type and data-types.union): o012 kb7a8abebfa4e CAST ( NULL AS STRUCT ( \"f1 Q\" INTEGER ) ) and o013 k5a56811267f6 (\"SELECT\") give fields [{name:\"f1 Q\"}] / [{name:\"SELECT\"}] with no quoted flag, shaped like an unquoted name."
+note = "The tree loses meaning, under the stricter documented-use standard (aligned with union-type and data-types.union): o012 kb7a8abebfa4e CAST ( NULL AS STRUCT ( \"f1 Q\" INTEGER ) ) and o013 k5a56811267f6 (\"SELECT\") give fields [{name:\"f1 Q\"}] / [{name:\"SELECT\"}] with no quoted flag, shaped like an unquoted name."
 
 [review.fingerprints]
 "dd.expressions.struct.struct-type" = "0ed68b23bc10e6b9185f61763b1dbfd5bb19d089356e78f5e4bc5622036be8fa"
@@ -1037,7 +1037,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.struct.tuple-literal",
 ]
-note = "a (stricter reading): struct.md L208 under Tuples documents a single-element tuple with a trailing comma, (x,); grammar ( <expr> , <expr> [ , <expr> ... ] ) needs two exprs and has no ( <expr> , ) line, and no other catalogued form covers it."
+note = "The grammar does not match the page, under the stricter documented-use standard: struct.md L208 under Tuples documents a single-element tuple with a trailing comma, (x,); grammar ( <expr> , <expr> [ , <expr> ... ] ) needs two exprs and has no ( <expr> , ) line, and no other catalogued form covers it."
 
 [review.fingerprints]
 "dd.expressions.struct.tuple-literal" = "a257e24dbc1c26b6df7dc6cc92889276159ba608b32b91b4fd1c2e943544298c"
@@ -1054,7 +1054,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.struct.tuple-type",
 ]
-note = "d: member types land in a raw string. o001/o003/o006 k93d531fcf985 SELECT CAST ( NULL AS TUPLE ( INTEGER ) ) -> {\"data_type\":\"custom\",\"name\":\"TUPLE( INTEGER )\"}; o005 kf47a7b5378bb -> name \"TUPLE( INTEGER , INTEGER )\"; no list of typed members."
+note = "The tree loses meaning: member types land in a raw string. o001/o003/o006 k93d531fcf985 SELECT CAST ( NULL AS TUPLE ( INTEGER ) ) -> {\"data_type\":\"custom\",\"name\":\"TUPLE( INTEGER )\"}; o005 kf47a7b5378bb -> name \"TUPLE( INTEGER , INTEGER )\"; no list of typed members."
 
 [review.fingerprints]
 "dd.expressions.struct.tuple-type" = "2e2f4c9bfe86ed1c1b832a72067858edfb1e99dcfa5951ff2e66bb1b06d56756"
@@ -1071,7 +1071,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.text.overlay-placing",
 ]
-note = "d, stricter reading (same class as the extract forms): o001 k35aca5e77fe8 SELECT ( OVERLAY ( 'a' PLACING v1 FROM 1 ) ) gives function overlay args ['a', v1, 1], identical to the comma form; PLACING and FROM are lost."
+note = "The tree loses meaning, under the stricter documented-use standard (same class as the extract forms): o001 k35aca5e77fe8 SELECT ( OVERLAY ( 'a' PLACING v1 FROM 1 ) ) gives function overlay args ['a', v1, 1], identical to the comma form; PLACING and FROM are lost."
 
 [review.fingerprints]
 "dd.expressions.text.overlay-placing" = "4910a54ac772c913c922243e229db70505b3ade9c4677675d0f197766f8e680f"
@@ -1088,7 +1088,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.text.position",
 ]
-note = "d, stricter reading (same class as the extract forms): o001 kb687cc5bf095 SELECT ( POSITION ( 'm' IN 'a' ) ) gives function position args ['a','m']: IN is lost and the operands are reordered, so the tree does not show the IN spelling the page documents."
+note = "The tree loses meaning, under the stricter documented-use standard (same class as the extract forms): o001 kb687cc5bf095 SELECT ( POSITION ( 'm' IN 'a' ) ) gives function position args ['a','m']: IN is lost and the operands are reordered, so the tree does not show the IN spelling the page documents."
 
 [review.fingerprints]
 "dd.expressions.text.position" = "aa72065417cfad8980cd19d411bf5a15215f82afeb603193ba62f6e423701842"
@@ -1105,7 +1105,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.time.extract",
 ]
-note = "d, stricter reading (aligned with interval.extract in batch 2, which has this same case): o001/o003/o005 ke3289627ecbc SELECT ( EXTRACT ( year FROM v1 ) ) gives function extract args [literal string 'year', column v1]; FROM is lost and the bare part reads as the string 'year'."
+note = "The tree loses meaning, under the stricter documented-use standard (aligned with interval.extract in batch 2, which has this same case): o001/o003/o005 ke3289627ecbc SELECT ( EXTRACT ( year FROM v1 ) ) gives function extract args [literal string 'year', column v1]; FROM is lost and the bare part reads as the string 'year'."
 
 [review.fingerprints]
 "dd.expressions.time.extract" = "e487432330d9cf33c0e520ecbbe635551ad9df7c481a86810d3d726e3c93d29f"
@@ -1122,7 +1122,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.time.time-literal",
 ]
-note = "a (stricter reading): time.md L21 says instances are created using the type names as a keyword, and the table names TIME, TIMETZ, TIME_NS; grammar { TIME | TIMETZ } '<time>' leaves out TIME_NS '<time>', which no other form covers. Cases and trees are otherwise sound."
+note = "The grammar does not match the page, under the stricter documented-use standard: time.md L21 says instances are created using the type names as a keyword, and the table names TIME, TIMETZ, TIME_NS; grammar { TIME | TIMETZ } '<time>' leaves out TIME_NS '<time>', which no other form covers. Cases and trees are otherwise sound."
 
 [review.fingerprints]
 "dd.expressions.time.time-literal" = "a1d276668983ea22476bec01c3e97db5250b7218eb0cadb721b7137828fc12f3"
@@ -1139,7 +1139,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.timestamp.extract",
 ]
-note = "d, stricter reading (aligned with timestamptz.extract, same case): o001/o003/o005 k4eb68c8fa217 SELECT ( EXTRACT ( v1 FROM v1 ) ) gives function extract args [literal string 'v1' with no span, column v1]; FROM is lost and the bare field becomes an invented string literal."
+note = "The tree loses meaning, under the stricter documented-use standard (aligned with timestamptz.extract, same case): o001/o003/o005 k4eb68c8fa217 SELECT ( EXTRACT ( v1 FROM v1 ) ) gives function extract args [literal string 'v1' with no span, column v1]; FROM is lost and the bare field becomes an invented string literal."
 
 [review.fingerprints]
 "dd.expressions.timestamp.extract" = "2c13b04b9893f7d8a54dc284103d528d3f4688050b72708d14aed9c1bc41caa7"
@@ -1156,7 +1156,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.timestamptz.extract",
 ]
-note = "d: o001/o003/o005 case k4eb68c8fa217 SELECT ( EXTRACT ( v1 FROM v1 ) ) gives function extract args [{literal string \"v1\"} (no span), {column v1}]. The bare identifier v1 becomes an invented string literal and FROM is dropped, so the tree reads the same as extract('v1', v1)."
+note = "The tree loses meaning: o001/o003/o005 case k4eb68c8fa217 SELECT ( EXTRACT ( v1 FROM v1 ) ) gives function extract args [{literal string \"v1\"} (no span), {column v1}]. The bare identifier v1 becomes an invented string literal and FROM is dropped, so the tree reads the same as extract('v1', v1)."
 
 [review.fingerprints]
 "dd.expressions.timestamptz.extract" = "2c13b04b9893f7d8a54dc284103d528d3f4688050b72708d14aed9c1bc41caa7"
@@ -1173,7 +1173,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.union.union-type",
 ]
-note = "d, stricter reading: o012 SELECT CAST ( NULL AS UNION ( \"f1 Q\" INTEGER ) ) gives fields [[\"f1 Q\",int]] and o013 ( \"SELECT\" INTEGER ) gives [[\"SELECT\",int]]. Member names are bare strings with no quoted flag, so the quoting is lost. All other criteria hold."
+note = "The tree loses meaning, under the stricter documented-use standard: o012 SELECT CAST ( NULL AS UNION ( \"f1 Q\" INTEGER ) ) gives fields [[\"f1 Q\",int]] and o013 ( \"SELECT\" INTEGER ) gives [[\"SELECT\",int]]. Member names are bare strings with no quoted flag, so the quoting is lost. All other criteria hold."
 
 [review.fingerprints]
 "dd.expressions.union.union-type" = "242a0490efbedbfb6bfb99d94e238bca599d16d00df175cf2671ad75f439ab1c"
@@ -1190,7 +1190,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.window-functions.cume-dist",
 ]
-note = "b, ruling 11 (as ruling 9, context): window_functions.md documents cume_dist only as a window function with OVER; every positive case calls it without OVER (o001 k1541a659cbcb SELECT ( CUME_DIST ( ) )), which DuckDB refuses in the binder (semantic_error)."
+note = "A documented use is not tested, the required call context is missing (as for table functions): window_functions.md documents cume_dist only as a window function with OVER; every positive case calls it without OVER (o001 k1541a659cbcb SELECT ( CUME_DIST ( ) )), which DuckDB refuses in the binder (semantic_error)."
 
 [review.fingerprints]
 "dd.expressions.window-functions.cume-dist" = "f45db3dcbb759b2fbdea25c5952d798719252ccdfac83e0efe81b73065ae1b9e"
@@ -1207,7 +1207,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.window-functions.fill",
 ]
-note = "b, ruling 11 (as ruling 9, context): window_functions.md documents fill only as a window function with OVER; every positive case calls it without OVER (o001 k3f48ddd3ab8b SELECT ( FILL ( 1 ) )), which DuckDB refuses in the binder (semantic_error)."
+note = "A documented use is not tested, the required call context is missing (as for table functions): window_functions.md documents fill only as a window function with OVER; every positive case calls it without OVER (o001 k3f48ddd3ab8b SELECT ( FILL ( 1 ) )), which DuckDB refuses in the binder (semantic_error)."
 
 [review.fingerprints]
 "dd.expressions.window-functions.fill" = "f392f602f3f14c02ebc3f0a0c49aefdfa4210f38d0c4d7e0806d1fe080666895"
@@ -1224,7 +1224,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.window-functions.ntile",
 ]
-note = "b, ruling 11 (as ruling 9, context): window_functions.md documents ntile only as a window function with OVER; every positive case calls it without OVER (o001 k661064fe110d SELECT ( NTILE ( 1 ) )), which DuckDB refuses in the binder (semantic_error)."
+note = "A documented use is not tested, the required call context is missing (as for table functions): window_functions.md documents ntile only as a window function with OVER; every positive case calls it without OVER (o001 k661064fe110d SELECT ( NTILE ( 1 ) )), which DuckDB refuses in the binder (semantic_error)."
 
 [review.fingerprints]
 "dd.expressions.window-functions.ntile" = "b9f7d28fb9278c308c7eb91c39df1be29be3324a5041fd16fe9740cf38ceed30"
@@ -1241,7 +1241,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.window-functions.percent-rank",
 ]
-note = "b, ruling 11 (as ruling 9, context): window_functions.md documents percent_rank only as a window function with OVER; every positive case calls it without OVER (o001 k7b74c94beec2 SELECT ( PERCENT_RANK ( ) )), refused in the binder (semantic_error)."
+note = "A documented use is not tested, the required call context is missing (as for table functions): window_functions.md documents percent_rank only as a window function with OVER; every positive case calls it without OVER (o001 k7b74c94beec2 SELECT ( PERCENT_RANK ( ) )), refused in the binder (semantic_error)."
 
 [review.fingerprints]
 "dd.expressions.window-functions.percent-rank" = "d3a5403b961332065d91899f07b333566240cec0bca1f200610f9eaddf67b484"
@@ -1258,7 +1258,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.window-functions.rank",
 ]
-note = "b, ruling 11 (as ruling 9, context): window_functions.md documents rank only as a window function with OVER; every positive case calls it without OVER (o001 kc3d29e2f523c SELECT ( RANK ( ) )), which DuckDB refuses in the binder (semantic_error)."
+note = "A documented use is not tested, the required call context is missing (as for table functions): window_functions.md documents rank only as a window function with OVER; every positive case calls it without OVER (o001 kc3d29e2f523c SELECT ( RANK ( ) )), which DuckDB refuses in the binder (semantic_error)."
 
 [review.fingerprints]
 "dd.expressions.window-functions.rank" = "cdaa7881341f0ac4fa28543cb82342ecc4301aa0a9bcdf616269e44cb4f33e96"
@@ -1275,7 +1275,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.window-functions.respect-nulls",
 ]
-note = "(a) stricter reading: grammar is printed nowhere on the page (railroad has no NULLS/ORDER BY; prose has no grammar) and its optional [ <expr> ... ] contradicts the signatures' required expr, as the limits.toml note concedes. Cases, trees (RESPECT -> ignore_nulls:false) and outcomes are fine."
+note = "The grammar does not match the page, under the stricter documented-use standard: grammar is printed nowhere on the page (railroad has no NULLS/ORDER BY; prose has no grammar) and its optional [ <expr> ... ] contradicts the signatures' required expr, as the limits.toml note concedes. Cases, trees (RESPECT -> ignore_nulls:false) and outcomes are fine."
 
 [review.fingerprints]
 "dd.expressions.window-functions.respect-nulls" = "f90ae28509ec65af635e828610a4bee958b45775d1f26ab9789597bff39508d1"
@@ -1292,7 +1292,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.window-functions.row-number",
 ]
-note = "b, ruling 11 (as ruling 9, context): window_functions.md documents row_number only as a window function with OVER; every positive case calls it without OVER (o001 k5da562a99ccc SELECT ( ROW_NUMBER ( ) )), refused in the binder (semantic_error)."
+note = "A documented use is not tested, the required call context is missing (as for table functions): window_functions.md documents row_number only as a window function with OVER; every positive case calls it without OVER (o001 k5da562a99ccc SELECT ( ROW_NUMBER ( ) )), refused in the binder (semantic_error)."
 
 [review.fingerprints]
 "dd.expressions.window-functions.row-number" = "21a1c95d721f33a92970c249301afa5ca39b8ec22da2a5d9c49fbd39c9f2b5e1"
@@ -1309,7 +1309,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.collations",
 ]
-note = "(b) wrong-kind operand, as the operator forms: collations.md applies collations to strings (VARCHAR COLLATE NOCASE ...); every valid case, o001 SELECT ( 1 COLLATE nocase ), o007 \"nocase Q\" and o008 \"SELECT\", collates the integer 1, refused in the binder: collations are only supported for type varchar."
+note = "A documented use is not tested — wrong-kind operand, as the operator forms: collations.md applies collations to strings (VARCHAR COLLATE NOCASE ...); every valid case, o001 SELECT ( 1 COLLATE nocase ), o007 \"nocase Q\" and o008 \"SELECT\", collates the integer 1, refused in the binder: collations are only supported for type varchar."
 
 [review.fingerprints]
 "dd.expressions.collations" = "85e5f86f497e45dd1e9193928ce415ebb440d7f8ac65399a53b887f415e1f811"
@@ -1326,7 +1326,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.star.columns-columns-lambda",
 ]
-note = "(b) required context missing: star.md says the star expression selects the columns projected in the FROM clause, and every example has FROM tbl; all eight positives (o001 SELECT ( COLUMNS ( * EXCLUDE ( c1 ) ) ), o005 COLUMNS ( 'a' ), o006 lambda ...) have no FROM and are refused: * expression without FROM clause."
+note = "A documented use is not tested — required context missing: star.md says the star expression selects the columns projected in the FROM clause, and every example has FROM tbl; all eight positives (o001 SELECT ( COLUMNS ( * EXCLUDE ( c1 ) ) ), o005 COLUMNS ( 'a' ), o006 lambda ...) have no FROM and are refused: * expression without FROM clause."
 
 [review.fingerprints]
 "dd.expressions.star.columns-columns-lambda" = "e3f9d4a1dbd3091f28f1ab6a6f73d52ab5ea8b70656e2468681078d5fa127578"
@@ -1343,7 +1343,7 @@ verdict = "changes_requested"
 forms = [
   "dd.expressions.star.subscript-dot",
 ]
-note = "(b) required context missing: star.md says * selects the columns projected in the FROM clause (examples FROM tbl); all four positives, such as k06aace9db843 SELECT ( * EXCLUDE ( c1 ) ) and keff39a50007c t1 . * EXCLUDE ( c1 ), have no FROM and are refused: * expression without FROM clause."
+note = "A documented use is not tested — required context missing: star.md says * selects the columns projected in the FROM clause (examples FROM tbl); all four positives, such as k06aace9db843 SELECT ( * EXCLUDE ( c1 ) ) and keff39a50007c t1 . * EXCLUDE ( c1 ), have no FROM and are refused: * expression without FROM clause."
 
 [review.fingerprints]
 "dd.expressions.star.subscript-dot" = "f209c69a9d1cb8c9ddeb094300e9961c1135b68196298e5ad83da53a3252763c"

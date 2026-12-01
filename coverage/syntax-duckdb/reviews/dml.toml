@@ -39,7 +39,7 @@ verdict = "changes_requested"
 forms = [
   "dd.dml.copy.from",
 ]
-note = "(d) bare-identifier file name turned into a string literal: o013 k3017079500a3 COPY t1 FROM m1 gives files:[{\"literal\":{\"literal_type\":\"string\",\"value\":\"m1\"}}], same as FROM 'm1'. Stricter reading; DuckDB treats both alike."
+note = "The tree loses meaning — bare-identifier file name turned into a string literal: o013 k3017079500a3 COPY t1 FROM m1 gives files:[{\"literal\":{\"literal_type\":\"string\",\"value\":\"m1\"}}], same as FROM 'm1'. Under the stricter documented-use standard; DuckDB treats both alike."
 
 [review.fingerprints]
 "dd.dml.copy.from" = "68c31e98e24bb04a657f9522789bb91fc376532043afb1eac82a0d95170bd10c"
@@ -56,7 +56,7 @@ verdict = "changes_requested"
 forms = [
   "dd.dml.copy.legacy-options",
 ]
-note = "(d) bare format word lost: o001 k18d07df7e64e ... WITH DELIMITER 'm' CSV HEADER gives {\"name\":\"format\"} with no value, as BINARY does (SINGLE_OPTIONS), so CSV is lost; o006 kadda2d472e04 file name m1 becomes a string literal."
+note = "The tree loses meaning — bare format word lost: o001 k18d07df7e64e ... WITH DELIMITER 'm' CSV HEADER gives {\"name\":\"format\"} with no value, as BINARY does (SINGLE_OPTIONS), so CSV is lost; o006 kadda2d472e04 file name m1 becomes a string literal."
 
 [review.fingerprints]
 "dd.dml.copy.legacy-options" = "802e86d38ae09307dbb02bfca3a5ff2c847a25eb8439909499029fc85d24b91b"
@@ -73,7 +73,7 @@ verdict = "changes_requested"
 forms = [
   "dd.dml.copy.to",
 ]
-note = "(a) copy-to-options adds PARTITION_PATH, ORDER_BY, PRESERVE_ORDER, RETURN_STATS not drawn in GenerateCopyToOptions. (d) o018 ked9c964253d9 COPY t1 TO m1 gives string literal \"m1\"; o031 ORDER_BY ( c1 = 1 ) gives eq with no tuple unlike o030."
+note = "The grammar does not match the page — copy-to-options adds PARTITION_PATH, ORDER_BY, PRESERVE_ORDER, RETURN_STATS not drawn in GenerateCopyToOptions. the tree loses meaning — o018 ked9c964253d9 COPY t1 TO m1 gives string literal \"m1\"; o031 ORDER_BY ( c1 = 1 ) gives eq with no tuple unlike o030."
 
 [review.fingerprints]
 "dd.dml.copy.to" = "8d5026842490848b2120c729fae716a71279badaaee91decc85ff52759f1718e"
@@ -90,7 +90,7 @@ verdict = "changes_requested"
 forms = [
   "dd.dml.insert",
 ]
-note = "(d) BY POSITION lost: o028 k423fd20aa6fb INSERT INTO t1 BY POSITION VALUES ( 1 ) gives by_name:false, identical to o001 kd3c13e0c4613 INSERT INTO t1 VALUES ( 1 ). Also DO NOTHING stored as identifier NOTHING."
+note = "The tree loses meaning — BY POSITION lost: o028 k423fd20aa6fb INSERT INTO t1 BY POSITION VALUES ( 1 ) gives by_name:false, identical to o001 kd3c13e0c4613 INSERT INTO t1 VALUES ( 1 ). Also DO NOTHING stored as identifier NOTHING."
 
 [review.fingerprints]
 "dd.dml.insert" = "46907ec2aeaf6b163237be41ca4d4106460ed57d6692f6eb9e6d8e258dc5a8ad"
@@ -107,7 +107,7 @@ verdict = "changes_requested"
 forms = [
   "dd.dml.merge-into",
 ]
-note = "(d) actions raw strings: o001 kb3f71488a826 then:{\"var\":{\"this\":\"UPDATE\"}}, o056 k3663977d3ce0 [var INSERT, var \"BY NAME\"]; BY TARGET lost: o048 kfb48f915965b matched:false, no target flag. Reading's INSERT (cols) example not on merge_into.md."
+note = "The tree loses meaning — actions raw strings: o001 kb3f71488a826 then:{\"var\":{\"this\":\"UPDATE\"}}, o056 k3663977d3ce0 [var INSERT, var \"BY NAME\"]; BY TARGET lost: o048 kfb48f915965b matched:false, no target flag. Reading's INSERT (cols) example not on merge_into.md."
 
 [review.fingerprints]
 "dd.dml.merge-into" = "9fc8e739c7137c89d9815c91c795daf5441a760942d76964859a39802e2c7a28"
@@ -124,7 +124,7 @@ verdict = "changes_requested"
 forms = [
   "dd.dml.merge-into.using-columns",
 ]
-note = "(d) merge actions stored as raw strings: o001 kfa8a929b1a55 then:{\"tuple\":[{\"var\":{\"this\":\"UPDATE\"}},...]}; o015 gives var DELETE. Grammar (a) is faithful to the page's USING (id) examples."
+note = "The tree loses meaning — merge actions stored as raw strings: o001 kfa8a929b1a55 then:{\"tuple\":[{\"var\":{\"this\":\"UPDATE\"}},...]}; o015 gives var DELETE. The grammar is faithful to the page's USING (id) examples."
 
 [review.fingerprints]
 "dd.dml.merge-into.using-columns" = "4fa8a20f8303c88b62ce34f8b1a22dbba58e58294ff2b71154f6b593c1660a50"

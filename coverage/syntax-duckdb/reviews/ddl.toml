@@ -78,7 +78,7 @@ verdict = "changes_requested"
 forms = [
   "dd.ddl.alter-table.table-options",
 ]
-note = "(d) option keys stored as raw strings, quoting lost: o006 k306e689e01a7 ALTER TABLE t1 SET ( m1 = 'v' ) gives properties:[[\"m1\",...]], same shape as key 'a' -> [[\"a\",...]]; o022 k66cc6b8afa34 UNSET gives [\"m1\"]. Stricter reading."
+note = "The tree loses meaning — option keys stored as raw strings, quoting lost: o006 k306e689e01a7 ALTER TABLE t1 SET ( m1 = 'v' ) gives properties:[[\"m1\",...]], same shape as key 'a' -> [[\"a\",...]]; o022 k66cc6b8afa34 UNSET gives [\"m1\"]. Under the stricter documented-use standard."
 
 [review.fingerprints]
 "dd.ddl.alter-table.table-options" = "491ce27de9fae32359895f6e43e20c97b041ae034368f487c9d856978ec62e26"
@@ -95,7 +95,7 @@ verdict = "changes_requested"
 forms = [
   "dd.ddl.constraints",
 ]
-note = "(d) repeated constraint lost: o002/o029 kca01db4f6b11 c1 VARCHAR PRIMARY KEY PRIMARY KEY gives only primary_key:true, same as a single PRIMARY KEY. Grammar (a) matches GenerateColumnConstraints."
+note = "The tree loses meaning — repeated constraint lost: o002/o029 kca01db4f6b11 c1 VARCHAR PRIMARY KEY PRIMARY KEY gives only primary_key:true, same as a single PRIMARY KEY. Grammar the grammar does not match the page — matches GenerateColumnConstraints."
 
 [review.fingerprints]
 "dd.ddl.constraints" = "06818881ced8447cdb086b3082f13805bb4a2559af924e567b15f45745ff09e4"
@@ -112,7 +112,7 @@ verdict = "changes_requested"
 forms = [
   "dd.ddl.create-sequence.sequence",
 ]
-note = "(d) NO CYCLE lost: o034/o036 k493793890cf4 CREATE SEQUENCE ... START WITH 1 NO CYCLE gives cycle:false, identical to o001 ke6ac98a88276 CREATE SEQUENCE q1 (cycle:false); the written keywords leave no trace."
+note = "The tree loses meaning — NO CYCLE lost: o034/o036 k493793890cf4 CREATE SEQUENCE ... START WITH 1 NO CYCLE gives cycle:false, identical to o001 ke6ac98a88276 CREATE SEQUENCE q1 (cycle:false); the written keywords leave no trace."
 
 [review.fingerprints]
 "dd.ddl.create-sequence.sequence" = "d29d8dd70b3dfd91cd2a2bb86314efb1f670c7d9ff1720a48f2c4d0012286441"
@@ -129,7 +129,7 @@ verdict = "changes_requested"
 forms = [
   "dd.ddl.create-type",
 ]
-note = "(d) field-name quoting lost: o055 kc931176c685f STRUCT ( \"f1 Q\" INTEGER ) gives fields:[{\"name\":\"f1 Q\",...}] with no quoted flag; o056 k5bbd3a1768fb \"SELECT\" gives name:\"SELECT\"; UNION fields stored as raw [\"f1\",type] pairs."
+note = "The tree loses meaning — field-name quoting lost: o055 kc931176c685f STRUCT ( \"f1 Q\" INTEGER ) gives fields:[{\"name\":\"f1 Q\",...}] with no quoted flag; o056 k5bbd3a1768fb \"SELECT\" gives name:\"SELECT\"; UNION fields stored as raw [\"f1\",type] pairs."
 
 [review.fingerprints]
 "dd.ddl.create-type" = "4ee6523c230331fc71e88da95ae614a132daaa05f246d6e0debc62ce650efb2a"
