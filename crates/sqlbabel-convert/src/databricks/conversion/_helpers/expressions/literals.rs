@@ -23,7 +23,9 @@ use crate::databricks::conversion::constants::{
     FLOAT_RANGE_ERROR, HOURS_MINUTES_LENGTH, LAMBDA_ELEMENT, LITERAL_RULE, MAX_DECIMAL_PRECISION,
     MAX_FRACTION_DIGITS, MICROS_PER_SECOND, SPECIAL_DOUBLE_TEXTS, TIME_LITERAL_SPELLING,
 };
-use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal};
+use crate::databricks::conversion::models::{
+    DatabricksType, Element, Emitted, Literal, StructField,
+};
 
 /// A literal number, string, date or timestamp.
 pub(crate) fn literal(payload: &Value, site: Site<'_>) -> Result<Emitted, Refusal> {
@@ -187,6 +189,9 @@ pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emi
     if (source.data_type, target) == (DatabricksType::String, DatabricksType::Binary) {
         return Some(typed(format!("encode({})", source.sql), target));
     }
+    if let (DatabricksType::Struct(from), DatabricksType::Struct(to)) = (source.data_type, target) {
+        return struct_cast(source, (from, to));
+    }
     if let (DatabricksType::Array(element), DatabricksType::String) = (source.data_type, target) {
         return (element != Element::Null && !element.is_float()).then(|| array_text(source));
     }
@@ -210,6 +215,35 @@ pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emi
             target,
         )
     })
+}
+
+/// A struct cast to another of as many fields, field by field in order as Databricks casts it, `None` unless DuckDB casts every field the same way.
+fn struct_cast(
+    source: &Emitted,
+    (from, to): (&[StructField], &'static [StructField]),
+) -> Option<Emitted> {
+    if from.len() != to.len() {
+        return None;
+    }
+    let mut items: Vec<String> = Vec::new();
+    for (from, to) in from.iter().zip(to) {
+        let member = typed(
+            format!("struct_extract({}, {})", source.sql, quoted_text(from.name)),
+            from.data_type,
+        );
+        let cast = cast_value(&member, to.data_type)?;
+        items.push(format!("{}: {}", quoted_text(to.name), cast.sql));
+    }
+    let target = DatabricksType::Struct(to);
+    Some(typed(
+        format!(
+            "(CASE WHEN {} IS NULL THEN NULL ELSE CAST({{{}}} AS {}) END)",
+            source.sql,
+            items.join(", "),
+            target.duckdb_name()
+        ),
+        target,
+    ))
 }
 
 /// An array of scalars cast to STRING as Spark writes it: `[1, null, 3]`, its elements as their own casts to STRING write them and a NULL element as `null`.

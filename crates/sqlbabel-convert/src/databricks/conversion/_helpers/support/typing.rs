@@ -7,6 +7,7 @@ use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_diagnostics::snowflake::classification::main::cast_type_name::cast_type_name;
 use sqlbabel_syntax::DataType;
 
+use crate::databricks::conversion::_helpers::functions::structs::struct_type;
 use crate::databricks::conversion::_helpers::support::tree::{field, understood};
 use crate::databricks::conversion::constants::{
     DECIMAL_PLAIN_SCALE, DEFAULT_DECIMAL, DOUBLE_EXACT_DIGITS, MAX_DECIMAL_PRECISION,
@@ -21,16 +22,7 @@ pub(crate) fn databricks_type(node: &Value) -> Result<DatabricksType, Refusal> {
         .and_then(Value::as_str)
         .unwrap_or("unknown")
         .to_owned();
-    let statement_cast_name = serde_json::from_value::<DataType>(node.clone()).map_or_else(
-        |_| name.to_ascii_uppercase(),
-        |parsed| cast_type_name(&parsed),
-    );
-    let refusal = |reason: &str| {
-        missing(
-            Construct::new(ConstructFamily::Cast, &statement_cast_name),
-            reason.to_owned(),
-        )
-    };
+    let refusal = |reason: &str| cast_refusal(node, reason);
     let fields: &[&str] = match name.as_str() {
         "boolean" | "date" | "binary" => &["data_type", "length"],
         "tiny_int" | "small_int" | "int" | "big_int" | "string" => {
@@ -43,6 +35,12 @@ pub(crate) fn databricks_type(node: &Value) -> Result<DatabricksType, Refusal> {
         "array" => {
             let payload = understood(node, "data_type", &["data_type", "element_type"])?;
             let element = databricks_type(field(payload, "element_type"))?;
+            if let DatabricksType::Struct(_) = element {
+                return Err(cast_refusal(
+                    field(payload, "element_type"),
+                    "no rule maps arrays of STRUCT elements to DuckDB",
+                ));
+            }
             return match Element::of(element) {
                 Some(element) if element != Element::Null => Ok(DatabricksType::Array(element)),
                 _ => Err(refusal(
@@ -63,6 +61,30 @@ pub(crate) fn databricks_type(node: &Value) -> Result<DatabricksType, Refusal> {
                 _ => Err(refusal(
                     "no rule maps maps of these key and value types to DuckDB",
                 )),
+            };
+        }
+        "struct" => {
+            let payload = understood(node, "data_type", &["data_type", "fields", "nested"])?;
+            let mut fields: Vec<(String, DatabricksType)> = Vec::new();
+            for item in field(payload, "fields").as_array().into_iter().flatten() {
+                let item = understood(item, "struct_field", &["name", "data_type", "colon"])?;
+                let name = field(item, "name").as_str().unwrap_or_default();
+                let plain = name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+                    && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+                if !plain
+                    || fields
+                        .iter()
+                        .any(|(seen, _)| seen.eq_ignore_ascii_case(name))
+                {
+                    return Err(refusal(
+                        "no rule maps a struct field that is unnamed, delimited or repeated",
+                    ));
+                }
+                fields.push((name.to_owned(), databricks_type(field(item, "data_type"))?));
+            }
+            return match fields.is_empty() {
+                true => Err(refusal("no rule maps an empty struct to DuckDB")),
+                false => Ok(struct_type(&fields)),
             };
         }
         "interval" => {
@@ -133,6 +155,23 @@ pub(crate) fn databricks_type(node: &Value) -> Result<DatabricksType, Refusal> {
         },
         _ => Err(refusal("no rule maps this type to DuckDB")),
     }
+}
+
+/// A refusal of the cast type `node` names, as statements name the construct.
+fn cast_refusal(node: &Value, reason: &str) -> Refusal {
+    let cast_name = serde_json::from_value::<DataType>(node.clone()).map_or_else(
+        |_| {
+            node.get("data_type")
+                .and_then(Value::as_str)
+                .unwrap_or("unknown")
+                .to_ascii_uppercase()
+        },
+        |parsed| cast_type_name(&parsed),
+    );
+    missing(
+        Construct::new(ConstructFamily::Cast, &cast_name),
+        reason.to_owned(),
+    )
 }
 
 /// `DECIMAL(p, s)`, `DECIMAL(p)` meaning scale 0, or plain `DECIMAL(10, 0)`.
