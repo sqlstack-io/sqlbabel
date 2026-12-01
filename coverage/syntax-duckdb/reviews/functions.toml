@@ -1,0 +1,251 @@
+# Form reviews. An approval holds while the form's definition hash and fingerprint are
+# unchanged; a changes_requested review names what blocks the form at that fingerprint.
+
+[[review]]
+id = "dd-functions-001"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:49:00Z"
+verdict = "approved"
+forms = [
+  "dd.functions.aggregates.any-value",
+  "dd.functions.aggregates.approx-count-distinct",
+  "dd.functions.aggregates.approx-quantile",
+  "dd.functions.aggregates.approx-top-k",
+  "dd.functions.aggregates.arg-max",
+  "dd.functions.aggregates.arg-max-null",
+  "dd.functions.aggregates.arg-max-nulls-last",
+  "dd.functions.aggregates.arg-min",
+  "dd.functions.aggregates.arg-min-null",
+  "dd.functions.aggregates.arg-min-nulls-last",
+  "dd.functions.aggregates.bit-and",
+  "dd.functions.aggregates.bit-or",
+  "dd.functions.aggregates.bit-xor",
+  "dd.functions.aggregates.bitstring-agg",
+  "dd.functions.aggregates.bool-and",
+  "dd.functions.aggregates.bool-or",
+  "dd.functions.aggregates.corr",
+  "dd.functions.aggregates.count",
+  "dd.functions.aggregates.countif",
+  "dd.functions.aggregates.covar-pop",
+  "dd.functions.aggregates.covar-samp",
+  "dd.functions.aggregates.decimal-average",
+  "dd.functions.aggregates.entropy",
+  "dd.functions.aggregates.favg",
+  "dd.functions.aggregates.first",
+  "dd.functions.aggregates.fsum",
+  "dd.functions.aggregates.geometric-mean",
+  "dd.functions.aggregates.histogram",
+  "dd.functions.aggregates.histogram-exact",
+  "dd.functions.aggregates.histogram-values",
+  "dd.functions.aggregates.kurtosis",
+  "dd.functions.aggregates.kurtosis-pop",
+  "dd.functions.aggregates.last",
+  "dd.functions.aggregates.list",
+  "dd.functions.aggregates.lttb",
+  "dd.functions.aggregates.mad",
+  "dd.functions.aggregates.max",
+  "dd.functions.aggregates.median",
+  "dd.functions.aggregates.min",
+  "dd.functions.aggregates.mode",
+  "dd.functions.aggregates.product",
+  "dd.functions.aggregates.quantile",
+  "dd.functions.aggregates.quantile-cont",
+  "dd.functions.aggregates.quantile-disc",
+  "dd.functions.aggregates.regr-avgx",
+  "dd.functions.aggregates.regr-avgy",
+  "dd.functions.aggregates.regr-count",
+  "dd.functions.aggregates.regr-intercept",
+  "dd.functions.aggregates.regr-r2",
+  "dd.functions.aggregates.regr-slope",
+  "dd.functions.aggregates.regr-sxx",
+  "dd.functions.aggregates.regr-sxy",
+  "dd.functions.aggregates.regr-syy",
+  "dd.functions.aggregates.reservoir-quantile",
+  "dd.functions.aggregates.sem",
+  "dd.functions.aggregates.skewness",
+  "dd.functions.aggregates.stddev-pop",
+  "dd.functions.aggregates.stddev-samp",
+  "dd.functions.aggregates.string-agg",
+  "dd.functions.aggregates.sum",
+  "dd.functions.aggregates.var-pop",
+  "dd.functions.aggregates.var-samp",
+  "dd.functions.aggregates.weighted-avg",
+  "dd.functions.array.array-cosine-distance",
+  "dd.functions.array.array-cosine-similarity",
+  "dd.functions.array.array-cross-product",
+  "dd.functions.array.array-distance",
+]
+note = "Read in full under review brief version 1 against the pinned duckdb-web b68c2955 page and its railroad diagrams (byte-equal to the recorded page hashes), the obligations, the cases with their DuckDB 2.0.0 receipts and the parse trees of the parser at b615ee93a (parser tree a4eb5dae, unchanged on main 2c146f0b); every scored case agrees with its DuckDB receipt."
+
+[review.fingerprints]
+"dd.functions.aggregates.any-value" = "1c494253a832fd3c6dfbd76a56af62969a810c06f13ba30570f22e4f56edeee6"
+"dd.functions.aggregates.approx-count-distinct" = "5c19cd90cddbf21d6a84fe54ed9a260f14e38a94d4c9a0227456786721a73fa0"
+"dd.functions.aggregates.approx-quantile" = "15852a83b6afdac2107efaa2ffdb8312052e2f98acc2304ac4a9736b78d8772b"
+"dd.functions.aggregates.approx-top-k" = "9e1194a05f959f56746a81907306a237407f7dc880d1ffaba070b88d81ecea03"
+"dd.functions.aggregates.arg-max" = "4cfc0e4104a287996e24a09d163c0c928124a9b246922ba4a831ec511d778ea2"
+"dd.functions.aggregates.arg-max-null" = "b47ca06239a7a7760c3e892b35f99645a15f8726bc158df0fe4b626471c6e9f0"
+"dd.functions.aggregates.arg-max-nulls-last" = "c0380efeb03b755916b25e7336f53bce296ddda37f9aabc7b00172bae11b5f46"
+"dd.functions.aggregates.arg-min" = "d6a5422bfc2121c1fffd8b792b47ce1c12dee9da77762cde7acd050d2c44ebf6"
+"dd.functions.aggregates.arg-min-null" = "e70e7f5ef891c6386c5d498cdc1c7af0343d0083e624b683daa26152af963a3f"
+"dd.functions.aggregates.arg-min-nulls-last" = "2c9ed354eaf469b59a7d302b1fa3452519e2d9ad1a850e9d55d53959e576f1c7"
+"dd.functions.aggregates.bit-and" = "9eaa41b272a59bca149f74c52014cd0993914d645f953adabd004e8d67dfc709"
+"dd.functions.aggregates.bit-or" = "ce4528604781abd364b5a60b5e1cef13857104f40f2b3184b9485ee9171f9c59"
+"dd.functions.aggregates.bit-xor" = "d3f8670f6fbb6c77cebc27050b3692f614a606d8f4048ec4bcc505c505370cba"
+"dd.functions.aggregates.bitstring-agg" = "b0f4464403ccfecdd2c6d85775a91143cd40f499015a078a7cad7b7200972df4"
+"dd.functions.aggregates.bool-and" = "11846ace5324ae0ebb43b92172447002ef4c11678c0abfc9e583fb301f6e2a5e"
+"dd.functions.aggregates.bool-or" = "4a4c25ec494d7f3d57939600efd7a3b598f9548e460b7d18b424434dc872d107"
+"dd.functions.aggregates.corr" = "7ae3b729d23099ed8b3558e93a0df1160f632a91222ef4655973aeb6323ffb6e"
+"dd.functions.aggregates.count" = "bafd3f4db3a40476954a46808b68b89e230c65c71ba9a70d433469653631e2e1"
+"dd.functions.aggregates.countif" = "00165c56fedd4da45398549cfa580268b0989c4d17438b6532bb0a73b73db3a8"
+"dd.functions.aggregates.covar-pop" = "22b2e5c2d24a6a39defe9bd61c61994451464b401d568b9350842ce72782c909"
+"dd.functions.aggregates.covar-samp" = "ac416f0d63e6e5eb21c5e0b26416730781ad54c0eb90a2cc037e535c23647c89"
+"dd.functions.aggregates.decimal-average" = "a89526fb2676d1eb70afb671c8858b86d6da15b14b3ace872772ea8c47d41688"
+"dd.functions.aggregates.entropy" = "417f97f3662d53a8c158f1d04b9a2ff056963cd466f051c20ee189725ade12a1"
+"dd.functions.aggregates.favg" = "40d36c38e8d95279c6affbc38281e1534fa39d2c1a4d3a6ed8556b2d4661aca3"
+"dd.functions.aggregates.first" = "c60c3c91da8873a8d744f068d9d9822c49749d90d9a503770c61b071502f4f6f"
+"dd.functions.aggregates.fsum" = "6a6f1d31d60034ca76bbca81868cf120215cb94e60c4f33ee97d24ea7dae4102"
+"dd.functions.aggregates.geometric-mean" = "3338ab48cd48425572b4e20b9a03bb393cb960c92f83a68492eafe1e58446cf7"
+"dd.functions.aggregates.histogram" = "2996d8c0c7654b6bec96e38a17b65a06fabd555562644810522529461c44df7e"
+"dd.functions.aggregates.histogram-exact" = "30a895875164dbb4fd969e85b93c8912f1bd171cec2f5e01ad4516d671bb97bf"
+"dd.functions.aggregates.histogram-values" = "aefafbfc4604c74cecad5e748a3b54a0a70aa21f5a9eaf349972b0dcfecf5a33"
+"dd.functions.aggregates.kurtosis" = "97c81171e2d6fb131ba0476bdf404a12da696880efbc42ecec96a4527cc3d5de"
+"dd.functions.aggregates.kurtosis-pop" = "f09e8a49c05805fae398045f2bc59bbc2fb216c60e87e2a9f4ab4ae75fe3ac5a"
+"dd.functions.aggregates.last" = "c3365cdf544e6a641bc04029809f87353bdf66ffd21cb6cd9121e38d96e363db"
+"dd.functions.aggregates.list" = "b96a3a28155842a84a2c8bb7e2c81cec0cffcaa962c5f0c56116dc4930b1cb60"
+"dd.functions.aggregates.lttb" = "231686675e6029e2ec32ff6188eb06c9c6f82b03c187f057a22ff30ae6cb753b"
+"dd.functions.aggregates.mad" = "5bbb2e4b6df7bb193f372290c9bbd41effcc5692258fd82f9558c2c7fdf02fc6"
+"dd.functions.aggregates.max" = "49a90da993d38645ea7ddd3b67ec5a03d93b1744f487d8cf9cbc869be90c4e3e"
+"dd.functions.aggregates.median" = "68493b0139fd7beb1e6f4903bc43ac123b4157c6634d9bd57cd910dbefd1ef26"
+"dd.functions.aggregates.min" = "c2280298243636dbb57061eb5413cc7ede96b935dc5bb9da35d585dabc5181ab"
+"dd.functions.aggregates.mode" = "ebe00150127d973210f5e1e2fb7f5896c284fd33532b88b6aae9075356b82028"
+"dd.functions.aggregates.product" = "5cc00beafcb2cceffcc3e7471767e70b66543e7a76bcb80d1ff52e3327981e2e"
+"dd.functions.aggregates.quantile" = "949d3da48a3ad1fc9043c0b4555142bef3934de86007accdab4183dc36b4f416"
+"dd.functions.aggregates.quantile-cont" = "e13a544930a70662bd19b09a00c36dbdf90acf1fa86b75bd1d76adb667df4503"
+"dd.functions.aggregates.quantile-disc" = "6f04c3e555b00aa152e968e736d15d5294e95cff752fbebd0dec622c3edeb4f0"
+"dd.functions.aggregates.regr-avgx" = "f8412e082a240736f52002959a749063440e8f6ea8c23a3e35b5e700ee67a96d"
+"dd.functions.aggregates.regr-avgy" = "ff4628c77991901ed0a3b2edf55c40509d32c5bbbdafc2f64cf02f5819ee66d8"
+"dd.functions.aggregates.regr-count" = "021196a80834fae5cea481a015b3012d002d6ba9ab8925b926995246dbc42fd1"
+"dd.functions.aggregates.regr-intercept" = "616637f305a9bc7cba85f3c347f04e36184de2b2701017b7450af2b04f3c4c6c"
+"dd.functions.aggregates.regr-r2" = "15a62eb546a5cebf9a8cc83fec82a6453c223936c3ea80be2b3fccf81827ef62"
+"dd.functions.aggregates.regr-slope" = "cd7c71795b8372bd4b9d401916293c565f05b615b002974c3c89ba37e16f6288"
+"dd.functions.aggregates.regr-sxx" = "009251310b776890127c2fb841f9dfaec47f09095da822b230b467333094420c"
+"dd.functions.aggregates.regr-sxy" = "1ddd4bfdf4cd3c8fac6323634452bc4c2ec3e2ebb91c7e4652d3283e62ca4dea"
+"dd.functions.aggregates.regr-syy" = "f01b488413bb843245efe4543eb477518f737216596bcd6b2b7a046b1ed87b5b"
+"dd.functions.aggregates.reservoir-quantile" = "440e1a807a59d41322b25e9a60abc0c69fe8b3fcd3c833e1e199fd84d808eaea"
+"dd.functions.aggregates.sem" = "a8dfc3528a3c627b2c820cc9ac9c04322bed8c02c09b42cacb2fe538e28a836a"
+"dd.functions.aggregates.skewness" = "c679b66fe56b295d7edd2c37c18a3fe8b90c02eb3f53e0bb7a1f4f34ee2ae939"
+"dd.functions.aggregates.stddev-pop" = "1a337e51dc54f6bdd47a674f2307905386392929b0d8fb6a7a761950a6c3f926"
+"dd.functions.aggregates.stddev-samp" = "cdd7917d10d2b83c1902d2535d7c1efcae24e83ac3dfd1e4e14deb84fd108420"
+"dd.functions.aggregates.string-agg" = "9ed2fc24c2abeb5badb1b8d2a27e3fc7395fe6b309d2b7ed3290e5b533c179d9"
+"dd.functions.aggregates.sum" = "0486a02e87d9ab4d1647594d576e1237921170111e8df1201ab9eb29fa2401ac"
+"dd.functions.aggregates.var-pop" = "06fc257495223fc9717a7acb0d6f46ff9eeef0f793a7a8b9e347efdaf10bd320"
+"dd.functions.aggregates.var-samp" = "4ccaf0de8172ef0f78db632942f1385510fe4c647981b9a7f33ba543f1ebac45"
+"dd.functions.aggregates.weighted-avg" = "9045ccb132d4ae0c0a4f9dccb96bd3649d35f4c991c0f6bcc54bfce61826e919"
+"dd.functions.array.array-cosine-distance" = "c8e37d5e4ab933d61f37aed8c74606a371bdaca4f84e36829e8d1927fad8875b"
+"dd.functions.array.array-cosine-similarity" = "45ee7ac850717d22835922f74d3b3104a825a9486a91f52fe1f416447e03af66"
+"dd.functions.array.array-cross-product" = "6e29112c34b58b91601801048a64fcbe3cbd2f8380d1d6a476801180198e9137"
+"dd.functions.array.array-distance" = "a7720dc45c64a845d24aed2e8567198112b9ef20554d7e49458904bccda8be7d"
+
+[review.definitions]
+"dd.functions.aggregates.any-value" = "250eef9cd0687241d0d34f2a60bd2cd86ffffd1dfedeb2715a720a1d523b4bd6"
+"dd.functions.aggregates.approx-count-distinct" = "92c4c3e4944851d3180a0b10b869c623aabb9aecf9a6513a874a12573404bb76"
+"dd.functions.aggregates.approx-quantile" = "bab18db719c15c1d20177d39c019d8b963966d20bf43760aa7b7adbdb12d8e17"
+"dd.functions.aggregates.approx-top-k" = "3e859c5eabce31650dd45d5c4c70bd71ca4752854e3fcc555f5b7131d59d4de6"
+"dd.functions.aggregates.arg-max" = "2de39ed7ca8af593491f361055c2aa157f07021cede0d35ece1f28da18c0c296"
+"dd.functions.aggregates.arg-max-null" = "4c87135d02b6ee30f0cdb7e0b0cfb2e88451b2fdf25abfe5421f5a85cb6bf8a1"
+"dd.functions.aggregates.arg-max-nulls-last" = "a13b13560a410502254f80d984b91c35255ad5dc41f28bbb3c6ed68d45242c82"
+"dd.functions.aggregates.arg-min" = "4616b33faebc684c400097f02c2706f231234b7eea69a22c03bc7c72b6d7b937"
+"dd.functions.aggregates.arg-min-null" = "8b1bc52f140810738b4f8dc677f3f6fd186b109a6cfe28502188d48303c0ff6f"
+"dd.functions.aggregates.arg-min-nulls-last" = "82cc961ba4993d6d8c8527b99caaeb5ea950e95339a177728512c654e08ffe98"
+"dd.functions.aggregates.bit-and" = "d95668411947cfe8eed149f08222a3030fd0a87ddf54c61175d42092d4914a55"
+"dd.functions.aggregates.bit-or" = "c6ec97ee12c441b4c4901ab2738d3b0f14be9db98ade154ea0ebc5e291a7ca7e"
+"dd.functions.aggregates.bit-xor" = "ab96c42dc3299063d8cf2d8aa168d48071035f1843f7c3721a039393afc73df0"
+"dd.functions.aggregates.bitstring-agg" = "6c49cc45ec49de788924292866fff6be7ab3d5510e817bddca3648ab2af118ce"
+"dd.functions.aggregates.bool-and" = "2db18ddffdfeeb2e4ed98f2266be2d079972a0ad9a83b5ac3c15e782418e8f15"
+"dd.functions.aggregates.bool-or" = "b62a899fcce449847b6f78dd7f93b130f56d28ebb411c0e5e902e780b3c90ff7"
+"dd.functions.aggregates.corr" = "0b21fd785e3a20594e7dd850ab0a506e7696a46a16a0a073b7eec10bc563f138"
+"dd.functions.aggregates.count" = "1ea1d76dd273f83848b89ed3401967e97194c881826c37145340f3019d4d77d4"
+"dd.functions.aggregates.countif" = "ae361a5fdc99a4489f0bebf03224fc2eea9dab73e92645bf428e79e22aa7f3cf"
+"dd.functions.aggregates.covar-pop" = "34c99823c2c8a9e1e33c9421cf2d8b15fbd389cc59d000d586cf162969ac73bf"
+"dd.functions.aggregates.covar-samp" = "d28c34e7b7bf747f8cc126cc21f85ef6016a00c4904cb36f63d2fd04ee20956d"
+"dd.functions.aggregates.decimal-average" = "9f735b60c7880c7699bb176db56d71363bad47e9542148fe9921edff1f5e4bc9"
+"dd.functions.aggregates.entropy" = "cb23e066f3235d8d7b5ce43f880aee05c5ff1fae76978c23819537ff877e5fd2"
+"dd.functions.aggregates.favg" = "59ea1c64fca3439bfbad225c9787e901f79ce2aecd8f29ffb1ebbf7959939d8d"
+"dd.functions.aggregates.first" = "111961eb64d2f3659f6b485007afea4aeed1f60a5c89cb04e787d1c51e4c8449"
+"dd.functions.aggregates.fsum" = "cb42ccef7e162b7ef80fe07d631b362812ff392d03604e70f53471dee00d2941"
+"dd.functions.aggregates.geometric-mean" = "86f3acf96cde7fcc3ead513d8e212ea65043bfed76e878698b6d1d0afcc73d4e"
+"dd.functions.aggregates.histogram" = "9d33067cd8f232fdedff18e6247125f7f50d101948ec5f2fa8cb651109d32f4a"
+"dd.functions.aggregates.histogram-exact" = "4c4b7914cddc3f6d08285e5af2fb010377e06783d86410b8dbf0563867851867"
+"dd.functions.aggregates.histogram-values" = "b8a69cffc830134a99f9faa6ec5b4f2ede70c9496540fd9d4f88aa82524b5e1e"
+"dd.functions.aggregates.kurtosis" = "a06d92f912ebda2975de9781602c1400045c12c02005ea663e4b1764826a5812"
+"dd.functions.aggregates.kurtosis-pop" = "fef0107616a7d1ebfb05549d79504722a82b3f748ff316c2688058ce47fdc5c0"
+"dd.functions.aggregates.last" = "6adaea45723b12a78d090396a91a39cd0e78dc6b56cbabbd45907794398f5964"
+"dd.functions.aggregates.list" = "e1c40574a450ee73b5bafecf2698eaada0166adfe3ff9368da07a0a8ef02605e"
+"dd.functions.aggregates.lttb" = "ea16fd729dc2722592c82373cde5c9e5ae3f683d7ca179d76c615d1476a46681"
+"dd.functions.aggregates.mad" = "e23d4823332feda74b2ef5e5a51fcac0e15c1f8503779e1dbf9782aa18a13dd9"
+"dd.functions.aggregates.max" = "0cefc2c4feffffa6c38d9b34f812ce2b15b1570df387c613ddc37d2fdded0bb0"
+"dd.functions.aggregates.median" = "0568d90cd8d3a221f1cb33003a65676e467cea37b6645a53ce7b65b7b0496d1a"
+"dd.functions.aggregates.min" = "b906141c46a20e45e750371a0758b11a9305fd8d155cffd77e90475604234939"
+"dd.functions.aggregates.mode" = "07a3346e2511e7d5f18087ab3b624e1c7a116e52e1b6907762c412d152327569"
+"dd.functions.aggregates.product" = "d7ffb1d18b593b0077759962489b10ab00c208eab0071828f1d739db06977ec0"
+"dd.functions.aggregates.quantile" = "15b3742348fdb1d721df6859ca8a8f42f51790bd203102f0344edf784b7077a8"
+"dd.functions.aggregates.quantile-cont" = "11b792429e5c3e8169e5e79a5bd5c9e7306fa9e122a7499dcf5f74664fed1a38"
+"dd.functions.aggregates.quantile-disc" = "2f4fb6e330bc64953ef74c4aed1a4eb2f0e5245c073b292136f104ebdf8b2739"
+"dd.functions.aggregates.regr-avgx" = "d141d3e8733122e395ecccbc841d0583d51c3c7db357534135eda9edd7c1b0fb"
+"dd.functions.aggregates.regr-avgy" = "b834da405662bb269a83cede027cdf7fa16da6eec558f17114b113ceb8e619e0"
+"dd.functions.aggregates.regr-count" = "f20efcbb21c3d04dbeb0d4daa6fb2a7402b7a33f2b9b0d3d51a1f435d8988f66"
+"dd.functions.aggregates.regr-intercept" = "1c28e9e5a3848a7a6c1e5234386ecf9ad254abb1a89af41bb820d0fd739d5dea"
+"dd.functions.aggregates.regr-r2" = "1263995e7839d631fb38d1ff6884ca5c042620735a2d54e44895500489a2781a"
+"dd.functions.aggregates.regr-slope" = "d3ae57613a02383a64790f3eb7d922c04f5c4571c0d33f3f703c2b6e142ceb81"
+"dd.functions.aggregates.regr-sxx" = "398fb2aa5706ceb5983dfb4abc68ffb15757f0109bbfba8dd7331d187ef52245"
+"dd.functions.aggregates.regr-sxy" = "74d8dd96466bc7a75f9de21a276ce6eb7398d5ef9b8f40550d5649f8894fbe97"
+"dd.functions.aggregates.regr-syy" = "4a2d22a2bc32919015f83c6d59a4961b54c24ad6c42dc2d09c636229171af81d"
+"dd.functions.aggregates.reservoir-quantile" = "a8706db84fb61a6fa21c96d4a9e58b9c07d5950c20a02e6c6b09411b7554cc5d"
+"dd.functions.aggregates.sem" = "e27c83baef59685637e99be87bf9689410527720ec3dbf05662f5d3baaf37c91"
+"dd.functions.aggregates.skewness" = "8708529c9a99a4b0300980be2f1da1c085808228b13919ed31503264fd4f2c12"
+"dd.functions.aggregates.stddev-pop" = "32063afb3d19621cbf8d4c6082eeac9954478e145848e5bf40a5b435b34f6e29"
+"dd.functions.aggregates.stddev-samp" = "5c3275f2c662750a9042be8ecb77eb97a4f8f1718f49bfda0e3ac104da593f42"
+"dd.functions.aggregates.string-agg" = "919e54ae14ea64b2d826d4f2c0d3846657f5ad59fa00eee4ef17cd0291ad78af"
+"dd.functions.aggregates.sum" = "8e5704e314bd62eee7645e76ee4fa54fc9f049e75ce95346607eda3d0d6834bb"
+"dd.functions.aggregates.var-pop" = "4527334ccc7b983bb072eff05da334e8b0da2fbc57a7ec47c5e984759297b397"
+"dd.functions.aggregates.var-samp" = "d2360d43d8d6aafe4ea0fe50e5cb2d3e2905addf20d1cebeb401d331704e108d"
+"dd.functions.aggregates.weighted-avg" = "2da72597bf8b3737b6d4ae3adb6ddf1f78825042ec36fdf599d8564beb11b878"
+"dd.functions.array.array-cosine-distance" = "b3c74e33557cdff044378cf18a94bab01a45bae7e92c51ed5a49eaad2ba9ad70"
+"dd.functions.array.array-cosine-similarity" = "9702c24c08e6c6010fde043933a0808630bb2f660055c9ff33318652660faba3"
+"dd.functions.array.array-cross-product" = "9188028ede8414349c861ff84984d20481567487ce6127a3b419cdc7025993b7"
+"dd.functions.array.array-distance" = "6be827c6b79bc8b6451748c1bc2ad1587282b46bab65603c83bc4866bf24dd60"
+
+[[review]]
+id = "dd-functions-002"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:49:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.aggregates.avg",
+]
+note = "(a) stricter reading: page prints avg's alias as bare `mean` (Alias(es) row) but catalogue has mean(arg), adding ( arg ) not printed; first's arbitrary(A) was copied as printed. Cases, trees, outcomes fine (o003 SELECT MEAN ( 1 ))."
+
+[review.fingerprints]
+"dd.functions.aggregates.avg" = "df80503c0eccb284957a66086befab5f1ec477810fa1ee0172335431ca3b1f66"
+
+[review.definitions]
+"dd.functions.aggregates.avg" = "295d6af2152c5b6f475dad98afb0ae41701410fef4092555c1f5a37745c571db"
+
+[[review]]
+id = "dd-functions-003"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T03:49:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.aggregates.grouping",
+]
+note = "(a) strict reading: aggregates.md Misc table documents grouping() with Alias grouping_id(); grammar [\"grouping()\"] omits it, unlike every aliased form in this batch (fsum, list, quantile_disc...). Also note o001 kf8f58035ff25 SELECT GROUPING ( ) -> \"name\":\"grouping\" (case lowered)."
+
+[review.fingerprints]
+"dd.functions.aggregates.grouping" = "3948ef33d3cb0a9a5ff10fb3fd6735800a9bf2821f01e72853b6f3f65003161a"
+
+[review.definitions]
+"dd.functions.aggregates.grouping" = "9eb1f91d2b0c9b0544a1ae8bd7227036f7c5eb96a9fad09fe5169d7ac5b99b1e"
