@@ -716,10 +716,13 @@ fn value_rows(
     name: &str,
     log: &ProvenanceLog,
 ) -> Result<(Columns, String), Refusal> {
-    let empty = Scope::default();
+    let cells = Scope {
+        reads_values: true,
+        ..Scope::default()
+    };
     let site = Site {
         log,
-        scope: &empty,
+        scope: &cells,
         aggregates: false,
         outputs: false,
         windows: false,

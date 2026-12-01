@@ -125,3 +125,20 @@ note = "re-bound: set_quantifier rename, diff-checked. Not re-read: scripts/chec
 [review.definitions]
 "pg.dml.copy.from" = "13e22ed25819be82574017fb4d04be879a208da1b3a00ace94a2289e2c789391"
 "pg.dml.copy.to" = "b9601c2e9dd27a881b675b9c5f9ed36d2ca07528e83f65beee2e849732418a13"
+
+[[review]]
+id = "pg-dml-007"
+family = "dml"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T11:11:56Z"
+verdict = "changes_requested"
+forms = [
+  "pg.dml.insert",
+]
+note = "The tree loses meaning under the stricter documented-use standard: ON CONFLICT DO NOTHING stores the action keyword as a name. kd59967bf9c53 `INSERT INTO t1 DEFAULT VALUES ON CONFLICT DO NOTHING` -> on_conflict.action: identifier NOTHING, not a field of its own; k3086d12aaa69, k089b33f77d64 and k753ad87d928b with ON CONFLICT ( c1 ) DO NOTHING give the same. The same class as the SQLite upsert-clause. Grammar, fills and outcomes hold."
+
+[review.fingerprints]
+"pg.dml.insert" = "485a80e6d82fac881f2d652f5d0a356bc500f2d5d55e80e58c83e765f0072ca7"
+
+[review.definitions]
+"pg.dml.insert" = "f785f04a6cbdc987c949abb4a4e54d3deed6e68d69719f068204c679844c3dc4"

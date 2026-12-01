@@ -154,7 +154,7 @@ fn given_a_null_literal_beside_an_operand_that_can_raise_on_rows_of_values_when_
         },
         RefuseTestCase {
             description: "VALUES read in FROM without a common table",
-            query: "SELECT (a + 1) + NULL AS r FROM VALUES (2147483647) AS v(a)",
+            query: "SELECT (a + 1) + CAST(NULL AS INT) AS r FROM VALUES (2147483647) AS v(a)",
             expected_reason: NULL_OPERAND,
         },
         RefuseTestCase {
@@ -180,6 +180,46 @@ fn given_a_null_literal_beside_an_operand_that_can_raise_on_rows_of_values_when_
         RefuseTestCase {
             description: "a LATERAL subquery reading a column of a subquery that casts the input rows",
             query: "SELECT l.r FROM (SELECT CAST(s AS INT) AS v FROM input) AS q, LATERAL (SELECT v + CAST(NULL AS INT) AS r) AS l",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
+            description: "DATE_ADD of a cast of the input rows and a NULL day count",
+            query: "SELECT date_add(CAST(s AS DATE), CAST(NULL AS INT)) AS r FROM input",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
+            description: "REPEAT of a cast of an overflowing sum a NULL number of times",
+            query: "SELECT repeat(CAST(x1 + 1 AS STRING), CAST(NULL AS INT)) AS r FROM input",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
+            description: "SUBSTRING of a cast of an overflowing sum from a NULL position",
+            query: "SELECT substring(CAST(x1 + 1 AS STRING), CAST(NULL AS INT)) AS r FROM input",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
+            description: "SUBSTRING from a NULL position written as an operator on a NULL",
+            query: "SELECT substring(CAST(x1 + 1 AS STRING), CAST(NULL AS INT) + 0) AS r FROM input",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
+            description: "LIKE of a cast of an overflowing sum and a NULL pattern",
+            query: "SELECT CAST(x1 + 1 AS STRING) LIKE CAST(NULL AS STRING) AS r FROM input",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
+            description: "TRIM of NULL characters from a cast of an overflowing sum",
+            query: "SELECT trim(CAST(NULL AS STRING) FROM CAST(x1 + 1 AS STRING)) AS r FROM input",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
+            description: "a NULL subscript of an array holding an overflowing sum",
+            query: "SELECT array(x1 + 1)[CAST(NULL AS INT)] AS r FROM input",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
+            description: "a VALUES cell adding a NULL to a cast that rejects its text",
+            query: "SELECT a FROM VALUES (CAST('x' AS INT) + CAST(NULL AS INT)) AS v(a)",
             expected_reason: NULL_OPERAND,
         },
         RefuseTestCase {
@@ -246,6 +286,24 @@ fn given_a_null_literal_beside_an_operand_databricks_folds_when_converted_then_i
             description: "a simple CASE of a column of the input rows with a NULL WHEN value",
             query: "SELECT CASE x1 WHEN NULL THEN 1 ELSE 0 END AS r FROM input",
             expected_sql: &["= NULL)"],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "a function of a column of the input rows and a NULL, which cannot raise",
+            query: "SELECT repeat(s, CAST(NULL AS INT)) AS r FROM input",
+            expected_sql: &["CAST(NULL AS INTEGER)"],
+            expected_types: &[DatabricksType::String],
+        },
+        ConvertTestCase {
+            description: "a VALUES cell calling a function of a negative literal and a NULL, which cannot raise",
+            query: "SELECT a FROM VALUES (coalesce(-1, CAST(NULL AS INT))) AS v(a)",
+            expected_sql: &["CAST(NULL AS INTEGER)"],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "a VALUES cell adding a NULL to a constant, which cannot raise",
+            query: "SELECT a FROM VALUES (1 + CAST(NULL AS INT)) AS v(a)",
+            expected_sql: &["+ CAST(NULL AS INTEGER)"],
             expected_types: &[DatabricksType::Int],
         },
         ConvertTestCase {

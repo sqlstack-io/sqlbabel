@@ -160,7 +160,8 @@ receipt's later stage, and an observed case its receipt's outcome.
 coverage/syntax-postgres`), bound to catalogue commit 28317bc0 and to the Postgres parser's tree
 on `wip/pg-mega` 406d2736 (tree 456f03b3), where `local_parser = "postgres"` runs that
 parser's strict entry point in the checker's isolated worker: any parser error rejects the case.
-It claims all 22,729 obligations and 1,332 of the 1,555 forms. The other 223 have changes
+It claims all 22,729 obligations and 1,331 of the 1,555 forms. `pg.dml.insert` has changes
+requested because its tree stores ON CONFLICT's DO NOTHING as a name. The other 223 have changes
 requested: functions whose only valid cases fill a typed argument with a literal of the wrong kind,
 call a window or grouping function without OVER or GROUP BY, call a table function outside FROM,
 or pass `VARIADIC 1` where the page documents a plain argument list, so their documented use is
