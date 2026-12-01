@@ -282,3 +282,57 @@ note = "Re-read after one obligation was added: a sub-select of two columns wher
 [review.definitions]
 "sl.expressions.expr.exists" = "d5383ac4364cce01689996cd0502f7368bf1e84c5bb1f957ebc577ef77c4cf0c"
 "sl.expressions.expr.in" = "df731484566a552a49bb044b8bf7f450f4f3fe6df6d0b26d26b6263e739cd752"
+
+[[review]]
+id = "sl-expressions-009"
+family = "expressions"
+parser_tree = "fc157868205fc992e716072160c2281cb05608dc"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "approved"
+forms = [
+  "sl.expressions.expr.raise",
+  "sl.expressions.raise-function",
+]
+note = "Re-read on the parser at 283474194 against the pinned SQLite 3.54.1 pages, the receipts at evidence 45087914, every tree that changed since the earlier review, the one-token screen and pairs of the form's own cases that share a tree. What the earlier reviews held against these forms is fixed: RAISE has its own node with the action as a field. The one-token screen finds only identifier quoting of a keyword where only a name can stand: \"SELECT\", `SELECT` and 'SELECT' all name the same thing there (lang_keywords: quoted keywords are identifiers, and a single-quoted keyword where a string cannot stand is read as one). Run on SQLite 3.54.1 (apsw 3.54.1.0 build), all three spellings reach the same table, column, alias, index, savepoint and attached schema; only window names keep their quotes, which is why over-clause, window-defn and window-function-invocation are not in this approval."
+
+[review.fingerprints]
+"sl.expressions.expr.raise" = "1a7257e621288dd6e67db0bcf5ad24800413807e07a96f074cf2e4cd0451abb0"
+"sl.expressions.raise-function" = "8e631532308d4f378a68b3fd686585b2211f4e9e31ea8a65db822acb1d9f107b"
+
+[review.definitions]
+"sl.expressions.expr.raise" = "c5bdf25073f8d97ecf5ec07b350ef61687648d64cfc2a8dbf2290dd5a3600668"
+"sl.expressions.raise-function" = "ffe9adad939d30a32f6818505f7de19a33320c48a8e3411829557f80e3ae6a6e"
+
+[[review]]
+id = "sl-expressions-010"
+family = "expressions"
+parser_tree = "fc157868205fc992e716072160c2281cb05608dc"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "changes_requested"
+forms = [
+  "sl.expressions.over-clause",
+]
+note = "Fold: the base window name in `OVER ( w1 PARTITION BY ... )` is stored with quoted:false whatever its spelling, so `( w1 ...)`, `( \"w1\" ...)`, `( `w1` ...)` and `( 'w1' ...)` give one tree, and `OVER \"SELECT\"` shares the tree of `OVER 'SELECT'` and ``OVER `SELECT` ``. SQLite 3.54.1 (the pinned version, run locally from the apsw 3.54.1.0 build, so not a recorded receipt) matches a window name in OVER as written, quotes included: with `WINDOW w1 AS ( )`, `OVER ( w1 )` runs while `OVER ( \"w1\" )` and `OVER ( 'w1' )` fail with no such window: \"w1\" and no such window: 'w1'. The spellings name different windows, so the tree must keep the quoting; recording these cases on the pinned engine would confirm it. The fold the earlier flip held against the form is fixed: `OVER ( w2 )` and `OVER w2` now differ."
+
+[review.fingerprints]
+"sl.expressions.over-clause" = "1dcabdc5fc3d3c4daf3da1a42e867d05a7ca69fa4f334cb6387dc6c875735b49"
+
+[review.definitions]
+"sl.expressions.over-clause" = "79206d05611519db7fcc2800c9d98100fb9a17ed006cf755639a351f1c526d39"
+
+[[review]]
+id = "sl-expressions-011"
+family = "expressions"
+parser_tree = "fc157868205fc992e716072160c2281cb05608dc"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "changes_requested"
+forms = [
+  "sl.expressions.window-function-invocation",
+]
+note = "Fold: `OVER \"SELECT\"`, `OVER 'SELECT'` and ``OVER `SELECT` `` give one tree (k2f0b1cd940ec, one-token screen). SQLite 3.54.1 (the pinned version, run locally from the apsw 3.54.1.0 build, so not a recorded receipt) matches a window name in OVER as written, quotes included: with `WINDOW \"SELECT\" AS ( )`, `OVER \"SELECT\"` runs while `OVER 'SELECT'` and ``OVER `SELECT` `` fail with no such window: 'SELECT' and no such window: `SELECT`. The three spellings name different windows, so the tree must keep how the window name is quoted; recording these cases on the pinned engine would confirm it. The other flags pass: \"COUNT\" and `COUNT` call COUNT (lang_keywords; lang_naming: SQL identifiers are case-insensitive; 3.54.1 runs both)."
+
+[review.fingerprints]
+"sl.expressions.window-function-invocation" = "82e76a9af33e9a353ead2dc111b0529bbb895583be9f7f674dae3b44b55362ab"
+
+[review.definitions]
+"sl.expressions.window-function-invocation" = "d44c4af709d52f40941e3daca3edd582ba9b3071bca58db851105250850b436d"

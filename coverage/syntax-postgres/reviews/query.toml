@@ -82,3 +82,20 @@ note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 1
 
 [review.definitions]
 "pg.query.select.select" = "8cbeccadef634b217f8d60d4e91890fa0e93497f48023fb0a1fe2f95a9e2111b"
+
+[[review]]
+id = "pg-query-005"
+family = "query"
+parser_tree = "b41f0d27679796f4e703efb1aa098f7cedfd9cd9"
+reviewed_utc = "2026-12-01T18:57:40Z"
+verdict = "approved"
+forms = [
+  "pg.query.select.select",
+]
+note = "Re-read on the parser at 283474194 against the pinned PostgreSQL 18.6 SGML, the receipts at evidence 45087914, every tree that changed since the earlier review, the one-token screen and pairs of the form's own cases that share a tree. GROUP BY ALL now has a field of its own, which the earlier review held against the form. Every fold left is one the page states: a FETCH count omitted defaults to 1 (select.sgml:1520), ROW and ROWS are noise words (1527), and FETCH FIRST n ROW ONLY gives the same result as LIMIT n (1507)."
+
+[review.fingerprints]
+"pg.query.select.select" = "05a515c76445b789be6ecc3ef63c5226c7169348cf5885e087af35cb84bbe2fa"
+
+[review.definitions]
+"pg.query.select.select" = "8cbeccadef634b217f8d60d4e91890fa0e93497f48023fb0a1fe2f95a9e2111b"
