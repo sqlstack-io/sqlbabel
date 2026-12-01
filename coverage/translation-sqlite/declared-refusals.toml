@@ -1,0 +1,11 @@
+# Statements a declared divergence makes DuckDB raise on where SQLite returned rows, each raise
+# the converted SQL's loud failure in place of a wrong value. A group sets its statements aside from
+# its forms' state once a reviewer signs it off in reviews/results.toml.
+
+[[declared]]
+id = "integer-overflow-real"
+divergence = "integer_overflow_real"
+reason = "SQLite computes integer +, -, * and / that leave 64 bits again as a REAL; where conversion cannot show every row leaves 64 bits, the converted SQL keeps DuckDB's BIGINT arithmetic, which raises an overflow error on such a row rather than return a value."
+statements = [
+  "translation/expressions/expr.binary-operators.toml#t075",
+]
