@@ -306,16 +306,14 @@ side is complete: every case has one current receipt that agrees with its expect
 
 `summary` checks every case against the SQLite parser. A form verifies only when every
 required obligation is met and a current family review covers its fingerprint. It prints
-`checked 351 forms, 0 problems` and `207 of 341 forms verified (60.7%)`, with obligations
-2036/4094. The 10 forms without obligations are not counted.
+`checked 351 forms, 0 problems` and `315 of 341 forms verified (92.38%)`, with obligations
+4094/4094. The 10 forms without obligations are not counted.
 
-- 210 forms meet every obligation. 207 are approved by independent reviews in
-  `reviews/<family>.toml`, read against the strict parser at tree `1cc1e867`. An approval holds while the form's definition hash and fingerprint are
-  unchanged. The other 3 wait for review.
-- 131 forms have an opaque case. The parser turns every statement that is not a query into a
-  gapped `Command` node, and gaps `INDEXED BY` and `IN table`, as its README lists. In 126 of
-  them the gapped statement also accepts a negative case that SQLite refuses, which the checker
-  reports as a disagreement; no other case disagrees.
+- All 341 forms meet every obligation. 315 are approved by independent reviews in
+  `reviews/<family>.toml`. An approval holds while the form's definition hash and fingerprint are
+  unchanged. The other 26 wait for review.
+- No case is opaque and none disagrees with its receipt: every statement parses into a tree, and
+  `receipt-disagreements.toml` lists nothing.
 
 `baseline.json` is the `snapshot` of these claims, bound to the commit that added the catalogue.
 `make syntax-coverage`, part of `check-ci`, runs `diff --root coverage/syntax-sqlite` against it,
