@@ -341,6 +341,20 @@ anchor = "doc.syntax.alter-table-stmt / Syntax"
 note = "an added column declared CHARACTER ( 20 ), which SQLite keeps as written"
 
 [[obligation]]
+id = "sl.ddl.alter-table-stmt.add-column.o026"
+kind = "positive"
+required = true
+anchor = "doc.syntax.alter-table-stmt / Syntax"
+note = "an added column declared bigint, stored as written: its PRAGMA table_info type reads bigint"
+
+[[obligation]]
+id = "sl.ddl.alter-table-stmt.add-column.o027"
+kind = "positive"
+required = true
+anchor = "doc.syntax.alter-table-stmt / Syntax"
+note = "an added column declared BIGINT is not stored as bigint: json ( 'x' ) fails at run time"
+
+[[obligation]]
 id = "sl.ddl.alter-table-stmt.drop-column.o001"
 kind = "positive"
 required = true
@@ -2046,6 +2060,48 @@ kind = "positive"
 required = true
 anchor = "doc.syntax.column-def / Syntax"
 note = "a column declared CHARACTER ( 20 ), which SQLite keeps as written"
+
+[[obligation]]
+id = "sl.ddl.column-def.o020"
+kind = "positive"
+required = true
+anchor = "doc.syntax.column-def / Syntax"
+note = "a column declared bigint, stored as written: its PRAGMA table_info type reads bigint"
+
+[[obligation]]
+id = "sl.ddl.column-def.o021"
+kind = "positive"
+required = true
+anchor = "doc.syntax.column-def / Syntax"
+note = "a column declared BIGINT is stored as BIGINT, not bigint: the type read differs, so json ( 'x' ) fails at run time"
+
+[[obligation]]
+id = "sl.ddl.column-def.o022"
+kind = "positive"
+required = true
+anchor = "doc.syntax.column-def / Syntax"
+note = "a column declared varchar( 10 ), stored with its spacing: its PRAGMA table_info type reads varchar( 10 )"
+
+[[obligation]]
+id = "sl.ddl.column-def.o023"
+kind = "positive"
+required = true
+anchor = "doc.syntax.column-def / Syntax"
+note = "a column declared VARCHAR(10) is not stored as varchar( 10 ): json ( 'x' ) fails at run time"
+
+[[obligation]]
+id = "sl.ddl.column-def.o024"
+kind = "positive"
+required = true
+anchor = "doc.syntax.column-def / Syntax"
+note = "a quoted declared type is stored without its quotes (sqlite3DequoteToken): a double-quoted bigint reads bigint"
+
+[[obligation]]
+id = "sl.ddl.column-def.o025"
+kind = "positive"
+required = true
+anchor = "doc.syntax.column-def / Syntax"
+note = "a standard type name in lower case is stored in upper case (sqlite3StdType): int reads INT"
 
 [[obligation]]
 id = "sl.ddl.column-name-list.o001"

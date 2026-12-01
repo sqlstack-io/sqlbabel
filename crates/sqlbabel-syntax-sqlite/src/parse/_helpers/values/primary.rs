@@ -19,8 +19,7 @@ use crate::parse::constants::{
 use crate::scan::constants::UNRECOGNIZED_TOKEN;
 use crate::scan::models::{NumberKind, Token, TokenKind};
 
-/// A column's declared type as `sqlite3AddColumn` stores it: dequoted by `sqlite3DequoteToken`, then a standard
-/// name in upper case and any other text as written.
+/// A declared type as `sqlite3AddColumn` stores it: dequoted, a standard name upper-cased, other text as written.
 fn stored_type(written: &str) -> String {
     let dequoted: &str = match written.chars().next() {
         Some(quote) if QUOTE_CHARACTERS.contains(&quote) && written.len() >= 2 => {
@@ -289,8 +288,7 @@ impl Parser<'_> {
         self.type_words(usize::MAX, false)
     }
 
-    /// `typetoken` read from at most `limit` words of its name; a column's `declared` type is the text
-    /// SQLite stores for it, so two spellings share a tree only when SQLite stores the same text.
+    /// `typetoken` from at most `limit` words; a `declared` type is the text SQLite stores for the column.
     pub(crate) fn type_words(&mut self, limit: usize, declared: bool) -> Parsing<DataType> {
         let first: usize = self.at;
         let mut words: Vec<Token> = Vec::new();
