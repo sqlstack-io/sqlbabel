@@ -713,6 +713,7 @@ pub(crate) fn update(table: TableRef) -> Update {
         limit: None,
         order_by: None,
         from_before_set: false,
+        from_trailing_comma: false,
         conflict_action: None,
     }
 }

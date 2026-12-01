@@ -1255,9 +1255,11 @@ impl Parser {
 
         let table_joins = self.parse_update_table_joins()?;
 
+        let mut from_trailing_comma = false;
         let (from_before_set, early_from_clause, early_from_joins) =
             if self.match_token(TokenType::From) {
                 let from_clause = self.parse_from()?;
+                from_trailing_comma = self.previous().token_type == TokenType::Comma;
                 let from_joins = self.parse_joins()?;
                 (true, Some(from_clause), from_joins)
             } else {
@@ -1278,6 +1280,7 @@ impl Parser {
             (early_from_clause, early_from_joins)
         } else if self.match_token(TokenType::From) {
             let from_clause = Some(self.parse_from()?);
+            from_trailing_comma = self.previous().token_type == TokenType::Comma;
             let from_joins = self.parse_joins()?;
             (from_clause, from_joins)
         } else {
@@ -1327,6 +1330,7 @@ impl Parser {
             limit,
             order_by,
             from_before_set,
+            from_trailing_comma,
             assignments: Vec::new(),
             current_of: None,
             returning_aliases: Vec::new(),

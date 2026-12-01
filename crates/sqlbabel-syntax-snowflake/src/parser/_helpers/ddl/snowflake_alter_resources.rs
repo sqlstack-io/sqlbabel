@@ -868,7 +868,7 @@ impl Parser {
                     }
                 };
                 properties.push(parameter_property(&name, Some(value)));
-                if self.match_token(TokenType::Comma)
+                if self.match_property_comma(&mut properties)
                     && (self.is_at_end() || self.check(TokenType::Semicolon))
                 {
                     return Err(self.parse_error("Expected a property after the comma"));

@@ -668,7 +668,7 @@ impl Parser {
                 self.expect_token(TokenType::Eq)?;
                 let value = self.parse_snowflake_task_value()?;
                 properties.push(parameter_property(&name, Some(value)));
-                self.match_token(TokenType::Comma);
+                self.match_property_comma(&mut properties);
             }
             for property in &mut properties[first..] {
                 property.with = with;

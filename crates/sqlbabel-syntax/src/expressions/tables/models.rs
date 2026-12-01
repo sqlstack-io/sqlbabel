@@ -1187,6 +1187,9 @@ pub struct SemanticView {
     /// DIMENSIONS was written before METRICS or FACTS, so its columns come first in the result
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub dimensions_first: bool,
+    /// The clauses written with a comma after their last item, which Snowflake reads, in the order written
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub trailing_commas: Vec<String>,
 }
 
 /// SerdeProperties

@@ -271,6 +271,9 @@ pub struct Operator {
 pub struct PivotAny {
     #[serde(default)]
     pub this: Option<Box<Expression>>,
+    /// Whether a comma was written after the last ORDER BY item, kept as written
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub trailing_comma: bool,
 }
 
 /// Aliases

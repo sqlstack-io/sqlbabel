@@ -169,6 +169,7 @@ impl Parser {
                     || self.check(TokenType::Format) && !self.check_next(TokenType::LParen)
                     || self.is_at_end())
             {
+                self.admitted_trailing_commas.insert(self.current - 1);
                 break;
             }
         }
@@ -584,29 +585,8 @@ impl Parser {
             }
             comma_spans.0.extend(self.token_range(self.current - 1).0);
 
-            let is_unpivot_boundary = self.check(TokenType::Unpivot);
-            if self.is_at_end()
-                || is_unpivot_boundary
-                || matches!(
-                    self.peek().token_type,
-                    TokenType::Where
-                        | TokenType::GroupBy
-                        | TokenType::Having
-                        | TokenType::Order
-                        | TokenType::Limit
-                        | TokenType::Offset
-                        | TokenType::Union
-                        | TokenType::Intersect
-                        | TokenType::Except
-                        | TokenType::Semicolon
-                        | TokenType::RParen
-                        | TokenType::Window
-                        | TokenType::Qualify
-                        | TokenType::Distribute
-                        | TokenType::Cluster
-                        | TokenType::Pivot
-                )
-            {
+            if self.at_from_list_end() {
+                self.admitted_trailing_commas.insert(self.current - 1);
                 break;
             }
         }
@@ -616,6 +596,31 @@ impl Parser {
             comma_spans,
             expressions,
         })
+    }
+
+    /// Whether the FROM list ends at the current token, so a comma just before it, after a plain or a joined item, is a trailing comma the list admits.
+    pub(crate) fn at_from_list_end(&self) -> bool {
+        self.is_at_end()
+            || self.check(TokenType::Unpivot)
+            || matches!(
+                self.peek().token_type,
+                TokenType::Where
+                    | TokenType::GroupBy
+                    | TokenType::Having
+                    | TokenType::Order
+                    | TokenType::Limit
+                    | TokenType::Offset
+                    | TokenType::Union
+                    | TokenType::Intersect
+                    | TokenType::Except
+                    | TokenType::Semicolon
+                    | TokenType::RParen
+                    | TokenType::Window
+                    | TokenType::Qualify
+                    | TokenType::Distribute
+                    | TokenType::Cluster
+                    | TokenType::Pivot
+            )
     }
 
     /// Parse a table expression (table name, subquery, etc.)

@@ -228,6 +228,9 @@ pub struct Update {
     /// Whether FROM clause appears before SET (Snowflake syntax)
     #[serde(default)]
     pub from_before_set: bool,
+    /// Whether a comma was written after the last FROM item, kept as written
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub from_trailing_comma: bool,
     /// PostgreSQL: the SET list as `(targets, source)` items when `(a, b) = source` is no row; `set` is empty
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub assignments: Vec<Expression>,

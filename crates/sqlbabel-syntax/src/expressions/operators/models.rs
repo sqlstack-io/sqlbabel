@@ -1247,4 +1247,7 @@ pub struct MergeAction {
     /// The condition after WHERE
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub condition: Option<Expression>,
+    /// Whether a comma was written after the last SET assignment, kept as written
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub set_trailing_comma: bool,
 }

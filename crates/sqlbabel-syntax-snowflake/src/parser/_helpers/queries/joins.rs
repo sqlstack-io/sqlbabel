@@ -508,6 +508,10 @@ impl Parser {
                 hint: None,
             })
         } else if self.match_token(TokenType::Comma) {
+            if self.is_snowflake() && self.at_from_list_end() {
+                self.admitted_trailing_commas.insert(self.current - 1);
+                return None;
+            }
             Some(JoinKindParts {
                 kind: JoinKind::Implicit,
                 needs_join_keyword: false,

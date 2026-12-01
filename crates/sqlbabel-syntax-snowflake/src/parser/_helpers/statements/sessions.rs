@@ -1886,6 +1886,7 @@ impl Parser {
         let mut facts = None;
         let mut where_clause = None;
         let mut dimensions_first = false;
+        let mut trailing_commas: Vec<String> = Vec::new();
 
         while !self.check(TokenType::RParen) && !self.is_at_end() {
             if self.match_identifier("METRICS") {
@@ -1894,17 +1895,26 @@ impl Parser {
                 metrics = Some(Box::new(Expression::Tuple(Box::new(Tuple {
                     expressions: exprs,
                 }))));
+                if self.previous().token_type == TokenType::Comma {
+                    trailing_commas.push("METRICS".to_string());
+                }
             } else if self.match_identifier("DIMENSIONS") {
                 let exprs = self.parse_semantic_view_list()?;
                 dimensions = Some(Box::new(Expression::Tuple(Box::new(Tuple {
                     expressions: exprs,
                 }))));
+                if self.previous().token_type == TokenType::Comma {
+                    trailing_commas.push("DIMENSIONS".to_string());
+                }
             } else if self.match_identifier("FACTS") {
                 dimensions_first |= dimensions.is_some();
                 let exprs = self.parse_semantic_view_list()?;
                 facts = Some(Box::new(Expression::Tuple(Box::new(Tuple {
                     expressions: exprs,
                 }))));
+                if self.previous().token_type == TokenType::Comma {
+                    trailing_commas.push("FACTS".to_string());
+                }
             } else if self.match_token(TokenType::Where) {
                 where_clause = Some(Box::new(self.parse_expression()?));
                 break;
@@ -1923,6 +1933,7 @@ impl Parser {
             facts,
             where_: where_clause,
             dimensions_first,
+            trailing_commas,
         })))
     }
 

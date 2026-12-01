@@ -1201,8 +1201,10 @@ impl Parser {
             let in_exprs = if self.match_text_seq(&["ANY"]) {
                 self.expect_snowflake_order_by()?;
                 let order = self.parse_order()?;
+                let trailing_comma = self.previous().token_type == TokenType::Comma;
                 vec![Expression::PivotAny(Box::new(PivotAny {
                     this: order.map(Box::new),
+                    trailing_comma,
                 }))]
             } else {
                 let mut vals: Vec<Expression> = Vec::new();
@@ -1233,6 +1235,11 @@ impl Parser {
                             val
                         };
                         vals.push(val);
+                    } else if self.check(TokenType::Comma) && self.applies_snowflake_context_rules()
+                    {
+                        return Err(
+                            self.parse_error("Expected a value before the comma in PIVOT IN")
+                        );
                     }
                     if !self.match_token(TokenType::Comma) {
                         break;
@@ -1383,6 +1390,10 @@ impl Parser {
                         col
                     };
                     cols.push(col);
+                } else if snowflake && self.check(TokenType::Comma) {
+                    return Err(
+                        self.parse_error("Expected a column before the comma in UNPIVOT IN")
+                    );
                 }
                 if !self.match_token(TokenType::Comma) {
                     break;

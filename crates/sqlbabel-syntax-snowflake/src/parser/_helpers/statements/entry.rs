@@ -69,6 +69,7 @@ impl Parser {
             source_char_bytes: std::cell::OnceCell::new(),
             parsing_duckdb_json_path: false,
             faithful_calls: HashMap::new(),
+            admitted_trailing_commas: HashSet::new(),
             recursion: Arc::default(),
         }
     }
@@ -91,6 +92,7 @@ impl Parser {
             source_char_bytes: std::cell::OnceCell::new(),
             parsing_duckdb_json_path: false,
             faithful_calls: HashMap::new(),
+            admitted_trailing_commas: HashSet::new(),
             recursion: Arc::default(),
         }
     }
@@ -114,6 +116,7 @@ impl Parser {
             source_char_bytes: std::cell::OnceCell::new(),
             parsing_duckdb_json_path: false,
             faithful_calls: HashMap::new(),
+            admitted_trailing_commas: HashSet::new(),
             recursion: Arc::default(),
         }
     }
@@ -140,6 +143,7 @@ impl Parser {
             source_char_bytes: std::cell::OnceCell::new(),
             parsing_duckdb_json_path: false,
             faithful_calls: HashMap::new(),
+            admitted_trailing_commas: HashSet::new(),
             recursion: Arc::default(),
         }
     }
@@ -295,6 +299,7 @@ impl Parser {
             if !self.is_at_end() && !self.check(TokenType::Semicolon) {
                 return Err(self.parse_error("Invalid expression / Unexpected token"));
             }
+            self.refuse_snowflake_stray_commas(start)?;
 
             while self.match_token(TokenType::Semicolon) {}
 
