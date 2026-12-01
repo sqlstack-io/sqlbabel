@@ -39,6 +39,11 @@ on:
         required: false
         type: string
         default: ""
+      maturin-fallback:
+        description: "Test the maturin fallback: make maturin-action's download fail, so every build uses maturin from PyPI"
+        required: false
+        type: boolean
+        default: false
     outputs:
       sha:
         description: "Commit the distributions were built from"
@@ -46,6 +51,12 @@ on:
       tree:
         description: "Tree of the commit the distributions were built from"
         value: ${{ jobs.source.outputs.tree }}
+
+# The maturin every build uses. maturin-action downloads it from GitHub releases, which sometimes
+# fails (in the manylinux container, curl gets a short error body and tar rejects it); each build
+# then builds again with this version from PyPI (.github/scripts/maturin_from_pypi.sh).
+env:
+  MATURIN_VERSION: "1.16.0"
 
 jobs:
   source:
@@ -235,7 +246,9 @@ jobs:
           echo "MATURIN_DOCKER_OPTIONS=-v ${HOME}/.cargo/git/db:/root/.cargo/git/db" >> "${GITHUB_ENV}"
       # Deflate level 9 makes the wheels smaller than maturin's default level 6.
       - uses: PyO3/maturin-action@v1
+        id: python-wheel
         if: inputs.prebuilt-run-id == ''
+        continue-on-error: true
         with:
           command: build
           args: --release --compression-level 9 --locked --out ../dist
@@ -243,8 +256,11 @@ jobs:
           target: ${{ matrix.platform.target }}
           manylinux: "2_28"
           docker-options: ${{ env.MATURIN_DOCKER_OPTIONS }}
+          maturin-version: ${{ inputs.maturin-fallback && '0.0.0-forced-download-failure' || env.MATURIN_VERSION }}
       - uses: PyO3/maturin-action@v1
+        id: cli-wheel
         if: inputs.prebuilt-run-id == ''
+        continue-on-error: true
         with:
           command: build
           args: --release --compression-level 9 --locked --out ../../dist
@@ -252,6 +268,34 @@ jobs:
           target: ${{ matrix.platform.target }}
           manylinux: "2_28"
           docker-options: ${{ env.MATURIN_DOCKER_OPTIONS }}
+          maturin-version: ${{ inputs.maturin-fallback && '0.0.0-forced-download-failure' || env.MATURIN_VERSION }}
+      # The built ref may predate the fallback script, so it comes from the calling workflow's commit.
+      - name: Check out the maturin fallback
+        if: steps.python-wheel.outcome == 'failure' || steps.cli-wheel.outcome == 'failure'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .maturin-fallback
+          sparse-checkout: .github/scripts/maturin_from_pypi.sh
+          sparse-checkout-cone-mode: false
+      - name: Build the Python module wheel with maturin from PyPI
+        if: steps.python-wheel.outcome == 'failure'
+        shell: bash
+        working-directory: python
+        env:
+          TARGET: ${{ matrix.platform.target }}
+        run: >-
+          bash "$GITHUB_WORKSPACE/.maturin-fallback/.github/scripts/maturin_from_pypi.sh" build
+          --release --compression-level 9 --locked --out ../dist
+      - name: Build the command line wheel with maturin from PyPI
+        if: steps.cli-wheel.outcome == 'failure'
+        shell: bash
+        working-directory: crates/sqlbabel
+        env:
+          TARGET: ${{ matrix.platform.target }}
+        run: >-
+          bash "$GITHUB_WORKSPACE/.maturin-fallback/.github/scripts/maturin_from_pypi.sh" build
+          --release --compression-level 9 --locked --out ../../dist
       - name: Report sccache's hits
         if: inputs.prebuilt-run-id == '' && runner.os != 'Linux'
         shell: bash
@@ -407,17 +451,41 @@ jobs:
         with:
           ref: ${{ needs.source.outputs.sha }}
       - uses: PyO3/maturin-action@v1
+        id: python-sdist
         if: inputs.prebuilt-run-id == ''
+        continue-on-error: true
         with:
           command: sdist
           args: --out ../dist
           working-directory: python
+          maturin-version: ${{ inputs.maturin-fallback && '0.0.0-forced-download-failure' || env.MATURIN_VERSION }}
       - uses: PyO3/maturin-action@v1
+        id: cli-sdist
         if: inputs.prebuilt-run-id == ''
+        continue-on-error: true
         with:
           command: sdist
           args: --out ../../dist
           working-directory: crates/sqlbabel
+          maturin-version: ${{ inputs.maturin-fallback && '0.0.0-forced-download-failure' || env.MATURIN_VERSION }}
+      - name: Check out the maturin fallback
+        if: steps.python-sdist.outcome == 'failure' || steps.cli-sdist.outcome == 'failure'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .maturin-fallback
+          sparse-checkout: .github/scripts/maturin_from_pypi.sh
+          sparse-checkout-cone-mode: false
+      - name: Build the Python module sdist with maturin from PyPI
+        if: steps.python-sdist.outcome == 'failure'
+        shell: bash
+        working-directory: python
+        run: bash "$GITHUB_WORKSPACE/.maturin-fallback/.github/scripts/maturin_from_pypi.sh" sdist --out ../dist
+      - name: Build the command line sdist with maturin from PyPI
+        if: steps.cli-sdist.outcome == 'failure'
+        shell: bash
+        working-directory: crates/sqlbabel
+        run: bash "$GITHUB_WORKSPACE/.maturin-fallback/.github/scripts/maturin_from_pypi.sh" sdist --out ../../dist
       - name: Download prebuilt source distributions
         if: inputs.prebuilt-run-id != ''
         uses: actions/download-artifact@v4

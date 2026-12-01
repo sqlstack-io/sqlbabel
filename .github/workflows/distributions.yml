@@ -18,7 +18,14 @@ on:
       - "rust-toolchain.toml"
       - ".github/workflows/build-distributions.yml"
       - ".github/workflows/distributions.yml"
+      - ".github/scripts/maturin_from_pypi.sh"
   workflow_dispatch:
+    inputs:
+      maturin-fallback:
+        description: "Test the maturin fallback: make maturin-action's download fail, so every build uses maturin from PyPI"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -35,6 +42,7 @@ jobs:
       # An empty list builds every platform. `a && '' || b` would always give b, as '' is false.
       platforms: ${{ github.event_name != 'workflow_dispatch' && 'linux-x86_64' || '' }}
       sdist: ${{ github.event_name == 'workflow_dispatch' }}
+      maturin-fallback: ${{ inputs.maturin-fallback == true }}
 
   # The command line built with `bundled` alone, as the sqlbabel wheel compiles DuckDB in: no system
   # DuckDB.
