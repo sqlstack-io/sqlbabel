@@ -75,7 +75,7 @@ fn given_a_code_or_known_difference_when_explained_then_it_prints_or_the_command
             expected_stderr_mention: "",
         },
         ExplainTestCase {
-            description: "without a sqlbabel.toml, the defaults allow all but five, and mark value differences",
+            description: "without a sqlbabel.toml, the defaults allow all but four, and mark value differences",
             arguments: &["explain", "--differences"],
             policy_file: None,
             input: "",
@@ -85,7 +85,7 @@ fn given_a_code_or_known_difference_when_explained_then_it_prints_or_the_command
                 "  json_fidelity             allowed by default  error  JSON",
                 "  current_time              allowed by default  value  CURRENT_DATE",
                 "  hash                      refused             value  HASH",
-                "  random                    allowed by default  value  RANDOM",
+                "  declared_offset           allowed by default  value  TIMESTAMP_TZ",
             ],
             expected_stderr_mention: "",
         },
@@ -97,7 +97,7 @@ fn given_a_code_or_known_difference_when_explained_then_it_prints_or_the_command
             expected_exit_code: Some(0),
             expected_stdout_mentions: &[
                 "as the defaults and ./sqlbabel.toml treat them:",
-                "  random                    allowed by sqlbabel.toml  value  RANDOM",
+                "  current_time              allowed by sqlbabel.toml  value  CURRENT_DATE",
                 "  hash                      refused                   value  HASH",
                 "  project_udf               refused                   value  Your Python",
             ],
