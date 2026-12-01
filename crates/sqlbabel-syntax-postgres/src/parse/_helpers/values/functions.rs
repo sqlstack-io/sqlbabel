@@ -5,7 +5,9 @@ use sqlbabel_syntax::Expression;
 use sqlbabel_syntax::expressions::columns::models::WithOperator;
 use sqlbabel_syntax::expressions::functions::models::WithinGroup;
 use sqlbabel_syntax::expressions::names::models::{Identifier, Literal};
-use sqlbabel_syntax::expressions::operators::models::{NamedArgSeparator, NamedArgument};
+use sqlbabel_syntax::expressions::operators::models::{
+    KeywordCall, NamedArgSeparator, NamedArgument,
+};
 use sqlbabel_syntax::expressions::queries::models::{
     Ordered, Over, WindowFrame, WindowFrameBound, WindowFrameExclude, WindowFrameKind,
 };
@@ -16,7 +18,7 @@ use sqlbabel_syntax::expressions::tree::constants::{
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_col_id, is_type_function_name};
 use crate::parse::_helpers::tree::nodes::{
-    aggregate, function, literal, ordered, over, star, window_function,
+    aggregate, function, keyword_call, literal, ordered, over, star, window_function,
 };
 use crate::parse::main::parse_type::parse_type;
 use crate::scan::models::{Token, TokenKind};
@@ -430,36 +432,14 @@ impl Parser<'_> {
                 let needle: Expression = self.b_expr()?;
                 self.expect_kw("in")?;
                 let haystack: Expression = self.b_expr()?;
-                call("position", vec![haystack, needle])
+                self.special(keyword_call(
+                    "POSITION",
+                    vec![needle],
+                    vec![clause("IN", haystack)],
+                ))
             }
             "overlay" | "substring" => self.keyword_arguments(name)?,
-            "trim" => {
-                let function_name: &str = if self.eat_kw("leading") {
-                    "ltrim"
-                } else if self.eat_kw("trailing") {
-                    "rtrim"
-                } else {
-                    self.eat_kw("both");
-                    "btrim"
-                };
-                let args: Vec<Expression> = if self.eat_kw("from") {
-                    self.expr_list()?
-                } else {
-                    let first: Expression = self.a_expr()?;
-                    if self.eat_kw("from") {
-                        let mut list: Vec<Expression> = self.expr_list()?;
-                        list.push(first);
-                        list
-                    } else {
-                        let mut list: Vec<Expression> = vec![first];
-                        if self.eat_char(',') {
-                            list.extend(self.expr_list()?);
-                        }
-                        list
-                    }
-                };
-                call(function_name, args)
-            }
+            "trim" => self.trim()?,
             "nullif" => {
                 let left: Expression = self.a_expr()?;
                 self.expect_char(',')?;
@@ -477,48 +457,145 @@ impl Parser<'_> {
             return Ok(call(name, Vec::new()));
         }
         let first: Expression = self.function_argument()?;
-        let args: Vec<Expression> = match (name, self.keyword_at(0)) {
+        let (kind, options): (&str, Vec<Expression>) = match (name, self.keyword_at(0)) {
             ("overlay", Some("placing")) => {
                 self.at += 1;
-                let replacement: Expression = self.a_expr()?;
+                let mut options: Vec<Expression> = vec![clause("PLACING", self.a_expr()?)];
                 self.expect_kw("from")?;
-                let mut args: Vec<Expression> = vec![first, replacement, self.a_expr()?];
+                options.push(clause("FROM", self.a_expr()?));
                 if self.eat_kw("for") {
-                    args.push(self.a_expr()?);
+                    options.push(clause("FOR", self.a_expr()?));
                 }
-                args
+                ("OVERLAY", options)
             }
-            ("substring", Some("from")) => {
+            ("substring", Some(keyword @ ("from" | "for"))) => {
                 self.at += 1;
-                let mut args: Vec<Expression> = vec![first, self.a_expr()?];
-                if self.eat_kw("for") {
-                    args.push(self.a_expr()?);
-                }
-                args
-            }
-            ("substring", Some("for")) => {
-                self.at += 1;
-                let count: Expression = self.a_expr()?;
-                let from: Expression = match self.eat_kw("from") {
-                    true => self.a_expr()?,
-                    false => literal(Literal::Number("1".to_owned())),
+                let (then, written, other) = match keyword {
+                    "from" => ("for", "FROM", "FOR"),
+                    _ => ("from", "FOR", "FROM"),
                 };
-                vec![first, from, count]
+                let mut options: Vec<Expression> = vec![clause(written, self.a_expr()?)];
+                if self.eat_kw(then) {
+                    options.push(clause(other, self.a_expr()?));
+                }
+                ("SUBSTRING", options)
             }
             ("substring", Some("similar")) => {
                 self.at += 1;
-                let pattern: Expression = self.a_expr()?;
+                let mut options: Vec<Expression> = vec![clause("SIMILAR", self.a_expr()?)];
                 self.expect_kw("escape")?;
-                vec![first, pattern, self.a_expr()?]
+                options.push(clause("ESCAPE", self.a_expr()?));
+                ("SUBSTRING", options)
             }
             _ => {
                 let mut args: Vec<Expression> = vec![first];
                 while self.eat_char(',') {
                     args.push(self.function_argument()?);
                 }
-                args
+                return Ok(call(name, args));
             }
         };
-        Ok(call(name, args))
+        Ok(self.special(keyword_call(kind, vec![first], options)))
+    }
+
+    /// `TRIM ( [LEADING | TRAILING | BOTH] trim_list )`, as written: even bare, it is not the call `btrim`, as gram.y calls `pg_catalog.btrim`.
+    fn trim(&mut self) -> Parsing<Expression> {
+        let mut options: Vec<Expression> = ["leading", "trailing", "both"]
+            .into_iter()
+            .find(|side| self.kw(side))
+            .map(|side| {
+                self.at += 1;
+                keyword_call(&side.to_uppercase(), Vec::new(), Vec::new())
+            })
+            .into_iter()
+            .collect();
+        let mut operands: Vec<Expression> = Vec::new();
+        if !self.kw("from") {
+            operands.push(self.a_expr()?);
+        }
+        if self.eat_kw("from") {
+            options.push(keyword_call("FROM", self.expr_list()?, Vec::new()));
+        } else if self.eat_char(',') {
+            operands.extend(self.expr_list()?);
+        }
+        Ok(self.special(keyword_call("TRIM", operands, options)))
+    }
+
+    /// `written` as written when the parse keeps keywords, else the function gram.y makes of it.
+    fn special(&self, written: Expression) -> Expression {
+        match (self.written, written) {
+            (false, Expression::KeywordCall(written)) => gram_call(*written),
+            (_, written) => written,
+        }
+    }
+}
+
+/// One keyword clause of a special call, such as `FROM 1`.
+fn clause(keyword: &str, operand: Expression) -> Expression {
+    keyword_call(keyword, vec![operand], Vec::new())
+}
+
+/// The function gram.y makes of a special call written with keywords, such as `ltrim(y, x)` of `TRIM ( LEADING x FROM y )`.
+fn gram_call(written: KeywordCall) -> Expression {
+    let KeywordCall {
+        kind,
+        mut operands,
+        options,
+        ..
+    } = written;
+    let mut clauses: Vec<(String, Vec<Expression>)> = options
+        .into_iter()
+        .filter_map(|option| match option {
+            Expression::KeywordCall(option) => Some((option.kind, option.operands)),
+            _ => None,
+        })
+        .collect();
+    let mut take = |keyword: &str| -> Option<Vec<Expression>> {
+        let index: usize = clauses.iter().position(|(kind, _)| kind == keyword)?;
+        Some(clauses.remove(index).1)
+    };
+    match kind.as_str() {
+        "POSITION" => {
+            let mut args: Vec<Expression> = take("IN").unwrap_or_default();
+            args.append(&mut operands);
+            call("position", args)
+        }
+        "OVERLAY" => {
+            for keyword in ["PLACING", "FROM", "FOR"] {
+                operands.extend(take(keyword).unwrap_or_default());
+            }
+            call("overlay", operands)
+        }
+        "SUBSTRING" => {
+            if let Some(pattern) = take("SIMILAR") {
+                operands.extend(pattern);
+                operands.extend(take("ESCAPE").unwrap_or_default());
+                return call("substring", operands);
+            }
+            let count: Option<Vec<Expression>> = take("FOR");
+            let start: Option<Vec<Expression>> = take("FROM").or_else(|| {
+                count
+                    .as_ref()
+                    .map(|_| vec![literal(Literal::Number("1".to_owned()))])
+            });
+            operands.extend(start.unwrap_or_default());
+            operands.extend(count.unwrap_or_default());
+            call("substring", operands)
+        }
+        _ => {
+            let name: &str = match (take("LEADING"), take("TRAILING")) {
+                (Some(_), _) => "ltrim",
+                (_, Some(_)) => "rtrim",
+                _ => "btrim",
+            };
+            let args: Vec<Expression> = match take("FROM") {
+                Some(mut list) => {
+                    list.append(&mut operands);
+                    list
+                }
+                None => operands,
+            };
+            call(name, args)
+        }
     }
 }

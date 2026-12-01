@@ -3,4 +3,5 @@
 pub(crate) mod cursor;
 pub(crate) mod nodes;
 pub(crate) mod spans;
+pub(crate) mod statements;
 pub(crate) mod typenames;

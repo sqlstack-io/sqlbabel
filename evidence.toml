@@ -1,4 +1,4 @@
 # The evidence SQLBabel's checks read: one commit of the evidence repository, and the SHA-256 of its files.
 repository = "https://github.com/sqlstack-io/sqlbabel-evidence.git"
-commit = "ee374491bd9461dc301010bcb7f525be118cb16b"
-content_sha256 = "cf25dbcd4ec4f82bea29badd4c7bf9be7aaaa1b9ec7fe380114e6e1db7c8a8b1"
+commit = "285963f5a0defb0b9ff44b6dfcb2b33cf357533a"
+content_sha256 = "e7ec6537cfa0cee1d1690b3e8e5d5d4dd407f13d2b311f1a633f0f572374d238"
