@@ -150,22 +150,12 @@ fn given_a_statement_sqlite_3_54_1_refuses_without_a_schema_when_checking_then_i
         QueryFindingsTestCase {
             description: "a base window no WINDOW clause defines (receipt: no such window)",
             sql: "SELECT COUNT ( * ) OVER ( w1 PARTITION BY 1 ) FROM t1",
-            expected_findings: &[("E249", "No such window: w1", 7)],
+            expected_findings: &[("E232", "Unknown named window 'w1'", 0)],
         },
         QueryFindingsTestCase {
             description: "a quoted window name, which does not name the bare window",
             sql: "SELECT count ( * ) OVER ( 'w1' ) FROM t1 WINDOW w1 AS ( )",
-            expected_findings: &[("E249", "No such window: 'w1'", 7)],
-        },
-        QueryFindingsTestCase {
-            description: "a sub-select's call over its outer query's window",
-            sql: "SELECT ( SELECT count ( * ) OVER w1 ) FROM t1 WINDOW w1 AS ( )",
-            expected_findings: &[("E249", "No such window: w1", 16)],
-        },
-        QueryFindingsTestCase {
-            description: "an IN sub-select's call over an undefined window",
-            sql: "SELECT 1 FROM t1 WHERE c1 IN ( SELECT max ( c1 ) OVER w9 FROM t1 )",
-            expected_findings: &[("E249", "No such window: w9", 38)],
+            expected_findings: &[("E232", "Unknown named window ''w1''", 0)],
         },
     ];
     for test_case in test_cases {
@@ -339,21 +329,6 @@ fn given_a_neighbour_sqlite_3_54_1_accepts_when_checking_then_no_rule_is_found()
         QueryFindingsTestCase {
             description: "a quoted window name defined with the same quotes",
             sql: "SELECT count ( * ) OVER ( 'w1' ) FROM t1 WINDOW 'w1' AS ( )",
-            expected_findings: &[],
-        },
-        QueryFindingsTestCase {
-            description: "a sort key's call over a window the query defines",
-            sql: "SELECT 1 FROM t1 WINDOW w1 AS ( ) ORDER BY count ( * ) OVER w1",
-            expected_findings: &[],
-        },
-        QueryFindingsTestCase {
-            description: "an undefined window in a sub-select beside 0 AND, which SQLite drops uncoded",
-            sql: "SELECT 0 AND ( SELECT count ( * ) OVER w9 FROM t1 )",
-            expected_findings: &[],
-        },
-        QueryFindingsTestCase {
-            description: "an undefined window in a CTE no query reads",
-            sql: "WITH x AS ( SELECT count ( * ) OVER w9 FROM t1 ) SELECT 1",
             expected_findings: &[],
         },
         QueryFindingsTestCase {

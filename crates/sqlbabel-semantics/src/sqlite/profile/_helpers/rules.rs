@@ -342,15 +342,9 @@ fn window_rule(
     )]
 }
 
-/// `*` with no FROM, a coded call over a window the query does not define, and in a coded
-/// result list a row value or a sub-select of several columns.
+/// `*` with no FROM, and in a coded result list a row value or a sub-select of several columns.
 fn select_rules(select: &Select, reach: Reach, node: &Expression) -> Vec<NameFinding> {
     let mut found: Vec<NameFinding> = Vec::new();
-    if reach.coded {
-        for child in node.children() {
-            unknown_windows(child, select, node, &mut found);
-        }
-    }
     if select.from.is_none()
         && let Some(star) = select
             .expressions
@@ -389,45 +383,6 @@ fn select_rules(select: &Select, reach: Reach, node: &Expression) -> Vec<NameFin
         }
     }
     found
-}
-
-/// Calls in `select`'s own clauses over a window its WINDOW clause lacks: SQLite matches the
-/// names as written, quotes included, in any ASCII case, and only in the query the call is in.
-fn unknown_windows(
-    expression: &Expression,
-    select: &Select,
-    node: &Expression,
-    found: &mut Vec<NameFinding>,
-) {
-    if folded(expression)
-        || matches!(
-            expression,
-            Expression::Select(_)
-                | Expression::Union(_)
-                | Expression::Intersect(_)
-                | Expression::Except(_)
-        )
-    {
-        return;
-    }
-    if let Expression::WindowFunction(window) = expression
-        && let Some(name) = &window.over.window_name
-        && !select
-            .windows
-            .iter()
-            .flatten()
-            .any(|defined| defined.name.name.eq_ignore_ascii_case(&name.name))
-    {
-        found.push(rule(
-            "E249",
-            format!("No such window: {}", name.name),
-            &window.this,
-            node,
-        ));
-    }
-    for child in expression.children() {
-        unknown_windows(child, select, node, found);
-    }
 }
 
 /// IN with a sub-select whose width differs from the tested value's.
