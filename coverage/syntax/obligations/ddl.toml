@@ -8686,6 +8686,13 @@ anchor = "doc.sql.alter-application-service / Syntax"
 note = "omit <name>, observed"
 
 [[obligation]]
+id = "sf.ddl.alter-application-service.set.o061"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-application-service / Syntax"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
 id = "sf.ddl.alter-application-service.suspend-resume.o001"
 kind = "positive"
 required = true
@@ -10609,6 +10616,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.ddl.alter-application-set-app-spec.security-integration-label-description-oauth-type.security-integration-jwt-bearer.o043"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-application-set-app-spec / Syntax / Security integration (JWT_BEARER)"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
 id = "sf.ddl.alter-application-set-app-spec.setting-label-description-setting.o001"
 kind = "positive"
 required = true
@@ -10810,6 +10824,13 @@ required = true
 target = "<setting_name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.ddl.alter-application-set-app-spec.setting-label-description-setting.o031"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-application-set-app-spec / Syntax / Setting"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.ddl.alter-application-set-configuration-definition.application-name-label-description-application-roles.o001"
@@ -11050,6 +11071,13 @@ required = true
 target = "<app_role2> in [ , <app_role2> ... ]"
 anchor = "doc.sql.alter-application-set-configuration-definition / Syntax"
 note = "a string literal in place of <app_role2>, observed"
+
+[[obligation]]
+id = "sf.ddl.alter-application-set-configuration-definition.application-name-label-description-application-roles.o040"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-application-set-configuration-definition / Syntax"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.ddl.alter-application-set-configuration-definition.secret-authorization-secret-label-description.o001"
@@ -13854,6 +13882,13 @@ required = true
 target = "<secret_name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.ddl.alter-artifact-repository.set.o035"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-artifact-repository / Syntax"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.ddl.alter-artifact-repository.set-tag.o001"
@@ -25157,6 +25192,13 @@ anchor = "doc.sql.alter-dbt-project / Syntax"
 note = "a string literal in place of <integration_name>, observed"
 
 [[obligation]]
+id = "sf.ddl.alter-dbt-project.set.o057"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-dbt-project / Syntax"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
 id = "sf.ddl.alter-dbt-project.unset.o001"
 kind = "positive"
 required = true
@@ -25571,6 +25613,13 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.ddl.alter-dcm-project.set.o025"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-dcm-project / Syntax"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.ddl.alter-dcm-project.unset.o001"
@@ -33398,6 +33447,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.ddl.alter-external-consumer.set.o024"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-external-consumer / Syntax"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
 id = "sf.ddl.alter-external-consumer.unset.o001"
 kind = "positive"
 required = true
@@ -39936,6 +39992,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.ddl.alter-function-spcs.set-service-endpoint.o027"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-function-spcs / Syntax"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
 id = "sf.ddl.alter-function-spcs.unset-context-headers-max-batch-rows-max-batch-retries.o001"
 kind = "positive"
 required = true
@@ -40713,6 +40776,13 @@ required = true
 target = "<integration_name> in [ , <integration_name> ... ]"
 anchor = "doc.sql.alter-function / Syntax / User-defined and external functions / Java handler"
 note = "a string literal in place of <integration_name>, observed"
+
+[[obligation]]
+id = "sf.ddl.alter-function.set.o071"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-function / Syntax / User-defined and external functions / Java handler"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.ddl.alter-function.set-api-integration.o001"
@@ -42379,6 +42449,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.ddl.alter-function.set.javascript-handler.o034"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-function / Syntax / User-defined and external functions / JavaScript handler"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
 id = "sf.ddl.alter-function.unset-comment-headers-context-headers.o001"
 kind = "positive"
 required = true
@@ -43282,6 +43359,13 @@ required = true
 target = "<integration_name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.ddl.alter-git-repository.set.o033"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-git-repository / Syntax"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.ddl.alter-git-repository.set-tag.o001"
@@ -55034,6 +55118,13 @@ anchor = "doc.sql.alter-model-monitor / Syntax / All monitor types"
 note = "omit <monitor_name>, observed"
 
 [[obligation]]
+id = "sf.ddl.alter-model-monitor.set.o035"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-model-monitor / Syntax / All monitor types"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
 id = "sf.ddl.alter-model-monitor.set-baseline.o001"
 kind = "positive"
 required = true
@@ -55648,6 +55739,13 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.ddl.alter-model.set.o023"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-model / Syntax"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.ddl.alter-model.set-tag.o001"
@@ -56773,6 +56871,13 @@ anchor = "doc.sql.alter-notebook / Parameters"
 note = "IDLE_AUTO_SHUTDOWN_TIME_SECONDS = 259,201 against the documented range 60 to 259,200"
 
 [[obligation]]
+id = "sf.ddl.alter-notebook.set.o062"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-notebook / Syntax"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
 id = "sf.ddl.alter-oflow-data-plane.o001"
 kind = "positive"
 required = true
@@ -57579,6 +57684,13 @@ required = true
 target = "<name>"
 anchor = "doc.sql.alter-online-feature-table / Syntax"
 note = "omit <name>, observed"
+
+[[obligation]]
+id = "sf.ddl.alter-online-feature-table.table-set.o032"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-online-feature-table / Syntax"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.ddl.alter-online-feature-table.table-set-comment.o001"
@@ -58775,6 +58887,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.ddl.alter-openflow-connector.set.o024"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-openflow-connector / Metadata and stage/Git sync"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
 id = "sf.ddl.alter-openflow-connector.set-default-version-first-last.o001"
 kind = "positive"
 required = true
@@ -59469,6 +59588,13 @@ kind = "negative_neighbour"
 required = true
 anchor = "doc.sql.alter-openflow-deployment / Syntax"
 note = "the form without its required OPENFLOW, observed"
+
+[[obligation]]
+id = "sf.ddl.alter-openflow-deployment.set.o032"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-openflow-deployment / Syntax"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.ddl.alter-openflow-deployment.terminate.o001"
@@ -60812,6 +60938,13 @@ required = true
 target = "<eai> in [ , <eai> ... ]"
 anchor = "doc.sql.alter-openflow-runtime / Syntax"
 note = "a string literal in place of <eai>, observed"
+
+[[obligation]]
+id = "sf.ddl.alter-openflow-runtime.set.o070"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-openflow-runtime / Syntax"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.ddl.alter-openflow-runtime.suspend.o001"
@@ -64748,6 +64881,13 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.ddl.alter-procedure.set.javascript-handler.o034"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-procedure / Syntax / JavaScript handler"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.ddl.alter-procedure.set.snowflake-scripting-handler.o001"
@@ -71208,6 +71348,13 @@ required = true
 target = "<EAI_name> in [ EXTERNAL_ACCESS_INTEGRATIONS = ( <EAI_name> [ , ... ] ) ]"
 anchor = "doc.sql.alter-service / Syntax"
 note = "a string literal in place of <EAI_name>, observed"
+
+[[obligation]]
+id = "sf.ddl.alter-service.set.o068"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-service / Syntax"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.ddl.alter-service.set.syntax.o001"
@@ -82257,6 +82404,13 @@ anchor = "doc.sql.alter-streamlit / Syntax"
 note = "a string literal in place of <integration_name>, observed"
 
 [[obligation]]
+id = "sf.ddl.alter-streamlit.set.o086"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-streamlit / Syntax"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
 id = "sf.ddl.alter-streamlit.set.syntax.o001"
 kind = "positive"
 required = true
@@ -82662,6 +82816,13 @@ required = true
 target = "<integration_name> in [ EXTERNAL_ACCESS_INTEGRATIONS = ( <integration_name> [ , ... ] ) ]"
 anchor = "doc.sql.alter-streamlit / Syntax"
 note = "a string literal in place of <integration_name>, observed"
+
+[[obligation]]
+id = "sf.ddl.alter-streamlit.set.syntax.o063"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-streamlit / Syntax"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.ddl.alter-streamlit.unset-secrets-external-access-integrations-query-warehouse.o001"
@@ -97985,6 +98146,13 @@ required = true
 target = "<name>"
 anchor = "doc.sql.alter-task-graph / Syntax / ALTER TASK GRAPH ... SET / UNSET"
 note = "omit <name>, observed"
+
+[[obligation]]
+id = "sf.ddl.alter-task-graph.set.o029"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-task-graph / Syntax / ALTER TASK GRAPH ... SET / UNSET"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.ddl.alter-task-graph.set-contact.o001"
@@ -118080,6 +118248,13 @@ anchor = "doc.sql.create-artifact-repository / Syntax"
 note = "every independent option of one production together, with the page's combination rules applied, observed"
 
 [[obligation]]
+id = "sf.ddl.create-artifact-repository.o100"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-artifact-repository / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.ddl.create-backup-set.backup-set-for-database.o001"
 kind = "positive"
 required = true
@@ -123571,6 +123746,13 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.ddl.create-contact.o045"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-contact / Syntax"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.ddl.create-cortex-search.on-attributes-warehouse-target-lag.o001"
@@ -131080,6 +131262,13 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.ddl.create-dcm-project.o029"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-dcm-project / Syntax"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.ddl.create-dynamic-table.create-dynamic-iceberg-table.o001"
@@ -144031,6 +144220,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.ddl.create-external-consumer.o032"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-external-consumer / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.ddl.create-external-function.function.o001"
 kind = "positive"
 required = true
@@ -154606,6 +154802,13 @@ kind = "negative_neighbour"
 required = true
 anchor = "doc.sql.create-external-volume / Syntax"
 note = "the form without its required { { { STORAGE_PROVIDER = '{ S3 | S3CHINA | S3GOV }' STORAGE_AWS_ROLE_ARN = '<iam_role>' STORAGE_BASE_URL = '<protocol>://<bucket>[/<path>/]' [ STORAGE_AWS_ACCESS_POINT_ARN = '<string>' ] [ STORAGE_AWS_EXTERNAL_ID = '<external_id>' ] [ ENCRYPTION = ( { [ TYPE = 'AWS_SSE_S3' ] | [ TYPE = 'AWS_SSE_KMS' [ KMS_KEY_ID = '<string>' ] ] | [ TYPE = 'NONE' ] } ) ] [ USE_PRIVATELINK_ENDPOINT = { TRUE | FALSE } ] } | { STORAGE_PROVIDER = 'GCS' STORAGE_BASE_URL = 'gcs://<bucket>[/<path>/]' [ ENCRYPTION = ( { [ TYPE = 'GCS_SSE_KMS' ] [ KMS_KEY_ID = '<string>' ] | [ TYPE = 'NONE' ] } ) ] } | { STORAGE_PROVIDER = 'AZURE' AZURE_TENANT_ID = '<tenant_id>' STORAGE_BASE_URL = 'azure://...' [ USE_PRIVATELINK_ENDPOINT = { TRUE | FALSE } ] } } | STORAGE_PROVIDER = 'S3COMPAT' STORAGE_BASE_URL = 's3compat://<bucket>[/<path>/]' CREDENTIALS = ( AWS_KEY_ID = '<string>' AWS_SECRET_KEY = '<string>' ) STORAGE_ENDPOINT = '<s3_api_compatible_endpoint>' }, observed"
+
+[[obligation]]
+id = "sf.ddl.create-external-volume.o147"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-external-volume / Syntax"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.ddl.create-file-format.create-file-format.o001"
@@ -176378,6 +176581,20 @@ anchor = "doc.sql.create-git-repository / Parameters"
 note = "a tag value of 257 characters against the documented maximum of 256"
 
 [[obligation]]
+id = "sf.ddl.create-git-repository.o065"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-git-repository / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
+id = "sf.ddl.create-git-repository.o066"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-git-repository / Syntax"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
 id = "sf.ddl.create-hybrid-table.table.o001"
 kind = "positive"
 required = true
@@ -192590,6 +192807,13 @@ anchor = "doc.sql.create-image-repository / Parameters"
 note = "a tag value of 257 characters against the documented maximum of 256"
 
 [[obligation]]
+id = "sf.ddl.create-image-repository.o064"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-image-repository / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.ddl.create-index.o001"
 kind = "positive"
 required = true
@@ -198645,6 +198869,20 @@ anchor = "doc.sql.create-model-monitor / Syntax / Gateway model monitor"
 note = "every option together, each *_COLUMNS value an array with its own column"
 
 [[obligation]]
+id = "sf.ddl.create-model-monitor.gateway-function-warehouse-refresh-interval.o116"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-model-monitor / Syntax / Gateway model monitor"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
+id = "sf.ddl.create-model-monitor.gateway-function-warehouse-refresh-interval.o117"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-model-monitor / Syntax / Gateway model monitor"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
 id = "sf.ddl.create-model-monitor.version-function-source-warehouse.o001"
 kind = "positive"
 required = true
@@ -199402,6 +199640,13 @@ kind = "interaction_all_options"
 required = true
 anchor = "doc.sql.create-model-monitor / Syntax / Model version monitor"
 note = "every option together, each *_COLUMNS value an array with its own column"
+
+[[obligation]]
+id = "sf.ddl.create-model-monitor.version-function-source-warehouse.o145"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-model-monitor / Syntax / Model version monitor"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.ddl.create-model.internalstage.o001"
@@ -204501,6 +204746,13 @@ required = true
 target = "STORAGE_SIZE_GB = <storage_gb>"
 anchor = "doc.sql.create-postgres-instance / Parameters"
 note = "STORAGE_SIZE_GB = 65,536 against the documented range 10 to 65,535"
+
+[[obligation]]
+id = "sf.ddl.create-postgres-instance.compute-family-storage-size-gb-authentication-authority-postgres.o098"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-postgres-instance / Syntax"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.ddl.create-postgres-instance.fork.o001"
@@ -220012,6 +220264,13 @@ anchor = "doc.sql.create-restricted-session-scope / Syntax"
 note = "omit <yaml_definition> ($$$$), observed"
 
 [[obligation]]
+id = "sf.ddl.create-restricted-session-scope.or-alter-restricted-session.o023"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-restricted-session-scope / Variant syntax / CREATE OR ALTER RESTRICTED SESSION SCOPE"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.ddl.create-restricted-session-scope.restricted-session-scope-rss.o001"
 kind = "positive"
 required = true
@@ -220165,6 +220424,13 @@ kind = "negative_neighbour"
 required = true
 anchor = "doc.sql.create-restricted-session-scope / Syntax"
 note = "omit <yaml_definition> ($$$$), observed"
+
+[[obligation]]
+id = "sf.ddl.create-restricted-session-scope.restricted-session-scope-rss.o026"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-restricted-session-scope / Syntax"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.ddl.create-schema.create-or-alter-schema.o001"
@@ -233793,6 +234059,13 @@ anchor = "doc.sql.create-sequence / Parameters"
 note = "START 9223372036854775808 against the documented 64-bit range -2^63 to 2^63 - 1"
 
 [[obligation]]
+id = "sf.ddl.create-sequence.create-or-alter-sequence.o046"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-sequence / Variant syntax / CREATE OR ALTER SEQUENCE"
+note = "a comma between 1 and INCREMENT"
+
+[[obligation]]
 id = "sf.ddl.create-sequence.create-sequence.o001"
 kind = "positive"
 required = true
@@ -234405,6 +234678,20 @@ required = true
 target = "START [ WITH ] [ = ] <initial_value>"
 anchor = "doc.sql.create-sequence / Parameters"
 note = "START 9223372036854775808 against the documented 64-bit range -2^63 to 2^63 - 1"
+
+[[obligation]]
+id = "sf.ddl.create-sequence.define-sequence.o044"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-sequence / DEFINE SEQUENCE"
+note = "a comma between 1 and INCREMENT"
+
+[[obligation]]
+id = "sf.ddl.create-sequence.define-sequence.o045"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-sequence / DEFINE SEQUENCE"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.ddl.create-service.o001"
@@ -269548,6 +269835,13 @@ anchor = "doc.sql.create-table-constraint / Syntax for out-of-line constraints"
 note = "AS after a column type, with no expression"
 
 [[obligation]]
+id = "sf.ddl.create-table-constraint.create-table.o599"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-table-constraint / Syntax for out-of-line constraints"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.ddl.create-table-constraint.create-table-inlineuniquepk-inlinefk.o001"
 kind = "positive"
 required = true
@@ -271492,6 +271786,13 @@ required = true
 target = "{ VALIDATE | NOVALIDATE } → NOVALIDATE #5"
 anchor = "doc.sql.create-table-constraint / Syntax for inline constraints"
 note = "alternative { VALIDATE | NOVALIDATE } → NOVALIDATE #5, observed"
+
+[[obligation]]
+id = "sf.ddl.create-table-constraint.create-table-inlineuniquepk-inlinefk.o510"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-table-constraint / Syntax for inline constraints"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.ddl.create-table.create-or-alter-table.o001"
@@ -280392,6 +280693,13 @@ anchor = "doc.sql.create-tag / Parameters"
 note = "5,001 allowed values against the documented maximum of 5,000"
 
 [[obligation]]
+id = "sf.ddl.create-tag.create-or-alter-tag.o032"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-tag / Variant syntax / CREATE OR ALTER TAG"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.ddl.create-tag.create-tag.o001"
 kind = "positive"
 required = true
@@ -280743,6 +281051,20 @@ anchor = "doc.sql.create-tag / Syntax"
 note = "= after ALLOWED_VALUES, which the synopsis writes without one"
 
 [[obligation]]
+id = "sf.ddl.create-tag.create-tag.o055"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-tag / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
+id = "sf.ddl.create-tag.create-tag.o056"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-tag / Syntax"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
 id = "sf.ddl.create-tag.define-tag.o001"
 kind = "positive"
 required = true
@@ -280939,6 +281261,13 @@ required = true
 target = "ALLOWED_VALUES '<val_1>' [ , '<val_2>' [ , ... ] ]"
 anchor = "doc.sql.create-tag / Parameters"
 note = "5,001 allowed values against the documented maximum of 5,000"
+
+[[obligation]]
+id = "sf.ddl.create-tag.define-tag.o030"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-tag / DEFINE TAG"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.ddl.create-task-graph.create-or-alter-task.o001"
@@ -281617,6 +281946,20 @@ kind = "negative_neighbour"
 required = true
 anchor = "doc.sql.create-task-graph / Variant syntax / CREATE OR ALTER TASK GRAPH"
 note = "the form without its required GRAPH, observed"
+
+[[obligation]]
+id = "sf.ddl.create-task-graph.create-or-alter-task.o104"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-task-graph / Variant syntax / CREATE OR ALTER TASK GRAPH"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
+id = "sf.ddl.create-task-graph.create-or-alter-task.o105"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-task-graph / Variant syntax / CREATE OR ALTER TASK GRAPH"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.ddl.create-task-graph.create-task-graph.o001"
@@ -282626,6 +282969,13 @@ anchor = "doc.sql.create-task-graph / Syntax"
 note = "a string literal in place of <purpose>, observed"
 
 [[obligation]]
+id = "sf.ddl.create-task-graph.create-task-graph.o155"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-task-graph / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.ddl.create-task-graph.define-task-graph.o001"
 kind = "positive"
 required = true
@@ -283289,6 +283639,13 @@ kind = "negative_neighbour"
 required = true
 anchor = "doc.sql.create-task-graph / DEFINE TASK GRAPH"
 note = "the form without its required GRAPH, observed"
+
+[[obligation]]
+id = "sf.ddl.create-task-graph.define-task-graph.o101"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-task-graph / DEFINE TASK GRAPH"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.ddl.create-task.create-or-alter-task.o001"
@@ -284267,6 +284624,13 @@ required = true
 target = "AFTER <task_name> [ , <task_name> , ... ]"
 anchor = "doc.sql.create-task / Usage notes"
 note = "101 predecessor tasks against the documented maximum of 100"
+
+[[obligation]]
+id = "sf.ddl.create-task.create-or-alter-task.o176"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-task / Variant syntax / CREATE OR ALTER TASK"
+note = "a comma before AS"
 
 [[obligation]]
 id = "sf.ddl.create-task.create-task-as.o001"
@@ -285921,6 +286285,20 @@ anchor = "doc.sql.create-task / Syntax"
 note = "a string literal in place of <purpose>, observed"
 
 [[obligation]]
+id = "sf.ddl.create-task.create-task-as.o306"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-task / Syntax"
+note = "a comma before AS"
+
+[[obligation]]
+id = "sf.ddl.create-task.create-task-as.o307"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-task / Syntax"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
 id = "sf.ddl.create-task.create-task-clone.o001"
 kind = "positive"
 required = true
@@ -287019,6 +287397,13 @@ required = true
 target = "AFTER <task_name> [ , <task_name> , ... ]"
 anchor = "doc.sql.create-task / Usage notes"
 note = "101 predecessor tasks against the documented maximum of 100"
+
+[[obligation]]
+id = "sf.ddl.create-task.define-task.o158"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-task / DEFINE TASK"
+note = "a comma before AS"
 
 [[obligation]]
 id = "sf.ddl.create-type.o001"

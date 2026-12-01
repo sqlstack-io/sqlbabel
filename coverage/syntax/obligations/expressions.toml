@@ -2377,6 +2377,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.expressions.data-types-ipaddress.o008"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.data-types-ipaddress / Specify an IPADDRESS data type"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.expressions.data-types-ipaddress.typed-literal.o001"
 kind = "positive"
 required = true
@@ -4326,6 +4333,13 @@ required = true
 target = "<column_name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.expressions.data-types-uuid.o008"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.data-types-uuid / Specify a UUID data type"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.expressions.data-types-vector.o001"

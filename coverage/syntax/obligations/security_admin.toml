@@ -18595,6 +18595,20 @@ anchor = "doc.sql.alter-feature-policy / Syntax"
 note = "omit <name>, observed"
 
 [[obligation]]
+id = "sf.security_admin.alter-feature-policy.set.o055"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-feature-policy / Syntax"
+note = "a comma before AS"
+
+[[obligation]]
+id = "sf.security_admin.alter-feature-policy.set.o056"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-feature-policy / Syntax"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
 id = "sf.security_admin.alter-feature-policy.set-tag.o001"
 kind = "positive"
 required = true
@@ -19455,6 +19469,13 @@ kind = "negative_neighbour"
 required = true
 anchor = "doc.sql.alter-ingress-policy / Syntax"
 note = "omit <yaml_body> ($$$$), observed"
+
+[[obligation]]
+id = "sf.security_admin.alter-ingress-policy.set-comment-as.o037"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-ingress-policy / Syntax"
+note = "a comma before AS"
 
 [[obligation]]
 id = "sf.security_admin.alter-ingress-policy.unset-comment.o001"
@@ -20670,6 +20691,13 @@ required = true
 target = "<name>"
 anchor = "doc.sql.alter-maintenance-policy / Syntax"
 note = "omit <name>, observed"
+
+[[obligation]]
+id = "sf.security_admin.alter-maintenance-policy.set.o025"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-maintenance-policy / Syntax"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.security_admin.alter-maintenance-policy.unset.o001"
@@ -22713,6 +22741,13 @@ anchor = "doc.sql.alter-network-policy / Syntax"
 note = "omit <name>, observed"
 
 [[obligation]]
+id = "sf.security_admin.alter-network-policy.set.o072"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-network-policy / Syntax"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
 id = "sf.security_admin.alter-network-policy.set-tag.o001"
 kind = "positive"
 required = true
@@ -23334,6 +23369,13 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.alter-network-rule.set-value-list.o030"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-network-rule / Syntax"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.security_admin.alter-network-rule.unset-value-list-comment.o001"
@@ -25825,6 +25867,13 @@ anchor = "doc.sql.alter-notification-integration-webhooks / Syntax"
 note = "omit <name>, observed"
 
 [[obligation]]
+id = "sf.security_admin.alter-notification-integration-webhooks.set.o061"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-notification-integration-webhooks / Syntax"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
 id = "sf.security_admin.alter-notification-integration-webhooks.unset-enabled-webhook-secret-webhook-body-template.o001"
 kind = "positive"
 required = true
@@ -26214,6 +26263,13 @@ anchor = "doc.sql.alter-organization-account / Syntax"
 note = "the form without its required ACCOUNT, observed"
 
 [[obligation]]
+id = "sf.security_admin.alter-organization-account.set-resource-monitor.o011"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-organization-account / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.alter-organization-account.set-tag.o004"
 kind = "negative_neighbour"
 required = true
@@ -26381,6 +26437,13 @@ required = true
 target = "<tag_name>"
 anchor = "doc.sql.alter-organization-account / Syntax"
 note = "quoted: a double-quoted identifier with blanks and mixed case, observed"
+
+[[obligation]]
+id = "sf.security_admin.alter-organization-account.set-tag.o035"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-organization-account / Syntax"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.alter-organization-account.unset.o001"
@@ -27948,6 +28011,13 @@ anchor = "doc.sql.alter-organization-user-group / Syntax"
 note = "the form without its required GROUP, observed"
 
 [[obligation]]
+id = "sf.security_admin.alter-organization-user-group.set-is-grantable-true-false.o019"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-organization-user-group / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.alter-organization-user-group.set-visibility-all-accounts.o001"
 kind = "positive"
 required = true
@@ -28206,6 +28276,13 @@ kind = "negative_neighbour"
 required = true
 anchor = "doc.sql.alter-organization-user-group / Syntax"
 note = "the form without its required GROUP, observed"
+
+[[obligation]]
+id = "sf.security_admin.alter-organization-user-group.set-visibility-all-accounts.o042"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-organization-user-group / Syntax"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.alter-organization-user.set.o001"
@@ -28527,6 +28604,20 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.security_admin.alter-organization-user.set.o053"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-organization-user / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
+id = "sf.security_admin.alter-organization-user.set.o054"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-organization-user / Syntax"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
 id = "sf.security_admin.alter-organization-user.unset.o001"
 kind = "positive"
 required = true
@@ -28679,6 +28770,13 @@ required = true
 note = "the form without its required { INTERNAL | EXTERNAL }"
 
 [[obligation]]
+id = "sf.security_admin.alter-organization.set-default-tenant-type-internal-external.o008"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-organization / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.alter-organization.set-domain-names.o001"
 kind = "positive"
 required = true
@@ -28768,6 +28866,13 @@ id = "sf.security_admin.alter-organization.set-domain-names.o011"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
+
+[[obligation]]
+id = "sf.security_admin.alter-organization.set-domain-names.o015"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-organization / Syntax"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.alter-organization.unset-domain-names.o001"
@@ -29163,6 +29268,13 @@ required = true
 target = "<name>"
 anchor = "doc.sql.alter-packages-policy / Syntax"
 note = "omit <name>, observed"
+
+[[obligation]]
+id = "sf.security_admin.alter-packages-policy.set.o059"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-packages-policy / Syntax"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.security_admin.alter-packages-policy.unset.o001"
@@ -39648,6 +39760,13 @@ anchor = "doc.sql.alter-security-integration-api-auth-external-secret-provider /
 note = "omit <name>, observed"
 
 [[obligation]]
+id = "sf.security_admin.alter-security-integration-api-auth-external-secret-provider.set.o032"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-security-integration-api-auth-external-secret-provider / Syntax / AWS Secrets Manager"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
 id = "sf.security_admin.alter-security-integration-api-auth-external-secret-provider.set.azure-key-vault.o001"
 kind = "positive"
 required = true
@@ -39870,6 +39989,13 @@ required = true
 target = "<name>"
 anchor = "doc.sql.alter-security-integration-api-auth-external-secret-provider / Syntax / Azure Key Vault"
 note = "omit <name>, observed"
+
+[[obligation]]
+id = "sf.security_admin.alter-security-integration-api-auth-external-secret-provider.set.azure-key-vault.o037"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-security-integration-api-auth-external-secret-provider / Syntax / Azure Key Vault"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.security_admin.alter-security-integration-api-auth-external-secret-provider.set.google-cloud-secret-manager.o001"
@@ -49360,6 +49486,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.security_admin.alter-share.set.o041"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-share / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.alter-share.set-tag.o001"
 kind = "positive"
 required = true
@@ -49582,6 +49715,13 @@ required = true
 target = "<tag_name>"
 anchor = "doc.sql.alter-share / Syntax"
 note = "omit <tag_name>, observed"
+
+[[obligation]]
+id = "sf.security_admin.alter-share.set-tag.o035"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-share / Syntax"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.alter-share.unset-comment.o001"
@@ -61036,6 +61176,13 @@ anchor = "doc.sql.create-account / Syntax"
 note = "the form without its required { ADMIN_PASSWORD = '<string_literal>' | ADMIN_RSA_PUBLIC_KEY = '<string_literal>' }, observed"
 
 [[obligation]]
+id = "sf.security_admin.create-account.o074"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-account / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-aggregation-policy.o001"
 kind = "positive"
 required = true
@@ -61759,6 +61906,13 @@ anchor = "doc.sql.create-api-integration / Syntax / For artifact repository"
 note = "a string literal in place of <secret_name>, observed"
 
 [[obligation]]
+id = "sf.security_admin.create-api-integration.artifact-repository-api-api-allowed-prefixes-enabled-true.o090"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-api-integration / Syntax / For artifact repository"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-api-integration.aws-api-gateway-aws-private-api-gateway-aws-gov-api-gateway-aws-gov-private-api-gateway.o001"
 kind = "positive"
 required = true
@@ -62108,6 +62262,13 @@ required = true
 target = "<integration_name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.create-api-integration.aws-api-gateway-aws-private-api-gateway-aws-gov-api-gateway-aws-gov-private-api-gateway.o059"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-api-integration / Syntax / For Amazon API Gateway"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-api-integration.azure-api-management-azure-tenant-id-azure-ad-application-id-api-allowed-prefixes.o001"
@@ -62466,6 +62627,13 @@ required = true
 target = "<integration_name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.create-api-integration.azure-api-management-azure-tenant-id-azure-ad-application-id-api-allowed-prefixes.o057"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-api-integration / Syntax / For Azure API Management"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-api-integration.external-mcp-api-allowed-prefixes-api-user-authentication-type.o001"
@@ -62991,6 +63159,13 @@ anchor = "doc.sql.create-api-integration / Parameters"
 note = "OAUTH_REFRESH_TOKEN_VALIDITY = 3,601 against the documented minimum of 3,600 when set"
 
 [[obligation]]
+id = "sf.security_admin.create-api-integration.external-mcp-api-allowed-prefixes-api-user-authentication-type.o083"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-api-integration / Syntax / For external MCP server"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-api-integration.external-mcp-api-allowed-prefixes-api-user-authentication-type.for-external-mcp-server.o001"
 kind = "positive"
 required = true
@@ -63272,6 +63447,20 @@ required = true
 target = "<integration_name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.create-api-integration.external-mcp-api-allowed-prefixes-api-user-authentication-type.for-external-mcp-server.o046"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-api-integration / Syntax / For external MCP server"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
+id = "sf.security_admin.create-api-integration.external-mcp-api-allowed-prefixes-api-user-authentication-type.for-external-mcp-server.o047"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-api-integration / Syntax / For external MCP server"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.security_admin.create-api-integration.git-https-api-api-allowed-prefixes-api-user-authentication-type.o001"
@@ -63597,6 +63786,13 @@ required = true
 target = "'https://github.com/<...>'"
 anchor = "doc.sql.create-api-integration / Syntax / For Git repository"
 note = "an unquoted URL prefix"
+
+[[obligation]]
+id = "sf.security_admin.create-api-integration.git-https-api-api-allowed-prefixes-api-user-authentication-type.o052"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-api-integration / Syntax / For Git repository"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-api-integration.git-https-api-api-allowed-prefixes-api-user-authentication-type.for-git-repository.o001"
@@ -63937,6 +64133,20 @@ required = true
 target = "'https://example.com/<...>'"
 anchor = "doc.sql.create-api-integration / Syntax / For Git repository"
 note = "an unquoted URL prefix"
+
+[[obligation]]
+id = "sf.security_admin.create-api-integration.git-https-api-api-allowed-prefixes-api-user-authentication-type.for-git-repository.o055"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-api-integration / Syntax / For Git repository"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
+id = "sf.security_admin.create-api-integration.git-https-api-api-allowed-prefixes-api-user-authentication-type.for-git-repository.o056"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-api-integration / Syntax / For Git repository"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.security_admin.create-api-integration.git-https-api-api-allowed-prefixes-enabled-true.o001"
@@ -64351,6 +64561,20 @@ required = true
 target = "<secret_name> in [ , <secret_name> , ... ]"
 anchor = "doc.sql.create-api-integration / Syntax / For Git repository"
 note = "a string literal in place of <secret_name>, observed"
+
+[[obligation]]
+id = "sf.security_admin.create-api-integration.git-https-api-api-allowed-prefixes-enabled-true.o069"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-api-integration / Syntax / For Git repository"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
+id = "sf.security_admin.create-api-integration.git-https-api-api-allowed-prefixes-enabled-true.o070"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-api-integration / Syntax / For Git repository"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.security_admin.create-api-integration.git-https-api-api-allowed-prefixes-use-privatelink-endpoint-true.o001"
@@ -64884,6 +65108,13 @@ anchor = "doc.sql.create-api-integration / Syntax / For Git repository"
 note = "a string literal in place of <secret_name>, observed"
 
 [[obligation]]
+id = "sf.security_admin.create-api-integration.git-https-api-api-allowed-prefixes-use-privatelink-endpoint-true.o089"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-api-integration / Syntax / For Git repository"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-api-integration.google-api-gateway-google-audience-api-allowed-prefixes-enabled.o001"
 kind = "positive"
 required = true
@@ -65182,6 +65413,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.security_admin.create-api-integration.google-api-gateway-google-audience-api-allowed-prefixes-enabled.o048"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-api-integration / Syntax / For Google Cloud API Gateway"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-application-role.application-role.o001"
 kind = "positive"
 required = true
@@ -65312,6 +65550,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.security_admin.create-application-role.application-role.o021"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-application-role / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-application-role.or-alter-application-role.o001"
 kind = "positive"
 required = true
@@ -65404,6 +65649,13 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.create-application-role.or-alter-application-role.o015"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-application-role / Variant syntax / CREATE OR ALTER APPLICATION ROLE"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-authentication-policy.create-authentication-policy.o001"
@@ -66034,6 +66286,13 @@ anchor = "doc.sql.create-authentication-policy / Syntax"
 note = "a string literal in place of <client_type>, observed"
 
 [[obligation]]
+id = "sf.security_admin.create-authentication-policy.create-authentication-policy.o099"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-authentication-policy / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-authentication-policy.create-or-alter-authentication.o001"
 kind = "positive"
 required = true
@@ -66632,6 +66891,13 @@ anchor = "doc.sql.create-authentication-policy / Variant syntax / CREATE OR ALTE
 note = "a string literal in place of <client_type>, observed"
 
 [[obligation]]
+id = "sf.security_admin.create-authentication-policy.create-or-alter-authentication.o094"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-authentication-policy / Variant syntax / CREATE OR ALTER AUTHENTICATION POLICY"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-authentication-policy.define-authentication-policy.o001"
 kind = "positive"
 required = true
@@ -67218,6 +67484,20 @@ anchor = "doc.sql.create-authentication-policy / DEFINE AUTHENTICATION POLICY"
 note = "a string literal in place of <client_type>, observed"
 
 [[obligation]]
+id = "sf.security_admin.create-authentication-policy.define-authentication-policy.o092"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-authentication-policy / DEFINE AUTHENTICATION POLICY"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
+id = "sf.security_admin.create-authentication-policy.define-authentication-policy.o093"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-authentication-policy / DEFINE AUTHENTICATION POLICY"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
 id = "sf.security_admin.create-backup-policy.backup-policy.o001"
 kind = "positive"
 required = true
@@ -67689,6 +67969,13 @@ anchor = "doc.sql.create-backup-policy / Parameters"
 note = "EXPIRE_AFTER_DAYS = 3,654 against the documented range 1 to 3,653 without SCHEDULE"
 
 [[obligation]]
+id = "sf.security_admin.create-backup-policy.backup-policy.o072"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-backup-policy / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-backup-policy.or-alter-backup-policy.o001"
 kind = "positive"
 required = true
@@ -67949,6 +68236,20 @@ required = true
 target = "EXPIRE_AFTER_DAYS = <days_integer>"
 anchor = "doc.sql.create-backup-policy / Parameters"
 note = "EXPIRE_AFTER_DAYS = 3,654 against the documented range 1 to 3,653 without SCHEDULE"
+
+[[obligation]]
+id = "sf.security_admin.create-backup-policy.or-alter-backup-policy.o041"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-backup-policy / Variant syntax / CREATE OR ALTER BACKUP POLICY"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
+id = "sf.security_admin.create-backup-policy.or-alter-backup-policy.o042"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-backup-policy / Variant syntax / CREATE OR ALTER BACKUP POLICY"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.security_admin.create-catalog-integration-delta-sharing.o001"
@@ -68480,6 +68781,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.security_admin.create-catalog-integration-delta-sharing.o084"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-catalog-integration-delta-sharing / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-catalog-integration-glue.o001"
 kind = "positive"
 required = true
@@ -68810,6 +69118,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.security_admin.create-catalog-integration-glue.o052"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-catalog-integration-glue / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-catalog-integration-object-storage.o001"
 kind = "positive"
 required = true
@@ -69042,6 +69357,13 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.create-catalog-integration-object-storage.o038"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-catalog-integration-object-storage / Syntax"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-catalog-integration-open-catalog.catalog-api-type-private-catalog-name-rest-authentication.o001"
@@ -69573,6 +69895,13 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.create-catalog-integration-open-catalog.catalog-api-type-private-catalog-name-rest-authentication.o084"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-catalog-integration-open-catalog / Syntax / CATALOG_API_TYPE: PRIVATE"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-catalog-integration-open-catalog.catalog-name-rest-authentication-type-oauth.o001"
@@ -70143,6 +70472,20 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.create-catalog-integration-open-catalog.catalog-name-rest-authentication-type-oauth.o090"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-catalog-integration-open-catalog / Syntax / CATALOG_API_TYPE: PUBLIC"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
+id = "sf.security_admin.create-catalog-integration-open-catalog.catalog-name-rest-authentication-type-oauth.o091"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-catalog-integration-open-catalog / Syntax / CATALOG_API_TYPE: PUBLIC"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.security_admin.create-catalog-integration-rest.o001"
@@ -70976,6 +71319,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.security_admin.create-catalog-integration-rest.o131"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-catalog-integration-rest / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-catalog-integration-snowflake-postgres.o001"
 kind = "positive"
 required = true
@@ -71283,6 +71633,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.security_admin.create-catalog-integration-snowflake-postgres.o049"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-catalog-integration-snowflake-postgres / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-connection.connection.o001"
 kind = "positive"
 required = true
@@ -71393,6 +71750,13 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.create-connection.connection.o018"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-connection / Syntax"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-connection.connection-as-replica-of.o001"
@@ -71950,6 +72314,13 @@ anchor = "doc.sql.create-data-movement-policy / Syntax"
 note = "a string literal in place of <rule_name>, observed"
 
 [[obligation]]
+id = "sf.security_admin.create-data-movement-policy.o067"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-data-movement-policy / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-database-role.create-database-role.o001"
 kind = "positive"
 required = true
@@ -72178,6 +72549,13 @@ anchor = "doc.sql.create-database-role / Variant syntax / CREATE OR ALTER DATABA
 note = "omit <name>, observed"
 
 [[obligation]]
+id = "sf.security_admin.create-database-role.create-or-alter-database.o033"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-database-role / Variant syntax / CREATE OR ALTER DATABASE ROLE"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-database-role.define-database-role.o001"
 kind = "positive"
 required = true
@@ -72252,6 +72630,13 @@ kind = "negative_neighbour"
 required = true
 anchor = "doc.sql.create-database-role / Syntax"
 note = "the form without its required ROLE, observed"
+
+[[obligation]]
+id = "sf.security_admin.create-database-role.define-database-role.o020"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-database-role / DEFINE DATABASE ROLE"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-external-access-integration.o001"
@@ -72799,6 +73184,13 @@ required = true
 target = "<secret_name_2> in [ , <secret_name_2> , ... ]"
 anchor = "doc.sql.create-external-access-integration / Syntax"
 note = "a string literal in place of <secret_name_2>, observed"
+
+[[obligation]]
+id = "sf.security_admin.create-external-access-integration.o090"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-external-access-integration / Syntax"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-failover-group.as-replica-of.o001"
@@ -73957,6 +74349,20 @@ anchor = "doc.sql.create-failover-group / Parameters"
 note = "REPLICATION_SCHEDULE = '11,521 MINUTE' against the documented maximum of 11,520"
 
 [[obligation]]
+id = "sf.security_admin.create-failover-group.object-types-allowed-accounts.o143"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-failover-group / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
+id = "sf.security_admin.create-failover-group.object-types-allowed-accounts.o144"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-failover-group / Syntax"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
 id = "sf.security_admin.create-feature-policy.o001"
 kind = "positive"
 required = true
@@ -74185,6 +74591,13 @@ anchor = "doc.sql.create-feature-policy / Syntax"
 note = "a string literal in place of <type>, observed"
 
 [[obligation]]
+id = "sf.security_admin.create-feature-policy.o054"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-feature-policy / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-ingress-policy.o001"
 kind = "positive"
 required = true
@@ -74339,6 +74752,13 @@ kind = "negative_neighbour"
 required = true
 anchor = "doc.sql.create-ingress-policy / Syntax"
 note = "omit <yaml_body> ($$$$), observed"
+
+[[obligation]]
+id = "sf.security_admin.create-ingress-policy.o042"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-ingress-policy / Syntax"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-integration.o001"
@@ -74509,6 +74929,13 @@ required = true
 target = "<object_name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.create-integration.o027"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-integration / Syntax"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-join-policy.o001"
@@ -74884,6 +75311,13 @@ anchor = "doc.sql.create-maintenance-policy / Parameters"
 note = "an unquoted schedule"
 
 [[obligation]]
+id = "sf.security_admin.create-maintenance-policy.o029"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-maintenance-policy / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-managed-account.o001"
 kind = "positive"
 required = true
@@ -75058,6 +75492,13 @@ required = true
 target = "<username>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.create-managed-account.o028"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-managed-account / Syntax"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-masking-policy.masking-policy-as-returns.o001"
@@ -75805,6 +76246,13 @@ anchor = "doc.sql.create-multi-party-approval-policy / Syntax"
 note = "omit <policy_rules_yaml> ($$$$), observed"
 
 [[obligation]]
+id = "sf.security_admin.create-multi-party-approval-policy.o039"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-multi-party-approval-policy / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-network-policy.create-network-policy.o001"
 kind = "positive"
 required = true
@@ -76267,6 +76715,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.security_admin.create-network-policy.create-network-policy.o072"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-network-policy / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-network-policy.create-or-alter-network.o001"
 kind = "positive"
 required = true
@@ -76699,6 +77154,20 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.security_admin.create-network-policy.create-or-alter-network.o067"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-network-policy / Variant syntax / CREATE OR ALTER NETWORK POLICY"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
+id = "sf.security_admin.create-network-policy.create-or-alter-network.o068"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-network-policy / Variant syntax / CREATE OR ALTER NETWORK POLICY"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
 id = "sf.security_admin.create-network-policy.define-network-policy.o001"
 kind = "positive"
 required = true
@@ -77119,6 +77588,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.security_admin.create-network-policy.define-network-policy.o065"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-network-policy / DEFINE NETWORK POLICY"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-network-rule.create-network-rule-type.o001"
 kind = "positive"
 required = true
@@ -77413,6 +77889,20 @@ anchor = "doc.sql.create-network-rule / Syntax"
 note = "1,000 values in VALUE_LIST; no documented bound"
 
 [[obligation]]
+id = "sf.security_admin.create-network-rule.create-network-rule-type.o049"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-network-rule / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
+id = "sf.security_admin.create-network-rule.create-network-rule-type.o050"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-network-rule / Syntax"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
 id = "sf.security_admin.create-network-rule.create-or-alter-network.o001"
 kind = "positive"
 required = true
@@ -77688,6 +78178,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.security_admin.create-network-rule.create-or-alter-network.o044"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-network-rule / Variant syntax / CREATE OR ALTER NETWORK RULE"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-network-rule.define-network-rule.o001"
 kind = "positive"
 required = true
@@ -77949,6 +78446,13 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.create-network-rule.define-network-rule.o042"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-network-rule / DEFINE NETWORK RULE"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-notification-integration-email.o001"
@@ -78362,6 +78866,13 @@ anchor = "doc.sql.create-notification-integration-email / Parameters"
 note = "a DEFAULT_SUBJECT of 257 characters against the documented maximum of 256"
 
 [[obligation]]
+id = "sf.security_admin.create-notification-integration-email.o081"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-notification-integration-email / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-notification-integration-multi-queue.o001"
 kind = "positive"
 required = true
@@ -78655,6 +79166,13 @@ anchor = "doc.sql.create-notification-integration-multi-queue / Parameters"
 note = "an AWS_SNS queue and a GCP_PUBSUB queue in one list"
 
 [[obligation]]
+id = "sf.security_admin.create-notification-integration-multi-queue.o046"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-notification-integration-multi-queue / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-notification-integration-queue-inbound-azure.o001"
 kind = "positive"
 required = true
@@ -78923,6 +79441,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.security_admin.create-notification-integration-queue-inbound-azure.o043"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-notification-integration-queue-inbound-azure / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-notification-integration-queue-inbound-gcp.o001"
 kind = "positive"
 required = true
@@ -79132,6 +79657,13 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.create-notification-integration-queue-inbound-gcp.o034"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-notification-integration-queue-inbound-gcp / Syntax"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-notification-integration-queue-outbound-aws.o001"
@@ -79384,6 +79916,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.security_admin.create-notification-integration-queue-outbound-aws.o040"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-notification-integration-queue-outbound-aws / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-notification-integration-queue-outbound-azure.o001"
 kind = "positive"
 required = true
@@ -79634,6 +80173,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.security_admin.create-notification-integration-queue-outbound-azure.o040"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-notification-integration-queue-outbound-azure / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-notification-integration-queue-outbound-gcp.o001"
 kind = "positive"
 required = true
@@ -79855,6 +80401,13 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.create-notification-integration-queue-outbound-gcp.o036"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-notification-integration-queue-outbound-gcp / Syntax"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-notification-integration-webhooks.o001"
@@ -80259,6 +80812,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.security_admin.create-notification-integration-webhooks.o062"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-notification-integration-webhooks / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-organization-account.o001"
 kind = "positive"
 required = true
@@ -80644,6 +81204,13 @@ kind = "negative_neighbour"
 required = true
 anchor = "doc.sql.create-organization-account / Syntax"
 note = "the form without its required { ADMIN_PASSWORD = '<string_literal>' | ADMIN_RSA_PUBLIC_KEY = <string> }, observed"
+
+[[obligation]]
+id = "sf.security_admin.create-organization-account.o061"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-organization-account / Syntax"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-organization-listing.as.o001"
@@ -81970,6 +82537,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.security_admin.create-organization-user.o055"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-organization-user / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-organization-user-group.o001"
 kind = "positive"
 required = true
@@ -82083,6 +82657,13 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.create-organization-user-group.o019"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-organization-user-group / Syntax"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-packages-policy.o001"
@@ -82483,6 +83064,20 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.create-packages-policy.o063"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-packages-policy / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
+id = "sf.security_admin.create-packages-policy.o064"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-packages-policy / Syntax"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.security_admin.create-password-policy.o001"
@@ -83486,6 +84081,13 @@ required = true
 target = "PASSWORD_HISTORY = <integer>"
 anchor = "doc.sql.create-password-policy / Optional parameters"
 note = "PASSWORD_HISTORY = 25 against the documented maximum of 24"
+
+[[obligation]]
+id = "sf.security_admin.create-password-policy.o151"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-password-policy / Syntax"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-privacy-policy.o001"
@@ -84986,6 +85588,20 @@ anchor = "doc.sql.create-replication-group / Parameters"
 note = "REPLICATION_SCHEDULE = '11,521 MINUTE' against the documented maximum of 11,520"
 
 [[obligation]]
+id = "sf.security_admin.create-replication-group.object-types-allowed-accounts.o138"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-replication-group / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
+id = "sf.security_admin.create-replication-group.object-types-allowed-accounts.o139"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-replication-group / Syntax"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
 id = "sf.security_admin.create-resource-monitor.o001"
 kind = "positive"
 required = true
@@ -86079,6 +86695,13 @@ anchor = "doc.sql.create-resource-monitor / Parameters"
 note = "a number in place of <user_name>"
 
 [[obligation]]
+id = "sf.security_admin.create-resource-monitor.o241"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-resource-monitor / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-role.create-or-alter-role.o001"
 kind = "positive"
 required = true
@@ -86171,6 +86794,13 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.create-role.create-or-alter-role.o015"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-role / Variant syntax / CREATE OR ALTER ROLE"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-role.create-role.o001"
@@ -86482,6 +87112,13 @@ anchor = "doc.sql.create-role / Parameters"
 note = "a tag value of 257 characters against the documented maximum of 256"
 
 [[obligation]]
+id = "sf.security_admin.create-role.create-role.o047"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-role / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-role.define-role.o001"
 kind = "positive"
 required = true
@@ -86562,6 +87199,13 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.create-role.define-role.o013"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-role / DEFINE ROLE"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-row-access-policy.or-alter-row-access.o001"
@@ -88907,6 +89551,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.security_admin.create-secret.create-or-alter-secret.o277"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-secret / CREATE OR ALTER SECRET"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-secret.create-secret-type-cloud-provider-token.o001"
 kind = "positive"
 required = true
@@ -89243,6 +89894,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.security_admin.create-secret.create-secret-type-cloud-provider-token.o052"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-secret / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-secret.create-secret-type-generic-string.o001"
 kind = "positive"
 required = true
@@ -89553,6 +90211,20 @@ required = true
 target = "<tag_name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.create-secret.create-secret-type-generic-string.o048"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-secret / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
+id = "sf.security_admin.create-secret.create-secret-type-generic-string.o049"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-secret / Syntax"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.security_admin.create-secret.create-secret-type-oauth2.o001"
@@ -89956,6 +90628,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.security_admin.create-secret.create-secret-type-oauth2.o061"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-secret / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-secret.create-secret-type-oauth2.syntax.o001"
 kind = "positive"
 required = true
@@ -90338,6 +91017,20 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.security_admin.create-secret.create-secret-type-oauth2.syntax.o058"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-secret / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
+id = "sf.security_admin.create-secret.create-secret-type-oauth2.syntax.o059"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-secret / Syntax"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
 id = "sf.security_admin.create-secret.create-secret-type-password.o001"
 kind = "positive"
 required = true
@@ -90677,6 +91370,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.security_admin.create-secret.create-secret-type-password.o052"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-secret / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-secret.create-secret-type-symmetric-key.o001"
 kind = "positive"
 required = true
@@ -90939,6 +91639,13 @@ required = true
 target = "<tag_name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.create-secret.create-secret-type-symmetric-key.o041"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-secret / Syntax"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-secret.create-secret-type-workload-identity-federation.o001"
@@ -91224,6 +91931,13 @@ required = true
 target = "<tag_name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.create-secret.create-secret-type-workload-identity-federation.o044"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-secret / Syntax"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-secret.define-secret.o001"
@@ -92594,6 +93308,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.security_admin.create-secret.define-secret.o206"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-secret / DEFINE SECRET"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-security-integration.o001"
 kind = "positive"
 required = true
@@ -92743,6 +93464,13 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.create-security-integration.o025"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-security-integration / Syntax"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-security-integration-api-auth-external-secret-provider.o001"
@@ -93223,6 +93951,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.security_admin.create-security-integration-api-auth-external-secret-provider.o075"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-security-integration-api-auth-external-secret-provider / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-security-integration-api-auth.false.o001"
 kind = "positive"
 required = true
@@ -93616,6 +94351,20 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.create-security-integration-api-auth.false.o063"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-security-integration-api-auth / Syntax / OAuth: Client credentials"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
+id = "sf.security_admin.create-security-integration-api-auth.false.o064"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-security-integration-api-auth / Syntax / OAuth: Client credentials"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.security_admin.create-security-integration-api-auth.false-oauth-assertion-issuer.o001"
@@ -94027,6 +94776,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.security_admin.create-security-integration-api-auth.false-oauth-assertion-issuer.o066"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-security-integration-api-auth / Syntax / OAuth: JWT bearer flow"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-security-integration-api-auth.false.oauth-authorization-code-grant-flow.o001"
 kind = "positive"
 required = true
@@ -94409,6 +95165,20 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.security_admin.create-security-integration-api-auth.false.oauth-authorization-code-grant-flow.o062"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-security-integration-api-auth / Syntax / OAuth: Authorization code grant flow"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
+id = "sf.security_admin.create-security-integration-api-auth.false.oauth-authorization-code-grant-flow.o063"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-security-integration-api-auth / Syntax / OAuth: Authorization code grant flow"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
 id = "sf.security_admin.create-security-integration-aws-iam.o001"
 kind = "positive"
 required = true
@@ -94570,6 +95340,13 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.create-security-integration-aws-iam.o026"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-security-integration-aws-iam / Syntax"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-security-integration-oauth-external.o001"
@@ -95551,6 +96328,13 @@ required = true
 target = "EXTERNAL_OAUTH_JWS_KEYS_URL = ( '<string_literal>' [ , ... ] )"
 anchor = "doc.sql.create-security-integration-oauth-external / Parameters"
 note = "4 JWS key URLs against the documented maximum of 3"
+
+[[obligation]]
+id = "sf.security_admin.create-security-integration-oauth-external.o154"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-security-integration-oauth-external / Syntax"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-security-integration-oauth-snowflake.custom-oauth-client-type-oauth-redirect-uri.o001"
@@ -96645,6 +97429,20 @@ required = true
 target = "OAUTH_REFRESH_TOKEN_VALIDITY = <integer>"
 anchor = "doc.sql.create-security-integration-oauth-snowflake / Parameters"
 note = "OAUTH_REFRESH_TOKEN_VALIDITY = 7,776,001 against the documented range 3,600 to 7,776,000"
+
+[[obligation]]
+id = "sf.security_admin.create-security-integration-oauth-snowflake.custom-oauth-client-type-oauth-redirect-uri.o174"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-security-integration-oauth-snowflake / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
+id = "sf.security_admin.create-security-integration-oauth-snowflake.custom-oauth-client-type-oauth-redirect-uri.o175"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-security-integration-oauth-snowflake / Syntax"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.security_admin.create-security-integration-oauth-snowflake.oauth-redirect-uri.o001"
@@ -97813,6 +98611,13 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.security_admin.create-security-integration-oidc.oidc-allowed-google-hosted-domains.o070"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-security-integration-oidc / Syntax / Managed provider (Google)"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-security-integration-oidc.oidc-allowed-msft-tenants.o001"
 kind = "positive"
 required = true
@@ -98256,6 +99061,20 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.create-security-integration-oidc.oidc-allowed-msft-tenants.o070"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-security-integration-oidc / Syntax / Managed provider (Microsoft)"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
+id = "sf.security_admin.create-security-integration-oidc.oidc-allowed-msft-tenants.o071"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-security-integration-oidc / Syntax / Managed provider (Microsoft)"
+note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
 id = "sf.security_admin.create-security-integration-oidc.oidc-issuer-oidc-client-id-oidc-client-secret-oidc-token-user-mapping-claim.o001"
@@ -99012,6 +99831,13 @@ required = true
 target = "OIDC_PROVIDER = 'CUSTOM'"
 anchor = "doc.sql.create-security-integration-oidc / Parameters"
 note = "OIDC_PROVIDER omitted, which the Parameters give as Default: CUSTOM, observed"
+
+[[obligation]]
+id = "sf.security_admin.create-security-integration-oidc.oidc-issuer-oidc-client-id-oidc-client-secret-oidc-token-user-mapping-claim.o117"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-security-integration-oidc / Syntax / Custom provider"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-security-integration-saml2.o001"
@@ -99792,6 +100618,13 @@ anchor = "doc.sql.create-security-integration-saml2 / Syntax"
 note = "the form without its required { METADATA_URL = '<string_literal>' | <idp_parameters> }, observed"
 
 [[obligation]]
+id = "sf.security_admin.create-security-integration-saml2.o125"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-security-integration-saml2 / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-security-integration-scim.o001"
 kind = "positive"
 required = true
@@ -100105,6 +100938,13 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.create-security-integration-scim.o051"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-security-integration-scim / Syntax"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-session-policy.o001"
@@ -100855,6 +101695,13 @@ anchor = "doc.sql.create-session-policy / Syntax"
 note = "a comma between two properties; the page does not allow one"
 
 [[obligation]]
+id = "sf.security_admin.create-session-policy.o167"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-session-policy / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-share.create-or-alter-share.o001"
 kind = "positive"
 required = true
@@ -100947,6 +101794,13 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.create-share.create-or-alter-share.o015"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-share / Variant syntax / CREATE OR ALTER SHARE"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-share.create-share.o001"
@@ -101109,6 +101963,20 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.security_admin.create-share.create-share.o026"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-share / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
+id = "sf.security_admin.create-share.create-share.o027"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-share / Syntax"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
 id = "sf.security_admin.create-share.define-share.o001"
 kind = "positive"
 required = true
@@ -101189,6 +102057,13 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.create-share.define-share.o013"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-share / DEFINE SHARE"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-snapshot-policy.o001"
@@ -101692,6 +102567,13 @@ required = true
 target = "'{ <num> MINUTE | <num> HOUR | USING CRON <expr> <time_zone> }'"
 anchor = "doc.sql.create-snapshot-policy / Parameters"
 note = "an unquoted schedule"
+
+[[obligation]]
+id = "sf.security_admin.create-snapshot-policy.o076"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-snapshot-policy / Syntax"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-storage-integration.o001"
@@ -102273,6 +103155,13 @@ anchor = "doc.sql.create-storage-integration / Parameters"
 note = "an unquoted storage location"
 
 [[obligation]]
+id = "sf.security_admin.create-storage-integration.o092"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-storage-integration / Syntax"
+note = "a comma after the last item, before the statement's end"
+
+[[obligation]]
 id = "sf.security_admin.create-storage-integration-postgres-internal.o001"
 kind = "positive"
 required = true
@@ -102476,6 +103365,13 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.create-storage-integration-postgres-internal.o033"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-storage-integration-postgres-internal / Syntax"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.create-storage-lifecycle-policy.o001"
@@ -105096,6 +105992,13 @@ required = true
 target = "'<tag_value>'"
 anchor = "doc.sql.create-user / Parameters"
 note = "a tag value of 257 characters against the documented maximum of 256"
+
+[[obligation]]
+id = "sf.security_admin.create-user.o328"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-user / Syntax"
+note = "a comma after the last item, before the statement's end"
 
 [[obligation]]
 id = "sf.security_admin.desc-aggregation-policy.o001"

@@ -14766,6 +14766,13 @@ anchor = "doc.sql.merge / Syntax"
 note = "AS after the target table, with no alias"
 
 [[obligation]]
+id = "sf.dml.merge.o119"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.merge / Syntax"
+note = "a comma between SET and v1"
+
+[[obligation]]
 id = "sf.dml.put.o001"
 kind = "positive"
 required = true

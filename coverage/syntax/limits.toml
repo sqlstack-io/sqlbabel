@@ -89902,3 +89902,1991 @@ sql = "ALTER TAG v1 SET COMMENT == 'm' ;"
 expect = "observe"
 context = "raw"
 
+[[limit]]
+form = "sf.ddl.create-artifact-repository"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-artifact-repository / Syntax"
+sql = "CREATE ARTIFACT REPOSITORY v1 TYPE = PYPI , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-contact"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-contact / Syntax"
+sql = "CREATE CONTACT v1 URL = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-dcm-project"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-dcm-project / Syntax"
+sql = "CREATE DCM PROJECT v1 COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-external-consumer"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-external-consumer / Syntax"
+sql = "CREATE EXTERNAL CONSUMER v1 EMAIL = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-external-volume"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-external-volume / Syntax"
+sql = "CREATE EXTERNAL VOLUME v1 STORAGE_LOCATIONS = ( ( NAME = 'm' ) ) , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-git-repository"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-git-repository / Syntax"
+sql = "CREATE GIT REPOSITORY v1 ORIGIN = m1 API_INTEGRATION = i1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-image-repository"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-image-repository / Syntax"
+sql = "CREATE IMAGE REPOSITORY v1 COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-model-monitor.gateway-function-warehouse-refresh-interval"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-model-monitor / Syntax / Gateway model monitor"
+sql = "CREATE MODEL MONITOR v1 WITH MODEL = v1 GATEWAY = v1 FUNCTION = 'm' WAREHOUSE = v1 REFRESH_INTERVAL = m1 AGGREGATION_WINDOW = '1 days' , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-model-monitor.version-function-source-warehouse"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-model-monitor / Syntax / Model version monitor"
+sql = "CREATE MODEL MONITOR v1 WITH MODEL = v1 VERSION = 'm' FUNCTION = 'm' SOURCE = v1 WAREHOUSE = v1 REFRESH_INTERVAL = m1 AGGREGATION_WINDOW = '1 days' TIMESTAMP_COLUMN = v1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-restricted-session-scope.or-alter-restricted-session"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-restricted-session-scope / Variant syntax / CREATE OR ALTER RESTRICTED SESSION SCOPE"
+sql = "CREATE OR ALTER RSS v1 AS $$v1 $$ , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-restricted-session-scope.restricted-session-scope-rss"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-restricted-session-scope / Syntax"
+sql = "CREATE RSS v1 AS $$v1 $$ , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-sequence.create-or-alter-sequence"
+kind = "negative_neighbour"
+note = "a comma between 1 and INCREMENT"
+anchor = "doc.sql.create-sequence / Variant syntax / CREATE OR ALTER SEQUENCE"
+sql = "CREATE OR ALTER SEQUENCE v1 WITH START WITH = 1 , INCREMENT BY = 1 ORDER COMMENT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-sequence.define-sequence"
+kind = "negative_neighbour"
+note = "a comma between 1 and INCREMENT"
+anchor = "doc.sql.create-sequence / DEFINE SEQUENCE"
+sql = "DEFINE SEQUENCE d1.s1.v1 WITH START WITH = 1 , INCREMENT BY = 1 ORDER COMMENT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-table-constraint.create-table"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-table-constraint / Syntax for out-of-line constraints"
+sql = "CREATE TABLE v1 ( v1 INT ) , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-table-constraint.create-table-inlineuniquepk-inlinefk"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-table-constraint / Syntax for inline constraints"
+sql = "CREATE TABLE v1 ( v1 INT UNIQUE ) , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-tag.create-or-alter-tag"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-tag / Variant syntax / CREATE OR ALTER TAG"
+sql = "CREATE OR ALTER TAG v1 COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-tag.create-tag"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-tag / Syntax"
+sql = "CREATE TAG v1 COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-tag.define-tag"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-tag / DEFINE TAG"
+sql = "DEFINE TAG d1.s1.v1 COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-task-graph.create-or-alter-task"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-task-graph / Variant syntax / CREATE OR ALTER TASK GRAPH"
+sql = "CREATE OR ALTER TASK GRAPH v1 CONFIG = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-task-graph.create-task-graph"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-task-graph / Syntax"
+sql = "CREATE TASK GRAPH v1 CONFIG = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-task-graph.define-task-graph"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-task-graph / DEFINE TASK GRAPH"
+sql = "DEFINE TASK GRAPH d1.s1.v1 ROOTS = ( ) , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-task.create-or-alter-task"
+kind = "negative_neighbour"
+note = "a comma before AS"
+anchor = "doc.sql.create-task / Variant syntax / CREATE OR ALTER TASK"
+sql = "CREATE OR ALTER TASK v1 CONFIG = m1 , AS SELECT 1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-task.create-task-as"
+kind = "negative_neighbour"
+note = "a comma before AS"
+anchor = "doc.sql.create-task / Syntax"
+sql = "CREATE TASK v1 CONFIG = m1 , AS SELECT 1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-task.define-task"
+kind = "negative_neighbour"
+note = "a comma before AS"
+anchor = "doc.sql.create-task / DEFINE TASK"
+sql = "DEFINE TASK d1.s1.v1 CONFIG = m1 , AS SELECT 1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.dml.merge"
+kind = "negative_neighbour"
+note = "a comma between SET and v1"
+anchor = "doc.sql.merge / Syntax"
+sql = "MERGE INTO v1 USING t2 ON v1.c1 = t2.c1 WHEN MATCHED THEN UPDATE SET , v1 = 1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.expressions.data-types-ipaddress"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.data-types-ipaddress / Specify an IPADDRESS data type"
+sql = "CREATE OR REPLACE TEMPORARY TABLE t1 ( c1 IPADDRESS ) , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.expressions.data-types-uuid"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.data-types-uuid / Specify a UUID data type"
+sql = "CREATE OR REPLACE TEMPORARY TABLE t1 ( c1 UUID ) , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.limit.fetch"
+kind = "negative_neighbour"
+note = "a comma between t1 and OFFSET"
+anchor = "doc.constructs.limit / Syntax / ANSI syntax"
+sql = "SELECT 1 FROM t1 , OFFSET 1 FETCH 1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.match-recognize.match-recognize-pattern-define-as"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.constructs.match_recognize / Syntax"
+sql = "SELECT * FROM t1 MATCH_RECOGNIZE ( ORDER BY 1 PATTERN ( a ) DEFINE a AS 1 ) , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.operators-query.except"
+kind = "negative_neighbour"
+note = "a comma between ) and EXCEPT"
+anchor = "doc.operators-query / MINUS , EXCEPT / Syntax"
+sql = "SELECT * FROM ( SELECT 1 ) , EXCEPT SELECT 1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.operators-query.intersect"
+kind = "negative_neighbour"
+note = "a comma between ) and INTERSECT"
+anchor = "doc.operators-query / INTERSECT / Syntax"
+sql = "SELECT * FROM ( SELECT 1 ) , INTERSECT SELECT 1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.operators-query.intersect-minus-except-union"
+kind = "negative_neighbour"
+note = "a comma between ) and INTERSECT"
+anchor = "doc.operators-query / General syntax"
+sql = "SELECT * FROM ( SELECT 1 ) , INTERSECT SELECT 1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.operators-query.minus"
+kind = "negative_neighbour"
+note = "a comma between ) and MINUS"
+anchor = "doc.operators-query / MINUS , EXCEPT / Syntax"
+sql = "SELECT * FROM ( SELECT 1 ) , MINUS SELECT 1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.pivot"
+kind = "negative_neighbour"
+note = "a comma between ( and 1"
+anchor = "doc.constructs.pivot / Syntax"
+sql = "SELECT 1 FROM t1 PIVOT ( SUM ( v1 ) FOR c1 IN ( , 1 ) ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.semantic-view"
+kind = "negative_neighbour"
+note = "a comma between m1 and FACTS"
+anchor = "doc.constructs.semantic_view / Syntax"
+sql = "SELECT * FROM SEMANTIC_VIEW ( sv1 METRICS m1 , FACTS f1 ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.unpivot"
+kind = "negative_neighbour"
+note = "a comma between ( and v1"
+anchor = "doc.constructs.unpivot / Syntax"
+sql = "SELECT 1 FROM t1 UNPIVOT ( c1 FOR v1 IN ( , v1 ) ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.alter-feature-policy.set"
+kind = "negative_neighbour"
+note = "a comma before AS"
+anchor = "doc.sql.alter-feature-policy / Syntax"
+sql = "ALTER FEATURE POLICY IF EXISTS v1 SET BLOCKED_OBJECT_TYPES_FOR_CREATION = ( DATABASES , DYNAMIC_TABLES ) COMMENT = 'm' , AS $$m: 1 $$ ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.alter-ingress-policy.set-comment-as"
+kind = "negative_neighbour"
+note = "a comma before AS"
+anchor = "doc.sql.alter-ingress-policy / Syntax"
+sql = "ALTER INGRESS POLICY v1 SET COMMENT = 'm' , AS $$$$ ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.alter-organization-account.set-resource-monitor"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.alter-organization-account / Syntax"
+sql = "ALTER ORGANIZATION SET RESOURCE_MONITOR = v1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.alter-organization-account.set-tag"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.alter-organization-account / Syntax"
+sql = "ALTER ORGANIZATION ACCOUNT SET v1 = 'm' , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.alter-organization-user-group.set-is-grantable-true-false"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.alter-organization-user-group / Syntax"
+sql = "ALTER ORGANIZATION USER v1 SET IS_GRANTABLE = TRUE , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.alter-organization-user-group.set-visibility-all-accounts"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.alter-organization-user-group / Syntax"
+sql = "ALTER ORGANIZATION USER v1 SET VISIBILITY = ALL , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.alter-organization-user.set"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.alter-organization-user / Syntax"
+sql = "ALTER ORGANIZATION v1 SET COMMENT = 'm' , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.alter-organization.set-default-tenant-type-internal-external"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.alter-organization / Syntax"
+sql = "ALTER ORGANIZATION SET DEFAULT_TENANT_TYPE = INTERNAL , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.alter-organization.set-domain-names"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.alter-organization / Syntax"
+sql = "ALTER ORGANIZATION SET DOMAIN_NAMES = ( ) , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.alter-share.set"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.alter-share / Syntax"
+sql = "ALTER SHARE v1 SET COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.alter-share.set-tag"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.alter-share / Syntax"
+sql = "ALTER SHARE v1 SET v1 = 'm' , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-account"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-account / Syntax"
+sql = "CREATE ACCOUNT v1 ADMIN_NAME = 'm' EMAIL = 'm' EDITION = STANDARD , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-api-integration.artifact-repository-api-api-allowed-prefixes-enabled-true"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-api-integration / Syntax / For artifact repository"
+sql = "CREATE API INTEGRATION i1 API_PROVIDER = artifact_repository_api API_ALLOWED_PREFIXES = ( ) ENABLED = TRUE , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-api-integration.aws-api-gateway-aws-private-api-gateway-aws-gov-api-gateway-aws-gov-private-api-gateway"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-api-integration / Syntax / For Amazon API Gateway"
+sql = "CREATE API INTEGRATION i1 API_PROVIDER = aws_api_gateway API_AWS_ROLE_ARN = 'm' API_ALLOWED_PREFIXES = ( ) ENABLED = TRUE , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-api-integration.azure-api-management-azure-tenant-id-azure-ad-application-id-api-allowed-prefixes"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-api-integration / Syntax / For Azure API Management"
+sql = "CREATE API INTEGRATION i1 API_PROVIDER = azure_api_management AZURE_TENANT_ID = 'm' AZURE_AD_APPLICATION_ID = 'm' API_ALLOWED_PREFIXES = ( ) ENABLED = TRUE , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-api-integration.external-mcp-api-allowed-prefixes-api-user-authentication-type"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-api-integration / Syntax / For external MCP server"
+sql = "CREATE API INTEGRATION i1 API_PROVIDER = external_mcp API_ALLOWED_PREFIXES = ( ) API_USER_AUTHENTICATION = ( TYPE = OAUTH2 OAUTH_CLIENT_ID = 'm' OAUTH_CLIENT_SECRET = 'm' OAUTH_TOKEN_ENDPOINT = 'm' OAUTH_AUTHORIZATION_ENDPOINT = 'm' ) ENABLED = TRUE , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-api-integration.external-mcp-api-allowed-prefixes-api-user-authentication-type.for-external-mcp-server"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-api-integration / Syntax / For external MCP server"
+sql = "CREATE API INTEGRATION i1 API_PROVIDER = external_mcp API_ALLOWED_PREFIXES = ( ) API_USER_AUTHENTICATION = ( TYPE = OAUTH_DYNAMIC_CLIENT OAUTH_RESOURCE_URL = 'm' ) ENABLED = TRUE , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-api-integration.git-https-api-api-allowed-prefixes-api-user-authentication-type"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-api-integration / Syntax / For Git repository"
+sql = "CREATE API INTEGRATION i1 API_PROVIDER = git_https_api API_ALLOWED_PREFIXES = ( ) API_USER_AUTHENTICATION = ( TYPE = SNOWFLAKE_GITHUB_APP ) ENABLED = TRUE , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-api-integration.git-https-api-api-allowed-prefixes-api-user-authentication-type.for-git-repository"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-api-integration / Syntax / For Git repository"
+sql = "CREATE API INTEGRATION i1 API_PROVIDER = git_https_api API_ALLOWED_PREFIXES = ( 'https://example.com/' ) API_USER_AUTHENTICATION = ( TYPE = OAUTH2 ) ENABLED = TRUE , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-api-integration.git-https-api-api-allowed-prefixes-enabled-true"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-api-integration / Syntax / For Git repository"
+sql = "CREATE API INTEGRATION i1 API_PROVIDER = git_https_api API_ALLOWED_PREFIXES = ( ) ENABLED = TRUE , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-api-integration.git-https-api-api-allowed-prefixes-use-privatelink-endpoint-true"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-api-integration / Syntax / For Git repository"
+sql = "CREATE API INTEGRATION i1 API_PROVIDER = git_https_api API_ALLOWED_PREFIXES = ( ) USE_PRIVATELINK_ENDPOINT = TRUE ENABLED = TRUE , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-api-integration.google-api-gateway-google-audience-api-allowed-prefixes-enabled"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-api-integration / Syntax / For Google Cloud API Gateway"
+sql = "CREATE API INTEGRATION i1 API_PROVIDER = google_api_gateway GOOGLE_AUDIENCE = 'm' API_ALLOWED_PREFIXES = ( ) ENABLED = TRUE , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-application-role.application-role"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-application-role / Syntax"
+sql = "CREATE APPLICATION ROLE v1 COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-application-role.or-alter-application-role"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-application-role / Variant syntax / CREATE OR ALTER APPLICATION ROLE"
+sql = "CREATE OR ALTER APPLICATION ROLE v1 COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-authentication-policy.create-authentication-policy"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-authentication-policy / Syntax"
+sql = "CREATE AUTHENTICATION POLICY v1 COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-authentication-policy.create-or-alter-authentication"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-authentication-policy / Variant syntax / CREATE OR ALTER AUTHENTICATION POLICY"
+sql = "CREATE OR ALTER AUTHENTICATION POLICY v1 COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-authentication-policy.define-authentication-policy"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-authentication-policy / DEFINE AUTHENTICATION POLICY"
+sql = "DEFINE AUTHENTICATION POLICY d1.s1.v1 COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-backup-policy.backup-policy"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-backup-policy / Syntax"
+sql = "CREATE BACKUP POLICY v1 COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-backup-policy.or-alter-backup-policy"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-backup-policy / Variant syntax / CREATE OR ALTER BACKUP POLICY"
+sql = "CREATE OR ALTER BACKUP POLICY v1 COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-catalog-integration-delta-sharing"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-catalog-integration-delta-sharing / Syntax"
+sql = "CREATE CATALOG INTEGRATION v1 CATALOG_SOURCE = DELTA_SHARING TABLE_FORMAT = DELTA REST_CONFIG = ( CATALOG_URI = 'm' CATALOG_NAME = 'shares/<share_name>' ACCESS_DELEGATION_MODE = VENDED_CREDENTIALS ) REST_AUTHENTICATION = ( ) ENABLED = TRUE , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-catalog-integration-glue"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-catalog-integration-glue / Syntax"
+sql = "CREATE CATALOG INTEGRATION v1 CATALOG_SOURCE = GLUE TABLE_FORMAT = ICEBERG GLUE_AWS_ROLE_ARN = 'm' GLUE_CATALOG_ID = m1 ENABLED = TRUE , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-catalog-integration-object-storage"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-catalog-integration-object-storage / Syntax"
+sql = "CREATE CATALOG INTEGRATION v1 CATALOG_SOURCE = OBJECT_STORE TABLE_FORMAT = NONE ENABLED = TRUE , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-catalog-integration-open-catalog.catalog-api-type-private-catalog-name-rest-authentication"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-catalog-integration-open-catalog / Syntax / CATALOG_API_TYPE: PRIVATE"
+sql = "CREATE CATALOG INTEGRATION v1 CATALOG_SOURCE = POLARIS TABLE_FORMAT = ICEBERG REST_CONFIG = ( CATALOG_URI = 'm' CATALOG_API_TYPE = PRIVATE CATALOG_NAME = 'm' ) REST_AUTHENTICATION = ( TYPE = OAUTH OAUTH_CLIENT_ID = 'm' OAUTH_CLIENT_SECRET = 'm' OAUTH_ALLOWED_SCOPES = ( m1 , 'm' ) ) ENABLED = TRUE , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-catalog-integration-open-catalog.catalog-name-rest-authentication-type-oauth"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-catalog-integration-open-catalog / Syntax / CATALOG_API_TYPE: PUBLIC"
+sql = "CREATE CATALOG INTEGRATION v1 CATALOG_SOURCE = POLARIS TABLE_FORMAT = ICEBERG REST_CONFIG = ( CATALOG_URI = m1 CATALOG_NAME = 'm' ) REST_AUTHENTICATION = ( TYPE = OAUTH OAUTH_CLIENT_ID = 'm' OAUTH_CLIENT_SECRET = 'm' OAUTH_ALLOWED_SCOPES = ( 'm' , 'm' ) ) ENABLED = TRUE , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-catalog-integration-rest"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-catalog-integration-rest / Syntax"
+sql = "CREATE CATALOG INTEGRATION v1 CATALOG_SOURCE = ICEBERG_REST TABLE_FORMAT = ICEBERG REST_CONFIG = ( CATALOG_URI = 'm' ) REST_AUTHENTICATION = ( ) ENABLED = TRUE , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-catalog-integration-snowflake-postgres"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-catalog-integration-snowflake-postgres / Syntax"
+sql = "CREATE CATALOG INTEGRATION v1 CATALOG_SOURCE = SNOWFLAKE_POSTGRES TABLE_FORMAT = ICEBERG REST_CONFIG = ( POSTGRES_INSTANCE = m1 ACCESS_DELEGATION_MODE = VENDED_CREDENTIALS ) ENABLED = TRUE , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-connection.connection"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-connection / Syntax"
+sql = "CREATE CONNECTION v1 COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-data-movement-policy"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-data-movement-policy / Syntax"
+sql = "CREATE DATA MOVEMENT POLICY v1 COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-database-role.create-or-alter-database"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-database-role / Variant syntax / CREATE OR ALTER DATABASE ROLE"
+sql = "CREATE OR ALTER DATABASE ROLE v1 COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-database-role.define-database-role"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-database-role / DEFINE DATABASE ROLE"
+sql = "DEFINE DATABASE ROLE d1.v1 COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-external-access-integration"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-external-access-integration / Syntax"
+sql = "CREATE EXTERNAL ACCESS INTEGRATION v1 ALLOWED_NETWORK_RULES = ( ) ENABLED = TRUE , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-failover-group.object-types-allowed-accounts"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-failover-group / Syntax"
+sql = "CREATE FAILOVER GROUP v1 OBJECT_TYPES = DATABASES ALLOWED_ACCOUNTS = v1 . v1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-feature-policy"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-feature-policy / Syntax"
+sql = "CREATE FEATURE POLICY v1 AS $$$$ , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-ingress-policy"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-ingress-policy / Syntax"
+sql = "CREATE INGRESS POLICY v1 AS $$$$ , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-integration"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-integration / Syntax"
+sql = "CREATE SECURITY INTEGRATION v1 COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-maintenance-policy"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-maintenance-policy / Syntax"
+sql = "CREATE MAINTENANCE POLICY v1 SCHEDULE = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-managed-account"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-managed-account / Syntax"
+sql = "CREATE ACCOUNT v1 ADMIN_NAME = v1 , ADMIN_PASSWORD = 'm' , TYPE = READER , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-multi-party-approval-policy"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-multi-party-approval-policy / Syntax"
+sql = "CREATE MULTI PARTY APPROVAL POLICY v1 AS $$$$ , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-network-policy.create-network-policy"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-network-policy / Syntax"
+sql = "CREATE NETWORK POLICY v1 COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-network-policy.create-or-alter-network"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-network-policy / Variant syntax / CREATE OR ALTER NETWORK POLICY"
+sql = "CREATE OR ALTER NETWORK POLICY v1 COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-network-policy.define-network-policy"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-network-policy / DEFINE NETWORK POLICY"
+sql = "DEFINE NETWORK POLICY v1 COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-network-rule.create-network-rule-type"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-network-rule / Syntax"
+sql = "CREATE NETWORK RULE v1 TYPE = IPV4 VALUE_LIST = ( ) , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-network-rule.create-or-alter-network"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-network-rule / Variant syntax / CREATE OR ALTER NETWORK RULE"
+sql = "CREATE OR ALTER NETWORK RULE v1 TYPE = IPV4 VALUE_LIST = ( ) MODE = INGRESS , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-network-rule.define-network-rule"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-network-rule / DEFINE NETWORK RULE"
+sql = "DEFINE NETWORK RULE d1.s1.v1 TYPE = IPV4 VALUE_LIST = ( ) MODE = INGRESS , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-notification-integration-email"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-notification-integration-email / Syntax"
+sql = "CREATE NOTIFICATION INTEGRATION v1 TYPE = EMAIL ENABLED = TRUE , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-notification-integration-multi-queue"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-notification-integration-multi-queue / Syntax"
+sql = "CREATE NOTIFICATION INTEGRATION v1 ENABLED = TRUE TYPE = MULTI_QUEUE DIRECTION = INBOUND QUEUES = ( ) ACTIVE = 'm' , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-notification-integration-queue-inbound-azure"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-notification-integration-queue-inbound-azure / Syntax"
+sql = "CREATE NOTIFICATION INTEGRATION v1 ENABLED = TRUE TYPE = QUEUE NOTIFICATION_PROVIDER = AZURE_STORAGE_QUEUE AZURE_STORAGE_QUEUE_PRIMARY_URI = m1 AZURE_TENANT_ID = 'm' , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-notification-integration-queue-inbound-gcp"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-notification-integration-queue-inbound-gcp / Syntax"
+sql = "CREATE NOTIFICATION INTEGRATION v1 ENABLED = TRUE TYPE = QUEUE NOTIFICATION_PROVIDER = GCP_PUBSUB GCP_PUBSUB_SUBSCRIPTION_NAME = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-notification-integration-queue-outbound-aws"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-notification-integration-queue-outbound-aws / Syntax"
+sql = "CREATE NOTIFICATION INTEGRATION v1 ENABLED = TRUE TYPE = QUEUE DIRECTION = OUTBOUND NOTIFICATION_PROVIDER = AWS_SNS AWS_SNS_TOPIC_ARN = m1 AWS_SNS_ROLE_ARN = 'm' , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-notification-integration-queue-outbound-azure"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-notification-integration-queue-outbound-azure / Syntax"
+sql = "CREATE NOTIFICATION INTEGRATION v1 ENABLED = TRUE TYPE = QUEUE DIRECTION = OUTBOUND NOTIFICATION_PROVIDER = AZURE_EVENT_GRID AZURE_EVENT_GRID_TOPIC_ENDPOINT = m1 AZURE_TENANT_ID = 'm' , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-notification-integration-queue-outbound-gcp"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-notification-integration-queue-outbound-gcp / Syntax"
+sql = "CREATE NOTIFICATION INTEGRATION v1 ENABLED = TRUE TYPE = QUEUE DIRECTION = OUTBOUND NOTIFICATION_PROVIDER = GCP_PUBSUB GCP_PUBSUB_TOPIC_NAME = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-notification-integration-webhooks"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-notification-integration-webhooks / Syntax"
+sql = "CREATE NOTIFICATION INTEGRATION v1 TYPE = WEBHOOK ENABLED = TRUE WEBHOOK_URL = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-organization-account"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-organization-account / Syntax"
+sql = "CREATE ORGANIZATION ACCOUNT v1 ADMIN_NAME = 'm' EMAIL = 'm' EDITION = ENTERPRISE , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-organization-user"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-organization-user / Syntax"
+sql = "CREATE ORGANIZATION USER v1 EMAIL = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-organization-user-group"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-organization-user-group / Syntax"
+sql = "CREATE ORGANIZATION USER GROUP v1 IS_GRANTABLE = TRUE , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-packages-policy"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-packages-policy / Syntax"
+sql = "CREATE PACKAGES POLICY v1 LANGUAGE PYTHON , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-password-policy"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-password-policy / Syntax"
+sql = "CREATE PASSWORD POLICY v1 COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-replication-group.object-types-allowed-accounts"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-replication-group / Syntax"
+sql = "CREATE REPLICATION GROUP v1 OBJECT_TYPES = DATABASES ALLOWED_ACCOUNTS = v1 . v1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-resource-monitor"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-resource-monitor / Syntax"
+sql = "CREATE RESOURCE MONITOR v1 CREDIT_QUOTA = 1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-role.create-or-alter-role"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-role / Variant syntax / CREATE OR ALTER ROLE"
+sql = "CREATE OR ALTER ROLE v1 COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-role.create-role"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-role / Syntax"
+sql = "CREATE ROLE v1 COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-role.define-role"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-role / DEFINE ROLE"
+sql = "DEFINE ROLE v1 COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-secret.create-or-alter-secret"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-secret / CREATE OR ALTER SECRET"
+sql = "CREATE OR ALTER SECRET v1 TYPE = WORKLOAD_IDENTITY_FEDERATION , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-secret.create-secret-type-cloud-provider-token"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-secret / Syntax"
+sql = "CREATE SECRET v1 TYPE = CLOUD_PROVIDER_TOKEN API_AUTHENTICATION = m1 ENABLED = TRUE , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-secret.create-secret-type-generic-string"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-secret / Syntax"
+sql = "CREATE SECRET v1 TYPE = GENERIC_STRING SECRET_STRING = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-secret.create-secret-type-oauth2"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-secret / Syntax"
+sql = "CREATE SECRET v1 TYPE = OAUTH2 API_AUTHENTICATION = v1 OAUTH_SCOPES = ( ) , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-secret.create-secret-type-oauth2.syntax"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-secret / Syntax"
+sql = "CREATE SECRET v1 TYPE = OAUTH2 OAUTH_REFRESH_TOKEN = 'm' OAUTH_REFRESH_TOKEN_EXPIRY_TIME = m1 API_AUTHENTICATION = v1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-secret.create-secret-type-password"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-secret / Syntax"
+sql = "CREATE SECRET v1 TYPE = PASSWORD USERNAME = m1 PASSWORD = 'm' , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-secret.create-secret-type-symmetric-key"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-secret / Syntax"
+sql = "CREATE SECRET v1 TYPE = SYMMETRIC_KEY ALGORITHM = GENERIC , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-secret.create-secret-type-workload-identity-federation"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-secret / Syntax"
+sql = "CREATE SECRET v1 TYPE = WORKLOAD_IDENTITY_FEDERATION , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-secret.define-secret"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-secret / DEFINE SECRET"
+sql = "DEFINE SECRET d1.s1.v1 TYPE = GENERIC_STRING SECRET_STRING = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-security-integration"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-security-integration / Syntax"
+sql = "CREATE SECURITY INTEGRATION v1 TYPE = OIDC , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-security-integration-api-auth-external-secret-provider"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-security-integration-api-auth-external-secret-provider / Syntax"
+sql = "CREATE SECURITY INTEGRATION v1 TYPE = API_AUTHENTICATION AUTH_TYPE = WORKLOAD_IDENTITY_FEDERATION API_PROVIDER = AZURE_KEY_VAULT ENABLED = TRUE , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-security-integration-api-auth.false"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-security-integration-api-auth / Syntax / OAuth: Client credentials"
+sql = "CREATE SECURITY INTEGRATION v1 TYPE = API_AUTHENTICATION AUTH_TYPE = OAUTH2 ENABLED = TRUE , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-security-integration-api-auth.false-oauth-assertion-issuer"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-security-integration-api-auth / Syntax / OAuth: JWT bearer flow"
+sql = "CREATE SECURITY INTEGRATION v1 TYPE = API_AUTHENTICATION AUTH_TYPE = OAUTH2 ENABLED = TRUE OAUTH_ASSERTION_ISSUER = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-security-integration-api-auth.false.oauth-authorization-code-grant-flow"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-security-integration-api-auth / Syntax / OAuth: Authorization code grant flow"
+sql = "CREATE SECURITY INTEGRATION v1 TYPE = API_AUTHENTICATION AUTH_TYPE = OAUTH2 ENABLED = TRUE , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-security-integration-aws-iam"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-security-integration-aws-iam / Syntax"
+sql = "CREATE SECURITY INTEGRATION v1 TYPE = API_AUTHENTICATION AUTH_TYPE = AWS_IAM AWS_ROLE_ARN = m1 ENABLED = TRUE , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-security-integration-oauth-external"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-security-integration-oauth-external / Syntax"
+sql = "CREATE SECURITY INTEGRATION v1 TYPE = EXTERNAL_OAUTH ENABLED = TRUE EXTERNAL_OAUTH_TYPE = OKTA EXTERNAL_OAUTH_ISSUER = m1 EXTERNAL_OAUTH_TOKEN_USER_MAPPING_CLAIM = 'm' EXTERNAL_OAUTH_SNOWFLAKE_USER_MAPPING_ATTRIBUTE = 'LOGIN_NAME' , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-security-integration-oauth-snowflake.custom-oauth-client-type-oauth-redirect-uri"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-security-integration-oauth-snowflake / Syntax"
+sql = "CREATE SECURITY INTEGRATION v1 TYPE = OAUTH OAUTH_CLIENT = CUSTOM OAUTH_CLIENT_TYPE = 'PUBLIC' OAUTH_REDIRECT_URI = 'm' , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-security-integration-oidc.oidc-allowed-google-hosted-domains"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-security-integration-oidc / Syntax / Managed provider (Google)"
+sql = "CREATE SECURITY INTEGRATION v1 TYPE = OIDC OIDC_PROVIDER = 'GOOGLE' OIDC_ALLOWED_GOOGLE_HOSTED_DOMAINS = ( ) , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-security-integration-oidc.oidc-allowed-msft-tenants"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-security-integration-oidc / Syntax / Managed provider (Microsoft)"
+sql = "CREATE SECURITY INTEGRATION v1 TYPE = OIDC OIDC_PROVIDER = 'MICROSOFT' OIDC_ALLOWED_MSFT_TENANTS = ( ) , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-security-integration-oidc.oidc-issuer-oidc-client-id-oidc-client-secret-oidc-token-user-mapping-claim"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-security-integration-oidc / Syntax / Custom provider"
+sql = "CREATE SECURITY INTEGRATION v1 TYPE = OIDC OIDC_ISSUER = 'm' OIDC_CLIENT_ID = 'm' OIDC_CLIENT_SECRET = 'm' OIDC_TOKEN_USER_MAPPING_CLAIM = 'm' OIDC_SNOWFLAKE_USER_MAPPING_ATTRIBUTE = 'LOGIN_NAME' , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-security-integration-saml2"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-security-integration-saml2 / Syntax"
+sql = "CREATE SECURITY INTEGRATION v1 TYPE = SAML2 ENABLED = TRUE , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-security-integration-scim"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-security-integration-scim / Syntax"
+sql = "CREATE SECURITY INTEGRATION v1 TYPE = SCIM ENABLED = TRUE SCIM_CLIENT = 'OKTA' RUN_AS_ROLE = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-session-policy"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-session-policy / Syntax"
+sql = "CREATE SESSION POLICY v1 COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-share.create-or-alter-share"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-share / Variant syntax / CREATE OR ALTER SHARE"
+sql = "CREATE OR ALTER SHARE v1 COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-share.create-share"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-share / Syntax"
+sql = "CREATE SHARE v1 COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-share.define-share"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-share / DEFINE SHARE"
+sql = "DEFINE SHARE v1 COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-snapshot-policy"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-snapshot-policy / Syntax"
+sql = "CREATE SNAPSHOT POLICY v1 COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-storage-integration"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-storage-integration / Syntax"
+sql = "CREATE STORAGE INTEGRATION v1 TYPE = EXTERNAL_STAGE ENABLED = TRUE STORAGE_ALLOWED_LOCATIONS = ( '<cloud>://<bucket>/<path>/' ) , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-storage-integration-postgres-internal"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-storage-integration-postgres-internal / Syntax"
+sql = "CREATE STORAGE INTEGRATION v1 TYPE = POSTGRES_INTERNAL_STORAGE POSTGRES_INSTANCE = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-user"
+kind = "negative_neighbour"
+note = "a comma after the last item, before the statement's end"
+anchor = "doc.sql.create-user / Syntax"
+sql = "CREATE USER v1 EMAIL = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-git-repository"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.create-git-repository / Syntax"
+sql = "CREATE GIT REPOSITORY v1 ORIGIN = m1 , API_INTEGRATION = i1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-application-service.set"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-application-service / Syntax"
+sql = "ALTER APPLICATION SERVICE IF EXISTS v1 SET AUTO_RESUME = TRUE , AUTO_SUSPEND_SECS = 1 EXTERNAL_ACCESS_INTEGRATIONS = ( i1 , i1 ) QUERY_WAREHOUSE = v1 MIN_INSTANCES = 1 MAX_INSTANCES = 1 COMMENT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-application-set-app-spec.setting-label-description-setting"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-application-set-app-spec / Syntax / Setting"
+sql = "ALTER APPLICATION SET SPECIFICATION v1 TYPE = SETTING , LABEL = 'm' DESCRIPTION = m1 SETTING = v1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-application-set-app-spec.security-integration-label-description-oauth-type.security-integration-jwt-bearer"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-application-set-app-spec / Syntax / Security integration (JWT_BEARER)"
+sql = "ALTER APPLICATION SET SPECIFICATION v1 TYPE = SECURITY_INTEGRATION , LABEL = 'm' DESCRIPTION = m1 OAUTH_TYPE = 'JWT_BEARER' OAUTH_TOKEN_ENDPOINT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-application-set-configuration-definition.application-name-label-description-application-roles"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-application-set-configuration-definition / Syntax"
+sql = "ALTER APPLICATION SET CONFIGURATION DEFINITION v1 TYPE = APPLICATION_NAME , LABEL = 'm' DESCRIPTION = 'm' APPLICATION_ROLES = ( ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-artifact-repository.set"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-artifact-repository / Syntax"
+sql = "ALTER ARTIFACT REPOSITORY IF EXISTS v1 SET COMMENT = 'm' , INDEX_URL = 'm' AUTHENTICATION_SECRET = v1 PACKAGE_RETENTION = ON_OBJECT_CREATION ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-dbt-project.set"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-dbt-project / Syntax"
+sql = "ALTER DBT PROJECT IF EXISTS v1 SET DBT_VERSION = 'm' , DEFAULT_TARGET = 't1' DEFAULT_ENVIRONMENT = 'm' EXTERNAL_ACCESS_INTEGRATIONS = ( i1 , i1 ) AUTO_COMPILE = TRUE DEFAULT_WRITEBACK = TRUE COMMENT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-dcm-project.set"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-dcm-project / Syntax"
+sql = "ALTER DCM PROJECT IF EXISTS v1 SET LOG_LEVEL = INFO , COMMENT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-external-consumer.set"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-external-consumer / Syntax"
+sql = "ALTER EXTERNAL CONSUMER IF EXISTS v1 SET COMMENT = 'm' , EMAIL = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-function.set"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-function / Syntax / User-defined and external functions / Java handler"
+sql = "ALTER FUNCTION IF EXISTS v1 ( INT , INT ) SET LOG_LEVEL = 'm' , TRACE_LEVEL = 'm' EXTERNAL_ACCESS_INTEGRATIONS = ( i1 , i1 ) SECRETS = ( 'm' = v1 , 'm' = v1 ) COMMENT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-function-spcs.set-service-endpoint"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-function-spcs / Syntax"
+sql = "ALTER FUNCTION v1 ( ) SET SERVICE = m1 , ENDPOINT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-function.set.javascript-handler"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-function / Syntax / User-defined and external functions / JavaScript handler"
+sql = "ALTER FUNCTION IF EXISTS v1 ( INT , INT ) SET LOG_LEVEL = 'm' , TRACE_LEVEL = 'm' COMMENT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-git-repository.set"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-git-repository / Syntax"
+sql = "ALTER GIT REPOSITORY IF EXISTS v1 SET GIT_CREDENTIALS = v1 , API_INTEGRATION = i1 COMMENT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-model.set"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-model / Syntax"
+sql = "ALTER MODEL IF EXISTS v1 SET COMMENT = 'm' , DEFAULT_VERSION = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-model-monitor.set"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-model-monitor / Syntax / All monitor types"
+sql = "ALTER MODEL MONITOR IF EXISTS v1 SET REFRESH_INTERVAL = 'm' , WAREHOUSE = v1 COMMENT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-notebook.set"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-notebook / Syntax"
+sql = "ALTER NOTEBOOK IF EXISTS v1 SET COMMENT = 'm' , QUERY_WAREHOUSE = v1 IDLE_AUTO_SHUTDOWN_TIME_SECONDS = 1 SECRETS = ( 'm' = v1 , 'm' = v1 ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-online-feature-table.table-set"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-online-feature-table / Syntax"
+sql = "ALTER ONLINE FEATURE TABLE IF EXISTS v1 SET TARGET_LAG = '1 minute' , WAREHOUSE = v1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-openflow-connector.set"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-openflow-connector / Metadata and stage/Git sync"
+sql = "ALTER OPENFLOW CONNECTOR IF EXISTS v1 SET DISPLAY_NAME = 'm' , COMMENT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-openflow-deployment.set"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-openflow-deployment / Syntax"
+sql = "ALTER OPENFLOW DEPLOYMENT IF EXISTS v1 SET DISPLAY_NAME = 'm' , COMMENT = 'm' EVENT_TABLE = 'd1.s1.t1' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-openflow-runtime.set"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-openflow-runtime / Syntax"
+sql = "ALTER OPENFLOW RUNTIME IF EXISTS v1 SET DISPLAY_NAME = 'm' , MIN_NODES = 1 MAX_NODES = 1 NODE_TYPE_TIER = 'S1' EXTERNAL_ACCESS_INTEGRATIONS = ( v1 , v1 ) EXECUTE_AS_ROLE = v1 COMMENT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-procedure.set.javascript-handler"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-procedure / Syntax / JavaScript handler"
+sql = "ALTER PROCEDURE IF EXISTS v1 ( INT , INT ) SET LOG_LEVEL = 'm' , TRACE_LEVEL = 'm' COMMENT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-service.set"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-service / Syntax"
+sql = "ALTER SERVICE IF EXISTS v1 SET MIN_INSTANCES = 1 , MAX_INSTANCES = 1 LOG_LEVEL = 'm' AUTO_SUSPEND_SECS = 1 MIN_READY_INSTANCES = 1 QUERY_WAREHOUSE = v1 AUTO_RESUME = TRUE EXTERNAL_ACCESS_INTEGRATIONS = ( v1 , v1 ) COMMENT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-streamlit.set"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-streamlit / Syntax"
+sql = "ALTER STREAMLIT IF EXISTS v1 SET MAIN_FILE = 'm' , QUERY_WAREHOUSE = v1 RUNTIME_NAME = 'm' COMPUTE_POOL = v1 COMMENT = 'm' TITLE = 'm' IMPORTS = ( 'm' , 'm' ) EXTERNAL_ACCESS_INTEGRATIONS = ( i1 , i1 ) SECRETS = ( 'm' = v1 , 'm' = v1 ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-streamlit.set.syntax"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-streamlit / Syntax"
+sql = "ALTER STREAMLIT IF EXISTS v1 SET ROOT_LOCATION = 'm' , MAIN_FILE = 'm' QUERY_WAREHOUSE = v1 COMMENT = 'm' TITLE = 'm' IMPORTS = ( 'm' , 'm' ) EXTERNAL_ACCESS_INTEGRATIONS = ( i1 , i1 ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-task-graph.set"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-task-graph / Syntax / ALTER TASK GRAPH ... SET / UNSET"
+sql = "ALTER TASK GRAPH v1 SET SUSPEND_TASK_AFTER_NUM_FAILURES = 1 SUSPEND_TASK_AFTER_NUM_FAILURES = 1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-model-monitor.gateway-function-warehouse-refresh-interval"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.create-model-monitor / Syntax / Gateway model monitor"
+sql = "CREATE MODEL MONITOR v1 WITH MODEL = v1 , GATEWAY = v1 FUNCTION = 'm' WAREHOUSE = v1 REFRESH_INTERVAL = m1 AGGREGATION_WINDOW = '1 days' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-postgres-instance.compute-family-storage-size-gb-authentication-authority-postgres"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.create-postgres-instance / Syntax"
+sql = "CREATE POSTGRES INSTANCE IF NOT EXISTS v1 COMPUTE_FAMILY = 'm' STORAGE_SIZE_GB = 10 AUTHENTICATION_AUTHORITY = POSTGRES AUTHENTICATION_PROPERTIES = ( ISSUER = 'm' , AUDIENCE = 'm' ) POSTGRES_VERSION = 16 NETWORK_POLICY = 'm' HIGH_AVAILABILITY = TRUE STORAGE_INTEGRATION = 'm' POSTGRES_SETTINGS = 'm' COMMENT = 'm' WITH TAG ( v1 = 'm' , v1 = 'm' ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-sequence.define-sequence"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.create-sequence / DEFINE SEQUENCE"
+sql = "DEFINE SEQUENCE d1.s1.v1 WITH START WITH = 1 INCREMENT BY = 1 ORDER , COMMENT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-tag.create-tag"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.create-tag / Syntax"
+sql = "CREATE TAG v1 PROPAGATE = ON_DATA_MOVEMENT , ON_CONFLICT = MERGE ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-task.create-task-as"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.create-task / Syntax"
+sql = "CREATE TASK v1 LOCK_TIMEOUT = 1 STATEMENT_TIMEOUT_IN_SECONDS = 1 AS SELECT 1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-task-graph.create-or-alter-task"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.create-task-graph / Variant syntax / CREATE OR ALTER TASK GRAPH"
+sql = "CREATE OR ALTER TASK GRAPH v1 SCHEDULE = '1 MINUTES' , ROOTS = ( v1 ) FINALIZER = v1 OVERLAP_POLICY = NO_OVERLAP ERROR_INTEGRATION = i1 SUCCESS_INTEGRATION = i1 CONFIG = 'm' TASK_AUTO_RETRY_ATTEMPTS = 1 SUSPEND_TASK_AFTER_NUM_FAILURES = 1 COMMENT = 'm' TASK_DEFAULTS ( USER_TASK_TIMEOUT_MS = 1 , USER_TASK_TIMEOUT_MS = 1 ) WHEN TRUE ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.group-by-rollup"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.constructs.group-by-rollup / Syntax"
+sql = "SELECT 1 FROM t1 GROUP BY 1 ROLLUP ( 1 ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-packages-policy"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.create-packages-policy / Syntax"
+sql = "CREATE PACKAGES POLICY v1 LANGUAGE PYTHON , COMMENT = m1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.alter-feature-policy.set"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-feature-policy / Syntax"
+sql = "ALTER FEATURE POLICY IF EXISTS v1 SET BLOCKED_OBJECT_TYPES_FOR_CREATION = ( DATABASES , DYNAMIC_TABLES ) , COMMENT = 'm' AS $$m: 1 $$ ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.alter-maintenance-policy.set"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-maintenance-policy / Syntax"
+sql = "ALTER MAINTENANCE POLICY IF EXISTS v1 SET SCHEDULE = '60 MINUTE' , COMMENT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.alter-network-policy.set"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-network-policy / Syntax"
+sql = "ALTER NETWORK POLICY IF EXISTS v1 SET ALLOWED_NETWORK_RULE_LIST = ( 'm' , 'm' ) , BLOCKED_NETWORK_RULE_LIST = ( 'm' , 'm' ) ALLOWED_IP_LIST = ( 'm' , 'm' ) BLOCKED_IP_LIST = ( 'm' , 'm' ) COMMENT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.alter-network-rule.set-value-list"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-network-rule / Syntax"
+sql = "ALTER NETWORK RULE v1 SET VALUE_LIST = ( 'm' ) , COMMENT = m1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.alter-notification-integration-webhooks.set"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-notification-integration-webhooks / Syntax"
+sql = "ALTER NOTIFICATION INTEGRATION IF EXISTS v1 SET ENABLED = TRUE , WEBHOOK_URL = 'm' WEBHOOK_SECRET = v1 WEBHOOK_BODY_TEMPLATE = 'm' WEBHOOK_HEADERS = ( 'm' = 'm' , 'm' = 'm' ) COMMENT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.alter-organization-user.set"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-organization-user / Syntax"
+sql = "ALTER ORGANIZATION USER IF EXISTS v1 SET EMAIL = 'm' , DISPLAY_NAME = 'm' FIRST_NAME = 'm' MIDDLE_NAME = 'm' LAST_NAME = 'm' TYPE = PERSON COMMENT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.alter-packages-policy.set"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-packages-policy / Syntax"
+sql = "ALTER PACKAGES POLICY IF EXISTS v1 SET ALLOWLIST = ( 'm' , 'm' ) , BLOCKLIST = ( 'm' , 'm' ) ADDITIONAL_CREATION_BLOCKLIST = ( 'm' , 'm' ) COMMENT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.alter-security-integration-api-auth-external-secret-provider.set"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-security-integration-api-auth-external-secret-provider / Syntax / AWS Secrets Manager"
+sql = "ALTER SECURITY INTEGRATION v1 SET ENABLED = TRUE , AWS_ROLE_ARN = 'm' AWS_REGION = 'm' COMMENT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.alter-security-integration-api-auth-external-secret-provider.set.azure-key-vault"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-security-integration-api-auth-external-secret-provider / Syntax / Azure Key Vault"
+sql = "ALTER SECURITY INTEGRATION v1 SET ENABLED = TRUE , AZURE_TENANT_ID = 'm' AZURE_AD_APPLICATION_ID = 'm' AZURE_KEY_VAULT_URI = 'm' COMMENT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-api-integration.git-https-api-api-allowed-prefixes-enabled-true"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.create-api-integration / Syntax / For Git repository"
+sql = "CREATE API INTEGRATION i1 API_PROVIDER = git_https_api , API_ALLOWED_PREFIXES = ( ) ENABLED = TRUE ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-api-integration.external-mcp-api-allowed-prefixes-api-user-authentication-type.for-external-mcp-server"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.create-api-integration / Syntax / For external MCP server"
+sql = "CREATE API INTEGRATION i1 API_PROVIDER = external_mcp , API_ALLOWED_PREFIXES = ( ) API_USER_AUTHENTICATION = ( TYPE = OAUTH_DYNAMIC_CLIENT OAUTH_RESOURCE_URL = 'm' ) ENABLED = TRUE ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-api-integration.git-https-api-api-allowed-prefixes-api-user-authentication-type.for-git-repository"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.create-api-integration / Syntax / For Git repository"
+sql = "CREATE API INTEGRATION i1 API_PROVIDER = git_https_api , API_ALLOWED_PREFIXES = ( 'https://example.com/' ) API_USER_AUTHENTICATION = ( TYPE = OAUTH2 ) ENABLED = TRUE ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-authentication-policy.define-authentication-policy"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.create-authentication-policy / DEFINE AUTHENTICATION POLICY"
+sql = "DEFINE AUTHENTICATION POLICY d1.s1.v1 AUTHENTICATION_METHODS = ( 'm' , 'm' ) CLIENT_TYPES = ( 'm' , 'm' ) CLIENT_POLICY = ( GO_DRIVER = ( MINIMUM_VERSION = 'm' ) GO_DRIVER = ( MINIMUM_VERSION = 'm' ) ) SECURITY_INTEGRATIONS = ( 'm' , 'm' ) MFA_ENROLLMENT = 'REQUIRED' MFA_POLICY = ( ANOMALY_DETECTION = TRUE ) PAT_POLICY = ( ANOMALY_DETECTION = TRUE ) WORKLOAD_IDENTITY_POLICY = ( ANOMALY_DETECTION = TRUE ) COMMENT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-backup-policy.or-alter-backup-policy"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.create-backup-policy / Variant syntax / CREATE OR ALTER BACKUP POLICY"
+sql = "CREATE OR ALTER BACKUP POLICY v1 WITH RETENTION LOCK , EXPIRE_AFTER_DAYS = 0 COMMENT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-catalog-integration-open-catalog.catalog-name-rest-authentication-type-oauth"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.create-catalog-integration-open-catalog / Syntax / CATALOG_API_TYPE: PUBLIC"
+sql = "CREATE CATALOG INTEGRATION v1 CATALOG_SOURCE = POLARIS , TABLE_FORMAT = ICEBERG REST_CONFIG = ( CATALOG_URI = m1 CATALOG_NAME = 'm' ) REST_AUTHENTICATION = ( TYPE = OAUTH OAUTH_CLIENT_ID = 'm' OAUTH_CLIENT_SECRET = 'm' OAUTH_ALLOWED_SCOPES = ( 'm' , 'm' ) ) ENABLED = TRUE ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-failover-group.object-types-allowed-accounts"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.create-failover-group / Syntax"
+sql = "CREATE FAILOVER GROUP v1 OBJECT_TYPES = DATABASES ALLOWED_ACCOUNTS = v1 . v1 , TAG ( v1 = m1 ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-network-policy.create-or-alter-network"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.create-network-policy / Variant syntax / CREATE OR ALTER NETWORK POLICY"
+sql = "CREATE OR ALTER NETWORK POLICY v1 ALLOWED_NETWORK_RULE_LIST = ( 'm' , 'm' ) , BLOCKED_NETWORK_RULE_LIST = ( 'm' , 'm' ) ALLOWED_IP_LIST = ( 'm' , 'm' ) BLOCKED_IP_LIST = ( 'm' , 'm' ) COMMENT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-network-rule.create-network-rule-type"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.create-network-rule / Syntax"
+sql = "CREATE NETWORK RULE v1 TYPE = IPV4 , VALUE_LIST = ( ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-replication-group.object-types-allowed-accounts"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.create-replication-group / Syntax"
+sql = "CREATE REPLICATION GROUP v1 OBJECT_TYPES = DATABASES ALLOWED_ACCOUNTS = v1 . v1 , TAG ( v1 = m1 ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-secret.create-secret-type-generic-string"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.create-secret / Syntax"
+sql = "CREATE SECRET v1 TYPE = GENERIC_STRING , SECRET_STRING = m1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-secret.create-secret-type-oauth2.syntax"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.create-secret / Syntax"
+sql = "CREATE SECRET v1 TYPE = OAUTH2 , OAUTH_REFRESH_TOKEN = 'm' OAUTH_REFRESH_TOKEN_EXPIRY_TIME = m1 API_AUTHENTICATION = v1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-security-integration-api-auth.false"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.create-security-integration-api-auth / Syntax / OAuth: Client credentials"
+sql = "CREATE SECURITY INTEGRATION v1 TYPE = API_AUTHENTICATION , AUTH_TYPE = OAUTH2 ENABLED = TRUE ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-security-integration-api-auth.false.oauth-authorization-code-grant-flow"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.create-security-integration-api-auth / Syntax / OAuth: Authorization code grant flow"
+sql = "CREATE SECURITY INTEGRATION v1 TYPE = API_AUTHENTICATION , AUTH_TYPE = OAUTH2 ENABLED = TRUE ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-security-integration-oauth-snowflake.custom-oauth-client-type-oauth-redirect-uri"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.create-security-integration-oauth-snowflake / Syntax"
+sql = "CREATE SECURITY INTEGRATION v1 TYPE = OAUTH , OAUTH_CLIENT = CUSTOM OAUTH_CLIENT_TYPE = 'PUBLIC' OAUTH_REDIRECT_URI = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-security-integration-oidc.oidc-allowed-msft-tenants"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.create-security-integration-oidc / Syntax / Managed provider (Microsoft)"
+sql = "CREATE SECURITY INTEGRATION v1 TYPE = OIDC , OIDC_PROVIDER = 'MICROSOFT' OIDC_ALLOWED_MSFT_TENANTS = ( ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-share.create-share"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.create-share / Syntax"
+sql = "CREATE OR REPLACE SHARE IF NOT EXISTS v1 SECURE_OBJECTS_ONLY = TRUE , COMMENT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.constructs"
+kind = "positive"
+note = "control, at the statement's end: the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+anchor = "doc.constructs / Syntax"
+sql = "SELECT 1 / IFF ( ( SELECT HASH_AGG ( * ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) ) = HASH_AGG ( * ) , 1 , 0 ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.constructs"
+kind = "negative_neighbour"
+note = "a comma after the last FROM item, at the statement's end; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+anchor = "doc.constructs / Syntax"
+sql = "SELECT 1 / IFF ( ( SELECT HASH_AGG ( * ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) ) = HASH_AGG ( * ) , 1 , 0 ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.constructs"
+kind = "positive"
+note = "control, after two FROM items: the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+anchor = "doc.constructs / Syntax"
+sql = "SELECT 1 / IFF ( ( SELECT HASH_AGG ( * ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) , ( VALUES ( 2 ) , ( 4 ) , ( 5 ) ) AS w ( b ) ) = HASH_AGG ( * ) , 1 , 0 ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) , ( VALUES ( 2 ) , ( 4 ) , ( 5 ) ) AS w ( b ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.constructs"
+kind = "negative_neighbour"
+note = "a comma after the last FROM item, after two FROM items; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+anchor = "doc.constructs / Syntax"
+sql = "SELECT 1 / IFF ( ( SELECT HASH_AGG ( * ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) , ( VALUES ( 2 ) , ( 4 ) , ( 5 ) ) AS w ( b ) ) = HASH_AGG ( * ) , 1 , 0 ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) , ( VALUES ( 2 ) , ( 4 ) , ( 5 ) ) AS w ( b ) , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.constructs"
+kind = "positive"
+note = "control, after a joined FROM item: the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+anchor = "doc.constructs / Syntax"
+sql = "SELECT 1 / IFF ( ( SELECT HASH_AGG ( * ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) JOIN ( VALUES ( 2 ) , ( 4 ) , ( 5 ) ) AS w ( b ) ON a = b ) = HASH_AGG ( * ) , 1 , 0 ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) JOIN ( VALUES ( 2 ) , ( 4 ) , ( 5 ) ) AS w ( b ) ON a = b ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.constructs"
+kind = "negative_neighbour"
+note = "a comma after the last FROM item, after a joined FROM item; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+anchor = "doc.constructs / Syntax"
+sql = "SELECT 1 / IFF ( ( SELECT HASH_AGG ( * ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) JOIN ( VALUES ( 2 ) , ( 4 ) , ( 5 ) ) AS w ( b ) ON a = b ) = HASH_AGG ( * ) , 1 , 0 ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) JOIN ( VALUES ( 2 ) , ( 4 ) , ( 5 ) ) AS w ( b ) ON a = b , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.constructs"
+kind = "positive"
+note = "control, at the end of a subquery: the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+anchor = "doc.constructs / Syntax"
+sql = "SELECT 1 / IFF ( ( SELECT HASH_AGG ( * ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) ) = HASH_AGG ( * ) , 1 , 0 ) FROM ( SELECT a FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.constructs"
+kind = "negative_neighbour"
+note = "a comma after the last FROM item, at the end of a subquery; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+anchor = "doc.constructs / Syntax"
+sql = "SELECT 1 / IFF ( ( SELECT HASH_AGG ( * ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) ) = HASH_AGG ( * ) , 1 , 0 ) FROM ( SELECT a FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) , ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.with.select.syntax"
+kind = "positive"
+note = "control, at the end of a CTE body: the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+anchor = "doc.constructs.with / Syntax"
+sql = "WITH x AS ( SELECT a FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) ) SELECT 1 / IFF ( ( SELECT HASH_AGG ( * ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) ) = HASH_AGG ( * ) , 1 , 0 ) FROM x ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.with.select.syntax"
+kind = "negative_neighbour"
+note = "a comma after the last FROM item, at the end of a CTE body; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+anchor = "doc.constructs.with / Syntax"
+sql = "WITH x AS ( SELECT a FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) , ) SELECT 1 / IFF ( ( SELECT HASH_AGG ( * ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) ) = HASH_AGG ( * ) , 1 , 0 ) FROM x ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.operators-query.union"
+kind = "positive"
+note = "control, before UNION ALL: the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+anchor = "doc.operators-query / UNION [ \\{ DISTINCT | ALL \\} ] [ BY NAME ] / Syntax"
+sql = "SELECT 1 / IFF ( ( SELECT HASH_AGG ( * ) FROM ( SELECT a FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) UNION ALL SELECT 8 ) ) = HASH_AGG ( * ) , 1 , 0 ) FROM ( SELECT a FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) UNION ALL SELECT 8 ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.operators-query.union"
+kind = "negative_neighbour"
+note = "a comma after the last FROM item, before UNION ALL; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+anchor = "doc.operators-query / UNION [ \\{ DISTINCT | ALL \\} ] [ BY NAME ] / Syntax"
+sql = "SELECT 1 / IFF ( ( SELECT HASH_AGG ( * ) FROM ( SELECT a FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) UNION ALL SELECT 8 ) ) = HASH_AGG ( * ) , 1 , 0 ) FROM ( SELECT a FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) , UNION ALL SELECT 8 ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.operators-query.union"
+kind = "positive"
+note = "control, at the end of the last set operand: the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+anchor = "doc.operators-query / UNION [ \\{ DISTINCT | ALL \\} ] [ BY NAME ] / Syntax"
+sql = "SELECT 1 / IFF ( ( SELECT HASH_AGG ( * ) FROM ( SELECT 8 AS a UNION ALL SELECT a FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) ) ) = HASH_AGG ( * ) , 1 , 0 ) FROM ( SELECT 8 AS a UNION ALL SELECT a FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.operators-query.union"
+kind = "negative_neighbour"
+note = "a comma after the last FROM item, at the end of the last set operand; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+anchor = "doc.operators-query / UNION [ \\{ DISTINCT | ALL \\} ] [ BY NAME ] / Syntax"
+sql = "SELECT 1 / IFF ( ( SELECT HASH_AGG ( * ) FROM ( SELECT 8 AS a UNION ALL SELECT a FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) ) ) = HASH_AGG ( * ) , 1 , 0 ) FROM ( SELECT 8 AS a UNION ALL SELECT a FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) , ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.where"
+kind = "positive"
+note = "control, before WHERE: the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+anchor = "doc.constructs.where / Syntax"
+sql = "SELECT 1 / IFF ( ( SELECT HASH_AGG ( * ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) WHERE a > 1 ) = HASH_AGG ( * ) , 1 , 0 ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) WHERE a > 1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.where"
+kind = "negative_neighbour"
+note = "a comma after the last FROM item, before WHERE; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+anchor = "doc.constructs.where / Syntax"
+sql = "SELECT 1 / IFF ( ( SELECT HASH_AGG ( * ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) WHERE a > 1 ) = HASH_AGG ( * ) , 1 , 0 ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) , WHERE a > 1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.order-by.orderitem"
+kind = "positive"
+note = "control, before ORDER BY: the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+anchor = "doc.constructs.order-by / Syntax"
+sql = "SELECT 1 / IFF ( ( SELECT HASH_AGG ( * ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) ) = HASH_AGG ( * ) , 1 , 0 ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) ORDER BY 1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.order-by.orderitem"
+kind = "negative_neighbour"
+note = "a comma after the last FROM item, before ORDER BY; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+anchor = "doc.constructs.order-by / Syntax"
+sql = "SELECT 1 / IFF ( ( SELECT HASH_AGG ( * ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) ) = HASH_AGG ( * ) , 1 , 0 ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) , ORDER BY 1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.limit.limit"
+kind = "positive"
+note = "control, before LIMIT: the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+anchor = "doc.constructs.limit / Syntax / PostgreSQL syntax"
+sql = "SELECT 1 / IFF ( ( SELECT HASH_AGG ( * ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) ) = HASH_AGG ( * ) , 1 , 0 ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) LIMIT 2 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.limit.limit"
+kind = "negative_neighbour"
+note = "a comma after the last FROM item, before LIMIT; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+anchor = "doc.constructs.limit / Syntax / PostgreSQL syntax"
+sql = "SELECT 1 / IFF ( ( SELECT HASH_AGG ( * ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) ) = HASH_AGG ( * ) , 1 , 0 ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) , LIMIT 2 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.qualify.qualify"
+kind = "positive"
+note = "control, before QUALIFY: the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+anchor = "doc.constructs.qualify / Syntax"
+sql = "SELECT 1 / IFF ( ( SELECT HASH_AGG ( * ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) ) = HASH_AGG ( * ) , 1 , 0 ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) QUALIFY ROW_NUMBER ( ) OVER ( ORDER BY 1 ) = 1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.qualify.qualify"
+kind = "negative_neighbour"
+note = "a comma after the last FROM item, before QUALIFY; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+anchor = "doc.constructs.qualify / Syntax"
+sql = "SELECT 1 / IFF ( ( SELECT HASH_AGG ( * ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) ) = HASH_AGG ( * ) , 1 , 0 ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) , QUALIFY ROW_NUMBER ( ) OVER ( ORDER BY 1 ) = 1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.top-n"
+kind = "positive"
+note = "control, after the FROM item of a TOP query: the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+anchor = "doc.constructs.top_n / Syntax"
+sql = "SELECT TOP 2 1 / IFF ( ( SELECT HASH_AGG ( * ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) ) = HASH_AGG ( * ) , 1 , 0 ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.top-n"
+kind = "negative_neighbour"
+note = "a comma after the last FROM item, after the FROM item of a TOP query; the select list divides by zero unless HASH_AGG(*) of its rows equals that of the same relation written without the comma"
+anchor = "doc.constructs.top_n / Syntax"
+sql = "SELECT TOP 2 1 / IFF ( ( SELECT HASH_AGG ( * ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) ) = HASH_AGG ( * ) , 1 , 0 ) FROM ( VALUES ( 1 ) , ( 2 ) , ( 4 ) ) AS v ( a ) , ;"
+expect = "observe"
+context = "raw"
