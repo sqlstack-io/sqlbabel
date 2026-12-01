@@ -1702,6 +1702,16 @@ fn given_a_hazard_or_unknown_construct_when_converted_then_it_is_refused() {
             expected_reason: "DATE_PART of (STRING, TIMESTAMP)",
         },
         RefuseTestCase {
+            description: "ordering by a VARIANT, which Databricks rejects and DuckDB orders by its JSON",
+            query: "SELECT x1 FROM input ORDER BY parse_json(s)",
+            expected_reason: "orders by a struct or VARIANT",
+        },
+        RefuseTestCase {
+            description: "a STRING cast to VARIANT, which Databricks keeps as a string and DuckDB parses as JSON",
+            query: "SELECT CAST(s AS VARIANT) AS r FROM input",
+            expected_reason: "casts",
+        },
+        RefuseTestCase {
             description: "a window function in WHERE, which Databricks rejects",
             query: "SELECT x1 FROM input WHERE rank() OVER (ORDER BY x1) = 1",
             expected_reason: "outside the projection",
@@ -1781,6 +1791,11 @@ fn given_a_function_with_a_known_difference_when_converted_then_it_relies_on_tha
             description: "MAX_BY and MIN_BY share one divergence for their ties",
             query: "SELECT max_by(s, x1) AS a, min_by(s, x1, 2) AS b FROM input",
             expected_divergences: &["max_by_ties"],
+        },
+        DivergenceTestCase {
+            description: "PARSE_JSON and TRY_PARSE_JSON share the JSON reading divergence; IS_VARIANT_NULL relies on none",
+            query: "SELECT parse_json(s) AS a, try_parse_json(s) AS b, is_variant_null(CAST(NULL AS VARIANT)) AS c FROM input",
+            expected_divergences: &["json_fidelity"],
         },
         DivergenceTestCase {
             description: "RINT and DEGREES are exact, relying on none",

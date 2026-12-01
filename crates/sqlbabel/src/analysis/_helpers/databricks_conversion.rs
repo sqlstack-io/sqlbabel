@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use sqlbabel_blocks::macros::main::helper_statements::helper_statements;
 use sqlbabel_convert::databricks::analysis::main::analyze::analyze;
 use sqlbabel_convert::databricks::analysis::main::analyze_effect::analyze_effect;
 use sqlbabel_convert::databricks::conversion::models::EffectProbe;
@@ -12,6 +13,7 @@ use crate::analysis::constants::{
     CASE_SETUP_UNREPLAYED, DATABRICKS_CASE_EXTRAS, STATEMENT_REFUSAL,
 };
 use crate::analysis::main::refused_construct::refused_construct;
+use crate::analysis::main::with_helpers::with_helpers;
 
 /// The Databricks names of the result column types of the case converted, `None` when it refuses.
 pub(crate) fn databricks_source_types(case: &LoadedCase) -> Option<Vec<String>> {
@@ -45,8 +47,8 @@ pub(crate) fn databricks_conversion(case: &LoadedCase) -> Conversion {
     }
     match analyze(&case.source_sql) {
         Ok(converted) => Conversion::Converted {
+            setup: with_helpers(Vec::new(), &converted.sql),
             sql: converted.sql,
-            setup: Vec::new(),
             provenance: Box::new(converted.provenance),
             raises: BTreeMap::new(),
             python: None,
@@ -86,7 +88,19 @@ pub(crate) fn databricks_effect_conversion(case: &LoadedCase) -> EffectConversio
     }
     match analyze_effect((&case.setup, &effect.statements), &probes) {
         Ok(converted) => EffectConversion::Converted {
-            setup: converted.setup,
+            setup: {
+                let texts: Vec<&str> = converted
+                    .setup
+                    .iter()
+                    .chain(&converted.statements)
+                    .chain(&converted.probes)
+                    .map(String::as_str)
+                    .collect();
+                helper_statements(&texts)
+                    .into_iter()
+                    .chain(converted.setup)
+                    .collect()
+            },
             statements: converted.statements,
             probes: converted.probes,
             provenance: Box::new(converted.provenance),

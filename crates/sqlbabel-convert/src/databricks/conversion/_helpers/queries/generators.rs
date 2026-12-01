@@ -129,6 +129,7 @@ fn exploded(positions: bool, value: &Emitted) -> Result<Parts, Refusal> {
         other @ (DatabricksType::Array(_)
         | DatabricksType::Map(..)
         | DatabricksType::Struct(_)
+        | DatabricksType::Variant
         | DatabricksType::Null) => {
             return Err(refused(
                 "lateral_view",

@@ -10,6 +10,7 @@ use crate::databricks::conversion::_helpers::expressions::texts::{
 use crate::databricks::conversion::_helpers::functions::dates::from_epoch;
 use crate::databricks::conversion::_helpers::functions::intervals::interval_cast;
 use crate::databricks::conversion::_helpers::functions::rewrites::small_integer;
+use crate::databricks::conversion::_helpers::functions::variants::variant_cast;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     digits_value, field, outside, refused, refused_syntax, understood,
@@ -152,6 +153,12 @@ pub(crate) fn try_cast(payload: &Value, site: Site<'_>) -> Result<Emitted, Refus
 
 /// `source` cast to `target`, `None` unless DuckDB converts it as Databricks does; a number literal reaches DOUBLE through its text, correctly rounded as Java rounds it, STRING becomes BINARY as its UTF-8 bytes, and a DECIMAL whose whole part BIGINT holds becomes BIGINT truncated toward zero.
 pub(crate) fn cast_value(source: &Emitted, target: DatabricksType) -> Option<Emitted> {
+    if target == DatabricksType::Variant {
+        return variant_cast(source);
+    }
+    if source.data_type == DatabricksType::Variant {
+        return None;
+    }
     if source.data_type.is_ansi_interval() {
         return interval_cast(source, target);
     }

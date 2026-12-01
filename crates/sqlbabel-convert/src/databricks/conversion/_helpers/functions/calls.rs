@@ -26,6 +26,7 @@ use crate::databricks::conversion::_helpers::functions::rewrites::{applied, rewr
 use crate::databricks::conversion::_helpers::functions::strings::search;
 use crate::databricks::conversion::_helpers::functions::structs::struct_call;
 use crate::databricks::conversion::_helpers::functions::units::{bare_unit_rejection, unit_call};
+use crate::databricks::conversion::_helpers::functions::variants::variant_call;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
     Payload, constant_text, field, flag, identifier_parts, list, node_kind, outside,
@@ -90,6 +91,9 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
     if name == STRUCT_NAME && !distinct {
         let _rule = site.log.rule(STRUCT_RULE);
         return struct_call(&name, args, site);
+    }
+    if !distinct && let Some(converted) = variant_call(&name, args, site) {
+        return converted;
     }
     if aggregated {
         let call = Aggregate {
@@ -481,7 +485,10 @@ pub(crate) fn aggregate(call: &Aggregate<'_>, site: Site<'_>) -> Result<Emitted,
         }
         ("COUNT", _) => Some(typed(call, T::BigInt)),
         (_, T::Null) => None,
-        ("MIN" | "MAX", T::Array(_) | T::Map(..) | T::Struct(_) | T::CalendarInterval) => None,
+        (
+            "MIN" | "MAX",
+            T::Array(_) | T::Map(..) | T::Struct(_) | T::Variant | T::CalendarInterval,
+        ) => None,
         ("MIN" | "MAX", data_type) => Some(typed(call, data_type)),
         (_, data_type) if data_type.is_ansi_interval() => match (distinct, over) {
             (false, None) => interval_aggregate(name, &value.sql, data_type),

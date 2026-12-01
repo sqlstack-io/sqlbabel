@@ -159,7 +159,7 @@ fn after_setup<'a>(connection: &duckdb::Connection, converted: &'a str) -> &'a s
     query
 }
 
-/// The first column of every row Databricks `sql` returns once converted and run on DuckDB in UTC, as DuckDB's typed values joined by commas, or DuckDB's error.
+/// The first column of every row Databricks `sql` returns once converted and run on DuckDB in UTC after the helper macros its report lists, as DuckDB's typed values joined by commas, or DuckDB's error.
 pub(crate) fn databricks_column(sql: &str) -> Result<String, String> {
     let output = Command::new(env!("CARGO_BIN_EXE_sqlbabel"))
         .args([
@@ -188,6 +188,11 @@ pub(crate) fn databricks_column(sql: &str) -> Result<String, String> {
     connection
         .execute_batch("SET TimeZone = 'UTC'")
         .expect("UTC session");
+    for helper in report["macros"].as_array().into_iter().flatten() {
+        connection
+            .execute_batch(helper.as_str().unwrap_or_default())
+            .expect("the reported helper macros install");
+    }
     connection
         .prepare(report["sql"].as_str().unwrap_or_default())
         .and_then(|mut statement| {

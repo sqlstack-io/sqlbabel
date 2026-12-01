@@ -252,6 +252,34 @@ fn given_ip_functions_over_columns_named_like_their_lambda_parameters_when_runni
 }
 
 #[test]
+fn given_databricks_json_text_no_variant_reads_when_running_then_duckdb_raises_as_databricks_does()
+{
+    let test_cases = [
+        RunErrorTestCase {
+            description: "PARSE_JSON raises a malformed-JSON error where Databricks rejects the record",
+            sql: "SELECT parse_json(s) AS r FROM VALUES ('2016-07-30') AS t(s)",
+            expected_mention: "Malformed JSON",
+        },
+        RunErrorTestCase {
+            description: "text that starts with a JSON value and goes on raises, as Databricks reads only that value",
+            sql: "SELECT try_parse_json(s) AS r FROM VALUES ('true]') AS t(s)",
+            expected_mention: "json_fidelity",
+        },
+    ];
+    for test_case in test_cases {
+        let error = databricks_column(test_case.sql).err();
+
+        assert!(
+            error
+                .as_deref()
+                .is_some_and(|error| error.contains(test_case.expected_mention)),
+            "{}: {error:?}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_a_databricks_string_column_no_number_reads_when_running_then_duckdb_raises_as_databricks_does()
  {
     let test_cases = [
@@ -490,6 +518,36 @@ fn given_a_script_of_statements_when_converting_with_a_dialect_then_each_reads_w
         assert!(
             stderr.contains(test_case.expected_mention),
             "{}: {stderr}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_databricks_json_text_when_parsed_as_a_variant_and_run_then_duckdb_returns_what_databricks_returned()
+ {
+    let test_cases = [
+        ChainValueTestCase {
+            description: "an object is written with its keys in byte order and its numbers as Databricks writes them",
+            sql: r#"SELECT parse_json('{"b":1.50,"B":[-12.0,0.1],"a":null}') AS r"#,
+            expected_value: r#"Text("{\"B\":[-12,0.1],\"a\":null,\"b\":1.5}")"#,
+        },
+        ChainValueTestCase {
+            description: "TRY_PARSE_JSON is NULL for text that starts with no complete JSON value",
+            sql: r#"SELECT try_parse_json(s) AS r FROM VALUES ('Spark SQL'), ('2016-07-30'), ('1x'), ('"a'), ('nul'), (''), ('7') AS t(s)"#,
+            expected_value: r#"Null, Null, Null, Null, Null, Null, Text("7")"#,
+        },
+        ChainValueTestCase {
+            description: "IS_VARIANT_NULL is true for JSON null and false for a NULL VARIANT",
+            sql: "SELECT is_variant_null(v) AS r FROM VALUES (parse_json('null')), (CAST(NULL AS VARIANT)) AS t(v)",
+            expected_value: "Boolean(true), Boolean(false)",
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            databricks_column(test_case.sql).as_deref(),
+            Ok(test_case.expected_value),
+            "{}",
             test_case.description
         );
     }

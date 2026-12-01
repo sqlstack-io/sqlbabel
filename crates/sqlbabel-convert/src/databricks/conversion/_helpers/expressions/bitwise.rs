@@ -147,6 +147,7 @@ pub(crate) fn concat_operator(payload: &Value, site: Site<'_>) -> Result<Emitted
         DatabricksType::Array(_)
         | DatabricksType::Map(..)
         | DatabricksType::Struct(_)
+        | DatabricksType::Variant
         | DatabricksType::Binary => None,
         _ => cast_value(value, DatabricksType::String).map(|cast| cast.sql),
     };

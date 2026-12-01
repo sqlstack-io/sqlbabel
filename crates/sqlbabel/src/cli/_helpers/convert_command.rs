@@ -907,9 +907,11 @@ pub(crate) fn databricks_report(
         .filter_map(|name| policy.divergences.get(name))
         .map(|divergence| divergence.reason.clone())
         .collect();
+    let macros = with_helpers(Vec::new(), &converted_sql);
     Ok(ConvertReport {
         converted: refusals.is_empty(),
         profile: DATABRICKS_PROFILE.to_owned(),
+        macros,
         sql: converted_sql,
         divergence_failures: divergence_failures(&divergences, policy),
         divergences: listed(divergences),
