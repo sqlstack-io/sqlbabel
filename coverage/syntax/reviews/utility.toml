@@ -365,3 +365,40 @@ note = "Approved at its last review with the same definition, obligations and ca
 
 [review.definitions]
 "sf.utility.call-with.language-javascript-as-call" = "53b81ab712fc6080e3dc5945b08ba45941cb4e4e1fcc240a5aa6e9f204e086a7"
+
+[[review]]
+id = "utility-018"
+family = "utility"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "approved"
+forms = [
+  "sf.utility.execute-dcm-project.deploy-fromsource-fromdeployment",
+  "sf.utility.execute-dcm-project.plan-fromsource-fromdeployment",
+]
+note = "Read in full under review brief version 1 against the documentation page (whose syntax blocks hash equal to the pinned ones), the obligations, the cases with their Snowflake receipts and the parse trees of the parser at b615ee93a; every scored case agrees with its Snowflake receipt."
+
+[review.fingerprints]
+"sf.utility.execute-dcm-project.deploy-fromsource-fromdeployment" = "46fd2fbb9f13cd5812cb57cc094b0217df26ef43002c4c2255d8adf506e8f39e"
+"sf.utility.execute-dcm-project.plan-fromsource-fromdeployment" = "e39cdddd54d37066f3dbb73f7c8bf05d3d78c17b80bb6403701bc030c1350af3"
+
+[review.definitions]
+"sf.utility.execute-dcm-project.deploy-fromsource-fromdeployment" = "8cab5b1fc382f23f96ba40cdc7bd80ea97b0d14b6bf69d8975075f6f2b23169b"
+"sf.utility.execute-dcm-project.plan-fromsource-fromdeployment" = "e3a6debae66f9ef175c98c3015753ee3c5fdb52e509fe7fa02a542bde1ab21b8"
+
+[[review]]
+id = "utility-019"
+family = "utility"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.utility.call-with.table-language-scala-runtime-version.scala",
+]
+note = "d: omitted types invented as data_type unknown, not null. o155 k812c3c8fa47b PROCEDURE ( v1 INT , INT ) gives {name:INT,data_type:{data_type:unknown}}; o130 k1fa34f4f622c ( v1 ) and o131 k647d7d65c2e7 RETURNS TABLE ( v1 ) likewise"
+
+[review.fingerprints]
+"sf.utility.call-with.table-language-scala-runtime-version.scala" = "b489ed8349d813d7e5a2168fb35261a6785cf199791d861b407841ab7c56506b"
+
+[review.definitions]
+"sf.utility.call-with.table-language-scala-runtime-version.scala" = "bedd82f131d7a25c1453c2b824d0200ff7ae48f8167263ed723c5597a3c7a00a"

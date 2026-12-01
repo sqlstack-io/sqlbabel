@@ -4929,3 +4929,431 @@ note = "re-bound: set_quantifier rename, diff-checked. Not re-read: scripts/chec
 "sf.ddl.undrop-database" = "fbdee3caf91c0741e6642e2bd82c5a9a31c93c233fb91a861747344665c2b54a"
 "sf.ddl.undrop-snapshot" = "c8e249038f4e7dda5cc75ea06a21653c8853af2634817b9d865be47a33b7a764"
 "sf.ddl.undrop-table" = "dea4f6fab8e872a491bcab29e0164bdda9ce7a55dfe4bbf7e584a3dc4469f256"
+
+[[review]]
+id = "ddl-050"
+family = "ddl"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "approved"
+forms = [
+  "sf.ddl.alter-external-consumer-add-programmatic-access-token",
+  "sf.ddl.alter-external-consumer-modify-programmatic-access-token",
+  "sf.ddl.alter-external-consumer-rotate-programmatic-access-token",
+  "sf.ddl.alter-listing.listing",
+  "sf.ddl.alter-sequence.sequence",
+  "sf.ddl.alter-table-column.datagovnpolicytagaction",
+  "sf.ddl.alter-table-column.drop-default-set-default",
+  "sf.ddl.alter-table.tablecolumnaction",
+  "sf.ddl.alter-view.datagovnpolicytagaction",
+  "sf.ddl.alter-view.datametricfunctionaction",
+  "sf.ddl.create-application.application-package",
+  "sf.ddl.create-application.application-package-using",
+  "sf.ddl.create-application.listing",
+  "sf.ddl.create-materialized-view",
+  "sf.ddl.create-online-feature-table",
+  "sf.ddl.create-stream.define-stream",
+  "sf.ddl.create-task-graph.define-task-graph",
+  "sf.ddl.create-view.define-view",
+  "sf.ddl.show-services",
+]
+note = "Read in full under review brief version 1 against the documentation page (whose syntax blocks hash equal to the pinned ones), the obligations, the cases with their Snowflake receipts and the parse trees of the parser at b615ee93a; every scored case agrees with its Snowflake receipt."
+
+[review.fingerprints]
+"sf.ddl.alter-external-consumer-add-programmatic-access-token" = "2e4607dc295bf155c81ac7efc81e0059f6eb390170b37247e903e33f24239207"
+"sf.ddl.alter-external-consumer-modify-programmatic-access-token" = "ad022e61e6b3b1437d530c2dd59292dfbd3136f300120fac94ebe48e88102eb6"
+"sf.ddl.alter-external-consumer-rotate-programmatic-access-token" = "fd021aa03de9d87020ea491e3242b9304a8f7a8657f9a43296d0399fe73ffd8f"
+"sf.ddl.alter-listing.listing" = "643a1faa380ff0b88591c1a717db83c3650e3ab7bad1d0faaad1f87f737ae6d5"
+"sf.ddl.alter-sequence.sequence" = "a637a4182dfbd4d072f5504607624cd759544eec2e91a2edb821f0003f07868a"
+"sf.ddl.alter-table-column.datagovnpolicytagaction" = "b16ecc757570ab43ab34b6d467b3960a05219a4677711a3b2d0331b710d46a4b"
+"sf.ddl.alter-table-column.drop-default-set-default" = "16d330312de1e5041bd5bbdd5efe9cce388715c1983871555ba2c1e52d2d0986"
+"sf.ddl.alter-table.tablecolumnaction" = "f18420586beb9ab82f023808ae0e2fd04c7985575fd0b7c7c10383a782527369"
+"sf.ddl.alter-view.datagovnpolicytagaction" = "03394b7f39c0b06fc3daf5dd95012e479366d672a6f8d87a57a822d708592574"
+"sf.ddl.alter-view.datametricfunctionaction" = "99e1dfe6879e1c22a7b98d4d6d4ca6332d756682a5e74d8c13d7e67d33e83ff7"
+"sf.ddl.create-application.application-package" = "8b8680af2f8628aed0425cbdf3287be23c78ada06ea796eb2b3c52af3b571c43"
+"sf.ddl.create-application.application-package-using" = "196955bc3c9acdb26db16a8869d9ae2fb34bf1173038922ef711f5c98654c4b0"
+"sf.ddl.create-application.listing" = "2df95df32b4ff98a8770ccd901144683e38e9506a94c4a26d9a271d4f481335d"
+"sf.ddl.create-materialized-view" = "7d313d2c368159f42d20afef5ca99c2e3fc14e305e6fe6cb459ccb66cb54a5ca"
+"sf.ddl.create-online-feature-table" = "adde9febdee76d65f50a89424bb5541bdbe7305603798492014c309a31217b22"
+"sf.ddl.create-stream.define-stream" = "95ffc59fdd09ff7b18afeabea1d5c439d9431fe019f4eda01230a845e1a6e372"
+"sf.ddl.create-task-graph.define-task-graph" = "b5a21423a4076a1396949d2f5a182e9461bfc569de546ccd8bda66af58b26ed3"
+"sf.ddl.create-view.define-view" = "e027b33cc8c3cd4841a1a416f528eccbc16bde58724b4c494176b0d2ba660124"
+"sf.ddl.show-services" = "e68974c4194bc765d2b65c55d454f85715d35591ef424990fe710a5ced9124f8"
+
+[review.definitions]
+"sf.ddl.alter-external-consumer-add-programmatic-access-token" = "e7b31ad281ceccef171c64dbb2cafa9634acee5328c8e648830f5a96262eb664"
+"sf.ddl.alter-external-consumer-modify-programmatic-access-token" = "9fe6402bd45cb6036e2c5e862345339ec55cff44094c26a9353f092bd5920d32"
+"sf.ddl.alter-external-consumer-rotate-programmatic-access-token" = "493a57aca4d4da20cfc002d8965e572ecfde95eac015c2864d97ecbd587cd8d2"
+"sf.ddl.alter-listing.listing" = "035e6ab0be826371bbb8b858497dd346717e71b72f2627b26dd5a7b62a31301c"
+"sf.ddl.alter-sequence.sequence" = "296f8d1d62fd9b57077bf2fbd01797cf05ffda021699537c9bece387fa5ec52d"
+"sf.ddl.alter-table-column.datagovnpolicytagaction" = "e3455befa97a0a364b6426c644b8f77e472a65383598bcb4be379acf7ab69472"
+"sf.ddl.alter-table-column.drop-default-set-default" = "819ef0ef0690de39e576a828193bbb35315f4eb61d9ecb285c9a02ce9f51da31"
+"sf.ddl.alter-table.tablecolumnaction" = "991c379a6235d3ab6996315dbeaca667170406c8c1cbf813c6398744c9995d7a"
+"sf.ddl.alter-view.datagovnpolicytagaction" = "cfad69601d9df342a955ff5b1b67be5b14426845d41f4874d573acf6a004c7c1"
+"sf.ddl.alter-view.datametricfunctionaction" = "b5d5d0a9f41d43eaca8e508a1b4ef0ae4654a90721e2caed1d0d698f8b69b2aa"
+"sf.ddl.create-application.application-package" = "15b90d1b7db7f60153a53c3214113bd530ca43d8760ef4a96ef54846f837c829"
+"sf.ddl.create-application.application-package-using" = "2a846689e5e26f3e0e877105a310a43c0420a81d45f49137da1c0a64351d41c0"
+"sf.ddl.create-application.listing" = "f7bc89f6c56a2f37aa85f8d51b80ef00be8246d4e1a1ffcc1b29db402fefc6c7"
+"sf.ddl.create-materialized-view" = "46ab78b2fa375ac771f2dff45ef154ec6456c8d3607170852ed6ae5a26a2e0dc"
+"sf.ddl.create-online-feature-table" = "2ea89083bed692b1142fe246e2792a6e982fdec4a9951d394ee52176ce8a74d6"
+"sf.ddl.create-stream.define-stream" = "be181b48ca7594bc876096bcea77fc65d66505f1c6d40d8ebcf501c2c6bd5b2d"
+"sf.ddl.create-task-graph.define-task-graph" = "969de5a5cf528373251c96e97c34e70c7397719d63deda7fbaa9a365e6b185e9"
+"sf.ddl.create-view.define-view" = "8fcc9da09537d7c50c1a30007dbbfde98013b99f7fcdf9a2e72b3b12f35da397"
+"sf.ddl.show-services" = "313a89d171fd679fe7bea440ce9bd9a1fd35c86385e8c6b22d1c4acf93189748"
+
+[[review]]
+id = "ddl-051"
+family = "ddl"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-dynamic-table.datagovnpolicytagaction",
+]
+note = "d: o065 [COLUMN] present k052ae31952aa 'ALTER COLUMN v1 SET MASKING POLICY v1' tree equals no-COLUMN kd63f8db9482e (COLUMN lost); keywords stored as identifiers: tuple[I(v1),I(SET MASKING POLICY),T(v1)]; o081 k45a9f1012419 FORCE as I(FORCE) in that tuple"
+
+[review.fingerprints]
+"sf.ddl.alter-dynamic-table.datagovnpolicytagaction" = "0bc7a227b1d52d51541b794e892c4d56581c746c5af2e701e2747609550310e7"
+
+[review.definitions]
+"sf.ddl.alter-dynamic-table.datagovnpolicytagaction" = "3a6b6c122db63436c4a262e71599ae008434bce7d80bc57b26d409df24ac8a6e"
+
+[[review]]
+id = "ddl-052"
+family = "ddl"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-event-routing-table.set-rule-region-group-regions",
+]
+note = "b/c: o049 'a valid operand' and o045 positive use k81ce402b3d12 REGION_GROUP = g1 (syntax_error), the bare-identifier fill o058 calls wrong-kind (m1 rejected; 'g1' accepted in o057). Every FORCE/identifier case sits on it. Stricter call: page example writes REGION_GROUP=PUBLIC"
+
+[review.fingerprints]
+"sf.ddl.alter-event-routing-table.set-rule-region-group-regions" = "6e6fd04aae3ee3177b2ce82435975120a59b27622f8609038425587143e7146f"
+
+[review.definitions]
+"sf.ddl.alter-event-routing-table.set-rule-region-group-regions" = "c784ceb1599b6744dcaf7e5fdb509582c306b23b4b8f616d3d93bd0812d64a95"
+
+[[review]]
+id = "ddl-053"
+family = "ddl"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-event-routing-table.set-rules-region-group-regions",
+]
+note = "b/c: o046 'valid operand' <region_group> filled as unquoted g1 (k873c6828837d syntax_error; o058 marks unquoted invalid), so o041-o056 sit on a rejected base. d: kaa494fd576f8 DESTINATION_ACCOUNT = v1 . v1 -> tuple[I(v1),I(v1)], qualified name lost"
+
+[review.fingerprints]
+"sf.ddl.alter-event-routing-table.set-rules-region-group-regions" = "146fd3df3fdf2b0ee6e73163305c7095727eb695614830d13e31d7c388d6c32e"
+
+[review.definitions]
+"sf.ddl.alter-event-routing-table.set-rules-region-group-regions" = "2921b8c03b3d5bc74e4b4a5ac55847ab334f964b08a69b3e85c4a813565520f3"
+
+[[review]]
+id = "ddl-054"
+family = "ddl"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-procedure.set",
+]
+note = "(b), stricter reading: o001 ('no optional part') case k4a806aea6ae0 'ALTER PROCEDURE v1 ( ) SET COMMENT = 'm' ;' includes the optional COMMENT; no case tries the page's bare SET. (a) matches the Java/Python/Scala SET block; (c) and (d) hold."
+
+[review.fingerprints]
+"sf.ddl.alter-procedure.set" = "e5e24904e70b87344c4a5b72383edae7c8849aeb437c6ec35167bbca564dc475"
+
+[review.definitions]
+"sf.ddl.alter-procedure.set" = "a07d5d4560dd6999656779019c4ef410d8e07137cd113fba0bb142cdcd16f08b"
+
+[[review]]
+id = "ddl-055"
+family = "ddl"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-streamlit.push",
+]
+note = "(b) stricter reading: o064 'a valid operand' and o063 TO present have only k0ecec268b915 ALTER STREAMLIT v1 PUSH TO v1 ; [syntax_error]; bare v1 is not a valid <git_branch_uri>, so no valid TO case exists."
+
+[review.fingerprints]
+"sf.ddl.alter-streamlit.push" = "c291ebdc3143085d5ef88a61d8b1a19e9c5f2f9396a09df81905fa95bc87c0c8"
+
+[review.definitions]
+"sf.ddl.alter-streamlit.push" = "6dc971442a8b94e72b07b11b2fc7ada483071a68c6729c3ea77cae01d98d2e00"
+
+[[review]]
+id = "ddl-056"
+family = "ddl"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-table.constraintaction",
+]
+note = "d: k0147d78c21ec 'ADD REFERENCES v1' parsed as AddColumn named REFERENCES of type v1; k4b3584918599 drops quoting of \"v1 Q\"; 5 Raw actions, e.g. ka14776b60229 TO \"v1 Q\" -> Raw sql 'RENAME CONSTRAINT v1 TO v1 Q'. a (strict): grammar line is not printed on the page"
+
+[review.fingerprints]
+"sf.ddl.alter-table.constraintaction" = "ebc8ec232be4f0b9433b59f5dd68ece54937e6605baaf0d48bc0dd05f957d6df"
+
+[review.definitions]
+"sf.ddl.alter-table.constraintaction" = "e37720bd527213df809df4e433eb049e3b059f29fa874812483903509aec84d0"
+
+[[review]]
+id = "ddl-057"
+family = "ddl"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.alter-table.datagovnpolicytagaction",
+]
+note = "d: PROJECTION POLICY is folded into a raw var string. o343/o112/o345 k3897aa00d68e ADD v1 INT PROJECTION POLICY v1 gives left:{var:{this:\"PROJECTION POLICY\"}}; o344 kfa74b716e013 WITH ... gives this:\"WITH PROJECTION POLICY\". MASKING POLICY gets its own node with with:true"
+
+[review.fingerprints]
+"sf.ddl.alter-table.datagovnpolicytagaction" = "cc51d220888f93c59c8c9fd578404766b261236328753c938f971c8f1e54a893"
+
+[review.definitions]
+"sf.ddl.alter-table.datagovnpolicytagaction" = "8bd77ae3db32243dd14318a35c64fcc4c0ab0daad3750b67ab96a5d0f10fb3fc"
+
+[[review]]
+id = "ddl-058"
+family = "ddl"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-event-routing-table",
+]
+note = "(b) o087 k008477577f4f CREATE EVENT ROUTING TABLE \"v1 Q\" WITH RULES v1 = ( REGION_GROUP = g1 ,...) [syntax_error]: bare g1 alone fails (cf o125 m1 rejected, o124 'g1' accepted), so quoting is untested; same for o097 \"SELECT\" and o107/o108/o110/o111."
+
+[review.fingerprints]
+"sf.ddl.create-event-routing-table" = "1252345d4451bf337d4229295a3d3167d405b28b1572edd664275366a4e6e54b"
+
+[review.definitions]
+"sf.ddl.create-event-routing-table" = "c89225ecc5a57d0d428d690a47835f36f824e02923db14d01b888dde7a16c6bc"
+
+[[review]]
+id = "ddl-059"
+family = "ddl"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-external-table.cloudproviderparams-location-externalstage-file-format",
+]
+note = "d: stage refs become string literals: kda19e569dfcf @v1.s1 -> literal '@v1.s1' (namespace/stage/path not split); kdc01f9aab91b value keeps its own quotes \"'@\\\"s1 Q\\\"'\". b: o492/o493 quoted-name cases put the name inside a string literal"
+
+[review.fingerprints]
+"sf.ddl.create-external-table.cloudproviderparams-location-externalstage-file-format" = "86e1b5300ed1996984b1948ad4c0cdd4ef96f4afd15f3c6bbcdf13b3771fbf85"
+
+[review.definitions]
+"sf.ddl.create-external-table.cloudproviderparams-location-externalstage-file-format" = "ca40854e7a56b6ebe869e3506d972724b7f405518529911e8d75f806b8f27c4b"
+
+[[review]]
+id = "ddl-060"
+family = "ddl"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-external-table.cloudproviderparams-location-externalstage-partition-type",
+]
+note = "(d) o200 k224ab22f5da8 LOCATION = @v1.s1 gives {\"kind\":\"LOCATION\",\"value\":{\"literal\":{\"literal_type\":\"string\",\"value\":\"@v1.s1\"}}}: stage namespace/name/path in a raw string. (b) o459 kb687ff6c6e8a fills quoted stage as string '@\"s1 Q\"'."
+
+[review.fingerprints]
+"sf.ddl.create-external-table.cloudproviderparams-location-externalstage-partition-type" = "e569774a102b9f733d6d28babbe6ae8c7a154566ee3c522c3a33fb707d9d491e"
+
+[review.definitions]
+"sf.ddl.create-external-table.cloudproviderparams-location-externalstage-partition-type" = "6456ed9a14d264c3bc234525e6602604ebe883997e3f53919fd5cc1670fdb404"
+
+[[review]]
+id = "ddl-061"
+family = "ddl"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-external-table.cloudproviderparams-location-externalstage-partition-type.syntax",
+]
+note = "d: externalStage is a raw string literal. o468 k6ae8c6f36e2b LOCATION = @\"SELECT\".s1 gives literal value \"@\\\"SELECT\\\".s1\" (namespace, stage, quoting unsplit); o461 kb687ff6c6e8a gives value \"'@\\\"s1 Q\\\"'\" with its quotes. Also b/c: o461/o475 fill the quoted name as a string"
+
+[review.fingerprints]
+"sf.ddl.create-external-table.cloudproviderparams-location-externalstage-partition-type.syntax" = "a6af08f83bf4d56a03f533b83b5368bdeab8cf4afc4d8cd2cd36f6d23c328d1d"
+
+[review.definitions]
+"sf.ddl.create-external-table.cloudproviderparams-location-externalstage-partition-type.syntax" = "707fd7cd46ce35e77b29368e9a52d2840d6fa9c8c1f88b4a2fa1aeb5c9c74c38"
+
+[[review]]
+id = "ddl-062"
+family = "ddl"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-hybrid-table.table",
+]
+note = "(d): o366 k1ade4a8521b0 ') COMMENT = 'm'' lands as raw mysql_table_options [[\"COMMENT\",\"'m'\"]] (quotes kept); COMMENT = m1 goes to properties. o350 k2b37168d6848 ', REFERENCES v1 ( v1 , v1 )' gives column REFERENCES with raw type \"v1(v1, v1)\"."
+
+[review.fingerprints]
+"sf.ddl.create-hybrid-table.table" = "a969f5a42e13f91225aed59bda039c7060a464eb63a93df584e7b6eba2e9a542"
+
+[review.definitions]
+"sf.ddl.create-hybrid-table.table" = "d7badbb317772d018dbba637c050ca300a58414b73ca63f2279c6332f9a4ee80"
+
+[[review]]
+id = "ddl-063"
+family = "ddl"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-index",
+]
+note = "d: o041 k58783dfe5cd9 'ON v1 ( 'v1' )' -> column identifier name \"'v1'\" quoted:false (a string literal turned into an identifier containing quote marks); same in o044 ka638fdfc989c; INCLUDE uses a side list include_strings instead"
+
+[review.fingerprints]
+"sf.ddl.create-index" = "f41d103ca10aab11092d4029acf71b1f8e7d0a358c5dd12ca915101beade8ce2"
+
+[review.definitions]
+"sf.ddl.create-index" = "0b7a404224dd2b07e0b4a9dccc08f0dba2b10da3cd007b102c0f80363dc79dab"
+
+[[review]]
+id = "ddl-064"
+family = "ddl"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-procedure.define-procedure",
+]
+note = "(d): o083/o092 k0c7e15dfc268 'DEFINE PROCEDURE d1.s1.v1 ( ) RETURNS TABLE ( ) LANGUAGE JAVA ...' gives return_type:null, returns_table:[], so RETURNS TABLE is lost. Also o836 k28c7fbae942e stores the column name as raw '\"v1 Q\"' with no quoted flag."
+
+[review.fingerprints]
+"sf.ddl.create-procedure.define-procedure" = "d3ff2671bdb1c7ebdc8a6af5f6905ad241bfb9aa809bee4842e28194d069ea4d"
+
+[review.definitions]
+"sf.ddl.create-procedure.define-procedure" = "8e21c16fb87cbab84e5363774e096543d1211be53d368932ab813e817a2250e7"
+
+[[review]]
+id = "ddl-065"
+family = "ddl"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-semantic-view.create-or-alter-semantic",
+]
+note = "d: o123 [WITH] present k30d11ed8d637 'WITH TAG (v1='m')' tree equals kd108da0d7aa0 'TAG (...)'; o111 [=] present k28bd8679c894 'SYNONYMS = (...)' equals ke3c435230bdc; keywords as identifiers I(PRIVATE), I(AS); v1 . v1 -> tuple"
+
+[review.fingerprints]
+"sf.ddl.create-semantic-view.create-or-alter-semantic" = "9e687a047b6829540e2a8502ab7549dcdab4aebd8ee049a59d728faaa21d0afe"
+
+[review.definitions]
+"sf.ddl.create-semantic-view.create-or-alter-semantic" = "6ee3b20c8176f47dd59b25cf5eacc7d0351a89c8c32ba98dcdcff4d089487e80"
+
+[[review]]
+id = "ddl-066"
+family = "ddl"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-semantic-view.create-semantic-view-tables",
+]
+note = "(d): o349 k5ff240d2b48b 'OVER ( PARTITION BY EXCLUDING v1 )' has the same tree as o563 kfd37e6fb6260 'PARTITION BY v1', so EXCLUDING is lost; WITH TAG/TAG (o066) and SYNONYMS =/no = (o136) also collapse. (b): o531/o532 kf0a8b4db490a fills <windowFrameClause> with v1."
+
+[review.fingerprints]
+"sf.ddl.create-semantic-view.create-semantic-view-tables" = "6cf2cc256f4c490c90a7b0a807e62ae46864161d776a73438134791eb15761e0"
+
+[review.definitions]
+"sf.ddl.create-semantic-view.create-semantic-view-tables" = "64c1a1fb51e9cdc162c181b54ab3c52a129fdd9ca0ede08ad14b080541f6657c"
+
+[[review]]
+id = "ddl-067"
+family = "ddl"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-semantic-view.define-semantic-view",
+]
+note = "(d) o684 k1a30200b70fb DEFINE SEMANTIC VIEW d1.s1.v1 TABLES ( d1.s1.v1 WITH TAG ( v1 = 'm' ) ) ; tree equals k390043819ce4 (no WITH) minus spans: WITH lost. Also o678 WITH SYNONYMS = (...) equals form without =. Live page bytes differ; verdict rests on trees."
+
+[review.fingerprints]
+"sf.ddl.create-semantic-view.define-semantic-view" = "e7e3dee13ec4bd898064cf5a6ff1ff870d56d54dfd76f5bd19633037391195bd"
+
+[review.definitions]
+"sf.ddl.create-semantic-view.define-semantic-view" = "0bf7ff55d4d6ef94113384037d1ca65d066c832f9fe5ae974c72245e80d92b2f"
+
+[[review]]
+id = "ddl-068"
+family = "ddl"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.create-table.create-or-alter-table",
+]
+note = "(d) o001 k936ee4eb3264 CREATE OR ALTER TABLE v1 ( v1 INT ) ; gives create_table with \"or_replace\":false and no or_alter field: OR ALTER lost. 45 of 65 accepted trees lack it; only the 20 with table properties become create_object with or_alter:true."
+
+[review.fingerprints]
+"sf.ddl.create-table.create-or-alter-table" = "f8d4c4dafa7941652bf0664fb8484f3a9f94e349d19d126a7a1021e04a57fbff"
+
+[review.definitions]
+"sf.ddl.create-table.create-or-alter-table" = "1b0a15e828d12219d2cc732c5b3dacd4f6c3dcd0c39ccf55ed95d275d25c1720"
+
+[[review]]
+id = "ddl-069"
+family = "ddl"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.desc-function-dmf",
+]
+note = "(d), stricter reading: o003 kb16985ca3f96 'DESCRIBE FUNCTION v1 ( TABLE ( INT ) ) ;' gives a tree identical to o002 k138135526196 'DESC FUNCTION ...', so the { DESC | DESCRIBE } choice is not recorded. (a), (b), (c) hold."
+
+[review.fingerprints]
+"sf.ddl.desc-function-dmf" = "4d712e2367628cb2e7971523a416e49288c418e72402636e668186a57f4dfef2"
+
+[review.definitions]
+"sf.ddl.desc-function-dmf" = "6a23b7f0641203bce1ea76bc597fbc1a4bb8ed095c00f3767c1f85e9eadfc733"
+
+[[review]]
+id = "ddl-070"
+family = "ddl"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.desc-function-spcs",
+]
+note = "(d) stricter reading: o002 kbf0a65b1f851 DESC FUNCTION v1 ( ) ; and o003 k82c1175f77f7 DESCRIBE FUNCTION v1 ( ) ; give identical describe trees (kind FUNCTION, no spelling field): the DESC/DESCRIBE alternative is lost. Synonyms, so a judgement call."
+
+[review.fingerprints]
+"sf.ddl.desc-function-spcs" = "0fa2910528f0343849c1c62d308ca8ddb6b17bd230c4a0ca2a84585d3a48a8f0"
+
+[review.definitions]
+"sf.ddl.desc-function-spcs" = "f2af6c6e05caa467fadf8c5db769c2e06d1ed18b239886f29549342f685410e2"
+
+[[review]]
+id = "ddl-071"
+family = "ddl"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.ddl.show-warehouses",
+]
+note = "(b)/(c): every valid <objectPrivilege> fill is v1, which is not a privilege (page example: WITH PRIVILEGES MODIFY, OPERATE): o042/o043 kb3ccb1d89a97 'SHOW WAREHOUSES WITH PRIVILEGES v1 ;' and o039/o040/o045/o027 likewise, so no case uses a valid WITH PRIVILEGES clause."
+
+[review.fingerprints]
+"sf.ddl.show-warehouses" = "5829317b3037ac1b7be7d71e1552e9d1404b935506ab82295a3041eec3eed47d"
+
+[review.definitions]
+"sf.ddl.show-warehouses" = "8c9d5afea1aea88b24c91ea92697eaa59c13f4ee6bc0a1fc7d875c663f1326a9"

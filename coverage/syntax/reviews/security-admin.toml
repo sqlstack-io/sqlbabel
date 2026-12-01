@@ -3812,3 +3812,52 @@ note = "re-bound: set_quantifier rename, diff-checked. Not re-read: scripts/chec
 "sf.security_admin.create-privacy-policy" = "29c1bd06d3932fcabc084bdcd36729f7a57fc6d3368e5a10f9332a8b1bd5f569"
 "sf.security_admin.create-projection-policy" = "0ab83bd3a200e9121b3cb92debeb1310b8cb3397b71e8efb9d38b2ddf2242d60"
 "sf.security_admin.create-storage-lifecycle-policy" = "8665b98dca1048abdea0c35f7990f3f66bc17b725ceca8daee0b251d4ea25610"
+
+[[review]]
+id = "security-admin-036"
+family = "security_admin"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "approved"
+forms = [
+  "sf.security_admin.alter-account.set-maintenance-policy-for",
+  "sf.security_admin.alter-external-access-integration.set",
+  "sf.security_admin.alter-feature-policy.unset",
+  "sf.security_admin.alter-notification-integration-webhooks.set",
+  "sf.security_admin.alter-storage-lifecycle-policy.set-body-archive-tier-cool",
+  "sf.security_admin.create-secret.define-secret",
+]
+note = "Read in full under review brief version 1 against the documentation page (whose syntax blocks hash equal to the pinned ones), the obligations, the cases with their Snowflake receipts and the parse trees of the parser at b615ee93a; every scored case agrees with its Snowflake receipt."
+
+[review.fingerprints]
+"sf.security_admin.alter-account.set-maintenance-policy-for" = "966b8c7e89043a08cc1bbdc09455ad64ccae7bf939029137afacb0ae6850200c"
+"sf.security_admin.alter-external-access-integration.set" = "5b33541080cba7ca2308a76fcd08fc53cf2c909a007ad732442a1c9e3842e6db"
+"sf.security_admin.alter-feature-policy.unset" = "73f1bff078d26207bf77dc95d4401d09e507d32f238cb34f3634f73c35e2bdf0"
+"sf.security_admin.alter-notification-integration-webhooks.set" = "163959f3a2bc183d133d1e7eca22048659e0123674f92de682f7a2fec84c6b30"
+"sf.security_admin.alter-storage-lifecycle-policy.set-body-archive-tier-cool" = "423cbed7b16f8e2304c32b07c1735bc031fb03ff1ffee7d060e8ab55c0aca050"
+"sf.security_admin.create-secret.define-secret" = "958113b91db202defe217a4e937882be69a6df5190272b85cc66b38979b95406"
+
+[review.definitions]
+"sf.security_admin.alter-account.set-maintenance-policy-for" = "ab541d1890f907797c6faa45e7acd49339df0f45c69d782e42f5c1bc6357dccb"
+"sf.security_admin.alter-external-access-integration.set" = "e4f8f112330a19fbf4801fd85c50a657406dfc13d3499fce0bf218b8dfc2decf"
+"sf.security_admin.alter-feature-policy.unset" = "a59521fef0d3d74f10920209252b9a8eee754a3be6b2b800afa8a8d9fd7f7b8d"
+"sf.security_admin.alter-notification-integration-webhooks.set" = "51afdb39dc4fa763bd52f5dfb1aa879237a8074c466ce8fd44b85b6cda21fbec"
+"sf.security_admin.alter-storage-lifecycle-policy.set-body-archive-tier-cool" = "437aa3a41375cee4ef54a13f710fdb904ade03bbef6ab95a0c5969f6b3288c66"
+"sf.security_admin.create-secret.define-secret" = "784ce80c4d45b2aeede0b742b49f886bb19e2aec09a2ff1aeea5421f6bb9a7e3"
+
+[[review]]
+id = "security-admin-037"
+family = "security_admin"
+parser_tree = "ca9559dd616b423cf2e76c08ede0a0fa82145c02"
+reviewed_utc = "2026-12-01T03:30:00Z"
+verdict = "changes_requested"
+forms = [
+  "sf.security_admin.alter-organization-account.set",
+]
+note = "b: alternatives o002/o003/o004 (accountParams/objectParams/sessionParams) share one case kbfa499e73ea7 'ALTER ORGANIZATION ACCOUNT SET v1 ;', which takes none of the branches; branch cases exist only under o018-o023"
+
+[review.fingerprints]
+"sf.security_admin.alter-organization-account.set" = "b2f692ff015da397c132d6140c1f858915793c0ec77472ad7e4bd081eabe103c"
+
+[review.definitions]
+"sf.security_admin.alter-organization-account.set" = "24f55c119c16d7f0615abdc8d01d934f67f2ed9258c4fa21bf3040f9f0245ba5"
