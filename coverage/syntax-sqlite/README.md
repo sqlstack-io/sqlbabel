@@ -301,13 +301,13 @@ target/debug/syntax-coverage validate --root coverage/syntax-sqlite
 target/debug/syntax-coverage summary --root coverage/syntax-sqlite
 ```
 
-`validate` prints `valid, 351 forms, 2819 receipts (0 superseded or withdrawn)`. The engine
+`validate` prints `valid, 351 forms, 2820 receipts (0 superseded or withdrawn)`. The engine
 side is complete: every case has one current receipt that agrees with its expectation.
 
 `summary` checks every case against the SQLite parser. A form verifies only when every
 required obligation is met and a current family review covers its fingerprint. It prints
 `checked 351 forms, 0 problems` and `341 of 341 forms verified (100%)`, with obligations
-4133/4133. The 10 forms without obligations are not counted.
+4134/4134. The 10 forms without obligations are not counted.
 
 - All 341 forms meet every obligation, and all 341 are approved by independent reviews in
   `reviews/<family>.toml`. An approval holds while the form's definition hash and fingerprint are
