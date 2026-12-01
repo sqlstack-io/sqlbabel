@@ -18,7 +18,6 @@ forms = [
   "dd.utility.pragmas.pragma-assign",
   "dd.utility.pragmas.pragma-call",
   "dd.utility.prepare.execute",
-  "dd.utility.prepare.prepare-as",
   "dd.utility.profiling.explain",
   "dd.utility.profiling.explain-analyze",
   "dd.utility.show.show-databases",
@@ -38,7 +37,6 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.utility.pragmas.pragma-assign" = "97fbdf48669e53c2598ed93978a82729543755e5a60b16c9d24bb2909a5f8713"
 "dd.utility.pragmas.pragma-call" = "7eaf748850192ad88c733ce7ee1312e24bb9813d7582e37cf807b6c27b081d76"
 "dd.utility.prepare.execute" = "07bbf2c497b87d4b63ca14e4c37185e16f1bf68983252f729c7d2d287ffcf0c2"
-"dd.utility.prepare.prepare-as" = "3d8cc08745e4e4d22ce5e5b25f02bd25d0621e1611d8f95702cc516ced4717ef"
 "dd.utility.profiling.explain" = "b65d53db53ed559e4835a2016fb9230e44b121fecdd312dc7a3808bb73de19c6"
 "dd.utility.profiling.explain-analyze" = "e69777d47dcb75827550ff3ee049774d28a4a540ecf2d67c487e82912e66d9de"
 "dd.utility.show.show-databases" = "81eba6a9855cbdccf280e787a8358797ce18335fa8925df01a436063f2d0bde7"
@@ -56,7 +54,6 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.utility.pragmas.pragma-assign" = "f50fc411dfa29d6ab4a1d391d7cdced2251252b7c46f02bde1aea8976dc1718e"
 "dd.utility.pragmas.pragma-call" = "3a5b3dde2c4c8b64eb60f819276145b1064138e9f0c48570da163aff485c2b79"
 "dd.utility.prepare.execute" = "fb82386fd811b25b8e2ed679f1f67ccbdaa8a555c6e35f25a789e651ba5b1f6d"
-"dd.utility.prepare.prepare-as" = "e15fe09fe7411fa18ddd374f16890b6f18c3366c3e51c1715a44de4e6e3ae1ac"
 "dd.utility.profiling.explain" = "2b840e37413ebae013d5eb9926de26f84807138c86bf23a15bfc0a3a249e2e7d"
 "dd.utility.profiling.explain-analyze" = "c10545ea1fb51411be1a6faa98734467bb6fa9edc07fe6005fb57572b5d11ce2"
 "dd.utility.show.show-databases" = "704e0ad16bee45b6b343ebb29ee91360a4f01f07b6674044178432a82da8dc45"
@@ -232,3 +229,20 @@ note = "The tree loses meaning: column names are bare strings, so quoting is los
 
 [review.definitions]
 "dd.utility.vacuum" = "cbc31f8da356c08aa6821caa19b83d28857f41eab730c61a415f234efabd2eae"
+
+[[review]]
+id = "dd-utility-012"
+family = "utility"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:26:59Z"
+verdict = "changes_requested"
+forms = [
+  "dd.utility.prepare.prepare-as",
+]
+note = "Fold: distinct meaning needs distinct trees, and SQLBabel accepts spellings DuckDB refuses. On the pinned engine (DuckDB 2.0.0, the receipts' version) duckdb.extract_statements refuses PREPARE 's1' ( INTEGER ) AS SELECT 1, PREPARE s1 ( \"INTEGER\" ) and ( `INTEGER` ), PREPARE s1 ( INTEGER , ) AS SELECT 1 and PREPARE s1 ( INTEGER ) AS SELECT 1 , while SQLBabel gives each the tree of PREPARE s1 ( INTEGER ) AS SELECT 1."
+
+[review.fingerprints]
+"dd.utility.prepare.prepare-as" = "3d8cc08745e4e4d22ce5e5b25f02bd25d0621e1611d8f95702cc516ced4717ef"
+
+[review.definitions]
+"dd.utility.prepare.prepare-as" = "e15fe09fe7411fa18ddd374f16890b6f18c3366c3e51c1715a44de4e6e3ae1ac"

@@ -21,9 +21,7 @@ forms = [
   "dd.ddl.create-schema.nested",
   "dd.ddl.create-sequence.if-not-exists",
   "dd.ddl.create-table.as",
-  "dd.ddl.create-table.named-check",
   "dd.ddl.create-trigger.drop-trigger-on",
-  "dd.ddl.create-type.or-replace",
   "dd.ddl.create-view.secure",
   "dd.ddl.create-view.view-as",
 ]
@@ -43,9 +41,7 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.ddl.create-schema.nested" = "a6b2b3501c670a7091996cf5e723126fe4312f6dfcc44457c910c2303f332e01"
 "dd.ddl.create-sequence.if-not-exists" = "1a247d7335bb0abd865cfee09d9f2ab9f7ee14ec51f4b4edcbff034275954195"
 "dd.ddl.create-table.as" = "a045acbb9b00bed29bf3b1ae636a5e277915714b4bfaf80911749447f7bd3de6"
-"dd.ddl.create-table.named-check" = "0bf3ff548542a29384d4aae3c67a0ef9a75a9050e80ef6593bf3df3365ac9da1"
 "dd.ddl.create-trigger.drop-trigger-on" = "68af4cfd807927d4ff416003d6c710d2ec0a22f7e58f6d97b865537764ece619"
-"dd.ddl.create-type.or-replace" = "acd878c38564cecb7eef71cd496442a20669156350f64de6bec9db0aa3491ee6"
 "dd.ddl.create-view.secure" = "042aca81ef0a81064b516d255c9b39ccd35b8385694f414ab8c82516f90fd2c4"
 "dd.ddl.create-view.view-as" = "d065bfd368cadc93ac815a0996cbc43a246f6c325ef171ec6535d4f4505f2cb5"
 
@@ -63,9 +59,7 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.ddl.create-schema.nested" = "0bd051f9668c0255bb32b6ce6bf9147dd4b6f361bb3db9620ca985e5b804a23d"
 "dd.ddl.create-sequence.if-not-exists" = "b49ba32a03be687858659da8eba3be8396e16dcd738152c5a123b6e4ff37d337"
 "dd.ddl.create-table.as" = "d84df7c16721efc60d314b0f3ae4308269b27e33b9a9a75d2a05f57c61f03235"
-"dd.ddl.create-table.named-check" = "d58360297f3e6e90721918bae48bccf73c9a9cf13cea1b61c37bbc0232f9da1e"
 "dd.ddl.create-trigger.drop-trigger-on" = "d48cdfcf7e06ff0ffccf4b95588f8fd13563cc55e7929a5ef411aca9f5e975de"
-"dd.ddl.create-type.or-replace" = "d201be57d42a22f608097fafd86442440217f975f3ecf149e3fbba4992542716"
 "dd.ddl.create-view.secure" = "4a9b0e9c3acfccea941b9546f7311455c0550ef221ce6a178ad4728848661d38"
 "dd.ddl.create-view.view-as" = "f4e8f912c6f5cf96ff3454701eda5bc6949206df6ab74ecd3f508d0a9e1636a1"
 
@@ -136,3 +130,37 @@ note = "The tree loses meaning — field-name quoting lost: o055 kc931176c685f S
 
 [review.definitions]
 "dd.ddl.create-type" = "a1322c0186053ddb2146fba9a544fdc22724e6734fca5f743f8bfcd4a766a333"
+
+[[review]]
+id = "dd-ddl-006"
+family = "ddl"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:26:59Z"
+verdict = "changes_requested"
+forms = [
+  "dd.ddl.create-table.named-check",
+]
+note = "Fold: distinct meaning needs distinct trees, and SQLBabel accepts spellings DuckDB refuses. On the pinned engine (DuckDB 2.0.0, the receipts' version) duckdb.extract_statements refuses each of these, while SQLBabel gives each the tree of the case it changes: CREATE TABLE 't1' ( c1 INTEGER , c1 INTEGER , CONSTRAINT k1 CHECK ( 1 ) ); c1 \"INTEGER\" and c1 `INTEGER` for c1 INTEGER; CONSTRAINT 'k1'; and a comma before the closing parenthesis of the column list."
+
+[review.fingerprints]
+"dd.ddl.create-table.named-check" = "0bf3ff548542a29384d4aae3c67a0ef9a75a9050e80ef6593bf3df3365ac9da1"
+
+[review.definitions]
+"dd.ddl.create-table.named-check" = "d58360297f3e6e90721918bae48bccf73c9a9cf13cea1b61c37bbc0232f9da1e"
+
+[[review]]
+id = "dd-ddl-007"
+family = "ddl"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:26:59Z"
+verdict = "changes_requested"
+forms = [
+  "dd.ddl.create-type.or-replace",
+]
+note = "Fold: distinct meaning needs distinct trees, and SQLBabel accepts spellings DuckDB refuses. On the pinned engine (DuckDB 2.0.0, the receipts' version) duckdb.extract_statements refuses CREATE OR REPLACE TYPE 'n1' AS ENUM ( 'e1' , 'e1' ) and CREATE OR REPLACE TYPE n1 AS ENUM ( 'e1' , 'e1' , ), while SQLBabel gives each the tree of CREATE OR REPLACE TYPE n1 AS ENUM ( 'e1' , 'e1' )."
+
+[review.fingerprints]
+"dd.ddl.create-type.or-replace" = "acd878c38564cecb7eef71cd496442a20669156350f64de6bec9db0aa3491ee6"
+
+[review.definitions]
+"dd.ddl.create-type.or-replace" = "d201be57d42a22f608097fafd86442440217f975f3ecf149e3fbba4992542716"

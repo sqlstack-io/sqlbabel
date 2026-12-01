@@ -192,12 +192,9 @@ forms = [
   "dd.expressions.data-types.blob",
   "dd.expressions.data-types.boolean",
   "dd.expressions.data-types.date",
-  "dd.expressions.data-types.decimal-prec-scale",
   "dd.expressions.data-types.double",
-  "dd.expressions.data-types.float",
   "dd.expressions.data-types.geometry",
   "dd.expressions.data-types.hugeint",
-  "dd.expressions.data-types.integer",
   "dd.expressions.data-types.interval",
   "dd.expressions.data-types.json",
   "dd.expressions.data-types.smallint",
@@ -211,7 +208,6 @@ forms = [
   "dd.expressions.data-types.usmallint",
   "dd.expressions.data-types.utinyint",
   "dd.expressions.data-types.uuid",
-  "dd.expressions.data-types.varchar",
   "dd.expressions.data-types.variant",
   "dd.expressions.date.date-literal",
   "dd.expressions.date.op-minus",
@@ -290,12 +286,9 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.expressions.data-types.blob" = "764df512444e9a8442c54725e5ebe8d833f1c7c57c682a23df1e993afc7bbd04"
 "dd.expressions.data-types.boolean" = "2d0fc82a09c5047c173cbd3ab16ea021596552683a33e51c18a9ed8463c069b9"
 "dd.expressions.data-types.date" = "6a3c5536967e4c817977f28acbfe6a422dcace5ea94795206e7e724b53180f11"
-"dd.expressions.data-types.decimal-prec-scale" = "f68ea1ac1627129dd38583586edca21c96bb2a9e4f5a6f66f1e09cb7bd661c53"
 "dd.expressions.data-types.double" = "c4016c1473568099ec73bbfeeefca6308836ef81d2483b54d5db8b80ec0ac8a1"
-"dd.expressions.data-types.float" = "c046777886b65d5592dbf9c71ada4dea7fca5dcd4525a3c6f8ad236bde5ec771"
 "dd.expressions.data-types.geometry" = "9a106dd8238fcf94456b309ed43e9e86df3cca68621e7bd54b88ad3996aa5592"
 "dd.expressions.data-types.hugeint" = "46ca8433207ead16e47c05ebb9ad74f243961c1fd61c5185282219c833b9ce2d"
-"dd.expressions.data-types.integer" = "17550203530609f0c318bff57a854843511d50baedb4e02f8e3423a300c3a682"
 "dd.expressions.data-types.interval" = "a1e67b33bd36625438fb8f1ba8c67b00b24f8e2ce4f2db2ec0395ffd25fe800b"
 "dd.expressions.data-types.json" = "b032283db8c990eefe976c96778752963ba958078fc653c3efc30bd72ae2abfb"
 "dd.expressions.data-types.smallint" = "7b09254f8080e71d38ec73ce8992952d7ef79ed0ca2faf951f3f4a06d64c2f78"
@@ -309,7 +302,6 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.expressions.data-types.usmallint" = "bca4e968dc6f495196fdb6f97f995ef070169b6f9992cf1ac7ffb33b9d05f969"
 "dd.expressions.data-types.utinyint" = "b71c137cf69188a4ee83e484bdc4cabf88c07920623fdfeaeac403321baed6dd"
 "dd.expressions.data-types.uuid" = "b1d60362253bc586f9a3f47846208dfcb611eca578cc942eb49ec29d3a998703"
-"dd.expressions.data-types.varchar" = "55f2f35131fec33c3e35214639185af38389e0fcbc3ae86cbc8fe30a2100cf46"
 "dd.expressions.data-types.variant" = "403893c4fe909dc47bc78613c9272208ef33db84e171838368886182962e3d14"
 "dd.expressions.date.date-literal" = "f9e45f938152cbe4064ef2701fcdf956698d3f018113dcbe014e3a0a0a3030bc"
 "dd.expressions.date.op-minus" = "60848ac1c26fcfb68ee134e11194b2c6e58e178b6624fafae396cd26f01a74df"
@@ -386,12 +378,9 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.expressions.data-types.blob" = "3b6aad6c1c7f46b58b7725732171ebf6e49b4c390afd2b115d31ddbdf2d83772"
 "dd.expressions.data-types.boolean" = "1f89f8d742dcc0ed4a14279d7d3103907a5a0f71b04b93e0e49b2bea4381831f"
 "dd.expressions.data-types.date" = "167badbec21ac2777236b88d710d9dcb455fba837008be1eb3bef77a1dedabe9"
-"dd.expressions.data-types.decimal-prec-scale" = "a6038b92031dbfefc1a5eaf3761f70ffa4d3c63b30d5c0bbcc0f13fe7e6390c2"
 "dd.expressions.data-types.double" = "65d0fdf4c96044d3b37b0ff011d00bd4cd4568b7b2e1f25ac81c0b7f030d8822"
-"dd.expressions.data-types.float" = "3636545a1c4d925e7cdf602041ee0711a3b7f92ac98e166cef171382932e923b"
 "dd.expressions.data-types.geometry" = "72a8a28c724a867b16f541869a1f4f02b9c7d5aa400d899a81419324e6356a00"
 "dd.expressions.data-types.hugeint" = "129ee81416f714ef8898deea6c6f4d96142091dcfb1381ed7df4cf84bcd108c8"
-"dd.expressions.data-types.integer" = "c1a210794d9c142194bbae5b8274f8de870d7ea163e05c7cf1a311dd6acdc2ac"
 "dd.expressions.data-types.interval" = "ca0197632c628f7baace78680fe6a87353fe3d0da7fbe17dce14246b5f2c685d"
 "dd.expressions.data-types.json" = "8f25ca56808e24037add185498c2e77143bfe9530eb4a9d0cbc45d75e1c28a58"
 "dd.expressions.data-types.smallint" = "35e61cf201027a519e15fab63da11e99ef72325ebde610ba260c13b72d1b8fb1"
@@ -405,7 +394,6 @@ note = "Read in full under review brief version 1 against the pinned duckdb-web 
 "dd.expressions.data-types.usmallint" = "ebdfdc453cf09d955fb2d7cbee5861fdf486dd45ddfbe3778243ca42738b2b40"
 "dd.expressions.data-types.utinyint" = "943516111e17f3679d2176d8ee51f8c2391dfb9e56167a9c92107410c0b445c8"
 "dd.expressions.data-types.uuid" = "5b02605c45cce8aa9fd6608266f0cddd818c6cdc916b20c65ff25c03b538e068"
-"dd.expressions.data-types.varchar" = "c9f2e77ec9ff22b11ebffc0b75898fb84501d40edf057d318c198724c0ef00fe"
 "dd.expressions.data-types.variant" = "d7696620dd2a8016c5e467dc5da7f3b29f4babad7a0018d7b43e1e84fb4f8f56"
 "dd.expressions.date.date-literal" = "61157dc21ec555e8a198f48ae957f45534eed6ebfc21a8bc35386d7eac1d22c4"
 "dd.expressions.date.op-minus" = "5e34664cf532ee62b12988aa9d981359c11166bfe52413ba75405b0c412ae86f"
@@ -1350,3 +1338,71 @@ note = "A documented use is not tested — required context missing: star.md say
 
 [review.definitions]
 "dd.expressions.star.subscript-dot" = "7144980a1784a3a7cd6f8b3f40d45ab26a6b08d9872060a219cd8d5b156f1540"
+
+[[review]]
+id = "dd-expressions-055"
+family = "expressions"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:26:59Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.data-types.decimal-prec-scale",
+]
+note = "Fold: distinct meaning needs distinct trees. SELECT CAST ( NULL AS \"NUMERIC\" ( 18 , 3 ) ) and CAST ( NULL AS `NUMERIC` ( 18 , 3 ) ) give the tree of CAST ( NULL AS NUMERIC ( 18 , 3 ) ), but the pinned engine (DuckDB 2.0.0, the receipts' version) gives them different json_serialize_sql trees: a quoted type name is a user type name, not the NUMERIC keyword. No pinned page says the quoted name is the type."
+
+[review.fingerprints]
+"dd.expressions.data-types.decimal-prec-scale" = "f68ea1ac1627129dd38583586edca21c96bb2a9e4f5a6f66f1e09cb7bd661c53"
+
+[review.definitions]
+"dd.expressions.data-types.decimal-prec-scale" = "a6038b92031dbfefc1a5eaf3761f70ffa4d3c63b30d5c0bbcc0f13fe7e6390c2"
+
+[[review]]
+id = "dd-expressions-056"
+family = "expressions"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:26:59Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.data-types.float",
+]
+note = "Fold: distinct meaning needs distinct trees. SELECT CAST ( NULL AS \"REAL\" ) and CAST ( NULL AS `REAL` ) give the tree of CAST ( NULL AS REAL ), but the pinned engine (DuckDB 2.0.0, the receipts' version) gives them different json_serialize_sql trees: a quoted type name is a user type name, not the REAL keyword. No pinned page says the quoted name is the type."
+
+[review.fingerprints]
+"dd.expressions.data-types.float" = "c046777886b65d5592dbf9c71ada4dea7fca5dcd4525a3c6f8ad236bde5ec771"
+
+[review.definitions]
+"dd.expressions.data-types.float" = "3636545a1c4d925e7cdf602041ee0711a3b7f92ac98e166cef171382932e923b"
+
+[[review]]
+id = "dd-expressions-057"
+family = "expressions"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:26:59Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.data-types.integer",
+]
+note = "Fold: distinct meaning needs distinct trees. SELECT CAST ( NULL AS \"INT\" ) and CAST ( NULL AS `INT` ) give the tree of CAST ( NULL AS INT ), but the pinned engine (DuckDB 2.0.0, the receipts' version) gives them different json_serialize_sql trees: a quoted type name is a user type name, not the INT keyword. No pinned page says the quoted name is the type."
+
+[review.fingerprints]
+"dd.expressions.data-types.integer" = "17550203530609f0c318bff57a854843511d50baedb4e02f8e3423a300c3a682"
+
+[review.definitions]
+"dd.expressions.data-types.integer" = "c1a210794d9c142194bbae5b8274f8de870d7ea163e05c7cf1a311dd6acdc2ac"
+
+[[review]]
+id = "dd-expressions-058"
+family = "expressions"
+parser_tree = "d6fe25f06640e66f7c1d11e25b6f00c7457e8e26"
+reviewed_utc = "2026-12-01T16:26:59Z"
+verdict = "changes_requested"
+forms = [
+  "dd.expressions.data-types.varchar",
+]
+note = "Fold: distinct meaning needs distinct trees. SELECT CAST ( NULL AS \"CHAR\" ) and CAST ( NULL AS `CHAR` ) give the tree of CAST ( NULL AS CHAR ), but the pinned engine (DuckDB 2.0.0, the receipts' version) gives them different json_serialize_sql trees: a quoted type name is a user type name, not the CHAR keyword. No pinned page says the quoted name is the type."
+
+[review.fingerprints]
+"dd.expressions.data-types.varchar" = "55f2f35131fec33c3e35214639185af38389e0fcbc3ae86cbc8fe30a2100cf46"
+
+[review.definitions]
+"dd.expressions.data-types.varchar" = "c9f2e77ec9ff22b11ebffc0b75898fb84501d40edf057d318c198724c0ef00fe"
