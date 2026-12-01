@@ -9708,3 +9708,20 @@ note = "Documented use untested (wrong-kind operand): value \"The binary value c
 
 [review.definitions]
 "db.functions.zstd-decompress" = "f668a4b69c1934e99bbe1dbcea7a364e8ca961d36535c210b6a2df3d5a6142c4"
+
+[[review]]
+id = "db-functions-276"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T05:16:10Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.grouping",
+]
+note = "Documented use untested (required call context missing): page grouping(col), where col is \"A column reference identified in a GROUPING SET, ROLLUP, or CUBE\", example GROUP BY cube(name). All four positives, such as k6b4e5edca2f4 SELECT ( GROUPING ( v1 ) ), have no GROUP BY and are refused 42703 UNRESOLVED_COLUMN."
+
+[review.fingerprints]
+"db.functions.grouping" = "007f0f71a2744d82e29d3b474329638b592f76b6bc026edd3575f9d22d67223e"
+
+[review.definitions]
+"db.functions.grouping" = "7bb0e96d31855c159d00fe6891946db83435ac9ac406dedce7d1336d6c3ad3f9"
