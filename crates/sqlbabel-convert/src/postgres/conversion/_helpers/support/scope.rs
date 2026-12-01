@@ -51,6 +51,8 @@ pub(crate) struct Routine {
     pub(crate) result: String,
     /// Whether a NULL argument returns NULL without evaluating the body, as `STRICT` declares.
     pub(crate) strict: bool,
+    /// For each parameter, whether the body reads it on every evaluation, outside any branch, short circuit or subquery that DuckDB may leave unevaluated.
+    pub(crate) evaluated: Vec<bool>,
 }
 
 impl Scope {

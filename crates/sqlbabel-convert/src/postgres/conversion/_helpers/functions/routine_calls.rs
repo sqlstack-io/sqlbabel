@@ -64,7 +64,8 @@ fn converted_call(payload: &Value, routine: &Routine, site: Site<'_>) -> Result<
         ));
     }
     let mut written: Vec<String> = Vec::new();
-    for (argument, (_, target)) in args.iter().zip(&routine.parameters) {
+    for (index, (argument, (parameter, target))) in args.iter().zip(&routine.parameters).enumerate()
+    {
         if matches!(
             node_kind(argument),
             Some(("named_argument" | "variadic", _))
@@ -83,6 +84,18 @@ fn converted_call(payload: &Value, routine: &Routine, site: Site<'_>) -> Result<
             ));
         }
         let value = expression(argument, site)?;
+        let evaluated = match routine.strict {
+            true => index == 0,
+            false => routine.evaluated.get(index) == Some(&true),
+        };
+        if !evaluated && !settled(argument, &value) {
+            return Err(refused_function(
+                name,
+                format!(
+                    "the macro may never evaluate the argument for `{parameter}`, where PostgreSQL folds a constant argument when it plans the call and raises any error it hits"
+                ),
+            ));
+        }
         if !implicit(&value, *target) {
             return Err(refused_function(
                 name,
@@ -100,6 +113,15 @@ fn converted_call(payload: &Value, routine: &Routine, site: Site<'_>) -> Result<
         data_type: routine.returns,
         literal: None,
     })
+}
+
+/// Whether `argument` can raise no error however PostgreSQL evaluates it: a column, NULL, or a literal the converter has read.
+fn settled(argument: &Value, value: &Emitted) -> bool {
+    value.literal.is_some()
+        || matches!(
+            node_kind(argument),
+            Some(("column" | "null" | "literal" | "boolean", _))
+        )
 }
 
 /// Whether PostgreSQL passes `value` to a `target` parameter without an explicit cast: the same type, NULL, an untyped string, a wider integer, a float from an integer, or `double precision` from `real`.

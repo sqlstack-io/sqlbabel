@@ -19,8 +19,8 @@ use crate::postgres::conversion::_helpers::support::tree::{
 };
 use crate::postgres::conversion::_helpers::support::typing::{CastTarget, cast_target};
 use crate::postgres::conversion::constants::{
-    FUNCTION_NODE, IN_MODE, NULL_INPUT_OPTIONS, PUBLIC_SCHEMA, RETURN_NODE, ROUTINE_OPTIONS,
-    ROUTINE_RULE, SQL_LANGUAGE, STORED_TYPES, STRICT_OPTION, VOLATILITY_OPTIONS,
+    EAGER_KINDS, FUNCTION_NODE, IN_MODE, NULL_INPUT_OPTIONS, PUBLIC_SCHEMA, RETURN_NODE,
+    ROUTINE_OPTIONS, ROUTINE_RULE, SQL_LANGUAGE, STORED_TYPES, STRICT_OPTION, VOLATILITY_OPTIONS,
 };
 use crate::postgres::conversion::models::PostgresType;
 
@@ -76,12 +76,17 @@ pub(crate) fn create_function(
         PostgresType::Null => format!("CAST(NULL AS {})", returns.duckdb_name()),
         _ => coerced(&value, returns, "create_function")?,
     };
+    let evaluated: Vec<bool> = parameters
+        .iter()
+        .map(|(parameter, _)| reads(&body, parameter))
+        .collect();
     let routine = Routine {
         name,
         parameters,
         returns,
         result,
         strict,
+        evaluated,
     };
     let replaced = catalog
         .routines
@@ -582,5 +587,27 @@ fn argument_type(node: &Value) -> Result<PostgresType, Refusal> {
             "function",
             "no rule reads this argument of a signature".to_owned(),
         )),
+    }
+}
+
+/// Whether `node` reads the column `name` on every evaluation: as itself, or through operators that evaluate each operand.
+fn reads(node: &Value, name: &str) -> bool {
+    match node_kind(node) {
+        Some(("column", column)) => column.as_object().is_some_and(|column| {
+            field(column, "table").is_null()
+                && identifier(field(column, "name")).is_ok_and(|read| read == name)
+        }),
+        Some((kind, payload)) if EAGER_KINDS.contains(&kind) => reads_within(payload, name),
+        _ => false,
+    }
+}
+
+/// Whether some expression within `payload`, an eager node's fields, reads `name` on every evaluation.
+fn reads_within(payload: &Value, name: &str) -> bool {
+    match payload {
+        Value::Array(items) => items.iter().any(|item| reads_within(item, name)),
+        Value::Object(_) if node_kind(payload).is_some() => reads(payload, name),
+        Value::Object(fields) => fields.values().any(|value| reads_within(value, name)),
+        _ => false,
     }
 }
