@@ -173,6 +173,16 @@ fn given_a_null_literal_beside_an_operand_that_can_raise_on_rows_of_values_when_
             expected_reason: NULL_OPERAND,
         },
         RefuseTestCase {
+            description: "a join condition on a column of a joined subquery that casts the input rows",
+            query: "SELECT a.ordinal AS r FROM input AS a JOIN (SELECT ordinal, CAST(s AS INT) AS v FROM input) AS b ON b.v + CAST(NULL AS INT) = 1",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
+            description: "a LATERAL subquery reading a column of a subquery that casts the input rows",
+            query: "SELECT l.r FROM (SELECT CAST(s AS INT) AS v FROM input) AS q, LATERAL (SELECT v + CAST(NULL AS INT) AS r) AS l",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
             description: "a simple CASE of an overflowing sum with a NULL WHEN value",
             query: "SELECT CASE x1 + 1 WHEN NULL THEN 1 ELSE 0 END AS r FROM input",
             expected_reason: NULL_OPERAND,
