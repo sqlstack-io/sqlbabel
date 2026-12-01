@@ -40,6 +40,7 @@ class Server:
         self.docker: list[str] = shlex.split(os.environ.get(ENV_DOCKER) or DEFAULT_DOCKER)
         self.host: str = ""
         self.parse_client: Client | None = None
+        self.session_clients: dict[tuple[tuple[str, str], ...], Client] = {}
         self.started: int = 0
 
     def _docker(self, *args: str, check: bool = True) -> str:
@@ -132,8 +133,18 @@ class Server:
             raise RefereeError(f"{IMAGE} is not {PINNED_IMAGE}: {digests}")
         return IMAGE_DIGEST
 
+    def parse_session(self, session: dict[str, str]) -> Client:
+        """A parse-only database connection opened with `session`, kept for the cases sharing it."""
+        key: tuple[tuple[str, str], ...] = tuple(sorted(session.items()))
+        if key not in self.session_clients:
+            self.session_clients[key] = self.connect(database=PARSE_DATABASE, session=session)
+        return self.session_clients[key]
+
     def remove(self) -> None:
         """Remove the container, its anonymous data volume and its network, if there are any."""
+        for client in self.session_clients.values():
+            client.close()
+        self.session_clients = {}
         if self.parse_client is not None:
             self.parse_client.close()
         self.parse_client = None

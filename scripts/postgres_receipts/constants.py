@@ -55,17 +55,19 @@ UNION ALL SELECT 'system_setting', name FROM pg_file_settings
 DATABASE_KIND: str = "database"
 SYSTEM_SETTING_KIND: str = "system_setting"
 CLEANUP_PASSES: int = 3
-USER_OBJECTS_SQL: str = """  -- database-local catalogues holding a row from the first user OID
+CATALOGUE_SQL: str = """  -- each database-local catalogue's row count and newest row version
 WITH catalogues AS MATERIALIZED (
   SELECT c.relname FROM pg_catalog.pg_class AS c
-  JOIN pg_catalog.pg_attribute AS a ON a.attrelid = c.oid AND a.attname = 'oid'
   WHERE c.relnamespace = 'pg_catalog'::regnamespace AND c.relkind = 'r' AND NOT c.relisshared
+    AND c.relname <> 'pg_statistic'
 )
-SELECT relname FROM catalogues
-WHERE (xpath('/row/n/text()', query_to_xml(
-  format('SELECT count(*) AS n FROM pg_catalog.%I WHERE oid >= 16384', relname), false, true, ''
-)))[1]::text::int > 0
+SELECT relname, (xpath('/row/n/text()', query_to_xml(format(
+  'SELECT count(*) || ''/'' || coalesce(max(xmin::text::bigint), 0) AS n FROM pg_catalog.%I',
+  relname
+), false, true, '')))[1]::text FROM catalogues ORDER BY relname
 """
+BEGIN_CHECK: str = "BEGIN READ WRITE"
+CHECK_BODIES: str = "SET LOCAL check_function_bodies = on"
 
 DO_BLOCK: str = "do_block"
 SQL_FUNCTION: str = "sql_function"

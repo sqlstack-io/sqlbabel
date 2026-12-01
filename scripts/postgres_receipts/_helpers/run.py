@@ -9,7 +9,7 @@ from collections import Counter
 from pathlib import Path
 from typing import cast
 
-from scripts.postgres_receipts._helpers.inventory import inventory, restore
+from scripts.postgres_receipts._helpers.inventory import catalogue, inventory, restore
 from scripts.postgres_receipts._helpers.judge import observe
 from scripts.postgres_receipts._helpers.receipts import (
     canonical,
@@ -118,6 +118,7 @@ class _Recorder:
             self.server.start()
             self.image_digest: str = self.server.image_digest()
             self.baseline: set[Entry] = inventory(self.server.current())
+            self.catalogue: list[tuple[str | None, ...]] = catalogue(self.server)
         except BaseException:
             self.server.remove()
             raise
@@ -129,12 +130,13 @@ class _Recorder:
         self.server.start()
         if inventory(self.server.current()) != self.baseline:
             raise RefereeError("a new container does not hold what the first one held")
+        self.catalogue = catalogue(self.server)
         self.restarts[reason] += 1
 
     def judge(self, case: Row) -> Observation | Undecided:
         """One case, then the server put back as it was before the case."""
         found, self.evidence = observe(server=self.server, case=case)
-        if not restore(server=self.server, baseline=self.baseline):
+        if not restore(server=self.server, baseline=(self.baseline, self.catalogue)):
             self.restart("a case changed what the cleanup cannot restore")
         return found
 

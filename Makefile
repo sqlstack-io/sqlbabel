@@ -425,8 +425,8 @@ SYNTAX_EVIDENCE = $(if $(EVIDENCE_PINNED),--evidence $(EVIDENCE_ROOT)/syntax/$(D
 TEST_EVIDENCE = $(if $(EVIDENCE_PINNED),SQLBABEL_EVIDENCE_ROOT=$(EVIDENCE_ROOT))
 CONVERT_CASES = $(call convert_dir,$(DIALECT),cases)
 # The referee that records each dialect's syntax receipts on its engine, with the arguments its
-# coverage README gives passed in RECORD_ARGS. Snowflake's capture tool and the Postgres referee are
-# not in the repository yet.
+# coverage README gives passed in RECORD_ARGS. Snowflake's capture tool is not in the repository
+# yet.
 RECORD_SYNTAX_duckdb = uv run python -m scripts.run_duckdb_receipts run
 RECORD_SYNTAX_sqlite = uv run python -m scripts.run_sqlite_receipts run
 RECORD_SYNTAX_bigquery = uv run -q --no-project --with google-auth --with requests python -m scripts.run_bigquery_receipts run

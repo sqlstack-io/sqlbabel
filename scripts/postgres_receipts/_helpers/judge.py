@@ -10,7 +10,9 @@ from scripts.postgres_receipts.classes.client import Client
 from scripts.postgres_receipts.classes.server import Server
 from scripts.postgres_receipts.constants import (
     BEGIN,
+    BEGIN_CHECK,
     CAPTURE_AUTOCOMMIT,
+    CHECK_BODIES,
     CREATE_DATABASE,
     MAINTENANCE_DATABASE,
     ROLLBACK,
@@ -23,17 +25,11 @@ from scripts.postgres_receipts.models import Failure, Observation, Undecided
 from scripts.postgres_receipts.types import Row
 
 
-def literal(value: str) -> str:
-    """A value as a single-quoted SQL string."""
-    return "'" + value.replace("'", "''") + "'"
-
-
-def parse_only(*, client: Client, check: str, sql: str, session: dict[str, str]) -> Failure | None:
-    """The check run in a rolled-back transaction under the case's session: its error, or None."""
-    client.require(BEGIN)
+def parse_only(*, client: Client, check: str, sql: str) -> Failure | None:
+    """The check run in a rolled-back transaction that checks routine bodies: its error, or None."""
+    client.require(BEGIN_CHECK)
     try:
-        for name, value in sorted(session.items()):
-            client.require(f"SELECT set_config({literal(name)}, {literal(value)}, true)")
+        client.require(CHECK_BODIES)
         return client.run(check_text(check=check, sql=sql))
     finally:
         client.require(ROLLBACK)
@@ -70,7 +66,7 @@ def observe(*, server: Server, case: Row) -> tuple[Observation | Undecided, Row]
     check: str = parser_check(sql)
     try:
         refusal: Failure | None = parse_only(
-            client=server.current(), check=check, sql=sql, session=session_of(case)
+            client=server.parse_session(session_of(case)), check=check, sql=sql
         )
         failure: Failure | None = None
         if not refused(refusal):
