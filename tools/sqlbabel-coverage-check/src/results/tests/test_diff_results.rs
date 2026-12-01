@@ -113,6 +113,12 @@ fn given_a_form_matching_with_declared_refusals_when_diffing_then_only_exact_mat
             expected_regression: false,
         },
         FormStateDiffTestCase {
+            description: "exact apart from declared refusals to within ULPs",
+            base: ResultState::MatchingWithDeclaredRefusals,
+            head: ResultState::MatchingWithinUlps,
+            expected_regression: true,
+        },
+        FormStateDiffTestCase {
             description: "a refused form whose raises are signed off",
             base: ResultState::Refused,
             head: ResultState::MatchingWithDeclaredRefusals,
