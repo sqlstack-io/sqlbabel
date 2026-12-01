@@ -5,8 +5,8 @@ RECORDER ?= 1
 # The revision recorded results are compared against by the append-only guard.
 EVIDENCE_BASE ?= origin/main
 # The DuckShop benchmarks and the SQLBuild release that compiles them, pinned together as in CI.
-SQLBUILD_REF ?= a7bc60e0abee5bb19d67e5bdc948e048a1df82e0
-SQLBUILD_VERSION ?= 0.231.0
+SQLBUILD_REF ?= 7e8e51e096304d1bb1d773a519bbe0cd762e1d21
+SQLBUILD_VERSION ?= 0.280.0
 DUCKSHOP_DIR ?= target/duckshop
 # Compiled DuckShop projects the exact parser check reads; `make duckshop-compiled` builds them.
 DUCKSHOP_COMPILED ?= $(DUCKSHOP_DIR)/sqlbuild/benchmarks/duckshop/project/target/compiled $(DUCKSHOP_DIR)/duckshop-10k/target/compiled
@@ -61,7 +61,7 @@ fensu:
 # current parser no longer supports, or a catalogue change the baseline was not re-recorded for.
 # The dialects whose syntax claims check-ci holds to their baseline, through `make check-syntax`.
 # REQUIRE_BASELINE=1 fails instead of falling back to `summary`, which does not compare with one.
-CHECK_SYNTAX_DIALECTS ?= snowflake sqlite duckdb
+CHECK_SYNTAX_DIALECTS ?= snowflake sqlite duckdb postgres clickhouse
 
 syntax-coverage: gate-build
 	@set -e; for dialect in $(CHECK_SYNTAX_DIALECTS); do \
