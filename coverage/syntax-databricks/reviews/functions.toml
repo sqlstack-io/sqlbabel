@@ -6699,3 +6699,3029 @@ note = "Read in full at 15bed7618 under review brief v3 by three independent rea
 "db.functions.div" = "41d62eb22d19f59ccd90f2adc23f5be0ff3949555641c8c52100a8b407503749"
 "db.functions.overlay.overlay-placing-from" = "b846fd8d714e1c6ebaa53c98e5a7b92c0b28a1d690aea9797b86d4dfd2859ba3"
 "db.functions.position.position-in" = "6b5a31f35c20397680642dd44cee62994cd0f83ec36bdc0e742c53bf96f3f534"
+
+[[review]]
+id = "db-functions-099"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.add-months",
+]
+note = "Documented use untested (wrong-kind operand): page \"startDate: A DATE expression\"; o003 k630663fcf585 SELECT ( ADD_MONTHS ( 1 , 1 ) ) gives integer 1 for the date, refused 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (first parameter requires DATE). No other valid case for startDate."
+
+[review.fingerprints]
+"db.functions.add-months" = "e8b52200704a7250b977ba6744cc2545a9fa464b27a82a4ecd158b6e661762ab"
+
+[review.definitions]
+"db.functions.add-months" = "35f1746637aa684d381e95fd2e4c8b91318da14e2cd287f3231f0e860fbe95e4"
+
+[[review]]
+id = "db-functions-100"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.aes-decrypt",
+]
+note = "Documented use untested (wrong-kind operand): page \"expr: The BINARY expression to be decrypted\"; o003 k6d24026bbd4b SELECT ( AES_DECRYPT ( 1 , 'k' ) ) gives integer 1, refused 42K09 UNEXPECTED_INPUT_TYPE (first parameter requires BINARY). The other valid cases also use 1 for expr and fail on v1."
+
+[review.fingerprints]
+"db.functions.aes-decrypt" = "e713cc168072afbfc0abe70108caa515b21ec9f91026b87d663f2c0253818f91"
+
+[review.definitions]
+"db.functions.aes-decrypt" = "a024b8519f74d1fc6256d09569455820eb480796bef81fa06d9e64f1541b3ba0"
+
+[[review]]
+id = "db-functions-101"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.aes-encrypt",
+]
+note = "Documented use untested (wrong-kind operand): page \"expr: The BINARY expression to be encrypted\"; o003 kb03f33166138 SELECT ( AES_ENCRYPT ( 1 , 'k' ) ) gives integer 1, refused 42K09 UNEXPECTED_INPUT_TYPE (first parameter requires BINARY). The other valid cases also use 1 for expr and fail on v1."
+
+[review.fingerprints]
+"db.functions.aes-encrypt" = "6ef56233e089e6c7ea03ea589236be1cf79a227e88aed42b1931d6a8ba27a3e9"
+
+[review.definitions]
+"db.functions.aes-encrypt" = "e5e8ef747731d0da7b73c51de959efa0bc51f554f1cad357e176984cb58b913a"
+
+[[review]]
+id = "db-functions-102"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.ai-similarity",
+]
+note = "Documented use untested (wrong-kind operand): page \"expr1: A STRING expression\", \"expr2: A STRING expression\"; o003/o005 ke094051e4ab6 SELECT ( AI_SIMILARITY ( 1 , 1 ) ) gives integers for both strings, refused 42K09 UNEXPECTED_INPUT_TYPE (first parameter requires STRING)."
+
+[review.fingerprints]
+"db.functions.ai-similarity" = "09915d2f98d4bfd35ebc334bcf5490d085399d88af4d7d8d70339e6511089a52"
+
+[review.definitions]
+"db.functions.ai-similarity" = "bc35924e7ff7ec39775471a44be1b7e97d52c3562aa4c1125298c1aabec9ecb4"
+
+[[review]]
+id = "db-functions-103"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.any",
+]
+note = "Documented use untested (wrong-kind operand): page \"expr: A BOOLEAN expression\"; o003 kcd744c894825 SELECT ( ANY ( 1 ) ) gives integer 1, refused 42K09 UNEXPECTED_INPUT_TYPE (first parameter requires BOOLEAN). The only other expr case (FILTER, k90e62c92ad19) also uses 1 and fails on v1."
+
+[review.fingerprints]
+"db.functions.any" = "7bef0341c1eba05fc9a338cb0894321e0a1622314d73c1aa828976b24eb7866d"
+
+[review.definitions]
+"db.functions.any" = "93d1d9f040cfe1cf49266e78a3c88aaaa93e6393470747f647c2c23639128a95"
+
+[[review]]
+id = "db-functions-104"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.base64",
+]
+note = "Documented use untested (wrong-kind operand): page \"expr: A BINARY expression or a STRING which the function will interpret as BINARY\"; o002 ka35ad3a1d29c SELECT ( BASE64 ( 1 ) ) gives integer 1 (not binary or string), refused 42K09 UNEXPECTED_INPUT_TYPE (requires BINARY)."
+
+[review.fingerprints]
+"db.functions.base64" = "e1d8be45963d6370c94f2b72b5ddb694146fa73d5307413e9567afa0405f87df"
+
+[review.definitions]
+"db.functions.base64" = "ca5bd7d023c82707023b0332ddf4a5cf3f896d4bbb50e32980ef299e4fd4916f"
+
+[[review]]
+id = "db-functions-105"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.bitmap-and-agg",
+]
+note = "Documented use untested (wrong-kind operand): page \"expr: A BINARY of length <= 4096 representing a bitmap\"; o002 kca1e91e8d1e2 SELECT ( BITMAP_AND_AGG ( 1 ) ) gives integer 1, refused 42K09 UNEXPECTED_INPUT_TYPE (requires BINARY). The FILTER case also uses 1 and fails on v1."
+
+[review.fingerprints]
+"db.functions.bitmap-and-agg" = "7ba3066d3162031ce40c4b985b6fff772131fd1d4d8893e5292159ec3b709690"
+
+[review.definitions]
+"db.functions.bitmap-and-agg" = "8de8c588145f1c1a53903fdc65962d8ae70c2f42ef398dd985ec1a78e4f483b5"
+
+[[review]]
+id = "db-functions-106"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.bitmap-count",
+]
+note = "Documented use untested (wrong-kind operand): page \"expr: A BINARY expression, typically produced by bitmap_construct_agg()\"; o002 kd67a6a3bbc05 SELECT ( BITMAP_COUNT ( 1 ) ) gives integer 1, refused 42K09 UNEXPECTED_INPUT_TYPE (requires BINARY)."
+
+[review.fingerprints]
+"db.functions.bitmap-count" = "d9d0ae0bd94e41cc16113340216c2f7e026d3219c816b843e0a25f01e74f5785"
+
+[review.definitions]
+"db.functions.bitmap-count" = "cdb0f9435404feafba3a6977078e67d433996bd65c282445d89ba564d2732003"
+
+[[review]]
+id = "db-functions-107"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.bitmap-or-agg",
+]
+note = "Documented use untested (wrong-kind operand): page \"expr: A BINARY of length <= 4096 representing a bitmap\"; o002 k1696fb04a58d SELECT ( BITMAP_OR_AGG ( 1 ) ) gives integer 1, refused 42K09 UNEXPECTED_INPUT_TYPE (requires BINARY). The FILTER case also uses 1 and fails on v1."
+
+[review.fingerprints]
+"db.functions.bitmap-or-agg" = "8f2dd0c6d7834ad1b519fc44e29fafc926eca03a259424f1303e9547d5f8732e"
+
+[review.definitions]
+"db.functions.bitmap-or-agg" = "dd79b6eac15d8a5aa412606bf1de6779c446f25bc7458eb2dbe7e33e768a1296"
+
+[[review]]
+id = "db-functions-108"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.bool-and",
+]
+note = "Documented use untested (wrong-kind operand): page \"expr: A BOOLEAN expression\"; o002 k68a623b89d9f SELECT ( BOOL_AND ( 1 ) ) gives integer 1, refused 42K09 UNEXPECTED_INPUT_TYPE (requires BOOLEAN). The FILTER case also uses 1 and fails on v1."
+
+[review.fingerprints]
+"db.functions.bool-and" = "cc460847c9b714b9a04b71dfcdd85ae425d56c65313b8fbec3bf3e8df5bc6984"
+
+[review.definitions]
+"db.functions.bool-and" = "18090c13d2fd977a2f0e5dcfd2a67fd725bc0b249f45831e82285fc88883b8d7"
+
+[[review]]
+id = "db-functions-109"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.bool-or",
+]
+note = "Documented use untested (wrong-kind operand): page \"expr: A BOOLEAN expression\"; o002 k4b1c6c9c7495 SELECT ( BOOL_OR ( 1 ) ) gives integer 1, refused 42K09 UNEXPECTED_INPUT_TYPE (requires BOOLEAN). The FILTER case also uses 1 and fails on v1."
+
+[review.fingerprints]
+"db.functions.bool-or" = "782f1c62a1487d08581b65e69db2b3fbd23e52019664292a6a284ddfdef8db6d"
+
+[review.definitions]
+"db.functions.bool-or" = "747e6df00b2a3d8328a2ee581c6419ff738a12a1ad4d66f78220de163a3b8ed9"
+
+[[review]]
+id = "db-functions-110"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.cardinality",
+]
+note = "Documented use untested (wrong-kind operand): page \"expr: An ARRAY or MAP expression\"; o002 k8ed4be9251f4 SELECT ( CARDINALITY ( 1 ) ) gives integer 1, refused 42K09 UNEXPECTED_INPUT_TYPE (requires ARRAY or MAP)."
+
+[review.fingerprints]
+"db.functions.cardinality" = "b97505bc4b5653f6d87a70f11192739e621e46511cbf731e04841fbf97d2d47f"
+
+[review.definitions]
+"db.functions.cardinality" = "9188dca154b733721dfadc519f63380138ff4c5eef70fdf9ad0bb656078e827f"
+
+[[review]]
+id = "db-functions-111"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.collation",
+]
+note = "Documented use untested (wrong-kind operand): page \"strExpr: A STRING expression\"; o002 k9716260be8f8 SELECT ( COLLATION ( 1 ) ) gives integer 1, refused 42K09 UNEXPECTED_INPUT_TYPE (first parameter requires STRING)."
+
+[review.fingerprints]
+"db.functions.collation" = "6087bd7a200d699534f6b6ae87541614d5fe790162ba20e874d641a30f2b391c"
+
+[review.definitions]
+"db.functions.collation" = "c60d1132dbab26b322938e09a13f4d00889c1f07b49cb2b777d7ef371fc9a60b"
+
+[[review]]
+id = "db-functions-112"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.collations",
+]
+note = "Documented use untested (table function called outside FROM): page says it returns \"A set of rows\" and uses it only in FROM (SELECT name FROM collations()). o001 k5ae27ec3dd1f SELECT ( COLLATIONS ( ) ) calls it in the SELECT list, refused 42883 UNRESOLVED_ROUTINE. This is the only positive case."
+
+[review.fingerprints]
+"db.functions.collations" = "948bdbf0c61ae33e2824bed72844b2abb2940d6dd9f09d9c2804adb1355c5131"
+
+[review.definitions]
+"db.functions.collations" = "e60759cc07754eb6f78f60236cad7c2c8fc0d7bb7b98347c4e4ffc4b79ac4505"
+
+[[review]]
+id = "db-functions-113"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.count-if",
+]
+note = "Documented use untested (wrong-kind operand): page \"expr: A BOOLEAN expression\"; o006 kd70c4ccb87dc SELECT ( COUNT_IF ( 1 ) ) gives integer 1, refused 42K09 UNEXPECTED_INPUT_TYPE (requires BOOLEAN). The ALL and DISTINCT cases also use 1 and are refused the same way; the FILTER case fails on v1."
+
+[review.fingerprints]
+"db.functions.count-if" = "de7b7fa86481d6d603533dc8d77cea20eae85c3b52cae8f5f08ccb53e7fb734b"
+
+[review.definitions]
+"db.functions.count-if" = "4ac823858044a104a004158e3a4c588c4ed02dbfed212769d103664c01fbeaed"
+
+[[review]]
+id = "db-functions-114"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.crc32",
+]
+note = "Documented use untested (wrong-kind operand): page \"expr: A BINARY expression\"; o002 kdeb0c241b5ae SELECT ( CRC32 ( 1 ) ) gives integer 1, refused 42K09 UNEXPECTED_INPUT_TYPE (first parameter requires BINARY)."
+
+[review.fingerprints]
+"db.functions.crc32" = "a35120ab2ff721ce4102e37fadf383e966301fefe89ef09365b2c1c5c6428487"
+
+[review.definitions]
+"db.functions.crc32" = "3270ef1559db31fb5888447da7476070c4c35ed4d9914b94f0b51281d6b9db0a"
+
+[[review]]
+id = "db-functions-115"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.cube",
+]
+note = "Documented use untested (required call context missing): page \"The function must be the only grouping expression in the GROUP BY clause\"; o001/o002 k46e06317ca09 SELECT ( CUBE ( 1 ) ) and o003 k77bf6554fef0 SELECT ( CUBE ( 1 , 1 ) ) call it in the SELECT list, refused 42883 UNRESOLVED_ROUTINE."
+
+[review.fingerprints]
+"db.functions.cube" = "7a82272411cfa379cf54ac7aecf3b47b29d957594d1017c4bdd07f926c8f5629"
+
+[review.definitions]
+"db.functions.cube" = "9a75386131e8d53bfd2ca2818c1d58cfe4150447aa3d47f75f83c663ec96d5aa"
+
+[[review]]
+id = "db-functions-116"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.current-snapshot-version",
+]
+note = "Documented use untested (table function called outside FROM): page says it returns \"A single-column relation\", is valid only inside FROM SNAPSHOT (...), and is used as FROM current_snapshot_version(). o001 ke179f22338bb SELECT ( CURRENT_SNAPSHOT_VERSION ( ) ) calls it in the SELECT list, refused 42883 UNRESOLVED_ROUTINE."
+
+[review.fingerprints]
+"db.functions.current-snapshot-version" = "5489f21c37128fff48a088d7630c41686ea00dbc46c62624b41f54333a47eb13"
+
+[review.definitions]
+"db.functions.current-snapshot-version" = "0a02e7c24cd25d323b17c18fa0761afda07dd15d52826c5e22487aaf2d532455"
+
+[[review]]
+id = "db-functions-117"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.date",
+]
+note = "Documented use untested (wrong-kind operand, stricter reading): page \"expr: An expression that can be cast to DATE\" (example date('2021-03-21')); o002 kec12daeb16c8 SELECT ( DATE ( 1 ) ) gives integer 1, refused 42K09 CAST_WITH_FUNC_SUGGESTION (cannot cast INT to DATE)."
+
+[review.fingerprints]
+"db.functions.date" = "df2673760188e84a741c1e12052e04c5154ddb1084f320b14efe560d8a96660b"
+
+[review.definitions]
+"db.functions.date" = "f9a7176d7c13b9092e92a6f7d41becabfb70c71958074bbf6236f40fd8523727"
+
+[[review]]
+id = "db-functions-118"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.date-add",
+]
+note = "Documented use untested (wrong-kind operand): page \"startDate: A DATE expression\"; o003 k00a63652c510 SELECT ( DATE_ADD ( 1 , 1 ) ) gives integer 1 for the date, refused 42K09 UNEXPECTED_INPUT_TYPE (first parameter requires DATE). No other valid case for startDate."
+
+[review.fingerprints]
+"db.functions.date-add" = "c80d043aa6693dfaa853a1007ba326221ddb4c72b2516124399a9b6f6676290c"
+
+[review.definitions]
+"db.functions.date-add" = "272b114c353b02b25847c98e27e54c6aff1103edb540098f4ee0d4e8282bef3b"
+
+[[review]]
+id = "db-functions-119"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.date-add3",
+]
+note = "Documented use untested (wrong-kind operand): page \"expr: A TIMESTAMP expression\"; o007 kab077b0f2553 SELECT ( DATE_ADD ( MICROSECOND , 1 , 1 ) ) gives integer 1, refused 42K09 UNEXPECTED_INPUT_TYPE (requires TIMESTAMP). All 11 unit cases use 1 for expr and are refused the same way."
+
+[review.fingerprints]
+"db.functions.date-add3" = "23b1bdf4df833f8815786d1240b8b10852b4f7a060c55b44f16eca974a48df0e"
+
+[review.definitions]
+"db.functions.date-add3" = "f23c56753f66432a350b2db8611716be10c77d2a518131c0c041f2eafb6f02d4"
+
+[[review]]
+id = "db-functions-120"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.date-diff",
+]
+note = "Documented use untested (wrong-kind operand): page \"endDate: An ending DATE expression\" and \"start: A starting TIMESTAMP expression\"; o003 k537d4d510c74 DATE_DIFF ( 1 , 1 ) (requires DATE) and o009 k083017823e17 DATE_DIFF ( MICROSECOND , 1 , 1 ) (requires TIMESTAMP) give integers, both refused 42K09 UNEXPECTED_INPUT_TYPE."
+
+[review.fingerprints]
+"db.functions.date-diff" = "d32170ca3003432e96457657f8ffe7a8aa36217f9db50f06406753053a4f80b0"
+
+[review.definitions]
+"db.functions.date-diff" = "64f69e10569e01a564af34cf20ada8ad777028801331c4229dce8f5f87e63a9b"
+
+[[review]]
+id = "db-functions-121"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.date-part",
+]
+note = "Documented use untested (wrong-kind operand): page \"expr: A DATE, TIME, TIMESTAMP, or INTERVAL expression\"; o005 k00b329c89681 SELECT ( DATE_PART ( 'YEAR' , 1 ) ) gives integer 1, refused 42K09 UNEXPECTED_INPUT_TYPE (year(1): requires DATE)."
+
+[review.fingerprints]
+"db.functions.date-part" = "17320996e84c143a005bfe1a9c1cfae9b2ef24fecfde51984110cfe7dbe934ee"
+
+[review.definitions]
+"db.functions.date-part" = "89b971aaf95e8363ea134f0517c169ccf28f5ad4113aa8e2668173667343a7c1"
+
+[[review]]
+id = "db-functions-122"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.date-sub",
+]
+note = "Documented use untested (wrong-kind operand): page \"startDate: A DATE expression\"; o003 k848ecc2c05cb SELECT ( DATE_SUB ( 1 , 1 ) ) gives integer 1 for the date, refused 42K09 UNEXPECTED_INPUT_TYPE (first parameter requires DATE). No other valid case for startDate."
+
+[review.fingerprints]
+"db.functions.date-sub" = "ceb2ad12210b0fcbb55f37879c901e27d7569dc377f33e777085661445f2d794"
+
+[review.definitions]
+"db.functions.date-sub" = "65d5dad981281afe633f5a1b21b6d0770bcdfb25cf8f11ecbc17422f01543da9"
+
+[[review]]
+id = "db-functions-123"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.date-trunc",
+]
+note = "Documented use untested (wrong-kind operand): page \"expr: A DATE, TIMESTAMP, or STRING with a valid timestamp format\"; o005 k634eb009bdf5 SELECT ( DATE_TRUNC ( 'MONTH' , 1 ) ) gives integer 1 (not date, timestamp or string), refused 42K09 UNEXPECTED_INPUT_TYPE (requires TIMESTAMP)."
+
+[review.fingerprints]
+"db.functions.date-trunc" = "6206cd2aa50aa6d6791851320944b52810ee66ea094b3be28a64cd77c514d0ba"
+
+[review.definitions]
+"db.functions.date-trunc" = "aec151d1179fe9d887a06740754e69fab852ff750f5dc605c156e4107d41de91"
+
+[[review]]
+id = "db-functions-124"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.dateadd",
+]
+note = "Documented use untested (wrong-kind operand): page \"expr: A TIMESTAMP expression\"; o007 kb4e1e6debc70 SELECT ( DATEADD ( MICROSECOND , 1 , 1 ) ) gives integer 1, refused 42K09 UNEXPECTED_INPUT_TYPE (requires TIMESTAMP). All unit cases use 1 for expr and are refused the same way."
+
+[review.fingerprints]
+"db.functions.dateadd" = "8d1ad235cea28e0ba6a2f2d81811c74ec6118ba0c904387fa23a41fab60c34ba"
+
+[review.definitions]
+"db.functions.dateadd" = "9bb95e7cefe8ccd0f4559853b771d31105c6b8efc2ffec87383ce40b478e08ba"
+
+[[review]]
+id = "db-functions-125"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.dateadd2",
+]
+note = "Documented use untested (wrong-kind operand): page \"startDate: A DATE expression\"; o003 kaecf6c31ea4f SELECT ( DATEADD ( 1 , 1 ) ) gives integer 1 for the date, refused 42K09 UNEXPECTED_INPUT_TYPE (date_add: first parameter requires DATE)."
+
+[review.fingerprints]
+"db.functions.dateadd2" = "2202ffd1bf18d0c603c1fd811859d0a172b3fd7fc62a9d270b94d8bee4ff904f"
+
+[review.definitions]
+"db.functions.dateadd2" = "1d20dbce0e9befa8ffc41ffd1eccb85a97ad1c02e29b99ad737eac64b16340d9"
+
+[[review]]
+id = "db-functions-126"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.datediff",
+]
+note = "Documented use untested (wrong-kind operand): page \"endDate: A DATE expression\", \"startDate: A DATE expression\"; o003/o005 kb03476655178 SELECT ( DATEDIFF ( 1 , 1 ) ) gives integers for both dates, refused 42K09 UNEXPECTED_INPUT_TYPE (first parameter requires DATE)."
+
+[review.fingerprints]
+"db.functions.datediff" = "b42a96b10986bdf17fdfdac77d8298eb772f304aa19c08010b621b1e41d0fe50"
+
+[review.definitions]
+"db.functions.datediff" = "532307f947b79909bfae5ce1af6ed0566ad4a8517c6c83d411d4e589b71b2387"
+
+[[review]]
+id = "db-functions-127"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.datediff3",
+]
+note = "Documented use untested (wrong-kind operand): page \"start: A starting TIMESTAMP expression\", \"end: An ending TIMESTAMP expression\"; o005/o007 kf68651553096 SELECT ( DATEDIFF ( MICROSECOND , 1 , 1 ) ) gives integers, refused 42K09 UNEXPECTED_INPUT_TYPE (requires TIMESTAMP). All unit cases are the same."
+
+[review.fingerprints]
+"db.functions.datediff3" = "6b72ec25162085580bd0540dc3050c4cde0e60558d53c34a1d8daec195f759f9"
+
+[review.definitions]
+"db.functions.datediff3" = "027a64b51ea1c587ecda658d00858e8c942e184b292e99523ad53fd2db29d5ec"
+
+[[review]]
+id = "db-functions-128"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.day",
+]
+note = "Documented use untested (wrong-kind operand): page \"expr: A DATE, TIMESTAMP, or TIMESTAMP_NTZ expression\"; o002 kde6522edc4b3 SELECT ( DAY ( 1 ) ) gives integer 1, refused 42K09 UNEXPECTED_INPUT_TYPE (first parameter requires DATE)."
+
+[review.fingerprints]
+"db.functions.day" = "e7853166b1d21a4d4cc6e3671a49853684becaa4d17a5ecdb3aa3aba6d48bca0"
+
+[review.definitions]
+"db.functions.day" = "4a73fedc5299aafe7ba38c34187562fd385aef21364aa876514ff103d648f101"
+
+[[review]]
+id = "db-functions-129"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.dayname",
+]
+note = "Documented use untested (wrong-kind operand): page \"expr: A DATE or TIMESTAMP expression\"; o002 k740133105f78 SELECT ( DAYNAME ( 1 ) ) gives integer 1, refused 42K09 UNEXPECTED_INPUT_TYPE (first parameter requires DATE)."
+
+[review.fingerprints]
+"db.functions.dayname" = "3712a09a9077c8e92463b5884ccfde03130f07f9660a314f09325c904ea7d9a2"
+
+[review.definitions]
+"db.functions.dayname" = "4fac9f870adab0803d2e3f05e041f0e51e02c01c8b04f81dafa6dd3a5a0bb7bf"
+
+[[review]]
+id = "db-functions-130"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.dayofmonth",
+]
+note = "Documented use untested (wrong-kind operand): page \"expr: A DATE, TIMESTAMP, or TIMESTAMP_NTZ expression\"; o002 ka3ac01236a30 SELECT ( DAYOFMONTH ( 1 ) ) gives integer 1, refused 42K09 UNEXPECTED_INPUT_TYPE (first parameter requires DATE)."
+
+[review.fingerprints]
+"db.functions.dayofmonth" = "425d114a934deb432b94fec9fdfe82179f6f06a029b11d3e275a4c048df55d4c"
+
+[review.definitions]
+"db.functions.dayofmonth" = "3d971b2f2a34b89c04282b424b0a05e3cef44fb28898ea3c57d6e3a917af94b6"
+
+[[review]]
+id = "db-functions-131"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.dayofweek",
+]
+note = "Documented use untested (wrong-kind operand): page \"expr: A DATE, TIMESTAMP, or TIMESTAMP_NTZ expression\"; o002 k9f28cf34d35a SELECT ( DAYOFWEEK ( 1 ) ) gives integer 1, refused 42K09 UNEXPECTED_INPUT_TYPE (first parameter requires DATE)."
+
+[review.fingerprints]
+"db.functions.dayofweek" = "b029ec06ce37fdc27fb7f32956c811beac416744ab8a5b409ac19f06e27cad64"
+
+[review.definitions]
+"db.functions.dayofweek" = "6b27a1bf148de827cd032c86fc1c997ebfaf20135636c37e713eb4146c7f2ac1"
+
+[[review]]
+id = "db-functions-132"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.dayofyear",
+]
+note = "Documented use untested (wrong-kind operand): page \"expr: A DATE, TIMESTAMP, or TIMESTAMP_NTZ expression\"; o002 ka7fe99cb05d9 SELECT ( DAYOFYEAR ( 1 ) ) gives integer 1, refused 42K09 UNEXPECTED_INPUT_TYPE (first parameter requires DATE)."
+
+[review.fingerprints]
+"db.functions.dayofyear" = "ce02aa70530191daa9bdf6e09d70d33ffa21025f9f77b8265f162f4a994fe61f"
+
+[review.definitions]
+"db.functions.dayofyear" = "e827d64b9ef7b7b1b37bd5afa5aa51a74187b58bf37eaad045b14296fc17471d"
+
+[[review]]
+id = "db-functions-133"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.dense-rank",
+]
+note = "Documented use untested (required call context missing): page \"The OVER clause of the window function must include an ORDER BY clause\" (a ranking window function, example uses OVER); o001 ke6902e5b7d47 SELECT ( DENSE_RANK ( ) ) has no OVER, refused 42601 WINDOW_FUNCTION_WITHOUT_OVER_CLAUSE."
+
+[review.fingerprints]
+"db.functions.dense-rank" = "7969bd203e0dd41a8972b61806584d65832c4649108cdda0f2c963a541fc43ac"
+
+[review.definitions]
+"db.functions.dense-rank" = "dc70dcef6c2b4511562ca01e8fdfe9c470ff8931855cd91c550b7657a4d2640a"
+
+[[review]]
+id = "db-functions-134"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.every",
+]
+note = "Documented use untested (wrong-kind operand): page \"expr: A BOOLEAN expression\"; o002 kb8e569e2e402 SELECT ( EVERY ( 1 ) ) gives integer 1, refused 42K09 UNEXPECTED_INPUT_TYPE (requires BOOLEAN). The FILTER case k040ee851e072 also uses 1 and fails on v1."
+
+[review.fingerprints]
+"db.functions.every" = "f75f4d0ce9bf959177186ac69240fc3d8c8b9c51862411c01c5a02d2db101dd6"
+
+[review.definitions]
+"db.functions.every" = "9925ecc4b25727df4213a693b7112e14bede7e0c41afeca1249c85faffcb0e00"
+
+[[review]]
+id = "db-functions-135"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.exists",
+]
+note = "Documented use untested (wrong-kind operand): page \"exists(expr, func)\", \"expr: An ARRAY expression\"; o003 k80d9335f1965 SELECT ( EXISTS ( 1 , x -> x > 0 ) ) gives integer 1, refused 42K09 UNEXPECTED_INPUT_TYPE (requires ARRAY). Only exists(query) is accepted (k6fffaf4caddd)."
+
+[review.fingerprints]
+"db.functions.exists" = "074217480e461ef933aea0887f53f3de7c2d8134613a92148ca02584d9dfbf2b"
+
+[review.definitions]
+"db.functions.exists" = "bb29af76a30527bad555f9d7c0fa94b714e4b7c7cf118558bc60ecb3181bcf5c"
+
+[[review]]
+id = "db-functions-136"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.flatten",
+]
+note = "Documented use untested (wrong-kind operand): page \"expr: An ARRAY of ARRAY expression\"; o002 kfe6f0e2fc1e1 SELECT ( FLATTEN ( 1 ) ) gives integer 1, refused 42K09 UNEXPECTED_INPUT_TYPE (requires ARRAY of ARRAY)."
+
+[review.fingerprints]
+"db.functions.flatten" = "3540152fc315f80a89fa3e8032d249b635b8d270a8543a219bfd4d65de1af114"
+
+[review.definitions]
+"db.functions.flatten" = "929d4ea695e67d4d1a99c7798e18036715bee78fb29e4159d0c855ba2e909245"
+
+[[review]]
+id = "db-functions-137"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.get-json-object",
+]
+note = "Documented use untested (wrong-kind operand): page \"expr: A STRING expression containing well formed JSON\"; o003 kcd065c6fdc41 SELECT ( GET_JSON_OBJECT ( 1 , '/tmp/x' ) ) gives integer 1, refused 42K09 UNEXPECTED_INPUT_TYPE (first parameter requires STRING)."
+
+[review.fingerprints]
+"db.functions.get-json-object" = "eb97d57945e91ba3bd8b49caecaae324f4cc8b918221d26520a1bb67c4c84cf9"
+
+[review.definitions]
+"db.functions.get-json-object" = "4426600d407f2cb15881a0466792cb86d591929681f9ad4db749ee9a8a69e213"
+
+[[review]]
+id = "db-functions-138"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.grouping-id",
+]
+note = "Documented use untested (required call context missing): page \"colN: A column reference identified in a GROUPING SET, ROLLUP, or CUBE\" (example uses GROUP BY cube); o001 k39252b8e4a88 SELECT ( GROUPING_ID ( ) ) is outside GROUP BY, refused 42K0E UNSUPPORTED_GROUPING_EXPRESSION. The other positive cases have no GROUP BY and fail on v1."
+
+[review.fingerprints]
+"db.functions.grouping-id" = "e4c21bb204dcd8f73a3de91636cd0ff90465a4e08e85cd260eb155d719d090c0"
+
+[review.definitions]
+"db.functions.grouping-id" = "20f5b56842da189e2ca3c5483335798ffb71b3107a33e7bfd9832443747de663"
+
+[[review]]
+id = "db-functions-139"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.h3-compact",
+]
+note = "Documented use untested (wrong-kind operand): page \"h3CellIdsExpr: An ARRAY of BIGINTs expression, or an ARRAY of hexadecimal STRINGs\"; o002 ka6eff80bfc8c SELECT ( H3_COMPACT ( 1 ) ) gives integer 1, refused 42K09 UNEXPECTED_INPUT_TYPE (requires ARRAY<BIGINT> or ARRAY<STRING>)."
+
+[review.fingerprints]
+"db.functions.h3-compact" = "e0f9f668575fe571314f83fc32c838eac097976787e7eb0de3d972a433af4ee8"
+
+[review.definitions]
+"db.functions.h3-compact" = "acca5f4a248acc71c4b670d050b6bec940a05e479b9f4d6fea24b63bff9704cf"
+
+[[review]]
+id = "db-functions-140"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.h3-uncompact",
+]
+note = "Documented use untested (wrong-kind operand): page \"h3CellIdsExpr: An ARRAY of BIGINTs expression, or an ARRAY of hexadecimal STRINGs\"; o003 k6f7a415bad18 SELECT ( H3_UNCOMPACT ( 1 , 1 ) ) gives a scalar integer for the array, refused 42K09 UNEXPECTED_INPUT_TYPE (first parameter requires ARRAY<BIGINT>...)."
+
+[review.fingerprints]
+"db.functions.h3-uncompact" = "296975bb2fa7231df5f2a1fd2c604b2ef9181e520b2c9de8c7cee7b2201783b6"
+
+[review.definitions]
+"db.functions.h3-uncompact" = "0bfc3a462e417f97effb230d3f97678307ceb3d75cb908e3c2a34c479e177fa3"
+
+[[review]]
+id = "db-functions-141"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.hll-sketch-estimate",
+]
+note = "Documented use untested (wrong-kind operand): page \"expr: A BINARY expression holding a sketch generated by hll_sketch_agg\"; o002 kdc5cd62aca4b SELECT ( HLL_SKETCH_ESTIMATE ( 1 ) ) gives integer 1, refused 42K09 UNEXPECTED_INPUT_TYPE (first parameter requires BINARY)."
+
+[review.fingerprints]
+"db.functions.hll-sketch-estimate" = "23a8264c473233cae2259b9bc1e66af004593670d4da387997db2cd8ec0e29fe"
+
+[review.definitions]
+"db.functions.hll-sketch-estimate" = "9971d41e85d56c6d5588d54a375536c75794304f187e93487b534e8055c6c916"
+
+[[review]]
+id = "db-functions-142"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.hll-union",
+]
+note = "Documented use untested (wrong-kind operand): page types exprN \"A BINARY expression holding a sketch\"; o003 kaed920b7c267 `SELECT ( HLL_UNION ( 1 , 1 ) )` fills expr1 only with integer 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE, first parameter requires BINARY."
+
+[review.fingerprints]
+"db.functions.hll-union" = "3928235b0e6046bbaef905a8f9896af590ac6cee326a1d01fafc9259e01ccbb4"
+
+[review.definitions]
+"db.functions.hll-union" = "6ccf0f21f89067096c56efd967bbdfc707c7077135d9bfec9e8de036da972e5d"
+
+[[review]]
+id = "db-functions-143"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.hll-union-agg",
+]
+note = "Documented use untested (wrong-kind operand): page types expr \"A BINARY expression holding a sketch\"; o002 kf2df60d10e43 `SELECT ( HLL_UNION_AGG ( 1 ) )` fills it only with integer 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE, first parameter requires BINARY."
+
+[review.fingerprints]
+"db.functions.hll-union-agg" = "4359d01bd614dc6bb81c6a4dd2ce21f04e605d125d0ee24a5b315bd5db6818d5"
+
+[review.definitions]
+"db.functions.hll-union-agg" = "55e0740098a08411a3eac37ae74853c5432aeeb4f39579aedcee7986de5de551"
+
+[[review]]
+id = "db-functions-144"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.hour",
+]
+note = "Documented use untested (wrong-kind operand): page types expr \"A TIMESTAMP or TIME expression\"; o002 k2b56dad5282d `SELECT ( HOUR ( 1 ) )` fills it only with integer 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE, first parameter requires TIMESTAMP."
+
+[review.fingerprints]
+"db.functions.hour" = "5ac93316948562ce1a65586535605e99f34dbd0aeb69f5724223aec37974c79a"
+
+[review.definitions]
+"db.functions.hour" = "140c189821c148a6e7a886231a98eb106f9acb7112e541c95bec89d6b893ac98"
+
+[[review]]
+id = "db-functions-145"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.is-variant-null",
+]
+note = "Documented use untested (wrong-kind operand): page types variantExpr \"A VARIANT expression\"; o002 k65e212935923 `SELECT ( IS_VARIANT_NULL ( 1 ) )` fills it only with integer 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE, first parameter requires VARIANT."
+
+[review.fingerprints]
+"db.functions.is-variant-null" = "cdbf7551c8be27940591d99b730ef743857653670249ef36ea7adb71d56ce6bf"
+
+[review.definitions]
+"db.functions.is-variant-null" = "33e0ecc3cb48695f684417113688bbf5e52e8f50b6cca7177fd0f3f02ffb7176"
+
+[[review]]
+id = "db-functions-146"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.kll-sketch-agg-double",
+]
+note = "Documented use untested (wrong-kind operand, stricter reading): page types expr \"A DOUBLE expression\" (k separately \"INTEGER literal\"); o002 k9041aadda73d `SELECT ( KLL_SKETCH_AGG_DOUBLE ( 1 ) )` gives only integer 1; 42K09 UNEXPECTED_INPUT_TYPE, first parameter requires FLOAT or DOUBLE."
+
+[review.fingerprints]
+"db.functions.kll-sketch-agg-double" = "8fcd971614a7081527622f9d8c8b0d51b38d698319497e586cce8c5587ae7ba8"
+
+[review.definitions]
+"db.functions.kll-sketch-agg-double" = "1d91092dc5f95120042dc388772885edda988f97f2f72009be9149c025f57fda"
+
+[[review]]
+id = "db-functions-147"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.kll-sketch-agg-float",
+]
+note = "Documented use untested (wrong-kind operand, stricter reading): page types expr \"A FLOAT expression\" (k separately \"INTEGER literal\"); o002 k75a876dd855a `SELECT ( KLL_SKETCH_AGG_FLOAT ( 1 ) )` gives only integer 1; 42K09 UNEXPECTED_INPUT_TYPE, first parameter requires FLOAT."
+
+[review.fingerprints]
+"db.functions.kll-sketch-agg-float" = "3782294544c0382d871e689d8d8d49218c7700dd23c44bd643d3029ad6b51ee4"
+
+[review.definitions]
+"db.functions.kll-sketch-agg-float" = "523015fc096e5069c7a4735a1cb99c52bed067ba4eb44d3e80aa7fbbdd040706"
+
+[[review]]
+id = "db-functions-148"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.last-day",
+]
+note = "Documented use untested (wrong-kind operand): page types expr \"A DATE expression\"; o002 k545128f4af04 `SELECT ( LAST_DAY ( 1 ) )` fills it only with integer 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE, first parameter requires DATE."
+
+[review.fingerprints]
+"db.functions.last-day" = "51d30fdf1207d8bbdac1109097d0206d893df502d15d6877f49acadf31dea0b2"
+
+[review.definitions]
+"db.functions.last-day" = "6b4f10ad21bcf879fb7b35242880504505df9d4617f87b375268564671b7ff92"
+
+[[review]]
+id = "db-functions-149"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.last-snapshot-version",
+]
+note = "Documented use untested (table function called outside FROM): page returns \"A single-column relation\", shows only FROM last_snapshot_version(), says elsewhere it resolves as a table-valued function; o001 k58075c203491 `SELECT ( LAST_SNAPSHOT_VERSION ( ) )` in SELECT list; 42883 UNRESOLVED_ROUTINE."
+
+[review.fingerprints]
+"db.functions.last-snapshot-version" = "6b3aca7e9e1dcf44f70bab3833768ab6395bbe558f3c7629cb2c911d9b392ba8"
+
+[review.definitions]
+"db.functions.last-snapshot-version" = "47bcd2fb9bfe9f1ac742d16698892f8fd187917a4850612eeb18bcf498f96115"
+
+[[review]]
+id = "db-functions-150"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.list-secrets",
+]
+note = "Documented use untested (table function called outside FROM): page returns \"A table with two columns\", examples only SELECT * FROM list_secrets(...), related \"list_secrets table function\"; o001 k8aa99a4f02c5 `SELECT ( LIST_SECRETS ( ) )` and o002 k9b48d088b9c4 in SELECT list; 42883 UNRESOLVED_ROUTINE."
+
+[review.fingerprints]
+"db.functions.list-secrets" = "74b021151397f45b5712eb2504755c316516802206e51ac4f1bfc7ec9811fedb"
+
+[review.definitions]
+"db.functions.list-secrets" = "19884dfe366050f4a42e74b7ed7af6b85ecd31aa8ebd2511ff46cbfc84efb015"
+
+[[review]]
+id = "db-functions-151"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.map-filter",
+]
+note = "Documented use untested (wrong-kind operand): page types expr \"A MAP expression\"; o003 ka74cfa08dd3b `SELECT ( MAP_FILTER ( 1 , ( k , v ) -> k > v ) )` fills expr only with integer 1 (lambda is right kind); 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE on the first parameter."
+
+[review.fingerprints]
+"db.functions.map-filter" = "b6d20143358416746b2eb9e046d5b8e347a0b52f4f92b111414e32c529496aa2"
+
+[review.definitions]
+"db.functions.map-filter" = "75a0eac35c0479a2b81c6c14f03d3d4dd71d4c1fc76757fc442cdca7420178e1"
+
+[[review]]
+id = "db-functions-152"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.map-from-entries",
+]
+note = "Documented use untested (wrong-kind operand): page types expr \"An ARRAY expression of STRUCT with two fields\"; o002 keecb6e26a110 `SELECT ( MAP_FROM_ENTRIES ( 1 ) )` fills it only with integer 1; 42K09 UNEXPECTED_INPUT_TYPE, first parameter requires ARRAY of pair STRUCT."
+
+[review.fingerprints]
+"db.functions.map-from-entries" = "ad84f76164be7aa96752ca686457f726583bb9de856dea998da615852c386f8e"
+
+[review.definitions]
+"db.functions.map-from-entries" = "c072176737571f6244c73a36fa2132f892a158e0a3d75c3c63463a65e1ffe1c8"
+
+[[review]]
+id = "db-functions-153"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.md5",
+]
+note = "Documented use untested (wrong-kind operand): page types expr \"An BINARY expression\"; o002 k3b559fd1eebc `SELECT ( MD5 ( 1 ) )` fills it only with integer 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE, first parameter requires BINARY."
+
+[review.fingerprints]
+"db.functions.md5" = "c9a1632f0f17ee9f7b417f8fbd90cf65af3fc8a15e41da6856de4df4de2a98f5"
+
+[review.definitions]
+"db.functions.md5" = "d7a1fff0f47230fed734c4c69b33ffe8e058c69847a7934ea6d0358def4ca252"
+
+[[review]]
+id = "db-functions-154"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.minute",
+]
+note = "Documented use untested (wrong-kind operand): page types expr \"A TIMESTAMP, TIMESTAMP_NTZ, or TIME expression, or a STRING of a valid timestamp format\"; o002 kdb97c89b1519 `SELECT ( MINUTE ( 1 ) )` gives only integer 1; 42K09 UNEXPECTED_INPUT_TYPE, first parameter requires TIMESTAMP."
+
+[review.fingerprints]
+"db.functions.minute" = "e876d46c49dc5bdac721e76c711ace9d7e72f9e74f26ffc66e9d780551a5f01e"
+
+[review.definitions]
+"db.functions.minute" = "a52c544a2e1c9f865459fac527d729fdb66aa81aa9ef9f382ec3ad66204d00b1"
+
+[[review]]
+id = "db-functions-155"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.month",
+]
+note = "Documented use untested (wrong-kind operand): page types expr \"TIMESTAMP, TIMESTAMP_NTZ expression, or a STRING\"; o002 k1b4c0a83a698 `SELECT ( MONTH ( 1 ) )` gives only integer 1; 42K09 UNEXPECTED_INPUT_TYPE requires DATE (live page says timestamp; integer wrong kind either way)."
+
+[review.fingerprints]
+"db.functions.month" = "24f016fc3a9fba4c03f76e032a2011cf14670e4fcd5f045ccb33d27359ce5f09"
+
+[review.definitions]
+"db.functions.month" = "5e51e764c55091c791d990daf9748eb81918ba048ba5f11a03492fbd96b57685"
+
+[[review]]
+id = "db-functions-156"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.monthname",
+]
+note = "Documented use untested (wrong-kind operand): page types expr \"A DATE, TIMESTAMP, or STRING expression\"; o002 k842494e7103e `SELECT ( MONTHNAME ( 1 ) )` fills it only with integer 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE, first parameter requires DATE."
+
+[review.fingerprints]
+"db.functions.monthname" = "3c568873d4f85512a4cea7efffb0af5a9774c306f436439f722965dcd055e1be"
+
+[review.definitions]
+"db.functions.monthname" = "4b15c2a5deb41439e2657fb75722b45440c85fd9b7697624de5f15c9edf2e2e0"
+
+[[review]]
+id = "db-functions-157"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.months-between",
+]
+note = "Documented use untested (wrong-kind operand): page types expr1 \"An DATE or TIMESTAMP expression\", expr2 same type; o003 k7c6d6445f898 `SELECT ( MONTHS_BETWEEN ( 1 , 1 ) )` fills both only with integer 1; 42K09 UNEXPECTED_INPUT_TYPE, first parameter requires TIMESTAMP."
+
+[review.fingerprints]
+"db.functions.months-between" = "6abde69e60763cd40ddae8467e554339b4b8940aef27195c74ceae7d89dca60f"
+
+[review.definitions]
+"db.functions.months-between" = "5cacd67d8a6329fd2deb943e99a9bb4544194c37f285632a358afdbb77eb949e"
+
+[[review]]
+id = "db-functions-158"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.ntile",
+]
+note = "Documented use untested (required call context missing): page is a window function (\"rows for each window partition\", \"You must use the ORDER BY clause\", example with OVER); o001 k3933637c14b2 `SELECT ( NTILE ( ) )` and o002 k661064fe110d lack OVER; 42601 WINDOW_FUNCTION_WITHOUT_OVER_CLAUSE."
+
+[review.fingerprints]
+"db.functions.ntile" = "0e744c6c33d965ea34d17ee6b69942b525297cd8d837c8c7f2cccd8b859f5000"
+
+[review.definitions]
+"db.functions.ntile" = "2d3db440cf87fd713ead6ecfe566d4ce406fa06fe70cf3697dd09ad351ab9d58"
+
+[[review]]
+id = "db-functions-159"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.percent-rank",
+]
+note = "Documented use untested (required call context missing): page \"You must include ORDER BY clause in the window specification\", example with OVER; o001 k7b74c94beec2 `SELECT ( PERCENT_RANK ( ) )` without OVER; 42601 WINDOW_FUNCTION_WITHOUT_OVER_CLAUSE."
+
+[review.fingerprints]
+"db.functions.percent-rank" = "c477eded8b8b9cc09ea692af329f53f4e7d8456adea3c939ac7d062f51d3dc1f"
+
+[review.definitions]
+"db.functions.percent-rank" = "7fca4f3b7170f42b0e20b9c3e5f8ec6ef6396699f479d482e52df81b27ca9891"
+
+[[review]]
+id = "db-functions-160"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.quarter",
+]
+note = "Documented use untested (wrong-kind operand): page types expr \"A DATE or TIMESTAMP expression\"; o002 ke2751539ede3 `SELECT ( QUARTER ( 1 ) )` fills it only with integer 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE, first parameter requires DATE."
+
+[review.fingerprints]
+"db.functions.quarter" = "e578ad5111bc7f854b7302aa95a2525bd9e8af689e399d6ca8d80e2c94f821bd"
+
+[review.definitions]
+"db.functions.quarter" = "33d9ada5656bd4d16c74fadcbf8d8fb950db562b5f18415467a66d38f18ee1c4"
+
+[[review]]
+id = "db-functions-161"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.rank",
+]
+note = "Documented use untested (required call context missing): page \"The OVER clause of the window function must include an ORDER BY clause\"; o001 kc3d29e2f523c `SELECT ( RANK ( ) )` without OVER; 42601 WINDOW_FUNCTION_WITHOUT_OVER_CLAUSE."
+
+[review.fingerprints]
+"db.functions.rank" = "a12f67d8f07ee39f4110ca7f811da6d22b622a3ded30058821dbf1082ec36a80"
+
+[review.definitions]
+"db.functions.rank" = "f20f50439a1ea24dfe19899b0151da87d2fd2e526e31efe54f96caa61650c427"
+
+[[review]]
+id = "db-functions-162"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.reduce",
+]
+note = "Documented use untested (wrong-kind operand): page types expr \"An ARRAY expression\" (start any type, lambdas right kind); o003 k437a0d6848f9 `SELECT ( REDUCE ( 1 , 1 , ( acc , x ) -> acc + x ) )` fills expr only with integer 1; 42K09 UNEXPECTED_INPUT_TYPE (message truncated before the parameter)."
+
+[review.fingerprints]
+"db.functions.reduce" = "762ecaf45ac7fbb020f21febfccab2b364f991e83e87d41a94fc00d52d20d0db"
+
+[review.definitions]
+"db.functions.reduce" = "de342772c71f0fbc0a06cbfa51bd05d813e1afb10fbc9c058b7f1c990047c11d"
+
+[[review]]
+id = "db-functions-163"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.row-number",
+]
+note = "Documented use untested (required call context missing): page \"The OVER clause of the window function must include an ORDER BY clause\"; o001 k5da562a99ccc `SELECT ( ROW_NUMBER ( ) )` without OVER; 42601 WINDOW_FUNCTION_WITHOUT_OVER_CLAUSE."
+
+[review.fingerprints]
+"db.functions.row-number" = "24dc5cb36cab9830af5a95f68e1f49f11a8b4f314d3979eebd7d625fdaaf5547"
+
+[review.definitions]
+"db.functions.row-number" = "782994d2755841423b4556467af948a4f6b404f139c70c418d19b35d12ecbc4e"
+
+[[review]]
+id = "db-functions-164"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.schema-of-variant",
+]
+note = "Documented use untested (wrong-kind operand): page types variantExpr \"A VARIANT expression\"; o002 k220758b7b34d `SELECT ( SCHEMA_OF_VARIANT ( 1 ) )` fills it only with integer 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE, first parameter requires VARIANT."
+
+[review.fingerprints]
+"db.functions.schema-of-variant" = "3e0ae7ba7cab32bc08722d96618757841cafe0661d1536fd1c1871b68107baf4"
+
+[review.definitions]
+"db.functions.schema-of-variant" = "b765c5d55d0ad749ab8729729f55c901455b35c85fe3d35a86739d188d14d93c"
+
+[[review]]
+id = "db-functions-165"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.schema-of-variant-agg",
+]
+note = "Documented use untested (wrong-kind operand): page types variantExpr \"A VARIANT expression\"; o002 k89a2abb1b492 `SELECT ( SCHEMA_OF_VARIANT_AGG ( 1 ) )` fills it only with integer 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE, first parameter requires VARIANT."
+
+[review.fingerprints]
+"db.functions.schema-of-variant-agg" = "a6c826586bef875ac057d469c3a3add0d8e24a92e4154189b083af0419ad017d"
+
+[review.definitions]
+"db.functions.schema-of-variant-agg" = "266b457c60ec436f98b3dfe3ec88d7f257f0fab14579c397719e54f289849d1b"
+
+[[review]]
+id = "db-functions-166"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.second",
+]
+note = "Documented use untested (wrong-kind operand): page types expr \"A TIMESTAMP or TIME expression\"; o002 k56668deeee33 `SELECT ( SECOND ( 1 ) )` fills it only with integer 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE, first parameter requires TIMESTAMP."
+
+[review.fingerprints]
+"db.functions.second" = "cb700d1ec8dfe39ee8935553b2a0729d1af0eb166b654f7088bc976d22c20ca5"
+
+[review.definitions]
+"db.functions.second" = "0f08858009f5cd26b6fbe58386d6ca1b977d018dc867540773257ddf4f7cb137"
+
+[[review]]
+id = "db-functions-167"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.sha",
+]
+note = "Documented use untested (wrong-kind operand): page types expr \"A BINARY or STRING expression\"; o002 kf65dbbfdb44b `SELECT ( SHA ( 1 ) )` fills it only with integer 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE, first parameter requires BINARY."
+
+[review.fingerprints]
+"db.functions.sha" = "7bb512a2cc855a625e2373b6e90070d28a04f0337b9a4c9dea36eb500d5abcdd"
+
+[review.definitions]
+"db.functions.sha" = "60fe5a4b4ad5a9037e2489b7aa4d9fa2c00c2a312189abc395de0b88e218859d"
+
+[[review]]
+id = "db-functions-168"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.sha1",
+]
+note = "Documented use untested (wrong-kind operand): page types expr \"A BINARY or STRING expression\"; o002 kcd4295a3ed75 `SELECT ( SHA1 ( 1 ) )` fills it only with integer 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE, first parameter requires BINARY."
+
+[review.fingerprints]
+"db.functions.sha1" = "1f26bb1e1f5d102855fe60cb0bd519d45a4d133c2edc1212691a91a18245081f"
+
+[review.definitions]
+"db.functions.sha1" = "640ffff47c0a07baf5da2d5483281dc5284e9d16b61b4c5efa4d15b27f1dc5c7"
+
+[[review]]
+id = "db-functions-169"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.shuffle",
+]
+note = "Documented use untested (wrong-kind operand): page types expr \"An ARRAY expression\"; o002 kac99203861df `SELECT ( SHUFFLE ( 1 ) )` fills it only with integer 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE, first parameter requires ARRAY."
+
+[review.fingerprints]
+"db.functions.shuffle" = "2da8198bdcbe3a17d04073abf659440fe63d2d70c1434830680cee150f4b1d49"
+
+[review.definitions]
+"db.functions.shuffle" = "28873ae0ce2e06b77bdb318a2c8cfdb428d862966fbb2ccb61079c22e46a2679"
+
+[[review]]
+id = "db-functions-170"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.size",
+]
+note = "Documented use untested (wrong-kind operand): page types expr \"An ARRAY or MAP expression\"; o002 k9d359d725ad6 `SELECT ( SIZE ( 1 ) )` fills it only with integer 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE, first parameter requires ARRAY or MAP."
+
+[review.fingerprints]
+"db.functions.size" = "5f48579143aaeb633ddfe62803f9fd301d51295c68c9b59147ef51006650a11a"
+
+[review.definitions]
+"db.functions.size" = "2f9810a94d90c6d4001693b3e9aa946a2b4905c6e0d4f4b00914d5c74762bbba"
+
+[[review]]
+id = "db-functions-171"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.some",
+]
+note = "Documented use untested (wrong-kind operand): page types expr \"A BOOLEAN expression\" (\"true if at least one value of expr ... is true\"); o002 kf0b9d5a6057d `SELECT ( SOME ( 1 ) )` gives only integer 1; 42K09 UNEXPECTED_INPUT_TYPE, first parameter requires BOOLEAN."
+
+[review.fingerprints]
+"db.functions.some" = "f78e8ca73b88db97e7a66b101bf697b41d4446a5fa3c009bd0907533708c443b"
+
+[review.definitions]
+"db.functions.some" = "cb64a405344fb9ad71a247e8945ddc823162dbe6254ffa63c7a056a76dfb4f7c"
+
+[[review]]
+id = "db-functions-172"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.sort-array",
+]
+note = "Documented use untested (wrong-kind operand): page types expr \"An ARRAY expression\", ascendingOrder \"BOOLEAN\"; o002 k0d4f5aa7f04e `SELECT ( SORT_ARRAY ( 1 ) )` (and o006 k5f2b3e041440 with ascendingOrder 1) give only integers; 42K09 UNEXPECTED_INPUT_TYPE, first parameter requires ARRAY."
+
+[review.fingerprints]
+"db.functions.sort-array" = "1ade98340ef894a54836bb0d0e172f24be4ccda7cdcf5f73dedd167edd2d5e04"
+
+[review.definitions]
+"db.functions.sort-array" = "3557fb19b498b31b1d047aa655d9e7b34cd3535cd896d22ce5eebe1f433ffc9a"
+
+[[review]]
+id = "db-functions-173"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.soundex",
+]
+note = "Documented use untested (wrong-kind operand): page types expr \"A STRING expression\"; o002 k1eefe0727b71 `SELECT ( SOUNDEX ( 1 ) )` fills it only with integer 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE, first parameter requires STRING."
+
+[review.fingerprints]
+"db.functions.soundex" = "b3d57301a1c556121992c1377ce3006cc902f694050416169cd6f1444bf9a0de"
+
+[review.definitions]
+"db.functions.soundex" = "4de5d674147c26f9eb3437096c38d08e9c5591e7fa4ab08163d31f5f038b5442"
+
+[[review]]
+id = "db-functions-174"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.sql-keywords",
+]
+note = "Documented use untested (table function called outside FROM): page returns \"A set of rows composed of two columns\", only example `SELECT keyword, reserved FROM sql_keywords()`; o001 k1c7b6a48e39b `SELECT ( SQL_KEYWORDS ( ) )` in SELECT list; 42883 UNRESOLVED_ROUTINE."
+
+[review.fingerprints]
+"db.functions.sql-keywords" = "d1f909f766ae0d164cdada4a24e8f65d5dd228958c67ab2dbbd1813ec69fafb5"
+
+[review.definitions]
+"db.functions.sql-keywords" = "b43518e1e0e90cc105016a163900eaa7762a798c9ad5081bcce914b11779744e"
+
+[[review]]
+id = "db-functions-175"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-addpoint",
+]
+note = "Documented use untested (wrong-kind operand): page types geo1Expr/geo2Expr \"A GEOGRAPHY or GEOMETRY value\"; o003 kd8fb31046c72 `SELECT ( ST_ADDPOINT ( 1 , 1 ) )` fills both only with integer 1; 42K09 UNEXPECTED_INPUT_TYPE, parameter 1 requires GEOGRAPHY or GEOMETRY."
+
+[review.fingerprints]
+"db.functions.st-addpoint" = "31e5058ddbf80bbf61c73bac926cde98afe4dbfa71ea27b947f24c8e106507d6"
+
+[review.definitions]
+"db.functions.st-addpoint" = "68ffd4652b75383cbb3ec25a673e7624c9d286beaa9a17b16934f5029171d378"
+
+[[review]]
+id = "db-functions-176"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-area",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOGRAPHY or GEOMETRY value\"; o002 kc62f47a594d5 `SELECT ( ST_AREA ( 1 ) )` fills it only with integer 1; 42K09 UNEXPECTED_INPUT_TYPE, first parameter requires GEOGRAPHY or GEOMETRY."
+
+[review.fingerprints]
+"db.functions.st-area" = "b5d973812251a22b315bd45767bc15e6a105f3d037dd8caab70ecb7bd0f9e83c"
+
+[review.definitions]
+"db.functions.st-area" = "dfd3cf7ebaacef9f217e732368022ac7af4c157a1992168a0b7cf4a8871c0f32"
+
+[[review]]
+id = "db-functions-177"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-asbinary",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOGRAPHY or GEOMETRY value\" (endiannessExpr STRING); o002 k7af730885aaa `SELECT ( ST_ASBINARY ( 1 ) )` gives geoExpr only integer 1; 42K09 UNEXPECTED_INPUT_TYPE, first parameter requires GEOGRAPHY or GEOMETRY."
+
+[review.fingerprints]
+"db.functions.st-asbinary" = "228d4bc1ac3af68b129107ad0cc100357ecabaa6c629d0a81ad3b40d9f2e1ff5"
+
+[review.definitions]
+"db.functions.st-asbinary" = "eb080f061e6c5557630dd0374e244f1313ce7863a62cc1f3ed422a688cf4f54b"
+
+[[review]]
+id = "db-functions-178"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-asewkb",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOMETRY value\" (endiannessExpr STRING); o002 k7c866f3379cd `SELECT ( ST_ASEWKB ( 1 ) )` gives geoExpr only integer 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE, first parameter requires GEOMETRY."
+
+[review.fingerprints]
+"db.functions.st-asewkb" = "82ab16df9882e4a3f9c4627be690ae3fa4ede510b5a5741724c90ef7f32b4fe6"
+
+[review.definitions]
+"db.functions.st-asewkb" = "2e12175b559ec9bcc37c217791921aa82b9efa2db105e618a610bd3dfa0b5494"
+
+[[review]]
+id = "db-functions-179"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-asewkt",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOGRAPHY or GEOMETRY value\" (syntax line misprints st_asbinary); o005 kc0b199bbe5b2 `SELECT ( ST_ASEWKT ( 1 ) )` gives only integer 1; 42K09 UNEXPECTED_INPUT_TYPE, first parameter requires GEOGRAPHY or GEOMETRY."
+
+[review.fingerprints]
+"db.functions.st-asewkt" = "5a65bae78fcd77480a5c2aa6630074e2993a917e41f3000fdc3a1187b6e4bebb"
+
+[review.definitions]
+"db.functions.st-asewkt" = "c5878b4f9a8e3703d3839ec31dc75c82c757e3eacd71c033ef328720e61e5486"
+
+[[review]]
+id = "db-functions-180"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-asgeojson",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOGRAPHY or GEOMETRY value\"; o002 kad75aed31f0d `SELECT ( ST_ASGEOJSON ( 1 ) )` gives only integer 1; 42K09 UNEXPECTED_INPUT_TYPE, first parameter requires GEOGRAPHY or GEOMETRY."
+
+[review.fingerprints]
+"db.functions.st-asgeojson" = "f4fbbc11beada18ef0e5fa5179982c9136c0814b444f1b1e03cf653bfcd93b2c"
+
+[review.definitions]
+"db.functions.st-asgeojson" = "b870a7d5d27f95d1b851c379f9bdf2fb8110b3a654961816beb0d274983d1707"
+
+[[review]]
+id = "db-functions-181"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-astext",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOGRAPHY or GEOMETRY value\"; o002 k14f5d2ef96d0 `SELECT ( ST_ASTEXT ( 1 ) )` gives only integer 1; 42K09 UNEXPECTED_INPUT_TYPE, first parameter requires GEOGRAPHY or GEOMETRY."
+
+[review.fingerprints]
+"db.functions.st-astext" = "628b27467a43cb8464766907b267f8790cc224dcd9e884eeac614c2914342b9f"
+
+[review.definitions]
+"db.functions.st-astext" = "16eacc29cba2f6c348cbeb65aae92bd16f8b062fcd28123fe960409df047fae1"
+
+[[review]]
+id = "db-functions-182"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-aswkb",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOGRAPHY or GEOMETRY value\" (endiannessExpr STRING); o002 k5ddfbf177671 `SELECT ( ST_ASWKB ( 1 ) )` gives geoExpr only integer 1; 42K09 UNEXPECTED_INPUT_TYPE (as st_asbinary), first parameter requires GEOGRAPHY or GEOMETRY."
+
+[review.fingerprints]
+"db.functions.st-aswkb" = "07130dc14e9976de11849dc2460cb3b5bedc7b55581c450b11701d5d157d00b1"
+
+[review.definitions]
+"db.functions.st-aswkb" = "11cd2defc7f6848f948a8af244f1d5420b9a7db097d8beefd8b7724bfe8d6e5e"
+
+[[review]]
+id = "db-functions-183"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-aswkt",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOGRAPHY or GEOMETRY value\"; o002 kd143d946bdc5 `SELECT ( ST_ASWKT ( 1 ) )` gives only integer 1; 42K09 UNEXPECTED_INPUT_TYPE (as st_astext), first parameter requires GEOGRAPHY or GEOMETRY."
+
+[review.fingerprints]
+"db.functions.st-aswkt" = "967433ceeddf4d8698b9907eeb47146c8fd69bf0b645b0c58a1c2b6405cbc2c9"
+
+[review.definitions]
+"db.functions.st-aswkt" = "22543b2c0b5009abdf7ec4c3cb8588a97131d2dcd70322db499eddb659b75def"
+
+[[review]]
+id = "db-functions-184"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-azimuth",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr1/geoExpr2 \"GEOGRAPHY or GEOMETRY value\"; o003 k87a1ef861f87 `SELECT ( ST_AZIMUTH ( 1 , 1 ) )` fills both only with integer 1; 42K09 UNEXPECTED_INPUT_TYPE, parameter 1 requires GEOGRAPHY or GEOMETRY."
+
+[review.fingerprints]
+"db.functions.st-azimuth" = "e8eb75c9ee72a1ba395d96beab228c4955d65be91c2528b38b2a46141442c1a0"
+
+[review.definitions]
+"db.functions.st-azimuth" = "b135465bbc50fc36dc530e15c1e28bc10e27c985e1533bd39ec2d543973b040e"
+
+[[review]]
+id = "db-functions-185"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-boundary",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOMETRY value\"; o002 kea4515fb347a `SELECT ( ST_BOUNDARY ( 1 ) )` fills it only with integer 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE, first parameter requires GEOMETRY."
+
+[review.fingerprints]
+"db.functions.st-boundary" = "f9598a6670f0518de13ae297ba6943de5de0642da057d6ccd3b79930a513801e"
+
+[review.definitions]
+"db.functions.st-boundary" = "22d0b6fd73e7f60336bb33403844a088a75ef2106e87f7ecae7ec1941edea97b"
+
+[[review]]
+id = "db-functions-186"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-buffer",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOMETRY value\"; o003 <geo_expr> only valid case k2dd133b09aab `SELECT ( ST_BUFFER ( 1 , 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-buffer" = "4c7f33699ff9f9143700d2158960ceddf68c925483b19f6e1eed1864067c870a"
+
+[review.definitions]
+"db.functions.st-buffer" = "111579857cdf4420b0a6211a6c004da4af869f3e0d263566c957600b973b27b7"
+
+[[review]]
+id = "db-functions-187"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-centroid",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOMETRY value\"; o002 <geo_expr> only valid case kd4124bf8905c `SELECT ( ST_CENTROID ( 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-centroid" = "7f136f9b597f6ea0c7d9adef22f30fc4fd88e5c5411bb4cac4d8d9f3e28c9c2d"
+
+[review.definitions]
+"db.functions.st-centroid" = "5059c0357e59e433680f26b32e8f87dde5e6df317785bbfab4156b2822c5675c"
+
+[[review]]
+id = "db-functions-188"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-closestpoint",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr1 \"The first GEOMETRY value\"; o003 <geo_expr1> only valid case keede80e76aed `SELECT ( ST_CLOSESTPOINT ( 1 , 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-closestpoint" = "0ea7d4d07021cce3ff9914059e17d7b9e097e99e045c3662820607f9a7333d7a"
+
+[review.definitions]
+"db.functions.st-closestpoint" = "919397fce185940a21f77c23360fdb4ed2b38a4aa45684ca163806ebc85f85ec"
+
+[[review]]
+id = "db-functions-189"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-concavehull",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOMETRY value\"; o003 <geo_expr> only valid cases k0eca09530ba6 `SELECT ( ST_CONCAVEHULL ( 1 , 1 ) )`; k45a3fbdf697e `SELECT ( ST_CONCAVEHULL ( 1 , 1 , 1 ) )` fill it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-concavehull" = "0ce3e55382a85c05b9ebd0251888498fe83dbc394e43e5324054ef2ea90ba1f7"
+
+[review.definitions]
+"db.functions.st-concavehull" = "8d4426b7994c8636a3158e270d11c10cc7ca6d35e280fb70ded0272bd26cb890"
+
+[[review]]
+id = "db-functions-190"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-contains",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr1 \"The first GEOMETRY value\"; o003 <geo_expr1> only valid case k1deb6cd60662 `SELECT ( ST_CONTAINS ( 1 , 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOGRAPHY\" or \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-contains" = "09b8674db0594e7ed180fdb1d5c1eb69943adeabd8ae4239079d90c87a92ee60"
+
+[review.definitions]
+"db.functions.st-contains" = "957442dff9d4454d916fde1379a6c55e7daaf3ef98c0fe72a7d7d069ec3c3e7d"
+
+[[review]]
+id = "db-functions-191"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-convexhull",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOMETRY value\"; o002 <geo_expr> only valid case k751595fa201e `SELECT ( ST_CONVEXHULL ( 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-convexhull" = "24baa4f248bbf059c0706480054eca9b85246ff2a847bdcbb00361cbf213506d"
+
+[review.definitions]
+"db.functions.st-convexhull" = "45be65bb227c986a5243efba1bbd51e54badf527c3639e838fc94fa3323ab41d"
+
+[[review]]
+id = "db-functions-192"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-covers",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr1 \"The first GEOMETRY value\"; o003 <geo_expr1> only valid case k5cb8d466b7ed `SELECT ( ST_COVERS ( 1 , 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOGRAPHY\" or \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-covers" = "10a5e8c5ee70967ea655e74ecaa26e1c8713ec8ee60137d44835ffbe602d0bfb"
+
+[review.definitions]
+"db.functions.st-covers" = "f933707bfdc772e004f84df094d08079e3e1eb820b0cc8694eb72b7cf51e3a96"
+
+[[review]]
+id = "db-functions-193"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-difference",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr1 \"The first GEOMETRY value\"; o003 <geo_expr1> only valid case k6d5352f2f63f `SELECT ( ST_DIFFERENCE ( 1 , 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOGRAPHY\" or \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-difference" = "5c2df6fd8d6938da9eb51d35126f3b3c1c3af6995f916acfcab6fd9fc7675043"
+
+[review.definitions]
+"db.functions.st-difference" = "1ea14c0652a4a638c746531e50c0b278112bbf2c12978fe47d85d1ce9936f1ad"
+
+[[review]]
+id = "db-functions-194"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-dimension",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOMETRY value\"; o002 <geo_expr> only valid case k050578fc3fab `SELECT ( ST_DIMENSION ( 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-dimension" = "60875931eb11b05d0964dc925dd2962f20c1722366f51e32f38a8b57dae79983"
+
+[review.definitions]
+"db.functions.st-dimension" = "15a5a7a6999c6b02d88e1a55c80f8eaa6bb66ba64e96d168e9a8acfec2e166a7"
+
+[[review]]
+id = "db-functions-195"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-disjoint",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr1 \"The first GEOMETRY value\"; o003 <geo_expr1> only valid case kd4dbe7c3bb76 `SELECT ( ST_DISJOINT ( 1 , 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOGRAPHY\" or \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-disjoint" = "3918bb85386dd9486e4348e3804035748f62cf09a41cb4b9f34eed4b5342ddf4"
+
+[review.definitions]
+"db.functions.st-disjoint" = "e18457423d1fddfd8ebf2dbe91b4b8c7b37ead89d77d99c9a618544be6457ca2"
+
+[[review]]
+id = "db-functions-196"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-distance",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr1 \"The first GEOMETRY value\"; o003 <geo_expr1> only valid case k85832fe6d1d0 `SELECT ( ST_DISTANCE ( 1 , 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOGRAPHY\" or \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-distance" = "823102e865462c212a5eb48361190fe4e77247796cfd9720868e1ca95a0b3b32"
+
+[review.definitions]
+"db.functions.st-distance" = "b4662a16ead23069aba98ff255c4ca3241a3d716acdc3b97dd595460e99b59f4"
+
+[[review]]
+id = "db-functions-197"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-distancesphere",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr1 \"The first GEOMETRY value\"; o003 <geo_expr1> only valid case kf4097973f00e `SELECT ( ST_DISTANCESPHERE ( 1 , 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOGRAPHY\" or \"GEOME..."
+
+[review.fingerprints]
+"db.functions.st-distancesphere" = "604a6c88bb1467805a9634179aa49e88a0bf0330b579be22dab1dc4b0379fa41"
+
+[review.definitions]
+"db.functions.st-distancesphere" = "57e5d9b5b5dc2dfa9039017eee77cece346fee62d21a502021573530bb7a78e0"
+
+[[review]]
+id = "db-functions-198"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-distancespheroid",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr1 \"The first GEOMETRY value\"; o003 <geo_expr1> only valid case kdb628cb49c0c `SELECT ( ST_DISTANCESPHEROID ( 1 , 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOGRAPHY\" or \"GEO..."
+
+[review.fingerprints]
+"db.functions.st-distancespheroid" = "c9a2ef19a5e95bb599d5eaa17486971345be9502e2d768701f4fe4f0b59b9ca1"
+
+[review.definitions]
+"db.functions.st-distancespheroid" = "b443907bcf30f70701c00c7b2f44d87cae46338ad9dd3e22b4cf562d2733446d"
+
+[[review]]
+id = "db-functions-199"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-dump",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOMETRY value\"; o002 <geo_expr> only valid case k1c521232bb51 `SELECT ( ST_DUMP ( 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-dump" = "40b56c9968c9634352f157c2acee8db8013431889473dbdde2907d43db388257"
+
+[review.definitions]
+"db.functions.st-dump" = "8a37329e12e89b28f4db71900e3c392bf0e0aa99537603ded43478bf7ce432a3"
+
+[[review]]
+id = "db-functions-200"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-dwithin",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr1 \"The first GEOMETRY value\"; o003 <geo_expr1> only valid case kd16ed38ad84e `SELECT ( ST_DWITHIN ( 1 , 1 , 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOGRAPHY\" or \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-dwithin" = "5ace92349107ad59700c31f1554a2ba64d35c7c289efea3677143e6acbb33a87"
+
+[review.definitions]
+"db.functions.st-dwithin" = "5eb87904ce3143951d83c4e0efe1a3bf80eeb105d51310a4d1b26bc5334fa971"
+
+[[review]]
+id = "db-functions-201"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-endpoint",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOGRAPHY or GEOMETRY value representing a linestring\"; o002 <geo_expr> only valid case kb23af0ba3766 `SELECT ( ST_ENDPOINT ( 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOGRAPHY\" or \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-endpoint" = "3f059a7a5fa6ac0d83e250b0d4f0502c5075f650c842e2ab947e09e6cf11e5d8"
+
+[review.definitions]
+"db.functions.st-endpoint" = "9f683d4c04b2117fe3ed2e6aeee353132f20d640dc7439d8602f3037b1491d25"
+
+[[review]]
+id = "db-functions-202"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-envelope",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOMETRY value\"; o002 <geo_expr> only valid case ka189f0076955 `SELECT ( ST_ENVELOPE ( 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-envelope" = "68d9d6204aab88f20c06fa378c440359ab99f58dd44a97de5434c87edb5a1ea1"
+
+[review.definitions]
+"db.functions.st-envelope" = "6f02c012b08867bb766d3008d143c4d0a17fbca2d5fd2c44a57a02b39c392eb9"
+
+[[review]]
+id = "db-functions-203"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-equals",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr1 \"The first GEOMETRY value\"; o003 <geo_expr1> only valid case kf3cf864684ed `SELECT ( ST_EQUALS ( 1 , 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOGRAPHY\" or \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-equals" = "96ec9caf7c9d248a5cd28f6f8fc3dc78d88c8dcef4d29b9359ede2c6d01db5ac"
+
+[review.definitions]
+"db.functions.st-equals" = "e561002aedbc17db8a2e6f9052c279eaa5984b9731645fbb3f0db3431c0dd0c3"
+
+[[review]]
+id = "db-functions-204"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-estimatesrid",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOMETRY value\"; o002 <geo_expr> only valid case kb8162d0e0e81 `SELECT ( ST_ESTIMATESRID ( 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-estimatesrid" = "2addcd3f5b18f88d68197d1b0be7d73521eb7f8fd5559353ff4ee0c2cd2cd883"
+
+[review.definitions]
+"db.functions.st-estimatesrid" = "a40d308312e9004fbb1bc59dcccd8b24db31c7b026090558a4f28555a53d9573"
+
+[[review]]
+id = "db-functions-205"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-exteriorring",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOGRAPHY or GEOMETRY value\"; o002 <geo_expr> only valid case k9c3e03f915b2 `SELECT ( ST_EXTERIORRING ( 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOGRAPHY\" or \"GEOME..."
+
+[review.fingerprints]
+"db.functions.st-exteriorring" = "51745b09355ab01cd7a076f9d738b4a88c9c2ae4c9ceff8a9f40afb68fbe7dfb"
+
+[review.definitions]
+"db.functions.st-exteriorring" = "486a40034f41a5af4fb49feab794ec63ae119071b4d9592d513db87d745bf446"
+
+[[review]]
+id = "db-functions-206"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-flipcoordinates",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOMETRY value\"; o002 <geo_expr> only valid case kd71f49f2166c `SELECT ( ST_FLIPCOORDINATES ( 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-flipcoordinates" = "74e53a6a583f0be0937e3d6c461c619cadfae32dd6321044e884eb7593c39f59"
+
+[review.definitions]
+"db.functions.st-flipcoordinates" = "88db9c52036c9cdca6089d0a04f785cad1ceced1fe80484a9bc31ff4701cde8c"
+
+[[review]]
+id = "db-functions-207"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-force2d",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOGRAPHY or GEOMETRY value\"; o002 <geo_expr> only valid case k86f1faae5e3d `SELECT ( ST_FORCE2D ( 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOGRAPHY\" or \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-force2d" = "1a117edd703e9bdbeb813dc7aceaf1a50c3fa139e574e868160cc5bb9ad36b51"
+
+[review.definitions]
+"db.functions.st-force2d" = "21cb799d56ce2492e185e14f06f458468b0a409267d553bd4052cabe972cab2c"
+
+[[review]]
+id = "db-functions-208"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-geogfromwkb",
+]
+note = "Documented use untested (wrong-kind operand): page types wkbExpr \"A BINARY value\"; o002 <wkb_expr> only valid case kae39abe021de `SELECT ( ST_GEOGFROMWKB ( 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"BINARY\""
+
+[review.fingerprints]
+"db.functions.st-geogfromwkb" = "dad8e3c28d6766e172498c0765d6586a0e451a00a2924ef8717609b51bbd4d4c"
+
+[review.definitions]
+"db.functions.st-geogfromwkb" = "103d6ce3afaa8c721117409530c88726066e8b6c5d63674389bf7e4c8a8ca1e9"
+
+[[review]]
+id = "db-functions-209"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-geohash",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOMETRY value\"; o002 <geo_expr> only valid cases k6ffa3cedfe43 `SELECT ( ST_GEOHASH ( 1 ) )`; k5198918231be `SELECT ( ST_GEOHASH ( 1 , 1 ) )` fill it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-geohash" = "e3518cb2344aaabf4b03c741c24e9e6513abff7b4775120638d39043c13caf54"
+
+[review.definitions]
+"db.functions.st-geohash" = "c2f3165ee854c2bb007726ab38affcc2ab40db74d3243f4d2bc2c6665705ea46"
+
+[[review]]
+id = "db-functions-210"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-geometryn",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOMETRY value\"; o003 <geo_expr> only valid case k3d9da98b2a75 `SELECT ( ST_GEOMETRYN ( 1 , 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-geometryn" = "5f62b203dfbc40858086c96e31431c957e6b9eee8f8a09e3d7b9ef63ff4ef290"
+
+[review.definitions]
+"db.functions.st-geometryn" = "fa2e605a6cdc36a552ff104c092df9b2b0424a0227a2806b81e79b17c71039bf"
+
+[[review]]
+id = "db-functions-211"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-geometrytype",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOGRAPHY or GEOMETRY value\"; o002 <geo_expr> only valid case k8ae7cd1406eb `SELECT ( ST_GEOMETRYTYPE ( 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOGRAPHY\" or \"GEOME..."
+
+[review.fingerprints]
+"db.functions.st-geometrytype" = "17642b7363f6173874489a7271f61a2b8211029a0b31e07e5bd6ce09154a6265"
+
+[review.definitions]
+"db.functions.st-geometrytype" = "c1e7d23a4fb72622794e21137af2326fbe188f412e5dd1c0e50af80dc174372f"
+
+[[review]]
+id = "db-functions-212"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-geomfromewkb",
+]
+note = "Documented use untested (wrong-kind operand): page types ewkbExpr \"A BINARY value\"; o002 <ewkb_expr> only valid case kbc1f84dba88d `SELECT ( ST_GEOMFROMEWKB ( 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"BINARY\""
+
+[review.fingerprints]
+"db.functions.st-geomfromewkb" = "e736dbb0e2a05f3b6cc524865325fe93bcbd1df5746a8d37afc989db3f04e787"
+
+[review.definitions]
+"db.functions.st-geomfromewkb" = "33f6cd2246564beee7413018ace96efa54e72a7d5e77210414bd157ad503075a"
+
+[[review]]
+id = "db-functions-213"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-geomfromwkb",
+]
+note = "Documented use untested (wrong-kind operand): page types wkbExpr \"A BINARY value\"; o002 <wkb_expr> only valid cases kfc781dc64786 `SELECT ( ST_GEOMFROMWKB ( 1 ) )`; ke4279577c886 `SELECT ( ST_GEOMFROMWKB ( 1 , 1 ) )` fill it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"BINARY\""
+
+[review.fingerprints]
+"db.functions.st-geomfromwkb" = "9dbc1e7886a1b6d21ad004fd6ba6f308217e4980fb0d576c14c7c84b1fbd21d0"
+
+[review.definitions]
+"db.functions.st-geomfromwkb" = "70f2e8d2f321e664d4f78441c2ae4907c2a37b66baeed4cbf0bcfe47f676f5ea"
+
+[[review]]
+id = "db-functions-214"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-interiorringn",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOGRAPHY or GEOMETRY value\"; o003 <geo_expr> only valid case k8c9c765cc035 `SELECT ( ST_INTERIORRINGN ( 1 , 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOGRAPHY\" or \"G..."
+
+[review.fingerprints]
+"db.functions.st-interiorringn" = "ba3c85932e325541438f731f979fb8f58cc3c8385cd38891c5677eb024a76160"
+
+[review.definitions]
+"db.functions.st-interiorringn" = "00fba86474c133795e0507be5e01e5b223895f1239242330d167ec78748e0cc2"
+
+[[review]]
+id = "db-functions-215"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-intersection",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr1 \"The first GEOMETRY value\"; o003 <geo_expr1> only valid case k21edc50ecfd7 `SELECT ( ST_INTERSECTION ( 1 , 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOGRAPHY\" or \"GEOMETR..."
+
+[review.fingerprints]
+"db.functions.st-intersection" = "a6108c9176efa0664228d311ef4d20dfadfcad26f2bd9a3e9513cc3d72afdea3"
+
+[review.definitions]
+"db.functions.st-intersection" = "05d9454a7374d07a045ea0abe1c29cab7dad2e30944c1f3f5eaaf53d3474468b"
+
+[[review]]
+id = "db-functions-216"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-intersects",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr1 \"A GEOMETRY value\"; o003 <geo_expr1> only valid case k4a12528d312b `SELECT ( ST_INTERSECTS ( 1 , 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOGRAPHY\" or \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-intersects" = "04376f305fc8c7c35dd1972e3e512f4d13bc72a05c1105e89b0fe1a0027b9090"
+
+[review.definitions]
+"db.functions.st-intersects" = "f7346f5d41379ee7a3de4cfa86fd9d23a989200db6ce6095037a93258664c2d1"
+
+[[review]]
+id = "db-functions-217"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-isempty",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOGRAPHY or GEOMETRY value\"; o002 <geo_expr> only valid case ke1d4304e82c5 `SELECT ( ST_ISEMPTY ( 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOGRAPHY\" or \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-isempty" = "69bac1b4bb1ba8c45344af73573f06d1ddf365d4cec86acbff5f44d28e079c38"
+
+[review.definitions]
+"db.functions.st-isempty" = "8456a6df42d971d1b9ef0384ab9190d42baf1e309a2d7ac66bc383f1aea5cc01"
+
+[[review]]
+id = "db-functions-218"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-isvalid",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOMETRY value\"; o002 <geo_expr> only valid case k6c981f155d0f `SELECT ( ST_ISVALID ( 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-isvalid" = "4cda38404d7c0b6629f915de7811e2653e3bee749f680ae580518522e7c9255c"
+
+[review.definitions]
+"db.functions.st-isvalid" = "5d5255ceb59ace6fda3855ff903ddc08c6c22ddd4e7a4e2de724ba2a4932546a"
+
+[[review]]
+id = "db-functions-219"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-length",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOGRAPHY or GEOMETRY value\"; o002 <geo_expr> only valid case k6516e20e3641 `SELECT ( ST_LENGTH ( 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOGRAPHY\" or \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-length" = "0f11811a6851a86cec4bd2e50043e0873756624ea6320a630bf4c00407ceaf00"
+
+[review.definitions]
+"db.functions.st-length" = "4f513e1755a4a736bf8d392c47e0c06ceee04e0aaaba77e5f4824a7be154f64c"
+
+[[review]]
+id = "db-functions-220"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-m",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOMETRY value\"; o002 <geo_expr> only valid case k17a5fe15cd1b `SELECT ( ST_M ( 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-m" = "ece0ff0dbe722d62bedbdb43987d28b7e212b26ead12c5b9528512f9ffb89dd3"
+
+[review.definitions]
+"db.functions.st-m" = "632a591ade7291875604e38b280d7998e524bb5715e64f7cb8ecd1aba763d0db"
+
+[[review]]
+id = "db-functions-221"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-multi",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOGRAPHY or GEOMETRY value\"; o002 <geo_expr> only valid case ke2f797406c04 `SELECT ( ST_MULTI ( 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOGRAPHY\" or \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-multi" = "c29276126a62423bd9e1a1f43fc56e99467b71df45574ad9ddd273d05ddf9fc4"
+
+[review.definitions]
+"db.functions.st-multi" = "1784bb2aa68c87686cb685fc99468b45c91d1ce82c82b1c86a5bcae897d4b5ab"
+
+[[review]]
+id = "db-functions-222"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-ndims",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOGRAPHY or GEOMETRY value\"; o002 <geo_expr> only valid case k0147b3de1d40 `SELECT ( ST_NDIMS ( 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOGRAPHY\" or \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-ndims" = "86eb24404be7cb98170b3f6f8a1c27d683cab49e412a5bfae404bb8f05eded74"
+
+[review.definitions]
+"db.functions.st-ndims" = "035d4582237dbb2a01ce98ad4238ab96cd37b697544c5db52c3cacfc5fa45b3c"
+
+[[review]]
+id = "db-functions-223"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-npoints",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOGRAPHY or GEOMETRY value\"; o002 <geo_expr> only valid case k6eb3b95c605b `SELECT ( ST_NPOINTS ( 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOGRAPHY\" or \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-npoints" = "8f540662fa7b7dce51750acb2164aaaa5fefd9a7ee7811d30cf7d8afd8bed188"
+
+[review.definitions]
+"db.functions.st-npoints" = "677a462be87c3e31831959d5aaae054d02a212cfb583e691aead49e60b18a752"
+
+[[review]]
+id = "db-functions-224"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-nrings",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOGRAPHY or GEOMETRY value\"; o002 <geo_expr> only valid case k8d6f8a26b068 `SELECT ( ST_NRINGS ( 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOGRAPHY\" or \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-nrings" = "40c4986b7452a1de129424d7aee492242dae4248ad370e9c2b94e6552a32190f"
+
+[review.definitions]
+"db.functions.st-nrings" = "7ad4f6db1b38b7572c472c57ceda758cb39ab10a33a7c25b2275bd891f0bf2b7"
+
+[[review]]
+id = "db-functions-225"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-numgeometries",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOMETRY value\"; o002 <geo_expr> only valid case kf54b723e9496 `SELECT ( ST_NUMGEOMETRIES ( 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-numgeometries" = "b7b1bb50d33f7f13078aef28432a16fae252232726fd2870f931c48ae2e91856"
+
+[review.definitions]
+"db.functions.st-numgeometries" = "763aa4cfe4a22c4631f56acb6cb6d93f7554e780713eaa3b48ffcb59eb58b486"
+
+[[review]]
+id = "db-functions-226"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-numinteriorrings",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOGRAPHY or GEOMETRY value\"; o002 <geo_expr> only valid case kb3a892036f70 `SELECT ( ST_NUMINTERIORRINGS ( 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOGRAPHY\" or \"G..."
+
+[review.fingerprints]
+"db.functions.st-numinteriorrings" = "8580d0159c43dd43214061ca4abc9b71d4adb5a88e8c737874d6e913e162b2b6"
+
+[review.definitions]
+"db.functions.st-numinteriorrings" = "303adb41921e1ac477c126513fae4fabab13582c1675c95bf9661672614890ad"
+
+[[review]]
+id = "db-functions-227"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-numpoints",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOGRAPHY or GEOMETRY value\"; o002 <geo_expr> only valid case k2ddd3af7b455 `SELECT ( ST_NUMPOINTS ( 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOGRAPHY\" or \"GEOMETRY\" (receipt names alias st_npoints)"
+
+[review.fingerprints]
+"db.functions.st-numpoints" = "02139cb11e4eeb7260e1e14836d781bbb6edda9234eab24dcb640bafd2aae00d"
+
+[review.definitions]
+"db.functions.st-numpoints" = "6595e068a16a7b6334886778e00015afe2813fe03e46423789decfaf73664493"
+
+[[review]]
+id = "db-functions-228"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-perimeter",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOGRAPHY or GEOMETRY value\"; o002 <geo_expr> only valid case kdcbe1f3097ea `SELECT ( ST_PERIMETER ( 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOGRAPHY\" or \"GEOMETRY..."
+
+[review.fingerprints]
+"db.functions.st-perimeter" = "afe718c95544a5b7ddfabdc0e73c5221b1dbd7bc2a5eac8d14faeb1dd0ed4751"
+
+[review.definitions]
+"db.functions.st-perimeter" = "b6e428ce467d674d67bbc39e903f28e1342ceff0f3b5c31bfe085f3fa81cb340"
+
+[[review]]
+id = "db-functions-229"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-pointn",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOGRAPHY or GEOMETRY value representing a linestring\"; o003 <geo_expr> only valid case k05fd543de387 `SELECT ( ST_POINTN ( 1 , 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOGRAPHY\" or \"GEOMETRY..."
+
+[review.fingerprints]
+"db.functions.st-pointn" = "c1a0f4cbe66cf350e5012c76bcb37f13b96d11b8367d6c3ee1e3002e73719c97"
+
+[review.definitions]
+"db.functions.st-pointn" = "58f763b7ddf257262eba6fe13893e563a3cdb06f1cb588107083e06fd8467aba"
+
+[[review]]
+id = "db-functions-230"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-pointonsurface",
+]
+note = "Documented use untested (wrong-kind operand): page types geoExpr \"A GEOMETRY value\"; o002 <geo_expr> only valid case k768eb0e61a1f `SELECT ( ST_POINTONSURFACE ( 1 ) )` fills it with integer 1; 42K09 UNEXPECTED_INPUT_TYPE: 1st parameter requires \"GEOMETRY\""
+
+[review.fingerprints]
+"db.functions.st-pointonsurface" = "525b0b31e648ae047f2ae688e14b7a7b0a7561e539a0bceedeaa4da573c64dc2"
+
+[review.definitions]
+"db.functions.st-pointonsurface" = "6582340eb61ad1a4fdc2b281bc538a8edb0104a4aebc05f3535acfbfc33712fc"
+
+[[review]]
+id = "db-functions-231"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-removepoint",
+]
+note = "Documented use untested (wrong-kind operand): geoExpr \"A GEOGRAPHY or GEOMETRY value\"; o003 kcac78d07981e `ST_REMOVEPOINT ( 1 , 1 )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires GEOGRAPHY or GEOMETRY). indexExpr 1 is a right-kind INTEGER."
+
+[review.fingerprints]
+"db.functions.st-removepoint" = "e829c08538b7f60cd9a5843748a5836202d3e6f4b8635b4cbf9aff5536598a5f"
+
+[review.definitions]
+"db.functions.st-removepoint" = "4060c08f46e58d8be89ec9ee8e69e998c96f585c4a6e3e40497ae87b3bf640f3"
+
+[[review]]
+id = "db-functions-232"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-reverse",
+]
+note = "Documented use untested (wrong-kind operand): geoExpr \"A GEOGRAPHY or GEOMETRY value\"; o002 k67a27868d322 `ST_REVERSE ( 1 )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires GEOGRAPHY or GEOMETRY)."
+
+[review.fingerprints]
+"db.functions.st-reverse" = "2e588bbc59151a07c24cc76d4ff15342750cc73deaa2da8dcf7f5ec88a8a25ed"
+
+[review.definitions]
+"db.functions.st-reverse" = "5ada89965f247c1265a27011335ea7775183e7dd17f87ea5fb2eb2e0ebd731c7"
+
+[[review]]
+id = "db-functions-233"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-setpoint",
+]
+note = "Documented use untested (wrong-kind operand): geo1Expr/geo2Expr \"A GEOGRAPHY or GEOMETRY value\"; o003/o007 kfcadb324a2d1 `ST_SETPOINT ( 1 , 1 , 1 )` (only valid case) fills both with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires GEOGRAPHY or GEOMETRY)."
+
+[review.fingerprints]
+"db.functions.st-setpoint" = "e9ca34b2aebba659c95ed603721efbe35831188d2a700f4c2d1daa37ec9aa2de"
+
+[review.definitions]
+"db.functions.st-setpoint" = "4468315563b21d49aec47115a07de18648158bba8cdfd9f3dd28afebb93a481f"
+
+[[review]]
+id = "db-functions-234"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-srid",
+]
+note = "Documented use untested (wrong-kind operand): geoExpr \"A GEOGRAPHY or GEOMETRY value\"; o002 kbcd52d15abd5 `ST_SRID ( 1 )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires GEOGRAPHY or GEOMETRY)."
+
+[review.fingerprints]
+"db.functions.st-srid" = "f4730fd59a3810f49aa556790a36452fb74315c227f7030e0fa0a513b52097bd"
+
+[review.definitions]
+"db.functions.st-srid" = "c1bc45ebdd5bff5bd94419b771e38814636ef2734ecb3ce1b2b741d992ac7d44"
+
+[[review]]
+id = "db-functions-235"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-startpoint",
+]
+note = "Documented use untested (wrong-kind operand): geoExpr \"A GEOGRAPHY or GEOMETRY value representing a linestring\"; o002 k391aa4ef161d `ST_STARTPOINT ( 1 )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE."
+
+[review.fingerprints]
+"db.functions.st-startpoint" = "62d528376d2179f02962749419423dbcfab7b4528e3a3e3746b9425c341250d4"
+
+[review.definitions]
+"db.functions.st-startpoint" = "d7078b378b2d380951a1e7c067e6bf3400af0cb8c056fcb5ed458710b72db055"
+
+[[review]]
+id = "db-functions-236"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-x",
+]
+note = "Documented use untested (wrong-kind operand): geoExpr \"A GEOMETRY value\"; o002 k2535b44d9b27 `ST_X ( 1 )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires GEOMETRY)."
+
+[review.fingerprints]
+"db.functions.st-x" = "194be0bd5e45154c80545143e6af49bd268814d9e1ef8af02943d012e089a131"
+
+[review.definitions]
+"db.functions.st-x" = "eb4a1c55b826e7abb8a8b681b8d6c05cda987f6641e3ddace9401c184953a994"
+
+[[review]]
+id = "db-functions-237"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-xmax",
+]
+note = "Documented use untested (wrong-kind operand): geoExpr \"A GEOMETRY value\"; o002 k430028955f59 `ST_XMAX ( 1 )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires GEOMETRY)."
+
+[review.fingerprints]
+"db.functions.st-xmax" = "51fe2caf7ceda5a1762a0f2953ff20e542b191b01bd2cca65c6c593c1b5d1044"
+
+[review.definitions]
+"db.functions.st-xmax" = "93e2fdadda718c7b9d659126496b2722e6d28456411104556f28bcd24dc8a94c"
+
+[[review]]
+id = "db-functions-238"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-xmin",
+]
+note = "Documented use untested (wrong-kind operand): geoExpr \"A GEOMETRY value\"; o002 kad15eff36a57 `ST_XMIN ( 1 )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires GEOMETRY)."
+
+[review.fingerprints]
+"db.functions.st-xmin" = "1b7bba37402c97ac7e2cf6af206b0056f41e9cf228870591d08b9953e837b6f8"
+
+[review.definitions]
+"db.functions.st-xmin" = "24e69aabc9843586b0f2eb2ef0b4bd1101f8e356e7bac701aa1cad868aed7a32"
+
+[[review]]
+id = "db-functions-239"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-y",
+]
+note = "Documented use untested (wrong-kind operand): geoExpr \"A GEOMETRY value\"; o002 k1f98587c71cf `ST_Y ( 1 )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires GEOMETRY)."
+
+[review.fingerprints]
+"db.functions.st-y" = "ea7bd4ad905ab52b9fa962a1a8044edd2d7b2bd816438176d26dd3d4afb3493d"
+
+[review.definitions]
+"db.functions.st-y" = "cc3cacf8bf6caaf628248fcb8236b6d0536c75543f3e63d47ff173fbae2a88dd"
+
+[[review]]
+id = "db-functions-240"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-ymax",
+]
+note = "Documented use untested (wrong-kind operand): geoExpr \"A GEOMETRY value\"; o002 k8c79a1b4fd50 `ST_YMAX ( 1 )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires GEOMETRY)."
+
+[review.fingerprints]
+"db.functions.st-ymax" = "e33a5e00a7906b8b7cccd2822cd19142cafa6ff9144ba5c2b82f2c7cc7824602"
+
+[review.definitions]
+"db.functions.st-ymax" = "684635beb933d3ff7a39a39ec3af07f607e80011a350291ff37eabbd99bf3f7a"
+
+[[review]]
+id = "db-functions-241"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-ymin",
+]
+note = "Documented use untested (wrong-kind operand): geoExpr \"A GEOMETRY value\"; o002 k49474b60738e `ST_YMIN ( 1 )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires GEOMETRY)."
+
+[review.fingerprints]
+"db.functions.st-ymin" = "1181f9731cd963ef5c63681f634189e12cc4c3927bc956f2ea8fe4b452733e6c"
+
+[review.definitions]
+"db.functions.st-ymin" = "3b5fea5c1fdaa0a3d6ff8d6edde15f54e1f2606658f835a5e5ad11c7dd21017c"
+
+[[review]]
+id = "db-functions-242"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-z",
+]
+note = "Documented use untested (wrong-kind operand): geoExpr \"A GEOMETRY value\"; o002 kad91fcd2f128 `ST_Z ( 1 )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires GEOMETRY)."
+
+[review.fingerprints]
+"db.functions.st-z" = "89cc670d33b787603b52ddb383eae95246d00e7940959468194a7d41129c46ae"
+
+[review.definitions]
+"db.functions.st-z" = "b794fd084fc10465d53071c58834aa46a54b20fbdf3a3a3d52b08162c08c0247"
+
+[[review]]
+id = "db-functions-243"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-zmax",
+]
+note = "Documented use untested (wrong-kind operand): geoExpr \"A GEOMETRY value\"; o002 kecf1b940eb12 `ST_ZMAX ( 1 )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires GEOMETRY)."
+
+[review.fingerprints]
+"db.functions.st-zmax" = "69b2b481dae225fa3c6703f71e61d09c5acc4ce10118bd514161b22d0efd252d"
+
+[review.definitions]
+"db.functions.st-zmax" = "99c91114dc7fa8486133d6b2ae44b3042a3700de80024c9be2bcac8b0f3b1f48"
+
+[[review]]
+id = "db-functions-244"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.st-zmin",
+]
+note = "Documented use untested (wrong-kind operand): geoExpr \"A GEOMETRY value\"; o002 ke3a09a742c1c `ST_ZMIN ( 1 )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires GEOMETRY)."
+
+[review.fingerprints]
+"db.functions.st-zmin" = "74eae6a2703bc21bbc816ed5a044cb07f6f8eaff4a49ba7b412b172b7fad1f9e"
+
+[review.definitions]
+"db.functions.st-zmin" = "77bf79b46d4a0c6ef0020a17220a1c681f9dccc5edd7f71b546654150691db01"
+
+[[review]]
+id = "db-functions-245"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.str-to-map",
+]
+note = "Documented use untested (wrong-kind operand): expr \"An STRING expression\"; o002 k203428a979e4 `STR_TO_MAP ( 1 )` and all other valid cases fill it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires STRING). Delimiters are right-kind strings."
+
+[review.fingerprints]
+"db.functions.str-to-map" = "b2bae3b4d979180bec4cf7464f65c5970b7dc92688f44b01296240f9159e28d6"
+
+[review.definitions]
+"db.functions.str-to-map" = "1182132f34d195c18cc00dc351ae704a74534ba625c270193de4a8677e3b2331"
+
+[[review]]
+id = "db-functions-246"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.time",
+]
+note = "Documented use untested (wrong-kind operand): stricter reading: expr \"Any expression that can be cast to TIME\"; o002 k02fcdeda5123 `TIME ( 1 )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.CAST_WITHOUT_SUGGESTION (cannot cast INT to TIME(6))."
+
+[review.fingerprints]
+"db.functions.time" = "32a8730b23f7e53f689145382c5959c9c4e0b156ad7158f157adc487ad4096eb"
+
+[review.definitions]
+"db.functions.time" = "4574c4fe3dc406eabb0d4edbee655b5744248b8d9ba4ef18894fbd67b73abde3"
+
+[[review]]
+id = "db-functions-247"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.time-to-micros",
+]
+note = "Documented use untested (wrong-kind operand): expr \"A TIME expression\"; o002 k042458cad7e1 `TIME_TO_MICROS ( 1 )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires TIME)."
+
+[review.fingerprints]
+"db.functions.time-to-micros" = "a22cee70a980c43fbd24562717dd0cf14abb43e4aa307486e5b6d5a40800fff5"
+
+[review.definitions]
+"db.functions.time-to-micros" = "644948bfb10360be40dd90bbb32548e7382485fdd8c88489c369c009ad4add2c"
+
+[[review]]
+id = "db-functions-248"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.time-to-millis",
+]
+note = "Documented use untested (wrong-kind operand): expr \"A TIME expression\"; o002 k79f8f041991d `TIME_TO_MILLIS ( 1 )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires TIME)."
+
+[review.fingerprints]
+"db.functions.time-to-millis" = "4fd7095380d025d3e6fe7e4760e1bd77ee3035607a54951cf8e65eb28fefa2de"
+
+[review.definitions]
+"db.functions.time-to-millis" = "f60eff5c8e5d3dd520c559b7418e7ef7c0a87a1f411370dbbcab7135461692fc"
+
+[[review]]
+id = "db-functions-249"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.time-to-seconds",
+]
+note = "Documented use untested (wrong-kind operand): expr \"A TIME expression\"; o002 k39476e305414 `TIME_TO_SECONDS ( 1 )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires TIME)."
+
+[review.fingerprints]
+"db.functions.time-to-seconds" = "f59d8b81f53896679e17693a97207448dea2e962017dc6ec9bac662a6a38e035"
+
+[review.definitions]
+"db.functions.time-to-seconds" = "1ff321e93e0c5afe87d8b5ee343871ca578d335ee259e037af3b54873d80081f"
+
+[[review]]
+id = "db-functions-250"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.timediff",
+]
+note = "Documented use untested (wrong-kind operand): start/end \"A starting/An ending TIMESTAMP expression\"; o005/o007 kceb3a6c88639 `TIMEDIFF ( MICROSECOND , 1 , 1 )` and every unit case fill both with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires TIMESTAMP)."
+
+[review.fingerprints]
+"db.functions.timediff" = "b2e7b7445331cad68ec3b8b8dcf321e7085eb04415b6d86f2025ca5cc6549630"
+
+[review.definitions]
+"db.functions.timediff" = "d6f316518c5e302a52086a24f5f3b3d59c87a5064bf7bc55195ab1e0feefdecf"
+
+[[review]]
+id = "db-functions-251"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.timestampadd",
+]
+note = "Documented use untested (wrong-kind operand): expr \"A TIMESTAMP expression\"; o007 kbb52501ce733 `TIMESTAMPADD ( MICROSECOND , 1 , 1 )` and every unit case fill it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires TIMESTAMP). value 1 is right-kind numeric."
+
+[review.fingerprints]
+"db.functions.timestampadd" = "65b100d51e9ee51994dd64a834ba3f34a55f3a3b86eb73c2293a8146273c12e2"
+
+[review.definitions]
+"db.functions.timestampadd" = "f58c107de2b542ebd2767fa0a8d4d40eed3a25eb1e34ec72ea3b71fa04d43f9f"
+
+[[review]]
+id = "db-functions-252"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.timestampdiff",
+]
+note = "Documented use untested (wrong-kind operand): start/end \"A starting/An ending TIMESTAMP expression\"; o005/o007 k0552b1a7f4eb `TIMESTAMPDIFF ( MICROSECOND , 1 , 1 )` and every unit case fill both with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires TIMESTAMP)."
+
+[review.fingerprints]
+"db.functions.timestampdiff" = "095f9d2c21575985256c2af1986e220062bd50520261756131d6f7fa54537469"
+
+[review.definitions]
+"db.functions.timestampdiff" = "63e6885bc6c689197f96a8cad97b1853bf8fadfd19740d8e49ba23df6f4f5ce7"
+
+[[review]]
+id = "db-functions-253"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.to-csv",
+]
+note = "Documented use untested (wrong-kind operand): expr \"A STRUCT expression\"; o002 kd7b3a0f3ee68 `TO_CSV ( 1 )` and o006 ke9b4aaeb1917 fill it with INT 1; 42K09 DATATYPE_MISMATCH.UNSUPPORTED_INPUT_TYPE (can't be INT). options map is right kind."
+
+[review.fingerprints]
+"db.functions.to-csv" = "96fe3eb3fe79818171c7868a201824d95176a7d3013a6941c3a2d83edcda15d1"
+
+[review.definitions]
+"db.functions.to-csv" = "d08b6b5d818490b55994a1a9e8bbc9d2ab0b2cfd2da6b7bbcf28aa1d1bd80937"
+
+[[review]]
+id = "db-functions-254"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.to-json",
+]
+note = "Documented use untested (wrong-kind operand): expr \"A STRUCT expression, or a VARIANT\"; o002 k4cbdfafe97cf `TO_JSON ( 1 )` and o006 k8f84ebd50b78 fill it with INT 1; 42K09 DATATYPE_MISMATCH.INVALID_JSON_SCHEMA (INT must be struct/array/map/variant)."
+
+[review.fingerprints]
+"db.functions.to-json" = "362070d70a88dcbe41e10016776143c0cf5c8b17a841b50298c293c2a42186de"
+
+[review.definitions]
+"db.functions.to-json" = "9fa646ab8146e36e478aa9d7fff553f8b8ad61f665ed5d7655eff13f6607547a"
+
+[[review]]
+id = "db-functions-255"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.to-time",
+]
+note = "Documented use untested (wrong-kind operand): expr \"A STRING expression representing a time\"; o002 kfc0a98474612 `TO_TIME ( 1 )` and every valid case fill it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires STRING). fmt case k12c7be03c528 uses v1 (not counted)."
+
+[review.fingerprints]
+"db.functions.to-time" = "18ce4c447682f458ac0b62c58df672ced908242751e708092484cd0bbb699d1a"
+
+[review.definitions]
+"db.functions.to-time" = "e3373d6dc6032b29ab8e4e7460abc670a128d0408ef27604780e72bbaac43ec8"
+
+[[review]]
+id = "db-functions-256"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.to-unix-timestamp",
+]
+note = "Documented use untested (wrong-kind operand): expr \"A STRING expression representing a timestamp\"; o002 k540579bb2104 `TO_UNIX_TIMESTAMP ( 1 )` and every valid case fill it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE. fmt case k477203771647 uses v1 (not counted)."
+
+[review.fingerprints]
+"db.functions.to-unix-timestamp" = "4169fbb6236a07e5abaa0199962a53ee0b887f4e61e142ca3c8acc38d78d9a76"
+
+[review.definitions]
+"db.functions.to-unix-timestamp" = "3f9dc7fb715560db445d14c34f56d234b3a9af31cc1c2d54be3f2cd904fd56d7"
+
+[[review]]
+id = "db-functions-257"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.to-variant-object",
+]
+note = "Documented use untested (wrong-kind operand): expr \"A STRUCT, MAP<STRING, ...>, or ARRAY expression\"; o002 k4f7f7706d438 `TO_VARIANT_OBJECT ( 1 )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.CAST_WITHOUT_SUGGESTION (INT to VARIANT)."
+
+[review.fingerprints]
+"db.functions.to-variant-object" = "8bcae03b85046e37f7726e341220bc5dca7cc7d43e59cad339f41e987af1d985"
+
+[review.definitions]
+"db.functions.to-variant-object" = "c5e3e71bda4df1582458db0ff3f97cf30ce9ac2217d477c1bef99e40e4a07382"
+
+[[review]]
+id = "db-functions-258"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.to-xml",
+]
+note = "Documented use untested (wrong-kind operand): expr \"A STRUCT or VARIANT expression\"; o002 ka7b73bcb222c `TO_XML ( 1 )` and every valid case fill it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires STRUCT). options case kb33dea716cea uses v1 (not counted)."
+
+[review.fingerprints]
+"db.functions.to-xml" = "e01662788b5219074a9ac105ae4855c41702c7482ec3c82d1e49d11907aa5307"
+
+[review.definitions]
+"db.functions.to-xml" = "1cbecefba8406a85e81f3b7cde1f6419f7534e5e25814254343cfde53eebc46d"
+
+[[review]]
+id = "db-functions-259"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.try-aes-decrypt",
+]
+note = "Documented use untested (wrong-kind operand): expr \"The BINARY expression to be decrypted\"; o003 k043bc32b9a41 `TRY_AES_DECRYPT ( 1 , 'k' )` and every valid case fill it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (first parameter requires BINARY). Other cases use v1."
+
+[review.fingerprints]
+"db.functions.try-aes-decrypt" = "7240818d39d0acb7356c81a5c2ec38e87d62ef85d22cbb7e4ca7bab7ec051cbe"
+
+[review.definitions]
+"db.functions.try-aes-decrypt" = "7b214f888539abc9b34aa3490bbc9ede393d9fe598d1e0567784da985e1e543b"
+
+[[review]]
+id = "db-functions-260"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.try-to-time",
+]
+note = "Documented use untested (wrong-kind operand): expr \"A STRING expression representing a time\"; o002 k0870b369c9d4 `TRY_TO_TIME ( 1 )` and every valid case fill it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires STRING). fmt case k044dc77bcc2a uses v1 (not counted)."
+
+[review.fingerprints]
+"db.functions.try-to-time" = "5e67da7c532fa1a84ba99529b4c140ff73715cce6568f7e27b48e0d2e65c94bb"
+
+[review.definitions]
+"db.functions.try-to-time" = "adf2e9b736a4395b9821030d293fdd5fa0bed1119666ef0825b0de2e544b1f98"
+
+[[review]]
+id = "db-functions-261"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.try-variant-get",
+]
+note = "Documented use untested (wrong-kind operand): variantExpr \"A VARIANT expression\"; o003 k8a5bcd6ae793 `TRY_VARIANT_GET ( 1 , '$.a' , 'int' )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires VARIANT). path/type strings are right kind."
+
+[review.fingerprints]
+"db.functions.try-variant-get" = "db278e9293f6e9098d0e662087b984014fac376a61225df06e4720b199fe2217"
+
+[review.definitions]
+"db.functions.try-variant-get" = "0f20d2901cb8e77d3fd144497f1a2955ea4314558453257f9ae19dee30eecdea"
+
+[[review]]
+id = "db-functions-262"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.try-zstd-decompress",
+]
+note = "Documented use untested (wrong-kind operand): value \"The binary value compressed with Zstandard\"; o002 k3e04662a7f55 `TRY_ZSTD_DECOMPRESS ( 1 )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires BINARY)."
+
+[review.fingerprints]
+"db.functions.try-zstd-decompress" = "c1b43fc727b2b724df38e6807f1ceb4b5c3e75094e4607cf1de4619cbc70dba6"
+
+[review.definitions]
+"db.functions.try-zstd-decompress" = "1973f00da556e5d003c554bd6164763c57fc430179552bd84b549b7ffc8878d9"
+
+[[review]]
+id = "db-functions-263"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.unix-date",
+]
+note = "Documented use untested (wrong-kind operand): expr \"A DATE expression\"; o002 kb211a2616efb `UNIX_DATE ( 1 )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires DATE)."
+
+[review.fingerprints]
+"db.functions.unix-date" = "845333ee0e9102c3ebcd87f5085d26ba69fd32a698eb66a8c44d0b4cc7ba1910"
+
+[review.definitions]
+"db.functions.unix-date" = "4ae3f471bc61f4b1b52189b29fea901d6d6698078f76a11c1038c75f69f4a7cc"
+
+[[review]]
+id = "db-functions-264"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.unix-micros",
+]
+note = "Documented use untested (wrong-kind operand): expr \"A TIMESTAMP expression\"; o002 kde999a29cfa2 `UNIX_MICROS ( 1 )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires TIMESTAMP)."
+
+[review.fingerprints]
+"db.functions.unix-micros" = "1da80ebae3588f910c2d6ea4aedac7be168947ea7da02a28a59ba1d069b37a84"
+
+[review.definitions]
+"db.functions.unix-micros" = "ad7bc5a14a77c610f751c5efbc1882ac9cf037d3e01a07e2baf4415b8f92153e"
+
+[[review]]
+id = "db-functions-265"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.unix-millis",
+]
+note = "Documented use untested (wrong-kind operand): expr \"A TIMESTAMP expression\"; o002 k3c78933d2f5d `UNIX_MILLIS ( 1 )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires TIMESTAMP)."
+
+[review.fingerprints]
+"db.functions.unix-millis" = "59f6c6e22813161232308a1c53ff38c3731516e1a881f805174d1579c3d34326"
+
+[review.definitions]
+"db.functions.unix-millis" = "dc1afdc3867a4546a3f20f44da8a8f8dc228a8043fd81357f2242856323174a6"
+
+[[review]]
+id = "db-functions-266"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.unix-nanos",
+]
+note = "Documented use untested (wrong-kind operand): expr \"A TIMESTAMP_LTZ(p) or TIMESTAMP_NTZ(p) expression\"; o002 k776337247edc `UNIX_NANOS ( 1 )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires TIMESTAMP_LTZ(P) or ...)."
+
+[review.fingerprints]
+"db.functions.unix-nanos" = "9afb18c69eea3d0b69f8f1e5bb021a6d3e856fd2bbd71dfe171c108e8c86f723"
+
+[review.definitions]
+"db.functions.unix-nanos" = "619c887f9762cb56415d9f6c4a840de3a09836e76e7acb9ddb759b7d25a27383"
+
+[[review]]
+id = "db-functions-267"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.unix-seconds",
+]
+note = "Documented use untested (wrong-kind operand): expr \"A TIMESTAMP expression\"; o002 kff2827583da2 `UNIX_SECONDS ( 1 )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires TIMESTAMP)."
+
+[review.fingerprints]
+"db.functions.unix-seconds" = "6b651e69436be66a6a2c2092fdd7859efedb7f0213a9db2394f1eb36e4c2c191"
+
+[review.definitions]
+"db.functions.unix-seconds" = "c70c704478ec80a95eb18b217d7fb23336a6b539e6cc56f08471dcd2fe934045"
+
+[[review]]
+id = "db-functions-268"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.variant-get",
+]
+note = "Documented use untested (wrong-kind operand): variantExpr \"A VARIANT expression\"; o003 kba167c14f3a6 `VARIANT_GET ( 1 , '$.a' , 'int' )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires VARIANT). path/type strings are right kind."
+
+[review.fingerprints]
+"db.functions.variant-get" = "ec3e1a6a5a3add2c4e36d3b61e0dc10aef9a1723c879d8704ca4c952a6e49714"
+
+[review.definitions]
+"db.functions.variant-get" = "3dc0bf682fc70f0bd70845f5f8ca401fe9cb2a71efd514592d45aeb087fc455c"
+
+[[review]]
+id = "db-functions-269"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.weekday",
+]
+note = "Documented use untested (wrong-kind operand): expr \"A DATE, TIMESTAMP, or TIMESTAMP_NTZ expression\"; o002 k86de46036953 `WEEKDAY ( 1 )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires DATE)."
+
+[review.fingerprints]
+"db.functions.weekday" = "5939deccf3b8ac6aea742ced4271cb2a588c610b1e9fff402f4363d35a040d0d"
+
+[review.definitions]
+"db.functions.weekday" = "85d83731d8c461f073fd7d820219c37effc054de267e0a61d7e9d7f17648bb09"
+
+[[review]]
+id = "db-functions-270"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.weekofyear",
+]
+note = "Documented use untested (wrong-kind operand): expr \"A DATE expression\"; o002 kc43f8e8d85b9 `WEEKOFYEAR ( 1 )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires DATE)."
+
+[review.fingerprints]
+"db.functions.weekofyear" = "7fe8ed9a15e4666ec438e0ad9bc28947abdbf1243a6caa1d495fc95baff5051f"
+
+[review.definitions]
+"db.functions.weekofyear" = "c780ec9bd1863f2664a24f7ca9d9d52b17336358fe05c688afb490db2e2c6788"
+
+[[review]]
+id = "db-functions-271"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.window",
+]
+note = "Documented use untested (wrong-kind operand): expr \"A TIMESTAMP expression\"; o003 k1da82044bda6 `WINDOW ( 1 , '5 minutes' )` and every valid case fill it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (first parameter requires TIMESTAMP...). Interval strings are right kind."
+
+[review.fingerprints]
+"db.functions.window" = "cd3dd8ca598cb8196b95245334013fbb9cd87e5294b6599b69e58dd8c021fbd8"
+
+[review.definitions]
+"db.functions.window" = "bdbe813c4fad4403d376199f801aa60ff68ad82cccc46a4ab50f40e9a8971a16"
+
+[[review]]
+id = "db-functions-272"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.year",
+]
+note = "Documented use untested (wrong-kind operand): expr \"A DATE, TIMESTAMP, or TIMESTAMP_NTZ expression\"; o002 ke8ab5f3beb55 `YEAR ( 1 )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires DATE)."
+
+[review.fingerprints]
+"db.functions.year" = "dc665fea334eb8ecd7a3c78f348d7e0ff7c7243d698871a8e85073d18b133285"
+
+[review.definitions]
+"db.functions.year" = "a47c276648e8d5b6659306b1c42177474fd7c464e7f73a632a1f1f4fa869a1b3"
+
+[[review]]
+id = "db-functions-273"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.zip-with",
+]
+note = "Documented use untested (wrong-kind operand): expr1/expr2 \"An ARRAY expression\"; o003/o005 kdfc8a7bb9cab `ZIP_WITH ( 1 , 1 , ( x , y ) -> x + y )` (only valid case) fills both with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (first parameter requires ARRAY)."
+
+[review.fingerprints]
+"db.functions.zip-with" = "82cd46d63543e1d7b500e1e817715195ce401cae0bf9972b8522159c2343838c"
+
+[review.definitions]
+"db.functions.zip-with" = "4f20280818a3c3cceb5e47a88afbbcc1851ea4a63d339a5760239a2f7cb0db37"
+
+[[review]]
+id = "db-functions-274"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.zstd-compress",
+]
+note = "Documented use untested (wrong-kind operand): value \"The binary value to compress\"; o002 k830584144a8d `ZSTD_COMPRESS ( 1 )` and every valid case fill it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires BINARY). level/streaming_mode cases use v1 (not counted)."
+
+[review.fingerprints]
+"db.functions.zstd-compress" = "884e7b7a335746e1a7ab5525697dbcb2f9e752d1386546cebfa7970c4af6cc3c"
+
+[review.definitions]
+"db.functions.zstd-compress" = "82fe2a1d56a244c02b797fc539c1f0d485e485d664f03955a322784d383afc3f"
+
+[[review]]
+id = "db-functions-275"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T04:59:38Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.zstd-decompress",
+]
+note = "Documented use untested (wrong-kind operand): value \"The binary value compressed with Zstandard\"; o002 kad7da8e9a3f3 `ZSTD_DECOMPRESS ( 1 )` (only valid case) fills it with INT 1; 42K09 DATATYPE_MISMATCH.UNEXPECTED_INPUT_TYPE (requires BINARY)."
+
+[review.fingerprints]
+"db.functions.zstd-decompress" = "619b49c4e45947b033a7d3175b6054c4948a87abe01d6c3456456eaaa8f1a9c1"
+
+[review.definitions]
+"db.functions.zstd-decompress" = "f668a4b69c1934e99bbe1dbcea7a364e8ca961d36535c210b6a2df3d5a6142c4"
+
+[[review]]
+id = "db-functions-276"
+family = "functions"
+parser_tree = "eed007fe7cf27ebe6c500e1d41f8c8c13c6c74bc"
+reviewed_utc = "2026-12-01T05:16:10Z"
+verdict = "changes_requested"
+forms = [
+  "db.functions.grouping",
+]
+note = "Documented use untested (required call context missing): page grouping(col), where col is \"A column reference identified in a GROUPING SET, ROLLUP, or CUBE\", example GROUP BY cube(name). All four positives, such as k6b4e5edca2f4 SELECT ( GROUPING ( v1 ) ), have no GROUP BY and are refused 42703 UNRESOLVED_COLUMN."
+
+[review.fingerprints]
+"db.functions.grouping" = "007f0f71a2744d82e29d3b474329638b592f76b6bc026edd3575f9d22d67223e"
+
+[review.definitions]
+"db.functions.grouping" = "7bb0e96d31855c159d00fe6891946db83435ac9ac406dedce7d1336d6c3ad3f9"
