@@ -344,3 +344,20 @@ note = "Read against the pinned duckdb-web b68c2955 page and its railroad diagra
 
 [review.definitions]
 "dd.utility.profiling.explain-analyze" = "c10545ea1fb51411be1a6faa98734467bb6fa9edc07fe6005fb57572b5d11ce2"
+
+[[review]]
+id = "dd-utility-020"
+family = "utility"
+parser_tree = "3ff630a97b42395ce91bd10886c205809f461cfb"
+reviewed_utc = "2026-12-01T19:44:03Z"
+verdict = "changes_requested"
+forms = [
+  "dd.utility.prepare.prepare-as",
+]
+note = "Unverified: typed PREPARE not implemented in DuckDB 2.0.0 (receipts kb03ed8805421, kd0d8282a0be4, kc0c3982d869f); re-check when the pinned engine moves. Re-recorded at the fingerprint the new cases give. The new case kc0c3982d869f, PREPARE s1 ( \"INTEGER\" , ) AS SELECT 1, is refused at transform time like the others (Not implemented Error: TypeList for prepared statement has not been implemented, phase unsupported_feature), so the pairs that quote INTEGER or add a comma inside the type list still have no successful run of the same change under any setup, and no run shows DuckDB gives those spellings one meaning. The other flags pass: a statement name written as a string, a quoted statement name and a comma after the statement are covered by accepted runs (ka4e205513ae0 PREPARE 's1' AS SELECT 1 ,, k2e61a1019c05, k350d82c91f6a)."
+
+[review.fingerprints]
+"dd.utility.prepare.prepare-as" = "fa7f70a5cee0767b8986fed67cae0d6ebc74e1b51b6b9ebaf8e234508ea692aa"
+
+[review.definitions]
+"dd.utility.prepare.prepare-as" = "5c8709c9a0d4b5d159c28423f58816bd9fa54efa59f2fd5abe485770d357931a"
