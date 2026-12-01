@@ -15,6 +15,13 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "",
         },
         EffectTestCase {
+            description: "an INSERT VALUES cell adding a NULL to a cast that rejects its text is refused, as Databricks evaluates the cast",
+            setup: &["CREATE TABLE t (a INT)"],
+            statements: &["INSERT INTO t VALUES (CAST('x' AS INT) + CAST(NULL AS INT))"],
+            expected_statements: &[],
+            expected_refusal: "a NULL literal beside an operand that can raise",
+        },
+        EffectTestCase {
             description: "an integer literal is stored in a wider integer and in a decimal it fits",
             setup: &["CREATE TABLE t (a BIGINT, b DECIMAL(5,2))"],
             statements: &["INSERT INTO t VALUES (7, 3)"],
