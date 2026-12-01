@@ -2,12 +2,13 @@
 
 use std::collections::BTreeMap;
 
-use crate::check::models::{CheckResult, ReleaseNote};
+use crate::check::models::CheckResult;
 use crate::formats::constants::RELEASE_NAMED_CASES;
+use crate::report::types::ReleasesOf;
 
 /// One line per release that set receipts aside or changed a phase, with its case count and the first cases by id.
 pub fn release_lines(check: &CheckResult) -> Vec<String> {
-    let kinds: [(&str, fn(&ReleaseNote) -> Vec<&String>); 3] = [
+    let kinds: [(&str, ReleasesOf); 3] = [
         (
             "receipts newer than engine_pin, counted once the pin moves to",
             |note| note.above_pin.iter().collect(),

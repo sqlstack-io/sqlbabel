@@ -8,6 +8,9 @@ use crate::formats::main::current_dialect::current_dialect;
 use crate::formats::main::engine_release::engine_release;
 use crate::formats::models::{AccountSetting, Case, Expect, NoEffect, Phase, Receipt};
 
+/// One admitted release: its version as recorded, its receipts' phases, and its receipts.
+pub(crate) type ReleaseReceipts<'a> = (String, BTreeSet<String>, Vec<&'a Receipt>);
+
 /// A receipt bound to this case's SQL, setup, session and capture; a probe-role receipt binds any setup.
 fn admissible(case: &Case, receipt: &Receipt) -> bool {
     let parsed_without_setup: bool =
@@ -68,8 +71,7 @@ fn newest_release<'a>(
     admitted: Vec<&'a Receipt>,
 ) -> (Vec<&'a Receipt>, ReleaseNote) {
     let mut note: ReleaseNote = ReleaseNote::default();
-    let mut releases: BTreeMap<(u32, u32), (String, BTreeSet<String>, Vec<&'a Receipt>)> =
-        BTreeMap::new();
+    let mut releases: BTreeMap<(u32, u32), ReleaseReceipts<'a>> = BTreeMap::new();
     for receipt in admitted {
         let Some(version) = receipt.engine_version.as_deref() else {
             continue;
