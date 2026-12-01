@@ -1524,6 +1524,7 @@ impl Parser {
             let trailing_comments = self.previous_trailing_comments().to_vec();
             let identifier_func = Expression::Function(Box::new(
                 sqlbabel_syntax::expressions::functions::models::Function {
+                    name_clause: None,
                     argument_span: Default::default(),
                     name_span: Default::default(),
                     on_error: None,
@@ -1570,6 +1571,7 @@ impl Parser {
                 catalog_parts: Vec::new(),
                 schema_omitted: false,
                 watermark: None,
+                options: Vec::new(),
             });
         }
 
@@ -1606,6 +1608,7 @@ impl Parser {
                     catalog_parts: Vec::new(),
                     schema_omitted: true,
                     watermark: None,
+                    options: Vec::new(),
                 })
             } else {
                 let table = self.parse_bigquery_table_part()?;
@@ -1638,6 +1641,7 @@ impl Parser {
                         catalog_parts: Vec::new(),
                         schema_omitted: false,
                         watermark: None,
+                        options: Vec::new(),
                     })
                 } else {
                     let trailing_comments = self.previous_trailing_comments().to_vec();
@@ -1667,6 +1671,7 @@ impl Parser {
                         catalog_parts: Vec::new(),
                         schema_omitted: false,
                         watermark: None,
+                        options: Vec::new(),
                     })
                 }
             }
@@ -1698,6 +1703,7 @@ impl Parser {
                 catalog_parts: Vec::new(),
                 schema_omitted: false,
                 watermark: None,
+                options: Vec::new(),
             })
         }
     }

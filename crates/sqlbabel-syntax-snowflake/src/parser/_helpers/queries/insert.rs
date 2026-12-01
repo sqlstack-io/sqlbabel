@@ -418,6 +418,7 @@ impl Parser {
             };
             self.expect_token(TokenType::RParen)?;
             function_target = Some(Box::new(Expression::Function(Box::new(Function {
+                name_clause: None,
                 argument_span: Default::default(),
                 name_span: Default::default(),
                 on_error: None,
@@ -470,6 +471,7 @@ impl Parser {
                 final_: false,
                 table_sample: None,
                 hints: Vec::new(),
+                options: Vec::new(),
                 system_time: None,
                 partitions: Vec::new(),
                 identifier_func: None,
@@ -498,6 +500,7 @@ impl Parser {
                 final_: false,
                 table_sample: None,
                 hints: Vec::new(),
+                options: Vec::new(),
                 system_time: None,
                 trailing_comments,
                 partitions: Vec::new(),
@@ -627,6 +630,7 @@ impl Parser {
                     final_: false,
                     table_sample: None,
                     hints: Vec::new(),
+                    options: Vec::new(),
                     system_time: None,
                     partitions: Vec::new(),
                     identifier_func: None,
@@ -656,6 +660,7 @@ impl Parser {
                     final_: false,
                     table_sample: None,
                     hints: Vec::new(),
+                    options: Vec::new(),
                     system_time: None,
                     partitions: Vec::new(),
                     identifier_func: None,

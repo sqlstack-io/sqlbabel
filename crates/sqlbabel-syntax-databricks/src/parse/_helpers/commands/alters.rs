@@ -15,8 +15,8 @@ use sqlbabel_syntax::expressions::tables::models::{Partition, Properties};
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_identifier};
 use crate::parse::_helpers::tree::nodes::{
-    binary, collate, column_from, flagged, joined, null, property, property_node, table,
-    too_deep_to_keep, tuple, var,
+    binary, collate, column, column_from, dot, flagged, joined, null, property, property_node,
+    table, too_deep_to_keep, tuple, utility, var,
 };
 use crate::parse::constants::{
     ALTER_COLUMN_WORDS, ALTER_KINDS, COLUMN_DROP_MASK, COLUMN_POSITION, COLUMN_SET_MASK,
@@ -123,7 +123,7 @@ fn view_object(
 }
 
 impl Parser<'_> {
-    /// `ALTER TABLE`, `ALTER VIEW` and `ALTER SCHEMA`; another object kind is an opaque gap.
+    /// `ALTER TABLE`, `ALTER VIEW` and `ALTER SCHEMA`, and `ALTER name OWNER TO`, which the warehouse also parses; another object kind is an opaque gap.
     pub(crate) fn alter_statement(&mut self) -> Parsing<Expression> {
         let start_at: usize = self.at;
         self.expect_kw("ALTER")?;
@@ -139,13 +139,17 @@ impl Parser<'_> {
                 && (self.kw_at(1, "OWNER") || (self.kw_at(1, "SET") && self.kw_at(2, "OWNER"))) =>
             {
                 let start: usize = self.tokens[start_at].start;
-                self.at += 1;
-                self.eat_kw("SET");
+                let name: Expression = Expression::Table(Box::new(table(vec![self.ident()?])));
+                let set: bool = self.eat_kw("SET");
                 self.expect_kw("OWNER")?;
                 self.expect_kw("TO")?;
-                self.principal()?;
-                self.gap("alter_owner", start);
-                Ok(null())
+                let principal: Expression = Expression::Identifier(self.principal()?);
+                self.treed("owner", start);
+                let words: &str = if set { SET_OWNER_TO } else { OWNER_TO };
+                Ok(utility(
+                    "ALTER".to_owned(),
+                    vec![name, property(words, Some(principal))],
+                ))
             }
             _ => Err(self.error()),
         }
@@ -749,9 +753,14 @@ impl Parser<'_> {
                 (false, true) => "ALTER COLUMN",
                 (false, false) => "ALTER",
             });
+            let mut field_path: Vec<Identifier> = parts;
+            let name: Identifier = field_path.remove(0);
+            let target: Expression = field_path
+                .iter()
+                .cloned()
+                .fold(column(None, name.clone()), dot);
             let keyed: Option<AlterTableAction> =
-                self.keyed_column_action(spec_start, vec![lead, column_from(parts.clone())])?;
-            let name: Identifier = joined(parts);
+                self.keyed_column_action(spec_start, vec![lead, target])?;
             if let Some(keyed) = keyed {
                 altered.push(keyed);
             } else {
@@ -762,6 +771,7 @@ impl Parser<'_> {
                         altered.push(AlterTableAction::AlterColumn {
                             comment_written,
                             name,
+                            field_path,
                             action,
                             use_modify_keyword: false,
                             column_keyword,

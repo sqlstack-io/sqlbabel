@@ -194,14 +194,9 @@ impl Parser<'_> {
         if self.eat_kw("RETURNS") {
             if self.eat_kw("TABLE") {
                 node.is_table_function = true;
-                let first: usize = self.at;
                 if self.is_char('(') {
-                    self.parenthesized(|parser| parser.function_parameter())?;
-                    let written: Vec<&str> = self.tokens[first..self.at]
-                        .iter()
-                        .map(|token| &self.sql[token.start..token.end])
-                        .collect();
-                    node.returns_table_body = Some(written.join(" "));
+                    node.returns_table_parameters =
+                        self.parenthesized(|parser| parser.function_parameter())?;
                 }
             } else {
                 node.return_type = Some(self.data_type()?);

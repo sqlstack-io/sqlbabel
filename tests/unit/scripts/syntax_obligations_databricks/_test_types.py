@@ -1,4 +1,4 @@
-"""Test types for the Databricks obligation build's tombstone guard."""
+"""Test types for the Databricks obligation build."""
 
 from __future__ import annotations
 
@@ -75,3 +75,19 @@ class KindSettlementTestCase:
     expect: str
     settlement: tuple[str, str]
     expected_settlement: tuple[str, str] | None
+
+
+@dataclass(frozen=True)
+class RuntimeSettlementTestCase:
+    description: str
+    receipts: tuple[tuple[str, str], ...]
+    expected_settlement: tuple[str, str] | None
+
+
+@dataclass(frozen=True)
+class RuntimeBuildTestCase:
+    description: str
+    phase: str
+    message: str
+    expected_expect: str
+    expected_stage: str | None

@@ -434,8 +434,8 @@ impl Parser<'_> {
         if self.kw("WITH") && self.char_at(1, '(') {
             let clause: usize = self.offset();
             self.at += 1;
-            self.property_list()?;
-            self.gap("relation_options", clause);
+            relation.options = self.property_list()?;
+            self.treed("relation_options", clause);
         }
         if self.kw("TABLESAMPLE") {
             relation.table_sample = Some(Box::new(self.sample()?));

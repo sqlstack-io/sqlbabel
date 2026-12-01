@@ -1295,6 +1295,54 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_lineage_reads() {
             pointer: "/0/utility_statement/operands/1/property/value/literal/value",
             expected_json: "\"m\"",
         },
+        ValueTestCase {
+            description: "ALTER name OWNER TO keeps the name and the principal",
+            sql: "ALTER v1 SET OWNER TO `u 1`",
+            pointer: "/0/utility_statement/operands/1/property/this/var/this",
+            expected_json: "\"SET OWNER TO\"",
+        },
+        ValueTestCase {
+            description: "a relation's options follow its version, each keeping whether = was written",
+            sql: "SELECT * FROM s1 . t3 VERSION AS OF 1 WITH ( 'k' 'v' , 'k2' = 'v' )",
+            pointer: "/0/select/from/expressions/0/table/options/0/eq/written_as",
+            expected_json: "\"omitted\"",
+        },
+        ValueTestCase {
+            description: "an altered struct field keeps its column and each quoted part of its path",
+            sql: "ALTER TABLE t1 ALTER c1.`f 1`.f2 COMMENT 'x'",
+            pointer: "/0/alter_table/actions/0/AlterColumn/field_path/0/quoted",
+            expected_json: "true",
+        },
+        ValueTestCase {
+            description: "a struct field moved with AFTER is a field of its column, not a column of a table",
+            sql: "ALTER TABLE t1 CHANGE c1.`f 1` AFTER c2",
+            pointer: "/0/alter_table/actions/0/SetProperty/properties/0/1/tuple/expressions/1/dot/field/quoted",
+            expected_json: "true",
+        },
+        ValueTestCase {
+            description: "RETURNS TABLE keeps each column with its NOT NULL as written",
+            sql: "CREATE FUNCTION f1 ( ) RETURNS TABLE ( c1 INT COMMENT 'm' , c2 INT ! NULL ) RETURN SELECT 1 , 2",
+            pointer: "/0/create_function/returns_table_parameters/1/not_written_as",
+            expected_json: "\"!\"",
+        },
+        ValueTestCase {
+            description: "a function named by an IDENTIFIER clause keeps the clause's argument as its name",
+            sql: "SELECT IDENTIFIER ( 'f1' ) ( c1 ) FROM t1",
+            pointer: "/0/select/expressions/0/function/name_clause/literal/value",
+            expected_json: "\"f1\"",
+        },
+        ValueTestCase {
+            description: "a block labelled by an IDENTIFIER clause keeps the clause's argument as its label",
+            sql: "BEGIN IDENTIFIER ( 'l1' ) : BEGIN SELECT 1 ; END ; END",
+            pointer: "/0/scripting_block/body/0/block/begin_label_clause/literal/value",
+            expected_json: "\"l1\"",
+        },
+        ValueTestCase {
+            description: "a loop labelled by an IDENTIFIER clause keeps the clause's argument as its label",
+            sql: "BEGIN IDENTIFIER ( 'l1' ) : WHILE c1 > 0 DO SELECT 1 ; END WHILE ; END",
+            pointer: "/0/scripting_block/body/0/while/begin_label_clause/literal/value",
+            expected_json: "\"l1\"",
+        },
     ];
     for test_case in test_cases {
         let parsed: Parsed = parse_strict(test_case.sql).expect(test_case.description);

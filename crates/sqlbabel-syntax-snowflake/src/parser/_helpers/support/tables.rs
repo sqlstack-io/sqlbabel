@@ -127,6 +127,7 @@ impl Parser {
             catalog_parts: Vec::new(),
             schema_omitted: false,
             watermark: None,
+            options: Vec::new(),
         })))
     }
 

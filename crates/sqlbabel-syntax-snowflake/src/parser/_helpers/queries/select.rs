@@ -776,6 +776,7 @@ impl Parser {
                     final_: false,
                     table_sample: None,
                     hints: Vec::new(),
+                    options: Vec::new(),
                     system_time: None,
                     partitions: Vec::new(),
                     identifier_func: None,
@@ -868,6 +869,7 @@ impl Parser {
                     final_: false,
                     table_sample: None,
                     hints: Vec::new(),
+                    options: Vec::new(),
                     system_time: None,
                     partitions: Vec::new(),
                     identifier_func: None,
@@ -909,6 +911,7 @@ impl Parser {
                         final_: false,
                         table_sample: None,
                         hints: Vec::new(),
+                        options: Vec::new(),
                         system_time: None,
                         partitions: Vec::new(),
                         identifier_func: None,
@@ -930,6 +933,7 @@ impl Parser {
                         self.expect_token(TokenType::RParen)?;
                         let trailing_comments = self.previous_trailing_comments().to_vec();
                         Expression::Function(Box::new(Function {
+                            name_clause: None,
                             argument_span: Default::default(),
                             name_span: Default::default(),
                             on_error: None,
@@ -969,6 +973,7 @@ impl Parser {
                             final_: false,
                             table_sample: None,
                             hints: Vec::new(),
+                            options: Vec::new(),
                             system_time: None,
                             partitions: Vec::new(),
                             identifier_func: None,
@@ -992,6 +997,7 @@ impl Parser {
                     self.expect_token(TokenType::RParen)?;
                     let trailing_comments = self.previous_trailing_comments().to_vec();
                     Expression::Function(Box::new(Function {
+                        name_clause: None,
                         argument_span: Default::default(),
                         name_span: Default::default(),
                         on_error: None,
@@ -1031,6 +1037,7 @@ impl Parser {
                         final_: false,
                         table_sample: None,
                         hints: Vec::new(),
+                        options: Vec::new(),
                         system_time: None,
                         partitions: Vec::new(),
                         identifier_func: None,
@@ -1158,6 +1165,7 @@ impl Parser {
                         self.expect_token(TokenType::RParen)?;
                         let trailing_comments = self.previous_trailing_comments().to_vec();
                         Expression::Function(Box::new(Function {
+                            name_clause: None,
                             argument_span: Default::default(),
                             name_span: Default::default(),
                             on_error: None,
@@ -1220,6 +1228,7 @@ impl Parser {
                                 first_name.clone()
                             };
                             let func = Function {
+                                name_clause: None,
                                 argument_span: Default::default(),
                                 name_span: Default::default(),
                                 on_error: None,
@@ -1265,6 +1274,7 @@ impl Parser {
                                             final_: false,
                                             table_sample: None,
                                             hints: Vec::new(),
+                                            options: Vec::new(),
                                             system_time: None,
                                             partitions: Vec::new(),
                                             identifier_func: Some(Box::new(func_expr)),
@@ -1294,6 +1304,7 @@ impl Parser {
                                             final_: false,
                                             table_sample: None,
                                             hints: Vec::new(),
+                                            options: Vec::new(),
                                             system_time: None,
                                             partitions: Vec::new(),
                                             identifier_func: Some(Box::new(func_expr)),
@@ -1324,6 +1335,7 @@ impl Parser {
                                         final_: false,
                                         table_sample: None,
                                         hints: Vec::new(),
+                                        options: Vec::new(),
                                         system_time: None,
                                         partitions: Vec::new(),
                                         identifier_func: Some(Box::new(func_expr)),
@@ -1436,6 +1448,7 @@ impl Parser {
                     ))
                 } else {
                     Expression::Function(Box::new(Function {
+                        name_clause: None,
                         argument_span: Default::default(),
                         name_span: Default::default(),
                         on_error: None,
@@ -1948,6 +1961,7 @@ impl Parser {
                 final_: false,
                 table_sample: None,
                 hints: Vec::new(),
+                options: Vec::new(),
                 system_time: None,
                 partitions: Vec::new(),
                 identifier_func: None,

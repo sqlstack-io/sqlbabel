@@ -54,9 +54,16 @@ def run_build(argv: list[str] | None = None) -> int:
     evidence: Path = arguments.evidence or arguments.root
     previous: set[str] = _issued_ids(arguments.root)
     install()
-    receipts: ReceiptView = receipt_view(evidence / RECEIPTS_DIR)
+    receipts: ReceiptView
+    runtime_settled: dict[tuple[str, str, str, str], tuple[str, str]]
+    receipts, runtime_settled = receipt_view(evidence / RECEIPTS_DIR)
     planned: dict[str, tuple[list[Row], list[Row]]] = {
-        family: family_rows(root=arguments.root, family=family, receipts=receipts)
+        family: family_rows(
+            root=arguments.root,
+            family=family,
+            receipts=receipts,
+            runtime_settled=runtime_settled,
+        )
         for family in FAMILIES
     }
     issued: set[str] = set()

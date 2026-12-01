@@ -373,8 +373,8 @@ def held_cases(paths: list[Path]) -> frozenset[str]:
     return frozenset(held)
 
 
-def receipt_phases(directory: Path) -> dict[tuple[str, str], str]:
-    """Phase of each (case_id, sql_sha256) receipt not withdrawn, superseded or of a measure."""
+def current_receipts(directory: Path) -> list[Row]:
+    """The receipts in a directory not withdrawn, superseded or of a measure, in file order."""
     gone: set[str] = _withdrawn(directory)
     receipts: list[tuple[str, Row]] = []
     for path in sorted(directory.glob("*.jsonl")):
@@ -383,10 +383,14 @@ def receipt_phases(directory: Path) -> dict[tuple[str, str], str]:
             gone.add(str(receipt.get("supersedes_receipt_sha256", "")))
             if MEASURE_KEY not in receipt:
                 receipts.append((digest(line), receipt))
+    return [receipt for sha, receipt in receipts if sha not in gone]
+
+
+def receipt_phases(directory: Path) -> dict[tuple[str, str], str]:
+    """Phase of each (case_id, sql_sha256) receipt not withdrawn, superseded or of a measure."""
     return {
         (str(r["case_id"]), str(r["sql_sha256"])): str(r["phase"])
-        for sha, r in receipts
-        if sha not in gone
+        for r in current_receipts(directory)
     }
 
 

@@ -1856,7 +1856,7 @@ form = "db.expressions.names.identifier-6"
 kind = "required_operand_missing"
 target = "<identifier_clause>"
 note = "omit <identifier_clause>"
-reason = "in an expression a lone word is a column reference: Databricks formally disallows no literal as an identifier (reserved-words page), so the keyword left without its operand reads as a column name and the text parses; the name is resolved in analysis"
+reason = "IDENTIFIER is itself a function name: Spark's functionName, which Databricks follows, has the alternative identFunc=IDENTIFIER_KW (\"IDENTIFIER itself is also a valid function name\"), and IDENTIFIER is a non-reserved keyword, so the keyword left without its operand, as in SELECT IDENTIFIER ( ), parses as a call of a function named IDENTIFIER; the name is resolved in analysis"
 
 [[suppress]]
 form = "db.expressions.names.identifier-7"
@@ -1870,7 +1870,7 @@ form = "db.expressions.names.identifier-8"
 kind = "required_operand_missing"
 target = "<identifier_clause>"
 note = "omit <identifier_clause>"
-reason = "in an expression a lone word is a column reference: Databricks formally disallows no literal as an identifier (reserved-words page), so the keyword left without its operand reads as a column name and the text parses; the name is resolved in analysis"
+reason = "IDENTIFIER is a non-reserved keyword (Spark's nonReserved and ansiNonReserved lists, which Databricks follows), and a begin label is a strictIdentifier, which takes a non-reserved keyword, so the keyword left without its operand, as in BEGIN IDENTIFIER : BEGIN SELECT 1 ; END ; END, parses as a label named IDENTIFIER"
 
 [[suppress]]
 form = "db.expressions.names.identifier"

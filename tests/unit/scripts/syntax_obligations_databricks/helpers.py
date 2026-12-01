@@ -13,8 +13,16 @@ from pathlib import Path
 from typing import cast
 
 from scripts.grammar_obligations.types import Row
-from scripts.syntax_obligations_databricks._helpers.cases import runtime_only_forms
-from scripts.syntax_obligations_databricks.constants import CASES_DIR, FAMILIES, OBLIGATIONS_DIR
+from scripts.syntax_obligations_databricks._helpers.cases import (
+    runtime_only_forms,
+    runtime_settlements,
+)
+from scripts.syntax_obligations_databricks.constants import (
+    CASES_DIR,
+    FAMILIES,
+    OBLIGATIONS_DIR,
+    RECEIPTS_DIR,
+)
 
 REPOSITORY: Path = Path(__file__).parents[4]
 ROOT: Path = REPOSITORY / "coverage" / "syntax-databricks"
@@ -133,6 +141,26 @@ def keyword_expects(found: list[tuple[str, str, str, str]]) -> list[str]:
     return [expect for _, _, expect, _ in filter(lambda row: row[0] == "keyword", found)]
 
 
+def settled_sqls() -> set[str]:
+    """The SQL of each built case whose warehouse receipts settle it."""
+    settled: set[tuple[str, str, str, str]] = set(runtime_settlements(EVIDENCE / RECEIPTS_DIR))
+    return {
+        str(case["sql"])
+        for case in filter(
+            lambda case: (
+                (
+                    str(case["case_id"]),
+                    str(case["sql_sha256"]),
+                    str(case["setup_sha256"]),
+                    str(case["session_sha256"]),
+                )
+                in settled
+            ),
+            _built_cases(),
+        )
+    }
+
+
 def _built_cases() -> list[Row]:
     """Every built case of every family."""
     found: list[Row] = []
@@ -221,3 +249,33 @@ def observed_negatives(root: Path, cases: dict[str, Row], family: str) -> tuple[
 def _only_negatives_cite(case: Row, kinds: dict[str, str]) -> bool:
     cited: set[str] = set(map(lambda identifier: kinds[str(identifier)], case["obligations"]))
     return case["expect"] == "observe" and cited <= NEGATIVE_KINDS
+
+
+def receipt_line(*, case_id: str, case: Row, phase: str, message: str) -> str:
+    """One warehouse receipt of `case` in `phase` with `message`, as a JSON line."""
+    return (
+        json.dumps(
+            {
+                "case_id": case_id,
+                "sql_sha256": case["sql_sha256"],
+                "setup_sha256": case["setup_sha256"],
+                "session_sha256": case["session_sha256"],
+                "phase": phase,
+                "message": message,
+            }
+        )
+        + "\n"
+    )
+
+
+def observed_runtime_case(cases: dict[str, Row]) -> str:
+    """The first observed case of a form documented for Databricks Runtime only."""
+    runtime: set[str] = runtime_forms()
+    return sorted(
+        filter(
+            lambda case_id: (
+                cases[case_id]["expect"] == "observe" and case_id.rsplit(".k", 1)[0] in runtime
+            ),
+            cases,
+        )
+    )[0]
