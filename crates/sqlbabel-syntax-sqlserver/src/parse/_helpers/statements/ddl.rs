@@ -635,6 +635,7 @@ impl<'sql> Parser<'sql> {
                 let mut actions: Vec<AlterTableAction> = vec![AlterTableAction::AlterColumn {
                     comment_written: None,
                     name: name.clone(),
+                    field_path: Vec::new(),
                     action: AlterColumnAction::SetDataType {
                         data_type,
                         using: None,
@@ -658,6 +659,7 @@ impl<'sql> Parser<'sql> {
                     actions.push(AlterTableAction::AlterColumn {
                         comment_written: None,
                         name,
+                        field_path: Vec::new(),
                         action,
                         use_modify_keyword: false,
                         column_keyword: false,

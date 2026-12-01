@@ -113,6 +113,8 @@ as they refuse any gap.
 | `constraint_validation` | `ENABLE \| DISABLE` then `VALIDATE \| NOVALIDATE` after a key in `CREATE TABLE` or a constraint in `ALTER TABLE ADD` | the constraint's modifiers; words repeated or out of that order stay the gap |
 | `column_mask`, `row_filter` | `MASK` on a created or added column, `WITH ROW FILTER` on `CREATE TABLE` | a masking policy among the column's options; a property of the table |
 | `owner`, `managed`, `serde`, `table_collation`, `recover_partitions`, `replace_partitioning`, `predictive_optimization`, `rename_partition`, `drop_primary_key`, `drop_foreign_key`, `drop_feature`, `row_filter`, `alter_column_position`, `column_mask`, `identity_sync`, `column_tags` | those `ALTER TABLE` actions: `[SET] OWNER TO`, `SET \| UNSET MANAGED`, `SET EXTERNAL`, `SET SERDE` and `SERDEPROPERTIES`, `DEFAULT COLLATION`, `RECOVER PARTITIONS`, `REPLACE PARTITIONED BY WITH CLUSTER BY`, predictive optimization, partition renames, dropped keys and features, `SET \| DROP ROW FILTER`, and a column's position, mask, `SYNC IDENTITY` and tags | a `SetProperty` under a fixed upper-case key from a closed list (`KEYED_ACTIONS`), such as `OWNER TO` or `COLUMN POSITION`, never the text as written |
+| `owner` | `ALTER name [SET] OWNER TO principal`, a securable named without its kind | a `UtilityStatement` of kind `ALTER` holding the name and the `[SET] OWNER TO` principal |
+| `relation_options` | `WITH (options)` after a table name in `FROM` | the table's `options`, each `key [=] value` marked when written without `=` |
 | `schema_binding`, `view_collation`, `view_partitioned_on`, `view_nocopy` | `WITH SCHEMA …`, `DEFAULT COLLATION`, `PARTITIONED ON` and `NOCOPY *` on `CREATE VIEW` | options of the view |
 | `temporary_view_using`, `drop_temporary_table`, `drop_table_force`, `drop_temporary_function`, `undrop_with_id` | `CREATE TEMPORARY VIEW … USING`, `DROP TEMPORARY TABLE`, `DROP TABLE … FORCE`, `DROP TEMPORARY FUNCTION`, `UNDROP … WITH ID` | a `UtilityStatement` of the documented form |
 | `compound`, `compound_cursor` | `BEGIN [[NOT] ATOMIC] … END` blocks, checked against Spark's `compoundBody` (a whole block takes no label), and the `DECLARE … CURSOR FOR query` they hold | a `ScriptingBlock`: nested blocks, `LOOP`, `WHILE`, `REPEAT` and `FOR [name AS] query` keep their begin and end labels; `IF`, `CASE`, `LEAVE`, `ITERATE`, `GET DIAGNOSTICS`, handlers, conditions, cursors, `OPEN`, `FETCH`, `CLOSE`, `SIGNAL` and `RESIGNAL` are scripting statements; `SET name = value` assigns variables as `SET VAR` does; any other statement is an SQL member. A cursor declared `ASENSITIVE`, `INSENSITIVE` or `FOR READ ONLY` stays the gap `declare_cursor` |
@@ -147,7 +149,6 @@ next top-level `;` is not checked further; every other gap's text is checked.
 | `show_policies`, `show_shares`, `show_all_in_share`, `show_groups`, `show_principals`, `show_volumes`, `show_statistics`, `show_governed_tags`, `show_securables` | the documented `SHOW` statements the shared `Show` does not hold: policies, shares, `ALL IN SHARE`, groups, users, providers, recipients, volumes, statistics, governed tags, connections, credentials and external locations; checked. Any other `SHOW` is refused, as Spark refuses it |
 | `compound` | a `BEGIN … END` block holding a label written as an `IDENTIFIER` clause, or whose tree would pass the depth limit, checked as the treed form `compound` is |
 | `signal`, `open_cursor`, `fetch_cursor`, `close_cursor` | `SIGNAL`, `RESIGNAL` and the cursor statements outside a compound block: checked against their documented syntax |
-| `alter_owner` | `ALTER name [SET] OWNER TO principal`, a securable named without its kind |
 | `optimize`, `vacuum`, `repair`, `msck` | `OPTIMIZE`, `VACUUM`, `[MSCK] REPAIR TABLE`: checked, but the shared tree has no node |
 | `alter`, `create`, `drop`, `describe` | those statements of any other object kind with no documented form above, such as a group |
 | `set` | `SET ROLE`, `SET RECIPIENT name` and `SET COLLATION name`; any other `SET` text Spark's patterns do not read is refused (`INVALID_SET_SYNTAX`), as are `SET QUERY_TAGS` without a key, `SET PATH` with a one-part schema and `SET TIME ZONE` with no zone |
@@ -155,7 +156,7 @@ next top-level `;` is not checked further; every other gap's text is checked.
 | `insert_options`, `insert_replace_on`, `insert_replace_using`, `schema_evolution` | `INSERT … WITH (options)`, `REPLACE ON`/`REPLACE USING`, `WITH SCHEMA EVOLUTION` |
 | `copy_by_position`, `copy_target_credential` | `COPY INTO t BY POSITION`, a credential on `COPY INTO`'s target |
 | `multi_select_from` | `FROM … INSERT …` / `FROM … SELECT …` with more than one body |
-| `changes`, `relation_options`, `watermark`, `identified_by`, `nearest_by`, `subquery_sample`, `parenthesized_relation_sample` | `CHANGES`, `WITH (options)` on a relation, `WATERMARK … DELAY OF INTERVAL …` (checked), `IDENTIFIED BY`, `NEAREST BY`, a sample or later relation clause after a parenthesized subquery or relation |
+| `changes`, `watermark`, `identified_by`, `nearest_by`, `subquery_sample`, `parenthesized_relation_sample` | `CHANGES`, `WATERMARK … DELAY OF INTERVAL …` (checked), `IDENTIFIED BY`, `NEAREST BY`, a sample or later relation clause after a parenthesized subquery or relation |
 | `table_argument_partitioning` | `TABLE t PARTITION BY … ORDER BY …` as a function argument |
 | `pivot_after_lateral_view`, `identifier_clause_function` | `PIVOT` after `LATERAL VIEW`, `IDENTIFIER(…)(…)` calls |
 | `change_column_position`, `replace_columns`, `partition_change_column`, `view_partition`, `alter_column_without_action` | column moves with `CHANGE`, `REPLACE COLUMNS`, Hive column changes in a partition, partitions of a view, a column named with no action after an action kept as a tree |
@@ -180,9 +181,7 @@ These parse without a gap, but the shared tree keeps less than the source said:
 - `TIMESTAMP_LTZ` and `TIMESTAMP_NTZ` literals become a `Cast` to a custom type; collations on
   string types are dropped.
 - `COPY *` on a view becomes `copy_grants`.
-- A function's `RETURNS TABLE (columns)` keeps the column list as `returns_table_body`, its
-  tokens separated by single spaces; its `COMMENT`, `SPECIFIC` and `DEFAULT COLLATION` become
-  `options` properties, and parameter comments are dropped.
+- A function's `COMMENT`, `SPECIFIC` and `DEFAULT COLLATION` become `options` properties.
 - `SHOW TBLPROPERTIES t (key)` holds the key as the `scope` of `scope_kind` `PROPERTY`, a key
   written as a string literal as a string and any other as its dotted identifier: the shared `Show` has no field for
   a property key.

@@ -729,6 +729,9 @@ pub enum AlterTableAction {
     },
     AlterColumn {
         name: Identifier,
+        /// Databricks: the nested field path written after `name`, each part with its quoting, when a struct field is altered, such as `f1` in `c1.f1`
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        field_path: Vec<Identifier>,
         action: AlterColumnAction,
         /// Databricks: the comment a `COMMENT` action sets as written when it was a raw string or adjacent strings
         #[serde(default, skip_serializing_if = "Option::is_none")]

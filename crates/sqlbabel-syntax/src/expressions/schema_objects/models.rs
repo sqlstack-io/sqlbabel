@@ -553,6 +553,9 @@ pub struct CreateFunction {
     /// Snowflake `RETURNS TABLE ( ... )` columns with their quoting; a column may have no type
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub returns_table_columns: Option<Vec<ColumnDef>>,
+    /// Databricks `RETURNS TABLE ( ... )` columns, each read as a parameter is, with its type, NOT NULL, DEFAULT and COMMENT
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub returns_table_parameters: Vec<FunctionParameter>,
     /// True if LANGUAGE clause appears before RETURNS clause
     #[serde(default)]
     pub language_first: bool,
@@ -787,6 +790,7 @@ impl CreateFunction {
             sql_data_access: None,
             returns_table_body: None,
             returns_table_columns: None,
+            returns_table_parameters: Vec::new(),
             language_first: false,
             set_options: Vec::new(),
             strict: false,

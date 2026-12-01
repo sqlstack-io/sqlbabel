@@ -122,6 +122,7 @@ impl Parser<'_> {
         };
         Ok(AlterTableAction::AlterColumn {
             name,
+            field_path: Vec::new(),
             action,
             comment_written: None,
             use_modify_keyword: false,

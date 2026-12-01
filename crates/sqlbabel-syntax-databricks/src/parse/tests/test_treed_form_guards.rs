@@ -111,6 +111,13 @@ fn given_each_treed_form_before_a_relaxed_statement_when_parsing_then_the_verdic
             expected_as_script: ExpectedVerdict::Rejected { syntax: true },
         },
         TreedFormTestCase {
+            description: "relation_options",
+            construct: "relation_options",
+            sql: "SELECT * FROM t1 WITH ( 'k' = 'v' )",
+            expected_in_compound: ExpectedVerdict::Accepted { opaque: true },
+            expected_as_script: ExpectedVerdict::Rejected { syntax: true },
+        },
+        TreedFormTestCase {
             description: "managed",
             construct: "managed",
             sql: "ALTER TABLE t1 SET MANAGED",
