@@ -105,3 +105,23 @@ note = "Read in full against the PostgreSQL 18.6 documentation (release SGML), t
 "pg.dml.insert" = "f785f04a6cbdc987c949abb4a4e54d3deed6e68d69719f068204c679844c3dc4"
 "pg.dml.merge" = "12a4a293663784f0f8f272f565dcc530585b44e4fd617b1d07df0bd281b997b4"
 "pg.dml.update" = "fd549baf499e8d806ebd9ec34146d801fa023f4b720813b17b4c161a179fddce"
+
+[[review]]
+id = "pg-dml-006"
+family = "dml"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T05:30:00Z"
+verdict = "approved"
+forms = [
+  "pg.dml.copy.from",
+  "pg.dml.copy.to",
+]
+note = "re-bound: set_quantifier rename, diff-checked. Not re-read: scripts/check_rebound_reviews.py found every parse tree of these forms' cases equal to the one the earlier approved review fingerprinted, but for each call's distinct flag read as set_quantifier (true as distinct, false as none, or all where the SQL writes ( ALL); no case, receipt, obligation or definition changed."
+
+[review.fingerprints]
+"pg.dml.copy.from" = "3d5f123e946a444d1eb3d8377dc7f258bb0102bbd9877e0d702b956aef713410"
+"pg.dml.copy.to" = "ed202fd8f9e909584894bc9406fe232e3b385ec07c663f1bd44b5c6a6438a709"
+
+[review.definitions]
+"pg.dml.copy.from" = "13e22ed25819be82574017fb4d04be879a208da1b3a00ace94a2289e2c789391"
+"pg.dml.copy.to" = "b9601c2e9dd27a881b675b9c5f9ed36d2ca07528e83f65beee2e849732418a13"

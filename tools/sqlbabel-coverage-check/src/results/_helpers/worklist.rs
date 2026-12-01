@@ -68,10 +68,15 @@ pub(crate) fn worklist(
             outcome if outcome.refused() => {
                 (&mut refused, refusal_key(statement), ResultState::Refused)
             }
-            StatementOutcome::ShapeOnly | StatementOutcome::UnrecordedTranslates => (
+            StatementOutcome::ShapeOnly => (
                 &mut receipts,
                 statement.reference.clone(),
                 ResultState::SyntaxOnly,
+            ),
+            StatementOutcome::UnrecordedTranslates => (
+                &mut receipts,
+                statement.reference.clone(),
+                ResultState::Refused,
             ),
             _ => continue,
         };
