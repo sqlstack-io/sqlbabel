@@ -466,6 +466,8 @@ impl Expression {
             Expression::Clone(_) => "clone",
             Expression::Attach(_) => "attach",
             Expression::Detach(_) => "detach",
+            Expression::Raise(_) => "raise",
+            Expression::CreateVirtualTable(_) => "create_virtual_table",
             Expression::Install(_) => "install",
             Expression::Summarize(_) => "summarize",
             Expression::Declare(_) => "declare",

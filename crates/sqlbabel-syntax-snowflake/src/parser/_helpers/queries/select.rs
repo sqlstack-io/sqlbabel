@@ -761,6 +761,8 @@ impl Parser {
 
                 let trailing_comments = self.previous_trailing_comments().to_vec();
                 Expression::boxed_table(TableRef {
+                    indexed_by: None,
+                    not_indexed: false,
                     parenthesized: false,
                     sample_call: None,
                     catalog: None,
@@ -853,6 +855,8 @@ impl Parser {
                 let table_ident = self.parse_bigquery_table_part()?;
                 let trailing_comments = self.previous_trailing_comments().to_vec();
                 return Ok(Expression::boxed_table(TableRef {
+                    indexed_by: None,
+                    not_indexed: false,
                     parenthesized: false,
                     sample_call: None,
                     catalog: Some(first_ident),
@@ -894,6 +898,8 @@ impl Parser {
 
                     let trailing_comments = self.previous_trailing_comments().to_vec();
                     Expression::boxed_table(TableRef {
+                        indexed_by: None,
+                        not_indexed: false,
                         parenthesized: false,
                         sample_call: None,
                         catalog: Some(Identifier::new(format!("{}.{}", first_name, second_name))),
@@ -954,6 +960,8 @@ impl Parser {
 
                         let trailing_comments = self.previous_trailing_comments().to_vec();
                         Expression::boxed_table(TableRef {
+                            indexed_by: None,
+                            not_indexed: false,
                             parenthesized: false,
                             sample_call: None,
                             catalog: Some(first_ident),
@@ -1016,6 +1024,8 @@ impl Parser {
 
                     let trailing_comments = self.previous_trailing_comments().to_vec();
                     Expression::boxed_table(TableRef {
+                        indexed_by: None,
+                        not_indexed: false,
                         parenthesized: false,
                         sample_call: None,
                         catalog: None,
@@ -1250,6 +1260,8 @@ impl Parser {
                                         let part3 = self.parse_bigquery_table_part()?;
                                         let tc = self.previous_trailing_comments().to_vec();
                                         Expression::boxed_table(TableRef {
+                                            indexed_by: None,
+                                            not_indexed: false,
                                             parenthesized: false,
                                             sample_call: None,
                                             catalog: Some(part1),
@@ -1279,6 +1291,8 @@ impl Parser {
                                     } else {
                                         let tc = self.previous_trailing_comments().to_vec();
                                         Expression::boxed_table(TableRef {
+                                            indexed_by: None,
+                                            not_indexed: false,
                                             parenthesized: false,
                                             sample_call: None,
                                             catalog: None,
@@ -1309,6 +1323,8 @@ impl Parser {
                                 } else {
                                     let tc = self.previous_trailing_comments().to_vec();
                                     Expression::boxed_table(TableRef {
+                                        indexed_by: None,
+                                        not_indexed: false,
                                         parenthesized: false,
                                         sample_call: None,
                                         catalog: None,
@@ -1933,6 +1949,8 @@ impl Parser {
             };
             let trailing_comments = self.previous_trailing_comments().to_vec();
             Expression::boxed_table(TableRef {
+                indexed_by: None,
+                not_indexed: false,
                 parenthesized: false,
                 sample_call: None,
                 catalog: None,
