@@ -626,6 +626,15 @@ fn assignment_rule(item: &Expression, node: &Expression) -> Option<NameFinding> 
     })
 }
 
+/// The last field of a column reference written without parentheses: `c1`, `t1.c1` or `public.t1.c1`.
+fn column_field(node: &Expression) -> Option<&Identifier> {
+    match node {
+        Expression::Column(column) => Some(&column.name),
+        Expression::Dot(dot) => column_field(&dot.this).map(|_| &dot.field),
+        _ => None,
+    }
+}
+
 /// A cast of NULL to the pseudo-types its receipts refuse.
 fn pseudo_type_rule(operand: &Expression, to: &DataType, node: &Expression) -> Vec<NameFinding> {
     match (operand, to) {
@@ -801,8 +810,9 @@ fn xml_attribute_rules(
             };
             let name: Option<String> = match attribute.expressions.as_slice() {
                 [_, Expression::Identifier(name)] => Some(resolved(name, context)),
-                [value] => match bare(value) {
-                    Expression::Column(column) => Some(resolved(&column.name, context)),
+                [value] => match (bare(value), column_field(bare(value))) {
+                    (_, Some(field)) => Some(resolved(field, context)),
+                    (Expression::Star(star), None) if star.table.is_some() => None,
                     _ => {
                         found.push(finding(
                             ("E280", SCOPE_PHASE),

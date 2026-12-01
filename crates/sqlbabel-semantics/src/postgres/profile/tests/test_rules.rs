@@ -201,6 +201,16 @@ fn given_a_statement_postgres_18_6_refuses_without_a_schema_when_checking_then_i
             sql: "ALTER SUBSCRIPTION t9 SET PUBLICATION p1 WITH ( nope = 1 )",
             expected_code: Some("E271"),
         },
+        RefusalTestCase {
+            description: "a three-part column's name repeats a column's",
+            sql: "SELECT XMLELEMENT ( NAME x , XMLATTRIBUTES ( public . t1 . c1 , c1 ) ) FROM t1",
+            expected_code: Some("E280"),
+        },
+        RefusalTestCase {
+            description: "a field of a parenthesised row is no column reference",
+            sql: "SELECT XMLELEMENT ( NAME x , XMLATTRIBUTES ( ( t1 ) . c1 ) ) FROM t1",
+            expected_code: Some("E280"),
+        },
     ];
     for test_case in test_cases {
         assert_eq!(
@@ -498,6 +508,16 @@ fn given_a_neighbour_postgres_18_6_accepts_when_checking_then_no_rule_is_found()
         RefusalTestCase {
             description: "a star over a USING join merges the shared column",
             sql: "SELECT ( ROW ( 1 , 2 , 3 ) IN ( SELECT * FROM ( SELECT 1 a , 2 b ) x JOIN ( SELECT 1 a , 3 c ) y USING ( a ) ) )",
+            expected_code: None,
+        },
+        RefusalTestCase {
+            description: "a three-part column is a column reference",
+            sql: "SELECT XMLELEMENT ( NAME x , XMLATTRIBUTES ( public . t1 . c1 ) ) FROM t1",
+            expected_code: None,
+        },
+        RefusalTestCase {
+            description: "a table's star is a column reference",
+            sql: "SELECT XMLELEMENT ( NAME x , XMLATTRIBUTES ( t1 . * ) ) FROM t1",
             expected_code: None,
         },
     ];
