@@ -1,5 +1,7 @@
 use crate::helpers::{convert_outcome, convert_streams, databricks_column, run_convert};
-use crate::test_types::{ChainValueTestCase, ConvertTestCase, RunErrorTestCase, ScriptTestCase};
+use crate::test_types::{
+    ChainValueTestCase, ConvertTestCase, DialectReportTestCase, RunErrorTestCase, ScriptTestCase,
+};
 
 #[test]
 fn given_a_databricks_string_column_where_a_number_is_wanted_when_running_then_duckdb_reads_it_as_databricks_casts_it()
@@ -360,6 +362,243 @@ fn given_a_databricks_string_column_no_number_reads_when_running_then_duckdb_rai
 }
 
 #[test]
+fn given_a_dialect_other_than_snowflake_when_converting_then_strict_allow_and_session_hold_as_for_snowflake()
+ {
+    let test_cases = [
+        ConvertTestCase {
+            description: "--strict refuses a Databricks known difference the defaults allow",
+            sql: "SELECT sin(1.0) AS r",
+            flags: &["--dialect", "databricks", "--strict"],
+            mention: "`sin_last_place`, which the policy refuses",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "[allow] in --config refuses a Databricks known difference",
+            sql: "SELECT sin(1.0) AS r",
+            flags: &[
+                "--dialect",
+                "databricks",
+                "--config",
+                "tests/cli/fixtures/refuse_sin_last_place.toml",
+            ],
+            mention: "`sin_last_place`, which the policy refuses",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "[allow] naming no Databricks known difference is refused",
+            sql: "SELECT sin(1.0) AS r",
+            flags: &[
+                "--dialect",
+                "databricks",
+                "--config",
+                "tests/cli/fixtures/allow_typo.toml",
+            ],
+            mention: "[allow] names no known difference `hsah`",
+            expected_outcome: convert_outcome(2, false),
+        },
+        ConvertTestCase {
+            description: "--strict refuses a known difference that raises rather than return a wrong value",
+            sql: "WITH input AS (SELECT * FROM VALUES (CAST('ab' AS STRING), CAST('a.' AS STRING)) AS input(s, p)) SELECT s RLIKE p AS r FROM input",
+            flags: &["--dialect", "databricks", "--strict"],
+            mention: "`regex_column_pattern`, which the policy refuses",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "CURRENT_TIMEZONE converts with a warning naming the session zone it assumes",
+            sql: "SELECT current_timezone() AS r",
+            flags: &["--dialect", "databricks"],
+            mention: "assumes `databricks_session_zone`",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "--strict refuses CURRENT_TIMEZONE when no session zone is confirmed",
+            sql: "SELECT current_timezone() AS r",
+            flags: &["--dialect", "databricks", "--strict"],
+            mention: "`databricks_session_zone`, which the policy refuses",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "--strict converts CURRENT_TIMEZONE once --session confirms the zone",
+            sql: "SELECT current_timezone() AS r",
+            flags: &[
+                "--dialect",
+                "databricks",
+                "--strict",
+                "--session",
+                "TIMEZONE=Etc/UTC",
+            ],
+            mention: "sqlbabel convert: done, converted",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "a session zone spelled in a way the engines read differently is refused",
+            sql: "SELECT current_timezone() AS r",
+            flags: &["--dialect", "databricks", "--session", "TIMEZONE=utc"],
+            mention: "--session TIMEZONE=utc: Databricks conversions are proven only in UTC",
+            expected_outcome: convert_outcome(2, false),
+        },
+        ConvertTestCase {
+            description: "a session zone other than UTC is refused, as Databricks conversions are proven only in UTC",
+            sql: "SELECT current_timezone() AS r",
+            flags: &[
+                "--dialect",
+                "databricks",
+                "--strict",
+                "--session",
+                "TIMEZONE=Asia/Kolkata",
+            ],
+            mention: "--session TIMEZONE=Asia/Kolkata: Databricks conversions are proven only in UTC",
+            expected_outcome: convert_outcome(2, false),
+        },
+        ConvertTestCase {
+            description: "a session parameter Databricks does not declare is refused by name",
+            sql: "SELECT current_timezone() AS r",
+            flags: &["--dialect", "databricks", "--session", "QUERY_TAG=x"],
+            mention: "--dialect databricks takes no session parameter `QUERY_TAG`; it takes only TIMEZONE",
+            expected_outcome: convert_outcome(2, false),
+        },
+        ConvertTestCase {
+            description: "--strict refuses a PostgreSQL known difference the defaults allow",
+            sql: "WITH input AS (SELECT * FROM (VALUES (1, CAST('abc' AS text))) AS input(ordinal, x1)) SELECT CAST(x1 AS bit varying) AS r FROM input ORDER BY ordinal",
+            flags: &["--dialect", "postgres", "--strict"],
+            mention: "`empty_bit_string`, which the policy refuses",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "[allow] in --config refuses a PostgreSQL known difference",
+            sql: "WITH input AS (SELECT * FROM (VALUES (1, CAST('abc' AS text))) AS input(ordinal, x1)) SELECT CAST(x1 AS bit varying) AS r FROM input ORDER BY ordinal",
+            flags: &[
+                "--dialect",
+                "postgres",
+                "--config",
+                "tests/cli/fixtures/refuse_empty_bit_string.toml",
+            ],
+            mention: "`empty_bit_string`, which the policy refuses",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "PostgreSQL declares no session parameter",
+            sql: "WITH input AS (SELECT * FROM (VALUES (1, CAST('abc' AS text))) AS input(ordinal, x1)) SELECT CAST(x1 AS bit varying) AS r FROM input ORDER BY ordinal",
+            flags: &["--dialect", "postgres", "--session", "TIMEZONE=UTC"],
+            mention: "--dialect postgres takes no session parameter `TIMEZONE`; it takes none",
+            expected_outcome: convert_outcome(2, false),
+        },
+        ConvertTestCase {
+            description: "SQLite arithmetic that may leave 64 bits names the overflow difference it relies on",
+            sql: "SELECT a + b AS r FROM (SELECT 9223372036854775807 AS a, 1 AS b)",
+            flags: &["--dialect", "sqlite", "--verbose"],
+            mention: "integer_overflow_real",
+            expected_outcome: convert_outcome(0, true),
+        },
+        ConvertTestCase {
+            description: "--strict refuses SQLite arithmetic that relies on the overflow difference",
+            sql: "SELECT a + b AS r FROM (SELECT 9223372036854775807 AS a, 1 AS b)",
+            flags: &["--dialect", "sqlite", "--strict"],
+            mention: "`integer_overflow_real`, which the policy refuses",
+            expected_outcome: convert_outcome(1, false),
+        },
+        ConvertTestCase {
+            description: "--strict converts SQLite literals past 64 bits, which fold and rely on no difference",
+            sql: "SELECT 9223372036854775807 + 1 AS r",
+            flags: &["--dialect", "sqlite", "--strict"],
+            mention: "sqlbabel convert: done, converted\n",
+            expected_outcome: convert_outcome(0, true),
+        },
+    ];
+    for test_case in test_cases {
+        assert_eq!(
+            run_convert(test_case.sql, test_case.flags, test_case.mention),
+            test_case.expected_outcome,
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_dialect_other_than_snowflake_when_reporting_as_json_then_assumptions_and_what_allowed_each_difference_show()
+ {
+    let test_cases = [
+        DialectReportTestCase {
+            description: "a session zone left unconfirmed is an assumption the defaults allow",
+            sql: "SELECT current_timezone() AS r",
+            flags: &["--dialect", "databricks", "--json", "--no-config"],
+            expected_assumptions: serde_json::json!(["databricks_session_zone"]),
+            expected_allowed_by: serde_json::json!(["default"]),
+        },
+        DialectReportTestCase {
+            description: "a session zone --session confirms names that setting",
+            sql: "SELECT current_timezone() AS r",
+            flags: &[
+                "--dialect",
+                "databricks",
+                "--json",
+                "--session",
+                "TIMEZONE=Etc/UTC",
+            ],
+            expected_assumptions: serde_json::json!(["databricks_session_zone"]),
+            expected_allowed_by: serde_json::json!(["--session TIMEZONE"]),
+        },
+        DialectReportTestCase {
+            description: "a known difference [allow] allows names the configuration file",
+            sql: "SELECT sin(1.0) AS r",
+            flags: &[
+                "--dialect",
+                "databricks",
+                "--json",
+                "--config",
+                "tests/cli/fixtures/allow_sin_last_place.toml",
+            ],
+            expected_assumptions: serde_json::json!([]),
+            expected_allowed_by: serde_json::json!([
+                "tests/cli/fixtures/allow_sin_last_place.toml"
+            ]),
+        },
+    ];
+    for test_case in test_cases {
+        let (stdout, _) = convert_streams(test_case.sql, test_case.flags);
+        let report: serde_json::Value = serde_json::from_str(&stdout).unwrap_or_default();
+        let allowed_by: Vec<serde_json::Value> = report["known_differences"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|used| used["allowed_by"].clone())
+            .collect();
+
+        assert_eq!(
+            (
+                report["assumptions"].clone(),
+                serde_json::Value::from(allowed_by)
+            ),
+            (
+                test_case.expected_assumptions,
+                test_case.expected_allowed_by
+            ),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_default_databricks_session_when_current_timezone_runs_then_duckdb_in_the_profile_zone_spells_it_as_databricks()
+ {
+    let test_cases = [ChainValueTestCase {
+        description: "a default warehouse session reports Etc/UTC, as the DuckDB session of its profile does",
+        sql: "SELECT current_timezone() AS r",
+        expected_value: r#"Text("Etc/UTC")"#,
+    }];
+    for test_case in test_cases {
+        assert_eq!(
+            databricks_column(test_case.sql).as_deref(),
+            Ok(test_case.expected_value),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
 fn given_databricks_sql_when_converting_with_the_dialect_then_proven_forms_convert_and_others_refuse()
  {
     let test_cases = [
@@ -402,14 +641,7 @@ fn given_databricks_sql_when_converting_with_the_dialect_then_proven_forms_conve
             description: "a project is rejected rather than ignored",
             sql: "SELECT 1 AS r",
             flags: &["--dialect", "databricks", "--project", "."],
-            mention: "--dialect databricks takes no project, schema, session",
-            expected_outcome: convert_outcome(2, false),
-        },
-        ConvertTestCase {
-            description: "a Snowflake session option is rejected rather than ignored",
-            sql: "SELECT 1 AS r",
-            flags: &["--dialect", "databricks", "--session", "TIMEZONE=UTC"],
-            mention: "--dialect databricks takes no project, schema, session",
+            mention: "--dialect databricks takes no project, schema, override",
             expected_outcome: convert_outcome(2, false),
         },
     ];

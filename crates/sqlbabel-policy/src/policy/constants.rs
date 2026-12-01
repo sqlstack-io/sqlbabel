@@ -8,6 +8,10 @@ pub const EVIDENCE_FILE: &str = "crates/sqlbabel-policy/policy.toml";
 
 /// The time zone every session profile runs in, Snowflake's `TIMEZONE` and DuckDB's `TimeZone`.
 pub const SESSION_TIME_ZONE: &str = "UTC";
+/// UTC as a Databricks session reports it by default, which DuckDB's `TimeZone` reports as set.
+pub const ETC_UTC_ZONE: &str = "Etc/UTC";
+/// The spellings of UTC a profile's DuckDB session may use: the zone is the same, only what reading it returns differs.
+pub const UTC_ZONE_SPELLINGS: [&str; 2] = [SESSION_TIME_ZONE, ETC_UTC_ZONE];
 
 /// The Snowflake session parameter naming the session time zone.
 pub const TIMEZONE_PARAMETER: &str = "TIMEZONE";
@@ -77,6 +81,8 @@ pub const TIMESTAMP_TEXT_ROUNDING: &str = "timestamp_text_rounding";
 pub const ANY_VALUE_CHOICE: &str = "any_value_choice";
 /// ANY_VALUE of a FLOAT group holding a zero, where Snowflake may return a zero whose sign no row holds: raised.
 pub const ANY_VALUE_FLOAT_ZERO: &str = "any_value_float_zero";
+/// The assumption that DuckDB's `TimeZone` is the Databricks session's time zone, spelled alike.
+pub const DATABRICKS_SESSION_ZONE: &str = "databricks_session_zone";
 /// The divergence of MODE, whose choice among values tied for most frequent differs between engines.
 pub const MODE_TIES: &str = "mode_ties";
 /// The divergence where DuckDB raises for a zoned timestamp with a sub-microsecond part.

@@ -6,7 +6,7 @@ use sqlbabel_blocks::floats::main::exact_float_sum::exact_float_sum;
 use sqlbabel_blocks::raises::main::raised::raised;
 use sqlbabel_diagnostics::failures::constants::ARGUMENT_REJECTED;
 use sqlbabel_diagnostics::refusals::models::Refusal;
-use sqlbabel_policy::policy::constants::ANY_VALUE_CHOICE;
+use sqlbabel_policy::policy::constants::{ANY_VALUE_CHOICE, DATABRICKS_SESSION_ZONE};
 
 use crate::databricks::conversion::_helpers::expressions::dispatch::expression;
 use crate::databricks::conversion::_helpers::expressions::literals::{
@@ -34,15 +34,16 @@ use crate::databricks::conversion::_helpers::support::typing::rejected_cast;
 use crate::databricks::conversion::constants::{
     AGGREGATE_RULE, AGGREGATES, ANY_VALUE_NAME, ARRAY_SORT_NAME, BITMAP_BITS,
     BITMAP_POSITION_ERROR, CASE_RULE, CAST_FUNCTIONS, CAST_RULE, COALESCE_NAME, COLLECT_ORDER,
-    COLLECT_ORDER_ERROR, CONCAT_RULE, COUNT_NAME, COUNTER_DIFF_NAME, DECODE_CHARSET_ARGUMENTS,
-    DEVIATIONS, DOUBLE_EXACT_DIGITS, DOUBLE_EXACT_INTEGERS, EXACT_FRACTION_STEPS, FLOAT_ELEMENTS,
-    IDENTIFIER_NAME, IN_LIST_RULE, INEXACT_SUM_ERROR, LAMBDA_ELEMENT, LAMBDA_FUNCTIONS,
-    LAMBDA_INDEX, LAMBDA_TOTAL, MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS,
-    MIN_LIST_ARGUMENTS, MODE_TIES, MODE_TIES_ERROR, MOMENT_ORDER, MOMENT_SPREAD,
-    NANOS_TIMESTAMP_ERROR, ORDER_FREE_READERS, ORDERED_PICKS, ORDERING_FUNCTIONS, PERCENTILE_NAME,
-    PICK_COUNT_EMPTY_ERROR, PICK_ORDER, PICK_ORDER_ERROR, PICK_TIES, PICK_TIES_ERROR, RANGE_NAME,
-    SAME_FUNCTION_RULE, SAME_FUNCTIONS, SAMPLE_MOMENTS, STRING_AGG_FUNCTION, TIME_DIFF_NAME,
-    UNIT_ARGUMENTS, UNIT_FUNCTIONS, UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
+    COLLECT_ORDER_ERROR, CONCAT_RULE, COUNT_NAME, COUNTER_DIFF_NAME, CURRENT_TIMEZONE_NAME,
+    DECODE_CHARSET_ARGUMENTS, DEVIATIONS, DOUBLE_EXACT_DIGITS, DOUBLE_EXACT_INTEGERS,
+    DUCKDB_SESSION_ZONE, EXACT_FRACTION_STEPS, FLOAT_ELEMENTS, IDENTIFIER_NAME, IN_LIST_RULE,
+    INEXACT_SUM_ERROR, LAMBDA_ELEMENT, LAMBDA_FUNCTIONS, LAMBDA_INDEX, LAMBDA_TOTAL,
+    MAX_DECIMAL_PRECISION, MEDIAN_ZERO_ERROR, MIN_IN_ARGUMENTS, MIN_LIST_ARGUMENTS, MODE_TIES,
+    MODE_TIES_ERROR, MOMENT_ORDER, MOMENT_SPREAD, NANOS_TIMESTAMP_ERROR, ORDER_FREE_READERS,
+    ORDERED_PICKS, ORDERING_FUNCTIONS, PERCENTILE_NAME, PICK_COUNT_EMPTY_ERROR, PICK_ORDER,
+    PICK_ORDER_ERROR, PICK_TIES, PICK_TIES_ERROR, RANGE_NAME, SAME_FUNCTION_RULE, SAME_FUNCTIONS,
+    SAMPLE_MOMENTS, STRING_AGG_FUNCTION, TIME_DIFF_NAME, UNIT_ARGUMENTS, UNIT_FUNCTIONS,
+    UNWINDOWED_COUNTER_ERROR, WHOLE_AGGREGATES, WITHIN_GROUP_KIND,
 };
 use crate::databricks::conversion::models::{DatabricksType, Element, Emitted, Literal, Signature};
 
@@ -84,6 +85,9 @@ pub(crate) fn call(kind: &str, payload: &Value, site: Site<'_>) -> Result<Emitte
     }
     if name == ANY_VALUE_NAME && !distinct {
         return any_pick(&name, args, site);
+    }
+    if name == CURRENT_TIMEZONE_NAME {
+        return session_zone(&name, args, site);
     }
     if aggregated {
         let call = Aggregate {
@@ -331,6 +335,22 @@ fn ordered_pick(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, R
             raise = raised(PICK_ORDER_ERROR)
         ),
         value.data_type,
+    ))
+}
+
+/// `CURRENT_TIMEZONE()`: the zone DuckDB's session runs in, relying on databricks_session_zone that it is the Databricks session's, spelled alike.
+fn session_zone(name: &str, args: &[Value], site: Site<'_>) -> Result<Emitted, Refusal> {
+    if !args.is_empty() {
+        return Err(refused_function(
+            name,
+            format!("no rule converts {name} with an argument"),
+        ));
+    }
+    site.log
+        .divergence(DATABRICKS_SESSION_ZONE, &format!("fn:{name}"));
+    Ok(typed(
+        DUCKDB_SESSION_ZONE.to_owned(),
+        DatabricksType::String,
     ))
 }
 

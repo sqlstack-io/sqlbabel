@@ -41,8 +41,10 @@ sqlbabel convert: done, converted
 
 `--dialect databricks` reads Databricks SQL instead. Databricks support is partial: `convert`
 converts only what recorded Databricks results prove and refuses the rest with a coded diagnostic.
-It reads no project, and `--project`, `--session`, `--overrides`, `--verified-override` and
-`--python-runtime` exit 2.
+It reads no project, and `--project`, `--overrides`, `--verified-override` and `--python-runtime`
+exit 2. `--strict` applies as for Snowflake SQL. A configuration is read only from `--config`,
+never from the folder's `sqlbabel.toml`: its `[allow]` names Databricks's known differences, and a
+name that isn't one exits 2.
 
 SIN, COS, ASIN, ATAN, POW, POWER, LN and one-argument LOG convert with a known difference: their
 DOUBLE result can be one unit in the last place from Databricks's. The summary line names it, as
@@ -64,12 +66,25 @@ error[SBL0002]: SQLBabel can't convert TAN yet
 sqlbabel convert: refused, 1 refusal
 ```
 
+CURRENT_TIMEZONE converts to the time zone of the DuckDB session that runs it, relying on the
+`databricks_session_zone` known difference. Databricks conversions are proven only in UTC, which a
+default warehouse session reports as `Etc/UTC`, so run DuckDB with `SET TimeZone = 'Etc/UTC'`.
+Confirm it with `--session TIMEZONE=Etc/UTC`; without it, `convert` warns, and `--strict` refuses
+CURRENT_TIMEZONE.
+
+| Session parameter | Dialect | Values |
+| --- | --- | --- |
+| `TIMEZONE` | Databricks | `UTC` or `Etc/UTC`, as the Databricks session reports it. Other zones exit 2. |
+
+Any other `--session` parameter exits 2 and names it. PostgreSQL and SQLite take none.
+
 ## Converting PostgreSQL
 
 `--dialect postgres` reads PostgreSQL instead, on the same terms as Databricks: `convert` converts
 only what recorded PostgreSQL results prove and refuses the rest with a coded diagnostic. It reads
 no project, and `--project`, `--session`, `--overrides`, `--verified-override` and
-`--python-runtime` exit 2.
+`--python-runtime` exit 2. `--strict` and `--config` apply as for Databricks, and no
+`sqlbabel.toml` is read without `--config`.
 
 {/* example: no-inputs */}
 ```console
@@ -122,7 +137,7 @@ refused.
 ```console
 $ echo "SELECT ? + 1 AS r" | sqlbabel convert --dialect sqlite --bind '?1=41'
 SELECT CAST(41 AS BIGINT) + 1 AS "r"
-sqlbabel convert: done, converted
+sqlbabel convert: done, converted (1 known difference allowed: integer_overflow_real — sqlbabel explain integer_overflow_real)
 $ echo "SELECT ? + 1 AS r" | sqlbabel convert --dialect sqlite
 error[SBL0002]: SQLBabel can't convert PARAMETER yet
  --> <stdin>
@@ -156,7 +171,7 @@ SQL that does not parse, or that Snowflake rejects, is refused with the same cod
 |--------|---------|
 | `--dialect snowflake\|databricks` | The SQL's dialect. Default `snowflake`. See [Converting Databricks SQL](#converting-databricks-sql). |
 | `--project <folder>` | The [project](/docs/project/) declaring the tables and functions the SQL reads. Default the current folder. |
-| `--session NAME=VALUE` | A Snowflake session parameter of your session, replacing the project's. Repeatable. See [Sessions](/docs/sessions/). |
+| `--session NAME=VALUE` | A session parameter of your session: a Snowflake one, replacing the project's, or `TIMEZONE` with `--dialect databricks`. Repeatable. See [Sessions](/docs/sessions/). |
 | `--overrides <path>` | [Replacements](/docs/policy/#replace): a `FUNCTION()` file, or a directory of them, each with `replaces` and `dialect duckdb`. Replaces the project's `overrides/` folder. |
 | `--verified-override NAME=SHA256` | An override verified for the body with that hash, as `convert --json` reports. |
 | `--bind MARKER=LITERAL` | A SQLite parameter's value, written in place of its marker. Repeatable; `--dialect sqlite` only. See [Binding SQLite parameters](#binding-sqlite-parameters). |
