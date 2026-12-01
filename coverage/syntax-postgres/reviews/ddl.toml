@@ -2298,3 +2298,173 @@ note = "re-bound: set_quantifier rename, diff-checked. Not re-read: scripts/chec
 "pg.ddl.alter-routine.rename-to" = "3de8892036728c42b8420f05f8748239850ba3dba081faab19ef5f38a02eb121"
 "pg.ddl.alter-routine.set-schema" = "e37b3babbfc8812c9098a4020fe82ea972991d983f604309037a8dd0fe49dc8e"
 "pg.ddl.comment" = "95f3b37eacec43f17a3e9d7b8826dba1c93cb135eb88345f5c16725dbb2a8357"
+
+[[review]]
+id = "pg-ddl-023"
+family = "ddl"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.ddl.alter-publication.add",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `ALTER PUBLICATION t1 ADD TABLE t1 , TABLE t1` and `ALTER PUBLICATION t1 ADD TABLE t1 , t1` give one tree (TABLE t1 , TABLE t1 and TABLE t1 , t1 share a tree; alter_publication.sgml shows the structure, but no line says they are the same)."
+
+[review.fingerprints]
+"pg.ddl.alter-publication.add" = "29c50f8700e6df374f805b87f9bea22dacef498c92fbe90959f4148a5dd6cff1"
+
+[review.definitions]
+"pg.ddl.alter-publication.add" = "f5e4db265e00af1da0e4da13b4c1e24a4e934788f8dbb5f8b2f78998a9d92f95"
+
+[[review]]
+id = "pg-ddl-024"
+family = "ddl"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.ddl.alter-publication.drop",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `ALTER PUBLICATION t1 DROP TABLE t1 , TABLE t1` and `ALTER PUBLICATION t1 DROP TABLE t1 , t1` give one tree (TABLE t1 , TABLE t1 and TABLE t1 , t1 share a tree; alter_publication.sgml shows the structure, but no line says they are the same)."
+
+[review.fingerprints]
+"pg.ddl.alter-publication.drop" = "d15ccf807973004d433c91574b2ac31887865e1115e344c51dedbd14b0c3e778"
+
+[review.definitions]
+"pg.ddl.alter-publication.drop" = "2d3b7c4565096e3b6a35a2133109abd079b909dc5dd29074e312792a66d75fa8"
+
+[[review]]
+id = "pg-ddl-025"
+family = "ddl"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.ddl.alter-publication.set-name-publication-object",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `ALTER PUBLICATION t1 SET TABLE t1 , TABLE t1` and `ALTER PUBLICATION t1 SET TABLE t1 , t1` give one tree (TABLE t1 , TABLE t1 and TABLE t1 , t1 share a tree; alter_publication.sgml shows the structure, but no line says they are the same)."
+
+[review.fingerprints]
+"pg.ddl.alter-publication.set-name-publication-object" = "e8ef70d53f904369acaaaa0fef02740f295a1e61b37042ea3decc0ce32844306"
+
+[review.definitions]
+"pg.ddl.alter-publication.set-name-publication-object" = "8a80db18fb1e8ab6dc7003bfba19cba2997181f4d44c3064302daa5ee9962f2e"
+
+[[review]]
+id = "pg-ddl-026"
+family = "ddl"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.ddl.create-operator",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `CREATE OPERATOR + ( FUNCTION = f1 , LEFTARG = INT , RIGHTARG = INT , COMMUTATOR = + )` and `CREATE OPERATOR + ( FUNCTION = f1 , LEFTARG = INT , RIGHTARG = INT , COMMUTATOR = OPERATOR ( + ) )` give one tree (no page says OPERATOR(+) equals + (syntax.sgml:1155 shows only the schema-qualified use))."
+
+[review.fingerprints]
+"pg.ddl.create-operator" = "0ce6a7ef3bfe391e2a503786bf2405bbb86d0b2158df9e3468db2941da593aff"
+
+[review.definitions]
+"pg.ddl.create-operator" = "fb4ee868a47439abb91c740147cf41bc12b6f4d9b9facb7781a8107ac8df1a3c"
+
+[[review]]
+id = "pg-ddl-027"
+family = "ddl"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.ddl.create-publication",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `CREATE PUBLICATION t1 FOR TABLE t1 , TABLE t1 WITH ( v1 = 1 , v1 = 1 )` and `CREATE PUBLICATION t1 FOR TABLE t1 , t1 WITH ( v1 = 1 , v1 = 1 )` give one tree (TABLE t1 , TABLE t1 (two publication objects) and TABLE t1 , t1 (one) share a tree; create_publication.sgml:23 shows the structure, but no line says they are the same and TABLE there is no optional keyword)."
+
+[review.fingerprints]
+"pg.ddl.create-publication" = "02233e538fb67e91b1a8868a9b1e620c42347deaec70894019f0ffe88703f3b4"
+
+[review.definitions]
+"pg.ddl.create-publication" = "38ee20b4e2c97a6909930a6845a6978e3b172558b41e4314361fce90249f693c"
+
+[[review]]
+id = "pg-ddl-028"
+family = "ddl"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.ddl.create-table.of",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `CREATE TABLE t1 OF v1 PARTITION BY HASH ( c1 )` and `CREATE TABLE t1 OF v1 PARTITION BY \"HASH\" ( c1 )` give one tree (quoted keyword read as the strategy keyword; no receipt (gram.y reads the strategy as an identifier compared case-insensitively, so a recorded case could settle it)). `CREATE TABLE t1 OF v1 PARTITION BY LIST ( c1 )` and `CREATE TABLE t1 OF v1 PARTITION BY \"LIST\" ( c1 )` give one tree (quoted keyword read as the strategy keyword; no receipt (gram.y reads the strategy as an identifier compared case-insensitively, so a recorded case could settle it)). `CREATE GLOBAL TEMPORARY TABLE IF NOT EXISTS t1 OF v1 ( c1 WITH OPTIONS NOT NULL , c1 WITH OPTIONS NOT NULL ) PARTITION BY RANGE ( ( 1 ) COLLATE v1 v1 , ( 1 ) COLLATE v1 v1 ) USING v1 WITH ( v1 = 1 , v1 = 1 ) ON COMMIT PRESERVE ROWS TABLESPACE v1` and `CREATE GLOBAL TEMPORARY TABLE IF NOT EXISTS t1 OF v1 ( c1 WITH OPTIONS NOT NULL , c1 WITH OPTIONS NOT NULL ) PARTITION BY \"RANGE\" ( ( 1 ) COLLATE v1 v1 , ( 1 ) COLLATE v1 v1 ) USING v1 WITH ( v1 = 1 , v1 = 1 ) ON COMMIT PRESERVE ROWS TABLESPACE v1` give one tree (quoted keyword read as the strategy keyword; no receipt (gram.y reads the strategy as an identifier compared case-insensitively, so a recorded case could settle it))."
+
+[review.fingerprints]
+"pg.ddl.create-table.of" = "1bf673677b5f398aa9c0b68124f33599fd65ec7c417c6c76d5abaabd1191ac6d"
+
+[review.definitions]
+"pg.ddl.create-table.of" = "5f307c609df2d16b71ecfcccaedcba0145bf89d6bd9380b9c8cdc0547839c9dd"
+
+[[review]]
+id = "pg-ddl-029"
+family = "ddl"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.ddl.create-table.partition-of",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `CREATE TABLE t1 PARTITION OF v1 FOR VALUES IN ( 1 ) PARTITION BY HASH ( c1 )` and `CREATE TABLE t1 PARTITION OF v1 FOR VALUES IN ( 1 ) PARTITION BY \"HASH\" ( c1 )` give one tree (quoted keyword read as the strategy keyword; no receipt (gram.y reads the strategy as an identifier compared case-insensitively, so a recorded case could settle it)). `CREATE TABLE t1 PARTITION OF v1 FOR VALUES IN ( 1 ) PARTITION BY LIST ( c1 )` and `CREATE TABLE t1 PARTITION OF v1 FOR VALUES IN ( 1 ) PARTITION BY \"LIST\" ( c1 )` give one tree (quoted keyword read as the strategy keyword; no receipt (gram.y reads the strategy as an identifier compared case-insensitively, so a recorded case could settle it)). `CREATE GLOBAL TEMPORARY TABLE IF NOT EXISTS t1 PARTITION OF v1 ( c1 WITH OPTIONS NOT NULL , c1 WITH OPTIONS NOT NULL ) FOR VALUES IN ( 1 ) PARTITION BY RANGE ( ( 1 ) COLLATE v1 v1 , ( 1 ) COLLATE v1 v1 ) USING v1 WITH ( v1 = 1 , v1 = 1 ) ON COMMIT PRESERVE ROWS TABLESPACE v1` and `CREATE GLOBAL TEMPORARY TABLE IF NOT EXISTS t1 PARTITION OF v1 ( c1 WITH OPTIONS NOT NULL , c1 WITH OPTIONS NOT NULL ) FOR VALUES IN ( 1 ) PARTITION BY \"RANGE\" ( ( 1 ) COLLATE v1 v1 , ( 1 ) COLLATE v1 v1 ) USING v1 WITH ( v1 = 1 , v1 = 1 ) ON COMMIT PRESERVE ROWS TABLESPACE v1` give one tree (quoted keyword read as the strategy keyword; no receipt (gram.y reads the strategy as an identifier compared case-insensitively, so a recorded case could settle it))."
+
+[review.fingerprints]
+"pg.ddl.create-table.partition-of" = "2ccd3ab85f784913351dd780b88d93827720fe976e0764af3a9065302aeafbf5"
+
+[review.definitions]
+"pg.ddl.create-table.partition-of" = "8a86debb8bb2f0e4bfc6cce5b93c9c96ea17107719424f680e994c24de7ad609"
+
+[[review]]
+id = "pg-ddl-030"
+family = "ddl"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.ddl.create-table.table-name",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `CREATE TABLE t1 ( ) PARTITION BY HASH ( c1 )` and `CREATE TABLE t1 ( ) PARTITION BY \"HASH\" ( c1 )` give one tree (quoted keyword read as the strategy keyword; no receipt (gram.y reads the strategy as an identifier compared case-insensitively, so a recorded case could settle it)). `CREATE TABLE t1 ( ) PARTITION BY LIST ( c1 )` and `CREATE TABLE t1 ( ) PARTITION BY \"LIST\" ( c1 )` give one tree (quoted keyword read as the strategy keyword; no receipt (gram.y reads the strategy as an identifier compared case-insensitively, so a recorded case could settle it)). `CREATE TABLE t1 ( ) PARTITION BY RANGE ( c1 )` and `CREATE TABLE t1 ( ) PARTITION BY \"RANGE\" ( c1 )` give one tree (quoted keyword read as the strategy keyword; no receipt (gram.y reads the strategy as an identifier compared case-insensitively, so a recorded case could settle it))."
+
+[review.fingerprints]
+"pg.ddl.create-table.table-name" = "4dbdfbbde417a2e972d4d2b2601454d6fe2e52b2a159cd2a2003598ba9c97a80"
+
+[review.definitions]
+"pg.ddl.create-table.table-name" = "57f909724ffe328ed49bdf04700159351a3fdb25aeff5d32effe72243aa9502a"
+
+[[review]]
+id = "pg-ddl-031"
+family = "ddl"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.ddl.create-trigger",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `CREATE CONSTRAINT TRIGGER t1 AFTER INSERT ON t1 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION f1 ( )` and `CREATE CONSTRAINT TRIGGER t1 AFTER INSERT ON t1 INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION f1 ( )` give one tree (no page says INITIALLY DEFERRED implies DEFERRABLE (create_trigger.sgml:318 defers to CREATE TABLE, create_table.sgml:1371, 1393)). `CREATE CONSTRAINT TRIGGER t1 AFTER INSERT ON t1 DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION f1 ( )` and `CREATE CONSTRAINT TRIGGER t1 AFTER INSERT ON t1 INITIALLY DEFERRED DEFERRABLE FOR EACH ROW EXECUTE FUNCTION f1 ( )` give one tree (INITIALLY DEFERRED DEFERRABLE is outside the synopsis order (create_trigger.sgml:28); no line says the order is free)."
+
+[review.fingerprints]
+"pg.ddl.create-trigger" = "0570c63a184668a55847ec5081014a7eb1ff435a9fe7a667a315044881b3b3ab"
+
+[review.definitions]
+"pg.ddl.create-trigger" = "1fad79738cfd0d499af7c6354af86b8711d887a4cec4ae095386c011c071030b"
+
+[[review]]
+id = "pg-ddl-032"
+family = "ddl"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.ddl.create-type.input-output",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `CREATE TYPE t1 ( INPUT = v1 , OUTPUT = v1 , COLLATABLE = 'true' )` and `CREATE TYPE t1 ( INPUT = v1 , OUTPUT = v1 , COLLATABLE = true )` give one tree (no page says COLLATABLE = 'true' equals true; both receipts stop at the missing type)."
+
+[review.fingerprints]
+"pg.ddl.create-type.input-output" = "6fb318e1cbfbe16166eca90d105bc70ca9e3f4dcc85368135fbac61305109144"
+
+[review.definitions]
+"pg.ddl.create-type.input-output" = "7603d45e2d2d86148495fb4e8188d48b3042345413fb15fc69e7430abc22650e"
