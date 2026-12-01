@@ -1568,3 +1568,40 @@ pub const CLIENT_ENCODING_SETTING: &str = "client_encoding";
 pub const UTF8_ENCODING_NAMES: &[&str] = &["utf8", "unicode"];
 /// The statement that rolls back to a savepoint, which DuckDB cannot run.
 pub const ROLLBACK_TO: &str = "ROLLBACK TO";
+/// The expression kinds DuckDB evaluates every operand of: a parameter read through only these is read whenever a macro's body is.
+pub const EAGER_KINDS: &[&str] = &[
+    "paren",
+    "cast",
+    "neg",
+    "pos",
+    "add",
+    "sub",
+    "mul",
+    "concat",
+    "eq",
+    "neq",
+    "lt",
+    "lte",
+    "gt",
+    "gte",
+    "null_safe_eq",
+    "null_safe_neq",
+    "not",
+    "is_null",
+    "is_true",
+    "is_false",
+];
+/// The node of a NULL constant.
+pub const NULL_NODE: &str = "null";
+/// The utility statements that open an explicit transaction.
+pub const TRANSACTION_STARTS: &[&str] = &["BEGIN", "START TRANSACTION"];
+/// The statements whose expressions PostgreSQL evaluates when the statement itself runs; any other keeps them for a later statement, as a prepared statement, a view or a column default does.
+pub const RUN_NOW_STATEMENTS: &[&str] = &[
+    "insert",
+    "update",
+    "delete",
+    "merge",
+    "select",
+    "truncate",
+    "utility_statement",
+];

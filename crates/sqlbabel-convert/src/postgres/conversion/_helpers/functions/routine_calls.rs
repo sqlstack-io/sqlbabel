@@ -11,7 +11,7 @@ use crate::postgres::conversion::_helpers::support::tree::{
     field, flag, list, node_kind, refused_function, understood,
 };
 use crate::postgres::conversion::constants::{
-    NON_IMMUTABLE_FUNCTIONS, PUBLIC_SCHEMA, ROUTINE_RULE,
+    NON_IMMUTABLE_FUNCTIONS, NULL_NODE, PUBLIC_SCHEMA, ROUTINE_RULE,
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
@@ -63,8 +63,10 @@ fn converted_call(payload: &Value, routine: &Routine, site: Site<'_>) -> Result<
             ),
         ));
     }
+    let null_argument = args.iter().any(holds_null);
     let mut written: Vec<String> = Vec::new();
-    for (argument, (_, target)) in args.iter().zip(&routine.parameters) {
+    for (index, (argument, (parameter, target))) in args.iter().zip(&routine.parameters).enumerate()
+    {
         if matches!(
             node_kind(argument),
             Some(("named_argument" | "variadic", _))
@@ -83,6 +85,14 @@ fn converted_call(payload: &Value, routine: &Routine, site: Site<'_>) -> Result<
             ));
         }
         let value = expression(argument, site)?;
+        if (null_argument || !routine.evaluates(index)) && !settled(argument, &value) {
+            return Err(refused_function(
+                name,
+                format!(
+                    "the macro may never evaluate the argument for `{parameter}`, where PostgreSQL folds a constant argument when it plans the call and raises any error it hits"
+                ),
+            ));
+        }
         if !implicit(&value, *target) {
             return Err(refused_function(
                 name,
@@ -100,6 +110,26 @@ fn converted_call(payload: &Value, routine: &Routine, site: Site<'_>) -> Result<
         data_type: routine.returns,
         literal: None,
     })
+}
+
+/// Whether `node` holds a NULL constant, which lets DuckDB fold an operator over it to NULL without evaluating the other operand, so a macro may skip every other argument.
+fn holds_null(node: &Value) -> bool {
+    match node {
+        Value::Array(items) => items.iter().any(holds_null),
+        Value::Object(fields) => fields
+            .iter()
+            .any(|(key, value)| key == NULL_NODE || holds_null(value)),
+        _ => false,
+    }
+}
+
+/// Whether `argument` can raise no error however PostgreSQL evaluates it: a column, NULL, or a literal the converter has read.
+fn settled(argument: &Value, value: &Emitted) -> bool {
+    value.literal.is_some()
+        || matches!(
+            node_kind(argument),
+            Some(("column" | "null" | "literal" | "boolean", _))
+        )
 }
 
 /// Whether PostgreSQL passes `value` to a `target` parameter without an explicit cast: the same type, NULL, an untyped string, a wider integer, a float from an integer, or `double precision` from `real`.

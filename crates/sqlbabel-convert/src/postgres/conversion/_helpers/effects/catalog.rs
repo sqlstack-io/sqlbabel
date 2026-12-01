@@ -15,13 +15,15 @@ use crate::postgres::conversion::constants::{
 };
 use crate::postgres::conversion::models::{Emitted, Literal, PostgresType};
 
-/// A table or view the case defined: its name as `schema.name` or `name`, its columns, and its serial columns, each owning the sequence it draws from.
+/// A table or view the case defined: its name as `schema.name` or `name`, its columns, its serial columns, each owning the sequence it draws from, and whether it holds a comment.
 #[derive(Clone, Debug)]
 pub(crate) struct Relation {
     pub(crate) name: String,
     pub(crate) columns: Columns,
     pub(crate) view: bool,
     pub(crate) serials: Vec<String>,
+    /// Whether a comment is set on it or a column of it, which DuckDB's CREATE OR REPLACE VIEW drops and PostgreSQL keeps.
+    pub(crate) commented: bool,
 }
 
 /// The relations, sequences, schemas and prepared statements an effect case's setup and statements defined, and whether a transaction is open.
@@ -41,6 +43,8 @@ pub(crate) struct Catalog {
     pub(crate) savepoints: Vec<String>,
     /// Whether the script rolls back to a savepoint anywhere, read before any statement converts.
     pub(crate) partial_rollback: bool,
+    /// Whether the script opens an explicit transaction anywhere, read before any statement converts.
+    pub(crate) explicit_transaction: bool,
     /// What the case had defined when the open transaction began, `None` outside one.
     pub(crate) before_transaction: Option<Box<Catalog>>,
     /// The parameter types of the statement a PREPARE is converting, by position; `None` outside one.

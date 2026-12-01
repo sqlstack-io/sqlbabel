@@ -16,7 +16,7 @@ use crate::postgres::conversion::_helpers::effects::rows::{
 use crate::postgres::conversion::_helpers::effects::session::utility;
 use crate::postgres::conversion::_helpers::support::tree::{node_kind, refused};
 use crate::postgres::conversion::constants::{
-    MAX_TREE_DEPTH, ROLLBACK_TO, STATEMENT_CLOCK_FUNCTION,
+    MAX_TREE_DEPTH, RUN_NOW_STATEMENTS, STATEMENT_CLOCK_FUNCTION,
 };
 
 /// `tree` as DuckDB SQL, the catalog updated with what it defines.
@@ -32,26 +32,29 @@ pub(crate) fn effect_statement(
     }
     let node = serde_json::to_value(tree)
         .map_err(|error| refused("statement", format!("the tree does not serialise: {error}")))?;
-    if catalog.before_transaction.is_some() && calls(&node, STATEMENT_CLOCK_FUNCTION) {
+    let deferred = catalog.explicit_transaction
+        && !matches!(node_kind(&node), Some((kind, _)) if RUN_NOW_STATEMENTS.contains(&kind));
+    if (catalog.before_transaction.is_some() || deferred) && calls(&node, STATEMENT_CLOCK_FUNCTION)
+    {
         return Err(refused(
             "statement",
             format!(
-                "no rule converts {STATEMENT_CLOCK_FUNCTION} inside an explicit transaction, where PostgreSQL reads each statement's start and DuckDB's now() the transaction's"
+                "no rule converts {STATEMENT_CLOCK_FUNCTION} inside an explicit transaction, or kept by a prepared statement, view or definition of a script that opens one, where PostgreSQL reads each statement's start and DuckDB's now() the transaction's"
             ),
         ));
     }
     converted(&node, (catalog, log))
 }
 
-/// Whether `tree` is a `ROLLBACK TO` a savepoint; a tree that does not serialise is none, as its own conversion refuses it.
-pub(crate) fn rolls_back_to(tree: &Expression) -> bool {
+/// Whether `tree` is a utility statement of one of `kinds`, such as `ROLLBACK TO` a savepoint or `BEGIN`; a tree that does not serialise is none, as its own conversion refuses it.
+pub(crate) fn utility_of(kinds: &[&str], tree: &Expression) -> bool {
     let Ok(node) = serde_json::to_value(tree) else {
         return false;
     };
     matches!(
         node_kind(&node),
         Some(("utility_statement", utility))
-            if utility.get("kind").and_then(Value::as_str) == Some(ROLLBACK_TO)
+            if utility.get("kind").and_then(Value::as_str).is_some_and(|kind| kinds.contains(&kind))
     )
 }
 

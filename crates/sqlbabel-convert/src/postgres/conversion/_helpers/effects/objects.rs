@@ -51,6 +51,7 @@ pub(crate) fn create_table(
             columns,
             view: false,
             serials: Vec::new(),
+            commented: false,
         })?;
         return Ok(format!("CREATE TABLE {} AS {sql}", written_name(&name)));
     }
@@ -100,6 +101,7 @@ pub(crate) fn create_table(
         columns,
         view: false,
         serials,
+        commented: false,
     })?;
     Ok(format!(
         "CREATE TABLE {if_not_exists}{} ({})",
@@ -130,6 +132,13 @@ pub(crate) fn create_view(
                     .to_owned(),
             ));
         }
+        if existing.commented {
+            return Err(refused(
+                "create_view",
+                "CREATE OR REPLACE VIEW of a view holding a comment, which DuckDB's new view drops and PostgreSQL's keeps"
+                    .to_owned(),
+            ));
+        }
         catalog.relations.retain(|relation| relation.name != name);
     }
     catalog.add(Relation {
@@ -137,6 +146,7 @@ pub(crate) fn create_view(
         columns,
         view: true,
         serials: Vec::new(),
+        commented: false,
     })?;
     let replace = match or_replace {
         true => "OR REPLACE ",
@@ -822,6 +832,13 @@ pub(crate) fn comment(
             ));
         }
     };
+    for relation in catalog
+        .relations
+        .iter_mut()
+        .filter(|relation| relation.name == name)
+    {
+        relation.commented = true;
+    }
     Ok(format!("COMMENT ON {kind} {target} IS {text}"))
 }
 

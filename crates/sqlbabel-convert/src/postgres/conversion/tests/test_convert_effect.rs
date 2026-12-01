@@ -256,6 +256,43 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: "no rule converts statement_timestamp inside an explicit transaction",
         },
         EffectTestCase {
+            description: "statement_timestamp() in a prepared statement of a script that opens a transaction, which EXECUTE may run inside it",
+            setup: &["CREATE TABLE t (a boolean)"],
+            statements: &[
+                "PREPARE p AS INSERT INTO t SELECT statement_timestamp() IS NOT NULL",
+                "BEGIN",
+                "EXECUTE p",
+                "COMMIT",
+            ],
+            expected_statements: &[],
+            expected_refusal: "kept by a prepared statement, view or definition of a script that opens one",
+        },
+        EffectTestCase {
+            description: "statement_timestamp() in a view of a script that opens a transaction, which a read may reach inside it",
+            setup: &["CREATE TABLE t (a boolean)"],
+            statements: &[
+                "CREATE VIEW v AS SELECT statement_timestamp() IS NOT NULL AS s",
+                "BEGIN",
+                "INSERT INTO t SELECT s FROM v",
+                "COMMIT",
+            ],
+            expected_statements: &[],
+            expected_refusal: "kept by a prepared statement, view or definition of a script that opens one",
+        },
+        EffectTestCase {
+            description: "statement_timestamp() in a prepared statement of a script that opens no transaction converts",
+            setup: &["CREATE TABLE t (a boolean)"],
+            statements: &[
+                "PREPARE p AS INSERT INTO t SELECT statement_timestamp() IS NOT NULL",
+                "EXECUTE p",
+            ],
+            expected_statements: &[
+                "PREPARE \"p\" AS INSERT INTO \"t\" SELECT (now() IS NOT NULL) AS \"c1\"",
+                "EXECUTE \"p\"()",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
             description: "RESET ALL returns settings DuckDB has no counterpart of",
             setup: &[],
             statements: &["RESET ALL"],
@@ -517,6 +554,101 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             statements: &["CREATE FUNCTION w(a integer) RETURNS bigint RETURN a * 2"],
             expected_statements: &[
                 "CREATE MACRO \"w\"(\"a\" INTEGER) AS CAST((\"a\" * 2) AS BIGINT)",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "a constant argument the body never reads, which PostgreSQL folds and raises on when it plans the call, is refused",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &[
+                "CREATE FUNCTION f(a integer) RETURNS integer RETURN 1",
+                "INSERT INTO t VALUES (f(1 / 0))",
+            ],
+            expected_statements: &[],
+            expected_refusal: "the macro may never evaluate the argument for `a`",
+        },
+        EffectTestCase {
+            description: "a constant argument the body reads only in a CASE branch is refused",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &[
+                "CREATE FUNCTION g(a integer, b integer) RETURNS integer RETURN CASE WHEN a > 0 THEN b END",
+                "INSERT INTO t VALUES (g(0, 1 / 0))",
+            ],
+            expected_statements: &[],
+            expected_refusal: "the macro may never evaluate the argument for `b`",
+        },
+        EffectTestCase {
+            description: "a STRICT function's second argument, which its NULL test may skip, is refused when it can raise",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &[
+                "CREATE FUNCTION g(a integer, b integer) RETURNS integer STRICT RETURN a + b",
+                "INSERT INTO t VALUES (g(NULL, 1 / 0))",
+            ],
+            expected_statements: &[],
+            expected_refusal: "the macro may never evaluate the argument for `b`",
+        },
+        EffectTestCase {
+            description: "a NULL argument, which lets DuckDB fold the body's operator without evaluating the other, refuses a raising one",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &[
+                "CREATE FUNCTION h(a integer, b integer) RETURNS integer RETURN a + b",
+                "INSERT INTO t VALUES (h(2147483647 + 1, CAST(NULL AS integer)))",
+            ],
+            expected_statements: &[],
+            expected_refusal: "the macro may never evaluate the argument for `a`",
+        },
+        EffectTestCase {
+            description: "replacing a function a view may call by a body that stops reading a parameter is refused",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &[
+                "CREATE FUNCTION f(a integer) RETURNS integer RETURN a",
+                "CREATE VIEW v AS SELECT f(2147483647 + 1) AS x",
+                "CREATE OR REPLACE FUNCTION f(a integer) RETURNS integer RETURN 1",
+            ],
+            expected_statements: &[],
+            expected_refusal: "would leave an argument unevaluated that its body evaluated",
+        },
+        EffectTestCase {
+            description: "a literal for a parameter the body never reads, and a raising argument the body always reads, convert",
+            setup: &["CREATE TABLE t (a integer)"],
+            statements: &[
+                "CREATE FUNCTION f(a integer) RETURNS integer RETURN 1",
+                "CREATE FUNCTION same(a integer) RETURNS integer RETURN a",
+                "INSERT INTO t VALUES (f(5)), (same(2147483647 + 1))",
+            ],
+            expected_statements: &[
+                "CREATE MACRO \"f\"(\"a\" INTEGER) AS 1",
+                "CREATE MACRO \"same\"(\"a\" INTEGER) AS \"a\"",
+                "INSERT INTO \"t\" VALUES (\"f\"(5)), (\"same\"((2147483647 + 1)))",
+            ],
+            expected_refusal: "",
+        },
+        EffectTestCase {
+            description: "CREATE OR REPLACE VIEW of a view a column comment is on, which DuckDB's new view drops, is refused",
+            setup: &[
+                "CREATE TABLE t (a integer)",
+                "CREATE VIEW v AS SELECT a FROM t",
+            ],
+            statements: &[
+                "COMMENT ON COLUMN v.a IS 'q'",
+                "CREATE OR REPLACE VIEW v AS SELECT a FROM t",
+            ],
+            expected_statements: &[],
+            expected_refusal: "CREATE OR REPLACE VIEW of a view holding a comment",
+        },
+        EffectTestCase {
+            description: "a comment set after the view is replaced converts",
+            setup: &[
+                "CREATE TABLE t (a integer)",
+                "CREATE VIEW v AS SELECT a FROM t",
+            ],
+            statements: &[
+                "CREATE OR REPLACE VIEW v AS SELECT a FROM t",
+                "COMMENT ON VIEW v IS 'q'",
+            ],
+            expected_statements: &[
+                "CREATE OR REPLACE VIEW \"v\" AS SELECT \"a\" AS \"a\" FROM \"t\"",
+                "COMMENT ON VIEW \"v\" IS 'q'",
             ],
             expected_refusal: "",
         },

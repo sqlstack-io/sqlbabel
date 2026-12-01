@@ -51,6 +51,18 @@ pub(crate) struct Routine {
     pub(crate) result: String,
     /// Whether a NULL argument returns NULL without evaluating the body, as `STRICT` declares.
     pub(crate) strict: bool,
+    /// For each parameter, whether the body reads it on every evaluation, outside any branch, short circuit or subquery that DuckDB may leave unevaluated.
+    pub(crate) evaluated: Vec<bool>,
+}
+
+impl Routine {
+    /// Whether every call evaluates the argument for parameter `index`: under `STRICT` only the first, whose `IS NULL` test always runs, else each the body reads outside any branch.
+    pub(crate) fn evaluates(&self, index: usize) -> bool {
+        match self.strict {
+            true => index == 0,
+            false => self.evaluated.get(index) == Some(&true),
+        }
+    }
 }
 
 impl Scope {
