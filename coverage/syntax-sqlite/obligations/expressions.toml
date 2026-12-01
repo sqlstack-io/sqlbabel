@@ -3891,6 +3891,13 @@ anchor = "doc.syntax.over-clause / Syntax"
 note = "control: a CTE the query reads through another CTE is compiled, and its undefined window refused"
 
 [[obligation]]
+id = "sl.expressions.over-clause.o040"
+kind = "positive"
+required = true
+anchor = "doc.syntax.over-clause / Syntax"
+note = "control: a side of AND 0 that calls a function is not folded, so the sub-select is compiled and its undefined window refused"
+
+[[obligation]]
 id = "sl.expressions.raise-function.o001"
 kind = "positive"
 required = true

@@ -3143,3 +3143,13 @@ sql = "WITH x AS ( SELECT count ( * ) OVER w9 AS y FROM t1 ) , z AS ( SELECT * F
 expect = "accept"
 stage = "semantic"
 context = "raw"
+
+[[limit]]
+form = "sl.expressions.over-clause"
+kind = "positive"
+note = "control: a side of AND 0 that calls a function is not folded, so the sub-select is compiled and its undefined window refused"
+anchor = "doc.syntax.over-clause / Syntax"
+sql = "SELECT 0 AND abs ( ( SELECT count ( * ) OVER w9 FROM t1 ) )"
+expect = "accept"
+stage = "semantic"
+context = "raw"
