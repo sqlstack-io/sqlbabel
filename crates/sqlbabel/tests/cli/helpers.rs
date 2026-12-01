@@ -114,7 +114,7 @@ pub(crate) fn converted_run_error(sql: &str) -> Option<String> {
     let converted = String::from_utf8_lossy(&output.stdout);
     let connection = duckdb::Connection::open_in_memory().expect("DuckDB opens");
     connection
-        .execute_batch("SET TimeZone = 'Etc/UTC'")
+        .execute_batch("SET TimeZone = 'UTC'")
         .expect("UTC session");
     let query = after_setup(&connection, &converted);
     connection
