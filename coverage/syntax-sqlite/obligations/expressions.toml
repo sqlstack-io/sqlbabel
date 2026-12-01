@@ -3849,6 +3849,48 @@ anchor = "doc.syntax.over-clause / Syntax"
 note = "the bare name names the other window: OVER ( w1 ) takes the ordered one, whose first count is 1, so json ( 'x' ) fails at run time"
 
 [[obligation]]
+id = "sl.expressions.over-clause.o034"
+kind = "positive"
+required = true
+anchor = "doc.syntax.over-clause / Syntax"
+note = "a sub-select beside AND 0, which sqlite3ExprAnd replaces with 0 before it is compiled: its undefined window is never resolved"
+
+[[obligation]]
+id = "sl.expressions.over-clause.o035"
+kind = "positive"
+required = true
+anchor = "doc.syntax.over-clause / Syntax"
+note = "a CTE no query reads, whose body is never compiled: its undefined window is never resolved"
+
+[[obligation]]
+id = "sl.expressions.over-clause.o036"
+kind = "positive"
+required = true
+anchor = "doc.syntax.over-clause / Syntax"
+note = "a CTE read only by a CTE no query reads: neither body is compiled"
+
+[[obligation]]
+id = "sl.expressions.over-clause.o037"
+kind = "positive"
+required = true
+anchor = "doc.syntax.over-clause / Syntax"
+note = "control: OR 0 is not folded, so the sub-select is compiled and its undefined window refused"
+
+[[obligation]]
+id = "sl.expressions.over-clause.o038"
+kind = "positive"
+required = true
+anchor = "doc.syntax.over-clause / Syntax"
+note = "control: -0 is not the integer literal sqlite3ExprAnd folds, so the sub-select is compiled and its undefined window refused"
+
+[[obligation]]
+id = "sl.expressions.over-clause.o039"
+kind = "positive"
+required = true
+anchor = "doc.syntax.over-clause / Syntax"
+note = "control: a CTE the query reads through another CTE is compiled, and its undefined window refused"
+
+[[obligation]]
 id = "sl.expressions.raise-function.o001"
 kind = "positive"
 required = true
