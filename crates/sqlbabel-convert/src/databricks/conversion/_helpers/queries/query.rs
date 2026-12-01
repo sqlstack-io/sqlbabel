@@ -861,9 +861,9 @@ fn from(
         source(first, tables, log)?,
         rest,
         &views,
-        (log, reads_values),
+        (log, reads_values, derived),
     )?;
-    Ok((Scope { derived, ..scope }, Some(sql)))
+    Ok((scope, Some(sql)))
 }
 
 /// Whether a column of the relation `node` may read an expression a query defines: a subquery, a PIVOT or UNPIVOT, or a common table or view a query defines.
