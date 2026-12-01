@@ -30,7 +30,7 @@ PYTHON_TYPED := scripts tests/unit/scripts python/src $(PYTHON_API_TESTS)
 PYTHON_TESTS := tests/unit/scripts $(PYTHON_API_TESTS)
 endif
 
-.PHONY: distribution-notices python-runtime-copy format rust-lint python-check fensu syntax-coverage website-figures website-figures-update website-examples depth-probe depth-probe-debug instruction-counts instruction-baseline gate-build engine-free bundled-extensions dialect-builds generate-cases generated-cases generate-syntax-cases syntax-obligations syntax-cases dialect-cases dialect-validate corpus-rerecord corpus-verdicts corpus-verdicts-baseline generate-referee-cases referee-cases referee-pending translation-files translation-results help pending check-syntax record-syntax check-convert record-convert sql-sizes sql-size-baseline sql-benchmark check-ci check-merge test test-rust test-python python-build python-module python-api python-wheel verify-recorded verify-changed replay-scope test-crate check-pr-metadata evidence-clone evidence-refresh evidence-pin evidence-pin-check clutter-guard census-duckshop fuzz-smoke gate gate-parallel census duckshop-compiled duckshop-measure
+.PHONY: distribution-notices python-runtime-copy format rust-lint python-check fensu syntax-coverage website-figures website-figures-update website-examples depth-probe depth-probe-debug instruction-counts instruction-baseline gate-build engine-free bundled-extensions dialect-builds generate-cases generated-cases generate-syntax-cases syntax-obligations syntax-cases dialect-cases dialect-validate corpus-rerecord corpus-verdicts corpus-verdicts-baseline generate-referee-cases referee-cases referee-pending translation-files translation-results help pending check-syntax record-syntax check-convert record-convert sql-sizes sql-size-baseline sql-benchmark check-ci check-merge test test-rust test-python python-build python-module python-api python-wheel verify-recorded verify-dialect verify-changed replay-scope test-crate check-pr-metadata evidence-clone evidence-refresh evidence-pin evidence-pin-check clutter-guard census-duckshop fuzz-smoke gate gate-parallel census duckshop-compiled duckshop-measure
 
 format:
 	cargo fmt --all
@@ -387,6 +387,27 @@ verify-recorded: python-module ## Replay every recorded translation on DuckDB; c
 	  --translation-statements $(TRANSLATION_STATEMENTS) --sql-sizes $(SQL_SIZES)
 	$(MAKE) translation-results
 	$(MAKE) sql-sizes
+	@set -e; for dialect in $(VERIFY_DIALECTS); do $(MAKE) --no-print-directory verify-dialect DIALECT=$$dialect; done
+
+# The other source dialects' recorded translations, each replayed under its own policy and measured
+# against coverage/translation-<dialect>/results-baseline.json and the baseline at RESULTS_BASE.
+# Rules and equivalences are Snowflake's, so --require-verified applies to its replay only.
+VERIFY_DIALECTS ?= databricks postgres sqlite
+DIALECT_STATEMENTS = target/translation-statements-$(DIALECT).json
+DIALECT_RESULTS_BASE_FILE = target/translation-results-base-$(DIALECT).json
+DIALECT_REPLAY_FLAGS = $(if $(REPLAY_CACHE),--replay-cache $(REPLAY_CACHE:.json=-$(DIALECT).json) \
+  --replay-scope $(shell uv run --no-sync python -m scripts.select_replay digest))
+verify-dialect: python-module
+	@test -n "$(filter $(DIALECT),$(VERIFY_DIALECTS))" || { echo "$@: name DIALECT, one of $(VERIFY_DIALECTS)" >&2; exit 2; }
+	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(GATE_DIR)/sqlbabel verify --strict-errors \
+	  --evidence crates/sqlbabel-policy/policy-$(DIALECT).toml --python $(VERIFY_PYTHON) $(DIALECT_REPLAY_FLAGS) \
+	  $(call convert_paths,$(DIALECT)) --translation-statements $(DIALECT_STATEMENTS)
+	@if git show $(RESULTS_BASE):coverage/translation-$(DIALECT)/results-baseline.json > $(DIALECT_RESULTS_BASE_FILE) 2>/dev/null; \
+	  then against="--against $(DIALECT_RESULTS_BASE_FILE)"; \
+	  else echo "verify-dialect: $(RESULTS_BASE) has no $(DIALECT) baseline; checking the committed one only"; against=; fi; \
+	  $(GATE_DIR)/syntax-coverage results $(DIALECT_STATEMENTS) --root $(call suite_dir,syntax,$(DIALECT)) \
+	    --evidence $(call syntax_evidence_dir,$(DIALECT)) --cases $(call convert_dir,$(DIALECT),cases) \
+	    --policy crates/sqlbabel-policy/policy-$(DIALECT).toml $$against
 
 verify-changed: ## Replay only the recorded cases whose conversion changed since the last verify-changed.
 	$(MAKE) verify-recorded REPLAY_CACHE=$(or $(REPLAY_CACHE),target/replay-cache.json)
