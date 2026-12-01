@@ -160,12 +160,15 @@ receipt's later stage, and an observed case its receipt's outcome.
 coverage/syntax-postgres`), bound to catalogue commit 28317bc0 and to the Postgres parser's tree
 on `wip/pg-mega` 406d2736 (tree 456f03b3), where `local_parser = "postgres"` runs that
 parser's strict entry point in the checker's isolated worker: any parser error rejects the case.
-It claims all 22,729 obligations and 1,331 of the 1,555 forms. `pg.dml.insert` has changes
-requested because its tree stores ON CONFLICT's DO NOTHING as a name. The other 223 have changes
-requested: functions whose only valid cases fill a typed argument with a literal of the wrong kind,
-call a window or grouping function without OVER or GROUP BY, call a table function outside FROM,
-or pass `VARIADIC 1` where the page documents a plain argument list, so their documented use is
-never tested. A statement the parser keeps as an opaque command is never verified. No case Postgres
+It claims 22,793 of the 22,794 obligations and 1,514 of the 1,555 forms. The unmet obligation is
+`pg.functions.binarystring.trim-from.o018`: its case omits the bytes to remove and expects a parser
+refusal, but PostgreSQL parses the call and refuses it only when resolving the function. The 41
+forms left unverified have changes requested. `pg.dml.insert`'s tree stores ON CONFLICT's DO
+NOTHING as a name. The other 40 have: special syntax such as SUBSTRING, POSITION, OVERLAY and TRIM
+lowered to a plain call that loses its keywords, keywords stored as names in XMLSERIALIZE,
+JSON_SERIALIZE and the json(b)_to_record(set) column list, typed arguments filled only with a
+literal PostgreSQL refuses on type, and functions the page calls in FROM tested only in the SELECT
+list. A statement the parser keeps as an opaque command is never verified. No case Postgres
 rejects is accepted by the parser, so `syntax-coverage diff
 coverage/syntax-postgres/baseline.json --root coverage/syntax-postgres` fails on any regression
 from here.
