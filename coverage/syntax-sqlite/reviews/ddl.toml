@@ -217,19 +217,16 @@ parser_tree = "057fa8dd8508e3a0ff62028b95b4cd57893742ed"
 reviewed_utc = "2026-12-01T13:21:40Z"
 verdict = "approved"
 forms = [
-  "sl.ddl.create-table-stmt.columns",
   "sl.ddl.stricttables.strict-column-types",
   "sl.ddl.table-options",
 ]
-resolves = ["sl-ddl-004", "sl-ddl-005", "sl-ddl-006"]
+resolves = ["sl-ddl-005", "sl-ddl-006"]
 note = "Re-read on the one point the earlier review held against it: the keyword is kept as a fixed label at the head of a clause pair (STRICT, WITHOUT ROWID, INDEXED BY, NOT INDEXED, USING, INTO). That label can only be the keyword, since no case writes a name there and quoting the keyword is refused, and the trees keep every distinct text apart: the one-token screen finds only SQLite's own equivalences (one name in double quotes, backquotes or single quotes, and = beside ==), and no two of the form's cases share a tree. Fingerprints and definitions are those of the earlier full review; its other findings held, so the form is approved."
 
 [review.fingerprints]
-"sl.ddl.create-table-stmt.columns" = "3f5222054a8886e8226c8eb1b818020d3f59d46f36f1ba28184e6e205c622967"
 "sl.ddl.stricttables.strict-column-types" = "ba247cd370e01101597a9a079684b7f3c946e1ca5af536077f7ea950b778a422"
 "sl.ddl.table-options" = "f207e0bc44dc492a41b3d6317db94d1102172beed177df098d9113f9708ac99c"
 
 [review.definitions]
-"sl.ddl.create-table-stmt.columns" = "1cdefa7e5692bb67789d0bffd4595513183239b92d6eda33cf50e446f4a9bfa3"
 "sl.ddl.stricttables.strict-column-types" = "be3b939778cd49ac2f74a863cdad34eefc973a95e0c39379e2209e7202cadbdd"
 "sl.ddl.table-options" = "18ce108f7377eb36ded7266992dab52e395339ff46b0a4b62076c4f45b5091f8"
