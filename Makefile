@@ -397,7 +397,7 @@ DIALECT_STATEMENTS = target/translation-statements-$(DIALECT).json
 DIALECT_RESULTS_BASE_FILE = target/translation-results-base-$(DIALECT).json
 DIALECT_REPLAY_FLAGS = $(if $(REPLAY_CACHE),--replay-cache $(REPLAY_CACHE:.json=-$(DIALECT).json) \
   --replay-scope $(shell uv run --no-sync python -m scripts.select_replay digest))
-verify-dialect: python-module
+verify-dialect: python-module gate-build
 	@test -n "$(filter $(DIALECT),$(VERIFY_DIALECTS))" || { echo "$@: name DIALECT, one of $(VERIFY_DIALECTS)" >&2; exit 2; }
 	LD_LIBRARY_PATH=$(abspath $(PYTHON_PACKAGE)) $(GATE_DIR)/sqlbabel verify --strict-errors \
 	  --evidence crates/sqlbabel-policy/policy-$(DIALECT).toml --python $(VERIFY_PYTHON) $(DIALECT_REPLAY_FLAGS) \

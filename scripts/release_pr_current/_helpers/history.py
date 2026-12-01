@@ -99,8 +99,8 @@ def excluded_paths(config: dict[str, Any]) -> tuple[str, ...]:
 
 
 def only_excluded(*, files: list[str], excluded: tuple[str, ...]) -> bool:
-    """Whether a commit changes files and all of them sit under an excluded path."""
-    return bool(files) and bool(excluded) and all(path.startswith(excluded) for path in files)
+    """Whether Release Please drops a commit from the root package: with excluded paths, every file it changes sits under one, which an empty commit meets."""
+    return bool(excluded) and all(path.startswith(excluded) for path in files)
 
 
 def git(*, repo: Path, arguments: tuple[str, ...]) -> str:

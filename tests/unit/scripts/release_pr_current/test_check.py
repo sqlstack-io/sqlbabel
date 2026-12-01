@@ -127,7 +127,7 @@ _MENTIONS_BREAKING: HistoryCommit = HistoryCommit(
             expected_exit_code=0,
         ),
         ReleasePrCurrentTestCase(
-            description="an empty releasable squash needs an entry, a breaking mention does not",
+            description="an empty squash, which excluded paths drop, and a breaking mention",
             commits=(
                 _PREVIOUS_RELEASE,
                 _VARIANT,
@@ -137,8 +137,8 @@ _MENTIONS_BREAKING: HistoryCommit = HistoryCommit(
                 release_commit("variant"),
             ),
             base="variant",
-            expected_unlisted=("empty",),
-            expected_exit_code=1,
+            expected_unlisted=(),
+            expected_exit_code=0,
         ),
         ReleasePrCurrentTestCase(
             description="a hidden type with a Release-As footer needs an entry",
