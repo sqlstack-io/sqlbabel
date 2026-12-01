@@ -61,7 +61,7 @@ fensu:
 # current parser no longer supports, or a catalogue change the baseline was not re-recorded for.
 # The dialects whose syntax claims check-ci holds to their baseline, through `make check-syntax`.
 # REQUIRE_BASELINE=1 fails instead of falling back to `summary`, which does not compare with one.
-CHECK_SYNTAX_DIALECTS ?= snowflake sqlite duckdb
+CHECK_SYNTAX_DIALECTS ?= snowflake sqlite duckdb postgres clickhouse
 
 syntax-coverage: gate-build
 	@set -e; for dialect in $(CHECK_SYNTAX_DIALECTS); do \

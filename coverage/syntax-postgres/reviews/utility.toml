@@ -111,3 +111,20 @@ note = "Read in full against the PostgreSQL 18.6 documentation (release SGML), t
 
 [review.definitions]
 "pg.utility.deallocate" = "36e46cc6dc73914c87d390301b7d2a019354d94436d9406bad0ed4d44b336a37"
+
+[[review]]
+id = "pg-utility-003"
+family = "utility"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T05:30:00Z"
+verdict = "approved"
+forms = [
+  "pg.utility.call",
+]
+note = "re-bound: set_quantifier rename, diff-checked. Not re-read: scripts/check_rebound_reviews.py found every parse tree of these forms' cases equal to the one the earlier approved review fingerprinted, but for each call's distinct flag read as set_quantifier (true as distinct, false as none, or all where the SQL writes ( ALL); no case, receipt, obligation or definition changed."
+
+[review.fingerprints]
+"pg.utility.call" = "bd73fa92f35487a84d6379df4179335ba43e1577d7397b474910b9e692ef3927"
+
+[review.definitions]
+"pg.utility.call" = "5a58a8b7dbf93abe7372219c7318cae9c3812289fd7b2d82886556bf1ebb4af2"
