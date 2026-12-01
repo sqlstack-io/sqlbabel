@@ -456,6 +456,8 @@ impl Parser {
             };
             let trailing_comments = self.previous_trailing_comments().to_vec();
             TableRef {
+                indexed_by: None,
+                not_indexed: false,
                 parenthesized: false,
                 sample_call: None,
                 name,
@@ -486,6 +488,8 @@ impl Parser {
         } else {
             let trailing_comments = self.previous_trailing_comments().to_vec();
             TableRef {
+                indexed_by: None,
+                not_indexed: false,
                 parenthesized: false,
                 sample_call: None,
                 name: table_name,
@@ -615,6 +619,8 @@ impl Parser {
                 let name = self.expect_identifier_with_quoted()?;
                 let trailing_comments = self.previous_trailing_comments().to_vec();
                 TableRef {
+                    indexed_by: None,
+                    not_indexed: false,
                     parenthesized: false,
                     sample_call: None,
                     name,
@@ -645,6 +651,8 @@ impl Parser {
             } else {
                 let trailing_comments = self.previous_trailing_comments().to_vec();
                 TableRef {
+                    indexed_by: None,
+                    not_indexed: false,
                     parenthesized: false,
                     sample_call: None,
                     name: source_name,
@@ -722,6 +730,9 @@ impl Parser {
                 }
 
                 Some(Box::new(Expression::OnConflict(Box::new(OnConflict {
+                    do_nothing: false,
+                    do_update: Vec::new(),
+                    do_update_assignments: Vec::new(),
                     duplicate: Some(Box::new(Expression::Boolean(BooleanLiteral {
                         value: true,
                     }))),

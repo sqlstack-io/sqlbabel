@@ -507,6 +507,12 @@ fn given_an_effect_case_when_loading_then_its_shape_and_its_postgresql_scope_are
             expected_problem: None,
         },
         LoadTestCase {
+            description: "a bare SET NAMES, which sets no value, is refused",
+            replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
+            with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SET NAMES\"]\nstate = [{ table = \"t\" }]",
+            expected_problem: Some("is utility_statement SET, which an effect case may not run"),
+        },
+        LoadTestCase {
             description: "a path naming pg_catalog is refused",
             replace: "query = \"SELECT a FROM input ORDER BY a\"\norder = \"ordered\"\ntags = []",
             with: "tags = [\"effect\"]\n\n[case.effect]\nstatements = [\"SET search_path TO pg_catalog, public\"]\nstate = [{ table = \"t\" }]",

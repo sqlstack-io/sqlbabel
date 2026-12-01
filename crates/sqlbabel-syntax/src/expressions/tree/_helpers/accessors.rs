@@ -278,6 +278,7 @@ impl Expression {
             | Expression::AnalyzeDelete(_)
             | Expression::Attach(_)
             | Expression::Detach(_)
+            | Expression::CreateVirtualTable(_)
             | Expression::Install(_)
             | Expression::Summarize(_)
             | Expression::Pivot(_)

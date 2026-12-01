@@ -1,3 +1,5 @@
+#[path = "tests/helpers.rs"]
+mod helpers;
 #[path = "tests/test_depth.rs"]
 mod test_depth;
 #[path = "tests/test_parse.rs"]

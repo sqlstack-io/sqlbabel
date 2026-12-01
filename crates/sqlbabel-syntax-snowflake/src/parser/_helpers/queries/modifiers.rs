@@ -1057,6 +1057,9 @@ impl Parser {
         };
 
         Ok(Expression::OnConflict(Box::new(OnConflict {
+            do_nothing: false,
+            do_update: Vec::new(),
+            do_update_assignments: Vec::new(),
             duplicate: None,
             expressions: Vec::new(),
             action,
@@ -1106,6 +1109,8 @@ impl Parser {
         let table = if self.match_token(TokenType::Dot) {
             let second_name = self.expect_identifier_or_safe_keyword_with_quoted()?;
             TableRef {
+                indexed_by: None,
+                not_indexed: false,
                 parenthesized: false,
                 sample_call: None,
                 name: second_name,
@@ -1340,6 +1345,8 @@ impl Parser {
             if self.match_token(TokenType::Dot) {
                 let table_name = self.expect_identifier_with_quoted()?;
                 TableRef {
+                    indexed_by: None,
+                    not_indexed: false,
                     parenthesized: false,
                     sample_call: None,
                     name: table_name,
@@ -1369,6 +1376,8 @@ impl Parser {
                 }
             } else {
                 TableRef {
+                    indexed_by: None,
+                    not_indexed: false,
                     parenthesized: false,
                     sample_call: None,
                     name: second_name,
@@ -1411,6 +1420,8 @@ impl Parser {
                 if self.match_token(TokenType::Dot) {
                     let table_name = self.expect_identifier_with_quoted()?;
                     TableRef {
+                        indexed_by: None,
+                        not_indexed: false,
                         parenthesized: false,
                         sample_call: None,
                         name: table_name,
@@ -1440,6 +1451,8 @@ impl Parser {
                     }
                 } else {
                     TableRef {
+                        indexed_by: None,
+                        not_indexed: false,
                         parenthesized: false,
                         sample_call: None,
                         name: second_name,

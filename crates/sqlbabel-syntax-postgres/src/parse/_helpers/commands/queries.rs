@@ -215,13 +215,11 @@ impl Parser<'_> {
             let keyword_span = self.token_range(self.at);
             self.at += 2;
             let distinct: bool = self.eat_kw("distinct");
-            if !distinct {
-                self.eat_kw("all");
-            }
+            let all: bool = !distinct && self.eat_kw("all") && self.written;
             select.group_by = Some(GroupBy {
                 keyword_span,
                 expressions: self.comma_list(|parser| parser.group_item())?,
-                all: distinct.then_some(false),
+                all: (distinct || all).then_some(all),
                 totals: false,
                 comments: Vec::new(),
                 with_modifier: false,

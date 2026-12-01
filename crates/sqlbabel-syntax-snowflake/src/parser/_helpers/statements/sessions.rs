@@ -125,12 +125,14 @@ impl Parser {
             };
 
             Ok(Expression::Attach(Box::new(Attach {
+                database_keyword: false,
                 this: Box::new(this),
                 exists,
                 expressions,
             })))
         } else {
             Ok(Expression::Detach(Box::new(Detach {
+                database_keyword: false,
                 this: Box::new(this),
                 exists,
             })))

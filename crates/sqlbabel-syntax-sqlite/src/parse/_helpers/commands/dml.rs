@@ -7,8 +7,8 @@ use sqlbabel_syntax::expressions::queries::models::{Ordered, Select, Where, With
 use sqlbabel_syntax::expressions::statements::models::{Delete, Insert, Update};
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_nm};
-use crate::parse::_helpers::tree::nodes::{binary, clause, delete, insert, tuple, update, var};
-use crate::parse::constants::{DO_NOTHING, INDEXED_IN_TRIGGER, MAX_COLUMN, NOT_INDEXED_IN_TRIGGER};
+use crate::parse::_helpers::tree::nodes::{delete, insert, tuple, update};
+use crate::parse::constants::{INDEXED_IN_TRIGGER, MAX_COLUMN, NOT_INDEXED_IN_TRIGGER};
 
 /// An upsert: its first `ON CONFLICT` clause, the clauses after it, and its `RETURNING` items.
 type Upserts = (Option<Box<Expression>>, Vec<Expression>, Vec<Expression>);
@@ -142,6 +142,9 @@ impl Parser<'_> {
             self.at += 1;
             self.expect_kw("CONFLICT")?;
             let mut node: OnConflict = OnConflict {
+                do_nothing: false,
+                do_update: Vec::new(),
+                do_update_assignments: Vec::new(),
                 duplicate: None,
                 expressions: Vec::new(),
                 action: None,
@@ -165,23 +168,11 @@ impl Parser<'_> {
             }
             self.expect_kw("DO")?;
             if self.eat_kw("NOTHING") {
-                node.action = Some(Box::new(Expression::Identifier(Identifier::new(
-                    DO_NOTHING,
-                ))));
+                node.do_nothing = true;
             } else {
                 self.expect_kw("UPDATE")?;
                 self.expect_kw("SET")?;
-                let (pairs, assignments) = set_clauses(self.set_list()?);
-                let actions: Vec<Expression> = match assignments.is_empty() {
-                    true => pairs
-                        .into_iter()
-                        .map(|(column, value)| {
-                            binary(Expression::Eq, Expression::Identifier(column), value)
-                        })
-                        .collect(),
-                    false => assignments,
-                };
-                node.action = Some(Box::new(tuple(actions)));
+                (node.do_update, node.do_update_assignments) = set_clauses(self.set_list()?);
                 if self.eat_kw("WHERE") {
                     node.where_ = Some(Box::new(self.expression()?));
                 }
@@ -237,23 +228,27 @@ impl Parser<'_> {
         Ok(list)
     }
 
-    /// `indexed_opt`: `INDEXED BY nm` or `NOT INDEXED` as the table's hint; `tridxby` refuses both on a trigger's DML target.
-    pub(crate) fn indexed_option(&mut self, dml_target: bool) -> Parsing<Option<Expression>> {
-        let (hint, refusal): (Expression, &str) = if self.eat_kw("INDEXED") {
+    /// `indexed_opt`: `INDEXED BY nm` or `NOT INDEXED` on `table`; `tridxby` refuses both on a trigger's DML target.
+    pub(crate) fn indexed_option(
+        &mut self,
+        mut table: TableRef,
+        dml_target: bool,
+    ) -> Parsing<TableRef> {
+        let refusal: &str = if self.eat_kw("INDEXED") {
             self.expect_kw("BY")?;
-            let index: Identifier = self.name(is_nm)?;
-            let hint: Expression = clause("INDEXED BY", vec![Expression::Identifier(index)]);
-            (hint, INDEXED_IN_TRIGGER)
+            table.indexed_by = Some(Box::new(self.name(is_nm)?));
+            INDEXED_IN_TRIGGER
         } else if self.eat_kw("NOT") {
             self.expect_kw("INDEXED")?;
-            (var("NOT INDEXED"), NOT_INDEXED_IN_TRIGGER)
+            table.not_indexed = true;
+            NOT_INDEXED_IN_TRIGGER
         } else {
-            return Ok(None);
+            return Ok(table);
         };
         if dml_target && self.in_trigger {
             self.defer(self.error_with(refusal, self.offset(), true));
         }
-        Ok(Some(hint))
+        Ok(table)
     }
 
     /// `where_opt_ret`: `[WHERE expr] [RETURNING selcollist]`; a trigger program's `where_opt` has no `RETURNING`.
@@ -276,8 +271,8 @@ impl Parser<'_> {
         let keyword_span = self.token_range(self.at);
         self.expect_kw("UPDATE")?;
         let conflict_action: Option<String> = self.or_conflict()?;
-        let mut target: TableRef = self.aliased_full_name()?;
-        target.hints.extend(self.indexed_option(true)?);
+        let named: TableRef = self.aliased_full_name()?;
+        let target: TableRef = self.indexed_option(named, true)?;
         let mut node: Update = update(target);
         node.keyword_span = keyword_span;
         node.conflict_action = conflict_action;
@@ -303,8 +298,8 @@ impl Parser<'_> {
         let keyword_span = self.token_range(self.at);
         self.expect_kw("DELETE")?;
         self.expect_kw("FROM")?;
-        let mut target: TableRef = self.aliased_full_name()?;
-        target.hints.extend(self.indexed_option(true)?);
+        let named: TableRef = self.aliased_full_name()?;
+        let mut target: TableRef = self.indexed_option(named, true)?;
         let alias: Option<Identifier> = target.alias.take();
         target.alias_explicit_as = false;
         let mut node: Delete = delete(target);

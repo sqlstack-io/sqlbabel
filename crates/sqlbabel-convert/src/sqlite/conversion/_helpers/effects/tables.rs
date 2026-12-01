@@ -105,7 +105,8 @@ pub(crate) fn create_table(
             "if_not_exists",
             "temporary",
             "temporary_spelling",
-            "properties",
+            "without_rowid",
+            "strict",
             "as_select",
         ],
     )?;
@@ -115,9 +116,6 @@ pub(crate) fn create_table(
         &["name", "schema"],
     )?)?;
     let temporary = flag(create, "temporary") || schema == Some(true);
-    for property in list(create, "properties") {
-        table_option(property)?;
-    }
     let _rule = log.rule(DEFINITION_RULE);
     let if_not_exists = flag(create, "if_not_exists");
     let exists = match catalog.relation(&name) {
@@ -185,32 +183,6 @@ pub(crate) fn create_table(
         false => "",
     };
     Ok(format!("{keyword}{guard} {} {body}", quoted(&name)))
-}
-
-/// A table option: `STRICT` and `WITHOUT ROWID` are dropped, the values stored the same.
-fn table_option(property: &Value) -> Result<(), Refusal> {
-    let option = match node_kind(property) {
-        Some(("tuple", tuple)) => {
-            match list(understood(tuple, "tuple", &["expressions"])?, "expressions") {
-                [option] => match node_kind(option) {
-                    Some(("var", var)) => field(understood(var, "var", &["this"])?, "this")
-                        .as_str()
-                        .unwrap_or_default()
-                        .to_ascii_uppercase(),
-                    _ => String::new(),
-                },
-                _ => String::new(),
-            }
-        }
-        _ => String::new(),
-    };
-    match option.as_str() {
-        "STRICT" | "WITHOUT ROWID" => Ok(()),
-        _ => Err(refused(
-            "create_table",
-            "no rule converts this table option".to_owned(),
-        )),
-    }
 }
 
 /// The columns and table constraints of a `CREATE TABLE`, the CHECKs left to convert once every column is known.

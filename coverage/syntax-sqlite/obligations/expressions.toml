@@ -3835,6 +3835,20 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sl.expressions.over-clause.o032"
+kind = "positive"
+required = true
+anchor = "doc.syntax.over-clause / Syntax"
+note = "a quoted window name names the window defined with those quotes: OVER ( \"w1\" ) takes the frameless one, whose count is 2"
+
+[[obligation]]
+id = "sl.expressions.over-clause.o033"
+kind = "positive"
+required = true
+anchor = "doc.syntax.over-clause / Syntax"
+note = "the bare name names the other window: OVER ( w1 ) takes the ordered one, whose first count is 1, so json ( 'x' ) fails at run time"
+
+[[obligation]]
 id = "sl.expressions.raise-function.o001"
 kind = "positive"
 required = true
@@ -4254,3 +4268,17 @@ required = true
 target = "<window-name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sl.expressions.window-function-invocation.o024"
+kind = "positive"
+required = true
+anchor = "doc.syntax.window-function-invocation / Syntax"
+note = "OVER followed by a quoted window name takes the window defined with those quotes, whose count is 2"
+
+[[obligation]]
+id = "sl.expressions.window-function-invocation.o025"
+kind = "positive"
+required = true
+anchor = "doc.syntax.window-function-invocation / Syntax"
+note = "OVER followed by the bare name takes the ordered window, whose first count is 1, so json ( 'x' ) fails at run time"

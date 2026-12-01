@@ -3648,3 +3648,14 @@ ids = [
   "pg.functions.string.substring.o009",
   "pg.functions.string.substring.o016",
 ]
+
+[[retired]]
+retired_in = "ba9b09084bc632286bc670420c7e3e118544bf00"
+reason = "INSERT's ON CONFLICT was derived from the conflict_target and conflict_action placeholders, so its cases only ever filled DO NOTHING after a column list; the reading now writes in the page's definitions, and the target's alternatives, DO UPDATE's SET shapes and both WHERE clauses are checked under new ids"
+ids = [
+  "pg.dml.insert.o042",
+  "pg.dml.insert.o043",
+  "pg.dml.insert.o047",
+  "pg.dml.insert.o048",
+  "pg.dml.insert.o084",
+]

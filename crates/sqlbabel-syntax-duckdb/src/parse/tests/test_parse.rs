@@ -1198,6 +1198,30 @@ fn given_sql_when_parsing_then_the_tree_keeps_what_lineage_reads() {
             expected_json: "\"\\\"s1.mood\\\"\"",
         },
         ValueTestCase {
+            description: "a quoted INT is a type named INT, not the INTEGER the keyword reads as",
+            sql: "SELECT CAST ( NULL AS \"INT\" )",
+            pointer: "/0/select/expressions/0/cast/to/name",
+            expected_json: "\"\\\"INT\\\"\"",
+        },
+        ValueTestCase {
+            description: "a backquoted lower-case real is a type named real, not FLOAT",
+            sql: "SELECT CAST ( NULL AS `real` )",
+            pointer: "/0/select/expressions/0/cast/to/name",
+            expected_json: "\"\\\"real\\\"\"",
+        },
+        ValueTestCase {
+            description: "a quoted NUMERIC keeps its modifiers as written, not DECIMAL's",
+            sql: "SELECT CAST ( NULL AS \"NUMERIC\" ( 18 , 3 ) )",
+            pointer: "/0/select/expressions/0/cast/to/name",
+            expected_json: "\"\\\"NUMERIC\\\"( 18 , 3 )\"",
+        },
+        ValueTestCase {
+            description: "a quoted INTEGER, which the grammar keeps as INTEGER, is the integer type",
+            sql: "SELECT CAST ( NULL AS \"INTEGER\" )",
+            pointer: "/0/select/expressions/0/cast/to/integer_spelling",
+            expected_json: "true",
+        },
+        ValueTestCase {
             description: "a custom type keeps its modifiers",
             sql: "SELECT NULL::GEOMETRY('OGC:CRS84')",
             pointer: "/0/select/expressions/0/cast/to/name",

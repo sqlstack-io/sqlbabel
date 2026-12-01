@@ -2,8 +2,10 @@
 
 use crate::parse::constants::{INCOMPLETE_INPUT, TOO_DEEP, UNSUPPORTED_FRAME};
 use crate::parse::main::parse::parse;
+use crate::parse::tests::helpers::written;
 use crate::parse::tests::test_types::{
-    FieldTestCase, NestingTestCase, SerializedNestingTestCase, ShapeTestCase, VerdictTestCase,
+    FieldTestCase, FoldTestCase, NestingTestCase, SerializedNestingTestCase, ShapeTestCase,
+    VerdictTestCase,
 };
 use serde_json::Value;
 
@@ -161,7 +163,7 @@ fn given_queries_when_parsing_then_the_verdicts_match_sqlite() {
             expected_verdict: Err("unknown join type: LEFT t2"),
         },
         VerdictTestCase {
-            description: "INDEXED BY as the table's hint",
+            description: "INDEXED BY on a FROM table",
             sql: "SELECT 1 FROM t1 INDEXED BY i1",
             expected_verdict: Ok(&[]),
         },
@@ -199,6 +201,16 @@ fn given_queries_when_parsing_then_the_verdicts_match_sqlite() {
             description: "DETACH without a schema",
             sql: "DETACH",
             expected_verdict: Err("incomplete input"),
+        },
+        VerdictTestCase {
+            description: "a base window matched by its name as written, quotes included",
+            sql: "SELECT count ( * ) OVER w1 FROM t1 WINDOW \"w2\" AS ( ) , w1 AS ( \"w2\" )",
+            expected_verdict: Ok(&[]),
+        },
+        VerdictTestCase {
+            description: "a quoted base window does not name the bare window",
+            sql: "SELECT count ( * ) OVER w1 FROM t1 WINDOW w2 AS ( ) , w1 AS ( \"w2\" )",
+            expected_verdict: Err("no such window: \"w2\""),
         },
         VerdictTestCase {
             description: "EXPLAIN QUERY without PLAN",
@@ -878,16 +890,16 @@ fn given_statements_other_than_queries_when_parsing_then_their_trees_hold_each_c
             expected_json: "\"IGNORE\"",
         },
         FieldTestCase {
-            description: "WITHOUT ROWID as a table property",
+            description: "WITHOUT ROWID as its own table option",
             sql: table,
-            pointer: "/0/create_table/properties/0/tuple/expressions/0/var/this",
-            expected_json: "\"WITHOUT ROWID\"",
+            pointer: "/0/create_table/without_rowid",
+            expected_json: "true",
         },
         FieldTestCase {
-            description: "STRICT as a table property",
+            description: "STRICT as its own table option",
             sql: "CREATE TABLE t9 (a INT) STRICT",
-            pointer: "/0/create_table/properties/0/tuple/expressions/0/var/this",
-            expected_json: "\"STRICT\"",
+            pointer: "/0/create_table/strict",
+            expected_json: "true",
         },
         FieldTestCase {
             description: "GENERATED ALWAYS out of the type, onto the generated column",
@@ -1006,7 +1018,7 @@ fn given_statements_other_than_queries_when_parsing_then_their_trees_hold_each_c
         FieldTestCase {
             description: "BEGIN's kind",
             sql: "BEGIN IMMEDIATE TRANSACTION",
-            pointer: "/0/transaction/this/identifier/name",
+            pointer: "/0/transaction/behavior",
             expected_json: "\"IMMEDIATE\"",
         },
         FieldTestCase {
@@ -1016,16 +1028,16 @@ fn given_statements_other_than_queries_when_parsing_then_their_trees_hold_each_c
             expected_json: "\"s1\"",
         },
         FieldTestCase {
-            description: "INDEXED BY's index, as the aliased table's hint",
+            description: "INDEXED BY's index, on the aliased table",
             sql: "SELECT 1 FROM t1 AS a INDEXED BY i1",
-            pointer: "/0/select/from/expressions/0/table/hints/0/tuple/expressions/1/identifier/name",
+            pointer: "/0/select/from/expressions/0/table/indexed_by/name",
             expected_json: "\"i1\"",
         },
         FieldTestCase {
-            description: "NOT INDEXED as a DELETE target's hint",
+            description: "NOT INDEXED on a DELETE target",
             sql: "DELETE FROM t1 NOT INDEXED",
-            pointer: "/0/delete/table/hints/0/var/this",
-            expected_json: "\"NOT INDEXED\"",
+            pointer: "/0/delete/table/not_indexed",
+            expected_json: "true",
         },
         FieldTestCase {
             description: "the schema of a table IN tests, written without parentheses",
@@ -1052,9 +1064,9 @@ fn given_statements_other_than_queries_when_parsing_then_their_trees_hold_each_c
             expected_json: "\"RELEASE SAVEPOINT\"",
         },
         FieldTestCase {
-            description: "VACUUM's target file, as its INTO option",
+            description: "VACUUM's target file, in its INTO",
             sql: "VACUUM main INTO 'f'",
-            pointer: "/0/utility_statement/options/0/tuple/expressions/1/literal/value",
+            pointer: "/0/utility_statement/into/literal/value",
             expected_json: "\"f\"",
         },
         FieldTestCase {
@@ -1066,14 +1078,14 @@ fn given_statements_other_than_queries_when_parsing_then_their_trees_hold_each_c
         FieldTestCase {
             description: "a virtual table's module arguments, each as its text",
             sql: "CREATE VIRTUAL TABLE IF NOT EXISTS t3 USING m1(a (b, c) d, , 'x')",
-            pointer: "/0/utility_statement/operands/1/tuple/expressions/2/tuple/expressions",
-            expected_json: r#"[{"literal": {"literal_type": "string", "value": "a (b, c) d"}}, {"literal": {"literal_type": "string", "value": ""}}, {"literal": {"literal_type": "string", "value": "'x'"}}]"#,
+            pointer: "/0/create_virtual_table/arguments",
+            expected_json: r#"["a (b, c) d", "", "'x'"]"#,
         },
         FieldTestCase {
             description: "a virtual table's IF NOT EXISTS",
             sql: "CREATE VIRTUAL TABLE IF NOT EXISTS t3 USING m1",
-            pointer: "/0/utility_statement/options/0/var/this",
-            expected_json: "\"IF NOT EXISTS\"",
+            pointer: "/0/create_virtual_table/if_not_exists",
+            expected_json: "true",
         },
         FieldTestCase {
             description: "UPDATE OR's resolution",
@@ -1156,8 +1168,8 @@ fn given_statements_other_than_queries_when_parsing_then_their_trees_hold_each_c
         FieldTestCase {
             description: "RAISE's kind and message",
             sql: "CREATE TRIGGER r2 AFTER INSERT ON t1 BEGIN SELECT RAISE ( ABORT , 'x' ) ; END",
-            pointer: "/0/create_trigger/body/Statements/0/select/expressions/0/function/args",
-            expected_json: r#"[{"var": {"this": "ABORT"}}, {"literal": {"literal_type": "string", "value": "x"}}]"#,
+            pointer: "/0/create_trigger/body/Statements/0/select/expressions/0/raise",
+            expected_json: r#"{"action": "ABORT", "message": {"literal": {"literal_type": "string", "value": "x"}}}"#,
         },
         FieldTestCase {
             description: "a dropped trigger's schema",
@@ -1178,6 +1190,128 @@ fn given_statements_other_than_queries_when_parsing_then_their_trees_hold_each_c
         assert_eq!(
             tree.pointer(test_case.pointer),
             Some(&serde_json::from_str::<Value>(test_case.expected_json).expect("JSON")),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_two_spellings_when_parsing_then_the_trees_differ_where_their_meanings_may() {
+    let test_cases = [
+        FoldTestCase {
+            description: "a window keeps the base window it extends",
+            written: "SELECT 1 FROM t1 WINDOW w2 AS ( ) , w1 AS ( w2 )",
+            other: "SELECT 1 FROM t1 WINDOW w2 AS ( ) , w1 AS ( )",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "a window keeps which base it extends",
+            written: "SELECT 1 FROM t1 WINDOW w2 AS ( ) , w3 AS ( ) , w1 AS ( w2 )",
+            other: "SELECT 1 FROM t1 WINDOW w2 AS ( ) , w3 AS ( ) , w1 AS ( w3 )",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "a window keeps its base before ORDER BY",
+            written: "SELECT 1 FROM t1 WINDOW w2 AS ( ) , w1 AS ( w2 ORDER BY c1 )",
+            other: "SELECT 1 FROM t1 WINDOW w2 AS ( ) , w1 AS ( ORDER BY c1 )",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "OVER ( w2 ) is not OVER w2, whose frame it takes",
+            written: "SELECT count ( * ) OVER ( w2 ) FROM t1 WINDOW w2 AS ( )",
+            other: "SELECT count ( * ) OVER w2 FROM t1 WINDOW w2 AS ( )",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "a column keeps DOUBLE as declared",
+            written: "CREATE TABLE t1 ( c1 DOUBLE )",
+            other: "CREATE TABLE t1 ( c1 DOUBLE PRECISION )",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "a column keeps DECIMAL as declared",
+            written: "CREATE TABLE t1 ( c1 DECIMAL )",
+            other: "CREATE TABLE t1 ( c1 NUMERIC )",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "a column keeps CHAR as declared",
+            written: "CREATE TABLE t1 ( c1 CHAR ( 20 ) )",
+            other: "CREATE TABLE t1 ( c1 CHARACTER ( 20 ) )",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "an added column keeps DOUBLE as declared",
+            written: "ALTER TABLE t1 ADD COLUMN c1 DOUBLE",
+            other: "ALTER TABLE t1 ADD COLUMN c1 DOUBLE PRECISION",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "an added column keeps DECIMAL as declared",
+            written: "ALTER TABLE t1 ADD c1 DECIMAL ( 5 , 2 )",
+            other: "ALTER TABLE t1 ADD c1 NUMERIC ( 5 , 2 )",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "INT and INTEGER stay apart in a column",
+            written: "CREATE TABLE t1 ( c1 INT )",
+            other: "CREATE TABLE t1 ( c1 INTEGER )",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "OVER keeps a window name's quotes, which name another window",
+            written: "SELECT count ( * ) OVER ( \"w1\" ) FROM t1",
+            other: "SELECT count ( * ) OVER ( w1 ) FROM t1",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "a bare OVER name keeps its quote style",
+            written: "SELECT count ( * ) OVER \"w1\" FROM t1",
+            other: "SELECT count ( * ) OVER 'w1' FROM t1",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "a WINDOW name keeps its quotes",
+            written: "SELECT 1 FROM t1 WINDOW \"w1\" AS ( )",
+            other: "SELECT 1 FROM t1 WINDOW w1 AS ( )",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "a base window keeps its quote style",
+            written: "SELECT 1 FROM t1 WINDOW 'w2' AS ( ) , w1 AS ( 'w2' )",
+            other: "SELECT 1 FROM t1 WINDOW \"w2\" AS ( ) , w1 AS ( \"w2\" )",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "a CAST may fold DOUBLE and DOUBLE PRECISION, which share an affinity",
+            written: "SELECT CAST ( 1 AS DOUBLE )",
+            other: "SELECT CAST ( 1 AS DOUBLE PRECISION )",
+            expected_same: true,
+        },
+        FoldTestCase {
+            description: "a CAST may fold DECIMAL and NUMERIC",
+            written: "SELECT CAST ( 1 AS DECIMAL )",
+            other: "SELECT CAST ( 1 AS NUMERIC )",
+            expected_same: true,
+        },
+    ];
+    for test_case in test_cases {
+        let written_tree: Value = written(
+            serde_json::to_value(
+                parse(test_case.written)
+                    .expect(test_case.written)
+                    .statements,
+            )
+            .expect("JSON"),
+        );
+        let other_tree: Value = written(
+            serde_json::to_value(parse(test_case.other).expect(test_case.other).statements)
+                .expect("JSON"),
+        );
+        assert_eq!(
+            written_tree == other_tree,
+            test_case.expected_same,
             "{}",
             test_case.description
         );

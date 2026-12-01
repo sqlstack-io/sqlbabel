@@ -20338,6 +20338,13 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "pg.functions.json.json-serialize.o025"
+kind = "positive"
+required = true
+anchor = "doc.functions-json / Processing and Creating JSON Data"
+note = "FORMAT JSON ENCODING UTF8 on a bytea input, the only input ENCODING is allowed with"
+
+[[obligation]]
 id = "pg.functions.json.json-strip-nulls.o001"
 kind = "positive"
 required = true

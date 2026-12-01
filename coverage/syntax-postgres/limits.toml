@@ -546,8 +546,8 @@ context = "raw"
 [[reading]]
 form = "pg.dml.insert"
 grammar_sha256 = "ac79f1af095557311dd1a001d3435dc52241911fc13259281fdc4e65ca9334d7"
-grammar = ["[ WITH [ RECURSIVE ] <with_query_name> AS ( <with_subquery> ) [ , <with_query_name> AS ( <with_subquery> ) ] ] INSERT INTO <table_name> [ AS <alias> ] { DEFAULT VALUES | [ ( <column_name> [, ...] ) ] [ OVERRIDING { SYSTEM | USER } VALUE ] { VALUES ( { <expression> | DEFAULT } [, ...] ) [ , ( <expression> ) ] | <query> } } [ ON CONFLICT [ <conflict_target> ] <conflict_action> ] [ RETURNING [ WITH ( { OLD | NEW } AS <output_alias> [ , NEW AS <output_alias> ] ) ] { * | <output_expression> [ [ AS ] <output_name> ] } [ , <output_expression> ] ]"]
-reason = "DEFAULT VALUES takes no column list and no OVERRIDING clause (gram.y insert_rest: DEFAULT VALUES is its own alternative); with_query and the VALUES, WITH ( ... ) and RETURNING lists written out as the generic rewrites write them"
+grammar = ["[ WITH [ RECURSIVE ] <with_query_name> AS ( <with_subquery> ) [ , <with_query_name> AS ( <with_subquery> ) ] ] INSERT INTO <table_name> [ AS <alias> ] { DEFAULT VALUES | [ ( <column_name> [, ...] ) ] [ OVERRIDING { SYSTEM | USER } VALUE ] { VALUES ( { <expression> | DEFAULT } [, ...] ) [ , ( <expression> ) ] | <query> } } [ ON CONFLICT { [ { ( { <index_column_name> | ( <index_expression> ) } [ COLLATE <collation> ] [ <opclass> ] [ , <index_column_name> ] ) [ WHERE <index_predicate> ] | ON CONSTRAINT <constraint_name> } ] DO NOTHING | [ <conflict_target> ] DO UPDATE SET { <column_name> = { <expression> | DEFAULT } | ( <column_name> [, ...] ) = [ ROW ] ( { <expression> | DEFAULT } [, ...] ) | ( <column_name> [, ...] ) = ( <sub-SELECT> ) } [ , <column_name> = <expression> ] [ WHERE <condition> ] } ] [ RETURNING [ WITH ( { OLD | NEW } AS <output_alias> [ , NEW AS <output_alias> ] ) ] { * | <output_expression> [ [ AS ] <output_name> ] } [ , <output_expression> ] ]"]
+reason = "DEFAULT VALUES takes no column list and no OVERRIDING clause (gram.y insert_rest: DEFAULT VALUES is its own alternative); with_query and the VALUES, WITH ( ... ) and RETURNING lists written out as the generic rewrites write them; the page's conflict_target and conflict_action definitions written in, the target's alternatives tried with DO NOTHING and every SET shape of DO UPDATE after an optional target, which the page requires but only parse analysis checks (gram.y opt_conf_expr, set_clause_list), with a second SET item written out"
 
 [[reading]]
 form = "pg.dml.copy.pre-9-0-from"
@@ -7572,4 +7572,59 @@ target = "{ OLD | NEW }"
 note = "NEW first in a two-item WITH list (gram.y returning_with_clause: WITH ( returning_options ), a list of returning_option_kind AS ColId in any order)"
 anchor = "doc.sql-delete / Synopsis"
 sql = "DELETE FROM t1 RETURNING WITH ( NEW AS n1 , OLD AS o1 ) n1.c1 , o1.c1"
+context = "raw"
+
+# A partitioning strategy is an identifier gram.y compares with the strategies without regard to
+# case, so a quoted strategy is the strategy; these cases record PostgreSQL accepting it.
+
+[[limit]]
+form = "pg.ddl.create-table.table-name"
+kind = "positive"
+note = "a quoted partitioning strategy in upper case: gram.y's PartitionSpec takes an identifier and matches it without regard to case"
+anchor = "doc.sql-createtable / Synopsis"
+sql = "CREATE TABLE t1 ( c1 INT ) PARTITION BY \"RANGE\" ( c1 )"
+context = "raw"
+
+[[limit]]
+form = "pg.ddl.create-table.table-name"
+kind = "positive"
+note = "a quoted partitioning strategy in lower case"
+anchor = "doc.sql-createtable / Synopsis"
+sql = "CREATE TABLE t1 ( c1 INT ) PARTITION BY \"list\" ( c1 )"
+context = "raw"
+
+[[limit]]
+form = "pg.ddl.create-table.of"
+kind = "positive"
+note = "a quoted partitioning strategy after OF type_name"
+anchor = "doc.sql-createtable / Synopsis"
+sql = "CREATE TABLE t1 OF t2 PARTITION BY \"RANGE\" ( c1 )"
+context = "raw"
+
+[[limit]]
+form = "pg.ddl.create-table.partition-of"
+kind = "positive"
+note = "a quoted partitioning strategy after a partition bound"
+anchor = "doc.sql-createtable / Synopsis"
+sql = "CREATE TABLE t1 PARTITION OF t2 FOR VALUES IN ( 1 ) PARTITION BY \"Hash\" ( c1 )"
+context = "raw"
+
+# ENCODING is taken only with a bytea input, so the generated cases, which pass JSON, never showed it accepted.
+
+[[limit]]
+form = "pg.functions.json.json-serialize"
+kind = "positive"
+note = "FORMAT JSON ENCODING UTF8 on a bytea input, the only input ENCODING is allowed with"
+anchor = "doc.functions-json / Processing and Creating JSON Data"
+sql = "SELECT JSON_SERIALIZE ( CAST ( '{}' AS BYTEA ) FORMAT JSON ENCODING UTF8 RETURNING BYTEA )"
+context = "raw"
+
+# A quoted ROW is an identifier, so "ROW" ( ... ) calls a function, which an UPDATE refuses as a multiple-column source.
+
+[[limit]]
+form = "pg.dml.update"
+kind = "positive"
+note = "a quoted \"ROW\" ( ... ) source: a call of a function named ROW, not a row constructor; gram.y accepts it and analysis refuses it"
+anchor = "doc.sql-update / Synopsis"
+sql = "UPDATE t1 SET ( c1 , c2 ) = \"ROW\" ( 1 , 1 )"
 context = "raw"

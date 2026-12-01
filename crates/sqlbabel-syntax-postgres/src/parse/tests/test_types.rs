@@ -76,3 +76,11 @@ pub(crate) struct NestingTestCase {
     pub(crate) levels: usize,
     pub(crate) expected_error: Option<(&'static str, bool)>,
 }
+
+/// Two spellings whose strict trees must be equal (`expected_same`) or differ, with the reason.
+pub(crate) struct FoldTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) written: &'static str,
+    pub(crate) other: &'static str,
+    pub(crate) expected_same: bool,
+}

@@ -63,6 +63,7 @@ pub(crate) fn utility(
     operands: Vec<Expression>,
 ) -> Expression {
     Expression::UtilityStatement(Box::new(UtilityStatement {
+        into: None,
         kind: kind.to_owned(),
         options,
         operands,
