@@ -1,9 +1,13 @@
 use sqlbabel_syntax::Dialect;
 
 use crate::dialects::constants::POSTGRES;
+use crate::lineage::_helpers::findings::statement::statement_findings;
+use crate::lineage::models::LineageContext;
 use crate::lineage::tests::helpers::{found_findings, owned_findings, typed_duckdb_shop_schema};
 use crate::lineage::tests::test_types::QueryFindingsTestCase;
-use crate::postgres::profile::tests::helpers::typed_postgres_shop_schema;
+use crate::postgres::profile::tests::helpers::{
+    native_postgres_statement, typed_postgres_shop_schema,
+};
 
 #[test]
 fn given_a_postgres_query_when_checking_scope_rules_then_only_postgres_errors_are_found() {
@@ -332,6 +336,134 @@ fn given_a_postgres_query_when_checking_types_and_names_then_findings_follow_pos
     for test_case in test_cases {
         assert_eq!(
             found_findings(test_case.sql, (Dialect::PostgreSQL, &POSTGRES, &schema)),
+            owned_findings(test_case.expected_findings),
+            "{}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_row_values_and_bytea_date_add_or_regexp_replace_calls_when_checking_then_findings_follow_postgresql_18_6()
+ {
+    let test_cases = [
+        QueryFindingsTestCase {
+            description: "ROW ( ... ) IN a sub-select of its width (18.6: accepted)",
+            sql: "SELECT ( ROW ( 1 , 2 ) IN ( SELECT 1 , 2 ) )",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "ROW ( ... ) IN a sub-select of another width (18.6: 42601)",
+            sql: "SELECT ( ROW ( 1 , 2 ) IN ( SELECT 1 , 2 , 3 ) )",
+            expected_findings: &[("E216", "IN subquery returns 3 columns, expected 2", 0)],
+        },
+        QueryFindingsTestCase {
+            description: "ROW ( ... ) compared with a sub-select of its width (18.6: accepted)",
+            sql: "SELECT ( ROW ( 1 , 2 ) < ( SELECT 1 , 2 ) )",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "ROW ( ... ) compared with a sub-select of another width (18.6: 42601)",
+            sql: "SELECT ( ROW ( 1 , 2 ) < ( SELECT 1 , 2 , 3 ) )",
+            expected_findings: &[("E216", "Row comparison has different column counts", 0)],
+        },
+        QueryFindingsTestCase {
+            description: "a number compared with a sub-select of two columns (18.6: 42601)",
+            sql: "SELECT ( 1 < ( SELECT 1 , 2 ) )",
+            expected_findings: &[("E216", "Scalar subquery must return one column", 0)],
+        },
+        QueryFindingsTestCase {
+            description: "bytea trims, substr and reverse, a literal read as bytea (18.6: accepted)",
+            sql: "SELECT LTRIM ( BYTEA 'ab' , BYTEA 'ab' ) , RTRIM ( 'ab' , BYTEA 'ab' ) , \
+                  SUBSTR ( BYTEA 'ab' , 1 , 1 ) , REVERSE ( BYTEA 'ab' )",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "a bytea trim by an integer (18.6: 42883)",
+            sql: "SELECT LTRIM ( BYTEA 'ab' , 1 )",
+            expected_findings: &[(
+                "E213",
+                "Function 'ltrim' argument 2 expects Binary, found integer",
+                0,
+            )],
+        },
+        QueryFindingsTestCase {
+            description: "a bytea substr from a numeric, which no implicit cast makes an integer (18.6: 42883)",
+            sql: "SELECT SUBSTR ( BYTEA 'ab' , 1.5 )",
+            expected_findings: &[(
+                "E213",
+                "Function 'substring' argument 2 expects Integer, found numeric",
+                0,
+            )],
+        },
+        QueryFindingsTestCase {
+            description: "reverse of a date (18.6: 42883)",
+            sql: "SELECT REVERSE ( DATE '2026-01-01' )",
+            expected_findings: &[(
+                "E213",
+                "Function 'reverse' argument 1 expects a string or binary argument, found date",
+                0,
+            )],
+        },
+        QueryFindingsTestCase {
+            description: "date_add of a timestamp or date and an interval, with a zone (18.6: accepted)",
+            sql: "SELECT DATE_ADD ( TIMESTAMPTZ '2026-01-01' , INTERVAL '1 day' ) , \
+                  DATE_ADD ( DATE '2026-01-01' , INTERVAL '1 day' , 'UTC' )",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "date_add of a time (18.6: 42883)",
+            sql: "SELECT DATE_ADD ( TIME '10:00' , INTERVAL '1 day' )",
+            expected_findings: &[(
+                "E213",
+                "Function 'dateadd' argument 1 expects Timestamp, found time",
+                0,
+            )],
+        },
+        QueryFindingsTestCase {
+            description: "date_add of two timestamps (18.6: 42883)",
+            sql: "SELECT DATE_ADD ( TIMESTAMPTZ '2026-01-01' , TIMESTAMPTZ '2026-01-01' )",
+            expected_findings: &[(
+                "E213",
+                "Function 'dateadd' argument 2 expects Interval, found timestamp",
+                0,
+            )],
+        },
+        QueryFindingsTestCase {
+            description: "regexp_replace from a start position, the Nth match and flags (18.6: accepted)",
+            sql: "SELECT REGEXP_REPLACE ( 'day' , 'day' , 'day' , 1 , 1 , 'g' )",
+            expected_findings: &[],
+        },
+        QueryFindingsTestCase {
+            description: "regexp_replace from a numeric start (18.6: 42883)",
+            sql: "SELECT REGEXP_REPLACE ( 'day' , 'day' , 'day' , 1.5 )",
+            expected_findings: &[(
+                "E213",
+                "Function 'regexp_replace' argument 4 expects String, found numeric",
+                0,
+            )],
+        },
+    ];
+    let schema = typed_postgres_shop_schema();
+    for test_case in test_cases {
+        let context = LineageContext {
+            profile: &POSTGRES,
+            schema: &schema,
+            sql: Some(test_case.sql),
+        };
+        let found: Vec<(&'static str, String, usize)> =
+            statement_findings(&native_postgres_statement(test_case.sql), context)
+                .into_iter()
+                .map(|finding| {
+                    (
+                        finding.code,
+                        finding.message,
+                        finding.span.map_or(0, |span| span.start),
+                    )
+                })
+                .collect();
+        assert_eq!(
+            found,
             owned_findings(test_case.expected_findings),
             "{}",
             test_case.description

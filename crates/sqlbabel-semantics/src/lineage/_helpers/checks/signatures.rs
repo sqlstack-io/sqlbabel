@@ -32,6 +32,14 @@ pub(crate) enum Accepts {
     Sequence,
     Temporal,
     Boolean,
+    /// PostgreSQL bytea: a binary value or a string literal it reads as one.
+    Binary,
+    /// PostgreSQL's date or timestamp, or a string literal it reads as one.
+    Instant,
+    /// An interval, or a string literal read as one.
+    Interval,
+    /// PostgreSQL's integer, with no implicit cast from numeric.
+    Whole,
 }
 
 impl Accepts {
@@ -44,6 +52,10 @@ impl Accepts {
             Self::Sequence => "Sequence",
             Self::Temporal => "Temporal",
             Self::Boolean => "Boolean",
+            Self::Binary => "Binary",
+            Self::Instant => "Timestamp",
+            Self::Interval => "Interval",
+            Self::Whole => "Integer",
         }
     }
 }
@@ -131,6 +143,30 @@ fn argument_types(engine: Engine, name: &str) -> Option<&'static [Accepts]> {
     })
 }
 
+/// PostgreSQL's signature where it differs: bytea string functions, `date_add`, `regexp_replace` from a start.
+fn postgres_argument_types(
+    name: &str,
+    arguments: &[&Expression],
+    family: &dyn Fn(&Expression) -> Family,
+) -> Option<&'static [Accepts]> {
+    use Accepts::{Binary, Instant, Interval, String, Whole};
+    let binary: bool = arguments
+        .iter()
+        .any(|argument| family(argument) == Family::Binary);
+    let fourth: Family = arguments
+        .get(3)
+        .map_or(Family::Unknown, |fourth| family(fourth));
+    match name {
+        "ltrim" | "rtrim" | "trim" if binary => Some(&[Binary, Binary]),
+        "substring" | "substr" if binary => Some(&[Binary, Whole, Whole]),
+        "dateadd" => Some(&[Instant, Interval, String]),
+        "regexp_replace" if fourth == Family::Integer => {
+            Some(&[String, String, String, Whole, Whole, String])
+        }
+        _ => None,
+    }
+}
+
 /// Whether the engine records argument families for the function or typed node `name`.
 pub(crate) fn has_signature(engine: Engine, name: &str) -> bool {
     argument_types(engine, name).is_some()
@@ -205,7 +241,11 @@ pub(crate) fn check_call(
             node,
         ));
     }
-    let Some(accepted) = argument_types(engine, &name) else {
+    let postgres: Option<&'static [Accepts]> = match engine {
+        Engine::Postgres => postgres_argument_types(&name, &arguments, family),
+        _ => None,
+    };
+    let Some(accepted) = postgres.or_else(|| argument_types(engine, &name)) else {
         return Some(Checked {
             findings,
             signed: false,
@@ -302,6 +342,13 @@ fn argument_findings(
         Accepts::Sequence => matches!(family, Family::String | Family::Binary | Family::Array),
         Accepts::Temporal => temporal_function_argument(name, engine, (argument, family)),
         Accepts::Boolean => predicate(engine, family),
+        Accepts::Binary => family == Family::Binary || string_literal(argument),
+        Accepts::Instant => {
+            matches!(family, Family::Date | Family::Timestamp)
+                || literal_coerces(engine, argument, Family::Timestamp)
+        }
+        Accepts::Interval => family == Family::Interval || string_literal(argument),
+        Accepts::Whole => family == Family::Integer || string_literal(argument),
     };
     let implicit: bool = engine == Engine::Snowflake
         && (matches!(expected, Accepts::String | Accepts::Sequence)
