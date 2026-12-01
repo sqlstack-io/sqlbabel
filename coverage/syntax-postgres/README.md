@@ -160,9 +160,12 @@ receipt's later stage, and an observed case its receipt's outcome.
 coverage/syntax-postgres`), bound to catalogue commit 28317bc0 and to the Postgres parser's tree
 on `wip/pg-mega` 406d2736 (tree 456f03b3), where `local_parser = "postgres"` runs that
 parser's strict entry point in the checker's isolated worker: any parser error rejects the case.
-It claims all 22,805 obligations and 1,552 of the 1,555 forms. The 3 forms left unverified are
-`pg.dml.insert`, whose tree stores ON CONFLICT's DO NOTHING as a name, and two whose trees store a
-keyword as a name: XMLSERIALIZE's NO INDENT and JSON_SERIALIZE's RETURNING and ENCODING.
+It claims all 22,805 obligations and 1,520 of the 1,555 forms. Of the 35 forms left unverified,
+`pg.dml.insert`'s tree stores ON CONFLICT's DO NOTHING as a name, and JSON_SERIALIZE's stores
+RETURNING and ENCODING as names. The other 33 give two spellings one tree where the pinned docs do
+not say they mean the same: a bare type alias and its keyword type (INT and INT4), an SQL/JSON
+clause whose default no page states, a quoted keyword read as the keyword, and others such as
+GROUP BY ALL beside GROUP BY.
 A statement the parser keeps as an opaque command is never verified. No case Postgres
 rejects is accepted by the parser, so `syntax-coverage diff
 coverage/syntax-postgres/baseline.json --root coverage/syntax-postgres` fails on any regression

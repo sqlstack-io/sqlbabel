@@ -400,6 +400,13 @@ fn given_effect_statements_when_converted_then_duckdb_runs_them_alike_or_they_ar
             expected_refusal: SCRIPT_ZONE,
         },
         EffectTestCase {
+            description: "a session variable reset to its default after the script sets a zone other than UTC is refused, as Databricks evaluates the default again in that zone",
+            setup: &["DECLARE VARIABLE v STRING DEFAULT from_unixtime(0)"],
+            statements: &["SET TIME ZONE 'Asia/Kolkata'", "SET VAR v = DEFAULT"],
+            expected_statements: &[],
+            expected_refusal: SCRIPT_ZONE,
+        },
+        EffectTestCase {
             description: "a session variable set from an instant after the script sets a zone other than UTC is refused",
             setup: &[
                 "DECLARE VARIABLE v STRING",

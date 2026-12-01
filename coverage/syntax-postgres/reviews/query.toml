@@ -65,3 +65,20 @@ note = "Read in full against the PostgreSQL 18.6 documentation (release SGML), t
 [review.definitions]
 "pg.query.select-into" = "36f6dc00c653c04497be846becc78d8519d3943b0d7ba7c07a205d2528458d07"
 "pg.query.select.select" = "8cbeccadef634b217f8d60d4e91890fa0e93497f48023fb0a1fe2f95a9e2111b"
+
+[[review]]
+id = "pg-query-004"
+family = "query"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.query.select.select",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `WITH RECURSIVE w1 AS ( SELECT 1 ) , w1 AS ( SELECT 1 ) SELECT DISTINCT ON ( 1 , 1 ) * , 1 FROM t1 , t1 WHERE TRUE GROUP BY ALL c1 , c1 HAVING TRUE WINDOW w1 AS ( ORDER BY c1 ) , w1 AS ( ORDER BY c1 ) UNION ALL SELECT 1 ORDER BY 1 ASC NULLS FIRST , 1 LIMIT 1 OFFSET 1 ROW FOR UPDATE OF t1 , t1 NOWAIT` and `WITH RECURSIVE w1 AS ( SELECT 1 ) , w1 AS ( SELECT 1 ) SELECT DISTINCT ON ( 1 , 1 ) * , 1 FROM t1 , t1 WHERE TRUE GROUP BY c1 , c1 HAVING TRUE WINDOW w1 AS ( ORDER BY c1 ) , w1 AS ( ORDER BY c1 ) UNION ALL SELECT 1 ORDER BY 1 ASC NULLS FIRST , 1 LIMIT 1 OFFSET 1 ROW FOR UPDATE OF t1 , t1 NOWAIT` give one tree (GROUP BY [ ALL | DISTINCT ] (select.sgml:34, 798): ALL selects behaviour and select.sgml:827 describes only DISTINCT; no line says ALL is the default for GROUP BY (select.sgml:149, 1195 are SELECT ALL))."
+
+[review.fingerprints]
+"pg.query.select.select" = "7c1bda10fa06c38be0d2d83035dd935c05d7a2f9c890bec279a44384f04281fb"
+
+[review.definitions]
+"pg.query.select.select" = "8cbeccadef634b217f8d60d4e91890fa0e93497f48023fb0a1fe2f95a9e2111b"

@@ -142,3 +142,54 @@ note = "The tree loses meaning under the stricter documented-use standard: ON CO
 
 [review.definitions]
 "pg.dml.insert" = "f785f04a6cbdc987c949abb4a4e54d3deed6e68d69719f068204c679844c3dc4"
+
+[[review]]
+id = "pg-dml-008"
+family = "dml"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.dml.copy.pre-7-3-from",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `COPY BINARY t1 FROM 'm' USING DELIMITERS 'm' WITH NULL AS 'm'` and `COPY BINARY t1 FROM 'm' USING DELIMITERS 'm' WITH NULL 'm'` give one tree (copy.sgml:1173-1179 shows a fixed WITH NULL AS 'null_string'; dropping AS is undocumented). `COPY BINARY t1 FROM 'm' USING DELIMITERS 'm' WITH NULL AS 'm'` and `COPY BINARY t1 FROM 'm' USING DELIMITERS 'm' NULL AS 'm'` give one tree (copy.sgml:1173-1179 shows the pre-7.3 clause as a fixed [ WITH NULL AS 'null_string' ]; dropping WITH is undocumented)."
+
+[review.fingerprints]
+"pg.dml.copy.pre-7-3-from" = "c87719da34b54dc3e6d54f0b2ddaf7c24f40ed7b768d33c419dffc85adf9f42e"
+
+[review.definitions]
+"pg.dml.copy.pre-7-3-from" = "2ea22902b8dfa0c40bbe82c70fe2a3ff3b7dc7db958314ae20cc38fcbaa5bbe6"
+
+[[review]]
+id = "pg-dml-009"
+family = "dml"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.dml.copy.pre-7-3-to",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `COPY BINARY t1 TO 'm' USING DELIMITERS 'm' WITH NULL AS 'm'` and `COPY BINARY t1 TO 'm' USING DELIMITERS 'm' WITH NULL 'm'` give one tree (copy.sgml:1173-1179 shows a fixed WITH NULL AS 'null_string'; dropping AS is undocumented). `COPY BINARY t1 TO 'm' USING DELIMITERS 'm' WITH NULL AS 'm'` and `COPY BINARY t1 TO 'm' USING DELIMITERS 'm' NULL AS 'm'` give one tree (copy.sgml:1173-1179 shows the pre-7.3 clause as a fixed [ WITH NULL AS 'null_string' ]; dropping WITH is undocumented)."
+
+[review.fingerprints]
+"pg.dml.copy.pre-7-3-to" = "b243b4394794f8321595e9c15fa2c24fdb5bbb412b2bcb265b16fee135c163c6"
+
+[review.definitions]
+"pg.dml.copy.pre-7-3-to" = "22cbf4b67db07477359e34f1f58ec4b955630afa826e95b6ec1b2c2d35cd3c9d"
+
+[[review]]
+id = "pg-dml-010"
+family = "dml"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.dml.update",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `WITH RECURSIVE w1 AS ( SELECT 1 ) , w1 AS ( SELECT 1 ) UPDATE ONLY t1 AS a1 SET ( c1 , c1 ) = ROW ( 1 , 1 ) , c1 = 1 FROM t1 , t1 WHERE TRUE RETURNING WITH ( OLD AS o1 , NEW AS o1 ) * , 1` and `WITH RECURSIVE w1 AS ( SELECT 1 ) , w1 AS ( SELECT 1 ) UPDATE ONLY t1 AS a1 SET ( c1 , c1 ) = \"ROW\" ( 1 , 1 ) , c1 = 1 FROM t1 , t1 WHERE TRUE RETURNING WITH ( OLD AS o1 , NEW AS o1 ) * , 1` give one tree (quoted \"ROW\" is an identifier, so \"ROW\" ( 1 , 1 ) is a call of a function named ROW, not a row constructor; it shares the tree of ROW ( 1 , 1 ))."
+
+[review.fingerprints]
+"pg.dml.update" = "7d92a92b4828fd32cfedf4aae61503608f1aaf70d221d098b4ab210bf71a73e6"
+
+[review.definitions]
+"pg.dml.update" = "fd549baf499e8d806ebd9ec34146d801fa023f4b720813b17b4c161a179fddce"
