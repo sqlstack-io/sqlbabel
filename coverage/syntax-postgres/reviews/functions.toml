@@ -9460,3 +9460,299 @@ note = "Coverage: the page says it returns a table, and its debugging page calls
 
 [review.definitions]
 "pg.functions.textsearch.ts-token-type" = "0a0cd5cc066e4f2eb7e4e933b28cbd2d3406fb07a231f0b879d3b8330aee31a4"
+
+[[review]]
+id = "pg-functions-270"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T10:13:00Z"
+verdict = "approved"
+forms = [
+  "pg.functions.admin.current-setting",
+  "pg.functions.admin.pg-backup-stop",
+  "pg.functions.admin.pg-clear-attribute-stats",
+  "pg.functions.admin.pg-clear-relation-stats",
+  "pg.functions.admin.pg-copy-logical-replication-slot",
+  "pg.functions.admin.pg-copy-physical-replication-slot",
+  "pg.functions.admin.pg-create-logical-replication-slot",
+  "pg.functions.admin.pg-drop-replication-slot",
+  "pg.functions.admin.pg-logical-slot-get-binary-changes",
+  "pg.functions.admin.pg-logical-slot-get-changes",
+  "pg.functions.admin.pg-logical-slot-peek-binary-changes",
+  "pg.functions.admin.pg-logical-slot-peek-changes",
+  "pg.functions.admin.pg-ls-dir",
+  "pg.functions.admin.pg-ls-replslotdir",
+  "pg.functions.admin.pg-promote",
+  "pg.functions.admin.pg-read-binary-file",
+  "pg.functions.admin.pg-read-file",
+  "pg.functions.admin.pg-replication-origin-advance",
+  "pg.functions.admin.pg-replication-origin-drop",
+  "pg.functions.admin.pg-replication-origin-progress",
+  "pg.functions.admin.pg-replication-origin-session-progress",
+  "pg.functions.admin.pg-replication-origin-session-setup",
+  "pg.functions.admin.pg-replication-origin-xact-setup",
+  "pg.functions.admin.pg-replication-slot-advance",
+  "pg.functions.admin.pg-restore-attribute-stats",
+  "pg.functions.admin.pg-restore-relation-stats",
+  "pg.functions.admin.pg-stat-file",
+  "pg.functions.admin.set-config",
+  "pg.functions.aggregate.string-agg-order-by",
+  "pg.functions.binarystring.convert",
+  "pg.functions.binarystring.convert-from",
+  "pg.functions.binarystring.convert-to",
+  "pg.functions.binarystring.decode",
+  "pg.functions.binarystring.encode",
+  "pg.functions.binarystring.length",
+  "pg.functions.datetime.make-timestamptz",
+  "pg.functions.info.acldefault",
+  "pg.functions.info.has-any-column-privilege",
+  "pg.functions.info.has-database-privilege",
+  "pg.functions.info.has-foreign-data-wrapper-privilege",
+  "pg.functions.info.has-function-privilege",
+  "pg.functions.info.has-language-privilege",
+  "pg.functions.info.has-largeobject-privilege",
+  "pg.functions.info.has-parameter-privilege",
+  "pg.functions.info.has-schema-privilege",
+  "pg.functions.info.has-sequence-privilege",
+  "pg.functions.info.has-server-privilege",
+  "pg.functions.info.has-table-privilege",
+  "pg.functions.info.has-tablespace-privilege",
+  "pg.functions.info.has-type-privilege",
+  "pg.functions.info.makeaclitem",
+  "pg.functions.info.pg-get-multixact-members",
+  "pg.functions.info.pg-get-object-address",
+  "pg.functions.info.pg-get-serial-sequence",
+  "pg.functions.info.pg-get-viewdef",
+  "pg.functions.info.pg-has-role",
+  "pg.functions.info.pg-input-is-valid",
+  "pg.functions.info.pg-wal-summary-contents",
+  "pg.functions.info.row-security-active",
+  "pg.functions.json.jsonb-path-match",
+  "pg.functions.json.jsonb-path-match-tz",
+  "pg.functions.string.regexp-count",
+  "pg.functions.string.regexp-instr",
+  "pg.functions.string.regexp-like",
+  "pg.functions.string.regexp-match",
+  "pg.functions.string.regexp-matches",
+  "pg.functions.string.regexp-replace",
+  "pg.functions.string.regexp-split-to-array",
+  "pg.functions.string.regexp-split-to-table",
+  "pg.functions.string.regexp-substr",
+  "pg.functions.string.to-ascii",
+  "pg.functions.textsearch.json-to-tsvector",
+  "pg.functions.textsearch.jsonb-to-tsvector",
+  "pg.functions.textsearch.phraseto-tsquery",
+  "pg.functions.textsearch.plainto-tsquery",
+  "pg.functions.textsearch.to-tsquery",
+  "pg.functions.textsearch.to-tsvector",
+  "pg.functions.textsearch.ts-headline",
+  "pg.functions.textsearch.ts-lexize",
+  "pg.functions.textsearch.ts-rewrite",
+  "pg.functions.textsearch.websearch-to-tsquery",
+  "pg.functions.xml.cursor-to-xml",
+  "pg.functions.xml.cursor-to-xmlschema",
+  "pg.functions.xml.query-to-xml",
+  "pg.functions.xml.query-to-xml-and-xmlschema",
+  "pg.functions.xml.query-to-xmlschema",
+  "pg.functions.xml.schema-to-xml",
+  "pg.functions.xml.schema-to-xml-and-xmlschema",
+  "pg.functions.xml.schema-to-xmlschema",
+  "pg.functions.xml.table-to-xml",
+  "pg.functions.xml.table-to-xml-and-xmlschema",
+  "pg.functions.xml.table-to-xmlschema",
+  "pg.functions.xml.xpath",
+  "pg.functions.xml.xpath-exists",
+]
+note = "re-bound: stage from its receipt, diff-checked. Not re-read: scripts/check_rebound_reviews.py found these forms' cases equal, field by field, to the ones the earlier approved review fingerprinted, but for the stage of cases expected to be accepted, which the regenerated cases take from their receipts' phase; no SQL, tree, receipt, obligation or definition changed."
+
+[review.fingerprints]
+"pg.functions.admin.current-setting" = "410d97af018e9f9074102c20c8a2f3f7f6633f469c8291648a9fd8e586cd0759"
+"pg.functions.admin.pg-backup-stop" = "865bb813bd53bdff5c6e3d28ad15b2db66262ca97b55a7be42eb40e888874db7"
+"pg.functions.admin.pg-clear-attribute-stats" = "02e21521794a47faf40b3814e6ea485c65fda017b919a61c8cb4de6f2a0dd3d3"
+"pg.functions.admin.pg-clear-relation-stats" = "657401763808db3af96f31d6f10fa5321804a34637e7b8ac3b8ad0584d42108d"
+"pg.functions.admin.pg-copy-logical-replication-slot" = "2001a2bdae34f38afb7ee1016689eba717da44880a9fd0b6141a540eae76d965"
+"pg.functions.admin.pg-copy-physical-replication-slot" = "42c3d5bd6dc4dc385b48aa04c0d5de1431e510135d2a304309d7ff220d2fca86"
+"pg.functions.admin.pg-create-logical-replication-slot" = "785473c603a91746e8e5739c9cbfca98bd181d38e54a0a0c1781b6aeee981b4e"
+"pg.functions.admin.pg-drop-replication-slot" = "0f45753c93f94b9fe2dadf5753783b13ffb5a1d5dd0b771a0d58af9736a06549"
+"pg.functions.admin.pg-logical-slot-get-binary-changes" = "8342f9f4888de4eb8c188b4f6037a0a6c6e27a8951f8ddcd4384a16b29f173bd"
+"pg.functions.admin.pg-logical-slot-get-changes" = "1f822d269c1f0f899960e9d792283f4473efa1d30f13babe5f1c58b11ceec656"
+"pg.functions.admin.pg-logical-slot-peek-binary-changes" = "caf2bf0ff8251ac597c762366542295bf86594c57f19241e14a0f5d4eadaf995"
+"pg.functions.admin.pg-logical-slot-peek-changes" = "52eb6391109ca0a57d8a59db735ca4241902c3cac62baa122813e084d068909f"
+"pg.functions.admin.pg-ls-dir" = "6a8d6bd54b8e04ba531efe5ab465d31bddeea086bf76201d46b6d1d4655e5c60"
+"pg.functions.admin.pg-ls-replslotdir" = "5036e5ff780d23878b8c4dd6fadbef80632e9f651c5a62369555549da8e4ca8b"
+"pg.functions.admin.pg-promote" = "5eff9c15e018ff44244c90943c3495d270707b885132c80df6fc3b3058d95e6d"
+"pg.functions.admin.pg-read-binary-file" = "e471fe0d01f24a5a268431cd94fc56bbe41060afc5bb63c1b1eeee87cf9bfae9"
+"pg.functions.admin.pg-read-file" = "efd6add467b1af340a4b24f0855a928428ea2a4b5f95bcf1f519f08f17838ab8"
+"pg.functions.admin.pg-replication-origin-advance" = "6fa59b8935fbb5f5ceed8693096639a22c0820061b6f22673ffccfa26c0dbfda"
+"pg.functions.admin.pg-replication-origin-drop" = "85c3564e3da33dd0b87be817462fb57a40f5636b238ef1b76431d9d460754144"
+"pg.functions.admin.pg-replication-origin-progress" = "a89d918a10e7ab334c26a257da7b2684916ee66fc4c0bee5850cbc9e27535f9d"
+"pg.functions.admin.pg-replication-origin-session-progress" = "16d18a792071e558fbdfad8686486bb3371c985d9849aba4b5fd8475c83c50ed"
+"pg.functions.admin.pg-replication-origin-session-setup" = "778d624737944d1bb1690ddb3199f9f1e79649862780b726fa12c8a21012e07b"
+"pg.functions.admin.pg-replication-origin-xact-setup" = "674b91cb5931b930fcd141a3cc2976843994c69e132eddaa395c2bd272f66d43"
+"pg.functions.admin.pg-replication-slot-advance" = "d60f6808fa7375b289f3547bf2d84a865f0c9193c7c8bc20ecd5eb41541a29a9"
+"pg.functions.admin.pg-restore-attribute-stats" = "0e13f8a72f5c3aab3508bd16d27ce975ab14178daa03eb6b14782086cee7bfa5"
+"pg.functions.admin.pg-restore-relation-stats" = "d7a82ec5be40b2b45ea8dd45cd4161bc4a0283aa0dcbd845ba0a5ef04c185519"
+"pg.functions.admin.pg-stat-file" = "2cc7c51b0eb415701527df8327ad5f5fffe16b9bf98a040253cfe765736c7ae5"
+"pg.functions.admin.set-config" = "6d057c0a45f8f53b57caa4d09aef27247b92bb4bed23789914b1e6883c0f065f"
+"pg.functions.aggregate.string-agg-order-by" = "ff35d9e372d3d3fbed4bcf892618317f78cdaa3ef50b57d881942b4b1e3cf6c6"
+"pg.functions.binarystring.convert" = "f82fff36b23f83bf77b346ba631987629b32947597d3910e313c91cc2e480751"
+"pg.functions.binarystring.convert-from" = "c3382c9f3812922ff2042f11024064d3ede78b3938ce40a78ab3ba31a075afb1"
+"pg.functions.binarystring.convert-to" = "32cc6e4acb7aa00eb844d563cedf97430743d781ef2b5ced12758d47f1c480d5"
+"pg.functions.binarystring.decode" = "4ad27247b752a8b760e2179de5171a5fdd89d11fc1710ab0ee69459d1df43018"
+"pg.functions.binarystring.encode" = "cda76eeb4659cfbc25856f1267ea615e99bb2269f9da6f7283336df80fbd9aa9"
+"pg.functions.binarystring.length" = "301dcfe87242b06502d303202c26694eb6514ff8ed2cd3d3c6d62fa33f04aa21"
+"pg.functions.datetime.make-timestamptz" = "2c9f6f1d48c41af5377008a47ef8c4a84f65ba267996c4abd7a50ea332440f08"
+"pg.functions.info.acldefault" = "2e30a71d03ba21459e5a501277b006df68bd511e008617dbf0a5c4ad69423fcb"
+"pg.functions.info.has-any-column-privilege" = "38fdf6a703ba2d58d3423e686f06010ddd66c33333350ddcb54fa3b4c50a21fa"
+"pg.functions.info.has-database-privilege" = "5756ab8bb9a4ac5c7fed8aa9adead8dde908beaa489c9f513e65a370853fc5b8"
+"pg.functions.info.has-foreign-data-wrapper-privilege" = "431863fbd7eaceda983b41f7c79fd203167fc9b1bd921c1b3f31419b66e206b6"
+"pg.functions.info.has-function-privilege" = "9c42215e5b05aa7be39a7f4da96326c6c89195ce68a2e3c04571ccb177a437b6"
+"pg.functions.info.has-language-privilege" = "3cfa9408a6f7b9219c289109fa6ced9f3d64c604ab7a5ed0615c2e1d9b7a15a4"
+"pg.functions.info.has-largeobject-privilege" = "c32f563004a88ce442f42ccd76a16d6b76335112219eb011e7d9644dad70e284"
+"pg.functions.info.has-parameter-privilege" = "b7ab0943147a5bc38e00a3f63fb549dd6431972ffc276a60aacbbc4a3a77f439"
+"pg.functions.info.has-schema-privilege" = "a01fa5d5dc563864174aae2dd0344418274b8d81226418ceca08ac55f27a98bf"
+"pg.functions.info.has-sequence-privilege" = "7762cd8c2d82d1563a688dda6613dc01254395c0406cdf8c3ab4668927b8321f"
+"pg.functions.info.has-server-privilege" = "d8d35da3b9628acb7ba4b7ce6c681743b468801f75dfd338240ad5d48ea04570"
+"pg.functions.info.has-table-privilege" = "bf5f91eb8c58d761afb1f31c887d14b0a4d38f6d68c0ead93dcf1e2eeb66fb1c"
+"pg.functions.info.has-tablespace-privilege" = "01fae75005b31792f395d530df0185f15dfd23a4cc1d301d653c1f959be84ea7"
+"pg.functions.info.has-type-privilege" = "c33aafeeef7465aba0406d81dbfbfe94c9a3b877790dd0aa4a949e499c106dc4"
+"pg.functions.info.makeaclitem" = "82e2b6315ef3c202257d9fcfcf359df3bb83e613d235366525333aa28a9de5c2"
+"pg.functions.info.pg-get-multixact-members" = "a62695a57de39541c5bbda82441d4608c5ae1887c80954c61bbc590ab75a33ad"
+"pg.functions.info.pg-get-object-address" = "27355a15b02d7d8d376a2f4b0d0909c98c877affeafd544ceb7d24265840c782"
+"pg.functions.info.pg-get-serial-sequence" = "8489097460564e0c8570a9d25a1b5ed76f310accc48e84bc9c30505cc5d18f4c"
+"pg.functions.info.pg-get-viewdef" = "5b0319ce64366b25454dcf5aedfc7d5aaa399a3974b275b21ece75b4f0a7e630"
+"pg.functions.info.pg-has-role" = "ffa0a2c2d999e461dd935aad20bb1d12850500bfaa0763a952519e52d3d63b6f"
+"pg.functions.info.pg-input-is-valid" = "e851dd07008c60c8c3b4307a885138f0c381de4f4754ad67f33b9600c1246f96"
+"pg.functions.info.pg-wal-summary-contents" = "ddda7c842a051f4faf55e94c48e0943637d0918298d09c199261b1b1b187e173"
+"pg.functions.info.row-security-active" = "41f30bd5d86f8051bbdf27170ea491ab94ad30051e9d24cafebf5af35dcffc22"
+"pg.functions.json.jsonb-path-match" = "07f41ed842ac4b3c5dc08df9b2a507f2b0437d5ff4cc3cd218aa736c6a717dc6"
+"pg.functions.json.jsonb-path-match-tz" = "08a5e06723ad077ad2be75d0a1108aeb14c6cd0ef68a2a29c603c99b4fc65ba0"
+"pg.functions.string.regexp-count" = "157eac8c888c93ad8dea6039e0bf73e4ce79875f99d898c106a5f54bc82c8b7e"
+"pg.functions.string.regexp-instr" = "d8fe7c9e50e4fa69b0173b10e17fb5c62e5bbf9b44594d7d582ffabb81ccc8eb"
+"pg.functions.string.regexp-like" = "7b1da3b634b665b8b8589b0d75235cf551fb0ad879dfa8f636fe78f4f3904876"
+"pg.functions.string.regexp-match" = "bdd624d65f1fceceeb1848ab1cbc0c2507b4337f13a68863dad3bf14b72bf208"
+"pg.functions.string.regexp-matches" = "ea231e3d05275f4e6e75179abba7bccbf0e7cffc1079ccc5590dbc24e62ee063"
+"pg.functions.string.regexp-replace" = "3e69aebb023637c7cfe4738ef62117d98a71c3af66dcd93e008195a2d4ad9669"
+"pg.functions.string.regexp-split-to-array" = "97f80ed0e2d8a167a04b58c29a896c8c379384ae760340bbf36311e1dac728ff"
+"pg.functions.string.regexp-split-to-table" = "f0420a34a5e8ed2e5f4b2f7e08d628c5c702d7cf24962af1159b251410786374"
+"pg.functions.string.regexp-substr" = "ece70766682ec15c9f0d2a93b777e1080fdfb0715c9f65a6549cb735b074de7b"
+"pg.functions.string.to-ascii" = "e4821f439c0c6f1f0c6a075c3e322c42a85b7cc0a56ac724983a11d9b9f73c47"
+"pg.functions.textsearch.json-to-tsvector" = "d948be3693888405403b1e03df45ffe004ad1d44bda09cd52d23112db9c24b0e"
+"pg.functions.textsearch.jsonb-to-tsvector" = "63d69065ca6777841e22aa818f57f353a41f5007d6b85a1413d00f5b9ad1a144"
+"pg.functions.textsearch.phraseto-tsquery" = "99ecd9ce50d35f9da4f671376cda28be8ecf80edcb6f4e0b6c8374a592c3c82f"
+"pg.functions.textsearch.plainto-tsquery" = "6b78675ae1c9779ad4997cbd58ddbc3608ca577bcb152f8781a65997f3e05cb8"
+"pg.functions.textsearch.to-tsquery" = "4a0f2012a66c1cd88b1c5d77914b953a08d8ce6c2c1d6a550b5de2cca0674e09"
+"pg.functions.textsearch.to-tsvector" = "010b74ba95642ad7d5e05889af6ab1f291d4039685d6c21126c2172a65af7da4"
+"pg.functions.textsearch.ts-headline" = "1941a59a6b9fdc762b3b0441cc6da880235d35b4d3b090ac21f6eae7793969f3"
+"pg.functions.textsearch.ts-lexize" = "06bf1d8ab2fdc1bcb30a0cb6483013b703362fe5ac7cccc6823fe67a13583b26"
+"pg.functions.textsearch.ts-rewrite" = "66ec447ca69c44ac49a5da2fb1779555311ed9c0152bc556823e0e8b11ab119b"
+"pg.functions.textsearch.websearch-to-tsquery" = "ff5b798e82cc31c95751e7448fd1d54e192b1f08052727ce92d0a7bc91c29130"
+"pg.functions.xml.cursor-to-xml" = "815ff1a7695422b412e0204b13a4a98ea869880f0187ea20ad612440639cb815"
+"pg.functions.xml.cursor-to-xmlschema" = "31027f37bd3dd93a7d816a9fc512ca0c0750ac465df21e966a7e08a2c838ffbb"
+"pg.functions.xml.query-to-xml" = "cd0077aa9dd071e2e3520fb3611f4279e870c8919c97679d80442f03f8e003bd"
+"pg.functions.xml.query-to-xml-and-xmlschema" = "ae0cc31ddd7bfac2edfb46d809d012f9318184baf3eb8bdff558ebe5a665ec72"
+"pg.functions.xml.query-to-xmlschema" = "8145cbd9e4137221bb654961c2e87e5090e84b2b6283db217f09745a5110e358"
+"pg.functions.xml.schema-to-xml" = "bc448dc793731625bf691362b9627b5169680e633be448b53faf63fc6d58ab0e"
+"pg.functions.xml.schema-to-xml-and-xmlschema" = "d873199c84f688b4c98c7cf0735ff4d9dd5292c077ca882fd0d42dfa460a5131"
+"pg.functions.xml.schema-to-xmlschema" = "0c9438040608b316c17f1a83bc3ed57cbe798e256b5c4f7c5fac41636575a1c0"
+"pg.functions.xml.table-to-xml" = "30c95d62a7f56d70c85abf4bae3f4f66ed82ae50d90c86285640d6b3ddba97a0"
+"pg.functions.xml.table-to-xml-and-xmlschema" = "f624baf3003503fa6175147d95bf22866a24a25ae5ac9280724936e0ab0512df"
+"pg.functions.xml.table-to-xmlschema" = "715a367dc24d03ea6e38d13fe009d6f0408318112d324709c0c9c13ce63a4eac"
+"pg.functions.xml.xpath" = "bee7ae3d30403cd09d0e7eac27030deb14e1c4603770db21aa05a553c8e1b2d9"
+"pg.functions.xml.xpath-exists" = "b09892d47b06faa7232ac48ecb523dfb78d47f948cbed87eef6bc951ef85aaac"
+
+[review.definitions]
+"pg.functions.admin.current-setting" = "850914a779a1bc25e03b586e63a05e2c1bfe2c747ac415ca9aaea20d88fa699c"
+"pg.functions.admin.pg-backup-stop" = "701454acffd456c473c2a4a786db15f4b8d62149bdc7e0a010ff53afaff0430a"
+"pg.functions.admin.pg-clear-attribute-stats" = "6ea808acbbe91d18d1d4055431522e527977040a635bc57683c85e944680d0b9"
+"pg.functions.admin.pg-clear-relation-stats" = "e0e89218a14b95ebe6bd8e10108afc1bf53c292f4b6e7ceed09211cd0a049a70"
+"pg.functions.admin.pg-copy-logical-replication-slot" = "099d19f2f6b4939fbdf5e35ec13e2efe7296641fa7e09b818218c9986fc1ae33"
+"pg.functions.admin.pg-copy-physical-replication-slot" = "e80b737a2673cc0cf465aa22d1cbb32dc561fef825334f8c4dad7ccc058a744f"
+"pg.functions.admin.pg-create-logical-replication-slot" = "725dc803fc8be38a96c40048ab10f20ec200787b7cf0d939ef9f4c32c2b487f5"
+"pg.functions.admin.pg-drop-replication-slot" = "402b156467f97ef222642a9ba2b635a64cd08334b8aeedf040a5e4815ae4a644"
+"pg.functions.admin.pg-logical-slot-get-binary-changes" = "09c18bb9f28d0bc78b5adda0b39633e693eacf01e9d7d1c18e7cc6cd097041e5"
+"pg.functions.admin.pg-logical-slot-get-changes" = "bb018eb6633af0f887a0529fe74e7d18033130b103aa8b08d0cc028a7e0961e8"
+"pg.functions.admin.pg-logical-slot-peek-binary-changes" = "dadd6beabb6b78d725a1138f282ffaaf9e1c8563f16cf24cc50a92613856ff65"
+"pg.functions.admin.pg-logical-slot-peek-changes" = "4a13cfe9ea29977de47d21159375df52ed30310178e718f15bd3a8c96e1064b6"
+"pg.functions.admin.pg-ls-dir" = "4dbb156790071e5c0b2ec920fc402bb703249098146d68394fdfed2ef50f0498"
+"pg.functions.admin.pg-ls-replslotdir" = "aaaa8f2bdf5685bde2e92f75bf6160c1f43f857c93d1c3f9f8ca1d1b5bea0712"
+"pg.functions.admin.pg-promote" = "25aa701acee5eb181364d1467c4ec0c7e4e163aaaa4f98fea102876b82effc99"
+"pg.functions.admin.pg-read-binary-file" = "ee28095cfe60e6fb4d36c1506a4f57fbc62e47816f1d05d5c5ee98846a525946"
+"pg.functions.admin.pg-read-file" = "e0facd29891c0e87f18b43350ff45fb53950b69974d4139181b64ec07ca73a74"
+"pg.functions.admin.pg-replication-origin-advance" = "0f0adf76e4b825d872660ac61aebb845ce9a22988fd465a22498724541666375"
+"pg.functions.admin.pg-replication-origin-drop" = "7719606894480da3dcc1dec01211d33d52c3ebefb902ea792b82ef6bb62070de"
+"pg.functions.admin.pg-replication-origin-progress" = "e085d6e2b9264631d98e984556cba39fad42fdd2b1410865ee17fcb723495b6b"
+"pg.functions.admin.pg-replication-origin-session-progress" = "ec53539aed5d391b48abca00670815aaad072330ee1b2aafdf46c7d67d545bf3"
+"pg.functions.admin.pg-replication-origin-session-setup" = "6bd17831aa8d14b4da1c0c197e8dd2d51af7bc66a31166d42402e36ec62ba830"
+"pg.functions.admin.pg-replication-origin-xact-setup" = "81791c5622b0873c8b65fa408e974f449273dd6a56e666cc988eda9df6fe8b4f"
+"pg.functions.admin.pg-replication-slot-advance" = "bad72d24013aac3fcb0aa3ebb4fdee5c288d1b7cfdd5b0e90c26090517d844e0"
+"pg.functions.admin.pg-restore-attribute-stats" = "9e32ee658c6f3382bfddfe67c0485bd0c3d777657dbcf6192fdd5ff5d179e418"
+"pg.functions.admin.pg-restore-relation-stats" = "7cc42abcc2d64c7510258ea2cfc15a765c6b89dcaaec0586dfa83c04de589d5e"
+"pg.functions.admin.pg-stat-file" = "2f82b4b8684451fc48729925faf78df4fda4943fe1d83788400374feaf736db8"
+"pg.functions.admin.set-config" = "cb07c1a34d127bf1731100f297c3bf4c939d7b45a33732849e9408333d011193"
+"pg.functions.aggregate.string-agg-order-by" = "9d6a8f9e9d7d8090a6bf409c9a48cb3118d84b1519d542e2e207b5fa97d53957"
+"pg.functions.binarystring.convert" = "5a071d85e52ad64e161d0ba124151c768a0b8b89c98a86b858b673ec7ae5aa90"
+"pg.functions.binarystring.convert-from" = "a5f5cd285d62844b8bdb307d53204492e14bc84eb471c80c2a592a0bf8971596"
+"pg.functions.binarystring.convert-to" = "647433ca2b17b2fe84cb85f2480638f9b7570e6cb58242b812fdea6da2027d7e"
+"pg.functions.binarystring.decode" = "20c4fa121172998ed9711d3aef711623c2bd732636cb4a6da13032b4dc949f1a"
+"pg.functions.binarystring.encode" = "a96c0310b5c3bb88a532996d98db1a148e739bcdd88688b60184834f5f5952b0"
+"pg.functions.binarystring.length" = "80eaf410e66fc0143b38a01b53d3695152e71db5acb506481e851f1b19e74af5"
+"pg.functions.datetime.make-timestamptz" = "e8b2309889bab123a741a5c0472e96df190e2fdfeb46566c0d00b21a003df1a0"
+"pg.functions.info.acldefault" = "f9e6762187597a362bff100d19fb75688b67344237a4e7cbf69c1cacb5eb7c44"
+"pg.functions.info.has-any-column-privilege" = "2cbced122ffa8c5ca20f277269c6a6b20d6ea64a0d0ceb758f167df017a846ab"
+"pg.functions.info.has-database-privilege" = "5b6d4faee2d7d6d5528340ac4bb1f748d29e37febea203aa6558171b933bb85e"
+"pg.functions.info.has-foreign-data-wrapper-privilege" = "3492e08c5b28b14b69483f8e779358ff777e2fbe4e5fabcc41181f994be79f2f"
+"pg.functions.info.has-function-privilege" = "36a34941d0acf2e745df7b9a5efe529fcb4b2077f3a7168bebf44f7ae42354ae"
+"pg.functions.info.has-language-privilege" = "7f2c7aa7fe212a64d8112172fc40b41f431b8b8754a12ed630a146aa3f1e15bf"
+"pg.functions.info.has-largeobject-privilege" = "940a2299fb49776bf3f110e9366a1ef7b80cc42aea4965bce8e1de3ce8c9fdca"
+"pg.functions.info.has-parameter-privilege" = "340b96d025e93cf230c5dcb454bf95ddd75c056cd1d7169abafee863a5d34d31"
+"pg.functions.info.has-schema-privilege" = "81ffff0a00e0a2b8c04de57b919e48631e2e37ed1d517af2ebbd2285bdb9faf0"
+"pg.functions.info.has-sequence-privilege" = "9b1b515fc5eebe727ffba7eaf94d3d23d0915cf63ce147ee104fce22e6639e62"
+"pg.functions.info.has-server-privilege" = "59ed37847706b188910db9fd9b552f94d7f6a925f19e1045e69b138c51b8e5da"
+"pg.functions.info.has-table-privilege" = "b6b137c8ff9911c34783511e14143caabca0fab115d7cac4e1204755a42a3302"
+"pg.functions.info.has-tablespace-privilege" = "f5f9a4028bf4685ab151693c8e00f05e161f7b9c94080d7b1260e6574fb86420"
+"pg.functions.info.has-type-privilege" = "d2e3389df9f5fe2b52e15b208da605f77f5aec70971369f2c37dd94d5fbc3309"
+"pg.functions.info.makeaclitem" = "ac474af0ce3a3d84317028fff2af3499a3ae20199c1077be713e157f797ef752"
+"pg.functions.info.pg-get-multixact-members" = "f4850070c9b8adaf921f7b68519b838095b2f280caf5b6c0f639bbe40097ab85"
+"pg.functions.info.pg-get-object-address" = "513404b836505f009d7a57a93009c17338d44aa4ac93f21de6b7d4584d3afe41"
+"pg.functions.info.pg-get-serial-sequence" = "0c50619dfa46395abcc5450f3da61d38426fa218c8db426eb2b51496872d445e"
+"pg.functions.info.pg-get-viewdef" = "89644c1a8357d1e727a46c770083fefa1efd36fb2891e26d13606596c281998e"
+"pg.functions.info.pg-has-role" = "b3de933aeefd2e351164e81e596dc022bf09609037f54839a0e65fee88d614da"
+"pg.functions.info.pg-input-is-valid" = "87da7c8c3adfb559c312f0813da7160d07080312cd4fa39812b812eefc510c83"
+"pg.functions.info.pg-wal-summary-contents" = "798197605f794d6779e07a3fc74ddaeeff40e1045282d465d0b9edbcd16319c5"
+"pg.functions.info.row-security-active" = "0019e6441c3638840067a9b634dac371b2ae29a9826e4293deec3e7827521c87"
+"pg.functions.json.jsonb-path-match" = "43a4cae2ad1710335c856af78282683cd7340314c9ca407bb909132b9d69443e"
+"pg.functions.json.jsonb-path-match-tz" = "ab0dfdc3421017b55e36b6070a6606b67f14b8af59ea543852dbb2aed34551c4"
+"pg.functions.string.regexp-count" = "7c4b57d5c3bdb7862a07d69a18c8736ae50ad8a8941058df9ab96dafecffe8c4"
+"pg.functions.string.regexp-instr" = "5eae5b30619f0544fcf74b52cbdc3d84bd331be999c4edabdebae099cc5c7bc5"
+"pg.functions.string.regexp-like" = "d9c4dd579d45c15f85fd54254f6d1e8b814e5d79c863c14bb6188c3528ff6a1f"
+"pg.functions.string.regexp-match" = "cb4ca915d6e46fbacd7cb4914c89565c8c75103fc516073205320997208e5535"
+"pg.functions.string.regexp-matches" = "abcb08664d98045e7ce4d711bc7697af8b45b3b743c8e4d3917e168ee8e4aece"
+"pg.functions.string.regexp-replace" = "eb41cbcc6431e683999f1d62ac94c6d07975596e8a0577cab5a0cfa8d8e2ebb8"
+"pg.functions.string.regexp-split-to-array" = "908e6a9379d495ea30431ba42313dd61294fa4b8fcef23f6c19b86e2c344a8f1"
+"pg.functions.string.regexp-split-to-table" = "b65f24036669da85c0c3243a44c2488d61b501dd285aeacf2e27f80c9665d490"
+"pg.functions.string.regexp-substr" = "d9425b9c0850ca7c6fc85a94519094985e565268b13f0f4e058bb1f5ed2e999e"
+"pg.functions.string.to-ascii" = "d635cd1181f31122a2df95c45c9b5e0372369a14d603b001a155d4368b0b7643"
+"pg.functions.textsearch.json-to-tsvector" = "4a9e2fd4717d4b3324dc9f9bd76b59a849892d52703697121b4e0a462adb59a1"
+"pg.functions.textsearch.jsonb-to-tsvector" = "7a86f363ee6768477b0797d306549a6ab413a5b270c1ea7de4489282b51e71ff"
+"pg.functions.textsearch.phraseto-tsquery" = "613e7ef0bafe0dda0504e911bca2483b1674f176c5c8f95a5c1042e614471a16"
+"pg.functions.textsearch.plainto-tsquery" = "ce54400638f6b7a522d41a9c03f926c7d0ff5fa4c479dab12533b236df265d58"
+"pg.functions.textsearch.to-tsquery" = "d0f0920571b30d82a60452307b006993e5cdae1cb4fbb043b42fe3e424dc02a4"
+"pg.functions.textsearch.to-tsvector" = "15ddee99b7d6e3881b04956f7eedc41e1748461c097462d72c3ba254878a7d4c"
+"pg.functions.textsearch.ts-headline" = "c86b33f20d8998a8603d24da8a8d72b1ca17c9c226df32199e5b9efa38c0fc83"
+"pg.functions.textsearch.ts-lexize" = "c01459cd2edebc02099684e24efd9a97c49a8d1a474c496e41f4477b82011fca"
+"pg.functions.textsearch.ts-rewrite" = "123424ad11364e9316179663e796626751a794f49e938747058568ed2229370d"
+"pg.functions.textsearch.websearch-to-tsquery" = "f7c8a5086961ee9164075731daffb19167d974243f5b27d7ace6d2f267b21aaa"
+"pg.functions.xml.cursor-to-xml" = "23ef62abbba975fa132874529373ced56a4079dac4885acfa8d84336858ea723"
+"pg.functions.xml.cursor-to-xmlschema" = "7c1aeec742f0cf30762ecc0bfed4954e444e93d989f78c67ad050dc5bb679c11"
+"pg.functions.xml.query-to-xml" = "9399f41ca3a40ec8ef2bba03b6808ff4927140198bae1ca96823a393320846d6"
+"pg.functions.xml.query-to-xml-and-xmlschema" = "3604419e2192007683fa0a2f00c52a01e48f16cb442d54ac6cb90ea17745e52d"
+"pg.functions.xml.query-to-xmlschema" = "2855b110b9e68694046fa49b498d9f6e8499b4e1feaf5ebb15e6aadb9d7a6ef6"
+"pg.functions.xml.schema-to-xml" = "c94c0c4db6c431fa08ef7205409896f52e0b0783b023499023c0d3d32573c29a"
+"pg.functions.xml.schema-to-xml-and-xmlschema" = "95a75dcfa8f8779c20c4ddc2456846aad6e6c43a32bb059434370c84d98209e3"
+"pg.functions.xml.schema-to-xmlschema" = "992e0bca98bb9ef9dcba97758f7a5c6c8c322e75dc61a90de8b6bfd00d14cc20"
+"pg.functions.xml.table-to-xml" = "52aa9c22447ba8db50653d402a3edbe2d52c14d56c0377a51a90fdfa55db6439"
+"pg.functions.xml.table-to-xml-and-xmlschema" = "ad152896d7a2c43ded4b1239e7610be02910b369deaa5695ae837dcedb7a8070"
+"pg.functions.xml.table-to-xmlschema" = "b6cb9b3901d3bc66e8d32e5c6bce9bc780c0843c8984b78d65c5ad103f293c8d"
+"pg.functions.xml.xpath" = "8b2020ddfae7da0f7d2a7f1946afcfa4bab9f48d77dcb4f981377abae3076867"
+"pg.functions.xml.xpath-exists" = "9de1238073480f6ff096acfa25eab1e76835dfe616743b00519e64e67d6563be"
