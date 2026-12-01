@@ -7526,3 +7526,15 @@ note = "NEW first in a two-item WITH list (gram.y returning_with_clause: WITH ( 
 anchor = "doc.sql-delete / Synopsis"
 sql = "DELETE FROM t1 RETURNING WITH ( NEW AS n1 , OLD AS o1 ) n1.c1 , o1.c1"
 context = "raw"
+
+# A one-column assignment from a parenthesized value that is no sub-select and no ROW() is
+# refused in analysis, after the target table is found; this case creates the table first, so its
+# receipt records that refusal and not the missing table.
+
+[[limit]]
+form = "pg.dml.update"
+kind = "positive"
+note = "SET ( c1 ) = ( 1 ) on a table created in the same text: parsed, then refused in analysis"
+anchor = "doc.sql-update / Synopsis"
+sql = "CREATE TABLE t9 ( c1 INT ) ; UPDATE t9 SET ( c1 ) = ( 1 )"
+context = "raw"
