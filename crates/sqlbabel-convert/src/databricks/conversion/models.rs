@@ -64,6 +64,8 @@ pub enum DatabricksType {
     Map(Element, Element),
     /// `STRUCT<name: T, ...>`, its fields in declared order; each distinct shape is interned once.
     Struct(&'static [StructField]),
+    /// `VARIANT`, held as DuckDB `JSON` that the JSON guards checked both engines read alike.
+    Variant,
 }
 
 /// One field of a `STRUCT` type.
@@ -232,6 +234,7 @@ impl DatabricksType {
                     .collect();
                 format!("STRUCT({})", fields.join(", "))
             }
+            Self::Variant => "JSON".to_owned(),
         }
     }
 
@@ -273,6 +276,7 @@ impl DatabricksType {
                     .collect();
                 format!("STRUCT<{}>", fields.join(", "))
             }
+            Self::Variant => "VARIANT".to_owned(),
         }
     }
 
@@ -314,9 +318,12 @@ impl DatabricksType {
         )
     }
 
-    /// Whether the type is an array, a map or a struct, which no rule compares or orders here.
+    /// Whether the type is an array, a map, a struct or a VARIANT, which no rule compares or orders here.
     pub fn is_nested(self) -> bool {
-        matches!(self, Self::Array(_) | Self::Map(..) | Self::Struct(_))
+        matches!(
+            self,
+            Self::Array(_) | Self::Map(..) | Self::Struct(_) | Self::Variant
+        )
     }
 
     /// Whether the type is a number: an integer, a float or a decimal.
