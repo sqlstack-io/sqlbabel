@@ -306,15 +306,16 @@ side is complete: every case has one current receipt that agrees with its expect
 
 `summary` checks every case against the SQLite parser. A form verifies only when every
 required obligation is met and a current family review covers its fingerprint. It prints
-`checked 351 forms, 0 problems` and `331 of 341 forms verified (97.07%)`, with obligations
+`checked 351 forms, 0 problems` and `327 of 341 forms verified (95.89%)`, with obligations
 4097/4097. The 10 forms without obligations are not counted.
 
-- All 341 forms meet every obligation. 331 are approved by independent reviews in
+- All 341 forms meet every obligation. 327 are approved by independent reviews in
   `reviews/<family>.toml`. An approval holds while the form's definition hash and fingerprint are
   unchanged. A keyword kept as a fixed label at the head of a clause pair, such as STRICT or
-  INDEXED BY, is accepted when no name can stand there and no two texts give one tree. The other 10
+  INDEXED BY, is accepted when no name can stand there and no two texts give one tree. The other 14
   have changes requested: their trees keep a keyword or a name where a name could also go, invent
-  quoting, drop a keyword, or give two declared column types one tree.
+  quoting, drop a keyword or a base window name, or give two texts the pinned pages do not call the
+  same one tree, such as two declared column types or `OVER ( w )` and `OVER w`.
 - No case is opaque and none disagrees with its receipt: every statement parses into a tree, and
   `receipt-disagreements.toml` lists nothing.
 

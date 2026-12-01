@@ -282,3 +282,20 @@ note = "Re-read after one obligation was added: a sub-select of two columns wher
 [review.definitions]
 "sl.expressions.expr.exists" = "d5383ac4364cce01689996cd0502f7368bf1e84c5bb1f957ebc577ef77c4cf0c"
 "sl.expressions.expr.in" = "df731484566a552a49bb044b8bf7f450f4f3fe6df6d0b26d26b6263e739cd752"
+
+[[review]]
+id = "sl-expressions-009"
+family = "expressions"
+parser_tree = "0d7acfbbaba7471cc5bb4d047347f3e7519197be"
+reviewed_utc = "2026-12-01T15:04:27Z"
+verdict = "changes_requested"
+forms = [
+  "sl.expressions.over-clause",
+]
+note = "Fold: distinct meaning needs distinct trees. 56d1ca8cb6db `OVER ( \"w1 Q\" )` and 342c0b2943f6 `OVER \"w1 Q\"` give one tree, as do `OVER ( w2 )` and `OVER w2`. windowfunctions.html (Window Chaining) says the two are \"similar, but not entirely equivalent, as the latter will fail if the definition of window \"win\" contains a frame specification\". The tree must tell a parenthesised window-defn with a base window from a bare window-name."
+
+[review.fingerprints]
+"sl.expressions.over-clause" = "5c8966fb2d629f0a3b0a82ac648b406e8dd223c63569be4404f62be8e7500fe2"
+
+[review.definitions]
+"sl.expressions.over-clause" = "79206d05611519db7fcc2800c9d98100fb9a17ed006cf755639a351f1c526d39"
