@@ -3,8 +3,9 @@
 # GitHub releases. MATURIN_VERSION is the version the action is pinned to. A Linux wheel builds in
 # the manylinux_2_28 image the action builds in, with the same mounts and DuckDB object cache, so it
 # carries the same platform tag; macOS and Windows wheels and sdists build on the host, with the
-# environment earlier steps exported. Rust is the toolchain rust-toolchain.toml pins. Runs in the
-# package's directory.
+# environment earlier steps exported. Rust is the toolchain rust-toolchain.toml pins, selected with
+# RUSTUP_TOOLCHAIN as the action's override does, so rustup installs none of the file's other
+# components. Runs in the package's directory.
 # Usage: maturin_from_pypi.sh build|sdist [maturin arguments...]; a build reads TARGET (x86_64 or aarch64).
 set -euo pipefail
 
@@ -12,7 +13,10 @@ set -euo pipefail
 command=$1
 shift
 echo "::warning::maturin-action failed; building with maturin ${MATURIN_VERSION} from PyPI"
-toolchain="$(sed -n 's/^channel = "\(.*\)"$/\1/p' "${GITHUB_WORKSPACE}/rust-toolchain.toml")"
+# The pattern ignores a carriage return, as Windows checks the file out with CRLF line endings.
+toolchain="$(sed -n 's/^channel *= *"\([^"]*\)".*/\1/p' "${GITHUB_WORKSPACE}/rust-toolchain.toml")"
+: "${toolchain:?no channel in rust-toolchain.toml}"
+export RUSTUP_TOOLCHAIN="${toolchain}"
 
 if [[ "${RUNNER_OS}" == Linux && "${command}" == build ]]; then
 	# The action's container pipes this download into tar without curl -f, so its log never shows
@@ -27,12 +31,12 @@ if [[ "${RUNNER_OS}" == Linux && "${command}" == build ]]; then
 	# MATURIN_DOCKER_OPTIONS mounts Cargo's git checkouts, as it does for the action.
 	# shellcheck disable=SC2086
 	exec docker run --rm -v "${GITHUB_WORKSPACE}:${GITHUB_WORKSPACE}" -w "${PWD}" ${MATURIN_DOCKER_OPTIONS:-} \
-		-e GITHUB_WORKSPACE -e CARGO_TERM_COLOR -e MATURIN_VERSION -e TOOLCHAIN="${toolchain}" \
+		-e GITHUB_WORKSPACE -e CARGO_TERM_COLOR -e MATURIN_VERSION -e RUSTUP_TOOLCHAIN \
 		-e CMAKE_C_COMPILER_LAUNCHER -e CMAKE_CXX_COMPILER_LAUNCHER -e SCCACHE_DIR -e SCCACHE_CACHE_SIZE \
 		"quay.io/pypa/manylinux_2_28_${TARGET}:latest" bash -euo pipefail -c '
 			curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
 			export PATH="${HOME}/.cargo/bin:/opt/python/cp312-cp312/bin:${PATH}"
-			rustup toolchain install "${TOOLCHAIN}" --profile minimal
+			rustup toolchain install "${RUSTUP_TOOLCHAIN}" --profile minimal
 			python3.12 -m pip install --disable-pip-version-check "maturin==${MATURIN_VERSION}"
 			exec maturin "$@"' maturin build --manylinux 2_28 --target "${TARGET}-unknown-linux-gnu" "$@"
 fi
