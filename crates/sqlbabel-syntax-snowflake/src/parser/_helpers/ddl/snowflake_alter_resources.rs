@@ -923,13 +923,14 @@ impl Parser {
         self.parse_object_value()
     }
 
-    /// Parse `( [ <item> [ , ] ... ] )`, each item a value or a `<key> = <value>` or `<key> => <value>` pair; a comma needs an item after it.
+    /// Parse `( [ <item> [ , ] ... ] )`, each item a value or a `<key> = <value>` or `<key> => <value>` pair; a comma needs an item after it, and only a pair may go without one.
     fn parse_value_list(&mut self) -> Result<Expression> {
         self.expect_token(TokenType::LParen)?;
         let mut items: Vec<Expression> = Vec::new();
         while !self.match_token(TokenType::RParen) {
             let item = self.parse_resource_value()?;
             let arrow = self.match_token(TokenType::FArrow);
+            let pair = arrow || self.check(TokenType::Eq);
             items.push(if arrow {
                 keyed_pair(item, self.parse_resource_value()?, true)
             } else if self.match_token(TokenType::Eq) {
@@ -937,8 +938,12 @@ impl Parser {
             } else {
                 item
             });
-            if self.match_token(TokenType::Comma) && self.check(TokenType::RParen) {
+            let comma = self.match_token(TokenType::Comma);
+            if comma && self.check(TokenType::RParen) {
                 return Err(self.parse_error("Expected a value after the comma"));
+            }
+            if !comma && !pair && !self.check(TokenType::RParen) && !self.is_at_end() {
+                return Err(self.parse_error("Expected , between values"));
             }
             if self.is_at_end() {
                 return Err(self.parse_error("Expected )"));

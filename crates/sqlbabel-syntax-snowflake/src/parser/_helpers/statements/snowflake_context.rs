@@ -1,5 +1,6 @@
 //! Snowflake's statement-context rules.
 
+use crate::parser::constants::SECOND_PREVIOUS_OFFSET;
 use crate::parser::models::Parser;
 use sqlbabel_syntax::expressions::tree::models::Expression;
 use sqlbabel_syntax::tokens::types::Result;
@@ -8,6 +9,33 @@ impl Parser {
     /// Whether Snowflake's statement-context rules apply: in SQLBabel's own faithful modes only.
     pub(crate) fn applies_snowflake_context_rules(&self) -> bool {
         self.config.dialect == Some(sqlbabel_syntax::tokens::models::DialectType::Snowflake)
+    }
+
+    /// Refuses a Snowflake lambda whose parenthesized parameters end in a comma, after the `)`.
+    pub(crate) fn refuse_snowflake_lambda_trailing_comma(&self) -> Result<()> {
+        use sqlbabel_syntax::tokens::models::TokenType;
+        let trailing = self.current >= SECOND_PREVIOUS_OFFSET
+            && self.previous().token_type == TokenType::RParen
+            && self.tokens[self.current - SECOND_PREVIOUS_OFFSET].token_type == TokenType::Comma;
+        let arrow = self.check(TokenType::Arrow) || self.check(TokenType::FArrow);
+        match self.applies_snowflake_context_rules() && trailing && arrow {
+            true => Err(self.parse_error("Expected a lambda parameter after the comma")),
+            false => Ok(()),
+        }
+    }
+
+    /// Matches an optional comma before a sequence option and returns whether the statement ends; Snowflake refuses a comma with no option before it (`after_option` false) or after it.
+    pub(crate) fn match_sequence_option_comma(&mut self, after_option: bool) -> Result<bool> {
+        use sqlbabel_syntax::tokens::models::TokenType;
+        let comma = self.match_token(TokenType::Comma);
+        let end = self.is_at_end() || self.check(TokenType::Semicolon);
+        if comma && self.applies_snowflake_context_rules() && !after_option {
+            return Err(self.parse_error("Expected a sequence option before the comma"));
+        }
+        if comma && self.applies_snowflake_context_rules() && end {
+            return Err(self.parse_error("Expected a sequence option after the comma"));
+        }
+        Ok(end)
     }
 
     /// Refuses a SET target that Snowflake does not read as a variable name: a string, a reserved keyword or punctuation.

@@ -590,6 +590,7 @@ impl Parser {
             self.current = start_index;
             return Ok(None);
         }
+        self.refuse_snowflake_lambda_trailing_comma()?;
 
         if self.match_token(TokenType::Arrow) || self.match_token(TokenType::FArrow) {
             let body = self.parse_expression()?;
