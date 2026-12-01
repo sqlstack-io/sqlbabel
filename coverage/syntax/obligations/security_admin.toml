@@ -100848,6 +100848,13 @@ anchor = "doc.sql.create-session-policy / Syntax"
 note = "a string literal in place of <role_name>, observed"
 
 [[obligation]]
+id = "sf.security_admin.create-session-policy.o166"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-session-policy / Syntax"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
 id = "sf.security_admin.create-share.create-or-alter-share.o001"
 kind = "positive"
 required = true
@@ -105870,6 +105877,13 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.security_admin.desc-maintenance-policy.o009"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.desc-maintenance-policy / Syntax"
+note = "DESC, where the page documents only DESCRIBE"
 
 [[obligation]]
 id = "sf.security_admin.desc-masking-policy.o001"

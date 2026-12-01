@@ -1732,6 +1732,27 @@ required = true
 note = "the form without its required UPDATE in [ FOR UPDATE ... ]"
 
 [[obligation]]
+id = "sf.query.constructs.o068"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.constructs / Syntax"
+note = "a comma after the last FROM item"
+
+[[obligation]]
+id = "sf.query.constructs.o069"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.constructs / Syntax"
+note = "a comma between the aggregate and FOR inside PIVOT"
+
+[[obligation]]
+id = "sf.query.constructs.o070"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.constructs / Syntax"
+note = "the pattern variable written as a string literal"
+
+[[obligation]]
 id = "sf.query.for-update.o001"
 kind = "positive"
 required = true
@@ -4699,6 +4720,13 @@ required = true
 note = "every independent option of one production together"
 
 [[obligation]]
+id = "sf.query.into.o041"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.constructs.into / Syntax"
+note = "a comma after the last FROM item, before WHERE"
+
+[[obligation]]
 id = "sf.query.join-lateral.o001"
 kind = "positive"
 required = true
@@ -5703,6 +5731,13 @@ id = "sf.query.limit.fetch.o028"
 kind = "interaction_all_options"
 required = true
 note = "every independent option of one production together"
+
+[[obligation]]
+id = "sf.query.limit.fetch.o033"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.constructs.limit / Syntax / ANSI syntax"
+note = "FIRST or NEXT dropped from FETCH"
 
 [[obligation]]
 id = "sf.query.limit.limit.o001"

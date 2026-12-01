@@ -716,6 +716,13 @@ anchor = "doc.sql.copy-files / Syntax / Copy from a query"
 note = "the form without its required FROM #2, observed"
 
 [[obligation]]
+id = "sf.dml.copy-files.from-select-from.o056"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.copy-files / Syntax / Copy from a query"
+note = "a comma after the last FROM item of a subquery"
+
+[[obligation]]
 id = "sf.dml.copy-into-location.o001"
 kind = "positive"
 required = true
@@ -12682,6 +12689,13 @@ anchor = "doc.sql.insert / Syntax"
 note = "1,000 target columns; no documented bound"
 
 [[obligation]]
+id = "sf.dml.insert.o073"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.insert / Syntax"
+note = "INTO dropped from INSERT OVERWRITE INTO"
+
+[[obligation]]
 id = "sf.dml.insert-multi-table.all-intoclause.o001"
 kind = "positive"
 required = true
@@ -14743,6 +14757,13 @@ kind = "positive"
 required = true
 anchor = "doc.sql.merge / Syntax"
 note = "a subquery as the source, with an alias, observed"
+
+[[obligation]]
+id = "sf.dml.merge.o118"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.merge / Syntax"
+note = "AS after the target table, with no alias"
 
 [[obligation]]
 id = "sf.dml.put.o001"

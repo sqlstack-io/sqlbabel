@@ -89565,3 +89565,340 @@ sql = "DEFINE FILE FORMAT d1.s1.v1 TYPE = JSON FILE_EXTENSION = 'm' ;"
 expect = "observe"
 documented = true
 context = "raw"
+
+# Lenient spellings the fold screen found: each probe is a documented case of its form with one token added, quoted,
+# dropped or doubled. Snowflake decides each: a syntax error makes it a refusal, anything later keeps what was written.
+
+[[limit]]
+form = "sf.ddl.alter-dynamic-table.set-unset-comment"
+kind = "negative_neighbour"
+note = "a comma after the last property, before the statement's end"
+anchor = "doc.sql.alter-dynamic-table / Syntax"
+sql = "ALTER DYNAMIC TABLE v1 SET COMMENT = m1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-sequence.create-sequence"
+kind = "negative_neighbour"
+note = "a comma after the name, before the statement's end"
+anchor = "doc.sql.create-sequence / Syntax"
+sql = "CREATE SEQUENCE \"v1 Q\" , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-stage.create-stage-internalstageparams-directorytableparams"
+kind = "negative_neighbour"
+note = "a comma before the ) that closes a property list"
+anchor = "doc.sql.create-stage / Syntax"
+sql = "CREATE STAGE v1 FILE_FORMAT = ( TYPE = CSV ESCAPE = NONE , ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.constructs"
+kind = "negative_neighbour"
+note = "a comma after the last FROM item"
+anchor = "doc.constructs / Syntax"
+sql = "SELECT 1 FROM t1 , ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.into"
+kind = "negative_neighbour"
+note = "a comma after the last FROM item, before WHERE"
+anchor = "doc.constructs.into / Syntax"
+sql = "SELECT 1 FROM t1 , WHERE TRUE ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.dml.copy-files.from-select-from"
+kind = "negative_neighbour"
+note = "a comma after the last FROM item of a subquery"
+anchor = "doc.sql.copy-files / Syntax / Copy from a query"
+sql = "COPY FILES INTO @s1 FROM ( SELECT v1 FROM v1 , ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.functions.reduce"
+kind = "negative_neighbour"
+note = "a comma after the last lambda parameter"
+anchor = "doc.functions.reduce / Syntax"
+sql = "SELECT REDUCE ( v1 , v1 , ( acc INT , x INT , ) -> acc + x ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-sequence.create-sequence"
+kind = "negative_neighbour"
+note = "a comma between the name and the first option"
+anchor = "doc.sql.create-sequence / Syntax"
+sql = "CREATE SEQUENCE v1 , START 1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-table.create-table-as"
+kind = "negative_neighbour"
+note = "a comma between the column list and AS"
+anchor = "doc.sql.create-table / Variant syntax / CREATE TABLE ... AS SELECT (also referred to as CTAS)"
+sql = "CREATE TABLE v1 ( v1 , v1 ) , AS SELECT 1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.constructs"
+kind = "negative_neighbour"
+note = "a comma between the aggregate and FOR inside PIVOT"
+anchor = "doc.constructs / Syntax"
+sql = "SELECT 1 FROM t1 PIVOT ( SUM ( c1 ) , FOR c2 IN ( 1 ) ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.expressions.data-types-semistructured.subscript-dot"
+kind = "negative_neighbour"
+note = "a comma after the last array element"
+anchor = "doc.data-types-semistructured / ARRAY / ARRAY constants"
+sql = "SELECT [ 1 , 2 , ] ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.expressions.data-types-semistructured.colon-subscript-dot"
+kind = "negative_neighbour"
+note = "a comma after the last object pair"
+anchor = "doc.data-types-semistructured / OBJECT / OBJECT constants"
+sql = "SELECT { 'key1' : 'value1' , 'key2' : 'value2' , } ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-dynamic-table.set-unset-comment"
+kind = "negative_neighbour"
+note = "the statement keyword DYNAMIC written as a quoted identifier"
+anchor = "doc.sql.alter-dynamic-table / Syntax"
+sql = "ALTER \"DYNAMIC\" TABLE v1 SET COMMENT = m1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-dynamic-table.set-unset-comment"
+kind = "negative_neighbour"
+note = "the property name COMMENT written as a quoted identifier"
+anchor = "doc.sql.alter-dynamic-table / Syntax"
+sql = "ALTER DYNAMIC TABLE v1 SET \"COMMENT\" = m1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.utility.explain"
+kind = "negative_neighbour"
+note = "the option keyword TABULAR written as a string literal"
+anchor = "doc.sql.explain / Syntax"
+sql = "EXPLAIN USING 'TABULAR' SELECT 1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-table-constraint.create-table"
+kind = "negative_neighbour"
+note = "the type name INT written as a quoted identifier"
+anchor = "doc.sql.create-table-constraint / Syntax for out-of-line constraints"
+sql = "CREATE TABLE v1 ( v1 \"INT\" ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.expressions.data-types-datetime.interval"
+kind = "negative_neighbour"
+note = "the interval date part written as a string literal"
+anchor = "doc.data-types-datetime / Data types / Interval data types / Representing interval values / Interval literals"
+sql = "SELECT INTERVAL '1' 'DAY' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.constructs"
+kind = "negative_neighbour"
+note = "the pattern variable written as a string literal"
+anchor = "doc.constructs / Syntax"
+sql = "SELECT 1 FROM t1 MATCH_RECOGNIZE ( PATTERN ( 'a' ) DEFINE a AS TRUE ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-contact.set"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.alter-contact / Syntax"
+sql = "ALTER CONTACT IF EXISTS v1 SET URL = 'm' , COMMENT = 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.create-session-policy"
+kind = "negative_neighbour"
+note = "a comma between two properties; the page does not allow one"
+anchor = "doc.sql.create-session-policy / Syntax"
+sql = "CREATE SESSION POLICY v1 SESSION_IDLE_TIMEOUT_MINS = 1 , SESSION_UI_IDLE_TIMEOUT_MINS = 1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-file-format.set"
+kind = "negative_neighbour"
+note = "the comma between two list values dropped"
+anchor = "doc.sql.alter-file-format / Syntax"
+sql = "ALTER FILE FORMAT v1 SET NULL_IF = ( 'm' m1 ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-contact.set"
+kind = "negative_neighbour"
+note = "the comma between two list values dropped"
+anchor = "doc.sql.alter-contact / Syntax"
+sql = "ALTER CONTACT v1 SET USERS = ( 'm' m1 ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-function.create-function-returns-table.sql-handler"
+kind = "negative_neighbour"
+note = "AS between an argument name and its type"
+anchor = "doc.sql.create-function / Syntax / SQL handler"
+sql = "CREATE FUNCTION v1 ( v1 AS INT ) RETURNS INT AS 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-table-constraint.create-table"
+kind = "negative_neighbour"
+note = "AS after a column type, with no expression"
+anchor = "doc.sql.create-table-constraint / Syntax for out-of-line constraints"
+sql = "CREATE TABLE v1 ( v1 INT AS ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.dml.merge"
+kind = "negative_neighbour"
+note = "AS after the target table, with no alias"
+anchor = "doc.sql.merge / Syntax"
+sql = "MERGE INTO v1 AS USING t2 ON v1.c1 = t2.c1 WHEN MATCHED THEN DELETE ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-tag.create-tag"
+kind = "negative_neighbour"
+note = "= after ALLOWED_VALUES, which the synopsis writes without one"
+anchor = "doc.sql.create-tag / Syntax"
+sql = "CREATE TAG v1 ALLOWED_VALUES = 'm' , 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.create-function.create-function-returns-table.python-handler"
+kind = "negative_neighbour"
+note = "the = of RUNTIME_VERSION = '<version>' dropped"
+anchor = "doc.sql.create-function / Syntax / Python handler"
+sql = "CREATE FUNCTION v1 ( ) RETURNS INT LANGUAGE PYTHON RUNTIME_VERSION '3.10' HANDLER = m1 AS 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.dml.insert"
+kind = "negative_neighbour"
+note = "INTO dropped from INSERT OVERWRITE INTO"
+anchor = "doc.sql.insert / Syntax"
+sql = "INSERT OVERWRITE v1 ( v1 , v1 ) VALUES ( 1 , 1 ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.query.limit.fetch"
+kind = "negative_neighbour"
+note = "FIRST or NEXT dropped from FETCH"
+anchor = "doc.constructs.limit / Syntax / ANSI syntax"
+sql = "SELECT 1 FROM t1 ORDER BY 1 OFFSET 1 ROW FETCH 1 ROW ONLY ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.transaction_session.begin.begin"
+kind = "negative_neighbour"
+note = "NAME dropped from BEGIN WORK NAME"
+anchor = "doc.sql.begin / Syntax"
+sql = "BEGIN WORK v1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.scripting.null"
+kind = "negative_neighbour"
+note = "an empty statement inside a block"
+anchor = "doc.snowflake-scripting.null / Syntax"
+sql = "BEGIN NULL ; ; END ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.expressions.data-types-text.char"
+kind = "negative_neighbour"
+note = "empty length parentheses after CHAR"
+anchor = "doc.data-types-text / Data types for text strings / CHAR, CHARACTER, NCHAR"
+sql = "SELECT CAST ( NULL AS CHAR ( ) ) ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.security_admin.desc-maintenance-policy"
+kind = "negative_neighbour"
+note = "DESC, where the page documents only DESCRIBE"
+anchor = "doc.sql.desc-maintenance-policy / Syntax"
+sql = "DESC MAINTENANCE POLICY v1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.desc-openflow-runtime"
+kind = "negative_neighbour"
+note = "DESC, where the page documents only DESCRIBE"
+anchor = "doc.sql.desc-openflow-runtime / Syntax"
+sql = "DESC OPENFLOW RUNTIME v1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.expressions.operators-comparison.equal"
+kind = "negative_neighbour"
+note = "== as the comparison operator"
+anchor = "doc.operators-comparison / Syntax table"
+sql = "SELECT 1 == 1 ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.transaction_session.alter-session.set-sessionparams"
+kind = "negative_neighbour"
+note = "== in a session parameter assignment"
+anchor = "doc.sql.alter-session / Syntax"
+sql = "ALTER SESSION SET QUERY_TAG == 'm' ;"
+expect = "observe"
+context = "raw"
+
+[[limit]]
+form = "sf.ddl.alter-tag.set"
+kind = "negative_neighbour"
+note = "== in a property assignment"
+anchor = "doc.sql.alter-tag / Syntax"
+sql = "ALTER TAG v1 SET COMMENT == 'm' ;"
+expect = "observe"
+context = "raw"
+

@@ -17073,6 +17073,20 @@ anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
 
 [[obligation]]
+id = "sf.ddl.alter-contact.set.o042"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-contact / Syntax"
+note = "a comma between two properties; the page does not allow one"
+
+[[obligation]]
+id = "sf.ddl.alter-contact.set.o043"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-contact / Syntax"
+note = "the comma between two list values dropped"
+
+[[obligation]]
 id = "sf.ddl.alter-cortex-search.add-scoring-profile.o001"
 kind = "positive"
 required = true
@@ -29490,6 +29504,27 @@ anchor = "doc.sql.alter-dynamic-table / Syntax"
 note = "omit <name>, observed"
 
 [[obligation]]
+id = "sf.ddl.alter-dynamic-table.set-unset-comment.o020"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-dynamic-table / Syntax"
+note = "a comma after the last property, before the statement's end"
+
+[[obligation]]
+id = "sf.ddl.alter-dynamic-table.set-unset-comment.o022"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-dynamic-table / Syntax"
+note = "the statement keyword DYNAMIC written as a quoted identifier"
+
+[[obligation]]
+id = "sf.ddl.alter-dynamic-table.set-unset-comment.o021"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-dynamic-table / Syntax"
+note = "the property name COMMENT written as a quoted identifier"
+
+[[obligation]]
 id = "sf.ddl.alter-dynamic-table.storagelifecyclepolicyaction.o001"
 kind = "positive"
 required = true
@@ -37066,6 +37101,13 @@ required = true
 target = "<name>"
 anchor = "doc.sql.alter-file-format / Syntax"
 note = "omit <name>, observed"
+
+[[obligation]]
+id = "sf.ddl.alter-file-format.set.o255"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-file-format / Syntax"
+note = "the comma between two list values dropped"
 
 [[obligation]]
 id = "sf.ddl.alter-function-dmf.rename-to.o001"
@@ -96631,6 +96673,13 @@ kind = "interaction_all_options"
 required = true
 anchor = "doc.sql.alter-tag / Syntax"
 note = "every independent option of one production together, observed"
+
+[[obligation]]
+id = "sf.ddl.alter-tag.set.o076"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.alter-tag / Syntax"
+note = "== in a property assignment"
 
 [[obligation]]
 id = "sf.ddl.alter-tag.set-data-movement-policy.o001"
@@ -169736,6 +169785,13 @@ anchor = "doc.sql.create-function / Syntax / Python handler"
 note = "omit <col_name>, observed"
 
 [[obligation]]
+id = "sf.ddl.create-function.create-function-returns-table.python-handler.o168"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-function / Syntax / Python handler"
+note = "the = of RUNTIME_VERSION = '<version>' dropped"
+
+[[obligation]]
 id = "sf.ddl.create-function.create-function-returns-table.sql-handler.o001"
 kind = "positive"
 required = true
@@ -170265,6 +170321,13 @@ kind = "negative_neighbour"
 required = true
 anchor = "doc.sql.create-function / Syntax / SQL handler"
 note = "a procedure argument mode on a function argument, observed"
+
+[[obligation]]
+id = "sf.ddl.create-function.create-function-returns-table.sql-handler.o086"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-function / Syntax / SQL handler"
+note = "AS between an argument name and its type"
 
 [[obligation]]
 id = "sf.ddl.create-function.define-function.o001"
@@ -234051,6 +234114,20 @@ anchor = "doc.sql.create-sequence / Parameters"
 note = "START 9223372036854775808 against the documented 64-bit range -2^63 to 2^63 - 1"
 
 [[obligation]]
+id = "sf.ddl.create-sequence.create-sequence.o051"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-sequence / Syntax"
+note = "a comma after the name, before the statement's end"
+
+[[obligation]]
+id = "sf.ddl.create-sequence.create-sequence.o052"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-sequence / Syntax"
+note = "a comma between the name and the first option"
+
+[[obligation]]
 id = "sf.ddl.create-sequence.define-sequence.o001"
 kind = "positive"
 required = true
@@ -252414,6 +252491,13 @@ anchor = "doc.sql.create-stage / Format type options"
 note = "a RECORD_DELIMITER of 21 characters against the documented maximum of 20"
 
 [[obligation]]
+id = "sf.ddl.create-stage.create-stage-internalstageparams-directorytableparams.o529"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-stage / Syntax"
+note = "a comma before the ) that closes a property list"
+
+[[obligation]]
 id = "sf.ddl.create-stage.define-stage.o001"
 kind = "positive"
 required = true
@@ -269450,6 +269534,20 @@ anchor = "doc.sql.create-table-constraint / Syntax for out-of-line constraints"
 note = "alternative { VALIDATE | NOVALIDATE } → VALIDATE #4, observed"
 
 [[obligation]]
+id = "sf.ddl.create-table-constraint.create-table.o597"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-table-constraint / Syntax for out-of-line constraints"
+note = "the type name INT written as a quoted identifier"
+
+[[obligation]]
+id = "sf.ddl.create-table-constraint.create-table.o598"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-table-constraint / Syntax for out-of-line constraints"
+note = "AS after a column type, with no expression"
+
+[[obligation]]
 id = "sf.ddl.create-table-constraint.create-table-inlineuniquepk-inlinefk.o001"
 kind = "positive"
 required = true
@@ -276748,6 +276846,13 @@ anchor = "doc.sql.create-table / Variant syntax / CREATE TABLE ... AS SELECT (al
 note = "omit <col_name>, observed"
 
 [[obligation]]
+id = "sf.ddl.create-table.create-table-as.o065"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-table / Variant syntax / CREATE TABLE ... AS SELECT (also referred to as CTAS)"
+note = "a comma between the column list and AS"
+
+[[obligation]]
 id = "sf.ddl.create-table.create-table-clone.o001"
 kind = "positive"
 required = true
@@ -280629,6 +280734,13 @@ required = true
 target = "ALLOWED_VALUES '<val_1>' [ , '<val_2>' [ , ... ] ]"
 anchor = "doc.sql.create-tag / Parameters"
 note = "5,001 allowed values against the documented maximum of 5,000"
+
+[[obligation]]
+id = "sf.ddl.create-tag.create-tag.o054"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.create-tag / Syntax"
+note = "= after ALLOWED_VALUES, which the synopsis writes without one"
 
 [[obligation]]
 id = "sf.ddl.create-tag.define-tag.o001"
@@ -295399,6 +295511,13 @@ required = true
 target = "<name>"
 anchor = "doc.identifiers-syntax"
 note = "reserved: a reserved keyword, unquoted (expected rejection) and double-quoted (expected acceptance)"
+
+[[obligation]]
+id = "sf.ddl.desc-openflow-runtime.o009"
+kind = "negative_neighbour"
+required = true
+anchor = "doc.sql.desc-openflow-runtime / Syntax"
+note = "DESC, where the page documents only DESCRIBE"
 
 [[obligation]]
 id = "sf.ddl.desc-pipe.o001"
