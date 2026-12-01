@@ -1393,3 +1393,587 @@ note = "b (ruling 8 by analogy, stricter reading): o002 'valid' operand case kae
 
 [review.definitions]
 "dd.functions.enum.enum-code" = "1d148e3a38c4bc33022f00cc71a6b8952fd26a79015323af4d09693cb9eb0a3f"
+
+[[review]]
+id = "dd-functions-060"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:33:00Z"
+verdict = "approved"
+forms = [
+  "dd.functions.geometry.st-aswkt",
+  "dd.functions.geometry.st-crs",
+  "dd.functions.geometry.st-geomfromwkb",
+  "dd.functions.geometry.st-intersects-extent",
+  "dd.functions.geometry.st-setcrs",
+  "dd.functions.interval.date-part",
+  "dd.functions.interval.datepart",
+  "dd.functions.interval.epoch",
+  "dd.functions.interval.normalized-interval",
+  "dd.functions.interval.to-centuries",
+  "dd.functions.interval.to-days",
+  "dd.functions.interval.to-decades",
+  "dd.functions.interval.to-hours",
+  "dd.functions.interval.to-microseconds",
+  "dd.functions.interval.to-millennia",
+  "dd.functions.interval.to-milliseconds",
+  "dd.functions.interval.to-minutes",
+  "dd.functions.interval.to-months",
+  "dd.functions.interval.to-quarters",
+  "dd.functions.interval.to-seconds",
+  "dd.functions.interval.to-weeks",
+  "dd.functions.interval.to-years",
+  "dd.functions.json-functions.json",
+  "dd.functions.json-functions.json-array-length",
+  "dd.functions.json-functions.json-contains",
+  "dd.functions.json-functions.json-deep-merge",
+  "dd.functions.json-functions.json-exists",
+  "dd.functions.json-functions.json-extract",
+  "dd.functions.json-functions.json-extract-string",
+  "dd.functions.json-functions.json-group-array",
+  "dd.functions.json-functions.json-group-object",
+  "dd.functions.json-functions.json-group-structure",
+  "dd.functions.json-functions.json-keys",
+  "dd.functions.json-functions.json-merge-patch-diff",
+  "dd.functions.json-functions.json-normalize",
+  "dd.functions.json-functions.json-pretty",
+  "dd.functions.json-functions.json-remove",
+  "dd.functions.json-functions.json-strip-nulls",
+  "dd.functions.json-functions.json-structure",
+  "dd.functions.json-functions.json-transform",
+  "dd.functions.json-functions.json-transform-strict",
+  "dd.functions.json-functions.json-type",
+  "dd.functions.json-functions.json-valid",
+  "dd.functions.json-functions.json-value",
+  "dd.functions.lambda.list-filter",
+  "dd.functions.lambda.list-reduce",
+  "dd.functions.lambda.list-transform",
+  "dd.functions.list.array-extract",
+  "dd.functions.list.array-pop-back",
+  "dd.functions.list.array-pop-front",
+  "dd.functions.list.array-push-front",
+  "dd.functions.list.array-to-string",
+  "dd.functions.list.array-to-string-comma-default",
+  "dd.functions.list.concat",
+  "dd.functions.list.contains",
+  "dd.functions.list.flatten",
+  "dd.functions.list.generate-series",
+  "dd.functions.list.generate-subscripts",
+  "dd.functions.list.length",
+  "dd.functions.list.list-any-value",
+  "dd.functions.list.list-append",
+  "dd.functions.list.list-approx-count-distinct",
+  "dd.functions.list.list-avg",
+  "dd.functions.list.list-bit-and",
+  "dd.functions.list.list-bit-or",
+  "dd.functions.list.list-bit-xor",
+  "dd.functions.list.list-concat",
+  "dd.functions.list.list-contains",
+  "dd.functions.list.list-cosine-distance",
+  "dd.functions.list.list-cosine-similarity",
+  "dd.functions.list.list-count",
+  "dd.functions.list.list-distance",
+  "dd.functions.list.list-distinct",
+  "dd.functions.list.list-entropy",
+  "dd.functions.list.list-extract",
+  "dd.functions.list.list-filter",
+  "dd.functions.list.list-first",
+  "dd.functions.list.list-has-all",
+  "dd.functions.list.list-has-any",
+  "dd.functions.list.list-histogram",
+  "dd.functions.list.list-inner-product",
+  "dd.functions.list.list-intersect",
+  "dd.functions.list.list-kurtosis",
+  "dd.functions.list.list-kurtosis-pop",
+  "dd.functions.list.list-last",
+  "dd.functions.list.list-mad",
+  "dd.functions.list.list-max",
+  "dd.functions.list.list-median",
+  "dd.functions.list.list-min",
+  "dd.functions.list.list-mode",
+  "dd.functions.list.list-negative-inner-product",
+  "dd.functions.list.list-position",
+  "dd.functions.list.list-prepend",
+  "dd.functions.list.list-product",
+  "dd.functions.list.list-reduce",
+  "dd.functions.list.list-resize",
+  "dd.functions.list.list-reverse",
+  "dd.functions.list.list-sem",
+  "dd.functions.list.list-skewness",
+  "dd.functions.list.list-slice",
+  "dd.functions.list.list-stddev-pop",
+  "dd.functions.list.list-stddev-samp",
+  "dd.functions.list.list-string-agg",
+  "dd.functions.list.list-sum",
+  "dd.functions.list.list-transform",
+]
+note = "Read in full under review brief version 1 against the pinned duckdb-web b68c2955 page and its railroad diagrams (byte-equal to the recorded page hashes), the obligations, the cases with their DuckDB 2.0.0 receipts and the parse trees of the parser at b615ee93a (parser tree a4eb5dae, unchanged on main 06d1119d); every scored case agrees with its DuckDB receipt."
+
+[review.fingerprints]
+"dd.functions.geometry.st-aswkt" = "a4ca94db57d77eac8ec11bf79e2628f1485439a7e406a9b3b678190904e5daec"
+"dd.functions.geometry.st-crs" = "5584ff47eb84c0315630d227c88846c0c5f1157040651edc99a4418ebd89dcf7"
+"dd.functions.geometry.st-geomfromwkb" = "8200b04629f7f2f3bb67b82e2a79a37d5bf709f2e187b84bb0b66547a06e6846"
+"dd.functions.geometry.st-intersects-extent" = "a21953db000a4a7dc5d34c6d6ac38a14aa12261ce9b97768f14f20cac772fabb"
+"dd.functions.geometry.st-setcrs" = "a6bdb7b85d8b541f565d1a498179b04daa8b2b99084a0d472717fd5e005fb9b2"
+"dd.functions.interval.date-part" = "a31191773cbd8cfec8c4c2e8ae5df00d2bc37cc03685c261986554cb7e14281f"
+"dd.functions.interval.datepart" = "a53765419d967437c3ec0ed2ef0f9ca2e86552162c0db6c5525b38c50fd7ca2a"
+"dd.functions.interval.epoch" = "c5cc5d6d39e33dca5542f9ad36d5c9d605b33d2503e3c9bd1d0d0143b9db2cc3"
+"dd.functions.interval.normalized-interval" = "6108f590c50745c0356e5b7d951412d54c08d8505998d7c340da6ef1813b854c"
+"dd.functions.interval.to-centuries" = "8271d96a9af40b1b5265a75a7886fdeede3e4f43ebb9ce56115625363f63e027"
+"dd.functions.interval.to-days" = "f417e892c308fec9cf45103ed8b343f38b4be2cdb6fa854804fd87a76b3fb0ce"
+"dd.functions.interval.to-decades" = "10a9ab5a30ea2c3c9648081d11ec7788b17e9a545b1bcddaf8767c5859302b66"
+"dd.functions.interval.to-hours" = "614b06827d466306bd65ddef6462a8a5c8b69ca8d6f6d2557291578f6a86e9f9"
+"dd.functions.interval.to-microseconds" = "985db5b56ae3a472762add7f1cbc67bcad4a5c301c7458c23a4f15cab8d2f07f"
+"dd.functions.interval.to-millennia" = "f678fa8aab7a4a850e94ab7ecaced9c74797e88fd49e7f0503cd5320e1840137"
+"dd.functions.interval.to-milliseconds" = "322184c79f6b9e35ed765e26026b29391d41a88c908e69ed04e94109353a6682"
+"dd.functions.interval.to-minutes" = "d0dd22f166206a54c564b02c3a4f28fd8d0c549b085ae063c87a8320114e1db3"
+"dd.functions.interval.to-months" = "6a93556921e42810e2cf2d48f6a76b276fb07752f44070b40d55c5d437130287"
+"dd.functions.interval.to-quarters" = "f4c0639f9c1ee19ad0ffe340ddbb8ce59cecd9207a381659c61901249b907654"
+"dd.functions.interval.to-seconds" = "4040a5fda4352e43e0bfd427ee81f3204065ae80bf049dc32bbf2dd96e50200f"
+"dd.functions.interval.to-weeks" = "5951b237bb28c5dc824f9b8480bee8e8a36f8ab9e6a0029f967e94a6c3840b62"
+"dd.functions.interval.to-years" = "25e89d9d7a81393f3496bda319f74e80b6931e560a9c24155dba9e3061fa2eac"
+"dd.functions.json-functions.json" = "c1835ab5ea22131bc818513ff44357e055f85451e991e41b490fd8c01bb8011c"
+"dd.functions.json-functions.json-array-length" = "153bfc10563f848b570d10f2a363a13c87d3624dc82e28bd05b4ebcf842469c7"
+"dd.functions.json-functions.json-contains" = "2badd646652ee7f80a05a43b2ad6859afa80969423fbc2ef98e5e486baf0bb3c"
+"dd.functions.json-functions.json-deep-merge" = "8b0ff3a729e7a6c232937cd09f89a15f069975cf8b45796760fd50a259260fe7"
+"dd.functions.json-functions.json-exists" = "40146bbd8f5da88e324be7033ea8d7a356994262bccd443df8844b826cc1b5c0"
+"dd.functions.json-functions.json-extract" = "9760eb5508fdf17489ea34f6150fd40235b4b42634f43b3c3a023a859d6e0c02"
+"dd.functions.json-functions.json-extract-string" = "fbcf40b3f3770d7ab08c7f2359cec97353abcb92c071ab22a0cab019a383525a"
+"dd.functions.json-functions.json-group-array" = "5caa788dd8e7119eb0f35c976e7411ca8737174c8a812cee53346ac547b1351c"
+"dd.functions.json-functions.json-group-object" = "e1eb558c1fa1a9b907db020a6845f8d0208c2c296d20d162ea0a569867e51831"
+"dd.functions.json-functions.json-group-structure" = "ead9461a94ff0b6b283571dc5682973396eefb6a3922828b5daf94721db9f45c"
+"dd.functions.json-functions.json-keys" = "7a2009a00d23f5e97c98b3ce3a345438e3f758242f7ef5a7b9e3c993d3ae4f7d"
+"dd.functions.json-functions.json-merge-patch-diff" = "954d757c6f0ee210bf0dee7fa33be94b44b2fa264ad03b017c02901090867645"
+"dd.functions.json-functions.json-normalize" = "768db04f9d017103c154302f11c4f73efff773d60d96647305f55988f69ea174"
+"dd.functions.json-functions.json-pretty" = "b82b800fd113b509c22beedd16354009f18e1749d78fc83a96f71a6b53522de3"
+"dd.functions.json-functions.json-remove" = "46944b4fed4e9e3ce1d3ca6b034593705a8cbe838df6382975c9977197022ebc"
+"dd.functions.json-functions.json-strip-nulls" = "3be134eb41a0995c76e33d8582b406a43398c637205f7b1d28f5aa6845b027b8"
+"dd.functions.json-functions.json-structure" = "4e6376a31b4f1f7e1fbe563f870afa5a94679925623e1fd668e4244adb67717d"
+"dd.functions.json-functions.json-transform" = "df339a9d97a0ebf68ab34d95253d44f944b5b7329cd0446667dd420d016cef67"
+"dd.functions.json-functions.json-transform-strict" = "ed5d276054cf277653d7c9a2b6bc8ff0c18a377444e1a7cf8eb7b408b8e96c25"
+"dd.functions.json-functions.json-type" = "179ed7fdcde41cc2ababbb8895d83bae09f0528033963c5f2f3565b229846d1e"
+"dd.functions.json-functions.json-valid" = "1b5995f4b4d9684fc6765c3a68d48dee9a88ebb148556131acea0a797497fd15"
+"dd.functions.json-functions.json-value" = "ac739f30d81e819535144edada39943b18f69e5917927dd889f4d2dad6bdd516"
+"dd.functions.lambda.list-filter" = "c2f3b10a07473ce6e8c50cce529c91cf52e98d6549a95f595e2060b4e6c799fb"
+"dd.functions.lambda.list-reduce" = "c1935ebd93458eabf2effe66213b87a7b947011a307c42cd5ec438a8e1e546b0"
+"dd.functions.lambda.list-transform" = "b7c22c386533900c08a8859b4f6d29c25e4e293a581f556d6705171df07d22ec"
+"dd.functions.list.array-extract" = "c63485e14e93452cbe21297e66140baa6d6b599e9b6b3684df9e746f1653aed0"
+"dd.functions.list.array-pop-back" = "141da86c80ef98e40352e77f6ebbf34cff65cc759a343bf2775ecd4527bcc6a4"
+"dd.functions.list.array-pop-front" = "e858d90436f38b33e279f5a8917f0efcc15f6297795ce534d55e98017d8eac9f"
+"dd.functions.list.array-push-front" = "6ec48c83604ab6022e4f6afc9809c5aaf8521236d2526554997733b4ef960ec5"
+"dd.functions.list.array-to-string" = "000d52a1df28828f92bbe1cf69d9a921b366eb226a10b6a6991cfac1ed2ec79e"
+"dd.functions.list.array-to-string-comma-default" = "8f0593dfabc6dc6e36d8aef517f6f4990f3f07b6a27d2ece6578710f11e73527"
+"dd.functions.list.concat" = "8eac17a3f403f3784710b5bcc9390f9b040e71ade1ae1e9d7d081967c875b4e5"
+"dd.functions.list.contains" = "51567ff872fbae158a24c35966efad6591e23cea6c65aeb38aa58c69d9d3f190"
+"dd.functions.list.flatten" = "cb6982096aebd813e0de3b1bde594a57739d6f630c284cd4bf3bf8d8b24ab36c"
+"dd.functions.list.generate-series" = "862675563af5a177dee42e94ca00e445bac10d2e2b0dd50c133843245a64f37c"
+"dd.functions.list.generate-subscripts" = "366343c8ca2e4510899eacfb1de8bbf8653c1cddf62702dccaa858033fc0a12b"
+"dd.functions.list.length" = "a5a8a4bca81220f7690f97e05c14753536472bb392b75ee2504f648d151793bc"
+"dd.functions.list.list-any-value" = "f87c13b08c462c81eb8277d77ac4ebc2ecde04fd39f90986114a8ffaddd73a8a"
+"dd.functions.list.list-append" = "1495380cd6e3be2d5cb066f5ce06e3a96204850e7eb30b5e0cbe2ea45dc5a714"
+"dd.functions.list.list-approx-count-distinct" = "b31362d964dac7cfde908d3d442ecf2b53021dc2b366719e67fda72870cdc7f8"
+"dd.functions.list.list-avg" = "f369a2009d12789f43a4b8c6569e0ca40bca2de2baa649cc87910b35f5ea7c44"
+"dd.functions.list.list-bit-and" = "6362e41912a1c7fd7ddd8842554b9f58832c217d45146778d7a548ad8958d853"
+"dd.functions.list.list-bit-or" = "db1abc311de581ff36f7ebed4e1226c416896ba98c53c1e139cc296642a0d6bc"
+"dd.functions.list.list-bit-xor" = "edd31448f92fbc0dcecc37a0b6a0c33cc79fffebdf99b26fdac21a957de5874f"
+"dd.functions.list.list-concat" = "d076a53b94298f5af77aa98801e3f4631ce0d3f0401dd8ec0df37ee27ec3751f"
+"dd.functions.list.list-contains" = "3e1d7700146d5e6e7418d00e17256c74a02017a933670470c24b4478882e0294"
+"dd.functions.list.list-cosine-distance" = "201ec3a018946a4189693312a7b250117399d38aa47f5d684c053d2841eba43e"
+"dd.functions.list.list-cosine-similarity" = "e52e758431d91c41a0400b12fe61f3717b45e1bc269fbbf057484dbbe63476a8"
+"dd.functions.list.list-count" = "c04d6a22c71f11f72ee69ef8d7fab7c009eb7a58c4946eccb854d854ecf40e4a"
+"dd.functions.list.list-distance" = "357df933b76559ceb771c841de7058dfb237aab468a608e240f4a407be0aa8f7"
+"dd.functions.list.list-distinct" = "701730217016f5087677bad55c70c49a1f90c27a8e4442a6dab85971e74d01b1"
+"dd.functions.list.list-entropy" = "75f6a93ac919cf163a960c43e98376cf9575d4244e66660e7fb7845a5d1d3f89"
+"dd.functions.list.list-extract" = "9a60b0dbcbbcac657cbdb1686f22f2c6821b7d04797e6dcdf47118f9a860428a"
+"dd.functions.list.list-filter" = "c2f3b10a07473ce6e8c50cce529c91cf52e98d6549a95f595e2060b4e6c799fb"
+"dd.functions.list.list-first" = "8ad5c868be2746ca11c53bcde6179d53a42a6794dcd4b9835ef369de554e0cbd"
+"dd.functions.list.list-has-all" = "df0201e5d8e901734ee3dab08b9404725d3187f29b5d12d0543c3534886af079"
+"dd.functions.list.list-has-any" = "c6bb0e95d06a489626cf45e91a54311f03786e28181d95c98430f0fd31130f63"
+"dd.functions.list.list-histogram" = "339e745bc04b6fb64ac3a6aca932312f73ddf4f3a7e8ad16fc0638b06269c5b4"
+"dd.functions.list.list-inner-product" = "f3ef99a2058a0d18aa3911b2c738f5b74e1c4e37cca3d9ecfbedfaaf445d54c0"
+"dd.functions.list.list-intersect" = "f437549d21df10d2ee5fb765d9ae83a405c19650b536ef079217e85c2c7f1371"
+"dd.functions.list.list-kurtosis" = "4e910925f1480b627dbfbc9237d399d850bc11da7b091d0460fb75cd556330b5"
+"dd.functions.list.list-kurtosis-pop" = "d8751fea758a79756604f9f272d339436307615a92fb982efb2c2dde07ac9701"
+"dd.functions.list.list-last" = "5fb52823bbcc4bf28b3d4dad758ff52c47f9683e2df6bfcaaada650742e362c7"
+"dd.functions.list.list-mad" = "b270580e0dcff9bf7dc34651ed12a1d51c4e0d210e591af3da45ae11851bc627"
+"dd.functions.list.list-max" = "b4698a39980725c538d7831432abdca96de26061eb661bfc2c58006438111771"
+"dd.functions.list.list-median" = "88dfcb12484c12eb27acb1dcb9c91dee498776b1f44adf988f6a58e04a094089"
+"dd.functions.list.list-min" = "926d2b4c41258392c71b887c7688e70bad49f87b6293b9c81b373c5c66c50c2c"
+"dd.functions.list.list-mode" = "3fa609be596f34723ab52eaa429e647044b701dc9b283fa991c31a0849927552"
+"dd.functions.list.list-negative-inner-product" = "8373615f55e5d2dc09707be45b4b077489bed7e03299451017687da547e10689"
+"dd.functions.list.list-position" = "27996a65b64ced9951672c79814ea45dd7dec87a09e42ab151c6f264e864a240"
+"dd.functions.list.list-prepend" = "b4915f3d45f03c4f7b11825d50a745d6881a2113dbcd2e794857acdc68b66c0b"
+"dd.functions.list.list-product" = "e148e128cc8fafca6cea0b4c8011af28c83cd9640cce30608e4f5cba840c1410"
+"dd.functions.list.list-reduce" = "c1935ebd93458eabf2effe66213b87a7b947011a307c42cd5ec438a8e1e546b0"
+"dd.functions.list.list-resize" = "2631ddb2d7cdd309d6e633848e99cd4bcf75fb145747aff2bdbcc822f3e05d2f"
+"dd.functions.list.list-reverse" = "2476dbf64b2e4c9fde2112a75acc6d21a90b03106d29210d944a7f18326b09f7"
+"dd.functions.list.list-sem" = "d02ff9f8ecfb9f9c0a4b3edbb07dcef19f72f8d1f5b6973b479e3170c07a02b2"
+"dd.functions.list.list-skewness" = "c577c5af659f2a2e7bf5e1e5c0a41b4bf81adef2b37caadb477d4dc9ddb1e01f"
+"dd.functions.list.list-slice" = "51e8b889d06180d8340398562a92b6a395c78a76f05059e8eec4d39889b0baf8"
+"dd.functions.list.list-stddev-pop" = "b29f3eab2de76bcd555314e444ea3f6be678e1818d6b2a211ea31e6409cb457d"
+"dd.functions.list.list-stddev-samp" = "9cecd1bc579ca5314ff9cf335d816b626db67cf0de1eefdefd9920056cc0c384"
+"dd.functions.list.list-string-agg" = "77ce97e862340a787797019be804704fd42dd489bf12940af21256dcad8d72de"
+"dd.functions.list.list-sum" = "2598dd3ca060cd6962eec05657dddc28e03b28b338d89bf501df850d74f0830a"
+"dd.functions.list.list-transform" = "b7c22c386533900c08a8859b4f6d29c25e4e293a581f556d6705171df07d22ec"
+
+[review.definitions]
+"dd.functions.geometry.st-aswkt" = "1ea7b1758d435b3ea5fd0f76cf80f6676222f98fe2dbd2689ae68bd3e23ceafc"
+"dd.functions.geometry.st-crs" = "38e96f92684fef9f05203eaba3e337ed3932cdd624d1eb96f731e05797034a1f"
+"dd.functions.geometry.st-geomfromwkb" = "ba4b506c37f1be664c7667c9b95dd196953a2e44416358576ec6146a10fc8c14"
+"dd.functions.geometry.st-intersects-extent" = "8bc12780fb394211f1e2c814b3ba1f37d4b887522d08f35b952489feaf614fcf"
+"dd.functions.geometry.st-setcrs" = "934b2b8441263117a5ec57c94eef4cde03124fe85e2f609d79f3fb0d6f164c15"
+"dd.functions.interval.date-part" = "d01d68b6af8aa1a005dacfc913c23110fc8da25a989e1d3c62e627621466240a"
+"dd.functions.interval.datepart" = "fa7e69b4a6e67d64f2aa70d23f3ae7344513c7906d79663ba67fc22c26b8e535"
+"dd.functions.interval.epoch" = "d9bcf96003c984021d585a3df7cd5b04fabab4ad3f741eb010ec614c44e4e91f"
+"dd.functions.interval.normalized-interval" = "48f0e0b21ba339396df06bd17f3c43fbb3f6f6e53f1f92ca8bc4d33870451bb5"
+"dd.functions.interval.to-centuries" = "c3cedd39781bd25fe118302bb5fbcc9ac7ccc35a9f2bb18ab2e704608d4f5afe"
+"dd.functions.interval.to-days" = "bbcce913e31f333d5df468171542dbdc60f95edc40113df7b0f8b5dd1d379db6"
+"dd.functions.interval.to-decades" = "6e9afd6953a59cf473c9c257af0952056c375a3c1d949d20bd2009b063617f85"
+"dd.functions.interval.to-hours" = "5f1e6b260153cf42edb7a89cf3e3cc02fa68b3db8bee3e0d70ff6d707a04b3c5"
+"dd.functions.interval.to-microseconds" = "79f59d6e5f1a81e3f6c659fe123ea9277825fefc4a9940f52062ad9b6b35c477"
+"dd.functions.interval.to-millennia" = "899476aaa7107f9edc42503b5c21203223bbb346af1a20036407f15af37be6d1"
+"dd.functions.interval.to-milliseconds" = "011b0f36ec285d8d9a368c0d03df2fa2fd1748106eb380d9e32fe7965fcc7c01"
+"dd.functions.interval.to-minutes" = "25895e60e102b42ec3772a2019a147b7bd4d4cae6287c057833fb0c2c42f1deb"
+"dd.functions.interval.to-months" = "5aa469cd4b2c9f95e89606a988f4067908d5fbeb6a3d8ced87984990dfd66a45"
+"dd.functions.interval.to-quarters" = "d48f5a6d08cefc899dcaf94efd91ad3929f5b1d7f838c92bc0a23648f1848c05"
+"dd.functions.interval.to-seconds" = "21aec4050f17aedb29faa9229f118573d0b64911a4a1c63499eab03bcb72bfa6"
+"dd.functions.interval.to-weeks" = "de0ea14becd5345343484eb78a81d2e74a2d59cc9306ec412f2eec122943d2a6"
+"dd.functions.interval.to-years" = "1065e7713df99bb2ad718c7fcbde52c1e354a5ababf1e6785ed695ebdf28a266"
+"dd.functions.json-functions.json" = "f714eb3eb9515646e69218727ff25299f64e51fb0527d00017fcf2323f193927"
+"dd.functions.json-functions.json-array-length" = "8b42ed24f5d3f4959b8430373d26d980b4cc38231e44513651d2406217e6685e"
+"dd.functions.json-functions.json-contains" = "f157db7254424fb9de623c4217e07e7513c6c6ce8d9973113d231bfe6f8715b3"
+"dd.functions.json-functions.json-deep-merge" = "876742ed8d11d7abb0019a176a90ec94c6bba9a2b7140fa6f98bb94d16d23b11"
+"dd.functions.json-functions.json-exists" = "aca94727331879f6c6fb1289a54de0e4ae026f874d216cae92b4c8ea62400efd"
+"dd.functions.json-functions.json-extract" = "1d8b8e338664326abb32e46e1f3da9ac8b0c25f13e74dedd889eef0a168ce438"
+"dd.functions.json-functions.json-extract-string" = "2368e3bf5a4442e683dfb37ff41b4ff31fe96a48778b512e145e4da14b73028c"
+"dd.functions.json-functions.json-group-array" = "0abbf17adc340ad4555b57ac3b202cb237ecf4bd19e03af6dc464510045fe865"
+"dd.functions.json-functions.json-group-object" = "4468c63c64fbba855481efc678b7747f6f831d3e1f80d3fd51b01306785a82ac"
+"dd.functions.json-functions.json-group-structure" = "c9089bea4ce675ea344512fe9366e61088e570c8d1e7fecd0f1923d45ba3de10"
+"dd.functions.json-functions.json-keys" = "5afab4aaa5d174360e97f254a64dc413a146fdadd3e2fdd25a9bbe6ab360fc78"
+"dd.functions.json-functions.json-merge-patch-diff" = "a70dee633f1a23cc8386c1b030035aeb5ea43c4c56a3a8fdffdbf1036abfc537"
+"dd.functions.json-functions.json-normalize" = "7eb134568e3238450395c62262bc494afd1d69b182f2711208a27ea56c34249d"
+"dd.functions.json-functions.json-pretty" = "6753b69e6214d520d0937d069a39ea932dffefcbfcd509ea3183995c0559dd10"
+"dd.functions.json-functions.json-remove" = "a835274515988c85d0395af56aeba5be38cf97c524845d5b08b81b1e966b42fb"
+"dd.functions.json-functions.json-strip-nulls" = "31f26ee43f3c79f4431c2ff7714e7cd6fc1d4ea608a20b6fdc599dfd71a657f4"
+"dd.functions.json-functions.json-structure" = "781884cbed3325b774e0b782ae0a7eaa812f42f3a421f247695d4bba40e4feec"
+"dd.functions.json-functions.json-transform" = "e4af1e32545572acd5a06a2dc13b525caf18e4fee02b1895ebaa5828ad49c2a7"
+"dd.functions.json-functions.json-transform-strict" = "67d11da9e5ef5cb8b221310bc4b27e9e7a5c3affc7480fda756144fa0603efe0"
+"dd.functions.json-functions.json-type" = "352d768da41dba82eabd007e63dc3a748a08178c9d71e6234b0800ed6dde517b"
+"dd.functions.json-functions.json-valid" = "104b200301c89289b5014b233b8fbfb9efc98964dae615e8fe6ec7cdc48d56ab"
+"dd.functions.json-functions.json-value" = "46540058619c5626832c926050237926adfe19769836f18b45aee80dd933aae4"
+"dd.functions.lambda.list-filter" = "19bb845360ce6680e217f641237fe3f368cde9347dc81303356dffe4ecd68385"
+"dd.functions.lambda.list-reduce" = "e129c67baf8e7099f8576108b679d38182e32fd1e9ea06c0a0b38c798bb6d3e3"
+"dd.functions.lambda.list-transform" = "c0ff5cc28134310314469b9d4283a78b4b6da169be0d37cc239ed9799989fea4"
+"dd.functions.list.array-extract" = "465ec73714d96a2c4ed806a4d1631c24d1bdad8d0fcd3d04d91daaa247731272"
+"dd.functions.list.array-pop-back" = "70ea1f9557723fb77720664d92223987744f971adaf8065314a639bfbe3a466a"
+"dd.functions.list.array-pop-front" = "89953ab67141a97c4a294391efc33ce51528ddd706e09287ff47a64766971c2a"
+"dd.functions.list.array-push-front" = "f37a75d84b85d0cbed4ec225e10a53b687e6fe3026031f13115d757918cf4119"
+"dd.functions.list.array-to-string" = "b6cc27955444b6ae57133e064c2952615dff7db595381344be5a52ab940a21bf"
+"dd.functions.list.array-to-string-comma-default" = "fdd8eec3c0b62795d5c22a4684767d1edeecb823d52862fd21515c83e03cb696"
+"dd.functions.list.concat" = "2b6e256e02e9e88383e7166de78ff6f1efd401d982965bce53534bb1f05509ad"
+"dd.functions.list.contains" = "b3f09f4e067d7ced9fcff4a47226c9a5b2c51861af573b90c2bd2c23d4fdbce6"
+"dd.functions.list.flatten" = "2f5b1805b52a1c386cf123843f4c6d2d59178ece05a62c9b74febe6d73edc52a"
+"dd.functions.list.generate-series" = "a3adf14402fcf4e76c484e81caaa703ef9e8b2670446b81d745481bd3bce00c9"
+"dd.functions.list.generate-subscripts" = "eff012d5d6104745bc4d21b7f4ea3ab7594b9470d1f166ced7d82647411ec3c4"
+"dd.functions.list.length" = "8379b0aecacfb41e21c445beeea3edfe7fcf1cd0077b02ca4a71bbce93b217b5"
+"dd.functions.list.list-any-value" = "a5bc37210e964d75678c0d336de7ba34ba5f5dafba439a76e53524f89773846e"
+"dd.functions.list.list-append" = "409b34128b162008406353f772f84b83ed7ef1187543b6561a7fab2fa33ecebc"
+"dd.functions.list.list-approx-count-distinct" = "808972eb637f7d89ff4ab4ca07bfee6df2ebadf58623c7b6613684a3c9e306d7"
+"dd.functions.list.list-avg" = "3044609ff64a3944d3e2afc7fcd4a735f0516e77d84c36ab746c10854a02cd00"
+"dd.functions.list.list-bit-and" = "4c6cdfff8b11f91c48742ea2caa37c9d3cd282fb660f280b80697cc21b6a387f"
+"dd.functions.list.list-bit-or" = "43537ab040d6468b51ed5c7a0801922f686e6178058f427688ed068036e7ad20"
+"dd.functions.list.list-bit-xor" = "0d148c5c2c1de01f8c5f6647b47d58aa4a287c3a4049bd529e5a8dd36be63d00"
+"dd.functions.list.list-concat" = "38f73e8edc9d961a9aae502e70b5616f90b4a1bcff42183f9f70def6ceb9c9fe"
+"dd.functions.list.list-contains" = "f381aa49b489b06999fd172e3a685518c2924e2cb2c33f5c96b7ada6e339b9c0"
+"dd.functions.list.list-cosine-distance" = "00964e74fb16ed9114e5c0b15f4e4c51cba61486dc69b05bec25178c3afa4058"
+"dd.functions.list.list-cosine-similarity" = "cfca881d6e73c7dae74fb37530897c7705080cf9d6e9964b00a034cca5ef0016"
+"dd.functions.list.list-count" = "4902c01a176428895c13dace79afa11a57f644a43572f9b55bbae65c3c349bc2"
+"dd.functions.list.list-distance" = "ec43c96e838c3ced0d43de41509154deddf8debb9c68c24a4689758a77f586a9"
+"dd.functions.list.list-distinct" = "aeea09e0e4d8d60471cbe3a3f41739783825f29ff5fbf527f82409feb99a9275"
+"dd.functions.list.list-entropy" = "dabb2980a0dfe14b4fd9a50da53672585428cbbd7b8ed8a64e8db2488f317c66"
+"dd.functions.list.list-extract" = "9d8ea307c8d7307ef5ec939829422364e66c8d7da9203d819e89edd1d32da77b"
+"dd.functions.list.list-filter" = "9349cc487c853067ac1df2001a009612b792445fd9132d793e437345b08fdb2e"
+"dd.functions.list.list-first" = "c6c10f411e1d1a7f720b4b75d558e57d09a3e4007bd93837a0a2fa175cef4198"
+"dd.functions.list.list-has-all" = "36a604a5dd2d601d9355fd724991e9bcc6b01875567eae7c5a800647780ce263"
+"dd.functions.list.list-has-any" = "b127bc6bea96b2e44c730b726bbd6cee8c1b875e137aabbc6801249371dc5e9c"
+"dd.functions.list.list-histogram" = "29e226c61d4173471968f8203e7ebc8d956d2f6f755ced1b14f62d05d28a86fb"
+"dd.functions.list.list-inner-product" = "73e0f1799bf35b4179642b5628a0267704dbabf7f6da4a4ace7cfcf383fad1a1"
+"dd.functions.list.list-intersect" = "672a8d99d85ea6421cbe4b5bcabecdd63dea062a04262dc65aaca6ef1fdcb4ce"
+"dd.functions.list.list-kurtosis" = "f09fe59d5aa602edbe9d0d4fbc30fc1e28264e5ee8059d29cf787b332fcb038b"
+"dd.functions.list.list-kurtosis-pop" = "ba0c2759d82efeec9ae7f8c52d694f8851226021c5b1917d6e9363f14c06ab26"
+"dd.functions.list.list-last" = "b9872224940af65588b10942f38ca628016de9c196a4bca1443de8038c99c96e"
+"dd.functions.list.list-mad" = "898523e3459e98a3fdc7760329b27090dea79e3352d40d6b1665d8fb44eeacef"
+"dd.functions.list.list-max" = "f635f3c38a426e3ba5bb6bd557c9354024d9b929ebfa0d13a74b8c2532e2efed"
+"dd.functions.list.list-median" = "197e4372d60333a584616589807ba5554797394fa92a90adb92a793393e59992"
+"dd.functions.list.list-min" = "8154de6158ef01b770bc7ed9bb924fbe67094bf84a92de1f611fc61dd95d45f6"
+"dd.functions.list.list-mode" = "43295e3d472ea4ba56e4cf9d4ee758b660ff3e68d2749d3b3ffd906b0a3d2d17"
+"dd.functions.list.list-negative-inner-product" = "7bfd5cdccb4e90b11d8a5b282411a1dbbf62e49a2dfc1a329a809c18c84c6880"
+"dd.functions.list.list-position" = "c816a500fad81da9996cb9243a93c98ff5f339da29ff2c19715f714cd177bc55"
+"dd.functions.list.list-prepend" = "1162e31027b5020e4c510ee4019bd39234428a15a1e89f6b816f0b2f453586ca"
+"dd.functions.list.list-product" = "edde060a4fa2f91cde359314806d7e0a4d69ce56a1713371a86c9e52ad086ea6"
+"dd.functions.list.list-reduce" = "0507a3cf9c826385cd6c9c2197cf4e39326b1c92b3dd8dfceb5241bb5cd0d667"
+"dd.functions.list.list-resize" = "5f3c069d010079ab173a573c2465d5070d0f618739ff017a814045e443ff8650"
+"dd.functions.list.list-reverse" = "d06e7003eb0aa6db7964389bad82834634055d7b8d5eae7f9b3a97019994b5c6"
+"dd.functions.list.list-sem" = "03df41045d36b8df0bd4800fe7845ef741c9b80b726e2282812ad5dcf3386652"
+"dd.functions.list.list-skewness" = "bdd1cc0ea2ae674aea854dce5ecf06e053f53d3c75baecadc8a864184dbacd08"
+"dd.functions.list.list-slice" = "0879e0d803313597e890decdb8058b01e80caebb7d493cad63461bc2135d5553"
+"dd.functions.list.list-stddev-pop" = "0c2b39bc764c40a381911768777514772bd82c2cbcf11a9ebddcbe68847d2d81"
+"dd.functions.list.list-stddev-samp" = "33f096b0488fa00c4ae8c9cd64d2ead345a1b48a1f463545be257b67059733bd"
+"dd.functions.list.list-string-agg" = "c9fe969021e070627dd38b4e1900385c0a0cab422c67c0a23b5239e7883aa62b"
+"dd.functions.list.list-sum" = "ea6a71eb2dcb776ed2f5b2a2dbb0bd7ddab669f53ef425f20d28a74afbd8022a"
+"dd.functions.list.list-transform" = "1efc38711235908346c270af200f215ac703a73b6d817d14ead7650731699d4f"
+
+[[review]]
+id = "dd-functions-061"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:33:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.geometry.st-aswkb",
+]
+note = "(a) ruling 4': grammar line ST_AsBinary(<geometry>) adds an argument list, but the pinned geometry page prints the alias only bare, in the ST_AsWKB Alias row (`ST_AsBinary`), and nowhere with arguments."
+
+[review.fingerprints]
+"dd.functions.geometry.st-aswkb" = "8e9dfb0ae35145b60d0fa5a850b912ddf99dea4a9d24acc194bcbac5ed3bb95c"
+
+[review.definitions]
+"dd.functions.geometry.st-aswkb" = "f497c22667d47106e40ad9a24e194755e8b4f8954620c7017904ea6990089c0b"
+
+[[review]]
+id = "dd-functions-062"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:33:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.grouping-sets.grouping-id",
+]
+note = "b, ruling 11 (context): the page documents GROUPING_ID only with GROUP BY GROUPING SETS/ROLLUP/CUBE; the only valid case o001/o002 k77dce7dd434e SELECT GROUPING_ID ( 1 ) has no GROUP BY, and DuckDB refuses it in the binder (semantic_error)."
+
+[review.fingerprints]
+"dd.functions.grouping-sets.grouping-id" = "3441589194e70dd6699e62d56925f152fdbd44e3655edcda628e266a5e1a7910"
+
+[review.definitions]
+"dd.functions.grouping-sets.grouping-id" = "f3bfac03fffc24a3d4ace8b8c8240061f9fefd82d8bb33b990f2040a3b920c38"
+
+[[review]]
+id = "dd-functions-063"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:33:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.how-to-tune-workloads.duckdb-external-file-cache",
+]
+note = "(b) ruling 9: the page calls it as a table function (FROM duckdb_external_file_cache();), but the only positive case, o001 k7a8bec3b20d7, is SELECT DUCKDB_EXTERNAL_FILE_CACHE ( ) in the SELECT list (semantic_error)."
+
+[review.fingerprints]
+"dd.functions.how-to-tune-workloads.duckdb-external-file-cache" = "5d2811700f8632d575bf1bfaf675a92ff37c01b9b9eeccbb9051794801d3fe4d"
+
+[review.definitions]
+"dd.functions.how-to-tune-workloads.duckdb-external-file-cache" = "dcd199dff7017d9d44566276b2dd435681d4fa0ab23220a79314eaeb2e73b1db"
+
+[[review]]
+id = "dd-functions-064"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:33:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.json-functions.json-each",
+]
+note = "(b) ruling 9: JSON table functions, used in FROM on the page, but every positive case is in the SELECT list (o001 kdd2c28c00e1a SELECT JSON_EACH ( '{}' ), o006 SELECT JSON_TREE ( '{}' ), semantic_error). (a): page prints `json_each(json[ ,path]` unclosed; grammar json_each(<json> [ , <path> ])."
+
+[review.fingerprints]
+"dd.functions.json-functions.json-each" = "773547da74bb72e572b0a06f055233120a27f7e45619dfb400d9c32ad1bc4b70"
+
+[review.definitions]
+"dd.functions.json-functions.json-each" = "7bb3d57fc1bc984a705d370de34396d6bd79e727b703ebba7c11e5b7ce344616"
+
+[[review]]
+id = "dd-functions-065"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:33:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.json-functions.json-extract-path",
+]
+note = "(a) ruling 4': grammar json_extract_path(<json>, <path>) and json_extract_path_text(<json>, <path>), but the pinned page prints both only as bare names in the Alias column of the json_extract and json_extract_string rows; <json>/<path> also differ from the page's json, path."
+
+[review.fingerprints]
+"dd.functions.json-functions.json-extract-path" = "e2f1eb55704cefdbfca35432b96e0c0fd9622a2ca542313dfc8832cde111ceb3"
+
+[review.definitions]
+"dd.functions.json-functions.json-extract-path" = "ddbb0c65754fd6be36ca9577471403a3cd6029ecd95a947e7890f7570441831f"
+
+[[review]]
+id = "dd-functions-066"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:33:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.json-functions.json-insert",
+]
+note = "(b) ruling 8': the page types `value` as JSON text ('2', '\"duck\"'); the only valid case, o006 k50c7549fbc98 SELECT JSON_INSERT ( '{}' , 'p1.csv' , 1 ), fills it with number 1 and gets semantic_error (json_remove with the same json/path is accepted)."
+
+[review.fingerprints]
+"dd.functions.json-functions.json-insert" = "b95859c46462c81de17e1449d2de7fb356ce3861749c97e756487fcad43d32c6"
+
+[review.definitions]
+"dd.functions.json-functions.json-insert" = "41131625a132d8894a2e2084648647cc4446ad0629ad21ccfc5fbba1ee502676"
+
+[[review]]
+id = "dd-functions-067"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:33:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.json-functions.json-replace",
+]
+note = "(b) ruling 8': the page types `value` as JSON text ('2'); the only valid case, o006 k8f7adeae3ac0 SELECT JSON_REPLACE ( '{}' , 'p1.csv' , 1 ), fills it with number 1 and gets semantic_error."
+
+[review.fingerprints]
+"dd.functions.json-functions.json-replace" = "48cb9d715c63742cbdd74697417c620f7ce685f94dd4be6ab6899aee18c45c5f"
+
+[review.definitions]
+"dd.functions.json-functions.json-replace" = "05899d6a70a6c3fd9987c027a8276af8d96f80735b9cc019d1903b77a3202d47"
+
+[[review]]
+id = "dd-functions-068"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:33:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.json-functions.json-set",
+]
+note = "(b) ruling 8': the page types `value` as JSON text ('2'); the only valid case, o006 kc5318f4cd2ee SELECT JSON_SET ( '{}' , 'p1.csv' , 1 ), fills it with number 1 and gets semantic_error."
+
+[review.fingerprints]
+"dd.functions.json-functions.json-set" = "a3f9ec39a6578bcca77d1387fa519035cbac9577d3e77afe6238f511949098cb"
+
+[review.definitions]
+"dd.functions.json-functions.json-set" = "db48311ffd74949bcd408a5f291e7fb7144b608daac6559a7fccab68b2ac21a2"
+
+[[review]]
+id = "dd-functions-069"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:33:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.list.list-aggregate",
+]
+note = "(c) ruling 10: the page gives function_name only as quoted literals ('min','sum','last','string_agg'); o004 kc67e1dd8f053 LIST_AGGREGATE ( [ 1 , 2 ] , v1 ) fills it with a bare name, tree {\"column\":{\"name\":{\"name\":\"v1\"}}}, semantic_error; same for o007-o016, o019, o020"
+
+[review.fingerprints]
+"dd.functions.list.list-aggregate" = "c769a7e960f3bf1705e24e4bd7e29eaa99258b74987e60f8748e8fac65e16ab8"
+
+[review.definitions]
+"dd.functions.list.list-aggregate" = "9ff2139f6dc1b8150ebf0d0159450af09dea0d62ea235f83d2d524d8ef252e68"
+
+[[review]]
+id = "dd-functions-070"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:33:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.list.list-bool-and",
+]
+note = "(b) ruling 8': page types list as booleans (example list_bool_and([true, false]); bool_and 'Returns true if every input value is true'). Only valid case o001/o002 kfc255ce6f9c9 SELECT LIST_BOOL_AND ( [ 1 , 2 ] ) fills an INTEGER list; receipt semantic_error."
+
+[review.fingerprints]
+"dd.functions.list.list-bool-and" = "542624d70e5ea423a2b6376b15bce7337b5418a70330230adc1e299495d5d83f"
+
+[review.definitions]
+"dd.functions.list.list-bool-and" = "3c1934c540718e728f1a38435a9392886b3f57b59230a3c396001373e2278144"
+
+[[review]]
+id = "dd-functions-071"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:33:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.list.list-bool-or",
+]
+note = "(b) ruling 8': page types list as booleans (example list_bool_or([true, false]); bool_or 'Returns true if any input value is true'). Only valid case o001/o002 k1b626660a4c5 SELECT LIST_BOOL_OR ( [ 1 , 2 ] ) fills an INTEGER list; receipt semantic_error."
+
+[review.fingerprints]
+"dd.functions.list.list-bool-or" = "6963b3d0b26bff696d0440a2baf7e50734ab02058d9b73b118d1e8fba85c1ce6"
+
+[review.definitions]
+"dd.functions.list.list-bool-or" = "88e13061279ad3f2c7a8d6f56bae20ec7e64656e5702ce1bcaa78cd0cee7f39f"
+
+[[review]]
+id = "dd-functions-072"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:33:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.list.list-grade-up",
+]
+note = "(c) ruling 10: col1/col2 are list_sort order options (page: 'ASC'/'DESC', 'NULLS FIRST'/'NULLS LAST', only quoted in SQL). o003/o005/o006/o008(+#2,#3,o025) k4b763971fd11 LIST_GRADE_UP([1,2], v1, v1) uses bare idents; o026-o029 \"v1 Q\"/\"SELECT\". Stricter reading."
+
+[review.fingerprints]
+"dd.functions.list.list-grade-up" = "59137ccf75bc2fad77bad737a29030dd958b5c880b5aebc83fbe04dc404c6b3a"
+
+[review.definitions]
+"dd.functions.list.list-grade-up" = "ec39d3f6e814cabf7b73ab7564b5d7a2cf0670c4fa1d09b6c20fb1956bd3af88"
+
+[[review]]
+id = "dd-functions-073"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:33:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.list.list-reverse-sort",
+]
+note = "(c) ruling 10: page gives col1 (NULL order) only as quoted literal 'NULLS LAST'; o005 kbcf2b62fe7b0 LIST_REVERSE_SORT([1,2], v1) fills it with bare column {\"column\":{\"name\":\"v1\"}}; o012/o013 test it as an identifier."
+
+[review.fingerprints]
+"dd.functions.list.list-reverse-sort" = "6c4eb598abecfe475ad2dc60844138c9c7f50dabe9f0310abb240f3f7ad02fec"
+
+[review.definitions]
+"dd.functions.list.list-reverse-sort" = "f55fc4e223a2c8551e4a2cf8ef0ad5e9da662a5cbd9908b515995b0e1171a2cb"
+
+[[review]]
+id = "dd-functions-074"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:33:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.list.list-select",
+]
+note = "(b) ruling 8': value_list typed a list by signature; only valid case o003 k9217600e8401 LIST_SELECT ( 1 , v1 ) fills it with number literal {\"literal_type\":\"number\",\"value\":\"1\"}, receipt semantic_error. Strict reading: error may also come from v1."
+
+[review.fingerprints]
+"dd.functions.list.list-select" = "4ee3f77198385317fe621595e0cfdd1f4a9835a3d2d7a86d6567f7e7242d7070"
+
+[review.definitions]
+"dd.functions.list.list-select" = "f19f230531dddcaeacde8c97881ac7b93bb88753e48ab379cdb72f11fd65ef56"
+
+[[review]]
+id = "dd-functions-075"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T04:33:00Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.list.list-sort",
+]
+note = "(c) ruling 10: page gives col1/col2 only as 'ASC'/'DESC', 'NULLS FIRST'; kf96220677e84 LIST_SORT([1,2], v1, v1) fills both with bare columns. (b) o021/o022 col2 cases k67b3e22fe19f/kf781ca3a730d pass one extra arg, so only col1 is filled."
+
+[review.fingerprints]
+"dd.functions.list.list-sort" = "3473f702d69632fe4777e21bec24bf50ae1ae0f4b719a19eac163ca368aa40f3"
+
+[review.definitions]
+"dd.functions.list.list-sort" = "f97fe4d1c5a6d498536c50627fb2b43a21fde16bc9dd521f53fde19cf3856b38"
