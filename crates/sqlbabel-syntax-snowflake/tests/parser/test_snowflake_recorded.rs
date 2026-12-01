@@ -1562,3 +1562,158 @@ fn given_a_data_metric_function_with_a_table_argument_when_parsing_then_the_refe
         );
     }
 }
+
+#[test]
+fn given_stray_and_dropped_commas_when_parsing_then_acceptance_matches_snowflake() {
+    let test_cases = [
+        AcceptanceTestCase {
+            description:
+                "a trailing comma after the last dynamic table SET property (recorded syntax error)",
+            sql: "ALTER DYNAMIC TABLE v1 SET COMMENT = m1 , ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description:
+                "the control without a trailing comma after the last dynamic table SET property",
+            sql: "ALTER DYNAMIC TABLE v1 SET COMMENT = m1 ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "a comma before the first sequence option (recorded syntax error)",
+            sql: "CREATE SEQUENCE v1 , START 1 ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "the control without a comma before the first sequence option",
+            sql: "CREATE SEQUENCE v1 START 1 ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "a comma with no sequence option (recorded syntax error)",
+            sql: "CREATE SEQUENCE \"v1 Q\" , ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "the control without a comma with no sequence option",
+            sql: "CREATE SEQUENCE \"v1 Q\" ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "a trailing comma in a stage option list (recorded syntax error)",
+            sql: "CREATE STAGE v1 FILE_FORMAT = ( TYPE = CSV ESCAPE = NONE , ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "the control without a trailing comma in a stage option list",
+            sql: "CREATE STAGE v1 FILE_FORMAT = ( TYPE = CSV ESCAPE = NONE ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "a comma before a CREATE TABLE's AS query (recorded syntax error)",
+            sql: "CREATE TABLE v1 ( v1 , v2 ) , AS SELECT 1 , 2 ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "the control without a comma before a CREATE TABLE's AS query",
+            sql: "CREATE TABLE v1 ( v1 , v2 ) AS SELECT 1 , 2 ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "a trailing comma in an object constant (recorded syntax error)",
+            sql: "SELECT { 'key1' : 'value1' , 'key2' : 'value2' , } ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "the control without a trailing comma in an object constant",
+            sql: "SELECT { 'key1' : 'value1' , 'key2' : 'value2' } ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "a trailing comma in an array constant (recorded syntax error)",
+            sql: "SELECT [ 1 , 2 , ] ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "the control without a trailing comma in an array constant",
+            sql: "SELECT [ 1 , 2 ] ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "a trailing comma in typed lambda parameters (recorded syntax error)",
+            sql: "SELECT REDUCE ( v1 , v1 , ( acc INT , x INT , ) -> acc + x ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "the control without a trailing comma in typed lambda parameters",
+            sql: "SELECT REDUCE ( v1 , v1 , ( acc INT , x INT ) -> acc + x ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "a comma before PIVOT's FOR (recorded syntax error)",
+            sql: "SELECT 1 FROM t1 PIVOT ( SUM ( c1 ) , FOR c2 IN ( 1 ) ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "the control without a comma before PIVOT's FOR",
+            sql: "SELECT 1 FROM t1 PIVOT ( SUM ( c1 ) FOR c2 IN ( 1 ) ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "no comma between two contact users (recorded syntax error)",
+            sql: "ALTER CONTACT v1 SET USERS = ( 'm' m1 ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "the control without no comma between two contact users",
+            sql: "ALTER CONTACT v1 SET USERS = ( 'm' , m1 ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "no comma between two NULL_IF values (recorded syntax error)",
+            sql: "ALTER FILE FORMAT v1 SET NULL_IF = ( 'm' m1 ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: false,
+        },
+        AcceptanceTestCase {
+            description: "the control without no comma between two NULL_IF values",
+            sql: "ALTER FILE FORMAT v1 SET NULL_IF = ( 'm' , m1 ) ;",
+            dialect: Dialect::Snowflake,
+            expected_accepted: true,
+        },
+        AcceptanceTestCase {
+            description: "DuckDB takes a trailing lambda parameter comma",
+            sql: "SELECT LIST_REDUCE([1, 2], (x, y,) -> x + y)",
+            dialect: Dialect::DuckDB,
+            expected_accepted: true,
+        },
+    ];
+
+    for test_case in test_cases {
+        assert_eq!(
+            accepted(test_case.sql, test_case.dialect),
+            test_case.expected_accepted,
+            "{}",
+            test_case.description
+        );
+    }
+}
