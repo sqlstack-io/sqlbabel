@@ -1502,3 +1502,23 @@ note = "Read in full at fa4e17a7e under review brief v3 by independent read-only
 
 [review.definitions]
 "db.expressions.names.identifier.syntax" = "ec2762405900ed29f02b257d168940f2913ae606a923df6f1aa6d78534fe9eea"
+
+[[review]]
+id = "db-expressions-074"
+family = "expressions"
+parser_tree = "a0996d9c13219ac2da74f25bd63182fa0eed6f62"
+reviewed_utc = "2026-12-01T15:02:50Z"
+verdict = "approved"
+forms = [
+  "db.expressions.names.identifier-6",
+  "db.expressions.names.identifier-8",
+]
+note = "Read in full at f8d7d7225 under review brief v3 by independent read-only reviewers, one per form with a follow-up on each fixed finding, from the Databricks SQL 2026.44 and 2026.45 receipts, the local documentation pages, the obligations with the limits and hand rows, and the parse trees of every case. Each approved form passes the grammar, coverage, wrong-kind, tree and outcome criteria, and no two cases of a form with different SQL give one tree. The trees now keep a function or a begin label named by an IDENTIFIER clause as the clause's argument, and a documented Runtime-only positive whose receipts all ran past the parser is scored. Cases with expect observe are recorded, not scored."
+
+[review.fingerprints]
+"db.expressions.names.identifier-6" = "ed220f37ed305ea7daa1daa5e8cc915df24f16c31f66ef54f8f47669d9ba074a"
+"db.expressions.names.identifier-8" = "8d9545374aabe084affa17bb18e1a3d2a5e428f381dd83c3b3332034ea6523e0"
+
+[review.definitions]
+"db.expressions.names.identifier-6" = "44ab350a19bb1fbcb2bdc1dfeb310706855f555a83f7d51e9bc98ceabc598650"
+"db.expressions.names.identifier-8" = "76f627222be1d5350359552ae061a68e81858c4bf58b1ffebd6104b0515b5a66"

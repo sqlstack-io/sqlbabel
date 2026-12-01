@@ -2247,3 +2247,23 @@ note = "Read in full at fa4e17a7e under review brief v3 by independent read-only
 "db.ddl.alter-connection" = "fe2e1f4ef5f428e259a59f4c6b721e68bf34be8f88ce03d0ad4317804db2273c"
 "db.ddl.alter-table-manage-column.alter-change-comment-first" = "6152b71005c1fdbb4c07abe7d2d60e8bc973e39598d1ec27dae830c12e9250b0"
 "db.ddl.alter-table-manage-column.alter-change-set-mask" = "46441e783c41bc842e19c49362f6a8ff0a139f34dc6e4cc2f482ca9be79aba8b"
+
+[[review]]
+id = "db-ddl-111"
+family = "ddl"
+parser_tree = "a0996d9c13219ac2da74f25bd63182fa0eed6f62"
+reviewed_utc = "2026-12-01T15:02:50Z"
+verdict = "approved"
+forms = [
+  "db.ddl.alter-schema-set-managed-location",
+  "db.ddl.create-table-like",
+]
+note = "Read in full at f8d7d7225 under review brief v3 by independent read-only reviewers, one per form with a follow-up on each fixed finding, from the Databricks SQL 2026.44 and 2026.45 receipts, the local documentation pages, the obligations with the limits and hand rows, and the parse trees of every case. Each approved form passes the grammar, coverage, wrong-kind, tree and outcome criteria, and no two cases of a form with different SQL give one tree. The trees now keep a function or a begin label named by an IDENTIFIER clause as the clause's argument, and a documented Runtime-only positive whose receipts all ran past the parser is scored. Cases with expect observe are recorded, not scored."
+
+[review.fingerprints]
+"db.ddl.alter-schema-set-managed-location" = "0d9782d6698e89cc69208b8feaf1f455f062cc50ccd2a3f9f88c7dc62ec78f98"
+"db.ddl.create-table-like" = "a23bd527b10b2c92eadcd5b35bb74ab295aa7dc2e28fc301d5bb336a81520bba"
+
+[review.definitions]
+"db.ddl.alter-schema-set-managed-location" = "15b8aa9b57f8fc225800974cd0b5c9cd86a25f5dbdf8d265caa523ea40938fb4"
+"db.ddl.create-table-like" = "53781d308bf71782cdf55b0ee4826fa5f4874a39ae955832d4993aa9594357fa"
