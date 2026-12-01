@@ -1,10 +1,12 @@
 //! Binding parameter markers: SQLite's numbering, each value's storage class, and the refusals.
 
+use crate::sqlite::analysis::main::analyze_bound::analyze_bound;
 use crate::sqlite::analysis::main::analyze_effect::analyze_effect;
+use crate::sqlite::analysis::main::analyze_inline::analyze_inline;
 use crate::sqlite::conversion::models::StorageClass;
 use crate::sqlite::conversion::tests::helpers::bound_conversion;
 use crate::sqlite::conversion::tests::test_types::{
-    BoundConversion, ParameterTestCase, ScriptBindingTestCase,
+    BoundConversion, InlineDivergenceTestCase, ParameterTestCase, ScriptBindingTestCase,
 };
 
 #[test]
@@ -244,6 +246,67 @@ fn given_a_script_with_bound_markers_when_converted_then_each_marker_is_its_lite
                 test_case.expected_refusal.is_empty()
             ),
             "{}: {reason}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_an_integer_bound_in_place_when_converting_arithmetic_then_only_values_that_leave_64_bits_rely_on_the_overflow_divergence()
+ {
+    let test_cases = [
+        InlineDivergenceTestCase {
+            description: "a value written in place whose sum stays within 64 bits relies on nothing",
+            sql: "SELECT ?1 + 1 AS r",
+            bindings: &[("?1", "41")],
+            inline: true,
+            expected_divergences: &[],
+        },
+        InlineDivergenceTestCase {
+            description: "the largest integer written in place computes in doubles as SQLite does, relying on nothing",
+            sql: "SELECT ?1 + 1 AS r",
+            bindings: &[("?1", "9223372036854775807")],
+            inline: true,
+            expected_divergences: &[],
+        },
+        InlineDivergenceTestCase {
+            description: "a prepared parameter may be bound to any value, so its sum relies on the divergence",
+            sql: "SELECT ?1 + 1 AS r",
+            bindings: &[("?1", "41")],
+            inline: false,
+            expected_divergences: &[("integer_overflow_real", &["node:add"])],
+        },
+    ];
+    for test_case in test_cases {
+        let bindings: Vec<(String, String)> = test_case
+            .bindings
+            .iter()
+            .map(|(marker, value)| ((*marker).to_owned(), (*value).to_owned()))
+            .collect();
+        let converted = match test_case.inline {
+            true => analyze_inline(test_case.sql, &bindings),
+            false => analyze_bound(test_case.sql, &bindings),
+        }
+        .unwrap_or_else(|refusal| panic!("{}: refused: {}", test_case.description, refusal.reason));
+        let divergences: Vec<(&str, Vec<&str>)> = converted
+            .provenance
+            .divergences
+            .iter()
+            .map(|(name, constructs)| {
+                (
+                    name.as_str(),
+                    constructs.iter().map(String::as_str).collect(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            divergences,
+            test_case
+                .expected_divergences
+                .iter()
+                .map(|(name, constructs)| (*name, constructs.to_vec()))
+                .collect::<Vec<_>>(),
+            "{}",
             test_case.description
         );
     }
