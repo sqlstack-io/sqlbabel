@@ -158,3 +158,54 @@ note = "The tree loses meaning — generic utility_statement tree, k4294224e7be8
 
 [review.definitions]
 "sl.ddl.create-virtual-table-stmt" = "fce86c1777734e64a08d4f806b09f35acdabc7d6a4ae2b3b6a7eb6e22ee4e36f"
+
+[[review]]
+id = "sl-ddl-004"
+family = "ddl"
+parser_tree = "057fa8dd8508e3a0ff62028b95b4cd57893742ed"
+reviewed_utc = "2026-12-01T11:11:56Z"
+verdict = "changes_requested"
+forms = [
+  "sl.ddl.create-table-stmt.columns",
+]
+note = "The tree loses meaning under the stricter documented-use standard: STRICT is a raw keyword string in a generic properties list, not its own flag. o002 k394ba0852154 CREATE TEMP TABLE IF NOT EXISTS temp . t3 ( c1 INTEGER , c2 INTEGER , UNIQUE ( c1 ) ) STRICT -> properties:[tuple[var \"STRICT\"]]. The same class as sl.ddl.table-options. Grammar, coverage, fills and outcomes hold."
+
+[review.fingerprints]
+"sl.ddl.create-table-stmt.columns" = "3f5222054a8886e8226c8eb1b818020d3f59d46f36f1ba28184e6e205c622967"
+
+[review.definitions]
+"sl.ddl.create-table-stmt.columns" = "1cdefa7e5692bb67789d0bffd4595513183239b92d6eda33cf50e446f4a9bfa3"
+
+[[review]]
+id = "sl-ddl-005"
+family = "ddl"
+parser_tree = "057fa8dd8508e3a0ff62028b95b4cd57893742ed"
+reviewed_utc = "2026-12-01T11:11:56Z"
+verdict = "changes_requested"
+forms = [
+  "sl.ddl.stricttables.strict-column-types",
+]
+note = "The tree loses meaning under the stricter documented-use standard: STRICT, the keyword that makes the table strict, is a raw keyword string in a generic properties list, not its own flag. o001 k41d2f4a7805e CREATE TABLE t3 ( c1 INT ) STRICT -> properties:[tuple[var \"STRICT\"]]. The same class as sl.ddl.table-options. Grammar, coverage, fills and outcomes hold."
+
+[review.fingerprints]
+"sl.ddl.stricttables.strict-column-types" = "ba247cd370e01101597a9a079684b7f3c946e1ca5af536077f7ea950b778a422"
+
+[review.definitions]
+"sl.ddl.stricttables.strict-column-types" = "be3b939778cd49ac2f74a863cdad34eefc973a95e0c39379e2209e7202cadbdd"
+
+[[review]]
+id = "sl-ddl-006"
+family = "ddl"
+parser_tree = "057fa8dd8508e3a0ff62028b95b4cd57893742ed"
+reviewed_utc = "2026-12-01T11:11:56Z"
+verdict = "changes_requested"
+forms = [
+  "sl.ddl.table-options",
+]
+note = "The tree loses meaning under the stricter documented-use standard: the table options are raw keyword strings in a generic properties list, not their own fields. o001 k6575fe40b87d CREATE TABLE t3 ( c1 INTEGER PRIMARY KEY ) WITHOUT ROWID -> properties:[tuple[var \"WITHOUT ROWID\"]]; o003 k1064b764060d ... STRICT -> properties:[tuple[var \"STRICT\"]]. The same class as VACUUM INTO and the INDEXED BY hints. Grammar, coverage, fills and outcomes hold."
+
+[review.fingerprints]
+"sl.ddl.table-options" = "f207e0bc44dc492a41b3d6317db94d1102172beed177df098d9113f9708ac99c"
+
+[review.definitions]
+"sl.ddl.table-options" = "18ce108f7377eb36ded7266992dab52e395339ff46b0a4b62076c4f45b5091f8"

@@ -245,8 +245,11 @@ pub const NULL_FOLDED_OPERATORS: &[&str] = &[
     "bitwise_right_shift",
     "concat",
 ];
-/// The functions DuckDB folds to NULL for a NULL literal argument, where Databricks evaluates every other argument first.
-pub const NULL_FOLDED_FUNCTIONS: &[&str] = &["PMOD", CONCAT_NAME];
+/// The functions whose recorded cases show a NULL literal argument beside one that can raise behaving alike on Databricks and DuckDB, each with such a case: DuckDB's list constructor evaluates every element. A call to any other function with that shape is refused, as DuckDB may fold it to NULL where Databricks evaluates the other argument and raises.
+pub const NULL_ARGUMENTS_RECORDED: &[(&str, &str)] = &[(
+    "ARRAY",
+    "translation/functions/vector-norm.toml#t003_boundary_1",
+)];
 /// Why an operator is refused when one operand is a NULL literal and the other can raise on rows the query reads.
 pub const NULL_OPERAND_REASON: &str = "no rule converts a NULL literal beside an operand that can raise, on rows of inline VALUES or of a table: Databricks evaluates the operand and raises, where DuckDB folds the NULL away and returns NULL";
 /// The window functions without arguments that return INT, which DuckDB returns as BIGINT.

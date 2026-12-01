@@ -23,8 +23,9 @@ use crate::databricks::conversion::_helpers::support::tree::{
     field, identifier, node_kind, outside, quoted, refused, understood,
 };
 use crate::databricks::conversion::constants::{
-    COLLATION_KIND, COLUMN_RULE, FUNCTION_KIND, INDEX_RULE, NULL_FOLDED_FUNCTIONS,
-    NULL_FOLDED_OPERATORS, NULL_OPERAND_REASON, STRUCT_RULE,
+    AGGREGATE_CALL_KIND, COLLATION_KIND, COLUMN_RULE, FUNCTION_KIND, INDEX_RULE,
+    NAMED_ARGUMENT_KIND, NULL_ARGUMENTS_RECORDED, NULL_FOLDED_OPERATORS, NULL_OPERAND_REASON,
+    STRUCT_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, StructField};
 
@@ -36,12 +37,10 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             "the expression is no single node".to_owned(),
         ));
     };
-    if site.scope.reads_values && null_beside_raising(kind, payload, site.scope.derived) {
-        return Err(outside(kind, NULL_OPERAND_REASON.to_owned()));
-    }
+    let folded = site.scope.reads_values && null_beside_raising(kind, payload, site.scope.derived);
     let free = site.order_free;
     let site = site.order_free(false);
-    match kind {
+    let converted = match kind {
         "column" => column(payload, site),
         "literal" => literal(payload, site),
         "boolean" => boolean(payload, site),
@@ -88,13 +87,20 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "dot" => field_access(payload, site),
         COLLATION_KIND => collate(payload, site),
         _ => Err(refused(kind, format!("no rule converts {kind}"))),
+    };
+    match converted {
+        Ok(_) if folded => Err(outside(kind, NULL_OPERAND_REASON.to_owned())),
+        converted => converted,
     }
 }
 
-/// Whether a node DuckDB folds to NULL for a NULL literal operand has one beside an operand that can raise: a folded operator, a simple CASE's subject and a WHEN value, BETWEEN's subject and a bound, or the arguments of a folded function. A column can raise when `derived`.
+/// Whether a node DuckDB may fold to NULL for a NULL literal operand has one beside an operand that can raise: a folded operator, a simple CASE's subject and a WHEN value, BETWEEN's subject and a bound, or the arguments of any function call no recorded case shows behaving alike. A column can raise when `derived`.
 fn null_beside_raising(kind: &str, payload: &Value, derived: bool) -> bool {
     let pairs: Vec<(&Value, &Value)> = match kind {
         _ if NULL_FOLDED_OPERATORS.contains(&kind) => vec![(&payload["left"], &payload["right"])],
+        "like" | "i_like" => vec![(&payload["left"], &payload["right"])],
+        "trim" => vec![(&payload["this"], &payload["characters"])],
+        "subscript" => vec![(&payload["this"], &payload["index"])],
         "between" => vec![
             (&payload["this"], &payload["low"]),
             (&payload["this"], &payload["high"]),
@@ -105,11 +111,11 @@ fn null_beside_raising(kind: &str, payload: &Value, derived: bool) -> bool {
             .flatten()
             .map(|when| (&payload["operand"], &when[0]))
             .collect(),
-        FUNCTION_KIND
-            if payload["name"].as_str().is_some_and(|name| {
-                NULL_FOLDED_FUNCTIONS
+        FUNCTION_KIND | AGGREGATE_CALL_KIND
+            if !payload["name"].as_str().is_some_and(|name| {
+                NULL_ARGUMENTS_RECORDED
                     .iter()
-                    .any(|folded| folded.eq_ignore_ascii_case(name))
+                    .any(|(recorded, _)| recorded.eq_ignore_ascii_case(name))
             }) =>
         {
             let args: &[Value] = payload["args"].as_array().map_or(&[], Vec::as_slice);
@@ -123,11 +129,17 @@ fn null_beside_raising(kind: &str, payload: &Value, derived: bool) -> bool {
     })
 }
 
-/// Whether `node` is `NULL`, cast or parenthesised.
+/// Whether `node` is `NULL`, cast, parenthesised, negated, passed as a named argument, or an operator DuckDB folds to NULL for a NULL operand.
 fn null_literal(node: &Value) -> bool {
     match node_kind(node) {
         Some(("null", _)) => true,
-        Some(("paren" | "cast" | "try_cast", inner)) => null_literal(&inner["this"]),
+        Some(("paren" | "cast" | "try_cast" | "neg" | "pos", inner)) => {
+            null_literal(&inner["this"])
+        }
+        Some((kind, operator)) if NULL_FOLDED_OPERATORS.contains(&kind) => {
+            null_literal(&operator["left"]) || null_literal(&operator["right"])
+        }
+        Some((NAMED_ARGUMENT_KIND, named)) => null_literal(&named["value"]),
         _ => false,
     }
 }
@@ -136,8 +148,10 @@ fn null_literal(node: &Value) -> bool {
 fn can_raise(node: &Value, derived: bool) -> bool {
     match node_kind(node) {
         Some(("literal" | "boolean", _)) => false,
+        Some(("neg", inner)) if matches!(node_kind(&inner["this"]), Some(("literal", _))) => false,
         Some(("column", _)) => derived,
         Some(("paren", inner)) => can_raise(&inner["this"], derived),
+        Some((NAMED_ARGUMENT_KIND, named)) => can_raise(&named["value"], derived),
         _ => !null_literal(node),
     }
 }
