@@ -301,20 +301,22 @@ target/debug/syntax-coverage validate --root coverage/syntax-sqlite
 target/debug/syntax-coverage summary --root coverage/syntax-sqlite
 ```
 
-`validate` prints `valid, 351 forms, 2783 receipts (0 superseded or withdrawn)`. The engine
+`validate` prints `valid, 351 forms, 2813 receipts (0 superseded or withdrawn)`. The engine
 side is complete: every case has one current receipt that agrees with its expectation.
 
 `summary` checks every case against the SQLite parser. A form verifies only when every
 required obligation is met and a current family review covers its fingerprint. It prints
 `checked 351 forms, 0 problems` and `341 of 341 forms verified (100%)`, with obligations
-4117/4117. The 10 forms without obligations are not counted.
+4127/4127. The 10 forms without obligations are not counted.
 
-- - All 341 forms meet every obligation, and all 341 are approved by independent reviews in
+- All 341 forms meet every obligation, and all 341 are approved by independent reviews in
   `reviews/<family>.toml`. An approval holds while the form's definition hash and fingerprint are
   unchanged. A keyword kept as a fixed label at the head of a clause pair, such as STRICT or
   INDEXED BY, is accepted when no name can stand there and no two texts give one tree. A window
-  name is kept as written, quotes included, because SQLite matches it that way, and `=` beside `==`
-  in an UPDATE SET is settled by recorded cases that read the assigned value back.
+  name is kept as written, quotes included, because SQLite matches it that way, and a declared type
+  as SQLite stores it: without quotes, the six standard names in upper case, other text as written.
+  `=` beside `==` in a PRAGMA, an UPDATE SET, a trigger's UPDATE SET and an upsert's DO UPDATE SET is
+  settled by recorded cases that read the assigned value back.
 No case is opaque and none disagrees with its receipt: every statement parses into a tree, and
   `receipt-disagreements.toml` lists nothing.
 

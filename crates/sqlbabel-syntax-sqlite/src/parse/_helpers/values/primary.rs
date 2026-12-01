@@ -21,9 +21,10 @@ use crate::scan::models::{NumberKind, Token, TokenKind};
 
 /// A declared type as `sqlite3AddColumn` stores it: dequoted, a standard name upper-cased, other text as written.
 fn stored_type(written: &str) -> String {
-    let dequoted: &str = match written.chars().next() {
-        Some(quote) if QUOTE_CHARACTERS.contains(&quote) && written.len() >= 2 => {
-            let inner: &str = &written[1..written.len() - 1];
+    let mut characters = written.chars();
+    let dequoted: &str = match (characters.next(), characters.next_back()) {
+        (Some(quote), Some(_)) if QUOTE_CHARACTERS.contains(&quote) => {
+            let inner: &str = characters.as_str();
             match inner.contains(QUOTE_CHARACTERS) {
                 true => written,
                 false => inner,
