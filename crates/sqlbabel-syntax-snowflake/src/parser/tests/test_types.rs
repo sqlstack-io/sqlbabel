@@ -51,6 +51,13 @@ pub(crate) enum Decision {
     OverBudget,
 }
 
+pub(crate) struct DecisionTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) dialect: Option<DialectType>,
+    pub(crate) sql: &'static str,
+    pub(crate) expected_decision: Decision,
+}
+
 pub(crate) struct TerminationTestCase {
     pub(crate) description: &'static str,
     pub(crate) inputs: Vec<String>,
