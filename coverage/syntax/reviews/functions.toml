@@ -10056,7 +10056,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.add-months",
 ]
-note = "b, ruling 8': page ADD_MONTHS(<date_or_timestamp_expr>, ...): \"date or timestamp expression\"; only valid case o003 k558717d87e9e `SELECT ADD_MONTHS ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page ADD_MONTHS(<date_or_timestamp_expr>, ...): \"date or timestamp expression\"; only valid case o003 k558717d87e9e `SELECT ADD_MONTHS ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.add-months" = "e56cf43d9e60d91d786049c475e3c60e9262a47b5e736ff10241c5424b1ddac9"
@@ -10073,7 +10073,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.as-decimal-number.as-decimal",
 ]
-note = "b, ruling 8': page AS_DECIMAL(<variant_expr>): \"An expression that evaluates to a value of type VARIANT\"; only valid case o003 k797ad8f6291e `SELECT AS_DECIMAL ( 1 ) ;` fills it with integer 1, refused errno 1007 (type). Stricter reading: NUMBER is not VARIANT."
+note = "Documented use untested (wrong-kind operand): page AS_DECIMAL(<variant_expr>): \"An expression that evaluates to a value of type VARIANT\"; only valid case o003 k797ad8f6291e `SELECT AS_DECIMAL ( 1 ) ;` fills it with integer 1, refused errno 1007 (type). Stricter reading: NUMBER is not VARIANT."
 
 [review.fingerprints]
 "sf.functions.as-decimal-number.as-decimal" = "2039720c5997e67cce5c2745c10b2e443324b54103189a78ec915317dcaf9a01"
@@ -10090,7 +10090,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.as-decimal-number.as-number",
 ]
-note = "b, ruling 8': page AS_NUMBER(<variant_expr>): \"An expression that evaluates to a value of type VARIANT\"; only valid case o003 kc799be3b4b74 `SELECT AS_NUMBER ( 1 ) ;` fills it with integer 1, refused errno 1007 (type). Stricter reading: NUMBER is not VARIANT."
+note = "Documented use untested (wrong-kind operand): page AS_NUMBER(<variant_expr>): \"An expression that evaluates to a value of type VARIANT\"; only valid case o003 kc799be3b4b74 `SELECT AS_NUMBER ( 1 ) ;` fills it with integer 1, refused errno 1007 (type). Stricter reading: NUMBER is not VARIANT."
 
 [review.fingerprints]
 "sf.functions.as-decimal-number.as-number" = "68e0c8ccc6c54e4bcb729f489b03e1973c3908b0b2b1c59a7182b5e442a3fad3"
@@ -10107,7 +10107,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.as-integer",
 ]
-note = "b, ruling 8': page AS_INTEGER(<variant_expr>): \"An expression that evaluates to a value of type VARIANT\"; only valid case o003 k5355474831ff `SELECT AS_INTEGER ( 1 ) ;` fills it with integer 1, refused errno 1007 (type). Stricter reading: NUMBER is not VARIANT."
+note = "Documented use untested (wrong-kind operand): page AS_INTEGER(<variant_expr>): \"An expression that evaluates to a value of type VARIANT\"; only valid case o003 k5355474831ff `SELECT AS_INTEGER ( 1 ) ;` fills it with integer 1, refused errno 1007 (type). Stricter reading: NUMBER is not VARIANT."
 
 [review.fingerprints]
 "sf.functions.as-integer" = "560b0c7bddfe5ed24d454bf0cb659a1ab77683f31ab0340fe69a75812678aec3"
@@ -10124,7 +10124,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.as-timestamp.as-timestamp-ltz",
 ]
-note = "b, ruling 8': page AS_TIMESTAMP_LTZ(<variant_expr>): \"An expression that evaluates to a value of type VARIANT\"; only valid case o003 k17f09e6c423b `SELECT AS_TIMESTAMP_LTZ ( 1 ) ;` fills it with integer 1, refused errno 1007 (type). Stricter reading: NUMBER is not VARIANT."
+note = "Documented use untested (wrong-kind operand): page AS_TIMESTAMP_LTZ(<variant_expr>): \"An expression that evaluates to a value of type VARIANT\"; only valid case o003 k17f09e6c423b `SELECT AS_TIMESTAMP_LTZ ( 1 ) ;` fills it with integer 1, refused errno 1007 (type). Stricter reading: NUMBER is not VARIANT."
 
 [review.fingerprints]
 "sf.functions.as-timestamp.as-timestamp-ltz" = "62372f57c2fae447fc6f670a257d35aec6b005b2b5c05c9a40d45fecf2dee628"
@@ -10141,7 +10141,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.as-timestamp.as-timestamp-ntz",
 ]
-note = "b, ruling 8': page AS_TIMESTAMP_NTZ(<variant_expr>): \"An expression that evaluates to a value of type VARIANT\"; only valid case o003 k557e01aec6d9 `SELECT AS_TIMESTAMP_NTZ ( 1 ) ;` fills it with integer 1, refused errno 1007 (type). Stricter reading: NUMBER is not VARIANT."
+note = "Documented use untested (wrong-kind operand): page AS_TIMESTAMP_NTZ(<variant_expr>): \"An expression that evaluates to a value of type VARIANT\"; only valid case o003 k557e01aec6d9 `SELECT AS_TIMESTAMP_NTZ ( 1 ) ;` fills it with integer 1, refused errno 1007 (type). Stricter reading: NUMBER is not VARIANT."
 
 [review.fingerprints]
 "sf.functions.as-timestamp.as-timestamp-ntz" = "0e69c0916cc0d51d0e2820e6ce196b476daea1b8d9aa05990143fc21849b63bc"
@@ -10158,7 +10158,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.as-timestamp.as-timestamp-tz",
 ]
-note = "b, ruling 8': page AS_TIMESTAMP_TZ(<variant_expr>): \"An expression that evaluates to a value of type VARIANT\"; only valid case o003 ke074e800431e `SELECT AS_TIMESTAMP_TZ ( 1 ) ;` fills it with integer 1, refused errno 1007 (type). Stricter reading: NUMBER is not VARIANT."
+note = "Documented use untested (wrong-kind operand): page AS_TIMESTAMP_TZ(<variant_expr>): \"An expression that evaluates to a value of type VARIANT\"; only valid case o003 ke074e800431e `SELECT AS_TIMESTAMP_TZ ( 1 ) ;` fills it with integer 1, refused errno 1007 (type). Stricter reading: NUMBER is not VARIANT."
 
 [review.fingerprints]
 "sf.functions.as-timestamp.as-timestamp-tz" = "1e07427317214b7d500fe6b0288ced24b5296b3832005be90611cd7e29813694"
@@ -10175,7 +10175,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.date-part.date-part",
 ]
-note = "b, ruling 8': page types <date_interval_time_or_timestamp_expr>: \"A date, an interval, a time, or a timestamp\"; only valid case o005 k71a5787960ae `SELECT DATE_PART ( DAY , 1 ) ;` fills it with integer 1, refused errno 2016 (type)."
+note = "Documented use untested (wrong-kind operand): page types <date_interval_time_or_timestamp_expr>: \"A date, an interval, a time, or a timestamp\"; only valid case o005 k71a5787960ae `SELECT DATE_PART ( DAY , 1 ) ;` fills it with integer 1, refused errno 2016 (type)."
 
 [review.fingerprints]
 "sf.functions.date-part.date-part" = "5606c29792423af32257a8a52fb93e7347ab44155f8600306fcb9bfd03bb4fd0"
@@ -10192,7 +10192,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.date-part.date-part-from",
 ]
-note = "b, ruling 8': page types <date_interval_time_or_timestamp_expr>: \"A date, an interval, a time, or a timestamp\"; only valid case o005 kecb4066fdf62 `SELECT DATE_PART ( DAY FROM 1 ) ;` fills it with integer 1, refused errno 2016 (type)."
+note = "Documented use untested (wrong-kind operand): page types <date_interval_time_or_timestamp_expr>: \"A date, an interval, a time, or a timestamp\"; only valid case o005 kecb4066fdf62 `SELECT DATE_PART ( DAY FROM 1 ) ;` fills it with integer 1, refused errno 2016 (type)."
 
 [review.fingerprints]
 "sf.functions.date-part.date-part-from" = "ae62eb65d631308f6d3aae4d70a68962aa4b407a1c4b60e02d060a8a6ebba744"
@@ -10209,7 +10209,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.date-trunc",
 ]
-note = "b, ruling 8': page types <date_or_time_expr>: \"must evaluate to a date, time, or timestamp\"; only valid case o005 kd304f67abe36 `SELECT DATE_TRUNC ( DAY , 1 ) ;` fills it with integer 1, refused errno 2016 (type)."
+note = "Documented use untested (wrong-kind operand): page types <date_or_time_expr>: \"must evaluate to a date, time, or timestamp\"; only valid case o005 kd304f67abe36 `SELECT DATE_TRUNC ( DAY , 1 ) ;` fills it with integer 1, refused errno 2016 (type)."
 
 [review.fingerprints]
 "sf.functions.date-trunc" = "f612a3662c28bdbd110883a4ffc81cd283fbfef4cf39290c67ad014367a7cd4f"
@@ -10226,7 +10226,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.dateadd",
 ]
-note = "b, ruling 8': page types <date_or_time_expr>: \"must evaluate to a date, time, or timestamp\"; only valid case o007 kb37d87cc7001 `SELECT DATEADD ( DAY , 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types <date_or_time_expr>: \"must evaluate to a date, time, or timestamp\"; only valid case o007 kb37d87cc7001 `SELECT DATEADD ( DAY , 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.dateadd" = "27e148520e2c1b1ef23603fa234dbe7e52ab3030dae225d3a895e502a789f1e9"
@@ -10243,7 +10243,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.datediff.datediff",
 ]
-note = "b, ruling 8': page types <date_or_time_expr1/2>: \"Must be a date, a time, a timestamp\"; only valid case o005/o007 kabcf99250ea7 `SELECT DATEDIFF ( DAY , 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types <date_or_time_expr1/2>: \"Must be a date, a time, a timestamp\"; only valid case o005/o007 kabcf99250ea7 `SELECT DATEDIFF ( DAY , 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.datediff.datediff" = "de9e27145e4bd6275722a1364a5415e65e242453263d173460b3f996d56fe8da"
@@ -10260,7 +10260,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.dayname",
 ]
-note = "b, ruling 8': page DAYNAME(<date_or_timestamp_expr>): \"A date or a timestamp\"; only valid case o003 k74fb362dd39c `SELECT DAYNAME ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page DAYNAME(<date_or_timestamp_expr>): \"A date or a timestamp\"; only valid case o003 k74fb362dd39c `SELECT DAYNAME ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.dayname" = "b708a0f4749322764b11f838d6732ada57bc7ee87ba82af47eafc132d71f44bc"
@@ -10277,7 +10277,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.extract.extract",
 ]
-note = "b, ruling 8': page types <date_interval_time_or_timestamp_expr>: \"A date, an interval, a time, or a timestamp\"; only valid case o005 kb759689d3ba6 `SELECT EXTRACT ( DAY , 1 ) ;` fills it with integer 1, refused errno 2016 (type)."
+note = "Documented use untested (wrong-kind operand): page types <date_interval_time_or_timestamp_expr>: \"A date, an interval, a time, or a timestamp\"; only valid case o005 kb759689d3ba6 `SELECT EXTRACT ( DAY , 1 ) ;` fills it with integer 1, refused errno 2016 (type)."
 
 [review.fingerprints]
 "sf.functions.extract.extract" = "d079ceaaa44e6d33804aecbcfe3b546f3166c8a51240ae1d452c430edd240482"
@@ -10294,7 +10294,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.extract.extract-from",
 ]
-note = "b, ruling 8': page types <date_interval_time_or_timestamp_expr>: \"A date, an interval, a time, or a timestamp\"; only valid case o005 k6f41f8ac6d0f `SELECT EXTRACT ( DAY FROM 1 ) ;` fills it with integer 1, refused errno 2016 (type)."
+note = "Documented use untested (wrong-kind operand): page types <date_interval_time_or_timestamp_expr>: \"A date, an interval, a time, or a timestamp\"; only valid case o005 k6f41f8ac6d0f `SELECT EXTRACT ( DAY FROM 1 ) ;` fills it with integer 1, refused errno 2016 (type)."
 
 [review.fingerprints]
 "sf.functions.extract.extract-from" = "93f108672b89729e8203bcdf009d713d447389d35bbd61925152c0de32db8775"
@@ -10311,7 +10311,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.generate-column-description",
 ]
-note = "b, ruling 8': page prose types <expr>: \"Output of the INFER_SCHEMA function formatted as an array\"; only valid case o003 kfd25d363a13d `SELECT GENERATE_COLUMN_DESCRIPTION ( 1 , 'm' ) ;` fills it with integer 1, refused errno 1044 (type). Stricter reading: <expr> typed by prose only."
+note = "Documented use untested (wrong-kind operand): page prose types <expr>: \"Output of the INFER_SCHEMA function formatted as an array\"; only valid case o003 kfd25d363a13d `SELECT GENERATE_COLUMN_DESCRIPTION ( 1 , 'm' ) ;` fills it with integer 1, refused errno 1044 (type). Stricter reading: <expr> typed by prose only."
 
 [review.fingerprints]
 "sf.functions.generate-column-description" = "6b0b597dd759d82c3127360706c8b82bbc272e242f75545cc03fc01af73b3453"
@@ -10328,7 +10328,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.grouping",
 ]
-note = "b, ruling 11: page: GROUPING describes rows \"produced by a GROUP BY query\"; every positive case is outside GROUP BY: o001 k612e32b8825c `SELECT GROUPING ( 1 ) ;`, o004 k77995918d670 `SELECT GROUPING ( 1 , 1 ) ;`, both refused errno 2058."
+note = "Documented use untested (required call context missing): page: GROUPING describes rows \"produced by a GROUP BY query\"; every positive case is outside GROUP BY: o001 k612e32b8825c `SELECT GROUPING ( 1 ) ;`, o004 k77995918d670 `SELECT GROUPING ( 1 , 1 ) ;`, both refused errno 2058."
 
 [review.fingerprints]
 "sf.functions.grouping" = "bfc16ebb100917304333faf94ad8789c21c864630634f565ff30b8f9145c2426"
@@ -10345,7 +10345,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.grouping-id",
 ]
-note = "b, ruling 11: page: GROUPING_ID describes rows \"produced by a GROUP BY query\"; every positive case is outside GROUP BY: o001 k247f40a1e283 `SELECT GROUPING_ID ( 1 ) ;`, o004 k63679f78aa6d `SELECT GROUPING_ID ( 1 , 1 ) ;`, both refused errno 2058."
+note = "Documented use untested (required call context missing): page: GROUPING_ID describes rows \"produced by a GROUP BY query\"; every positive case is outside GROUP BY: o001 k247f40a1e283 `SELECT GROUPING_ID ( 1 ) ;`, o004 k63679f78aa6d `SELECT GROUPING_ID ( 1 , 1 ) ;`, both refused errno 2058."
 
 [review.fingerprints]
 "sf.functions.grouping-id" = "42cc9b99f16d3424faef8ff13c162405cb3a3a22ea969a9b646083d50f95ac8e"
@@ -10362,7 +10362,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.hll-export.hll-export",
 ]
-note = "b, ruling 8': page HLL_EXPORT(<binary_expr>): \"evaluates to a HyperLogLog state in BINARY format\"; only valid case o003 k4791e65df519 `SELECT HLL_EXPORT ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page HLL_EXPORT(<binary_expr>): \"evaluates to a HyperLogLog state in BINARY format\"; only valid case o003 k4791e65df519 `SELECT HLL_EXPORT ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.hll-export.hll-export" = "25c567cd06608241dc26dfc7741bdf36d57b9eae08bc4271bef8e901f938239a"
@@ -10379,7 +10379,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.hour-minute-second.hour",
 ]
-note = "b, ruling 8': page HOUR(<time_interval_or_timestamp_expr>): \"A time, an interval, or a timestamp\"; only valid case o003 k70674d070f28 `SELECT HOUR ( 1 ) ;` fills it with integer 1, refused errno 2016 (type)."
+note = "Documented use untested (wrong-kind operand): page HOUR(<time_interval_or_timestamp_expr>): \"A time, an interval, or a timestamp\"; only valid case o003 k70674d070f28 `SELECT HOUR ( 1 ) ;` fills it with integer 1, refused errno 2016 (type)."
 
 [review.fingerprints]
 "sf.functions.hour-minute-second.hour" = "52063583de31218dc657d17cab19b122c73f6b30286ed19023d2151a151eee51"
@@ -10396,7 +10396,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.hour-minute-second.minute",
 ]
-note = "b, ruling 8': page MINUTE(<time_interval_or_timestamp_expr>): \"A time, an interval, or a timestamp\"; only valid case o003 k23e9a009b27d `SELECT MINUTE ( 1 ) ;` fills it with integer 1, refused errno 2016 (type)."
+note = "Documented use untested (wrong-kind operand): page MINUTE(<time_interval_or_timestamp_expr>): \"A time, an interval, or a timestamp\"; only valid case o003 k23e9a009b27d `SELECT MINUTE ( 1 ) ;` fills it with integer 1, refused errno 2016 (type)."
 
 [review.fingerprints]
 "sf.functions.hour-minute-second.minute" = "ab975310f1e513fd25d12c5046848c72f3b06db88bf1f683d33df86fd8e9908a"
@@ -10413,7 +10413,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.hour-minute-second.second",
 ]
-note = "b, ruling 8': page SECOND(<time_interval_or_timestamp_expr>): \"A time, an interval, or a timestamp\"; only valid case o003 k0c30bbfde4fc `SELECT SECOND ( 1 ) ;` fills it with integer 1, refused errno 2016 (type)."
+note = "Documented use untested (wrong-kind operand): page SECOND(<time_interval_or_timestamp_expr>): \"A time, an interval, or a timestamp\"; only valid case o003 k0c30bbfde4fc `SELECT SECOND ( 1 ) ;` fills it with integer 1, refused errno 2016 (type)."
 
 [review.fingerprints]
 "sf.functions.hour-minute-second.second" = "efdab56b3d92eabdd26850a07a4be3acf45eea0f9f59f40647df9c4931d6e806"
@@ -10430,7 +10430,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.last-day",
 ]
-note = "b, ruling 8': page LAST_DAY(<date_or_timestamp_expr> ...): \"A date or a timestamp\"; only valid case o003 k2a10bec3becc `SELECT LAST_DAY ( 1 ) ;` fills it with integer 1, refused errno 2016 (type). All other positives also pass 1."
+note = "Documented use untested (wrong-kind operand): page LAST_DAY(<date_or_timestamp_expr> ...): \"A date or a timestamp\"; only valid case o003 k2a10bec3becc `SELECT LAST_DAY ( 1 ) ;` fills it with integer 1, refused errno 2016 (type). All other positives also pass 1."
 
 [review.fingerprints]
 "sf.functions.last-day" = "64e4caa08e82bac4328b0c30deb940b393a17cd8c6fb71e61d5b905af700ec5d"
@@ -10447,7 +10447,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.monthname",
 ]
-note = "b, ruling 8': page MONTHNAME(<date_or_timestamp_expr>): \"A date or a timestamp\"; only valid case o003 k447b8f57bd9e `SELECT MONTHNAME ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page MONTHNAME(<date_or_timestamp_expr>): \"A date or a timestamp\"; only valid case o003 k447b8f57bd9e `SELECT MONTHNAME ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.monthname" = "3c9ca894f13b3a498c9b659638fe201f2b5c7e3772fb5db4acef31f78f23b42f"
@@ -10464,7 +10464,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.months-between",
 ]
-note = "b, ruling 8': page types <date_expr1>, <date_expr2>: \"The date to subtract from\"; only valid case o003/o005 k3793e5fed427 `SELECT MONTHS_BETWEEN ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types <date_expr1>, <date_expr2>: \"The date to subtract from\"; only valid case o003/o005 k3793e5fed427 `SELECT MONTHS_BETWEEN ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.months-between" = "59c88c2f32ebaf50566f542975f80768a38df67ebd79cbe587dea05990e9f015"
@@ -10481,7 +10481,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.next-day",
 ]
-note = "b, ruling 8': page NEXT_DAY(<date_or_timestamp_expr>, ...): \"A date or a timestamp\"; only valid case o003 kd69e3aab556a `SELECT NEXT_DAY ( 1 , 'm' ) ;` fills it with integer 1, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page NEXT_DAY(<date_or_timestamp_expr>, ...): \"A date or a timestamp\"; only valid case o003 kd69e3aab556a `SELECT NEXT_DAY ( 1 , 'm' ) ;` fills it with integer 1, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.next-day" = "0ed74624ffaaaf56b6b912ac13a1adebc548c2c1a89b705fff2b344c569abb01"
@@ -10498,7 +10498,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-area",
 ]
-note = "b, ruling 8': page ST_AREA(<geography_or_geometry_expression>): \"The argument must be of type GEOGRAPHY or GEOMETRY\"; only valid case o003 kc741511beb9a `SELECT ST_AREA ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page ST_AREA(<geography_or_geometry_expression>): \"The argument must be of type GEOGRAPHY or GEOMETRY\"; only valid case o003 kc741511beb9a `SELECT ST_AREA ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-area" = "de14d53fb3e816e399d80568149f85f65901e276c5aa6361f0336fa835177530"
@@ -10515,7 +10515,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-asewkb",
 ]
-note = "b, ruling 8': page ST_ASEWKB(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 k87f1309144e2 `SELECT ST_ASEWKB ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page ST_ASEWKB(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 k87f1309144e2 `SELECT ST_ASEWKB ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-asewkb" = "6d4ec0ddead7e216c38d579c2e02cc95d5ff36f8479fe124b469eb71c65a4a2a"
@@ -10532,7 +10532,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-asewkt",
 ]
-note = "b, ruling 8': page ST_ASEWKT(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 k6c4bcfdeb9f0 `SELECT ST_ASEWKT ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page ST_ASEWKT(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 k6c4bcfdeb9f0 `SELECT ST_ASEWKT ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-asewkt" = "7bc34f74d635aa2a4361eab11eaf42afcb816de9e19cd9730a30c9c1efb9f8c3"
@@ -10549,7 +10549,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-asgeojson",
 ]
-note = "b, ruling 8': page ST_ASGEOJSON(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 k570ddd2348fd `SELECT ST_ASGEOJSON ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page ST_ASGEOJSON(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 k570ddd2348fd `SELECT ST_ASGEOJSON ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-asgeojson" = "546289a44613b669104cd271270c6d754203f1a7921a220153a1dc80c45509d3"
@@ -10566,7 +10566,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-aswkb.st-asbinary",
 ]
-note = "b, ruling 8': page ST_ASBINARY(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 ke897a638a732 `SELECT ST_ASBINARY ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page ST_ASBINARY(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 ke897a638a732 `SELECT ST_ASBINARY ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-aswkb.st-asbinary" = "e5f13715949a00dabf9fb6933153b7ebd4febb02f687a33977930edcc2edd738"
@@ -10583,7 +10583,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-aswkb.st-aswkb",
 ]
-note = "b, ruling 8': page ST_ASWKB(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 kf8f0fc01d0df `SELECT ST_ASWKB ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page ST_ASWKB(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 kf8f0fc01d0df `SELECT ST_ASWKB ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-aswkb.st-aswkb" = "e1b12e71fe787c008076d15207f722b592182dc944fa83a66a523d6b0768060c"
@@ -10600,7 +10600,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-aswkt.st-astext",
 ]
-note = "b, ruling 8': page ST_ASTEXT(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 kd16d1c28f0b5 `SELECT ST_ASTEXT ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page ST_ASTEXT(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 kd16d1c28f0b5 `SELECT ST_ASTEXT ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-aswkt.st-astext" = "ef4932332fd064ed055c0899304f21b05ffd106c7b4474e725f76be7310b769d"
@@ -10617,7 +10617,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-aswkt.st-aswkt",
 ]
-note = "b, ruling 8': page ST_ASWKT(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 k18691dc9fe7b `SELECT ST_ASWKT ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page ST_ASWKT(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 k18691dc9fe7b `SELECT ST_ASWKT ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-aswkt.st-aswkt" = "cc2eba20db4581f1a2642718d5581c06fe28cedb0c4e9113e79cbdcc93be31fa"
@@ -10634,7 +10634,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-azimuth",
 ]
-note = "b, ruling 8': page types both args: \"A GEOGRAPHY object that is a Point\"; only valid case o003/o005/o007/o009 k577cade30e41 `SELECT ST_AZIMUTH ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type). Live page checked, same typing."
+note = "Documented use untested (wrong-kind operand): page types both args: \"A GEOGRAPHY object that is a Point\"; only valid case o003/o005/o007/o009 k577cade30e41 `SELECT ST_AZIMUTH ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type). Live page checked, same typing."
 
 [review.fingerprints]
 "sf.functions.st-azimuth" = "28e65e8bed97ecc5288901c0697a89d2356f862db75c25383732e709810af522"
@@ -10651,7 +10651,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-centroid",
 ]
-note = "b, ruling 8': page ST_CENTROID(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 kae1682338203 `SELECT ST_CENTROID ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page ST_CENTROID(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 kae1682338203 `SELECT ST_CENTROID ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-centroid" = "ce04240c9e6ba2bf7d7025c2b55d90e37c5e9e4378f6b2263a28af387ac85454"
@@ -10668,7 +10668,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-collect.st-collect",
 ]
-note = "b, ruling 8': page types both args: \"A GEOGRAPHY object\"; only valid case o003/o005 k53a1fa1a4dcc `SELECT ST_COLLECT ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type). Also o007 k1121e7e5c839 `SELECT ST_COLLECT ( 1 ) ;` 1044."
+note = "Documented use untested (wrong-kind operand): page types both args: \"A GEOGRAPHY object\"; only valid case o003/o005 k53a1fa1a4dcc `SELECT ST_COLLECT ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type). Also o007 k1121e7e5c839 `SELECT ST_COLLECT ( 1 ) ;` 1044."
 
 [review.fingerprints]
 "sf.functions.st-collect.st-collect" = "23688e5a7cbbb68570aca3e64db5aaf263772a8c621cb8a04ea7819b10c58c21"
@@ -10685,7 +10685,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-contains",
 ]
-note = "b, ruling 8': page types both args: \"A GEOGRAPHY object that is not a GeometryCollection\"; only valid case o003-o009 kb1f5ff76e7d3 `SELECT ST_CONTAINS ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types both args: \"A GEOGRAPHY object that is not a GeometryCollection\"; only valid case o003-o009 kb1f5ff76e7d3 `SELECT ST_CONTAINS ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-contains" = "1138702b6ee54b557ac8fb5567bc1cc1b5d48539c045b756832845ccfba1b5b8"
@@ -10702,7 +10702,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-coveredby",
 ]
-note = "b, ruling 8': page types both args: \"A GEOGRAPHY object that is not a GeometryCollection\"; only valid case o003-o009 k3e6b8d2041ee `SELECT ST_COVEREDBY ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types both args: \"A GEOGRAPHY object that is not a GeometryCollection\"; only valid case o003-o009 k3e6b8d2041ee `SELECT ST_COVEREDBY ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-coveredby" = "b853aed5976c7fd340bc6776130718cbd8af5589bd0e1bbaad38f99845e89146"
@@ -10719,7 +10719,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-covers",
 ]
-note = "b, ruling 8': page types both args: \"A GEOGRAPHY object that is not a GeometryCollection\"; only valid case o003-o009 k84c7263cbcba `SELECT ST_COVERS ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types both args: \"A GEOGRAPHY object that is not a GeometryCollection\"; only valid case o003-o009 k84c7263cbcba `SELECT ST_COVERS ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-covers" = "0145dccc94376463ad33fdc060009ef8b72e9cfe628dc6629ff57215bef5ea87"
@@ -10736,7 +10736,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-difference",
 ]
-note = "b, ruling 8': page types both args: \"A GEOGRAPHY object\"; only valid case o003/o005 kb2ee18082787 `SELECT ST_DIFFERENCE ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types both args: \"A GEOGRAPHY object\"; only valid case o003/o005 kb2ee18082787 `SELECT ST_DIFFERENCE ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-difference" = "0c5bc9a052bab6bea0517d233c56ddfcd50e6abdd1c0fd86400dc2540c30dfca"
@@ -10753,7 +10753,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-dimension",
 ]
-note = "b, ruling 8': page ST_DIMENSION(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 kb3047e1b0c2c `SELECT ST_DIMENSION ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page ST_DIMENSION(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 kb3047e1b0c2c `SELECT ST_DIMENSION ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-dimension" = "d91a2febbdaffbc6df9bc854faff29ccc4bd4ccb343c80ca350a5615a4217a48"
@@ -10770,7 +10770,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-disjoint",
 ]
-note = "b, ruling 8': page types both args: \"A GEOGRAPHY object\"; only valid case o003-o009 k274bf99e2791 `SELECT ST_DISJOINT ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types both args: \"A GEOGRAPHY object\"; only valid case o003-o009 k274bf99e2791 `SELECT ST_DISJOINT ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-disjoint" = "ae1c913a584b0ba557f9fd0d69a30869d532eb8a22b57c8c7a50a6322f781494"
@@ -10787,7 +10787,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-distance",
 ]
-note = "b, ruling 8': page types both args: \"The argument must be of type GEOGRAPHY or GEOMETRY\"; only valid case o003/o005 kb8c0fa45309c `SELECT ST_DISTANCE ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types both args: \"The argument must be of type GEOGRAPHY or GEOMETRY\"; only valid case o003/o005 kb8c0fa45309c `SELECT ST_DISTANCE ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-distance" = "52ad357659b285a9e0330397946864f215226e2c236f456c9639e0f0ab725b4e"
@@ -10804,7 +10804,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-endpoint",
 ]
-note = "b, ruling 8': page ST_ENDPOINT(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 k17d605c2a792 `SELECT ST_ENDPOINT ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page ST_ENDPOINT(<geography_or_geometry_expression>): \"The argument must be an expression of type GEOGRAPHY or GEOMETRY\"; only valid case o003 k17d605c2a792 `SELECT ST_ENDPOINT ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-endpoint" = "72a1299c9579ca07df65fff0ea040f5c7842876e28b8bb808b5942a0d3c92294"
@@ -10821,7 +10821,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-envelope",
 ]
-note = "b, ruling 8': page ST_ENVELOPE(<geography_or_geometry_expression>): \"The argument must be of type GEOGRAPHY or GEOMETRY\"; only valid case o003 k962c1aaff6d9 `SELECT ST_ENVELOPE ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page ST_ENVELOPE(<geography_or_geometry_expression>): \"The argument must be of type GEOGRAPHY or GEOMETRY\"; only valid case o003 k962c1aaff6d9 `SELECT ST_ENVELOPE ( 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-envelope" = "2af0ed3540fa53f0f81b6586b8a295554eccfe079d66109b16bb4b18211a4de3"
@@ -10838,7 +10838,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-geohash",
 ]
-note = "b, ruling 8': page types <geography_expression>: \"must be an expression of type GEOGRAPHY\"; only valid case o003/o009 ka56c929f9bf2 `SELECT ST_GEOHASH ( 1 ) ;` fills it with integer 1, refused errno 1044 (type). (1 , 1) also 1044."
+note = "Documented use untested (wrong-kind operand): page types <geography_expression>: \"must be an expression of type GEOGRAPHY\"; only valid case o003/o009 ka56c929f9bf2 `SELECT ST_GEOHASH ( 1 ) ;` fills it with integer 1, refused errno 1044 (type). (1 , 1) also 1044."
 
 [review.fingerprints]
 "sf.functions.st-geohash" = "6300be6b3c8e14dc9cb8832e6141be87aea560f606c0691f693f8f5993bb983b"
@@ -10855,7 +10855,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-hausdorffdistance",
 ]
-note = "b, ruling 8': page types both args: \"must be an expression of type GEOGRAPHY\"; only valid case o003/o005 k6349c5eda449 `SELECT ST_HAUSDORFFDISTANCE ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types both args: \"must be an expression of type GEOGRAPHY\"; only valid case o003/o005 k6349c5eda449 `SELECT ST_HAUSDORFFDISTANCE ( 1 , 1 ) ;` fills it with integer 1, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-hausdorffdistance" = "4430c2bc1399dc21b8af9b397ee2215c3e8a2699a90cfc2bef02109f50d13bda"
@@ -10872,7 +10872,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-interpolate",
 ]
-note = "b, ruling 8': page types <geography_expression>: \"The GEOGRAPHY object to interpolate\"; only valid case o003 k339d3c306005 `SELECT ST_INTERPOLATE ( 1 ) ;` fills it with integer 1, refused errno 1044 (type). The (1 , v1) case got 904."
+note = "Documented use untested (wrong-kind operand): page types <geography_expression>: \"The GEOGRAPHY object to interpolate\"; only valid case o003 k339d3c306005 `SELECT ST_INTERPOLATE ( 1 ) ;` fills it with integer 1, refused errno 1044 (type). The (1 , v1) case got 904."
 
 [review.fingerprints]
 "sf.functions.st-interpolate" = "c774d86da941d45c6c8e24fa37baf23d754f903aaf3a2de68bd0b0147256cb7b"
@@ -10889,7 +10889,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-intersection",
 ]
-note = "b, ruling 8': page types the arguments ('A GEOGRAPHY object.'); only valid case for o003/o005 is k6e8cb05dc88f `SELECT ST_INTERSECTION ( 1 , 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types the arguments ('A GEOGRAPHY object.'); only valid case for o003/o005 is k6e8cb05dc88f `SELECT ST_INTERSECTION ( 1 , 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-intersection" = "8d39c4d00f41c42944a130f8bf4b36567f1e814ed503cb3bb26a976e62519c3e"
@@ -10906,7 +10906,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-intersects",
 ]
-note = "b, ruling 8': page types the arguments ('A GEOGRAPHY object.'/'A GEOMETRY object.'); only valid case for o003/o005/o007/o009 is k74d2743d98e1 `SELECT ST_INTERSECTS ( 1 , 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types the arguments ('A GEOGRAPHY object.'/'A GEOMETRY object.'); only valid case for o003/o005/o007/o009 is k74d2743d98e1 `SELECT ST_INTERSECTS ( 1 , 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-intersects" = "810931627a414e0e5c507f39707986dc67e89482504952ee0dce17ff8646cb94"
@@ -10923,7 +10923,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-isvalid",
 ]
-note = "b, ruling 8': page types the argument ('The argument must be an expression of type GEOGRAPHY or GEOMETRY'); only valid case for o003 is k6f5d9dbb9b71 `SELECT ST_ISVALID ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types the argument ('The argument must be an expression of type GEOGRAPHY or GEOMETRY'); only valid case for o003 is k6f5d9dbb9b71 `SELECT ST_ISVALID ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-isvalid" = "b2d8d5794269cd39854e58d1377de5ac573a77fe69087d80ef3aec1ec936cbbb"
@@ -10940,7 +10940,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-length",
 ]
-note = "b, ruling 8': page types the argument ('must be of type GEOGRAPHY or GEOMETRY'); only valid case for o003 is kbc7077eab3ab `SELECT ST_LENGTH ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types the argument ('must be of type GEOGRAPHY or GEOMETRY'); only valid case for o003 is kbc7077eab3ab `SELECT ST_LENGTH ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-length" = "3da1efe878f03c04c4d55cd7af2f74f584358da1ab69c219cf0741e338976bc1"
@@ -10957,7 +10957,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-makeline",
 ]
-note = "b, ruling 8': page types the arguments ('A GEOGRAPHY object'/'A GEOMETRY object' (Point, MultiPoint, LineString)); only valid case for o003/o005/o007/o009 is kd82639c022ed `SELECT ST_MAKELINE ( 1 , 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types the arguments ('A GEOGRAPHY object'/'A GEOMETRY object' (Point, MultiPoint, LineString)); only valid case for o003/o005/o007/o009 is kd82639c022ed `SELECT ST_MAKELINE ( 1 , 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-makeline" = "e52240b825102208eba69a708f63f3aa55ba21daf85edc7d06538190917f2a34"
@@ -10974,7 +10974,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-makepolygon",
 ]
-note = "b, ruling 8': page types the argument ('A GEOGRAPHY or GEOMETRY object that represents a LineString'); only valid case for o003 is kd9c35f097f62 `SELECT ST_MAKEPOLYGON ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types the argument ('A GEOGRAPHY or GEOMETRY object that represents a LineString'); only valid case for o003 is kd9c35f097f62 `SELECT ST_MAKEPOLYGON ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-makepolygon" = "e9802d07bb3862b839262a09875200bd8a042b85984f6ef910ec05d0d6462d99"
@@ -10991,7 +10991,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-makepolygonoriented",
 ]
-note = "b, ruling 8': page types the argument ('A GEOGRAPHY object that represents a LineString'); only valid case for o003 is k09094c197dd7 `SELECT ST_MAKEPOLYGONORIENTED ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types the argument ('A GEOGRAPHY object that represents a LineString'); only valid case for o003 is k09094c197dd7 `SELECT ST_MAKEPOLYGONORIENTED ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-makepolygonoriented" = "54e971c42e55f5b9e537d8586cebd02e7fdec6dff7446380569c8619a2779c0f"
@@ -11008,7 +11008,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-npoints",
 ]
-note = "b, ruling 8': page types the argument ('The argument must be an expression of type GEOGRAPHY or GEOMETRY'); only valid case for o003 is kea039144c136 `SELECT ST_NPOINTS ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types the argument ('The argument must be an expression of type GEOGRAPHY or GEOMETRY'); only valid case for o003 is kea039144c136 `SELECT ST_NPOINTS ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-npoints" = "01ec771c4042c835722a01877ee8f114cd8528eb9c57535754b0256d013cec3c"
@@ -11025,7 +11025,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-perimeter",
 ]
-note = "b, ruling 8': page types the argument ('must be of type GEOGRAPHY or GEOMETRY'); only valid case for o003 is k60bd045a6dc6 `SELECT ST_PERIMETER ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types the argument ('must be of type GEOGRAPHY or GEOMETRY'); only valid case for o003 is k60bd045a6dc6 `SELECT ST_PERIMETER ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-perimeter" = "9d533fcc88cee72c1a2dc107b1c50296bb426afcaff298395045c2ffd3cac00c"
@@ -11042,7 +11042,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-srid",
 ]
-note = "b, ruling 8': page types the argument ('The argument must be an expression of type GEOGRAPHY or GEOMETRY'); only valid case for o003 is k0f384d15f803 `SELECT ST_SRID ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types the argument ('The argument must be an expression of type GEOGRAPHY or GEOMETRY'); only valid case for o003 is k0f384d15f803 `SELECT ST_SRID ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-srid" = "93316f6bfa34b301d5a5e646ccd97a0c929abcb1b831e8d5288366468d76d49f"
@@ -11059,7 +11059,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-startpoint",
 ]
-note = "b, ruling 8': page types the argument ('must be an expression of type GEOGRAPHY or GEOMETRY that represents a LineString'); only valid case for o003 is kedcad8d92f33 `SELECT ST_STARTPOINT ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types the argument ('must be an expression of type GEOGRAPHY or GEOMETRY that represents a LineString'); only valid case for o003 is kedcad8d92f33 `SELECT ST_STARTPOINT ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-startpoint" = "edb8c2dddabcfca813ac1adca36860c43a68f8c8d0460a391ac56d8d2d091979"
@@ -11076,7 +11076,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-symdifference",
 ]
-note = "b, ruling 8': page types the arguments ('A GEOGRAPHY object.'); only valid case for o003/o005 is kdda56a8b574f `SELECT ST_SYMDIFFERENCE ( 1 , 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types the arguments ('A GEOGRAPHY object.'); only valid case for o003/o005 is kdda56a8b574f `SELECT ST_SYMDIFFERENCE ( 1 , 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-symdifference" = "9a2c1a876442d1b0dc8558830056123e2f0f30c72e87e704c5f956ff02d34c24"
@@ -11093,7 +11093,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-union",
 ]
-note = "b, ruling 8': page types the arguments ('A GEOGRAPHY object.'); only valid case for o003/o005 is k5b42b18ab249 `SELECT ST_UNION ( 1 , 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types the arguments ('A GEOGRAPHY object.'); only valid case for o003/o005 is k5b42b18ab249 `SELECT ST_UNION ( 1 , 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-union" = "b4835474f166a8ef115383e65fa6ce386961b2a7f595e200f58619f5e6e51420"
@@ -11110,7 +11110,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-within",
 ]
-note = "b, ruling 8': page types the arguments ('A GEOGRAPHY object'/'A GEOMETRY object'); only valid case for o003/o005/o007/o009 is kbb3d92654e05 `SELECT ST_WITHIN ( 1 , 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types the arguments ('A GEOGRAPHY object'/'A GEOMETRY object'); only valid case for o003/o005/o007/o009 is kbb3d92654e05 `SELECT ST_WITHIN ( 1 , 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-within" = "0eeebffc18be66b9d5ac013189fbf36567fbe15eed1c99965e246709112929e5"
@@ -11127,7 +11127,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-x",
 ]
-note = "b, ruling 8': page types the argument ('must be an expression of the type GEOGRAPHY or GEOMETRY'); only valid case for o003 is k5c5b16d0b402 `SELECT ST_X ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types the argument ('must be an expression of the type GEOGRAPHY or GEOMETRY'); only valid case for o003 is k5c5b16d0b402 `SELECT ST_X ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-x" = "79006f7adf3d4c829e25513b7432684f2a6f2a5b13b7ccef7256ce28168e1fdc"
@@ -11144,7 +11144,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-xmax",
 ]
-note = "b, ruling 8': page types the argument ('The argument must be an expression of type GEOGRAPHY or GEOMETRY'); only valid case for o003 is k49a1385d002b `SELECT ST_XMAX ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types the argument ('The argument must be an expression of type GEOGRAPHY or GEOMETRY'); only valid case for o003 is k49a1385d002b `SELECT ST_XMAX ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-xmax" = "0aa775ba5bbf4e6ae4e54506144138bca559ee8ebea1615baf44c6ae09d04948"
@@ -11161,7 +11161,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-xmin",
 ]
-note = "b, ruling 8': page types the argument ('The argument must be an expression of type GEOGRAPHY or GEOMETRY'); only valid case for o003 is k790bae289a87 `SELECT ST_XMIN ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types the argument ('The argument must be an expression of type GEOGRAPHY or GEOMETRY'); only valid case for o003 is k790bae289a87 `SELECT ST_XMIN ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-xmin" = "e5f37a511e9c1dd4e3b409514aaf97147363b718d1d083cd9cf57b595443e337"
@@ -11178,7 +11178,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-y",
 ]
-note = "b, ruling 8': page types the argument ('must be an expression of the type GEOGRAPHY or GEOMETRY'); only valid case for o003 is k86d406f5a781 `SELECT ST_Y ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types the argument ('must be an expression of the type GEOGRAPHY or GEOMETRY'); only valid case for o003 is k86d406f5a781 `SELECT ST_Y ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-y" = "7bdf0d7d252a241e0a5c13582d038211eeff6059119f69a0006a16ce3c8f39e1"
@@ -11195,7 +11195,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-ymax",
 ]
-note = "b, ruling 8': page types the argument ('The argument must be an expression of type GEOGRAPHY or GEOMETRY'); only valid case for o003 is kc8c534bd1424 `SELECT ST_YMAX ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types the argument ('The argument must be an expression of type GEOGRAPHY or GEOMETRY'); only valid case for o003 is kc8c534bd1424 `SELECT ST_YMAX ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-ymax" = "91d6fdf7387c9e96cabc39fbad0c82dcc26364827372864ee7724cfac1f2057c"
@@ -11212,7 +11212,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.st-ymin",
 ]
-note = "b, ruling 8': page types the argument ('The argument must be an expression of type GEOGRAPHY or GEOMETRY'); only valid case for o003 is kbbd4064b58f7 `SELECT ST_YMIN ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page types the argument ('The argument must be an expression of type GEOGRAPHY or GEOMETRY'); only valid case for o003 is kbbd4064b58f7 `SELECT ST_YMIN ( 1 ) ;`, an integer literal for a geospatial object, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.st-ymin" = "e531da2c829c83fb9c2e1cec42ed9a603056d1f49fddfa15615a3b6a906499b3"
@@ -11229,7 +11229,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.timeadd",
 ]
-note = "b, ruling 8': page: 'date_or_time_expr must evaluate to a date, time, or timestamp'; only valid case for o007 is k13addeec5564 `SELECT TIMEADD ( DAY , 1 , 1 ) ;`, integer 1 for the date/time, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page: 'date_or_time_expr must evaluate to a date, time, or timestamp'; only valid case for o007 is k13addeec5564 `SELECT TIMEADD ( DAY , 1 , 1 ) ;`, integer 1 for the date/time, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.timeadd" = "9ece8fc37c1d455802f160c95155c6708bbf903b1e621376d5da340a171d126a"
@@ -11246,7 +11246,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.timediff",
 ]
-note = "b, ruling 8': page: date_or_time_expr1/2 'Must be a date, a time, a timestamp'; every valid case for o005/o007 uses integer 1: kaff362f392fc `SELECT TIMEDIFF ( DAY , 1 , 1 ) ;` (also k3e581fdffeba), refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page: date_or_time_expr1/2 'Must be a date, a time, a timestamp'; every valid case for o005/o007 uses integer 1: kaff362f392fc `SELECT TIMEDIFF ( DAY , 1 , 1 ) ;` (also k3e581fdffeba), refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.timediff" = "ed7b3b22f25275741ec8a077744b1b917bbe6bf34241d0d63730a9a59d62dd22"
@@ -11263,7 +11263,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.timestampadd",
 ]
-note = "b, ruling 8': page: 'date_or_time_expr must evaluate to a date, time, or timestamp'; only valid case for o007 is k3db8601791f6 `SELECT TIMESTAMPADD ( DAY , 1 , 1 ) ;`, integer 1 for the date/time, refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page: 'date_or_time_expr must evaluate to a date, time, or timestamp'; only valid case for o007 is k3db8601791f6 `SELECT TIMESTAMPADD ( DAY , 1 , 1 ) ;`, integer 1 for the date/time, refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.timestampadd" = "e4c5e7afba831d9b3710bbf09c868618793d2ad2cfdbb0d5aeb8b755c499d4cf"
@@ -11280,7 +11280,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.timestampdiff",
 ]
-note = "b, ruling 8': page: date_or_time_expr1/2 'Must be a date, a time, a timestamp'; every valid case for o005/o007 uses integer 1: k08440d9159cf `SELECT TIMESTAMPDIFF ( DAY , 1 , 1 ) ;` (also k27b5661830d8), refused errno 1044 (type)."
+note = "Documented use untested (wrong-kind operand): page: date_or_time_expr1/2 'Must be a date, a time, a timestamp'; every valid case for o005/o007 uses integer 1: k08440d9159cf `SELECT TIMESTAMPDIFF ( DAY , 1 , 1 ) ;` (also k27b5661830d8), refused errno 1044 (type)."
 
 [review.fingerprints]
 "sf.functions.timestampdiff" = "8c6e85d8751b445246c90145315f818ca1cbf7e71017303d4178453133932596"
@@ -11297,7 +11297,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.to-object",
 ]
-note = "b, ruling 8': signature is <expr> but prose types it: 'An expression that evaluates to a VARIANT that contains an OBJECT' ('all other input values' error); only valid case for o003 is k011800a00731 `SELECT TO_OBJECT ( 1 ) ;`, refused errno 1007 (type)."
+note = "Documented use untested (wrong-kind operand): signature is <expr> but prose types it: 'An expression that evaluates to a VARIANT that contains an OBJECT' ('all other input values' error); only valid case for o003 is k011800a00731 `SELECT TO_OBJECT ( 1 ) ;`, refused errno 1007 (type)."
 
 [review.fingerprints]
 "sf.functions.to-object" = "3557ea635214175ee66b4ddfeeec78d3ce776fb9f7ece30a3211f76ee0d5fcba"
@@ -11314,7 +11314,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.year.day",
 ]
-note = "b, ruling 8': page types the argument (`DAY( <date_interval_or_timestamp_expr> )`, 'A date, an interval, or a timestamp'); only valid case for o003 is k9cf808751990 `SELECT DAY ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
+note = "Documented use untested (wrong-kind operand): page types the argument (`DAY( <date_interval_or_timestamp_expr> )`, 'A date, an interval, or a timestamp'); only valid case for o003 is k9cf808751990 `SELECT DAY ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
 
 [review.fingerprints]
 "sf.functions.year.day" = "3fc80bde2f578adf6c2cf6e3a3f202f426b541369d18008ea31371a9e7fbd1b0"
@@ -11331,7 +11331,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.year.dayofmonth",
 ]
-note = "b, ruling 8': page types the argument (`DAYOFMONTH( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is ka742924220e7 `SELECT DAYOFMONTH ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
+note = "Documented use untested (wrong-kind operand): page types the argument (`DAYOFMONTH( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is ka742924220e7 `SELECT DAYOFMONTH ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
 
 [review.fingerprints]
 "sf.functions.year.dayofmonth" = "14810dee404aa694a6569338d0387733d2f960d822c9e67c48a0290a8ce304ae"
@@ -11348,7 +11348,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.year.dayofweek",
 ]
-note = "b, ruling 8': page types the argument (`DAYOFWEEK( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is ka503e8fa7e29 `SELECT DAYOFWEEK ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
+note = "Documented use untested (wrong-kind operand): page types the argument (`DAYOFWEEK( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is ka503e8fa7e29 `SELECT DAYOFWEEK ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
 
 [review.fingerprints]
 "sf.functions.year.dayofweek" = "9a17a978eccf3efb6d6ba2b16dc1514142014824aa50d7c0e483d5f4816fc078"
@@ -11365,7 +11365,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.year.dayofweekiso",
 ]
-note = "b, ruling 8': page types the argument (`DAYOFWEEKISO( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is k5ca1f1e09b6a `SELECT DAYOFWEEKISO ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
+note = "Documented use untested (wrong-kind operand): page types the argument (`DAYOFWEEKISO( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is k5ca1f1e09b6a `SELECT DAYOFWEEKISO ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
 
 [review.fingerprints]
 "sf.functions.year.dayofweekiso" = "35d60ea0adfa47257e4311d9f1a692cdafe9a6bf7ec55c72d9b0ba8c482278db"
@@ -11382,7 +11382,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.year.dayofyear",
 ]
-note = "b, ruling 8': page types the argument (`DAYOFYEAR( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is kadb51958688c `SELECT DAYOFYEAR ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
+note = "Documented use untested (wrong-kind operand): page types the argument (`DAYOFYEAR( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is kadb51958688c `SELECT DAYOFYEAR ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
 
 [review.fingerprints]
 "sf.functions.year.dayofyear" = "5d9f4c3bf2486ccb65034a2dfd320d7b030bd8ba3ddd07827257c1d1d4978176"
@@ -11399,7 +11399,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.year.month",
 ]
-note = "b, ruling 8': page types the argument (`MONTH( <date_interval_or_timestamp_expr> )`, 'A date, an interval, or a timestamp'); only valid case for o003 is k5c8590257509 `SELECT MONTH ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
+note = "Documented use untested (wrong-kind operand): page types the argument (`MONTH( <date_interval_or_timestamp_expr> )`, 'A date, an interval, or a timestamp'); only valid case for o003 is k5c8590257509 `SELECT MONTH ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
 
 [review.fingerprints]
 "sf.functions.year.month" = "995511ac8ad464d09247d61504bda0abb6f0b900e0aa0b9a79047ea33eab4b02"
@@ -11416,7 +11416,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.year.quarter",
 ]
-note = "b, ruling 8': page types the argument (`QUARTER( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is k67585cac7275 `SELECT QUARTER ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
+note = "Documented use untested (wrong-kind operand): page types the argument (`QUARTER( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is k67585cac7275 `SELECT QUARTER ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
 
 [review.fingerprints]
 "sf.functions.year.quarter" = "6c3a6ecb4edb80f0ec78a099eb8cb977f8878258454dbb9d26ef5a13eb742582"
@@ -11433,7 +11433,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.year.week",
 ]
-note = "b, ruling 8': page types the argument (`WEEK( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is k6523ba91ccaa `SELECT WEEK ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
+note = "Documented use untested (wrong-kind operand): page types the argument (`WEEK( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is k6523ba91ccaa `SELECT WEEK ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
 
 [review.fingerprints]
 "sf.functions.year.week" = "c14c1718ebaa01ed39f066fcd9f34026f3feb22c1bb946f6a024ccb99bc2d55b"
@@ -11450,7 +11450,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.year.weekiso",
 ]
-note = "b, ruling 8': page types the argument (`WEEKISO( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is kf763e02c2fa5 `SELECT WEEKISO ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
+note = "Documented use untested (wrong-kind operand): page types the argument (`WEEKISO( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is kf763e02c2fa5 `SELECT WEEKISO ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
 
 [review.fingerprints]
 "sf.functions.year.weekiso" = "f16923b1727480fc4276123b22897b51f01e5258df92adfa0c76e4f0d4f80f52"
@@ -11467,7 +11467,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.year.weekofyear",
 ]
-note = "b, ruling 8': page types the argument (`WEEKOFYEAR( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is kf81404b21f19 `SELECT WEEKOFYEAR ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
+note = "Documented use untested (wrong-kind operand): page types the argument (`WEEKOFYEAR( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is kf81404b21f19 `SELECT WEEKOFYEAR ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
 
 [review.fingerprints]
 "sf.functions.year.weekofyear" = "3f0593eb50fb2b0c3f1caa54b06396dc15d84d5c338863f0a9ba07c440f4ed3f"
@@ -11484,7 +11484,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.year.year",
 ]
-note = "b, ruling 8': page types the argument (`YEAR( <date_interval_or_timestamp_expr> )`, 'A date, an interval, or a timestamp'); only valid case for o003 is k2d2a4b30e683 `SELECT YEAR ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
+note = "Documented use untested (wrong-kind operand): page types the argument (`YEAR( <date_interval_or_timestamp_expr> )`, 'A date, an interval, or a timestamp'); only valid case for o003 is k2d2a4b30e683 `SELECT YEAR ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
 
 [review.fingerprints]
 "sf.functions.year.year" = "db226d099380543b47b69cc71b3df3574af75268aa991c83b3c0bfe237811471"
@@ -11501,7 +11501,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.year.yearofweek",
 ]
-note = "b, ruling 8': page types the argument (`YEAROFWEEK( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is k3ee71b5b5a22 `SELECT YEAROFWEEK ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
+note = "Documented use untested (wrong-kind operand): page types the argument (`YEAROFWEEK( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is k3ee71b5b5a22 `SELECT YEAROFWEEK ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
 
 [review.fingerprints]
 "sf.functions.year.yearofweek" = "3743f828e898ff89aaf1a442fd4436c237f2220c46dbaac9472be80880193579"
@@ -11518,7 +11518,7 @@ verdict = "changes_requested"
 forms = [
   "sf.functions.year.yearofweekiso",
 ]
-note = "b, ruling 8': page types the argument (`YEAROFWEEKISO( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is k879edb987d6f `SELECT YEAROFWEEKISO ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
+note = "Documented use untested (wrong-kind operand): page types the argument (`YEAROFWEEKISO( <date_or_timestamp_expr> )`, 'A date or a timestamp'); only valid case for o003 is k879edb987d6f `SELECT YEAROFWEEKISO ( 1 ) ;`, integer 1, refused errno 2016 (argument type not supported)."
 
 [review.fingerprints]
 "sf.functions.year.yearofweekiso" = "f559d8a46daa869a60856fb9a2906eb99b0cd2180db6c3c37b29ce3cfca15e33"
