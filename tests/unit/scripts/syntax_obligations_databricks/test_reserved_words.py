@@ -9,6 +9,7 @@ from tests.unit.scripts.syntax_obligations_databricks.helpers import (
     class_cases,
     keyword_expects,
     refused_cases,
+    settled_sqls,
 )
 
 
@@ -42,17 +43,29 @@ def test_given_the_built_cases_when_read_then_only_unquoted_anti_as_table_alias_
     "test_case",
     (
         ReservedWordTestCase(
-            description="forms documented for Databricks Runtime only, observed on the warehouse",
+            description=(
+                "forms documented for Databricks Runtime only, observed on the warehouse"
+                " unless its receipts settle them"
+            ),
             runtime_only=True,
             expected_keyword_expect="observe",
         ),
     ),
     ids=lambda case: case.description,
 )
-def test_given_runtime_only_forms_when_read_then_their_keyword_cases_are_observed(
+def test_given_runtime_only_forms_when_read_then_their_unsettled_keyword_cases_are_observed(
     test_case: ReservedWordTestCase,
 ) -> None:
     found: list[tuple[str, str, str, str]] = class_cases(runtime_only=test_case.runtime_only)
+    settled: set[str] = settled_sqls()
+    keywords: list[tuple[str, str, str, str]] = list(filter(lambda row: row[0] == "keyword", found))
+    settled_rows: list[tuple[str, str, str, str]] = list(
+        filter(lambda row: row[3] in settled, keywords)
+    )
+    unsettled_rows: list[tuple[str, str, str, str]] = list(
+        filter(lambda row: row[3] not in settled, keywords)
+    )
 
     assert found
-    assert all(expect == test_case.expected_keyword_expect for expect in keyword_expects(found))
+    assert all(expect == "accept" for _, _, expect, _ in settled_rows)
+    assert all(expect == test_case.expected_keyword_expect for _, _, expect, _ in unsettled_rows)

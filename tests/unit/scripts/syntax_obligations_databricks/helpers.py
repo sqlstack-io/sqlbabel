@@ -13,8 +13,16 @@ from pathlib import Path
 from typing import cast
 
 from scripts.grammar_obligations.types import Row
-from scripts.syntax_obligations_databricks._helpers.cases import runtime_only_forms
-from scripts.syntax_obligations_databricks.constants import CASES_DIR, FAMILIES, OBLIGATIONS_DIR
+from scripts.syntax_obligations_databricks._helpers.cases import (
+    runtime_only_forms,
+    runtime_settlements,
+)
+from scripts.syntax_obligations_databricks.constants import (
+    CASES_DIR,
+    FAMILIES,
+    OBLIGATIONS_DIR,
+    RECEIPTS_DIR,
+)
 
 REPOSITORY: Path = Path(__file__).parents[4]
 ROOT: Path = REPOSITORY / "coverage" / "syntax-databricks"
@@ -131,6 +139,26 @@ def refused_cases(found: list[tuple[str, str, str, str]]) -> list[tuple[str, str
 def keyword_expects(found: list[tuple[str, str, str, str]]) -> list[str]:
     """The expectation of each keyword class case."""
     return [expect for _, _, expect, _ in filter(lambda row: row[0] == "keyword", found)]
+
+
+def settled_sqls() -> set[str]:
+    """The SQL of each built case whose warehouse receipts settle it."""
+    settled: set[tuple[str, str, str, str]] = set(runtime_settlements(EVIDENCE / RECEIPTS_DIR))
+    return {
+        str(case["sql"])
+        for case in filter(
+            lambda case: (
+                (
+                    str(case["case_id"]),
+                    str(case["sql_sha256"]),
+                    str(case["setup_sha256"]),
+                    str(case["session_sha256"]),
+                )
+                in settled
+            ),
+            _built_cases(),
+        )
+    }
 
 
 def _built_cases() -> list[Row]:
