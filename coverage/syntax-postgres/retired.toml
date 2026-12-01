@@ -3620,3 +3620,10 @@ ids = [
   "pg.functions.json.jsonb-extract-path.o006",
   "pg.functions.json.jsonb-extract-path.o012",
 ]
+
+[[retired]]
+retired_in = "a93021db2a2f2ad0d1f76560b7574afc670687bc"
+reason = "the bytes to remove may be omitted in gram.y's trim_list (TRIM ( LEADING FROM x ) parses; PostgreSQL refuses it only when it resolves the function), so omitting them is no parser negative; limits.toml suppresses the derivation"
+ids = [
+  "pg.functions.binarystring.trim-from.o018",
+]

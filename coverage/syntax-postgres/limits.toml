@@ -73,6 +73,12 @@ reason = "with_query spelled as its definition's name AS ( query ), so nesting g
 # Derived negatives that are valid PostgreSQL.
 
 [[suppress]]
+form = "pg.functions.binarystring.trim-from"
+kind = "required_operand_missing"
+target = "<bytesremoved bytea>"
+reason = "gram.y's trim_list takes FROM with no bytes to remove, so TRIM ( LEADING FROM BYTEA 'ab' ) parses and PostgreSQL refuses it only when it resolves the function; omitting them is no parser negative"
+
+[[suppress]]
 form = "pg.query.select.select"
 kind = "identifier_class"
 target = "<output_name>"
