@@ -9483,13 +9483,6 @@ required = true
 target = "[ LEADING | TRAILING | BOTH ] → BOTH"
 
 [[obligation]]
-id = "pg.functions.binarystring.trim-from.o018"
-kind = "required_operand_missing"
-required = true
-target = "<bytesremoved bytea>"
-note = "omit <bytesremoved bytea>"
-
-[[obligation]]
 id = "pg.functions.binarystring.trim-from.o016"
 kind = "operand_type_class"
 required = true
