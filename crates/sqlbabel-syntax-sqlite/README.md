@@ -112,29 +112,21 @@ crashes and no case slower than 1.6 s.
 ## Gaps
 
 Each gap turns the whole statement into a `Command` node and records a named gap. Nothing is
-accepted silently.
+accepted silently. Every statement SQLite's grammar has parses into a tree: `CREATE TRIGGER` with
+its program and `RAISE`, `DROP TRIGGER`, `CREATE VIRTUAL TABLE`, `ANALYZE`, `ATTACH` and `DETACH`
+as their own nodes, and `EXPLAIN`, `VACUUM`, `REINDEX`, `SAVEPOINT` and `RELEASE` as
+`UtilityStatement` nodes. What remains is a clause no node holds exactly, still parsed with the
+full grammar:
 
-- `CREATE TRIGGER`, `CREATE VIRTUAL TABLE`, `DROP TRIGGER`, `EXPLAIN`, `VACUUM`, `ATTACH`,
-  `DETACH`, `REINDEX` and `ANALYZE`. The gap is named after the statement's first keyword in lower
-  case, such as `create` or `vacuum`. The parser does not check these statements past that keyword.
-- `SAVEPOINT name` (`savepoint`) and `RELEASE [SAVEPOINT] name` (`release`), which no shared node
-  holds, and a transaction's name after `TRANSACTION` (`transaction_name`).
-- In statements it otherwise parses, each clause its node cannot hold exactly, still parsed with the
-  full grammar: a second upsert (`upsert_chain`), `UPDATE OR ...` (`update_conflict`), `INDEXED BY`
-  and `NOT INDEXED` on `UPDATE` and `DELETE` (`indexed_by`), an index name with a schema
-  (`index_schema`), a conflict clause on `SET NOT NULL` (`conflict_clause`), `AUTOINCREMENT` in a
-  table `PRIMARY KEY` (`autoincrement`), a constraint name left dangling or carried on to a later
-  `CHECK` (`constraint_name`), a second `DEFAULT`, `UNIQUE` or nullability on a column (`default`,
-  `unique`, `nullability`), a deferral not right after a `REFERENCES` (`deferrable`), `ON INSERT`
-  or a repeated action in a foreign key (`foreign_key_action`), a `MATCH` other than one written
-  `FULL`, `PARTIAL` or `SIMPLE` (`foreign_key_match`), a generated column's kind other than
-  `VIRTUAL` or `STORED` (`generated_kind`), a type ending in `GENERATED ALWAYS` that is not stripped
-  in front of `AS` (`column_type`), and an unknown table option SQLite does not report
-  (`table_option`).
-- `IN table` and `IN table-function(...)` (`in_table`).
-- `INDEXED BY` and `NOT INDEXED` (`indexed_by`).
-- Tcl-style `$a::b(c)` and `#name` parameters (`parameter`).
-- `RAISE` (`raise`), which only appears in trigger bodies.
+- a transaction's name after `TRANSACTION` (`transaction_name`);
+- a constraint name left dangling or carried on to a later `CHECK` (`constraint_name`), a second
+  `DEFAULT`, `UNIQUE` or nullability on a column (`default`, `unique`, `nullability`), a deferral
+  not right after a `REFERENCES` (`deferrable`), `ON INSERT` or a repeated action in a foreign key
+  (`foreign_key_action`), a `MATCH` other than one written `FULL`, `PARTIAL` or `SIMPLE`
+  (`foreign_key_match`), a generated column's kind other than `VIRTUAL` or `STORED`
+  (`generated_kind`), a type ending in `GENERATED ALWAYS` that is not stripped in front of `AS`
+  (`column_type`), and an unknown table option SQLite does not report (`table_option`);
+- `#name` parameters (`parameter`).
 
 ## Lossy mappings
 
