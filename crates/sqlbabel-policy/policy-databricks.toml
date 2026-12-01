@@ -223,8 +223,8 @@ reason = "Compared by Databricks's text, such as 1 years 2 months 1 days."
 "CREATE TABLE" = "Databricks reports no affected rows for CREATE TABLE ... AS a query; DuckDB reports the rows it stored. The table probes compare the rows stored."
 
 [session_profiles.dbx-default-v1]
-description = "Databricks SQL warehouse defaults: the session in UTC with ANSI mode on."
-duckdb_time_zone = "UTC"
+description = "Databricks SQL warehouse defaults: the session in UTC, which it reports as Etc/UTC, with ANSI mode on."
+duckdb_time_zone = "Etc/UTC"
 
 # A case sets no parameter, so its hash names only its SQL.
 [session_profiles.dbx-default-v1.snowflake]
@@ -461,3 +461,14 @@ default = "allow"
 failure = "loud"
 reason = "Databricks reads a regular expression with Java's syntax and DuckDB with RE2's, which differ for some metacharacters. A constant pattern is translated or refused when converted; a pattern that is no constant is matched as text where it holds no metacharacter, and the converted SQL raises where it holds one. The failure is loud, never a wrong value."
 native_errors = ["Invalid Input Error: the pattern holds a regular-expression metacharacter no rule converts*"]
+
+# CURRENT_TIMEZONE reads the session's time zone, which the converted SQL cannot see: it reads DuckDB's
+# session time zone instead, which is right only when the caller runs DuckDB in the same zone.
+
+[divergences.databricks_session_zone]
+constructs = ["fn:CURRENT_TIMEZONE"]
+assumption = true
+replay = "warn"
+default = "allow"
+failure = "value"
+reason = "CURRENT_TIMEZONE converts as DuckDB's session time zone, which is the Databricks session's zone only when the caller sets DuckDB's TimeZone to that zone, spelled as Databricks reports it: 'Etc/UTC' for a default warehouse session. In any other DuckDB session it returns a different zone silently. Strict mode refuses it unless the caller confirms the zone with --session TIMEZONE=Etc/UTC."

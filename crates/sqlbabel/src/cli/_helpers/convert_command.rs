@@ -20,7 +20,6 @@ use sqlbabel_format::FormatDialect;
 use sqlbabel_policy::config::constants::CONFIG_FILE_NAME;
 use sqlbabel_policy::config::main::load_config::load_config;
 use sqlbabel_policy::config::models::UserConfig;
-use sqlbabel_policy::databricks::main::databricks_policy::databricks_policy;
 use sqlbabel_policy::databricks::main::known_difference::known_difference as databricks_difference;
 use sqlbabel_policy::known_differences::constants::KNOWN_DIFFERENCES;
 use sqlbabel_policy::known_differences::main::known_difference::known_difference as snowflake_difference;
@@ -38,11 +37,13 @@ use crate::analysis::main::python_functions::python_functions;
 use crate::analysis::main::refused_construct::refused_construct;
 use crate::analysis::main::with_helpers::with_helpers;
 use crate::analysis::main::with_overrides::with_overrides;
-use crate::cli::_helpers::project::project_choices;
+use crate::cli::_helpers::project::{
+    dialect_choices, project_choices, refused_uses, unconfirmed_assumptions,
+};
 use crate::cli::models::{
     CheckArguments, CheckReport, ColorArguments, ConvertArguments, ConvertRefusal, ConvertReport,
-    ExplainArguments, KnownDifferenceUse, OutputArguments, OutputFormat, OverrideListing,
-    RunArguments, RunPrinted, SourceDialect,
+    DialectChoices, DialectReporting, ExplainArguments, KnownDifferenceUse, OutputArguments,
+    OutputFormat, OverrideListing, RunArguments, RunPrinted, SourceDialect,
 };
 use crate::run::main::run_query::run_query;
 use crate::run::models::RunInputs;
@@ -51,10 +52,7 @@ use sqlbabel_convert::snowflake::analysis::main::assumption_id::assumption_id;
 use sqlbabel_convert::snowflake::analysis::models::{Analysis, ConversionChoices};
 use sqlbabel_convert::snowflake::session::main::configured_options::configured_options;
 
-use crate::cli::constants::{
-    DATABRICKS_OPTIONS_ERROR, DATABRICKS_PROFILE, POSTGRES_OPTIONS_ERROR, POSTGRES_PROFILE,
-    SQLITE_OPTIONS_ERROR, SQLITE_PROFILE,
-};
+use crate::cli::constants::{DATABRICKS_REPORTING, POSTGRES_REPORTING, SQLITE_REPORTING};
 use crate::cli::main::convert_report::convert_report;
 use sqlbabel_convert::databricks::analysis::main::analyze::analyze as analyze_databricks;
 use sqlbabel_convert::databricks::analysis::main::analyze_effect::analyze_effect as analyze_databricks_effect;
@@ -871,34 +869,92 @@ fn difference_use(
     }
 }
 
-/// The report of Databricks `sql`: converted by the Databricks rules or refused; the Snowflake options do not apply.
+/// The report of Databricks `sql`: converted by the Databricks rules or refused; the Snowflake project options do not apply.
 pub(crate) fn databricks_report(
     arguments: &ConvertArguments,
     sql: &str,
 ) -> Result<ConvertReport, String> {
-    let policy = &arguments.conversion;
+    dialect_report(arguments, sql, &DATABRICKS_REPORTING, || {
+        Ok(script_conversion(sql, &DATABRICKS_SCRIPTS))
+    })
+}
+
+/// The report of PostgreSQL `sql`: converted by the PostgreSQL rules or refused; the Snowflake project options do not apply.
+pub(crate) fn postgres_report(
+    arguments: &ConvertArguments,
+    sql: &str,
+) -> Result<ConvertReport, String> {
+    dialect_report(arguments, sql, &POSTGRES_REPORTING, || {
+        Ok(script_conversion(sql, &POSTGRES_SCRIPTS))
+    })
+}
+
+/// The report of SQLite `sql`: converted by the SQLite rules with each `--bind` value written in place of its marker, or refused; the Snowflake project options do not apply.
+pub(crate) fn sqlite_report(
+    arguments: &ConvertArguments,
+    sql: &str,
+) -> Result<ConvertReport, String> {
+    dialect_report(arguments, sql, &SQLITE_REPORTING, || {
+        let bindings = arguments
+            .bindings
+            .iter()
+            .map(|binding| match binding.split_once('=') {
+                Some((marker, value)) => Ok((marker.to_owned(), value.to_owned())),
+                None => Err(format!("--bind {binding} is no MARKER=LITERAL")),
+            })
+            .collect::<Result<Vec<(String, String)>, String>>()?;
+        let query = |sql: &str| {
+            analyze_sqlite_inline(sql, &bindings)
+                .map(|converted| (converted.sql, converted.provenance))
+        };
+        let effects = |statements: &[String]| {
+            analyze_sqlite_effect((&[], statements), &[], &bindings).map(|converted| {
+                (
+                    effect_sql(converted.setup, converted.statements),
+                    converted.provenance,
+                )
+            })
+        };
+        Ok(converted_script(sql, &SQLITE_SCRIPTS, (&query, &effects)))
+    })
+}
+
+/// The report of `sql` in a source dialect other than Snowflake, as `convert` reads it: the caller's `[allow]`, `--strict` and declared `--session` parameters decide which known differences the conversion may rely on, and each one it relies on is listed with the policy's reason.
+fn dialect_report(
+    arguments: &ConvertArguments,
+    sql: &str,
+    reporting: &DialectReporting,
+    convert: impl FnOnce() -> Result<ScriptConversion, String>,
+) -> Result<ConvertReport, String> {
     let snowflake_options = arguments.schema.is_some()
-        || policy.project.is_some()
-        || policy.python_runtime
-        || !policy.allow.is_empty()
+        || arguments.conversion.project.is_some()
+        || arguments.conversion.python_runtime
         || arguments.overrides.is_some()
-        || !arguments.session.is_empty()
         || !arguments.verified_overrides.is_empty();
     if snowflake_options {
-        return Err(DATABRICKS_OPTIONS_ERROR.to_owned());
+        return Err(reporting.options_error.to_owned());
     }
-    let (converted_sql, divergences, refusals) = match script_conversion(sql, &DATABRICKS_SCRIPTS) {
-        Ok((sql, provenance)) => (sql, provenance.divergences, Vec::new()),
-        Err(refusal) => (String::new(), BTreeMap::new(), vec![refusal]),
-    };
-    let policy = databricks_policy();
+    let policy = (reporting.policy)();
+    let choices = dialect_choices(
+        &arguments.conversion,
+        &arguments.session,
+        (reporting.dialect, policy, reporting.declared),
+    )?;
+    let (converted_sql, divergences, refusals) = gated(convert()?, &choices);
+    let warnings = unconfirmed_assumptions(&choices, &divergences, (policy, reporting.declared));
     let mut known_differences: Vec<KnownDifferenceUse> = Vec::new();
     for (name, constructs) in &divergences {
         for construct in constructs {
             known_differences.push(difference_use(
-                databricks_difference(name),
+                (reporting.entry)(name),
                 (name, construct, None),
-                (ALLOWED_BY_DEFAULT.to_owned(), None),
+                (
+                    choices
+                        .allowed
+                        .get(name)
+                        .map_or_else(|| ALLOWED_BY_DEFAULT.to_owned(), Clone::clone),
+                    None,
+                ),
             ));
         }
     }
@@ -907,14 +963,26 @@ pub(crate) fn databricks_report(
         .filter_map(|name| policy.divergences.get(name))
         .map(|divergence| divergence.reason.clone())
         .collect();
+    let assumptions: Vec<String> = divergences
+        .keys()
+        .filter(|name| {
+            policy
+                .divergences
+                .get(*name)
+                .is_some_and(|divergence| divergence.assumption)
+        })
+        .cloned()
+        .collect();
     Ok(ConvertReport {
         converted: refusals.is_empty(),
-        profile: DATABRICKS_PROFILE.to_owned(),
+        profile: reporting.profile.to_owned(),
+        assumptions,
         sql: converted_sql,
         divergence_failures: divergence_failures(&divergences, policy),
         divergences: listed(divergences),
         known_differences,
         notes,
+        warnings,
         refusals: refusals
             .iter()
             .zip(diagnose(&refusals, sql))
@@ -924,90 +992,18 @@ pub(crate) fn databricks_report(
     })
 }
 
-/// The report of PostgreSQL `sql`: converted by the PostgreSQL rules or refused; the Snowflake options do not apply.
-pub(crate) fn postgres_report(
-    arguments: &ConvertArguments,
-    sql: &str,
-) -> Result<ConvertReport, String> {
-    let policy = &arguments.conversion;
-    let snowflake_options = arguments.schema.is_some()
-        || policy.project.is_some()
-        || policy.python_runtime
-        || !policy.allow.is_empty()
-        || arguments.overrides.is_some()
-        || !arguments.session.is_empty()
-        || !arguments.verified_overrides.is_empty();
-    if snowflake_options {
-        return Err(POSTGRES_OPTIONS_ERROR.to_owned());
+/// The converted SQL and the known differences it relies on, or the refusals: the conversion's own, else one for each use of a known difference `choices` refuses.
+fn gated(
+    conversion: ScriptConversion,
+    choices: &DialectChoices,
+) -> (String, BTreeMap<String, BTreeSet<String>>, Vec<Refusal>) {
+    match conversion {
+        Ok((sql, provenance)) => match refused_uses(choices, &provenance.divergences) {
+            refusals if refusals.is_empty() => (sql, provenance.divergences, refusals),
+            refusals => (String::new(), BTreeMap::new(), refusals),
+        },
+        Err(refusal) => (String::new(), BTreeMap::new(), vec![refusal]),
     }
-    let (converted_sql, refusals) = match script_conversion(sql, &POSTGRES_SCRIPTS) {
-        Ok((sql, _)) => (sql, Vec::new()),
-        Err(refusal) => (String::new(), vec![refusal]),
-    };
-    Ok(ConvertReport {
-        converted: refusals.is_empty(),
-        profile: POSTGRES_PROFILE.to_owned(),
-        sql: converted_sql,
-        refusals: refusals
-            .iter()
-            .zip(diagnose(&refusals, sql))
-            .map(convert_refusal)
-            .collect(),
-        ..empty_report()
-    })
-}
-
-/// The report of SQLite `sql`: converted by the SQLite rules with each `--bind` value written in place of its marker, or refused; the Snowflake options do not apply.
-pub(crate) fn sqlite_report(
-    arguments: &ConvertArguments,
-    sql: &str,
-) -> Result<ConvertReport, String> {
-    let policy = &arguments.conversion;
-    let snowflake_options = arguments.schema.is_some()
-        || policy.project.is_some()
-        || policy.python_runtime
-        || !policy.allow.is_empty()
-        || arguments.overrides.is_some()
-        || !arguments.session.is_empty()
-        || !arguments.verified_overrides.is_empty();
-    if snowflake_options {
-        return Err(SQLITE_OPTIONS_ERROR.to_owned());
-    }
-    let bindings = arguments
-        .bindings
-        .iter()
-        .map(|binding| match binding.split_once('=') {
-            Some((marker, value)) => Ok((marker.to_owned(), value.to_owned())),
-            None => Err(format!("--bind {binding} is no MARKER=LITERAL")),
-        })
-        .collect::<Result<Vec<(String, String)>, String>>()?;
-    let query = |sql: &str| {
-        analyze_sqlite_inline(sql, &bindings).map(|converted| (converted.sql, converted.provenance))
-    };
-    let effects = |statements: &[String]| {
-        analyze_sqlite_effect((&[], statements), &[], &bindings).map(|converted| {
-            (
-                effect_sql(converted.setup, converted.statements),
-                converted.provenance,
-            )
-        })
-    };
-    let (converted_sql, refusals) = match converted_script(sql, &SQLITE_SCRIPTS, (&query, &effects))
-    {
-        Ok((sql, _)) => (sql, Vec::new()),
-        Err(refusal) => (String::new(), vec![refusal]),
-    };
-    Ok(ConvertReport {
-        converted: refusals.is_empty(),
-        profile: SQLITE_PROFILE.to_owned(),
-        sql: converted_sql,
-        refusals: refusals
-            .iter()
-            .zip(diagnose(&refusals, sql))
-            .map(convert_refusal)
-            .collect(),
-        ..empty_report()
-    })
 }
 
 /// `sql` as DuckDB SQL: one statement by the query rules, or, where those refuse a statement that is no query, and for a script of several statements, by the effect rules with one catalog across the statements. Only input the parser reads whole, into the statements the separators split, takes the effect rules; any other input is refused by the query rules as before.

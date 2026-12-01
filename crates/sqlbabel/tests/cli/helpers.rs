@@ -114,7 +114,7 @@ pub(crate) fn converted_run_error(sql: &str) -> Option<String> {
     let converted = String::from_utf8_lossy(&output.stdout);
     let connection = duckdb::Connection::open_in_memory().expect("DuckDB opens");
     connection
-        .execute_batch("SET TimeZone = 'UTC'")
+        .execute_batch("SET TimeZone = 'Etc/UTC'")
         .expect("UTC session");
     let query = after_setup(&connection, &converted);
     connection
@@ -159,7 +159,7 @@ fn after_setup<'a>(connection: &duckdb::Connection, converted: &'a str) -> &'a s
     query
 }
 
-/// The first column of every row Databricks `sql` returns once converted and run on DuckDB in UTC, as DuckDB's typed values joined by commas, or DuckDB's error.
+/// The first column of every row Databricks `sql` returns once converted and run on DuckDB in UTC, spelled `Etc/UTC` as a default Databricks session reports it, as DuckDB's typed values joined by commas, or DuckDB's error.
 pub(crate) fn databricks_column(sql: &str) -> Result<String, String> {
     let output = Command::new(env!("CARGO_BIN_EXE_sqlbabel"))
         .args([
@@ -186,7 +186,7 @@ pub(crate) fn databricks_column(sql: &str) -> Result<String, String> {
     assert_eq!(report["converted"], true, "{sql} converts: {report}");
     let connection = duckdb::Connection::open_in_memory().expect("DuckDB opens");
     connection
-        .execute_batch("SET TimeZone = 'UTC'")
+        .execute_batch("SET TimeZone = 'Etc/UTC'")
         .expect("UTC session");
     connection
         .prepare(report["sql"].as_str().unwrap_or_default())
@@ -838,7 +838,9 @@ pub(crate) fn pending_flags() -> Vec<(String, Option<bool>, Option<bool>)> {
 pub(crate) fn run_convert(sql: &str, flags: &[&str], mention: &str) -> ConvertOutcome {
     use std::io::Write;
     let policy = repository_root().join("sqlbabel.toml");
-    let builtin = flags.contains(&"--no-config") || flags.contains(&"--config");
+    let builtin = flags.contains(&"--no-config")
+        || flags.contains(&"--config")
+        || flags.contains(&"--dialect");
     let policy_flags: Vec<&std::ffi::OsStr> =
         [std::ffi::OsStr::new("--config"), policy.as_os_str()]
             .into_iter()

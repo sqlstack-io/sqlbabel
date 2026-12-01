@@ -1,6 +1,6 @@
 //! Command-line arguments.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -14,8 +14,9 @@ use sqlbabel_evidence::constants::{
     AUDIT_PENDING_DIR, AUDIT_RESULTS_DIR, CASES_DIR, PENDING_DIR, RESULTS_DIR,
 };
 use sqlbabel_evidence::coverage::constants::{DOMAINS_DIR, HAZARDS_FILE};
+use sqlbabel_policy::known_differences::models::KnownDifference;
 use sqlbabel_policy::policy::constants::EVIDENCE_FILE;
-use sqlbabel_policy::policy::models::DivergenceFailure;
+use sqlbabel_policy::policy::models::{DivergenceFailure, Policy};
 use sqlbabel_semantics::snowflake::typing::types::Schema;
 use sqlbabel_syntax::tokens::models::SourceLocation;
 
@@ -118,7 +119,7 @@ pub struct CheckArguments {
 pub struct ConvertArguments {
     /// The SQL file; standard input when absent or `-`.
     pub path: Option<PathBuf>,
-    /// The source dialect. Databricks and PostgreSQL support is partial: each converts only what its recorded results prove and refuses the rest, and takes none of the Snowflake options.
+    /// The source dialect. Databricks and PostgreSQL support is partial: each converts only what its recorded results prove and refuses the rest, and takes no project, schema, override or Python runtime.
     #[arg(long, value_enum, default_value_t = SourceDialect::Snowflake)]
     pub dialect: SourceDialect,
     /// Declarations a caller passes in memory, as the Python API does, beside the project's.
@@ -130,7 +131,7 @@ pub struct ConvertArguments {
     /// NAME=<sha256>: an override verified for the body with that hash, as `convert --json` reports.
     #[arg(long = "verified-override", value_name = "NAME=SHA256")]
     pub verified_overrides: Vec<String>,
-    /// A Snowflake session parameter of the caller's session, `NAME=VALUE`; repeatable.
+    /// A session parameter of the caller's session, `NAME=VALUE`: a Snowflake one, or `TIMEZONE` for Databricks; repeatable.
     #[arg(long = "session", value_name = "NAME=VALUE")]
     pub session: Vec<String>,
     /// A SQLite parameter marker and the one literal bound to it, `?1=5`, `:name='x'` or `@n=NULL`, written in place of the marker; repeatable, `--dialect sqlite` only.
@@ -173,7 +174,7 @@ pub struct RunArguments {
     /// NAME=<sha256>: an override verified for the body with that hash, as `convert --json` reports.
     #[arg(long = "verified-override", value_name = "NAME=SHA256")]
     pub verified_overrides: Vec<String>,
-    /// A Snowflake session parameter of the caller's session, `NAME=VALUE`; repeatable.
+    /// A session parameter of the caller's session, `NAME=VALUE`: a Snowflake one, or `TIMEZONE` for Databricks; repeatable.
     #[arg(long = "session", value_name = "NAME=VALUE")]
     pub session: Vec<String>,
     /// The configuration conversion reads, and what the caller confirms.
@@ -202,7 +203,7 @@ pub struct FunctionArguments {
     /// The function's name, as the project's functions folder declares it.
     #[arg(long)]
     pub name: String,
-    /// A Snowflake session parameter of the caller's session, `NAME=VALUE`; repeatable.
+    /// A session parameter of the caller's session, `NAME=VALUE`: a Snowflake one, or `TIMEZONE` for Databricks; repeatable.
     #[arg(long = "session", value_name = "NAME=VALUE")]
     pub session: Vec<String>,
     /// The configuration conversion reads, and what the caller confirms.
@@ -674,4 +675,45 @@ pub(crate) struct FunctionInputs {
     pub(crate) parameters: BTreeMap<String, String>,
     /// The project's tables and functions.
     pub(crate) schema: Schema,
+}
+
+/// A session parameter a source dialect declares: its name, which values it reads, why it rejects another, and the assumption a value confirms.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct DeclaredSetting {
+    /// The parameter's name, upper case, such as `TIMEZONE`.
+    pub(crate) name: &'static str,
+    /// Whether the dialect and DuckDB read a value alike.
+    pub(crate) valid: fn(&str) -> bool,
+    /// Why a value it does not read is refused.
+    pub(crate) rejected: &'static str,
+    /// The assumption a valid value confirms.
+    pub(crate) confirms: &'static str,
+}
+
+/// The known differences a caller refuses, and the assumptions its session confirms, for one conversion.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct DialectChoices {
+    /// Known differences a conversion may not rely on.
+    pub(crate) refused: BTreeSet<String>,
+    /// Assumptions the caller's session settings confirm.
+    pub(crate) confirmed: BTreeSet<String>,
+    /// What allows each known difference the caller allows or confirms: the configuration file, the allow option or a session setting.
+    pub(crate) allowed: BTreeMap<String, String>,
+}
+
+/// What `convert` needs from a source dialect other than Snowflake: its name, profile and options error, its policy, its declared session parameters and its known differences in plain English.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct DialectReporting {
+    /// The dialect as `--dialect` names it.
+    pub(crate) dialect: &'static str,
+    /// The session profile its conversions run under.
+    pub(crate) profile: &'static str,
+    /// Why it exits 2 with a Snowflake project option.
+    pub(crate) options_error: &'static str,
+    /// Its compiled-in policy.
+    pub(crate) policy: fn() -> &'static Policy,
+    /// The session parameters it takes.
+    pub(crate) declared: &'static [DeclaredSetting],
+    /// The plain-English entry of one of its known differences, where it has one.
+    pub(crate) entry: fn(&str) -> Option<&'static KnownDifference>,
 }

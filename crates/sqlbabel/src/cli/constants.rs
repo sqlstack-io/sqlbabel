@@ -1,5 +1,17 @@
 //! Command-line text shared by every command.
 
+use sqlbabel_diagnostics::classification::models::ConstructFamily;
+use sqlbabel_policy::policy::constants::{
+    DATABRICKS_SESSION_ZONE, TIMEZONE_PARAMETER, UTC_ZONE_SPELLINGS,
+};
+
+use sqlbabel_policy::databricks::main::databricks_policy::databricks_policy;
+use sqlbabel_policy::databricks::main::known_difference::known_difference as databricks_difference;
+use sqlbabel_policy::postgres::main::postgres_policy::postgres_policy;
+use sqlbabel_policy::sqlite::main::sqlite_policy::sqlite_policy;
+
+use crate::cli::models::{DeclaredSetting, DialectReporting};
+
 /// What each exit status means, shown after the top-level help.
 pub const EXIT_STATUS_HELP: &str = "Exit status of check, convert, function and run:\n  \
     0  the command succeeded\n  \
@@ -16,14 +28,58 @@ pub const PYTHON_RUNTIME_OPTION: &str =
 /// The session profile a Databricks conversion runs under: UTC, ANSI mode, as the recorded results.
 pub const DATABRICKS_PROFILE: &str = "dbx-default-v1";
 /// Why `--dialect databricks` exits 2 with a Snowflake-only option.
-pub const DATABRICKS_OPTIONS_ERROR: &str = "--dialect databricks takes no project, schema, session, override, verified-override, python-runtime or allow option";
+pub const DATABRICKS_OPTIONS_ERROR: &str = "--dialect databricks takes no project, schema, override, verified-override or python-runtime option";
 /// The session profile a PostgreSQL conversion runs under: UTC and C collation, as the recorded results.
 pub const POSTGRES_PROFILE: &str = "pg-default-v1";
 /// The session profile `--dialect sqlite` reports.
 pub const SQLITE_PROFILE: &str = "sqlite-default-v1";
 /// Why `--dialect sqlite` exits 2 with a Snowflake-only option.
-pub const SQLITE_OPTIONS_ERROR: &str = "--dialect sqlite takes no project, schema, session, override, verified-override, python-runtime or allow option";
+pub const SQLITE_OPTIONS_ERROR: &str = "--dialect sqlite takes no project, schema, override, verified-override or python-runtime option";
 /// Why `--bind` exits 2 with a dialect other than SQLite.
 pub const BIND_DIALECT_ERROR: &str = "--bind takes --dialect sqlite";
 /// Why `--dialect postgres` exits 2 with a Snowflake-only option.
-pub const POSTGRES_OPTIONS_ERROR: &str = "--dialect postgres takes no project, schema, session, override, verified-override, python-runtime or allow option";
+pub const POSTGRES_OPTIONS_ERROR: &str = "--dialect postgres takes no project, schema, override, verified-override or python-runtime option";
+/// Every construct family, to read a provenance key's prefix back.
+pub const CONSTRUCT_FAMILIES: [ConstructFamily; 6] = [
+    ConstructFamily::Node,
+    ConstructFamily::Function,
+    ConstructFamily::Cast,
+    ConstructFamily::Join,
+    ConstructFamily::Clause,
+    ConstructFamily::Syntax,
+];
+/// The session parameters `--dialect databricks` takes: its time zone, which confirms DuckDB's. Conversions are proven only in UTC, so only UTC's spellings are taken.
+pub(crate) const DATABRICKS_SETTINGS: [DeclaredSetting; 1] = [DeclaredSetting {
+    name: TIMEZONE_PARAMETER,
+    valid: |zone| UTC_ZONE_SPELLINGS.contains(&zone),
+    rejected: "Databricks conversions are proven only in UTC; give UTC or Etc/UTC, as the \
+               Databricks session reports it",
+    confirms: DATABRICKS_SESSION_ZONE,
+}];
+/// How `convert` reads Databricks SQL.
+pub(crate) const DATABRICKS_REPORTING: DialectReporting = DialectReporting {
+    dialect: "databricks",
+    profile: DATABRICKS_PROFILE,
+    options_error: DATABRICKS_OPTIONS_ERROR,
+    policy: databricks_policy,
+    declared: &DATABRICKS_SETTINGS,
+    entry: databricks_difference,
+};
+/// How `convert` reads PostgreSQL, which declares no session parameter.
+pub(crate) const POSTGRES_REPORTING: DialectReporting = DialectReporting {
+    dialect: "postgres",
+    profile: POSTGRES_PROFILE,
+    options_error: POSTGRES_OPTIONS_ERROR,
+    policy: postgres_policy,
+    declared: &[],
+    entry: |_| None,
+};
+/// How `convert` reads SQLite, which declares no session parameter.
+pub(crate) const SQLITE_REPORTING: DialectReporting = DialectReporting {
+    dialect: "sqlite",
+    profile: SQLITE_PROFILE,
+    options_error: SQLITE_OPTIONS_ERROR,
+    policy: sqlite_policy,
+    declared: &[],
+    entry: |_| None,
+};

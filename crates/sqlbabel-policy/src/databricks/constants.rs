@@ -248,4 +248,18 @@ pub const KNOWN_DIFFERENCES: &[KnownDifference] = &[
                      where Databricks returns a value, never a different value.",
         failure: DivergenceFailure::Loud,
     },
+    KnownDifference {
+        name: "databricks_session_zone",
+        title: "CURRENT_TIMEZONE returns the zone DuckDB runs in",
+        differs: "Databricks returns its session's time zone, and the converted SQL returns the \
+                  time zone of the DuckDB session that runs it.",
+        details: Some(
+            "A default Databricks SQL warehouse session reports 'Etc/UTC', and a session that \
+             set its time zone reports the zone as it was set, such as 'Asia/Kolkata'.",
+        ),
+        fine_when: "DuckDB runs in the Databricks session's time zone, spelled the same way.",
+        wrong_when: "DuckDB runs in another zone, or spells the same zone differently, such as \
+                     'UTC' for 'Etc/UTC': the converted SQL returns that zone, with no error.",
+        failure: DivergenceFailure::Value,
+    },
 ];

@@ -1,19 +1,23 @@
-//! The project folder: its configuration, schema, session and overrides, under the caller's flags.
+//! The project folder: its configuration, schema, session and overrides, under the caller's flags; and, for a source dialect other than Snowflake, the known differences a caller allows, refuses and confirms.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use sqlbabel_convert::snowflake::analysis::models::ConversionChoices;
+use sqlbabel_diagnostics::classification::models::{Construct, ConstructFamily};
+use sqlbabel_diagnostics::refusals::main::refused_divergence::refused_divergence;
+use sqlbabel_diagnostics::refusals::models::Refusal;
 use sqlbabel_policy::config::constants::CONFIG_FILE_NAME;
 use sqlbabel_policy::config::main::check_allow::check_allow;
 use sqlbabel_policy::config::main::load_config::load_config;
 use sqlbabel_policy::config::models::UserConfig;
 use sqlbabel_policy::policy::main::evidence_policy::evidence_policy;
+use sqlbabel_policy::policy::models::{BuiltinDefault, Policy};
 use sqlbabel_semantics::snowflake::typing::types::Schema;
 
 use crate::cli::_helpers::evidence::conversion_choices;
-use crate::cli::constants::{ALLOW_OPTION, PYTHON_RUNTIME_OPTION};
-use crate::cli::models::{PolicyArguments, ProjectChoices};
+use crate::cli::constants::{ALLOW_OPTION, CONSTRUCT_FAMILIES, PYTHON_RUNTIME_OPTION};
+use crate::cli::models::{DeclaredSetting, DialectChoices, PolicyArguments, ProjectChoices};
 use crate::project::constants::OVERRIDES_FOLDER;
 use crate::project::main::project_folder::project_folder;
 use crate::project::main::project_schema::project_schema;
@@ -96,4 +100,159 @@ pub(crate) fn project_choices(
         conversion,
         choices,
     })
+}
+
+/// The known differences `conversion` and its `--config` refuse, and the assumptions `session` confirms, for `dialect` under `policy`, which declares the session parameters `declared`.
+pub(crate) fn dialect_choices(
+    conversion: &PolicyArguments,
+    session: &[String],
+    (dialect, policy, declared): (&str, &Policy, &[DeclaredSetting]),
+) -> Result<DialectChoices, String> {
+    let config = match (conversion.no_config, &conversion.config) {
+        (false, Some(path)) if !path.is_file() => {
+            return Err(format!(
+                "no configuration file at {}; pass --config with an existing file, or leave it \
+                 out to use the defaults",
+                path.display()
+            ));
+        }
+        (false, Some(path)) => load_config(path, policy).map_err(|error| error.to_string())?,
+        _ => UserConfig::default(),
+    };
+    let place: &str = conversion.allow_location.as_deref().unwrap_or(ALLOW_OPTION);
+    check_allow(&conversion.allow, policy, (place, PYTHON_RUNTIME_OPTION))?;
+    let shown = conversion
+        .config
+        .as_ref()
+        .map(|path| path.display().to_string());
+    let mut allowed: BTreeMap<String, String> = BTreeMap::new();
+    for (name, allowance) in &config.allow {
+        if *allowance && let Some(shown) = &shown {
+            allowed.insert(name.clone(), shown.clone());
+        }
+    }
+    for (name, allowance) in &conversion.allow {
+        if *allowance {
+            allowed.insert(name.clone(), place.to_owned());
+        }
+    }
+    let mut allow = config.allow;
+    allow.extend(conversion.allow.clone());
+    let named: BTreeSet<String> = session
+        .iter()
+        .filter_map(|setting| setting.split_once('='))
+        .map(|(name, _)| name.trim().to_ascii_uppercase())
+        .collect();
+    let given: Vec<String> = config
+        .project
+        .session
+        .iter()
+        .filter(|(name, _)| !named.contains(&name.to_ascii_uppercase()))
+        .map(|(name, value)| format!("{name}={}", value.text()))
+        .chain(session.iter().cloned())
+        .collect();
+    let mut confirmed: BTreeSet<String> = BTreeSet::new();
+    for setting in &given {
+        let (name, assumption) = confirmed_by(setting, dialect, declared)?;
+        allowed.insert(assumption.to_owned(), format!("--session {name}"));
+        confirmed.insert(assumption.to_owned());
+    }
+    let refused: BTreeSet<String> = policy
+        .divergences
+        .iter()
+        .filter(
+            |(name, divergence)| match (conversion.strict, allow.get(*name)) {
+                (_, Some(false)) => true,
+                (true, _) => !confirmed.contains(*name),
+                (false, Some(true)) => false,
+                (false, None) => divergence.default == BuiltinDefault::Refuse,
+            },
+        )
+        .map(|(name, _)| name.clone())
+        .collect();
+    Ok(DialectChoices {
+        refused,
+        confirmed,
+        allowed,
+    })
+}
+
+/// The refusal of each construct whose conversion relies on a known difference `choices` refuses.
+pub(crate) fn refused_uses(
+    choices: &DialectChoices,
+    used: &BTreeMap<String, BTreeSet<String>>,
+) -> Vec<Refusal> {
+    let mut refusals: Vec<Refusal> = Vec::new();
+    for (name, keys) in used {
+        if choices.refused.contains(name) {
+            refusals.extend(
+                keys.iter()
+                    .map(|key| refused_divergence(construct(key), name)),
+            );
+        }
+    }
+    refusals
+}
+
+/// A warning for each assumption in `used` that no session setting of `declared` confirms, naming the setting that would.
+pub(crate) fn unconfirmed_assumptions(
+    choices: &DialectChoices,
+    used: &BTreeMap<String, BTreeSet<String>>,
+    (policy, declared): (&Policy, &[DeclaredSetting]),
+) -> Vec<String> {
+    let mut warnings: Vec<String> = Vec::new();
+    for name in used.keys() {
+        let assumed = policy
+            .divergences
+            .get(name)
+            .is_some_and(|divergence| divergence.assumption);
+        if !assumed || choices.confirmed.contains(name) {
+            continue;
+        }
+        let setting = declared.iter().find(|setting| setting.confirms == name);
+        let confirm = setting
+            .map(|setting| format!("; confirm it with --session {}=<value>", setting.name))
+            .unwrap_or_default();
+        warnings.push(format!(
+            "the converted SQL assumes `{name}`, which gives a wrong value where it does not \
+             hold{confirm}; `sqlbabel explain {name}` says when it holds"
+        ));
+    }
+    warnings
+}
+
+/// The declared name of `setting`, `NAME=VALUE`, and the assumption it confirms, or why `dialect` refuses it.
+fn confirmed_by<'a>(
+    setting: &str,
+    dialect: &str,
+    declared: &'a [DeclaredSetting],
+) -> Result<(&'a str, &'a str), String> {
+    let (name, value) = setting
+        .split_once('=')
+        .map(|(name, value)| (name.trim().to_ascii_uppercase(), value.trim()))
+        .ok_or_else(|| format!("--session {setting} is no NAME=VALUE"))?;
+    let names: Vec<&str> = declared.iter().map(|known| known.name).collect();
+    let Some(known) = declared.iter().find(|known| known.name == name) else {
+        let takes = match names.is_empty() {
+            true => "it takes none".to_owned(),
+            false => format!("it takes only {}", names.join(", ")),
+        };
+        return Err(format!(
+            "--dialect {dialect} takes no session parameter `{name}`; {takes}"
+        ));
+    };
+    match (known.valid)(value) {
+        true => Ok((known.name, known.confirms)),
+        false => Err(format!("--session {name}={value}: {}", known.rejected)),
+    }
+}
+
+/// The construct a provenance key such as `fn:SIN` names.
+fn construct(key: &str) -> Construct {
+    let (prefix, name) = key.split_once(':').unwrap_or(("fn", key));
+    let family = CONSTRUCT_FAMILIES
+        .into_iter()
+        .find(|family| family.prefix() == prefix)
+        .unwrap_or(ConstructFamily::Function);
+    Construct::new(family, name)
 }
