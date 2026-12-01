@@ -4375,3 +4375,3794 @@ note = "re-bound: set_quantifier rename, diff-checked. Not re-read: scripts/chec
 "pg.functions.xml.xmltext" = "46324ba379805919347f08925bd21709ade526312712d1f45fc9d7c70939b694"
 "pg.functions.xml.xpath" = "8b2020ddfae7da0f7d2a7f1946afcfa4bab9f48d77dcb4f981377abae3076867"
 "pg.functions.xml.xpath-exists" = "9de1238073480f6ff096acfa25eab1e76835dfe616743b00519e64e67d6563be"
+
+[[review]]
+id = "pg-functions-006"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.current-setting",
+]
+note = "Documented use untested (wrong-kind operand): page signature 'current_setting ( setting_name text [, missing_ok boolean ] )'; o013 k74d99c144c65 'SELECT CURRENT_SETTING ( 1 )' fills text with integer 1 (also o014 boolean given 1); 42883 function current_setting(integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.admin.current-setting" = "240f624d0b60cb07ab58efcbd0eb49e6b62cd8188d0a0640eb9e9cee63e39851"
+
+[review.definitions]
+"pg.functions.admin.current-setting" = "850914a779a1bc25e03b586e63a05e2c1bfe2c747ac415ca9aaea20d88fa699c"
+
+[[review]]
+id = "pg-functions-007"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-backup-start",
+]
+note = "Documented use untested (wrong-kind operand): page signature 'pg_backup_start ( label text [, fast boolean ] )'; o013 k69e82209f232 'SELECT PG_BACKUP_START ( 1 )' fills label text with integer 1 (o014 boolean also 1); 42883 function pg_backup_start(integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.admin.pg-backup-start" = "51fb92aa113b893b223c9e9faa2889f0b5b911002323d493ab32fdd4f9ecdbf5"
+
+[review.definitions]
+"pg.functions.admin.pg-backup-start" = "38899da313aab1df5d794199ccc0b957c4aebe03497d88532d0a377645710532"
+
+[[review]]
+id = "pg-functions-008"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-clear-attribute-stats",
+]
+note = "Documented use untested (wrong-kind operand): page signature 'pg_clear_attribute_stats ( schemaname text, relname text, attname text, inherited boolean )'; o020-o023 only case k907aa1a2540c 'SELECT PG_CLEAR_ATTRIBUTE_STATS ( 1 , 1 , 1 , 1 )' integers for text/boolean; 42883 (integer, integer, integer, integer)."
+
+[review.fingerprints]
+"pg.functions.admin.pg-clear-attribute-stats" = "37cd91042387b87666f3babede26e081d4ed6b62cfe8fa56e24dfcf76397195a"
+
+[review.definitions]
+"pg.functions.admin.pg-clear-attribute-stats" = "6ea808acbbe91d18d1d4055431522e527977040a635bc57683c85e944680d0b9"
+
+[[review]]
+id = "pg-functions-009"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-clear-relation-stats",
+]
+note = "Documented use untested (wrong-kind operand): page signature 'pg_clear_relation_stats ( schemaname text, relname text )'; o014/o015 only case k40e8c9b7069c 'SELECT PG_CLEAR_RELATION_STATS ( 1 , 1 )' integers for text; 42883 function pg_clear_relation_stats(integer, integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.admin.pg-clear-relation-stats" = "dd76c206ab65787be3b3ee354f3593ebc181ef861250f86841e6a3e37f1b5e38"
+
+[review.definitions]
+"pg.functions.admin.pg-clear-relation-stats" = "e0e89218a14b95ebe6bd8e10108afc1bf53c292f4b6e7ceed09211cd0a049a70"
+
+[[review]]
+id = "pg-functions-010"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-copy-logical-replication-slot",
+]
+note = "Documented use untested (wrong-kind operand): page signature '(src_slot_name name, dst_slot_name name [, temporary boolean [, plugin name ]])'; o032 k543848657e86 'SELECT PG_COPY_LOGICAL_REPLICATION_SLOT ( 1 , 1 )' integer for name (o034 boolean also 1); 42883 (integer, integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.admin.pg-copy-logical-replication-slot" = "1d30a611ef544b1c7f69c1f05910ed518a09d0c848b5dab23316804406cc65d8"
+
+[review.definitions]
+"pg.functions.admin.pg-copy-logical-replication-slot" = "099d19f2f6b4939fbdf5e35ec13e2efe7296641fa7e09b818218c9986fc1ae33"
+
+[[review]]
+id = "pg-functions-011"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-copy-physical-replication-slot",
+]
+note = "Documented use untested (wrong-kind operand): page signature '(src_slot_name name, dst_slot_name name [, temporary boolean ])'; o026 ka6f8904ce6a6 'SELECT PG_COPY_PHYSICAL_REPLICATION_SLOT ( 1 , 1 )' integer for name (o028 boolean also 1); 42883 (integer, integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.admin.pg-copy-physical-replication-slot" = "97ffb0e9262e5d68f763d632cc199669175ca0068f7cdf0fa6d225c8b1b3702c"
+
+[review.definitions]
+"pg.functions.admin.pg-copy-physical-replication-slot" = "e80b737a2673cc0cf465aa22d1cbb32dc561fef825334f8c4dad7ccc058a744f"
+
+[[review]]
+id = "pg-functions-012"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-create-logical-replication-slot",
+]
+note = "Documented use untested (wrong-kind operand): page signature '(slot_name name, plugin name [, temporary boolean, twophase boolean, failover boolean ])'; o028 k3f7e1dd73e25 'SELECT PG_CREATE_LOGICAL_REPLICATION_SLOT ( 1 , 1 )' integer for name (booleans also 1); 42883 (integer, integer)."
+
+[review.fingerprints]
+"pg.functions.admin.pg-create-logical-replication-slot" = "f5dbd04953308101b8c1ce0c9cc27bea418312c6f6f512e8ff4a9998f2754f04"
+
+[review.definitions]
+"pg.functions.admin.pg-create-logical-replication-slot" = "725dc803fc8be38a96c40048ab10f20ec200787b7cf0d939ef9f4c32c2b487f5"
+
+[[review]]
+id = "pg-functions-013"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-create-physical-replication-slot",
+]
+note = "Documented use untested (wrong-kind operand): page signature '(slot_name name [, immediately_reserve boolean, temporary boolean ])'; o023 k4d5d94d5f600 'SELECT PG_CREATE_PHYSICAL_REPLICATION_SLOT ( 1 )' integer for name (o024/o025 booleans also 1); 42883 function ...(integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.admin.pg-create-physical-replication-slot" = "a40d358a1362e5facc0b24834f77124237f1adbc97ef1237517bac9c8d3816eb"
+
+[review.definitions]
+"pg.functions.admin.pg-create-physical-replication-slot" = "371963a7fe6cb71bbf9942e4f7215663eda9e30ce813caaef61ea8125e8d3cc5"
+
+[[review]]
+id = "pg-functions-014"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-create-restore-point",
+]
+note = "Documented use untested (wrong-kind operand): page signature 'pg_create_restore_point ( name text ) → pg_lsn'; o009 k9443e6f3e6fa 'SELECT PG_CREATE_RESTORE_POINT ( 1 )' is the only valid case and fills text with integer 1; 42883 function pg_create_restore_point(integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.admin.pg-create-restore-point" = "048923c81412df76d424ee171dbd038792c922831f80376d68478586284dee91"
+
+[review.definitions]
+"pg.functions.admin.pg-create-restore-point" = "5d5490a7ed6566d5b6b59298bce4d3e87e676ffb7cb7ecdc3b0e5f5bba3d213b"
+
+[[review]]
+id = "pg-functions-015"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-drop-replication-slot",
+]
+note = "Documented use untested (wrong-kind operand): page signature 'pg_drop_replication_slot ( slot_name name ) → void'; o009 k878dfe9ba57e 'SELECT PG_DROP_REPLICATION_SLOT ( 1 )' is the only valid case and fills name with integer 1; 42883 function pg_drop_replication_slot(integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.admin.pg-drop-replication-slot" = "3564e0cacc9c6230dda64a20bf5a3c4c89836f20e79e6b6eb986d051c0b28045"
+
+[review.definitions]
+"pg.functions.admin.pg-drop-replication-slot" = "402b156467f97ef222642a9ba2b635a64cd08334b8aeedf040a5e4815ae4a644"
+
+[[review]]
+id = "pg-functions-016"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-logical-emit-message",
+]
+note = "Documented use untested (wrong-kind operand): page signature '( transactional boolean, prefix text, message text|bytea [, flush boolean] )'; o043/o044/o045/o052 only case k4c51fc592a2f 'SELECT PG_LOGICAL_EMIT_MESSAGE ( 1 , 1 , 1 )' integers for boolean/text/bytea; 42883 (integer, integer, integer)."
+
+[review.fingerprints]
+"pg.functions.admin.pg-logical-emit-message" = "709ed87b7fe914a5a56a01b3ed71bdcbfe8905b5d3706e49b5f6ff3ef9fe0132"
+
+[review.definitions]
+"pg.functions.admin.pg-logical-emit-message" = "38172040bab63479e334e65c7b1ede903cb0999d45046dfbdecd9dfe961b4e9a"
+
+[[review]]
+id = "pg-functions-017"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-logical-slot-get-binary-changes",
+]
+note = "Documented use untested (wrong-kind operand): page signature '( slot_name name, upto_lsn pg_lsn, upto_nchanges integer, VARIADIC options text[] )'; o025/o026/o028 only case kd5b8f6d0617f '... ( 1 , 1 , 1 , VARIADIC 1 )' integer for name/pg_lsn/text[] (integer arg OK); 42883."
+
+[review.fingerprints]
+"pg.functions.admin.pg-logical-slot-get-binary-changes" = "7902f28e17ede23fed75d543bdc8be3a0b75ff5de0ff3e97d435bda479104da1"
+
+[review.definitions]
+"pg.functions.admin.pg-logical-slot-get-binary-changes" = "e4ba08f2206d263fa9c50e43ad68ddab68bdeb27778073c002a5701f996971a0"
+
+[[review]]
+id = "pg-functions-018"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-logical-slot-get-changes",
+]
+note = "Documented use untested (wrong-kind operand): page signature '( slot_name name, upto_lsn pg_lsn, upto_nchanges integer, VARIADIC options text[] )'; o025/o026/o028 only case k5f530a2f1a48 '... ( 1 , 1 , 1 , VARIADIC 1 )' integer for name/pg_lsn/text[] (integer arg OK); 42883."
+
+[review.fingerprints]
+"pg.functions.admin.pg-logical-slot-get-changes" = "b14780e9b92c05de5a270be93a887d1bdf9ac8cf8fb27302b34fa76acc595006"
+
+[review.definitions]
+"pg.functions.admin.pg-logical-slot-get-changes" = "d69671796136c13fdd291a6bb5f824b59a6c0f53bb9c538b20662dbdfb70ad47"
+
+[[review]]
+id = "pg-functions-019"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-logical-slot-peek-binary-changes",
+]
+note = "Documented use untested (wrong-kind operand): page signature '( slot_name name, upto_lsn pg_lsn, upto_nchanges integer, VARIADIC options text[] )'; o025/o026/o028 only case kccb2c15ffcbd '... ( 1 , 1 , 1 , VARIADIC 1 )' integer for name/pg_lsn/text[] (integer arg OK); 42883."
+
+[review.fingerprints]
+"pg.functions.admin.pg-logical-slot-peek-binary-changes" = "511adb91abcc9513f2782a07522bc6a6210e923cd259d569c0053b043029d123"
+
+[review.definitions]
+"pg.functions.admin.pg-logical-slot-peek-binary-changes" = "1d43b8c8b800be0614564136a4d61ee2980cb66736c61a5df04e9d7552ff86da"
+
+[[review]]
+id = "pg-functions-020"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-logical-slot-peek-changes",
+]
+note = "Documented use untested (wrong-kind operand): page signature '( slot_name name, upto_lsn pg_lsn, upto_nchanges integer, VARIADIC options text[] )'; o025/o026/o028 only case k2923c67ee2c0 '... ( 1 , 1 , 1 , VARIADIC 1 )' integer for name/pg_lsn/text[] (integer arg OK); 42883."
+
+[review.fingerprints]
+"pg.functions.admin.pg-logical-slot-peek-changes" = "0392cd1f980dfc279d1e8fc1c038c31670c1d18bcef6e470e77d691e3b041990"
+
+[review.definitions]
+"pg.functions.admin.pg-logical-slot-peek-changes" = "ece3d7e39cd9ef25d7344239b94f75f0ac6ebbaef88cf9d1038c3d565eaec0b9"
+
+[[review]]
+id = "pg-functions-021"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-ls-dir",
+]
+note = "Documented use untested (wrong-kind operand): page signature 'pg_ls_dir ( dirname text [, missing_ok boolean, include_dot_dirs boolean ] )'; o015 kf1b6b71d93c3 'SELECT PG_LS_DIR ( 1 )' fills text with integer 1 (o016/o017 booleans also 1); 42883 function pg_ls_dir(integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.admin.pg-ls-dir" = "59f7d4f4b9d86dbbb8f7dd2deb2af077500ee996cc13bc373191e6be3250aec2"
+
+[review.definitions]
+"pg.functions.admin.pg-ls-dir" = "4dbb156790071e5c0b2ec920fc402bb703249098146d68394fdfed2ef50f0498"
+
+[[review]]
+id = "pg-functions-022"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-ls-replslotdir",
+]
+note = "Documented use untested (wrong-kind operand): page signature 'pg_ls_replslotdir ( slot_name text )'; o020 k9a9d94e8c1bb 'SELECT PG_LS_REPLSLOTDIR ( 1 )' is the only valid case and fills text with integer 1; 42883 function pg_ls_replslotdir(integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.admin.pg-ls-replslotdir" = "68ea8601e7be78db35dda3ee5c2b67bfc7e0aadbb5de43ca2048ee218de88ba8"
+
+[review.definitions]
+"pg.functions.admin.pg-ls-replslotdir" = "aaaa8f2bdf5685bde2e92f75bf6160c1f43f857c93d1c3f9f8ca1d1b5bea0712"
+
+[[review]]
+id = "pg-functions-023"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-read-binary-file",
+]
+note = "Documented use untested (wrong-kind operand): page signature 'pg_read_binary_file ( filename text [, offset bigint, length bigint ] [, missing_ok boolean ] )'; o019 k0f4b320b3801 'SELECT PG_READ_BINARY_FILE ( 1 )' integer for text (bigint args OK; o022 boolean 1); 42883 (integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.admin.pg-read-binary-file" = "48de484d0db049faca6f5006a9e8bb7b1bb9cad4a1fdece39fdd3e10c67ff506"
+
+[review.definitions]
+"pg.functions.admin.pg-read-binary-file" = "ee28095cfe60e6fb4d36c1506a4f57fbc62e47816f1d05d5c5ee98846a525946"
+
+[[review]]
+id = "pg-functions-024"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-read-file",
+]
+note = "Documented use untested (wrong-kind operand): page signature 'pg_read_file ( filename text [, offset bigint, length bigint ] [, missing_ok boolean ] )'; o019 k80fc5516e27e 'SELECT PG_READ_FILE ( 1 )' integer for text (bigint args OK; o022 boolean 1); 42883 function pg_read_file(integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.admin.pg-read-file" = "2ba254c47ec3e38983530dd472572308ed859cfc99aaeb87f489a58b4e62b500"
+
+[review.definitions]
+"pg.functions.admin.pg-read-file" = "e0facd29891c0e87f18b43350ff45fb53950b69974d4139181b64ec07ca73a74"
+
+[[review]]
+id = "pg-functions-025"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-replication-origin-advance",
+]
+note = "Documented use untested (wrong-kind operand): page signature 'pg_replication_origin_advance ( node_name text, lsn pg_lsn )'; o012/o013 only case k3fcd78057d86 'SELECT PG_REPLICATION_ORIGIN_ADVANCE ( 1 , 1 )' integers for text and pg_lsn; 42883 (integer, integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.admin.pg-replication-origin-advance" = "fd3020b6c296146a675af6a6291be1127d1f6b35699d62c6594cdc0782d1a94f"
+
+[review.definitions]
+"pg.functions.admin.pg-replication-origin-advance" = "0f0adf76e4b825d872660ac61aebb845ce9a22988fd465a22498724541666375"
+
+[[review]]
+id = "pg-functions-026"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-replication-origin-create",
+]
+note = "Documented use untested (wrong-kind operand): page signature 'pg_replication_origin_create ( node_name text ) → oid'; o009 ka2bcc85b18a4 'SELECT PG_REPLICATION_ORIGIN_CREATE ( 1 )' is the only valid case and fills text with integer 1; 42883 function pg_replication_origin_create(integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.admin.pg-replication-origin-create" = "6720d738c9ddb04c1d003492b5e358b80e1ef11365fdf97b0f5eeb4deeafee1d"
+
+[review.definitions]
+"pg.functions.admin.pg-replication-origin-create" = "0840cce48a8dc53f96f7a78e8519c6b2343a73603bdc6536db5228072a019cb6"
+
+[[review]]
+id = "pg-functions-027"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-replication-origin-drop",
+]
+note = "Documented use untested (wrong-kind operand): page signature 'pg_replication_origin_drop ( node_name text ) → void'; o009 ka7a5f946f2b1 'SELECT PG_REPLICATION_ORIGIN_DROP ( 1 )' is the only valid case and fills text with integer 1; 42883 function pg_replication_origin_drop(integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.admin.pg-replication-origin-drop" = "61242bf87491ecf419ef340e8d2b523b80bd1e59b17ebe9bf482e10f7feacdbc"
+
+[review.definitions]
+"pg.functions.admin.pg-replication-origin-drop" = "7719606894480da3dcc1dec01211d33d52c3ebefb902ea792b82ef6bb62070de"
+
+[[review]]
+id = "pg-functions-028"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-replication-origin-oid",
+]
+note = "Documented use untested (wrong-kind operand): page signature 'pg_replication_origin_oid ( node_name text ) → oid'; o009 kb582afac4055 'SELECT PG_REPLICATION_ORIGIN_OID ( 1 )' is the only valid case and fills text with integer 1; 42883 function pg_replication_origin_oid(integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.admin.pg-replication-origin-oid" = "d38974f6bd14ff86377a4bdba262f3319221cc1a5ce7260a882a81e201a0b110"
+
+[review.definitions]
+"pg.functions.admin.pg-replication-origin-oid" = "2c3ca19e0e17aaacdb8fd38da07dec78744b6c5df513222f4689fa16e2390782"
+
+[[review]]
+id = "pg-functions-029"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-replication-origin-progress",
+]
+note = "Documented use untested (wrong-kind operand): page signature 'pg_replication_origin_progress ( node_name text, flush boolean )'; o012/o013 only case kfc947e64480a 'SELECT PG_REPLICATION_ORIGIN_PROGRESS ( 1 , 1 )' integers for text and boolean; 42883 (integer, integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.admin.pg-replication-origin-progress" = "3bf889e931fdaccbcbf1bd0333fac263b4430e38327c5b73d02224f11d82ef38"
+
+[review.definitions]
+"pg.functions.admin.pg-replication-origin-progress" = "e085d6e2b9264631d98e984556cba39fad42fdd2b1410865ee17fcb723495b6b"
+
+[[review]]
+id = "pg-functions-030"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-replication-origin-session-progress",
+]
+note = "Documented use untested (wrong-kind operand): page signature 'pg_replication_origin_session_progress ( flush boolean )'; o007 k2afeb641a276 'SELECT PG_REPLICATION_ORIGIN_SESSION_PROGRESS ( 1 )' only valid case, integer 1 for boolean; 42883 function ...(integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.admin.pg-replication-origin-session-progress" = "1f08e2b54ef3f1954dc4321375536a7d35e5af271a97534359a819af950f3c9d"
+
+[review.definitions]
+"pg.functions.admin.pg-replication-origin-session-progress" = "ec53539aed5d391b48abca00670815aaad072330ee1b2aafdf46c7d67d545bf3"
+
+[[review]]
+id = "pg-functions-031"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-replication-origin-session-setup",
+]
+note = "Documented use untested (wrong-kind operand): page signature 'pg_replication_origin_session_setup ( node_name text )'; o009 k4b142c0946cf 'SELECT PG_REPLICATION_ORIGIN_SESSION_SETUP ( 1 )' only valid case, integer 1 for text; 42883 function ...(integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.admin.pg-replication-origin-session-setup" = "202e62304d64a3b751c2ea45191131be96765f5cf77cb9e19014cb7d32acde6a"
+
+[review.definitions]
+"pg.functions.admin.pg-replication-origin-session-setup" = "6bd17831aa8d14b4da1c0c197e8dd2d51af7bc66a31166d42402e36ec62ba830"
+
+[[review]]
+id = "pg-functions-032"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-replication-origin-xact-setup",
+]
+note = "Documented use untested (wrong-kind operand): page signature '( origin_lsn pg_lsn, origin_timestamp timestamp with time zone )'; o010/o011 only case k25d6efb9b793 'SELECT PG_REPLICATION_ORIGIN_XACT_SETUP ( 1 , 1 )' integers for pg_lsn and timestamptz; 42883 (integer, integer)."
+
+[review.fingerprints]
+"pg.functions.admin.pg-replication-origin-xact-setup" = "62f7c9e4aaa1a619243621b8410025fdb0bd008e356f6cd1ebc86df6f4e5f8de"
+
+[review.definitions]
+"pg.functions.admin.pg-replication-origin-xact-setup" = "81791c5622b0873c8b65fa408e974f449273dd6a56e666cc988eda9df6fe8b4f"
+
+[[review]]
+id = "pg-functions-033"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-replication-slot-advance",
+]
+note = "Documented use untested (wrong-kind operand): page signature 'pg_replication_slot_advance ( slot_name name, upto_lsn pg_lsn )'; o019/o020 only case kf8e481805f4d 'SELECT PG_REPLICATION_SLOT_ADVANCE ( 1 , 1 )' integers for name and pg_lsn; 42883 (integer, integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.admin.pg-replication-slot-advance" = "1a058a9a039cb89619121e7e65fc9d99d4e7f002beb687e6ec2b5a2574a4e000"
+
+[review.definitions]
+"pg.functions.admin.pg-replication-slot-advance" = "bad72d24013aac3fcb0aa3ebb4fdee5c288d1b7cfdd5b0e90c26090517d844e0"
+
+[[review]]
+id = "pg-functions-034"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-restore-attribute-stats",
+]
+note = "Documented use untested (stricter reading, VARIADIC class): page 'VARIADIC kwargs \"any\"', prose 'arguments are passed as pairs of argname and argvalue'; o009 k9d36846c145d 'SELECT PG_RESTORE_ATTRIBUTE_STATS ( VARIADIC 1 )' gives integer where VARIADIC needs an array of pairs; 42804 VARIADIC argument must be an array."
+
+[review.fingerprints]
+"pg.functions.admin.pg-restore-attribute-stats" = "fc8952aa6eed96398b0a07cda569b6fae29fe30a1e7d832b641d568c8da356e2"
+
+[review.definitions]
+"pg.functions.admin.pg-restore-attribute-stats" = "5063ee3e7810446dbc9d33a52c6c3d78932d57a7dc96c73d1ef21a8dd7b1499b"
+
+[[review]]
+id = "pg-functions-035"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-restore-relation-stats",
+]
+note = "Documented use untested (stricter reading, VARIADIC class): page 'VARIADIC kwargs \"any\"', prose 'arguments are passed as pairs of argname and argvalue'; o009 kc9d4ca88828c 'SELECT PG_RESTORE_RELATION_STATS ( VARIADIC 1 )' gives integer where VARIADIC needs an array of pairs; 42804 VARIADIC argument must be an array."
+
+[review.fingerprints]
+"pg.functions.admin.pg-restore-relation-stats" = "9e80e3c05255360166ae10a37c0877204448237c6f1ae5be6be92a7bbca52f1b"
+
+[review.definitions]
+"pg.functions.admin.pg-restore-relation-stats" = "19a2b025f20664fedc571cc4a0e35e8e7f25f1d3f75586d4bbb1f32adbfcfd88"
+
+[[review]]
+id = "pg-functions-036"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-split-walfile-name",
+]
+note = "Documented use untested (wrong-kind operand): page signature 'pg_split_walfile_name ( file_name text )'; o018 k4427a872ea5a 'SELECT PG_SPLIT_WALFILE_NAME ( 1 )' is the only valid case and fills text with integer 1; 42883 function pg_split_walfile_name(integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.admin.pg-split-walfile-name" = "f394a76aa6dbb47f4c1a2780004ae8f62f5c0a5457d7fb658746c4664c74eb0e"
+
+[review.definitions]
+"pg.functions.admin.pg-split-walfile-name" = "36cfc914d70da7981afb91b8ed2615dc07187cf782b4a6ca6d8cc17e078a16e4"
+
+[[review]]
+id = "pg-functions-037"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-stat-file",
+]
+note = "Documented use untested (wrong-kind operand): page signature 'pg_stat_file ( filename text [, missing_ok boolean ] )'; o027 k82ceb46ef7f1 'SELECT PG_STAT_FILE ( 1 )' fills text with integer 1 (o028 boolean also 1, kd70f90b76252); 42883 function pg_stat_file(integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.admin.pg-stat-file" = "1085ebb5c26497e3251e43e8b250488bd279af8e9bdd345b0bdbd1a74ee3a625"
+
+[review.definitions]
+"pg.functions.admin.pg-stat-file" = "2f82b4b8684451fc48729925faf78df4fda4943fe1d83788400374feaf736db8"
+
+[[review]]
+id = "pg-functions-038"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-wal-lsn-diff",
+]
+note = "Documented use untested (wrong-kind operand): page signature 'pg_wal_lsn_diff ( lsn1 pg_lsn, lsn2 pg_lsn ) → numeric'; o010/o011 only case k2a0b98db5e43 'SELECT PG_WAL_LSN_DIFF ( 1 , 1 )' integers for pg_lsn; 42883 function pg_wal_lsn_diff(integer, integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.admin.pg-wal-lsn-diff" = "63c5d87aca3d5decae6fe08752cab332f4a509e1ec5988b9303ab101fd840353"
+
+[review.definitions]
+"pg.functions.admin.pg-wal-lsn-diff" = "b42170510333b5aa70547096573b6bcce3b1458da5f95f3e717dfed35b92bd7c"
+
+[[review]]
+id = "pg-functions-039"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-walfile-name",
+]
+note = "Documented use untested (wrong-kind operand): page signature 'pg_walfile_name ( lsn pg_lsn ) → text'; o007 kd494f266c907 'SELECT PG_WALFILE_NAME ( 1 )' is the only valid case and fills pg_lsn with integer 1; 42883 function pg_walfile_name(integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.admin.pg-walfile-name" = "5128ad5905e561e1b92ba2fd1c5a7d4a9000c9faafc39e3a380e272b59c1d769"
+
+[review.definitions]
+"pg.functions.admin.pg-walfile-name" = "e9d2a9e302c45a1310521a610ff9880cbabee5af5b8249f15aa6766b47175cfe"
+
+[[review]]
+id = "pg-functions-040"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.pg-walfile-name-offset",
+]
+note = "Documented use untested (wrong-kind operand): page signature 'pg_walfile_name_offset ( lsn pg_lsn )'; o019 k0265e1999b69 'SELECT PG_WALFILE_NAME_OFFSET ( 1 )' is the only valid case and fills pg_lsn with integer 1; 42883 function pg_walfile_name_offset(integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.admin.pg-walfile-name-offset" = "a3fa03992186214d1a4451715d37f11dadb0b7570179fb9153a2a37bae3385c2"
+
+[review.definitions]
+"pg.functions.admin.pg-walfile-name-offset" = "b46df715a0d459e9572d440efcbadb0a67757948af77a16a551d8a228a18ef74"
+
+[[review]]
+id = "pg-functions-041"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.admin.set-config",
+]
+note = "Documented use untested (wrong-kind operand): page signature 'set_config ( setting_name text, new_value text, is_local boolean )'; o014/o007/o015 only case k7e3b8d41d33b 'SELECT SET_CONFIG ( 1 , 1 , 1 )' integers for text and boolean; 42883 function set_config(integer, integer, integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.admin.set-config" = "fc1380bd1af2564f26ec616ca5da360dfae17672ea4044888195106a649d611f"
+
+[review.definitions]
+"pg.functions.admin.set-config" = "cb07c1a34d127bf1731100f297c3bf4c939d7b45a33732849e9408333d011193"
+
+[[review]]
+id = "pg-functions-042"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.aggregate.grouping",
+]
+note = "Documented use untested (required call context missing): page \"GROUPING ( group_by_expression(s) )\"; arguments \"must exactly match expressions given in the GROUP BY clause of the associated query level\". The only positive, SELECT GROUPING ( 1 ), has no GROUP BY and is refused 42803."
+
+[review.fingerprints]
+"pg.functions.aggregate.grouping" = "ebc81c2a47fa19f8fbebde0b4aaf26489d720df907f00482be8edffc7c8498a1"
+
+[review.definitions]
+"pg.functions.aggregate.grouping" = "f065e33e2cbad8cf8cd81a6a40d97413f69d6bc813eea25f15ea354797cc0364"
+
+[[review]]
+id = "pg-functions-043"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.aggregate.range-agg",
+]
+note = "Documented use untested (wrong-kind operand): page signatures 'range_agg ( value anyrange )' / '( value anymultirange )'; o004/o007 only case k7f33efcafaf6 'SELECT RANGE_AGG ( 1 )' fills range/multirange with integer 1; 42883 function range_agg(integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.aggregate.range-agg" = "1591502b390c1b88974c14c0da650cae6883d3ebbcf17db66fba37807edc94f0"
+
+[review.definitions]
+"pg.functions.aggregate.range-agg" = "e2d9f8d6e2fe66f3ea23a508b4a90ca3eb89a47048f926eec59e2760fedb96e2"
+
+[[review]]
+id = "pg-functions-044"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.aggregate.range-intersect-agg",
+]
+note = "Documented use untested (wrong-kind operand): page signatures 'range_intersect_agg ( value anyrange )' / '( value anymultirange )'; o004/o007 only case k83d57b0c82ca 'SELECT RANGE_INTERSECT_AGG ( 1 )' integer for range/multirange; 42883 function range_intersect_agg(integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.aggregate.range-intersect-agg" = "1238b32d0df51ccbd61a65a39f37a174440e83e707157842d286678776c5bbe5"
+
+[review.definitions]
+"pg.functions.aggregate.range-intersect-agg" = "cdd33676dc553708eee296d63dca8ed5e2a6f16288cdbe7bb5b6b6057e584e40"
+
+[[review]]
+id = "pg-functions-045"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.aggregate.string-agg",
+]
+note = "Documented use untested (wrong-kind operand): page signature 'string_agg ( value text, delimiter text ) → text'; o005/o010 only case kcba9e36e22f9 'SELECT STRING_AGG ( 1 , 1 )' fills both text args with integer 1; 42883 function string_agg(integer, integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.aggregate.string-agg" = "4215ba6f45b93261da80c7a49f003a30ca1f001ca66ef26ba1dd0320372f72c5"
+
+[review.definitions]
+"pg.functions.aggregate.string-agg" = "013a1ef29aece943681209c123f4a8a11751ea756c31afb8d6e225387ac96d3d"
+
+[[review]]
+id = "pg-functions-046"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.aggregate.string-agg-order-by",
+]
+note = "Documented use untested (wrong-kind operand): page 'string_agg ( value bytea, delimiter bytea ORDER BY input_sort_columns )'; o005/o017 only case k49c332a78bda 'SELECT STRING_AGG ( 1 , 1 ORDER BY INPUT_SORT_COLUMNS )' integers for bytea; 42883 string_agg(integer, integer) (refused on type, not column)."
+
+[review.fingerprints]
+"pg.functions.aggregate.string-agg-order-by" = "5f2ecb7e854ba3b342138f035b1203284164005735505f5d698b2092ebe60b0b"
+
+[review.definitions]
+"pg.functions.aggregate.string-agg-order-by" = "9d6a8f9e9d7d8090a6bf409c9a48cb3118d84b1519d542e2e207b5fa97d53957"
+
+[[review]]
+id = "pg-functions-047"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.array.array-sample",
+]
+note = "Documented use untested (wrong-kind operand): page signature 'array_sample ( array anyarray, n integer )'; o010 k5b727ceb0ad8 'SELECT ARRAY_SAMPLE ( 1 , 1 )' only valid case fills anyarray with integer 1 (n integer is fine); 42883 function array_sample(integer, integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.array.array-sample" = "93a157752a4d0d003d9aafded28da079203156b73007d94353d36112ea65842d"
+
+[review.definitions]
+"pg.functions.array.array-sample" = "d18426f44be41adbf5a9932c5f82dc656947c43c99953b8be8b4f32629c24d0e"
+
+[[review]]
+id = "pg-functions-048"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.array.array-sort",
+]
+note = "Documented use untested (wrong-kind operand): page signature 'array_sort ( array anyarray [, descending boolean [, nulls_first boolean ]] )'; o015 kd0b3c0bb9fe1 'SELECT ARRAY_SORT ( 1 )' integer for anyarray (o008/o016 booleans also 1); 42883 function array_sort(integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.array.array-sort" = "2efb5dd5df3628411a8e76dac353d9458f93839c99407b1843b2388bd611e81a"
+
+[review.definitions]
+"pg.functions.array.array-sort" = "130da7c415cea16c63a9dde26cde67bd1e8694f8aca848471c8a11742070f8b2"
+
+[[review]]
+id = "pg-functions-049"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.array.array-to-string",
+]
+note = "Documented use untested (wrong-kind operand): page signature 'array_to_string ( array anyarray, delimiter text [, null_string text ] )'; o013 kafae09c25958 'SELECT ARRAY_TO_STRING ( 1 , 1 )' integer for anyarray and text; 42883 function array_to_string(integer, integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.array.array-to-string" = "ce339f34c9ac00ebffc442afb96cc4ac15780532c0a1c5de0c632d9724b62681"
+
+[review.definitions]
+"pg.functions.array.array-to-string" = "32d1b6634dcbc06607af1078c1fcf54e97d2c86d89cbac3aca9327317f7b24d4"
+
+[[review]]
+id = "pg-functions-050"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.array.trim-array",
+]
+note = "Documented use untested (wrong-kind operand): page signature 'trim_array ( array anyarray, n integer )'; o010 k81d909f888dd 'SELECT TRIM_ARRAY ( 1 , 1 )' only valid case fills anyarray with integer 1 (n integer is fine); 42883 function trim_array(integer, integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.array.trim-array" = "2cfbc881fc2164800c3169e4f314bb6c156130a96299a3d613341a3e20126bd6"
+
+[review.definitions]
+"pg.functions.array.trim-array" = "656f5ad86f9dc36b46b360edb9fb789703494461bca951d89557815011dd9822"
+
+[[review]]
+id = "pg-functions-051"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.array.unnest",
+]
+note = "Documented use untested (table function called outside FROM): page 'unnest ( anyarray, anyarray [, ... ] )' 'This form is only allowed in a query's FROM clause'; o015/o016/o011 k9e842f53fecf 'SELECT UNNEST ( ARRAY [ 1 ] , ARRAY [ 1 ] )', o010 kb26c000333bb (3 arrays) all in SELECT list; 42883 unnest(integer[], integer[])."
+
+[review.fingerprints]
+"pg.functions.array.unnest" = "ea1d9080c1ced0029a184c54327d1a6286a2a06eb879955d456eed05a3e647b7"
+
+[review.definitions]
+"pg.functions.array.unnest" = "fbbc08b56d098d8ba681621399d40a05526f7685cd75d15e79c1e232196f6920"
+
+[[review]]
+id = "pg-functions-052"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.binarystring.bit-count",
+]
+note = "Documented use untested (wrong-kind operand): page \"bit_count ( bytes bytea ) → bigint\"; only valid case o007 k327b1d412f05 `SELECT BIT_COUNT ( 1 )` fills bytes with integer 1, refused 42883 bit_count(integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.binarystring.bit-count" = "d930e1070fe37ed49b15aee517453102a70e9935e0e29d5087daaa19d9eb6b70"
+
+[review.definitions]
+"pg.functions.binarystring.bit-count" = "492a7ec10d8eb9799380c8fed1087b5f91f7135a061b11e24330da4796ce2936"
+
+[[review]]
+id = "pg-functions-053"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.binarystring.btrim",
+]
+note = "Documented use untested (wrong-kind operand): page \"btrim ( bytes bytea, bytesremoved bytea ) → bytea\"; only valid case o010/o011 kaa00e8962618 `SELECT BTRIM ( 1 , 1 )` fills both bytea args with integer 1, refused 42883 btrim(integer, integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.binarystring.btrim" = "fc52bdb0434b3022aac83f183637f5823a4ff0b231d9785594c95dc44adb0f69"
+
+[review.definitions]
+"pg.functions.binarystring.btrim" = "5ca1cd88c09a15ebcb3a97293eb39817d979314d1e44932c3db28c471939d054"
+
+[[review]]
+id = "pg-functions-054"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.binarystring.convert",
+]
+note = "Documented use untested (wrong-kind operand): page \"convert ( bytes bytea, src_encoding name, dest_encoding name )\"; only valid case o016/o017/o018 k1833f85dcf53 `SELECT CONVERT ( 1 , 1 , 1 )` fills bytea and name args with integer 1, refused 42883 convert(integer, integer, integer) (type)."
+
+[review.fingerprints]
+"pg.functions.binarystring.convert" = "65d3b6f59ecf64db5f86d64025dd3f6e339e96d70bda29335815f882cc3a1aa4"
+
+[review.definitions]
+"pg.functions.binarystring.convert" = "5a071d85e52ad64e161d0ba124151c768a0b8b89c98a86b858b673ec7ae5aa90"
+
+[[review]]
+id = "pg-functions-055"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.binarystring.convert-from",
+]
+note = "Documented use untested (wrong-kind operand): page \"convert_from ( bytes bytea, src_encoding name ) → text\"; only valid case o012/o013 k3d2f1d6de4d3 `SELECT CONVERT_FROM ( 1 , 1 )` fills bytea and name with integer 1, refused 42883 convert_from(integer, integer) (type)."
+
+[review.fingerprints]
+"pg.functions.binarystring.convert-from" = "3e502b056c8eb2568be951ea4ef1c3f747c43af91d21719f5b428beaabcaca35"
+
+[review.definitions]
+"pg.functions.binarystring.convert-from" = "a5f5cd285d62844b8bdb307d53204492e14bc84eb471c80c2a592a0bf8971596"
+
+[[review]]
+id = "pg-functions-056"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.binarystring.convert-to",
+]
+note = "Documented use untested (wrong-kind operand): page \"convert_to ( string text, dest_encoding name ) → bytea\"; only valid case o012/o013 k4480a31ec151 `SELECT CONVERT_TO ( 1 , 1 )` fills text and name with integer 1, refused 42883 convert_to(integer, integer) (type)."
+
+[review.fingerprints]
+"pg.functions.binarystring.convert-to" = "5cdc1ce34cc3d489de9cc641f806af310835b6b26cca4fc55e69e6effc464cf3"
+
+[review.definitions]
+"pg.functions.binarystring.convert-to" = "647433ca2b17b2fe84cb85f2480638f9b7570e6cb58242b812fdea6da2027d7e"
+
+[[review]]
+id = "pg-functions-057"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.binarystring.decode",
+]
+note = "Documented use untested (wrong-kind operand): page \"decode ( string text, format text ) → bytea\"; only valid case o010/o011 k496ae0fa0d84 `SELECT DECODE ( 1 , 1 )` fills both text args with integer 1, refused 42883 decode(integer, integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.binarystring.decode" = "23630b2de4c8b5d436f41a54f61afc8ec9660cec0482f007d7a872cbfe775fd8"
+
+[review.definitions]
+"pg.functions.binarystring.decode" = "20c4fa121172998ed9711d3aef711623c2bd732636cb4a6da13032b4dc949f1a"
+
+[[review]]
+id = "pg-functions-058"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.binarystring.encode",
+]
+note = "Documented use untested (wrong-kind operand): page \"encode ( bytes bytea, format text ) → text\"; only valid case o010/o011 k9d4b062cfbb9 `SELECT ENCODE ( 1 , 1 )` fills bytea and text with integer 1, refused 42883 encode(integer, integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.binarystring.encode" = "021efaefde1f5bb3fc88a292d93ac52a568e9a87d4d2c2f4e9e96baadff58498"
+
+[review.definitions]
+"pg.functions.binarystring.encode" = "a96c0310b5c3bb88a532996d98db1a148e739bcdd88688b60184834f5f5952b0"
+
+[[review]]
+id = "pg-functions-059"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.binarystring.get-bit",
+]
+note = "Documented use untested (wrong-kind operand): page \"get_bit ( bytes bytea, n bigint ) → integer\"; only valid case o010 kd0d1a0fc369d `SELECT GET_BIT ( 1 , 1 )` fills bytes bytea with integer 1 (n is fine), refused 42883 get_bit(integer, integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.binarystring.get-bit" = "f95215e9d37dded7d30cc845fdbb27f9e5297c610bdf13bbb173345ba59212a4"
+
+[review.definitions]
+"pg.functions.binarystring.get-bit" = "3497431da12df93461b5879b574e655bb25e39c2e2e879d7e206d83d1cce6cba"
+
+[[review]]
+id = "pg-functions-060"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.binarystring.get-byte",
+]
+note = "Documented use untested (wrong-kind operand): page \"get_byte ( bytes bytea, n integer ) → integer\"; only valid case o010 k353974df4315 `SELECT GET_BYTE ( 1 , 1 )` fills bytes bytea with integer 1 (n is fine), refused 42883 get_byte(integer, integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.binarystring.get-byte" = "f60d8f4bb0121b46b55c8afe7603b3c1ac475c7c3a1c2d9056e8efa64dd5220d"
+
+[review.definitions]
+"pg.functions.binarystring.get-byte" = "57bfdea3b9ff9ab61e0702117601bb431a56b76b0d6f57b3f72bae5b07c44dc5"
+
+[[review]]
+id = "pg-functions-061"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.binarystring.ltrim",
+]
+note = "Documented use untested (wrong-kind operand): page \"ltrim ( bytes bytea, bytesremoved bytea ) → bytea\"; only valid case o010/o011 k17b7d5dfbe9e `SELECT LTRIM ( 1 , 1 )` fills both bytea args with integer 1, refused 42883 ltrim(integer, integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.binarystring.ltrim" = "3e047647a32206d84552523603656afbb3c4f741916ee96ac47648dce3362da3"
+
+[review.definitions]
+"pg.functions.binarystring.ltrim" = "bf10c73db83c5aaf23b2a435f64aaffede7846ee5a39831c9acd435ef0cc1c85"
+
+[[review]]
+id = "pg-functions-062"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.binarystring.overlay-placing-from",
+]
+note = "Documented use untested (wrong-kind operand): page \"overlay ( bytes bytea PLACING newsubstring bytea FROM start integer ...)\"; only valid case o019/o020 k4a0903ac52f2 `SELECT OVERLAY ( 1 PLACING 1 FROM 1 )` fills both bytea args with integer 1, refused 42883 overlay(integer, integer, integer) (type)."
+
+[review.fingerprints]
+"pg.functions.binarystring.overlay-placing-from" = "c23544ffaf5b23b6233ea9ebf7eb1d81cd670a01a9c28efbb4b63fc81d53bce0"
+
+[review.definitions]
+"pg.functions.binarystring.overlay-placing-from" = "b92ccbbb36f5c1d7fc915093fe1a48f5bebe86d0fa9aa02da9ca2628ad4dfb13"
+
+[[review]]
+id = "pg-functions-063"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.binarystring.position-in",
+]
+note = "Documented use untested (wrong-kind operand): page \"position ( substring bytea IN bytes bytea ) → integer\"; only valid case o011/o012 kd41ba3936a78 `SELECT POSITION ( 1 IN 1 )` fills both bytea args with integer 1, refused 42883 position(integer, integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.binarystring.position-in" = "de2bb843ef0fc6a987c72bdcd4bb0d3be45f6ce4c9db67fdd6fe2581e275e100"
+
+[review.definitions]
+"pg.functions.binarystring.position-in" = "6292e0e96066054eeda8266c00d3ffbf27ce0baf7ce4aaccc49da733f3ae47f2"
+
+[[review]]
+id = "pg-functions-064"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.binarystring.rtrim",
+]
+note = "Documented use untested (wrong-kind operand): page \"rtrim ( bytes bytea, bytesremoved bytea ) → bytea\"; only valid case o010/o011 k5975bf4ad327 `SELECT RTRIM ( 1 , 1 )` fills both bytea args with integer 1, refused 42883 rtrim(integer, integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.binarystring.rtrim" = "53faa8a034d5d323d1dc936c113d32af1df3f048f3cee306e111acb65f588ea2"
+
+[review.definitions]
+"pg.functions.binarystring.rtrim" = "47dc2cf5f3faac68093eccdd944e7e71dd33c6a9eaff434cd3677c20abeeab8c"
+
+[[review]]
+id = "pg-functions-065"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.binarystring.set-bit",
+]
+note = "Documented use untested (wrong-kind operand): page \"set_bit ( bytes bytea, n bigint, newvalue integer ) → bytea\"; only valid case o012 k67e537fbce76 `SELECT SET_BIT ( 1 , 1 , 1 )` fills bytes bytea with integer 1, refused 42883 set_bit(integer, integer, integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.binarystring.set-bit" = "cf5fff966f0580db46afb4b458e90f4087e416d144d6b127f673fbbfbefabdf7"
+
+[review.definitions]
+"pg.functions.binarystring.set-bit" = "0b757fe8782038fa9ffc6403773dee7ada280e786f0f897836ac040fbba1d33d"
+
+[[review]]
+id = "pg-functions-066"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.binarystring.set-byte",
+]
+note = "Documented use untested (wrong-kind operand): page \"set_byte ( bytes bytea, n integer, newvalue integer ) → bytea\"; only valid case o012 kd88bc7e46c80 `SELECT SET_BYTE ( 1 , 1 , 1 )` fills bytes bytea with integer 1, refused 42883 set_byte(integer, integer, integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.binarystring.set-byte" = "c8133b27ac45f684de319e67cc0d45774115c0259e253c5d20bfb60731f31dba"
+
+[review.definitions]
+"pg.functions.binarystring.set-byte" = "20041e06e293b0ffab7b52ba04221cf2da6115097e2174182f40bb484d67ff39"
+
+[[review]]
+id = "pg-functions-067"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.binarystring.substr",
+]
+note = "Documented use untested (wrong-kind operand): page \"substr ( bytes bytea, start integer [, count integer ] ) → bytea\"; only valid cases for bytes, o013 k62c801e400b8 `SELECT SUBSTR ( 1 , 1 )` (and k2b40c69d0c79), fill it with integer 1, refused 42883 substr(integer, integer) (type)."
+
+[review.fingerprints]
+"pg.functions.binarystring.substr" = "cf4570a1f034a807edc3810159f3932fc3174c3e30e061a929dabde0439dd084"
+
+[review.definitions]
+"pg.functions.binarystring.substr" = "218f79c5c36181aad64aad70d546a10cadea563b8ad867c63b4026cff5f8cb07"
+
+[[review]]
+id = "pg-functions-068"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.binarystring.substring",
+]
+note = "Documented use untested (wrong-kind operand): page \"substring ( bytes bytea [ FROM start integer ] [ FOR count integer ] )\"; only valid cases for bytes, o017 k7e89b3c3886b `SELECT SUBSTRING ( 1 )` (and k8c985885c893), fill it with integer 1, refused 42883 substring(integer) (type)."
+
+[review.fingerprints]
+"pg.functions.binarystring.substring" = "f017466fb523a92d784483199f6aaedcc891832da642db2f0f08ea41a951f185"
+
+[review.definitions]
+"pg.functions.binarystring.substring" = "c0c0af130a8282884302fc2b51369116b7bdf50d88f4cb2f9f04306829938876"
+
+[[review]]
+id = "pg-functions-069"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.binarystring.trim",
+]
+note = "Documented use untested (wrong-kind operand): page \"trim ( [ LEADING | TRAILING | BOTH ] [ FROM ] bytes bytea, bytesremoved bytea )\"; every valid case, e.g. o017/o018 kb4f54c0b4055 `SELECT TRIM ( 1 , 1 )`, fills both bytea args with integer 1, refused 42883 btrim(integer, integer) (type)."
+
+[review.fingerprints]
+"pg.functions.binarystring.trim" = "b28a0b2347653528df99fc5d0be348f97fa1b17d9d7c54cd81dc831287e5044f"
+
+[review.definitions]
+"pg.functions.binarystring.trim" = "c556545cbe397f636a12927d48431bd047143552832299a3732bd8c731b5abbe"
+
+[[review]]
+id = "pg-functions-070"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.binarystring.trim-from",
+]
+note = "Documented use untested (wrong-kind operand): page \"trim ( [ LEADING | TRAILING | BOTH ] bytesremoved bytea FROM bytes bytea )\"; every valid case, e.g. o016/o017 k2ba79c01ca50 `SELECT TRIM ( 1 FROM 1 )`, fills both bytea args with integer 1, refused 42883 btrim(integer, integer) (type)."
+
+[review.fingerprints]
+"pg.functions.binarystring.trim-from" = "307765ff8a981a182c6419150d290f7dad107fb171e86f641fc7f784759b4f0f"
+
+[review.definitions]
+"pg.functions.binarystring.trim-from" = "cc013591aa78aef069d33ecff284ae75e3c39140e0fff4fc3b5e63549d8dec40"
+
+[[review]]
+id = "pg-functions-071"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.bitstring.get-bit",
+]
+note = "Documented use untested (wrong-kind operand): page \"get_bit ( bits bit, n integer ) → integer\"; only valid case o010 kd0d1a0fc369d `SELECT GET_BIT ( 1 , 1 )` fills bits bit with integer 1, refused 42883 get_bit(integer, integer) (type). Stricter reading: page allows only explicit integer-to-bit casts."
+
+[review.fingerprints]
+"pg.functions.bitstring.get-bit" = "f95215e9d37dded7d30cc845fdbb27f9e5297c610bdf13bbb173345ba59212a4"
+
+[review.definitions]
+"pg.functions.bitstring.get-bit" = "078f7e531116d661261d8c125f5e632ff160a25b57bd6b5f7f22f741f776af80"
+
+[[review]]
+id = "pg-functions-072"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.bitstring.overlay-placing-from",
+]
+note = "Documented use untested (wrong-kind operand): page \"overlay ( bits bit PLACING newsubstring bit FROM start integer ...)\"; only valid case o019/o020 k4a0903ac52f2 `SELECT OVERLAY ( 1 PLACING 1 FROM 1 )` fills bit args with integer 1, refused 42883 (type). Stricter reading: int-to-bit cast is explicit."
+
+[review.fingerprints]
+"pg.functions.bitstring.overlay-placing-from" = "c23544ffaf5b23b6233ea9ebf7eb1d81cd670a01a9c28efbb4b63fc81d53bce0"
+
+[review.definitions]
+"pg.functions.bitstring.overlay-placing-from" = "52f11e8a0d16db4f03429654ff26221ac056edec3b98fa62e0fdaecd2b95cbe4"
+
+[[review]]
+id = "pg-functions-073"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.bitstring.position-in",
+]
+note = "Documented use untested (wrong-kind operand): page \"position ( substring bit IN bits bit ) → integer\"; only valid case o011/o012 kd41ba3936a78 `SELECT POSITION ( 1 IN 1 )` fills both bit args with integer 1, refused 42883 position(integer, integer) (type). Stricter reading: int-to-bit cast is explicit."
+
+[review.fingerprints]
+"pg.functions.bitstring.position-in" = "de2bb843ef0fc6a987c72bdcd4bb0d3be45f6ce4c9db67fdd6fe2581e275e100"
+
+[review.definitions]
+"pg.functions.bitstring.position-in" = "ef78a9dbf381475fcaa0c85bcd2fc954fd58df52ba8d88d2d30fcb0d04f998c4"
+
+[[review]]
+id = "pg-functions-074"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.bitstring.set-bit",
+]
+note = "Documented use untested (wrong-kind operand): page \"set_bit ( bits bit, n integer, newvalue integer ) → bit\"; only valid case o012 k67e537fbce76 `SELECT SET_BIT ( 1 , 1 , 1 )` fills bits bit with integer 1, refused 42883 set_bit(integer, integer, integer) (type). Stricter reading: int-to-bit cast is explicit."
+
+[review.fingerprints]
+"pg.functions.bitstring.set-bit" = "cf5fff966f0580db46afb4b458e90f4087e416d144d6b127f673fbbfbefabdf7"
+
+[review.definitions]
+"pg.functions.bitstring.set-bit" = "e545cf57e8e0d74b2cbb73f8b476823cf30fe6d9623aadf9a8304b0b587e65c8"
+
+[[review]]
+id = "pg-functions-075"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.bitstring.substring",
+]
+note = "Documented use untested (wrong-kind operand): page \"substring ( bits bit [ FROM start integer ] [ FOR count integer ] )\"; only valid cases for bits, o017 k7e89b3c3886b `SELECT SUBSTRING ( 1 )` (and k8c985885c893), fill it with integer 1, refused 42883 (type). Stricter reading: int-to-bit cast is explicit."
+
+[review.fingerprints]
+"pg.functions.bitstring.substring" = "f017466fb523a92d784483199f6aaedcc891832da642db2f0f08ea41a951f185"
+
+[review.definitions]
+"pg.functions.bitstring.substring" = "b0533eff1365e637a046215b26aa0589a3364127d1c416e9580a447b4334d0af"
+
+[[review]]
+id = "pg-functions-076"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.comparison.num-nonnulls",
+]
+note = "Documented use untested (stricter reading, VARIADIC class): the signature is VARIADIC \"any\" and the page calls it with a plain list, but the only valid case passes VARIADIC 1, refused 42804 \"VARIADIC argument must be an array\"; the call keyword is a grammar artifact."
+
+[review.fingerprints]
+"pg.functions.comparison.num-nonnulls" = "76778786b4fbde2aedf81ac6dc4477794e592adc26435f5d015a53fb7da89812"
+
+[review.definitions]
+"pg.functions.comparison.num-nonnulls" = "d66d953f19f32a994dcc489dfcf4eb328fead23de1034a9b3ed7e237beadc39c"
+
+[[review]]
+id = "pg-functions-077"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.comparison.num-nulls",
+]
+note = "Documented use untested (stricter reading, VARIADIC class): the signature is VARIADIC \"any\" and the page calls it with a plain list, but the only valid case passes VARIADIC 1, refused 42804 \"VARIADIC argument must be an array\"; the call keyword is a grammar artifact."
+
+[review.fingerprints]
+"pg.functions.comparison.num-nulls" = "5390725de013f8512f58a455da5f12536bf0ecd94ffd6f6fe0441ebd1bc56096"
+
+[review.definitions]
+"pg.functions.comparison.num-nulls" = "d2e018c46d1a05e23b42ca6374cce35b3103eff02031e21dc853435fefd2b0bd"
+
+[[review]]
+id = "pg-functions-078"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.datatype-xml.xmlserialize-as",
+]
+note = "Documented use untested (wrong-kind operand): page prose \"producing a character string value from xml, uses the function xmlserialize\" types value as xml; only valid case o005 kc2ba0161970a `SELECT XMLSERIALIZE ( DOCUMENT 1 AS INT )` fills it with integer 1, refused 42804 must be type xml, not integer."
+
+[review.fingerprints]
+"pg.functions.datatype-xml.xmlserialize-as" = "130ce0f24d9af4c474bfd14f88d6ab83d8f9ce7c8b1234ce0cca237269f82245"
+
+[review.definitions]
+"pg.functions.datatype-xml.xmlserialize-as" = "bda58c1a89accdafef5d441d073ab845969268d6ddc9ab376345d0e579f2dfec"
+
+[[review]]
+id = "pg-functions-079"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.acldefault",
+]
+note = "Documented use untested (wrong-kind operand): page \"acldefault ( type \"char\", ownerId oid )\", type \"must be one of 'c' ... 'T'\"; only valid case o010 k877febe50655 `SELECT ACLDEFAULT ( 1 , 1 )` fills type with integer 1 (oid is fine), refused 42883 acldefault(integer, integer) (type)."
+
+[review.fingerprints]
+"pg.functions.info.acldefault" = "36b8fe60bd333330bffe6895f49e21f58c80021f79e8e1120ff42096634ae240"
+
+[review.definitions]
+"pg.functions.info.acldefault" = "f9e6762187597a362bff100d19fb75688b67344237a4e7cbf69c1cacb5eb7c44"
+
+[[review]]
+id = "pg-functions-080"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.current-schemas",
+]
+note = "Documented use untested (wrong-kind operand): page \"current_schemas ( include_implicit boolean ) → name[]\"; only valid case o007 kf308bde95196 `SELECT CURRENT_SCHEMAS ( 1 )` fills the boolean with integer 1, refused 42883 current_schemas(integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.info.current-schemas" = "d06f01ce90be03af5f2e85f06d7ec70a5667a1438b377503fcdb40eeac65fcc9"
+
+[review.definitions]
+"pg.functions.info.current-schemas" = "59c72cdd5bebb109b74ed10a4900cab166147c25c5eca75e57f45e96d6b3a50e"
+
+[[review]]
+id = "pg-functions-081"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.has-any-column-privilege",
+]
+note = "Documented use untested (wrong-kind operand): page \"privilege text\", prose \"specified by a text string\"; only valid case o035 kf33402705311 `SELECT HAS_ANY_COLUMN_PRIVILEGE ( 1 , 1 )` fills privilege with integer 1, refused 42883 has_any_column_privilege(integer, integer) (type)."
+
+[review.fingerprints]
+"pg.functions.info.has-any-column-privilege" = "0a8c852d4e44e1b091ad6cfb8eb65129ac9904a77bf888cc6aefdecffd34c453"
+
+[review.definitions]
+"pg.functions.info.has-any-column-privilege" = "2cbced122ffa8c5ca20f277269c6a6b20d6ea64a0d0ceb758f167df017a846ab"
+
+[[review]]
+id = "pg-functions-082"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.has-column-privilege",
+]
+note = "Documented use untested (wrong-kind operand): page \"privilege text\", prose \"specified by a text string\"; only valid cases for privilege, o046 k933587a12073 `SELECT HAS_COLUMN_PRIVILEGE ( 1 , 1 , 1 )` (and k48ac8d2b647a), fill it with integer 1, refused 42883 (type)."
+
+[review.fingerprints]
+"pg.functions.info.has-column-privilege" = "62bf2b796770021d91b5e12163ffcf33d38566e3ef16be1e467b152413a04367"
+
+[review.definitions]
+"pg.functions.info.has-column-privilege" = "276128b412d43abbb6b8c941c24d492016a717354891df42ba085e5d05e24dc5"
+
+[[review]]
+id = "pg-functions-083"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.has-database-privilege",
+]
+note = "Documented use untested (wrong-kind operand): page \"privilege text\", prose \"specified by a text string\"; only valid case o033 kba7eeadc557f `SELECT HAS_DATABASE_PRIVILEGE ( 1 , 1 )` fills privilege with integer 1, refused 42883 has_database_privilege(integer, integer) (type)."
+
+[review.fingerprints]
+"pg.functions.info.has-database-privilege" = "1e934dd5d29bbd73348f75789114139f49ca7a6b5ee3bb68ca47f78a14f91dcf"
+
+[review.definitions]
+"pg.functions.info.has-database-privilege" = "5b6d4faee2d7d6d5528340ac4bb1f748d29e37febea203aa6558171b933bb85e"
+
+[[review]]
+id = "pg-functions-084"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.has-foreign-data-wrapper-privilege",
+]
+note = "Documented use untested (wrong-kind operand): page \"privilege text\", prose \"specified by a text string\"; only valid case o033 k2d62f672ac9a `SELECT HAS_FOREIGN_DATA_WRAPPER_PRIVILEGE ( 1 , 1 )` fills privilege with integer 1, refused 42883 (type)."
+
+[review.fingerprints]
+"pg.functions.info.has-foreign-data-wrapper-privilege" = "e1620c38e3c649b91a9ef9392ecfd7a98433d8b822d30d3b001c0f34b6d1ca74"
+
+[review.definitions]
+"pg.functions.info.has-foreign-data-wrapper-privilege" = "3492e08c5b28b14b69483f8e779358ff777e2fbe4e5fabcc41181f994be79f2f"
+
+[[review]]
+id = "pg-functions-085"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.has-function-privilege",
+]
+note = "Documented use untested (wrong-kind operand): page \"privilege text\", prose \"specified by a text string\"; only valid case o033 kb7129e524f53 `SELECT HAS_FUNCTION_PRIVILEGE ( 1 , 1 )` fills privilege with integer 1, refused 42883 has_function_privilege(integer, integer) (type)."
+
+[review.fingerprints]
+"pg.functions.info.has-function-privilege" = "370db42943fbee098039e4a5bd7c21bf2e532ed4f0f13856e087559742afac0e"
+
+[review.definitions]
+"pg.functions.info.has-function-privilege" = "36a34941d0acf2e745df7b9a5efe529fcb4b2077f3a7168bebf44f7ae42354ae"
+
+[[review]]
+id = "pg-functions-086"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.has-language-privilege",
+]
+note = "Documented use untested (wrong-kind operand): page \"privilege text\", prose \"specified by a text string\"; only valid case o033 kf9665ea09859 `SELECT HAS_LANGUAGE_PRIVILEGE ( 1 , 1 )` fills privilege with integer 1, refused 42883 has_language_privilege(integer, integer) (type)."
+
+[review.fingerprints]
+"pg.functions.info.has-language-privilege" = "1cc76b4d534392f58b242d61393a8899c5800f4717a02932b46aab552bae878c"
+
+[review.definitions]
+"pg.functions.info.has-language-privilege" = "7f2c7aa7fe212a64d8112172fc40b41f431b8b8754a12ed630a146aa3f1e15bf"
+
+[[review]]
+id = "pg-functions-087"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.has-largeobject-privilege",
+]
+note = "Documented use untested (wrong-kind operand): page \"privilege text\", prose \"specified by a text string\"; only valid case o027 k6c9edb221003 `SELECT HAS_LARGEOBJECT_PRIVILEGE ( 1 , 1 )` fills privilege with integer 1, refused 42883 has_largeobject_privilege(integer, integer) (type)."
+
+[review.fingerprints]
+"pg.functions.info.has-largeobject-privilege" = "b484a1c8d140d08bc0f05a611d1055235b7e774f10ebf22bc37b61c1dd2da587"
+
+[review.definitions]
+"pg.functions.info.has-largeobject-privilege" = "940a2299fb49776bf3f110e9366a1ef7b80cc42aea4965bce8e1de3ce8c9fdca"
+
+[[review]]
+id = "pg-functions-088"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.has-parameter-privilege",
+]
+note = "Documented use untested (wrong-kind operand): page \"parameter text, privilege text\"; only valid case o026/o027 kb57183deb9ed `SELECT HAS_PARAMETER_PRIVILEGE ( 1 , 1 )` fills both text args with integer 1, refused 42883 has_parameter_privilege(integer, integer) (type)."
+
+[review.fingerprints]
+"pg.functions.info.has-parameter-privilege" = "b53c673a106052527de3108e634af7582a36b58a05c596906504472b18f45da0"
+
+[review.definitions]
+"pg.functions.info.has-parameter-privilege" = "340b96d025e93cf230c5dcb454bf95ddd75c056cd1d7169abafee863a5d34d31"
+
+[[review]]
+id = "pg-functions-089"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.has-schema-privilege",
+]
+note = "Documented use untested (wrong-kind operand): page \"privilege text\", prose \"specified by a text string\"; only valid case o033 k4345a4ce2d4c `SELECT HAS_SCHEMA_PRIVILEGE ( 1 , 1 )` fills privilege with integer 1, refused 42883 has_schema_privilege(integer, integer) (type)."
+
+[review.fingerprints]
+"pg.functions.info.has-schema-privilege" = "097aec6726fe96023b410619fc004a62e8974a3e375a7d685eec1b95269e3a8c"
+
+[review.definitions]
+"pg.functions.info.has-schema-privilege" = "81ffff0a00e0a2b8c04de57b919e48631e2e37ed1d517af2ebbd2285bdb9faf0"
+
+[[review]]
+id = "pg-functions-090"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.has-sequence-privilege",
+]
+note = "Documented use untested (wrong-kind operand): page \"privilege text\", prose \"specified by a text string\"; only valid case o033 k42bd3b0838c5 `SELECT HAS_SEQUENCE_PRIVILEGE ( 1 , 1 )` fills privilege with integer 1, refused 42883 has_sequence_privilege(integer, integer) (type)."
+
+[review.fingerprints]
+"pg.functions.info.has-sequence-privilege" = "fcb81b3d38e89cc250480b0e6053b33be8ac07e7fed166cda4f6f68b6c008603"
+
+[review.definitions]
+"pg.functions.info.has-sequence-privilege" = "9b1b515fc5eebe727ffba7eaf94d3d23d0915cf63ce147ee104fce22e6639e62"
+
+[[review]]
+id = "pg-functions-091"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.has-server-privilege",
+]
+note = "Documented use untested (wrong-kind operand): page \"privilege text\", prose \"specified by a text string\"; only valid case o033 ka2e67db6b836 `SELECT HAS_SERVER_PRIVILEGE ( 1 , 1 )` fills privilege with integer 1, refused 42883 has_server_privilege(integer, integer) (type)."
+
+[review.fingerprints]
+"pg.functions.info.has-server-privilege" = "90d1b123b1477e58747f65512b93c5b6810129c9337e90e968932cccb3bac478"
+
+[review.definitions]
+"pg.functions.info.has-server-privilege" = "59ed37847706b188910db9fd9b552f94d7f6a925f19e1045e69b138c51b8e5da"
+
+[[review]]
+id = "pg-functions-092"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.has-table-privilege",
+]
+note = "Documented use untested (wrong-kind operand): page \"privilege text\", prose \"specified by a text string\"; only valid case o033 kd454fd07c28b `SELECT HAS_TABLE_PRIVILEGE ( 1 , 1 )` fills privilege with integer 1, refused 42883 has_table_privilege(integer, integer) (type)."
+
+[review.fingerprints]
+"pg.functions.info.has-table-privilege" = "d8dd45725035edede3f8645aa1f452a46e2f434fc72bd236420c00a6b8f409c8"
+
+[review.definitions]
+"pg.functions.info.has-table-privilege" = "b6b137c8ff9911c34783511e14143caabca0fab115d7cac4e1204755a42a3302"
+
+[[review]]
+id = "pg-functions-093"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.has-tablespace-privilege",
+]
+note = "Documented use untested (wrong-kind operand): page \"privilege text\", prose \"specified by a text string\"; only valid case o033 kbacafb097315 `SELECT HAS_TABLESPACE_PRIVILEGE ( 1 , 1 )` fills privilege with integer 1, refused 42883 has_tablespace_privilege(integer, integer) (type)."
+
+[review.fingerprints]
+"pg.functions.info.has-tablespace-privilege" = "e331f4bdc5353ce54f211a4675536b47a96abc7c18f807dbb0e24b00f4aeca8a"
+
+[review.definitions]
+"pg.functions.info.has-tablespace-privilege" = "f5f9a4028bf4685ab151693c8e00f05e161f7b9c94080d7b1260e6574fb86420"
+
+[[review]]
+id = "pg-functions-094"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.has-type-privilege",
+]
+note = "Documented use untested (wrong-kind operand): page \"privilege text\", prose \"specified by a text string\"; only valid case o033 kc6aacf200783 `SELECT HAS_TYPE_PRIVILEGE ( 1 , 1 )` fills privilege with integer 1, refused 42883 has_type_privilege(integer, integer) (type)."
+
+[review.fingerprints]
+"pg.functions.info.has-type-privilege" = "6737bec098f0991dd06d07d49930d78654cff6044dda88a623af0bb68ecdd9e1"
+
+[review.definitions]
+"pg.functions.info.has-type-privilege" = "d2e3389df9f5fe2b52e15b208da605f77f5aec70971369f2c37dd94d5fbc3309"
+
+[[review]]
+id = "pg-functions-095"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.makeaclitem",
+]
+note = "Documented use untested (wrong-kind operand): page \"makeaclitem ( grantee oid, grantor oid, privileges text, is_grantable boolean )\"; only valid case o016/o017 kd0e9130370dc `SELECT MAKEACLITEM ( 1 , 1 , 1 , 1 )` fills text and boolean with integer 1, refused 42883 (type)."
+
+[review.fingerprints]
+"pg.functions.info.makeaclitem" = "8c01b458b302de70ed610e0890f589a9646e6c43fd77932bf3713f6322e88a35"
+
+[review.definitions]
+"pg.functions.info.makeaclitem" = "ac474af0ce3a3d84317028fff2af3499a3ae20199c1077be713e157f797ef752"
+
+[[review]]
+id = "pg-functions-096"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.obj-description",
+]
+note = "Documented use untested (wrong-kind operand): page \"obj_description ( object oid, catalog name )\"; only valid case o016 k6a0fed472500 `SELECT OBJ_DESCRIPTION ( 1 , 1 )` fills catalog name with integer 1, refused 42883 (type); k8c9c2a8973de `OBJ_DESCRIPTION ( 1 )` accepted, so oid 1 is fine."
+
+[review.fingerprints]
+"pg.functions.info.obj-description" = "62dded2212b2854a1d188f2dffaf8654255861db424c07cc6bad28ade415ac96"
+
+[review.definitions]
+"pg.functions.info.obj-description" = "7362667e9858da066be65bdbf3840877ad859db0e8243e8e4221a1c6c170c105"
+
+[[review]]
+id = "pg-functions-097"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.pg-char-to-encoding",
+]
+note = "Documented use untested (wrong-kind operand): page \"pg_char_to_encoding ( encoding name ) → integer\"; only valid case o009 k85b2f83331b1 `SELECT PG_CHAR_TO_ENCODING ( 1 )` fills the name arg with integer 1, refused 42883 function pg_char_to_encoding(integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.info.pg-char-to-encoding" = "6330663109eaa5240d7ce4c67f9c35194eec09f8be4785b15cde2c158e54f366"
+
+[review.definitions]
+"pg.functions.info.pg-char-to-encoding" = "28d78259f338932eac2356ae0c0401c2390ee667f1bd38652781c49b21141781"
+
+[[review]]
+id = "pg-functions-098"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.pg-get-expr",
+]
+note = "Documented use untested (wrong-kind operand): page \"pg_get_expr ( expr pg_node_tree, relation oid [, pretty boolean ] )\"; only valid cases o005/o014 kfc0a3fdf8f74 `SELECT PG_GET_EXPR ( 1 , 1 )`, kd8db1daaea56 `( 1 , 1 , 1 )` fill pg_node_tree and boolean with integer 1, refused 42883 (type)."
+
+[review.fingerprints]
+"pg.functions.info.pg-get-expr" = "39d406f62a6b43f08a9d7b04c9fd10687bc131d186702d900520aa92a1e72a19"
+
+[review.definitions]
+"pg.functions.info.pg-get-expr" = "640571e9ff5cf66d829f3ad89b8d8879f5a123c2a261300c6a7fded38b518770"
+
+[[review]]
+id = "pg-functions-099"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.pg-get-multixact-members",
+]
+note = "Documented use untested (wrong-kind operand): page \"pg_get_multixact_members ( multixid xid )\"; only valid case o014 k1133d9a78aa1 `SELECT PG_GET_MULTIXACT_MEMBERS ( 1 )` fills xid with integer 1, refused 42883 function ...(integer) does not exist. Stricter reading: integer is not xid (no implicit cast)."
+
+[review.fingerprints]
+"pg.functions.info.pg-get-multixact-members" = "88747ec0181b6c20dc73b60a57e3696f6ac9d5ba02f59fc35c65c33cd3fe7375"
+
+[review.definitions]
+"pg.functions.info.pg-get-multixact-members" = "f4850070c9b8adaf921f7b68519b838095b2f280caf5b6c0f639bbe40097ab85"
+
+[[review]]
+id = "pg-functions-100"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.pg-get-object-address",
+]
+note = "Documented use untested (wrong-kind operand): page \"pg_get_object_address ( type text, object_names text[], object_args text[] )\"; only valid case o022-o024 k5f31cc3a4cdf `SELECT PG_GET_OBJECT_ADDRESS ( 1 , 1 , 1 )` fills text and text[] with integer 1, refused 42883 (type)."
+
+[review.fingerprints]
+"pg.functions.info.pg-get-object-address" = "b4a70a4a821eb21cb47fd70ea8b9f62ad125359a00d603886cb78da6c8fb2d63"
+
+[review.definitions]
+"pg.functions.info.pg-get-object-address" = "513404b836505f009d7a57a93009c17338d44aa4ac93f21de6b7d4584d3afe41"
+
+[[review]]
+id = "pg-functions-101"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.pg-get-serial-sequence",
+]
+note = "Documented use untested (wrong-kind operand): page \"pg_get_serial_sequence ( table text, column text )\"; only valid case o012/o013 kd0f3de5b9331 `SELECT PG_GET_SERIAL_SEQUENCE ( 1 , 1 )` fills both text args with integer 1, refused 42883 function ...(integer, integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.info.pg-get-serial-sequence" = "0f96b694ea515bd284d7df892e0e8c812573e0f1d9abc4498f5dccd2dfa4e2e1"
+
+[review.definitions]
+"pg.functions.info.pg-get-serial-sequence" = "0c50619dfa46395abcc5450f3da61d38426fa218c8db426eb2b51496872d445e"
+
+[[review]]
+id = "pg-functions-102"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.pg-has-role",
+]
+note = "Documented use untested (wrong-kind operand): page \"pg_has_role ( [ user name or oid, ] role text or oid, privilege text )\"; privilege text only filled by integer 1, e.g. o033 k6619a70f5028 `SELECT PG_HAS_ROLE ( 1 , 1 )`, refused 42883 (type); other privilege cases fail 42703 on v1."
+
+[review.fingerprints]
+"pg.functions.info.pg-has-role" = "698f6575ea6d7513b943431c32b3bc2778255b1c3988115ded8815650f92d047"
+
+[review.definitions]
+"pg.functions.info.pg-has-role" = "b3de933aeefd2e351164e81e596dc022bf09609037f54839a0e65fee88d614da"
+
+[[review]]
+id = "pg-functions-103"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.pg-index-column-has-property",
+]
+note = "Documented use untested (wrong-kind operand): page \"pg_index_column_has_property ( index regclass, column integer, property text )\"; only valid case o018 kca109eab19d7 `SELECT PG_INDEX_COLUMN_HAS_PROPERTY ( 1 , 1 , 1 )` fills property text with integer 1, refused 42883 (type)."
+
+[review.fingerprints]
+"pg.functions.info.pg-index-column-has-property" = "337e0c05f6ad51cb30244f5419292a285168fe078481e4e1011c99b1752c6f4f"
+
+[review.definitions]
+"pg.functions.info.pg-index-column-has-property" = "b70cd18fd9778010169b2f0a2765f057539c2fa5ba48fcedf666c15400b253ef"
+
+[[review]]
+id = "pg-functions-104"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.pg-index-has-property",
+]
+note = "Documented use untested (wrong-kind operand): page \"pg_index_has_property ( index regclass, property text )\"; only valid case o011 k087b664831f8 `SELECT PG_INDEX_HAS_PROPERTY ( 1 , 1 )` fills property text with integer 1, refused 42883 function ...(integer, integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.info.pg-index-has-property" = "3807b0cfc226d235193fa30f51886c8dc9a05fb41dda46978eeef0c79d6f8a59"
+
+[review.definitions]
+"pg.functions.info.pg-index-has-property" = "5dba9bd11f5ca6f2b60d932d152fa97b46c912977f613afb798096bd8a6e9bfd"
+
+[[review]]
+id = "pg-functions-105"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.pg-indexam-has-property",
+]
+note = "Documented use untested (wrong-kind operand): page \"pg_indexam_has_property ( am oid, property text )\"; only valid case o011 k4d663be20531 `SELECT PG_INDEXAM_HAS_PROPERTY ( 1 , 1 )` fills property text with integer 1, refused 42883 function ...(integer, integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.info.pg-indexam-has-property" = "89a00222f3dee560fcede408df29023c9c602f578dff653aa91ff42e3fe4b8d2"
+
+[review.definitions]
+"pg.functions.info.pg-indexam-has-property" = "bebc372379f5caf10ca58da4b2c50ad35e4fe8d7808368bfacc114f56a8b05c4"
+
+[[review]]
+id = "pg-functions-106"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.pg-input-error-info",
+]
+note = "Documented use untested (wrong-kind operand): page \"pg_input_error_info ( value text, type_name text )\"; only valid case o021/o022 k76b83470f097 `SELECT PG_INPUT_ERROR_INFO ( 1 , 1 )` fills both text args with integer 1, refused 42883 (type). Page names args value/type_name, catalogue string/type."
+
+[review.fingerprints]
+"pg.functions.info.pg-input-error-info" = "ef7685a8391c4abdf97f8fa81b612ffa2bd26043f47ee318712279ed9bedb999"
+
+[review.definitions]
+"pg.functions.info.pg-input-error-info" = "5bb7506bfbe9deda9e86bfcaac79ccd76da598c1f8b2326cebe1685c66b145b9"
+
+[[review]]
+id = "pg-functions-107"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.pg-input-is-valid",
+]
+note = "Documented use untested (wrong-kind operand): page \"pg_input_is_valid ( string text, type text )\"; only valid case o010/o011 k56a0e6ce0f23 `SELECT PG_INPUT_IS_VALID ( 1 , 1 )` fills both text args with integer 1, refused 42883 function pg_input_is_valid(integer, integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.info.pg-input-is-valid" = "6f8cf59657d2c12f07391a5c30c1e761494ee8d7b1ccd6598c00fa95ffce5403"
+
+[review.definitions]
+"pg.functions.info.pg-input-is-valid" = "87da7c8c3adfb559c312f0813da7160d07080312cd4fa39812b812eefc510c83"
+
+[[review]]
+id = "pg-functions-108"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.pg-options-to-table",
+]
+note = "Documented use untested (wrong-kind operand): page \"pg_options_to_table ( options_array text[] )\"; only valid case o017 k469807de47b2 `SELECT PG_OPTIONS_TO_TABLE ( 1 )` fills text[] with integer 1, refused 42883 function pg_options_to_table(integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.info.pg-options-to-table" = "124de22e45d8ab5329f333181fd81afdf1d5ee9f0718b3fc53ea6bbed8a559c1"
+
+[review.definitions]
+"pg.functions.info.pg-options-to-table" = "38cbd4ca4039dc97869886127aa4ff0ce1bc1d062c1a5fe2ba5a9ee935e7afad"
+
+[[review]]
+id = "pg-functions-109"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.pg-settings-get-flags",
+]
+note = "Documented use untested (wrong-kind operand): page \"pg_settings_get_flags ( guc text )\"; only valid case o007 k55a22b4e8b51 `SELECT PG_SETTINGS_GET_FLAGS ( 1 )` fills text with integer 1, refused 42883 function pg_settings_get_flags(integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.info.pg-settings-get-flags" = "89b1327efdf4eafb30e4070047c3642d5fea1c5d3c75ff5041b0969bf34b3f81"
+
+[review.definitions]
+"pg.functions.info.pg-settings-get-flags" = "19cec5b5325bb395879dbd50b362d35bad77f06789ab64651d18d027c61b00a1"
+
+[[review]]
+id = "pg-functions-110"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.pg-wal-summary-contents",
+]
+note = "Documented use untested (wrong-kind operand): page \"pg_wal_summary_contents ( tli bigint, start_lsn pg_lsn, end_lsn pg_lsn )\"; only valid case o007/o009 kcf8533edaaec `SELECT PG_WAL_SUMMARY_CONTENTS ( 1 , 1 , 1 )` fills pg_lsn args with integer 1, refused 42883 (type); bigint 1 is fine."
+
+[review.fingerprints]
+"pg.functions.info.pg-wal-summary-contents" = "f5986080f9f0f71c01d9456560cc6496f443979ad2de462ce96fae2462f7ebc9"
+
+[review.definitions]
+"pg.functions.info.pg-wal-summary-contents" = "798197605f794d6779e07a3fc74ddaeeff40e1045282d465d0b9edbcd16319c5"
+
+[[review]]
+id = "pg-functions-111"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.info.shobj-description",
+]
+note = "Documented use untested (wrong-kind operand): page \"shobj_description ( object oid, catalog name )\"; only valid case o013 k3a8bed85b256 `SELECT SHOBJ_DESCRIPTION ( 1 , 1 )` fills catalog name with integer 1, refused 42883 function shobj_description(integer, integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.info.shobj-description" = "e22dcc7ed50410e6b8c3b4c9b07cb97b290060cc72ad769a7d2acd8452ece9d6"
+
+[review.definitions]
+"pg.functions.info.shobj-description" = "87385526f299e40f3d36aa73f6777e7dba994315ed26ac134914506c10b14d50"
+
+[[review]]
+id = "pg-functions-112"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.json-build-array",
+]
+note = "Documented use untested (stricter reading, VARIADIC class): the signature is VARIADIC \"any\" and the page calls it with a plain list, but the only valid case passes VARIADIC 1, refused 42804 \"VARIADIC argument must be an array\"; the call keyword is a grammar artifact."
+
+[review.fingerprints]
+"pg.functions.json.json-build-array" = "8580f300e5c02a332d78f823a8f418f9ca84a7ac32e975151f23791b6520a731"
+
+[review.definitions]
+"pg.functions.json.json-build-array" = "a370b6d9a3c904320eafd3f0c4e3aa287400c0f0c208629b385e301908583c40"
+
+[[review]]
+id = "pg-functions-113"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.json-build-object",
+]
+note = "Documented use untested (stricter reading, VARIADIC class): the signature is VARIADIC \"any\" and the page calls it with a plain list, but the only valid case passes VARIADIC 1, refused 42804 \"VARIADIC argument must be an array\"; the call keyword is a grammar artifact."
+
+[review.fingerprints]
+"pg.functions.json.json-build-object" = "a8306a8f3dab87647ef083978a62bcf07eb4714507e54e7c5aa1e5f4cca12710"
+
+[review.definitions]
+"pg.functions.json.json-build-object" = "dd2d8d8348bf0273996dc0365a928bed242356056c9bfd0f434a058d47a74734"
+
+[[review]]
+id = "pg-functions-114"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.json-extract-path",
+]
+note = "Documented use untested (wrong-kind operand): page \"json_extract_path ( from_json json, VARIADIC path_elems text[] )\"; only valid case o011/o012 k1c9afe6a10a0 `SELECT JSON_EXTRACT_PATH ( 1 , VARIADIC 1 )` fills json and text[] with integer 1, refused 42883 function json_extract_path(integer, integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.json.json-extract-path" = "43fb3b97ebe64e88f6a6291d443c35da2c8c1151074ab0036d54bc87eb62122a"
+
+[review.definitions]
+"pg.functions.json.json-extract-path" = "b3d7ecc975e156de858c9da5fe3f87a87c0b484d0fd12049c0a4ca8fd17d2982"
+
+[[review]]
+id = "pg-functions-115"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.json-extract-path-text",
+]
+note = "Documented use untested (wrong-kind operand): page \"json_extract_path_text ( from_json json, VARIADIC path_elems text[] )\"; only valid case o011/o012 kf48b064734b3 `SELECT JSON_EXTRACT_PATH_TEXT ( 1 , VARIADIC 1 )` fills json and text[] with integer 1, refused 42883 (type)."
+
+[review.fingerprints]
+"pg.functions.json.json-extract-path-text" = "2c0c1d6b5fbeff4e8988d4900371d916b377ac317451675f3468e4b7cc9ee120"
+
+[review.definitions]
+"pg.functions.json.json-extract-path-text" = "bd4bdbdef5b432ac87ca8c3c2dc1ac0bc6c47bfe0dbd8bca7fd2d556e63247ad"
+
+[[review]]
+id = "pg-functions-116"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.json-populate-record",
+]
+note = "Documented use untested (wrong-kind operand): page \"json_populate_record ( base anyelement, from_json json )\"; only valid case o011 k48f529652a3a `SELECT JSON_POPULATE_RECORD ( 1 , 1 )` fills from_json json with integer 1, refused 42883 function ...(integer, integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.json.json-populate-record" = "4b5cf294100d06b4ee415682e51b9c2e0d7d952088913b8b3fd5182a8c9fdefe"
+
+[review.definitions]
+"pg.functions.json.json-populate-record" = "d54eb1b693740133d8934fef962d9ed1091435d98397b792ee728c00d5c1f9ad"
+
+[[review]]
+id = "pg-functions-117"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.json-populate-recordset",
+]
+note = "Documented use untested (wrong-kind operand): page \"json_populate_recordset ( base anyelement, from_json json )\"; only valid case o011 k5b0ba48f6a0c `SELECT JSON_POPULATE_RECORDSET ( 1 , 1 )` fills from_json json with integer 1, refused 42883 function ...(integer, integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.json.json-populate-recordset" = "c460c70e96b892fc2e0994758703b4c24259589236473cdadc8f74487df39b94"
+
+[review.definitions]
+"pg.functions.json.json-populate-recordset" = "34095f7c03cf382bc4f6285a4b0c2b1e64a9511289653e41ef04f9a5280360c9"
+
+[[review]]
+id = "pg-functions-118"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.json-serialize",
+]
+note = "Documented use untested (wrong-kind operand): page prose \"The expression can be of any JSON type, any character string type, or bytea\"; every valid case fills it with integer 1, e.g. o004 kfe29f85ceae1 `SELECT JSON_SERIALIZE ( 1 )`, refused 42804 cannot use non-string types with implicit FORMAT JSON clause."
+
+[review.fingerprints]
+"pg.functions.json.json-serialize" = "4ddd4cf5dd1cc2037109c5620a666378c6c9356d061eac97d4ed832a126226e8"
+
+[review.definitions]
+"pg.functions.json.json-serialize" = "2a4037340fdc75e3c960683fb48e6c6e27051411602d47eb885d6e344defcbe4"
+
+[[review]]
+id = "pg-functions-119"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.json-strip-nulls",
+]
+note = "Documented use untested (wrong-kind operand): page \"json_strip_nulls ( target json [,strip_in_arrays boolean ] )\"; only valid cases o011 k477fff13968d `SELECT JSON_STRIP_NULLS ( 1 )`, o012 k8c077c598e38 `( 1 , 1 )` fill json/boolean with integer 1, refused 42883 (type)."
+
+[review.fingerprints]
+"pg.functions.json.json-strip-nulls" = "9ade79a4dfbf5241083bdb0a07aca2116499d6555d80a07854c59152094e8fb1"
+
+[review.definitions]
+"pg.functions.json.json-strip-nulls" = "be78e88f394b3b7f60673983d849f2a79600ccfdb9c4a299ba3a3557f55453a1"
+
+[[review]]
+id = "pg-functions-120"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.json-to-record",
+]
+note = "Documented use untested (table function called outside FROM): page \"json_to_record ( json ) → record\", \"calling query must explicitly define the structure of the record with an AS clause\"; example in FROM; only positive o001/o007 k095623885e80 `SELECT JSON_TO_RECORD ( JSON '{}' )` in SELECT list, refused 0A000 could not determine row type."
+
+[review.fingerprints]
+"pg.functions.json.json-to-record" = "649d147d5bcb833877a5a8befad8715677ec66c2a9c03b619e23f94ad24be514"
+
+[review.definitions]
+"pg.functions.json.json-to-record" = "93f8cb248254117478667c81b20db18479b2f124037eb775c0db3c1a08c10af6"
+
+[[review]]
+id = "pg-functions-121"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.json-to-recordset",
+]
+note = "Documented use untested (table function called outside FROM): page \"json_to_recordset ( json ) → setof record\", \"must explicitly define the structure of the record with an AS clause\", example in FROM ... as x(a int, b text); only positive o001/o007 k4e6ab7f7127d `SELECT JSON_TO_RECORDSET ( JSON '{}' )` in SELECT list, refused 0A000."
+
+[review.fingerprints]
+"pg.functions.json.json-to-recordset" = "3639a065d753e7e3bd1fd97654cd0409c3d02f2551ca131a74567d2c3428fe56"
+
+[review.definitions]
+"pg.functions.json.json-to-recordset" = "c9b8ba9b76217a7d6da3f0f92edf888139ea23a462a02b03e567642ec6039f25"
+
+[[review]]
+id = "pg-functions-122"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.jsonb-build-array",
+]
+note = "Documented use untested (stricter reading, VARIADIC class): the signature is VARIADIC \"any\" and the page calls it with a plain list, but the only valid case passes VARIADIC 1, refused 42804 \"VARIADIC argument must be an array\"; the call keyword is a grammar artifact."
+
+[review.fingerprints]
+"pg.functions.json.jsonb-build-array" = "c43bff54022c260ef0a9224fec7efbc861361ed4781a4f412c831fbb04a671a1"
+
+[review.definitions]
+"pg.functions.json.jsonb-build-array" = "5be708bba1c4ff802f0db2375e30c0b7d5f2f1ae6d83aeb1b792319d63c6f4ad"
+
+[[review]]
+id = "pg-functions-123"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.jsonb-build-object",
+]
+note = "Documented use untested (stricter reading, VARIADIC class): the signature is VARIADIC \"any\" and the page calls it with a plain list, but the only valid case passes VARIADIC 1, refused 42804 \"VARIADIC argument must be an array\"; the call keyword is a grammar artifact."
+
+[review.fingerprints]
+"pg.functions.json.jsonb-build-object" = "42ba672a9f253a580c3f67a33518f8032de838d0c845c09647c36239b551440e"
+
+[review.definitions]
+"pg.functions.json.jsonb-build-object" = "0c508bf3a4ad38d0a508dc58ce07d5b42d798c596d1e616c1e1def7290afb31d"
+
+[[review]]
+id = "pg-functions-124"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.jsonb-extract-path",
+]
+note = "Documented use untested (wrong-kind operand): page \"jsonb_extract_path ( from_json jsonb, VARIADIC path_elems text[] )\"; only valid case o011/o012 ka508de29b69b `SELECT JSONB_EXTRACT_PATH ( 1 , VARIADIC 1 )` fills jsonb and text[] with integer 1, refused 42883 function jsonb_extract_path(integer, integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.json.jsonb-extract-path" = "e81a7843e91e1c67c97198073e101e86123198b588c8eef0cdf483074a00723a"
+
+[review.definitions]
+"pg.functions.json.jsonb-extract-path" = "f1ba8e823dae364f357c71b6ba68e5952b540488c2e716e75839ebf86b849d96"
+
+[[review]]
+id = "pg-functions-125"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.jsonb-extract-path-text",
+]
+note = "Documented use untested (wrong-kind operand): page \"jsonb_extract_path_text ( from_json jsonb, VARIADIC path_elems text[] )\"; only valid case o011/o012 k7769b08066dc `SELECT JSONB_EXTRACT_PATH_TEXT ( 1 , VARIADIC 1 )` fills jsonb and text[] with integer 1, refused 42883 (type)."
+
+[review.fingerprints]
+"pg.functions.json.jsonb-extract-path-text" = "6d0d1e0a0c1eb6e5fc771d7ee75e08e87bc25088e9921d9b3f495638c2faf153"
+
+[review.definitions]
+"pg.functions.json.jsonb-extract-path-text" = "022725e83eb83a9a417929af0dc8aac64a3292951b1a60052b5474a7640078ab"
+
+[[review]]
+id = "pg-functions-126"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.jsonb-insert",
+]
+note = "Documented use untested (wrong-kind operand): page \"jsonb_insert ( jsonb_in jsonb, path text[], replacement jsonb [, insert_after boolean ] )\"; only valid cases o015-o017 ke4a979a4cbeb `SELECT JSONB_INSERT ( 1 , 1 , 1 )`, k62108515ddcc `( 1 , 1 , 1 , 1 )` use integer 1, refused 42883 (type)."
+
+[review.fingerprints]
+"pg.functions.json.jsonb-insert" = "a062a8d4f767bbf7eddc2fb5fc7a3b479b00d01fe5e5249785d28c304fb630f8"
+
+[review.definitions]
+"pg.functions.json.jsonb-insert" = "ba5693eb8ca586c20c8584b2591b5784f34c53308574f73f300a71b580a037d7"
+
+[[review]]
+id = "pg-functions-127"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.jsonb-path-exists",
+]
+note = "Documented use untested (wrong-kind operand): page \"jsonb_path_exists ( target jsonb, path jsonpath [, vars jsonb [, silent boolean ]] )\"; only valid cases o017-o020 k3665954e9f24 `SELECT JSONB_PATH_EXISTS ( 1 , 1 )`, k1114d57528a9 `( 1 , 1 , 1 , 1 )` use integer 1, refused 42883 (type)."
+
+[review.fingerprints]
+"pg.functions.json.jsonb-path-exists" = "2a903ca03ea21036d6860f3b608fddf9f2b552d2febd066ff6bd940819d85bcd"
+
+[review.definitions]
+"pg.functions.json.jsonb-path-exists" = "de4451ab0a54f05d03d214b010652362360d34919ed736d51ae899351a1243eb"
+
+[[review]]
+id = "pg-functions-128"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.jsonb-path-exists-tz",
+]
+note = "Documented use untested (wrong-kind operand): page \"jsonb_path_exists_tz ( target jsonb, path jsonpath [, vars jsonb [, silent boolean ]] )\"; only valid cases o017-o020 kba9c3d688b9b `SELECT JSONB_PATH_EXISTS_TZ ( 1 , 1 )`, kfc5565d7d2bd `( 1 , 1 , 1 , 1 )` use integer 1, refused 42883."
+
+[review.fingerprints]
+"pg.functions.json.jsonb-path-exists-tz" = "5fdd20aa561dc29a4cb8385cd8eac77eb96463196410cecc9ad5934eb098f025"
+
+[review.definitions]
+"pg.functions.json.jsonb-path-exists-tz" = "387e7126df64f916db4649d14d313b8bb1048ff4bd9d7649425d3f662a3b668f"
+
+[[review]]
+id = "pg-functions-129"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.jsonb-path-match",
+]
+note = "Documented use untested (wrong-kind operand): page \"jsonb_path_match ( target jsonb, path jsonpath [, vars jsonb [, silent boolean ]] )\"; only valid cases o017-o020 k233596ce9fef `SELECT JSONB_PATH_MATCH ( 1 , 1 )`, k502bc59a411c `( 1 , 1 , 1 , 1 )` use integer 1, refused 42883 (type)."
+
+[review.fingerprints]
+"pg.functions.json.jsonb-path-match" = "4970e7913de32a5acc8413e081d2a0c1c5e0d67913326638a8291813db9e2924"
+
+[review.definitions]
+"pg.functions.json.jsonb-path-match" = "43a4cae2ad1710335c856af78282683cd7340314c9ca407bb909132b9d69443e"
+
+[[review]]
+id = "pg-functions-130"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.jsonb-path-match-tz",
+]
+note = "Documented use untested (wrong-kind operand): page \"jsonb_path_match_tz ( target jsonb, path jsonpath [, vars jsonb [, silent boolean ]] )\"; only valid cases o017-o020 kacacbc8e7fe7 `SELECT JSONB_PATH_MATCH_TZ ( 1 , 1 )`, kbfd27a4a4a85 `( 1 , 1 , 1 , 1 )` use integer 1, refused 42883."
+
+[review.fingerprints]
+"pg.functions.json.jsonb-path-match-tz" = "4aa3dda62add000e3e64db58c916629d0f9ee08623302df17a109e246366c44f"
+
+[review.definitions]
+"pg.functions.json.jsonb-path-match-tz" = "ab0dfdc3421017b55e36b6070a6606b67f14b8af59ea543852dbb2aed34551c4"
+
+[[review]]
+id = "pg-functions-131"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.jsonb-path-query",
+]
+note = "Documented use untested (wrong-kind operand): page \"jsonb_path_query ( target jsonb, path jsonpath [, vars jsonb [, silent boolean ]] )\"; only valid cases o018-o021 k8ccc43f736d2 `SELECT JSONB_PATH_QUERY ( 1 , 1 )`, k5edbbadd6f8b `( 1 , 1 , 1 , 1 )` use integer 1, refused 42883 (type)."
+
+[review.fingerprints]
+"pg.functions.json.jsonb-path-query" = "942dad78804381dfe4baad52eea2aaaa74ea1f78f9590c189f58be7b748ac1b6"
+
+[review.definitions]
+"pg.functions.json.jsonb-path-query" = "ecd9dea3bf49f1782d8395b72c8bad97eb6d759c0d130dc2e40f61cb82e6c3c6"
+
+[[review]]
+id = "pg-functions-132"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.jsonb-path-query-array",
+]
+note = "Documented use untested (wrong-kind operand): page \"jsonb_path_query_array ( target jsonb, path jsonpath [, vars jsonb [, silent boolean ]] )\"; only valid cases o017-o020 k528bf99fd2a5 `SELECT JSONB_PATH_QUERY_ARRAY ( 1 , 1 )`, kcba53c75bf6e `( 1 , 1 , 1 , 1 )` use integer 1, refused 42883."
+
+[review.fingerprints]
+"pg.functions.json.jsonb-path-query-array" = "3a03af23db5d8fc7a8d74dcd46d1dbc1baf7e8f552747a96206a419ac6effb17"
+
+[review.definitions]
+"pg.functions.json.jsonb-path-query-array" = "40574e1bd45b847676ef9258f4d3f5fd3fc5f117b2b30d38d628b4e276f2604d"
+
+[[review]]
+id = "pg-functions-133"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.jsonb-path-query-array-tz",
+]
+note = "Documented use untested (wrong-kind operand): page \"jsonb_path_query_array_tz ( target jsonb, path jsonpath [, vars jsonb [, silent boolean ]] )\"; only valid cases o017-o020 ka74e5ff69f44 `SELECT JSONB_PATH_QUERY_ARRAY_TZ ( 1 , 1 )`, kb35f18651cef `(1,1,1,1)` use integer 1, refused 42883."
+
+[review.fingerprints]
+"pg.functions.json.jsonb-path-query-array-tz" = "fcc9394333450095c81b57f0aca822bffbc65f1a5ca00e9b2d627d2bc1a81a7d"
+
+[review.definitions]
+"pg.functions.json.jsonb-path-query-array-tz" = "8d97803c2182b4891d692ed2db71977d369edd2732bf4b5ebee27db8dbebc333"
+
+[[review]]
+id = "pg-functions-134"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.jsonb-path-query-first",
+]
+note = "Documented use untested (wrong-kind operand): page \"jsonb_path_query_first ( target jsonb, path jsonpath [, vars jsonb [, silent boolean ]] )\"; only valid cases o017-o020 k300e07cfe452 `SELECT JSONB_PATH_QUERY_FIRST ( 1 , 1 )`, k74dc68b9da96 `( 1 , 1 , 1 , 1 )` use integer 1, refused 42883."
+
+[review.fingerprints]
+"pg.functions.json.jsonb-path-query-first" = "f321d4a050685f76131bb63864336ec4e48befc31a57d0b56bf7a9f1e87f9af8"
+
+[review.definitions]
+"pg.functions.json.jsonb-path-query-first" = "eacea04cd9a3fe1e4d35533d065c45bd4d5e147897dc6a934b65b7d91342b8eb"
+
+[[review]]
+id = "pg-functions-135"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.jsonb-path-query-first-tz",
+]
+note = "Documented use untested (wrong-kind operand): page \"jsonb_path_query_first_tz ( target jsonb, path jsonpath [, vars jsonb [, silent boolean ]] )\"; only valid cases o017-o020 kf324cefabe28 `SELECT JSONB_PATH_QUERY_FIRST_TZ ( 1 , 1 )`, kb009adef3831 `(1,1,1,1)` use integer 1, refused 42883."
+
+[review.fingerprints]
+"pg.functions.json.jsonb-path-query-first-tz" = "c7fe23efc8776ff79ab595e3f3331e8c163e9e13903ca24faecd3971b5a7517b"
+
+[review.definitions]
+"pg.functions.json.jsonb-path-query-first-tz" = "e2e0ba04d44e129fdde39591bed26e853551fa2c67651c176d368f9f72ccf37d"
+
+[[review]]
+id = "pg-functions-136"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.jsonb-path-query-tz",
+]
+note = "Documented use untested (wrong-kind operand): page \"jsonb_path_query_tz ( target jsonb, path jsonpath [, vars jsonb [, silent boolean ]] )\"; only valid cases o017-o020 kd37583378883 `SELECT JSONB_PATH_QUERY_TZ ( 1 , 1 )`, k05a86e9ee2e7 `( 1 , 1 , 1 , 1 )` use integer 1, refused 42883."
+
+[review.fingerprints]
+"pg.functions.json.jsonb-path-query-tz" = "ad74096384296fb385ccd90e843d1f873ec4a58b1ced1752f83de0281931dec0"
+
+[review.definitions]
+"pg.functions.json.jsonb-path-query-tz" = "5ceff5bf7c0a422d14aa712031f5039280ba97bf21c1ed198882c139982df569"
+
+[[review]]
+id = "pg-functions-137"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.jsonb-populate-record",
+]
+note = "Documented use untested (wrong-kind operand): page \"jsonb_populate_record ( base anyelement, from_json jsonb )\"; only valid case o011 kb382f2517063 `SELECT JSONB_POPULATE_RECORD ( 1 , 1 )` fills from_json jsonb with integer 1, refused 42883 function ...(integer, integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.json.jsonb-populate-record" = "7bd5c6645ff9fdce56831ec97d6fc1b648a18407dd5ea8af6e73335662ebdffc"
+
+[review.definitions]
+"pg.functions.json.jsonb-populate-record" = "ebac16bb4c4433e664147402dfac03040bef0f5560b0135da410f0091ed1fe0f"
+
+[[review]]
+id = "pg-functions-138"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.jsonb-populate-record-valid",
+]
+note = "Documented use untested (wrong-kind operand): page \"jsonb_populate_record_valid ( base anyelement, from_json json )\"; only valid case o011 k5babd79ec938 `SELECT JSONB_POPULATE_RECORD_VALID ( 1 , 1 )` fills from_json json with integer 1, refused 42883 function ...(integer, integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.json.jsonb-populate-record-valid" = "c45a70dba348ab1afe7befce62e6155349899f0f7ee9f95036bad892467a9c53"
+
+[review.definitions]
+"pg.functions.json.jsonb-populate-record-valid" = "c27e16c922f220ed382d1aa37de12412c365098e6e46f2bab19123994c4a89f9"
+
+[[review]]
+id = "pg-functions-139"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.jsonb-populate-recordset",
+]
+note = "Documented use untested (wrong-kind operand): page \"jsonb_populate_recordset ( base anyelement, from_json jsonb )\"; only valid case o011 k475596e2cec1 `SELECT JSONB_POPULATE_RECORDSET ( 1 , 1 )` fills from_json jsonb with integer 1, refused 42883 function ...(integer, integer) does not exist."
+
+[review.fingerprints]
+"pg.functions.json.jsonb-populate-recordset" = "caf4b6f90da5eafcd9a13f92577c763830b9fa71d0366ac58adfb8a75d85d83e"
+
+[review.definitions]
+"pg.functions.json.jsonb-populate-recordset" = "1c91760f0da0bcd1d25d318cbc5395e420c45fe92059ff6f8423488a3a44a917"
+
+[[review]]
+id = "pg-functions-140"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.jsonb-set",
+]
+note = "Documented use untested (wrong-kind operand): page \"jsonb_set ( jsonb_in jsonb, path text[], replacement jsonb [, create_if_missing boolean ] )\"; only valid cases o015-o017 k9a27f758c4d0 `SELECT JSONB_SET ( 1 , 1 , 1 )`, k6ceb13f18deb `( 1 , 1 , 1 , 1 )` use integer 1, refused 42883 (type)."
+
+[review.fingerprints]
+"pg.functions.json.jsonb-set" = "9a78f563b7363ce9f8736c5ba43545b96017c07f351c8828b0d9649ab719e11f"
+
+[review.definitions]
+"pg.functions.json.jsonb-set" = "4fbb2b835591b74ddc272d02cc9c2a7c78c6ccc664a326ef929a263f584a1255"
+
+[[review]]
+id = "pg-functions-141"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.jsonb-set-lax",
+]
+note = "Documented use untested (wrong-kind operand): page \"jsonb_set_lax ( jsonb_in jsonb, path text[], replacement jsonb [, create_if_missing boolean [, null_value_treatment text ]] )\"; only valid cases o019-o021/o016 kb8922bc8b0c7 `(1,1,1)`, k6585c7fadda7 `(1,1,1,1,1)` use integer 1, refused 42883."
+
+[review.fingerprints]
+"pg.functions.json.jsonb-set-lax" = "c9952334af53bfd55e16dd6a6721c0abbf4dfed24ef000fb76b0fb2a2f89bf38"
+
+[review.definitions]
+"pg.functions.json.jsonb-set-lax" = "2249f97cdaa8e08f2393d559aa1bd3198ed2c06b0dd54b1aa6ff9b3782d2a571"
+
+[[review]]
+id = "pg-functions-142"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.jsonb-strip-nulls",
+]
+note = "Documented use untested (wrong-kind operand): page \"jsonb_strip_nulls ( target jsonb [,strip_in_arrays boolean ] )\"; only valid case for target jsonb, o011 k2b602ffd6f84 `SELECT JSONB_STRIP_NULLS ( 1 )`, fills it with integer 1; refused 42883 jsonb_strip_nulls(integer) (type)."
+
+[review.fingerprints]
+"pg.functions.json.jsonb-strip-nulls" = "347067d5c4e23cc36fd4b95f0b9bd60ddf21dd085902b104538f8ed483881e27"
+
+[review.definitions]
+"pg.functions.json.jsonb-strip-nulls" = "63103d9bd4d1868f49ba6f468d169118c3ee2328989fa1c38622252dceb4d2c6"
+
+[[review]]
+id = "pg-functions-143"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.jsonb-to-record",
+]
+note = "Documented use untested (table function called outside FROM): page \"jsonb_to_record ( jsonb ) → record\", row type \"defined by an AS clause\", example only in FROM; only positive o001 k25f093463d66 `SELECT JSONB_TO_RECORD ( JSONB '{}' )` in SELECT list, refused 0A000 could not determine row type. Stricter reading: record, not setof."
+
+[review.fingerprints]
+"pg.functions.json.jsonb-to-record" = "679f13ee7729924edc7ef18b549a52c0ada46d8afc08e631d5f99337aafed76f"
+
+[review.definitions]
+"pg.functions.json.jsonb-to-record" = "a3eeeb46198891528104470e95f5b0506f6fadd384b6ed9214111f37e646cde7"
+
+[[review]]
+id = "pg-functions-144"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.json.jsonb-to-recordset",
+]
+note = "Documented use untested (table function called outside FROM): page \"jsonb_to_recordset ( jsonb ) → setof record\", rows \"defined by an AS clause\", example only in FROM; only positive o001 ke0833bb69874 `SELECT JSONB_TO_RECORDSET ( JSONB '{}' )` is in SELECT list, refused 0A000 could not determine row type."
+
+[review.fingerprints]
+"pg.functions.json.jsonb-to-recordset" = "9f73c020f9e8394ef0f127ec5f61fd742482b9681ca4a19a36bed5022a6c66d4"
+
+[review.definitions]
+"pg.functions.json.jsonb-to-recordset" = "783b6b57a5d8af34730970b47d2c0761222683b7e4d7e96d0f8fbf462bae3010"
+
+[[review]]
+id = "pg-functions-145"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.srf.generate-subscripts",
+]
+note = "Documented use untested (wrong-kind operand): page \"generate_subscripts ( array anyarray, dim integer [, reverse boolean] )\"; only valid cases for array, o018 k2f6fef2f4374 `SELECT GENERATE_SUBSCRIPTS ( 1 , 1 )` and o020 kd2bc795f9900 (1,1,1), fill anyarray with integer 1; refused 42883 (type)."
+
+[review.fingerprints]
+"pg.functions.srf.generate-subscripts" = "2e5020ae929503ab3c657b5b73655e686c872a8311afa75e793111a2f33013c8"
+
+[review.definitions]
+"pg.functions.srf.generate-subscripts" = "a2df6fa12cac1c820297d7ca1f9a75285d1d1b788264e2c13b1548f8cc0dd9b6"
+
+[[review]]
+id = "pg-functions-146"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.btrim",
+]
+note = "Documented use untested (wrong-kind operand): page \"btrim ( string text [, characters text ] )\"; only valid case for string, o011 k12f7f1aecb78 `SELECT BTRIM ( 1 )`, fills it with integer 1; refused 42883 btrim(integer) (type). Page: non-string input needs explicit coercion."
+
+[review.fingerprints]
+"pg.functions.string.btrim" = "b7995ea553e6d29748ac129e57198abb2877e6e835a87c814ada74d71d839f92"
+
+[review.definitions]
+"pg.functions.string.btrim" = "579b4e0a32d851f27c942c9cd32d0c74b2c6d7d284ab0c07b1ca754bf86a4085"
+
+[[review]]
+id = "pg-functions-147"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.concat-ws",
+]
+note = "Documented use untested (wrong-kind operand): page \"concat_ws ( sep text, val1 \"any\" ... )\"; only valid case for sep text, o015 k707e114c4bad `SELECT CONCAT_WS ( 1 , 1 )`, fills it with integer 1; refused 42883 concat_ws(integer, integer) (type). val args are \"any\"."
+
+[review.fingerprints]
+"pg.functions.string.concat-ws" = "63806191775469746b781f5433c1ff12c35c6b8489c3c470fbb3ebe938b2e6ba"
+
+[review.definitions]
+"pg.functions.string.concat-ws" = "413f5f9901896820d17a6fa97bc8b3f93c9916390d7894f1b90d911fb2196ce1"
+
+[[review]]
+id = "pg-functions-148"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.format",
+]
+note = "Documented use untested (wrong-kind operand): page \"format ( formatstr text [, formatarg \"any\" ...] )\"; only valid case for formatstr text, o013 kf70ac6464431 `SELECT FORMAT ( 1 )`, fills it with integer 1; refused 42883 format(integer) (type). formatarg is \"any\"."
+
+[review.fingerprints]
+"pg.functions.string.format" = "2e9a8434de17764486c579481e0ec6af9f8bd405a647ecd9db9074960cb07730"
+
+[review.definitions]
+"pg.functions.string.format" = "a8b9a990578e21937bcaf59d3e86e6ec47ec9975b600e255acc2a873219a82ce"
+
+[[review]]
+id = "pg-functions-149"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.left",
+]
+note = "Documented use untested (wrong-kind operand): page \"left ( string text, n integer )\"; only valid case for string, o010 k375138ca988a `SELECT LEFT ( 1 , 1 )`, fills it with integer 1; refused 42883 left(integer, integer) (type). Page: non-string input needs explicit coercion."
+
+[review.fingerprints]
+"pg.functions.string.left" = "0bf3ed5b9706cce570d8d4786ed94e11b293947802ee0dc050db7c74cc2eaf02"
+
+[review.definitions]
+"pg.functions.string.left" = "349d79d63fdd2c37ad4d9708920f57013cc38172cef501ca768238eba4fd38c5"
+
+[[review]]
+id = "pg-functions-150"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.lpad",
+]
+note = "Documented use untested (wrong-kind operand): page \"lpad ( string text, length integer [, fill text ] )\"; only valid case for string, o013 kcc64835eda5e `SELECT LPAD ( 1 , 1 )`, fills it with integer 1; refused 42883 lpad(integer, integer) (type). Page: non-string input needs explicit coercion."
+
+[review.fingerprints]
+"pg.functions.string.lpad" = "d7d52a44a0684d5fe46b955353785fc5819fb7d6725b5af6e59000809bf875fe"
+
+[review.definitions]
+"pg.functions.string.lpad" = "c236999793d03b8ffd65bff9f4fd40fc5cc23701dabb016db35f5df7fcc27c08"
+
+[[review]]
+id = "pg-functions-151"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.ltrim",
+]
+note = "Documented use untested (wrong-kind operand): page \"ltrim ( string text [, characters text ] )\"; only valid case for string, o011 ke3f9fdc0c6b8 `SELECT LTRIM ( 1 )`, fills it with integer 1; refused 42883 ltrim(integer) (type). Page: non-string input needs explicit coercion."
+
+[review.fingerprints]
+"pg.functions.string.ltrim" = "4daffc4eb2593184035a45f9e5f9871b051906e6218d14e0dddd89164b56b560"
+
+[review.definitions]
+"pg.functions.string.ltrim" = "6ad873bcf8f4d920f188716d866978c42aece3753f15ef4a6d946dcda4485e91"
+
+[[review]]
+id = "pg-functions-152"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.overlay-placing-from",
+]
+note = "Documented use untested (wrong-kind operand): page \"overlay ( string text PLACING newsubstring text FROM start integer ...)\"; only valid case for string, o019 k4a0903ac52f2 `SELECT OVERLAY ( 1 PLACING 1 FROM 1 )`, fills it with integer 1; refused 42883 pg_catalog.overlay(integer, integer, integer) (type)."
+
+[review.fingerprints]
+"pg.functions.string.overlay-placing-from" = "c23544ffaf5b23b6233ea9ebf7eb1d81cd670a01a9c28efbb4b63fc81d53bce0"
+
+[review.definitions]
+"pg.functions.string.overlay-placing-from" = "590fdd4a77986e04e1e32b0296929e692abee328d6f6f020680cc3b306a58aa7"
+
+[[review]]
+id = "pg-functions-153"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.parse-ident",
+]
+note = "Documented use untested (wrong-kind operand): page \"parse_ident ( str text [, strict boolean ...] )\"; only valid case for the text arg, o021 k9dfff64c2e0f `SELECT PARSE_IDENT ( 1 )`, fills it with integer 1; refused 42883 parse_ident(integer) (type). Live page names differ from catalogue."
+
+[review.fingerprints]
+"pg.functions.string.parse-ident" = "98493b6079b0926d8bc886138865cfaf643a4b6bad7c48fdd06efb30a8d4b0b3"
+
+[review.definitions]
+"pg.functions.string.parse-ident" = "fceba414bcfe703f27fb53f7540d9cdff9f509b9f993a744bfbd21e18f8e6011"
+
+[[review]]
+id = "pg-functions-154"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.position-in",
+]
+note = "Documented use untested (wrong-kind operand): page \"position ( substring text IN string text )\"; only valid case for both text args, o012 kd41ba3936a78 `SELECT POSITION ( 1 IN 1 )`, fills it with integer 1; refused 42883 pg_catalog.position(integer, integer) (type)."
+
+[review.fingerprints]
+"pg.functions.string.position-in" = "de2bb843ef0fc6a987c72bdcd4bb0d3be45f6ce4c9db67fdd6fe2581e275e100"
+
+[review.definitions]
+"pg.functions.string.position-in" = "a075dfb615ae6deba48a10b5beae6c640ead92744b445ca3decbd791655fe66e"
+
+[[review]]
+id = "pg-functions-155"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.regexp-count",
+]
+note = "Documented use untested (wrong-kind operand): page \"regexp_count ( string text, pattern text [, ...] )\"; only valid case for string, o018 k6fbab60ce177 `SELECT REGEXP_COUNT ( 1 , 1 )`, fills it with integer 1; refused 42883 regexp_count(integer, integer) (type). Page: non-string input needs explicit coercion."
+
+[review.fingerprints]
+"pg.functions.string.regexp-count" = "c01e8c20a4860712553335a1dce14d6acea60e9a2b113d36bc795ece939f65e6"
+
+[review.definitions]
+"pg.functions.string.regexp-count" = "7c4b57d5c3bdb7862a07d69a18c8736ae50ad8a8941058df9ab96dafecffe8c4"
+
+[[review]]
+id = "pg-functions-156"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.regexp-instr",
+]
+note = "Documented use untested (wrong-kind operand): page \"regexp_instr ( string text, pattern text [, ...] )\"; only valid case for string, o029 ka3f7a081bfc1 `SELECT REGEXP_INSTR ( 1 , 1 )`, fills it with integer 1; refused 42883 regexp_instr(integer, integer) (type). Page: non-string input needs explicit coercion."
+
+[review.fingerprints]
+"pg.functions.string.regexp-instr" = "a274524cc343abc40b6989047169835fb606d458dc485d7a56b8a78c09e78b7f"
+
+[review.definitions]
+"pg.functions.string.regexp-instr" = "5eae5b30619f0544fcf74b52cbdc3d84bd331be999c4edabdebae099cc5c7bc5"
+
+[[review]]
+id = "pg-functions-157"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.regexp-like",
+]
+note = "Documented use untested (wrong-kind operand): page \"regexp_like ( string text, pattern text [, flags text ] )\"; only valid case for string, o013 kefb797596c36 `SELECT REGEXP_LIKE ( 1 , 1 )`, fills it with integer 1; refused 42883 regexp_like(integer, integer) (type). Page: non-string input needs explicit coercion."
+
+[review.fingerprints]
+"pg.functions.string.regexp-like" = "40b3950744966e7606a5f64434b909167485dbdb5be9b051ee507cc96f26e48d"
+
+[review.definitions]
+"pg.functions.string.regexp-like" = "d9c4dd579d45c15f85fd54254f6d1e8b814e5d79c863c14bb6188c3528ff6a1f"
+
+[[review]]
+id = "pg-functions-158"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.regexp-match",
+]
+note = "Documented use untested (wrong-kind operand): page \"regexp_match ( string text, pattern text [, flags text ] )\"; only valid case for string, o013 kc349f9080047 `SELECT REGEXP_MATCH ( 1 , 1 )`, fills it with integer 1; refused 42883 regexp_match(integer, integer) (type). Page: non-string input needs explicit coercion."
+
+[review.fingerprints]
+"pg.functions.string.regexp-match" = "e6d71ea4485d4897229b043193432fb5a07ef9ffa94ab9270b5f3426a7d7ee83"
+
+[review.definitions]
+"pg.functions.string.regexp-match" = "cb4ca915d6e46fbacd7cb4914c89565c8c75103fc516073205320997208e5535"
+
+[[review]]
+id = "pg-functions-159"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.regexp-matches",
+]
+note = "Documented use untested (wrong-kind operand): page \"regexp_matches ( string text, pattern text [, flags text ] )\"; only valid case for string, o013 k16ba98ba8129 `SELECT REGEXP_MATCHES ( 1 , 1 )`, fills it with integer 1; refused 42883 regexp_matches(integer, integer) (type). Page: non-string input needs explicit coercion."
+
+[review.fingerprints]
+"pg.functions.string.regexp-matches" = "2de76b3ed8dddc186f2d66d4c4bb53f538345919f1b1a9f1f4b64a9fc9212c24"
+
+[review.definitions]
+"pg.functions.string.regexp-matches" = "abcb08664d98045e7ce4d711bc7697af8b45b3b743c8e4d3917e168ee8e4aece"
+
+[[review]]
+id = "pg-functions-160"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.regexp-replace",
+]
+note = "Documented use untested (wrong-kind operand): page \"regexp_replace ( string text, pattern text, ... )\"; only valid case for string (both branches), o032 k6af01aebf6d1 `SELECT REGEXP_REPLACE ( 1 , 1 , 1 )`, fills it with integer 1; refused 42883 regexp_replace(integer, integer, integer) (type). Branch 2: o036 kd6bd6c2a272c."
+
+[review.fingerprints]
+"pg.functions.string.regexp-replace" = "5d2674661fe5df675f14d1f054947fdbf7fb92672eb3b388680841637a33b79e"
+
+[review.definitions]
+"pg.functions.string.regexp-replace" = "eb41cbcc6431e683999f1d62ac94c6d07975596e8a0577cab5a0cfa8d8e2ebb8"
+
+[[review]]
+id = "pg-functions-161"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.regexp-split-to-array",
+]
+note = "Documented use untested (wrong-kind operand): page \"regexp_split_to_array ( string text, pattern text [, flags text ] )\"; only valid case for string, o013 k72ac5a12e5f1 `SELECT REGEXP_SPLIT_TO_ARRAY ( 1 , 1 )`, fills it with integer 1; refused 42883 regexp_split_to_array(integer, integer) (type)."
+
+[review.fingerprints]
+"pg.functions.string.regexp-split-to-array" = "d58a8eb43fd5f353940e2d7138ff57244ad0767b7b27783a8b49a7856cb65865"
+
+[review.definitions]
+"pg.functions.string.regexp-split-to-array" = "908e6a9379d495ea30431ba42313dd61294fa4b8fcef23f6c19b86e2c344a8f1"
+
+[[review]]
+id = "pg-functions-162"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.regexp-split-to-table",
+]
+note = "Documented use untested (wrong-kind operand): page \"regexp_split_to_table ( string text, pattern text [, flags text ] )\"; only valid case for string, o013 keb678ecfe9ae `SELECT REGEXP_SPLIT_TO_TABLE ( 1 , 1 )`, fills it with integer 1; refused 42883 regexp_split_to_table(integer, integer) (type)."
+
+[review.fingerprints]
+"pg.functions.string.regexp-split-to-table" = "e8e25b792710a11e14dafda4659d02aef1d882af1b107c2b048136936c74b975"
+
+[review.definitions]
+"pg.functions.string.regexp-split-to-table" = "b65f24036669da85c0c3243a44c2488d61b501dd285aeacf2e27f80c9665d490"
+
+[[review]]
+id = "pg-functions-163"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.regexp-substr",
+]
+note = "Documented use untested (wrong-kind operand): page \"regexp_substr ( string text, pattern text [, ...] )\"; only valid case for string, o025 k6cf387c8f345 `SELECT REGEXP_SUBSTR ( 1 , 1 )`, fills it with integer 1; refused 42883 regexp_substr(integer, integer) (type). Page: non-string input needs explicit coercion."
+
+[review.fingerprints]
+"pg.functions.string.regexp-substr" = "a907f89fbdf4979644e38509f12d9ba40e9a45092f3aa5fe62f128cf99e53504"
+
+[review.definitions]
+"pg.functions.string.regexp-substr" = "d9425b9c0850ca7c6fc85a94519094985e565268b13f0f4e058bb1f5ed2e999e"
+
+[[review]]
+id = "pg-functions-164"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.repeat",
+]
+note = "Documented use untested (wrong-kind operand): page \"repeat ( string text, number integer )\"; only valid case for string, o010 k899db36520fd `SELECT REPEAT ( 1 , 1 )`, fills it with integer 1; refused 42883 repeat(integer, integer) (type). Page: non-string input needs explicit coercion."
+
+[review.fingerprints]
+"pg.functions.string.repeat" = "500a10e391845339edcf49758b018ff70abaff0b8406039930d7cbac69b97d79"
+
+[review.definitions]
+"pg.functions.string.repeat" = "65027f5e0d99903b03dff9ed8663837c3e00a43a83a3d567ad27f65c91d3d1ed"
+
+[[review]]
+id = "pg-functions-165"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.replace",
+]
+note = "Documented use untested (wrong-kind operand): page \"replace ( string text, from text, to text )\"; only valid case for string, o012 k2b34a9cd8bde `SELECT REPLACE ( 1 , 1 , 1 )`, fills it with integer 1; refused 42883 replace(integer, integer, integer) (type). Page: non-string input needs explicit coercion."
+
+[review.fingerprints]
+"pg.functions.string.replace" = "ddf6a76a520ea84ef317f338f010318145af012f7c96cb73a663f91e9582f958"
+
+[review.definitions]
+"pg.functions.string.replace" = "2d186b6377b647bd1314a102325bfb371893ec943ac2b9b34e4f6ca17014eec3"
+
+[[review]]
+id = "pg-functions-166"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.right",
+]
+note = "Documented use untested (wrong-kind operand): page \"right ( string text, n integer )\"; only valid case for string, o010 kac8ffa89c038 `SELECT RIGHT ( 1 , 1 )`, fills it with integer 1; refused 42883 right(integer, integer) (type). Page: non-string input needs explicit coercion."
+
+[review.fingerprints]
+"pg.functions.string.right" = "bf8140a91be6280d356e6c4caf723fff145f51b7415903d6f7304e32e5d3e42f"
+
+[review.definitions]
+"pg.functions.string.right" = "20bd3eaefb4769c1cf4e2ad8b677fe3473a1c67e6578f365489309c61af6b0f6"
+
+[[review]]
+id = "pg-functions-167"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.rpad",
+]
+note = "Documented use untested (wrong-kind operand): page \"rpad ( string text, length integer [, fill text ] )\"; only valid case for string, o013 kc337b9e37676 `SELECT RPAD ( 1 , 1 )`, fills it with integer 1; refused 42883 rpad(integer, integer) (type). Page: non-string input needs explicit coercion."
+
+[review.fingerprints]
+"pg.functions.string.rpad" = "92ed0e4c85de49f7bd6e8fa2b6adc3757b1b209dbc927fb1337d1c9beb707d7d"
+
+[review.definitions]
+"pg.functions.string.rpad" = "65bcaf6e2ff75ce56dec7227e462494e27545fa25d13492afd91f55c83a7813b"
+
+[[review]]
+id = "pg-functions-168"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.rtrim",
+]
+note = "Documented use untested (wrong-kind operand): page \"rtrim ( string text [, characters text ] )\"; only valid case for string, o011 kbd3887789180 `SELECT RTRIM ( 1 )`, fills it with integer 1; refused 42883 rtrim(integer) (type). Page: non-string input needs explicit coercion."
+
+[review.fingerprints]
+"pg.functions.string.rtrim" = "b858bc0711aeb784a731a217a45e2ddb91b4cf1836808641c49e932d8dee62e8"
+
+[review.definitions]
+"pg.functions.string.rtrim" = "d5895344f2edaa1c571f2cc8731e008f68a579a4b1ff78afdf75fefb3e000de0"
+
+[[review]]
+id = "pg-functions-169"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.split-part",
+]
+note = "Documented use untested (wrong-kind operand): page \"split_part ( string text, delimiter text, n integer )\"; only valid case for string, o012 keebbbfa5f60e `SELECT SPLIT_PART ( 1 , 1 , 1 )`, fills it with integer 1; refused 42883 split_part(integer, integer, integer) (type). Page: non-string input needs explicit coercion."
+
+[review.fingerprints]
+"pg.functions.string.split-part" = "aaacfead6f47a9d958bfe19feaa4565effdc4006b6e34582584de1197eb728e7"
+
+[review.definitions]
+"pg.functions.string.split-part" = "2c4a0251b2e399885405012478173839101c4b883014cedd8dcc8f8b8a0983b2"
+
+[[review]]
+id = "pg-functions-170"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.starts-with",
+]
+note = "Documented use untested (wrong-kind operand): page \"starts_with ( string text, prefix text )\"; only valid case for string, o010 k07d6f4a24f2a `SELECT STARTS_WITH ( 1 , 1 )`, fills it with integer 1; refused 42883 starts_with(integer, integer) (type). Page: non-string input needs explicit coercion."
+
+[review.fingerprints]
+"pg.functions.string.starts-with" = "71475bced79f2f8fcc886f75fbee7bad1b9b1de0bb0cd888dd5a123cd61ee141"
+
+[review.definitions]
+"pg.functions.string.starts-with" = "22e5f143b780683f731e850576c1def85c49ab4b74a22a32126fae0b1dc0e6c0"
+
+[[review]]
+id = "pg-functions-171"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.string-to-array",
+]
+note = "Documented use untested (wrong-kind operand): page \"string_to_array ( string text, delimiter text [, null_string text ] )\"; only valid case for string, o013 k5cea0a049241 `SELECT STRING_TO_ARRAY ( 1 , 1 )`, fills it with integer 1; refused 42883 string_to_array(integer, integer) (type)."
+
+[review.fingerprints]
+"pg.functions.string.string-to-array" = "ca6298d86099bcaecd995c9e0c4ddd49c8579fd9c254c8d48f580b52063fc1ff"
+
+[review.definitions]
+"pg.functions.string.string-to-array" = "7e17ff88a694aea32961a7ef6de8eb0a59361c6f222a12adeee27b60f6c9372d"
+
+[[review]]
+id = "pg-functions-172"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.string-to-table",
+]
+note = "Documented use untested (wrong-kind operand): page \"string_to_table ( string text, delimiter text [, null_string text ] )\"; only valid case for string, o013 k7305e4a746c9 `SELECT STRING_TO_TABLE ( 1 , 1 )`, fills it with integer 1; refused 42883 string_to_table(integer, integer) (type)."
+
+[review.fingerprints]
+"pg.functions.string.string-to-table" = "503a3a5ad9a3ef0b9fd499e1b8b8c947c666cb47d19a527841bfe0fa9dc27eec"
+
+[review.definitions]
+"pg.functions.string.string-to-table" = "7f28cb618d2eec7538c60c4369433916fa7e599047a591eb9ed58d1f0db62fe2"
+
+[[review]]
+id = "pg-functions-173"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.strpos",
+]
+note = "Documented use untested (wrong-kind operand): page \"strpos ( string text, substring text )\"; only valid case for string, o010 k42dfdfb98044 `SELECT STRPOS ( 1 , 1 )`, fills it with integer 1; refused 42883 strpos(integer, integer) (type). Page: non-string input needs explicit coercion."
+
+[review.fingerprints]
+"pg.functions.string.strpos" = "1c2c908482d9bbc98521291fe3c410a33117ac266d568b9932653dc53e6473c4"
+
+[review.definitions]
+"pg.functions.string.strpos" = "4708960d6b056e86283f6dbf721a793abda903db586d4766a5d14328066639d0"
+
+[[review]]
+id = "pg-functions-174"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.substr",
+]
+note = "Documented use untested (wrong-kind operand): page \"substr ( string text, start integer [, count integer ] )\"; only valid case for string, o013 k62c801e400b8 `SELECT SUBSTR ( 1 , 1 )`, fills it with integer 1; refused 42883 substr(integer, integer) (type). Page: non-string input needs explicit coercion."
+
+[review.fingerprints]
+"pg.functions.string.substr" = "cf4570a1f034a807edc3810159f3932fc3174c3e30e061a929dabde0439dd084"
+
+[review.definitions]
+"pg.functions.string.substr" = "3a6e5f54b7c8b622ecaae3e1e5df4219b101ebaa0afb0dea10abc35fad2f8f19"
+
+[[review]]
+id = "pg-functions-175"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.substring",
+]
+note = "Documented use untested (wrong-kind operand): page \"substring ( string text [ FROM start integer ] [ FOR count integer ] )\"; only valid case for string, o017 k7e89b3c3886b `SELECT SUBSTRING ( 1 )`, fills it with integer 1; refused 42883 substring(integer) (type)."
+
+[review.fingerprints]
+"pg.functions.string.substring" = "f017466fb523a92d784483199f6aaedcc891832da642db2f0f08ea41a951f185"
+
+[review.definitions]
+"pg.functions.string.substring" = "384921a4229cecf03a8f40c96345dab5b796b811d2eb8d80ff882ce96dae0fe4"
+
+[[review]]
+id = "pg-functions-176"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.substring-from",
+]
+note = "Documented use untested (wrong-kind operand): page \"substring ( string text FROM pattern text )\"; only valid case for string, o012 ka7626992e3e3 `SELECT SUBSTRING ( 1 FROM 1 )`, fills it with integer 1; refused 42883 pg_catalog.substring(integer, integer) (type). Page: non-string input needs explicit coercion."
+
+[review.fingerprints]
+"pg.functions.string.substring-from" = "bf9bea3587bd82ba0b5cbf5e51df948931cf17ff377f45a2b7d1db14cbb65480"
+
+[review.definitions]
+"pg.functions.string.substring-from" = "9048abd4c0ef76a2ac3e07e9a66fc1ddf3042b49c80275a29d516bd458d6b3a4"
+
+[[review]]
+id = "pg-functions-177"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.substring-from-for",
+]
+note = "Documented use untested (wrong-kind operand): page \"substring ( string text FROM pattern text FOR escape text )\"; only valid case for string, o015 k8c985885c893 `SELECT SUBSTRING ( 1 FROM 1 FOR 1 )`, fills it with integer 1; refused 42883 pg_catalog.substring(integer, integer, integer) (type)."
+
+[review.fingerprints]
+"pg.functions.string.substring-from-for" = "edfd286970e7e35fe89f82f6908c20db90a2045a17ee1aab48ea971e4355909f"
+
+[review.definitions]
+"pg.functions.string.substring-from-for" = "08dff2e9b8dbda0e8848b29e7ca1723306805300bb719c290aae19ae3c318b4a"
+
+[[review]]
+id = "pg-functions-178"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.substring-similar-escape",
+]
+note = "Documented use untested (wrong-kind operand): page \"substring ( string text SIMILAR pattern text ESCAPE escape text )\"; only valid case for string, o015 keaa36aa04e85 `SELECT SUBSTRING ( 1 SIMILAR 1 ESCAPE 1 )`, fills it with integer 1; refused 42883 pg_catalog.substring(integer, integer, integer) (type)."
+
+[review.fingerprints]
+"pg.functions.string.substring-similar-escape" = "a8cbdf91f69164bf297d580ab436b0549b27aa6699f0e68ab4e0aad0d8921687"
+
+[review.definitions]
+"pg.functions.string.substring-similar-escape" = "7ae202e626f718b2d920052a756d7c3bd748d5506a8aa8674453b4e5274f0ece"
+
+[[review]]
+id = "pg-functions-179"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.to-ascii",
+]
+note = "Documented use untested (wrong-kind operand): page \"to_ascii ( string text [, encoding name|integer] )\"; only valid case for string (all 3 branches), o021 k1cb3b814e6d7 `SELECT TO_ASCII ( 1 )`, fills it with integer 1; refused 42883 to_ascii(integer) (type). Also o022/o024 kf36cf8ed3a6e (1 , 1)."
+
+[review.fingerprints]
+"pg.functions.string.to-ascii" = "326328621c8b1621794b1eac0c067fac291184537dc9d66cc9fd79bcaa25bbf1"
+
+[review.definitions]
+"pg.functions.string.to-ascii" = "d635cd1181f31122a2df95c45c9b5e0372369a14d603b001a155d4368b0b7643"
+
+[[review]]
+id = "pg-functions-180"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.translate",
+]
+note = "Documented use untested (wrong-kind operand): page \"translate ( string text, from text, to text )\"; only valid case for string, o012 kf3f1c546b196 `SELECT TRANSLATE ( 1 , 1 , 1 )`, fills it with integer 1; refused 42883 translate(integer, integer, integer) (type). Page: non-string input needs explicit coercion."
+
+[review.fingerprints]
+"pg.functions.string.translate" = "ce2606edd61f4e61d83230798ced7d87042af9df9ff5f23ec34e429902f508c2"
+
+[review.definitions]
+"pg.functions.string.translate" = "8898bba1363b1fb77ab174a00022e9979b14927dfacb1f00f669199767aa0e90"
+
+[[review]]
+id = "pg-functions-181"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.trim",
+]
+note = "Documented use untested (wrong-kind operand): page \"trim ( [ LEADING | TRAILING | BOTH ] [ FROM ] string text [, characters text ] )\"; only valid case for string, o019 k307274c1befa `SELECT TRIM ( 1 )`, fills it with integer 1; refused 42883 pg_catalog.btrim(integer) (type)."
+
+[review.fingerprints]
+"pg.functions.string.trim" = "577e64158f4183c48db4b7a5de2d518abb464906ea11fa90324600214910cca0"
+
+[review.definitions]
+"pg.functions.string.trim" = "3704687532dbea32e2526fb4f2bf6420c295dcc92c4a092da8f6240d0da979a9"
+
+[[review]]
+id = "pg-functions-182"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.string.trim-from",
+]
+note = "Documented use untested (wrong-kind operand): page \"trim ( [ LEADING | TRAILING | BOTH ] [ characters text ] FROM string text )\"; only valid case for string, o019 ka93cfc79563c `SELECT TRIM ( FROM 1 )`, fills it with integer 1; refused 42883 pg_catalog.btrim(integer) (type)."
+
+[review.fingerprints]
+"pg.functions.string.trim-from" = "f31c8baba94a73e554b63dfa1746be8398b492c2dbb11bb08911811cbd2955d7"
+
+[review.definitions]
+"pg.functions.string.trim-from" = "8b6dab2aa56e64c13cce872b878e5302ab0d562c3a3acfe33bffdf45d7b4ee02"
+
+[[review]]
+id = "pg-functions-183"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.textsearch.json-to-tsvector",
+]
+note = "Documented use untested (wrong-kind operand): page \"json_to_tsvector ( [ config regconfig, ] document json, filter jsonb )\"; only valid case for document json, o014 k089fedabf6f8 `SELECT JSON_TO_TSVECTOR ( 1 , 1 )`, fills it with integer 1; refused 42883 json_to_tsvector(integer, integer) (type). Also kb7b7e1fcccdd."
+
+[review.fingerprints]
+"pg.functions.textsearch.json-to-tsvector" = "2df5f691df314c99e4afd26602a22387943c5703a3b0319a76652801f3ac7544"
+
+[review.definitions]
+"pg.functions.textsearch.json-to-tsvector" = "4a9e2fd4717d4b3324dc9f9bd76b59a849892d52703697121b4e0a462adb59a1"
+
+[[review]]
+id = "pg-functions-184"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.textsearch.jsonb-to-tsvector",
+]
+note = "Documented use untested (wrong-kind operand): page \"jsonb_to_tsvector ( [ config regconfig, ] document jsonb, filter jsonb )\"; only valid case for document jsonb, o014 kb4568ee75b28 `SELECT JSONB_TO_TSVECTOR ( 1 , 1 )`, fills it with integer 1; refused 42883 jsonb_to_tsvector(integer, integer) (type). Also k778b536c5cfd."
+
+[review.fingerprints]
+"pg.functions.textsearch.jsonb-to-tsvector" = "af86d6c4faf962819b5a025bcba1b0e77624f3bc65088aab0eb6df8bb66c87c5"
+
+[review.definitions]
+"pg.functions.textsearch.jsonb-to-tsvector" = "7a86f363ee6768477b0797d306549a6ab413a5b270c1ea7de4489282b51e71ff"
+
+[[review]]
+id = "pg-functions-185"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.textsearch.phraseto-tsquery",
+]
+note = "Documented use untested (wrong-kind operand): page \"phraseto_tsquery ( [ config regconfig, ] query text )\"; only valid case for query text, o012 k669cd5be0e54 `SELECT PHRASETO_TSQUERY ( 1 )`, fills it with integer 1; refused 42883 phraseto_tsquery(integer) (type). Also kaffc4443e320."
+
+[review.fingerprints]
+"pg.functions.textsearch.phraseto-tsquery" = "b5c392b70d1ab8c253cfb39d8246aec708935e8c031105b271ad027ed5460615"
+
+[review.definitions]
+"pg.functions.textsearch.phraseto-tsquery" = "613e7ef0bafe0dda0504e911bca2483b1674f176c5c8f95a5c1042e614471a16"
+
+[[review]]
+id = "pg-functions-186"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.textsearch.plainto-tsquery",
+]
+note = "Documented use untested (wrong-kind operand): page \"plainto_tsquery ( [ config regconfig, ] query text )\"; only valid case for query text, o012 k21b2eb4ae318 `SELECT PLAINTO_TSQUERY ( 1 )`, fills it with integer 1; refused 42883 plainto_tsquery(integer) (type). Also k6b84991ebf63."
+
+[review.fingerprints]
+"pg.functions.textsearch.plainto-tsquery" = "a0f2b83bc32438a8cf3b08548e18e4fa4c4a6b5df12fbd6e8ef36fdb5f20bfa5"
+
+[review.definitions]
+"pg.functions.textsearch.plainto-tsquery" = "ce54400638f6b7a522d41a9c03f926c7d0ff5fa4c479dab12533b236df265d58"
+
+[[review]]
+id = "pg-functions-187"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.textsearch.setweight",
+]
+note = "Documented use untested (wrong-kind operand): page setweight ( vector tsvector, weight \"char\" ); only valid case for vector, o018 k753569f13ef6 `SELECT SETWEIGHT ( 1 , 1 )`, fills it with integer 1 (3-arg o020 kfb621db45d2f likewise); 42883 setweight(integer, integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.textsearch.setweight" = "7ef5ea3dcfdbcfe7d40755ad92d3702aa963e5bc0bc27a049cdf7111ed8e8428"
+
+[review.definitions]
+"pg.functions.textsearch.setweight" = "23d7816fddfa23436150a4352183e6d3dec6aa3fdcdeeffefb9292dc06e1c512"
+
+[[review]]
+id = "pg-functions-188"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.textsearch.to-tsquery",
+]
+note = "Documented use untested (wrong-kind operand): page to_tsquery ( [ config regconfig, ] query text ); only valid case for query, o012 k72522edb1659 `SELECT TO_TSQUERY ( 1 )`, fills text with integer 1; 42883 function to_tsquery(integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.textsearch.to-tsquery" = "f6437417c319a49b80354005735c9c6db008339d8ae8e1109b5b2a640331eb12"
+
+[review.definitions]
+"pg.functions.textsearch.to-tsquery" = "d0f0920571b30d82a60452307b006993e5cdae1cb4fbb043b42fe3e424dc02a4"
+
+[[review]]
+id = "pg-functions-189"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.textsearch.to-tsvector",
+]
+note = "Documented use untested (wrong-kind operand): page to_tsvector ( [ config regconfig, ] document text|json|jsonb ); only valid case for document, o026/o028/o030 kd8ff88064207 `SELECT TO_TSVECTOR ( 1 )`, fills it with integer 1; 42883 function to_tsvector(integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.textsearch.to-tsvector" = "f9ba720c5dc88a3c293deb8b454615cb537ee868c61c7a0f618e20ad79203f97"
+
+[review.definitions]
+"pg.functions.textsearch.to-tsvector" = "15ddee99b7d6e3881b04956f7eedc41e1748461c097462d72c3ba254878a7d4c"
+
+[[review]]
+id = "pg-functions-190"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.textsearch.ts-debug",
+]
+note = "Documented use untested (wrong-kind operand): page ts_debug ( [ config regconfig, ] document text ); only valid case for document, o029 k36314e04fde6 `SELECT TS_DEBUG ( 1 )`, fills text with integer 1; 42883 function ts_debug(integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.textsearch.ts-debug" = "7e422c8e172d7d97171642adf87dd146efc91a666b1a306bb4222cb1ed17f1ac"
+
+[review.definitions]
+"pg.functions.textsearch.ts-debug" = "61ac99f4528280a13ff892510a7c78de59e2fd467bfb2e4e96bb69eb34e188f2"
+
+[[review]]
+id = "pg-functions-191"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.textsearch.ts-delete",
+]
+note = "Documented use untested (wrong-kind operand): page ts_delete ( vector tsvector, lexeme text | lexemes text[] ); only valid case for vector, o016 k2b1e95f7e79c `SELECT TS_DELETE ( 1 , 1 )`, fills it with integer 1; 42883 function ts_delete(integer, integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.textsearch.ts-delete" = "f81203b4b17428da87a66374194bdafcfface0a6f66e308e9afd4c521c7944b0"
+
+[review.definitions]
+"pg.functions.textsearch.ts-delete" = "fadcfb430e02d78ea84e7cd1d4e5305f1bcde05ad3b49882278c6e9fbf076051"
+
+[[review]]
+id = "pg-functions-192"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.textsearch.ts-filter",
+]
+note = "Documented use untested (wrong-kind operand): page ts_filter ( vector tsvector, weights \"char\"[] ); only valid case, o010 k140917627400 `SELECT TS_FILTER ( 1 , 1 )`, fills tsvector and \"char\"[] with integer 1; 42883 function ts_filter(integer, integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.textsearch.ts-filter" = "1c5b4e701d18b4866d9eae9ec5bf9f7688bec21000720ca53e2480bbb4144a51"
+
+[review.definitions]
+"pg.functions.textsearch.ts-filter" = "f29ca27668b96de855a62ca7db6d80bf0d988223c739a3a68d32dc7a30b6b508"
+
+[[review]]
+id = "pg-functions-193"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.textsearch.ts-headline",
+]
+note = "Documented use untested (wrong-kind operand): page ts_headline ( [ config regconfig, ] document text, query tsquery [, options text ] ); only valid case for query, o043 k331ca40be290 `SELECT TS_HEADLINE ( 1 , 1 )`, fills tsquery with integer 1; 42883 ts_headline(integer, integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.textsearch.ts-headline" = "9b40bf185c06439676e423fb2e8c23731039f47c93296f2fea0502d914a77a01"
+
+[review.definitions]
+"pg.functions.textsearch.ts-headline" = "c86b33f20d8998a8603d24da8a8d72b1ca17c9c226df32199e5b9efa38c0fc83"
+
+[[review]]
+id = "pg-functions-194"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.textsearch.ts-lexize",
+]
+note = "Documented use untested (wrong-kind operand): page ts_lexize ( dict regdictionary, token text ); only valid case for token, o011 k1e050aca007f `SELECT TS_LEXIZE ( 1 , 1 )`, fills text with integer 1; 42883 function ts_lexize(integer, integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.textsearch.ts-lexize" = "a2cfd45cba18980ab841008c52a3341772a702de7d5887b917d624a182cc7be4"
+
+[review.definitions]
+"pg.functions.textsearch.ts-lexize" = "c01459cd2edebc02099684e24efd9a97c49a8d1a474c496e41f4477b82011fca"
+
+[[review]]
+id = "pg-functions-195"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.textsearch.ts-parse",
+]
+note = "Documented use untested (wrong-kind operand): page ts_parse ( parser_name text | parser_oid oid, txt text ); only valid case for txt, o029/o031 kaa446ded1ca9 `SELECT TS_PARSE ( 1 , 1 )`, fills text with integer 1; 42883 function ts_parse(integer, integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.textsearch.ts-parse" = "eae013f3218ec984fb0081f06339569a5a9349ebca0dd655a20fd163559c6bfd"
+
+[review.definitions]
+"pg.functions.textsearch.ts-parse" = "14744f9e03b5a1efe98cf91faae8458a3527c662ed9af47f627838f9e510f8d6"
+
+[[review]]
+id = "pg-functions-196"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.textsearch.ts-rank",
+]
+note = "Documented use untested (wrong-kind operand): page ts_rank ( [ weights real[], ] vector tsvector, query tsquery [, normalization integer ] ); only valid case for vector, o018 kb20cd65b6edc `SELECT TS_RANK ( 1 , 1 )`, fills tsvector with integer 1; 42883 ts_rank(integer, integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.textsearch.ts-rank" = "fc2df4495681513ced40099daacd2621e89cea04e425e49acd2c78c0312e7b7a"
+
+[review.definitions]
+"pg.functions.textsearch.ts-rank" = "e219b3d79c601307698a5961b083b5a72bcb8493fa49ddad49051329b354899d"
+
+[[review]]
+id = "pg-functions-197"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.textsearch.ts-rank-cd",
+]
+note = "Documented use untested (wrong-kind operand): page ts_rank_cd ( [ weights real[], ] vector tsvector, query tsquery [, ...] ); only valid case for vector, o018 kc3a2959e41b5 `SELECT TS_RANK_CD ( 1 , 1 )`, fills tsvector with integer 1; 42883 ts_rank_cd(integer, integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.textsearch.ts-rank-cd" = "ffbadf86e9aa378754535babc07fb638674576164ca7bcc395a701fd806d8488"
+
+[review.definitions]
+"pg.functions.textsearch.ts-rank-cd" = "423794be9ead480faa7803565884851e86d50222e3d9c56d5d1f22eabaab2b98"
+
+[[review]]
+id = "pg-functions-198"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.textsearch.ts-rewrite",
+]
+note = "Documented use untested (wrong-kind operand): page ts_rewrite ( query tsquery, target tsquery, substitute tsquery ); only valid case for query, o018 kf402620c99ec `SELECT TS_REWRITE ( 1 , 1 , 1 )`, fills tsquery with integer 1; 42883 ts_rewrite(integer, integer, integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.textsearch.ts-rewrite" = "9184e11a674b835cfa6f27114cb3c24b820af7322d8d8790036e8539dde2e4f8"
+
+[review.definitions]
+"pg.functions.textsearch.ts-rewrite" = "123424ad11364e9316179663e796626751a794f49e938747058568ed2229370d"
+
+[[review]]
+id = "pg-functions-199"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.textsearch.ts-stat",
+]
+note = "Documented use untested (wrong-kind operand): page ts_stat ( query text [, weights text ] ); only valid case for query, o019 k121ee3e69dc5 `SELECT TS_STAT ( 1 )`, fills text with integer 1; 42883 function ts_stat(integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.textsearch.ts-stat" = "e62fb3f1533ea5e69f249a5032b4735fd3732a6fac44d082ba221cfcab61c22d"
+
+[review.definitions]
+"pg.functions.textsearch.ts-stat" = "7b93bce606e7e0d037744f019c84a2974ea3034a59fdbf2063abf5ab100dce93"
+
+[[review]]
+id = "pg-functions-200"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.textsearch.tsquery-phrase",
+]
+note = "Documented use untested (wrong-kind operand): page tsquery_phrase ( query1 tsquery, query2 tsquery ); only valid case for query1, o018 ka41a441b69eb `SELECT TSQUERY_PHRASE ( 1 , 1 )`, fills tsquery with integer 1; 42883 tsquery_phrase(integer, integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.textsearch.tsquery-phrase" = "b60b6d8336ec680f167ba3bee058a0bfedff68822e7f8c4b24ffaafd19d40a3f"
+
+[review.definitions]
+"pg.functions.textsearch.tsquery-phrase" = "5222e977fb4efac14ceafaa90684c87e01743ae6c80ec3078441b723731c2f2e"
+
+[[review]]
+id = "pg-functions-201"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.textsearch.websearch-to-tsquery",
+]
+note = "Documented use untested (wrong-kind operand): page websearch_to_tsquery ( [ config regconfig, ] query text ); only valid case for query, o012 k1e1849316760 `SELECT WEBSEARCH_TO_TSQUERY ( 1 )`, fills text with integer 1; 42883 websearch_to_tsquery(integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.textsearch.websearch-to-tsquery" = "56e695dfa50c79d009c4a66277df8339d6b4ba0e2e5792e7474e3a186a091f62"
+
+[review.definitions]
+"pg.functions.textsearch.websearch-to-tsquery" = "f7c8a5086961ee9164075731daffb19167d974243f5b27d7ace6d2f267b21aaa"
+
+[[review]]
+id = "pg-functions-202"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.window.cume-dist",
+]
+note = "Documented use untested (required call context missing): page 9.22: \"these functions must be invoked using window function syntax, i.e., an OVER clause is required\"; every positive case lacks OVER: o001 k13d1e0d7ae51 `SELECT CUME_DIST ( )`; 42809 window function cume_dist requires an OVER clause."
+
+[review.fingerprints]
+"pg.functions.window.cume-dist" = "8df6a07fcff3c40c9926edce9bbabe885b6e9558fb8e6d5c17fd0d3bf363bfa6"
+
+[review.definitions]
+"pg.functions.window.cume-dist" = "9fee84c661885714b9831f18723255d53521eeaabb1f11c3751f812293ff3d05"
+
+[[review]]
+id = "pg-functions-203"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.window.dense-rank",
+]
+note = "Documented use untested (required call context missing): page 9.22: \"these functions must be invoked using window function syntax, i.e., an OVER clause is required\"; every positive case lacks OVER: o001 kf20be14d0097 `SELECT DENSE_RANK ( )`; 42809 window function dense_rank requires an OVER clause."
+
+[review.fingerprints]
+"pg.functions.window.dense-rank" = "3b60fa48dd443369cdbe12c01e679e90245e117dc28f67493d86f27459730774"
+
+[review.definitions]
+"pg.functions.window.dense-rank" = "ad83acc7a2cad5599bcc82f5568ec7384ce3466d66bf69ff16e48dc3bad240ff"
+
+[[review]]
+id = "pg-functions-204"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.window.first-value",
+]
+note = "Documented use untested (required call context missing): page 9.22: \"these functions must be invoked using window function syntax, i.e., an OVER clause is required\"; every positive case lacks OVER: o001/o004 ka17eaa5dbb8d `SELECT FIRST_VALUE ( 1 )`; 42809 window function first_value requires an OVER clause."
+
+[review.fingerprints]
+"pg.functions.window.first-value" = "3b59112cd67fed6da148412fa843c71a20c2e29b099059f9801c09ffbed3f47f"
+
+[review.definitions]
+"pg.functions.window.first-value" = "815e157c09aac32138acf73d2d18435b44e846d223d18bc48595769fa9d5de08"
+
+[[review]]
+id = "pg-functions-205"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.window.lag",
+]
+note = "Documented use untested (required call context missing): page 9.22: \"these functions must be invoked using window function syntax, i.e., an OVER clause is required\"; every positive case lacks OVER: o001 k8edb38366aec `SELECT LAG ( 1 )`, kde9ba60de6f2 (1,1), k0a1c7bd34f59 (1,1,1); 42809 window function lag requires an OVER clause."
+
+[review.fingerprints]
+"pg.functions.window.lag" = "208aab8caad7a80b7f92656755e35da496d99425e50233a6c86e7c697f3d4530"
+
+[review.definitions]
+"pg.functions.window.lag" = "bf187d2c6097947ca343200a8d74e8a4005cc103f0c8932e5e5020270f35d990"
+
+[[review]]
+id = "pg-functions-206"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.window.last-value",
+]
+note = "Documented use untested (required call context missing): page 9.22: \"these functions must be invoked using window function syntax, i.e., an OVER clause is required\"; every positive case lacks OVER: o001/o004 k8799552d378e `SELECT LAST_VALUE ( 1 )`; 42809 window function last_value requires an OVER clause."
+
+[review.fingerprints]
+"pg.functions.window.last-value" = "4576227f8e2dff08f1ad5051d6615c510f6dbd71062eb8d707ba5bb96860336a"
+
+[review.definitions]
+"pg.functions.window.last-value" = "6df1782e59edc8cd0456be7ee43d297aef974f13cab6919aad182144c13a8f5b"
+
+[[review]]
+id = "pg-functions-207"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.window.lead",
+]
+note = "Documented use untested (required call context missing): page 9.22: \"these functions must be invoked using window function syntax, i.e., an OVER clause is required\"; every positive case lacks OVER: o001 k8dd29b6d442d `SELECT LEAD ( 1 )`, k2d06d0c83d98 (1,1), k1af1049e8108 (1,1,1); 42809 window function lead requires an OVER clause."
+
+[review.fingerprints]
+"pg.functions.window.lead" = "4fdb281e668fe07d8dee327b58b0ed5f4a496d082cd18b12552983f04d3e1623"
+
+[review.definitions]
+"pg.functions.window.lead" = "47331bd3ffb31f9507ab1ca54151047e678ee9f764f84a5a517230c899d0313e"
+
+[[review]]
+id = "pg-functions-208"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.window.nth-value",
+]
+note = "Documented use untested (required call context missing): page 9.22: \"these functions must be invoked using window function syntax, i.e., an OVER clause is required\"; every positive case lacks OVER: o001 k29ce7cc72ecd `SELECT NTH_VALUE ( 1 , 1 )`; 42809 window function nth_value requires an OVER clause."
+
+[review.fingerprints]
+"pg.functions.window.nth-value" = "439685d85a0543068f8ee16deb4f08fc898485cabd471b834be853ab5719e700"
+
+[review.definitions]
+"pg.functions.window.nth-value" = "e75e9e99f511808cb8be1cb88b54ef392f7d7138e8cd6b5e75b1e7602e9a31db"
+
+[[review]]
+id = "pg-functions-209"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.window.ntile",
+]
+note = "Documented use untested (required call context missing): page 9.22: \"these functions must be invoked using window function syntax, i.e., an OVER clause is required\"; every positive case lacks OVER: o001/o007 k7f584e98b253 `SELECT NTILE ( 1 )`; 42809 window function ntile requires an OVER clause."
+
+[review.fingerprints]
+"pg.functions.window.ntile" = "71f444d2c9a8e6b72249c0783d63da4087e2f3000b8761dbaf65ecef1e666dd9"
+
+[review.definitions]
+"pg.functions.window.ntile" = "987686365212d592d1d7161707b3b34f83c228531f0e1ef0b41824cb67e2d73d"
+
+[[review]]
+id = "pg-functions-210"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.window.percent-rank",
+]
+note = "Documented use untested (required call context missing): page 9.22: \"these functions must be invoked using window function syntax, i.e., an OVER clause is required\"; every positive case lacks OVER: o001 k7f3a597218ce `SELECT PERCENT_RANK ( )`; 42809 window function percent_rank requires an OVER clause."
+
+[review.fingerprints]
+"pg.functions.window.percent-rank" = "6ee01658abe0525956ba04640699de3026050d43a96b5748c923b8566db1702f"
+
+[review.definitions]
+"pg.functions.window.percent-rank" = "f7c73489ea9edddf0b11d52b4850a10ad45f384cc8ce357268730f91b8b29ba5"
+
+[[review]]
+id = "pg-functions-211"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.window.rank",
+]
+note = "Documented use untested (required call context missing): page 9.22: \"these functions must be invoked using window function syntax, i.e., an OVER clause is required\"; every positive case lacks OVER: o001 k4f9ef8d43b9e `SELECT RANK ( )`; 42809 window function rank requires an OVER clause."
+
+[review.fingerprints]
+"pg.functions.window.rank" = "e2d0d558da69f92f6af454f9102e97951fb2500f08c1e041a4ce2a605c79fc54"
+
+[review.definitions]
+"pg.functions.window.rank" = "df6bb410d9e693451dc12a3aca6b735c2819fc3716249522ab48ba21ab29c10b"
+
+[[review]]
+id = "pg-functions-212"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.window.row-number",
+]
+note = "Documented use untested (required call context missing): page 9.22: \"these functions must be invoked using window function syntax, i.e., an OVER clause is required\"; every positive case lacks OVER: o001 kf4b727f42880 `SELECT ROW_NUMBER ( )`; 42809 window function row_number requires an OVER clause."
+
+[review.fingerprints]
+"pg.functions.window.row-number" = "b48b7b8fb8c027f865720adc233c79f7184e3511e2799690fd040903c2fbc5c9"
+
+[review.definitions]
+"pg.functions.window.row-number" = "d1f10e17b5df63026d71d7dc08202081f4e4e9d85842c6f00e189f8732b2c913"
+
+[[review]]
+id = "pg-functions-213"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.xml.cursor-to-xml",
+]
+note = "Documented use untested (wrong-kind operand): page \"cursor_to_xml ( cursor refcursor, count integer, nulls boolean, ...)\"; only valid case o022 kd04ad6968c64 `SELECT CURSOR_TO_XML ( 1 , 1 , 1 , 1 , 1 )` fills nulls boolean (and refcursor) with integer 1; 42883 cursor_to_xml(integer, ...) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.xml.cursor-to-xml" = "486af3a8cf24b91099f4a4d910c0ad707d606069a4895df9a1d571f5d32f3ac6"
+
+[review.definitions]
+"pg.functions.xml.cursor-to-xml" = "23ef62abbba975fa132874529373ced56a4079dac4885acfa8d84336858ea723"
+
+[[review]]
+id = "pg-functions-214"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.xml.cursor-to-xmlschema",
+]
+note = "Documented use untested (wrong-kind operand): page \"cursor_to_xmlschema ( cursor refcursor, nulls boolean, ...)\"; only valid case o019 k3caff454ba57 `SELECT CURSOR_TO_XMLSCHEMA ( 1 , 1 , 1 , 1 )` fills nulls boolean (and refcursor) with integer 1; 42883 cursor_to_xmlschema(integer, ...) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.xml.cursor-to-xmlschema" = "f24b01c6c9185a4f7d4bfec1baeaa0de30e941de592bcd6d9f7066abff811beb"
+
+[review.definitions]
+"pg.functions.xml.cursor-to-xmlschema" = "7c1aeec742f0cf30762ecc0bfed4954e444e93d989f78c67ad050dc5bb679c11"
+
+[[review]]
+id = "pg-functions-215"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.xml.database-to-xml",
+]
+note = "Documented use untested (wrong-kind operand): page \"database_to_xml ( nulls boolean, tableforest boolean, targetns text )\"; only valid case o012 k3f36a9da11b9 `SELECT DATABASE_TO_XML ( 1 , 1 , 1 )` fills nulls boolean (and text) with integer 1; 42883 database_to_xml(integer, ...) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.xml.database-to-xml" = "89e86c0f407b3a8da111c7b5a4911eaf0d8d19a3c0f6b5af475a144fa47d0203"
+
+[review.definitions]
+"pg.functions.xml.database-to-xml" = "693128c9590def7aa187005175b6860a7edc9b3156de733adeef72da5d97dc6c"
+
+[[review]]
+id = "pg-functions-216"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.xml.database-to-xml-and-xmlschema",
+]
+note = "Documented use untested (wrong-kind operand): page \"database_to_xml_and_xmlschema ( nulls boolean, ...)\"; only valid case o012 kcbaf3d82f010 `SELECT DATABASE_TO_XML_AND_XMLSCHEMA ( 1 , 1 , 1 )` fills nulls boolean (and text) with integer 1; 42883 database_to_xml_and_xmlschema(integer, ...) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.xml.database-to-xml-and-xmlschema" = "6f87ece88399eb2a837de80b2c75ce3cb58128e995dd890cc889764be1dde00e"
+
+[review.definitions]
+"pg.functions.xml.database-to-xml-and-xmlschema" = "3fa2df33b3b5b4019cf647c23a9e8d41992de1de8338f26d53a558baea2d0f7a"
+
+[[review]]
+id = "pg-functions-217"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.xml.database-to-xmlschema",
+]
+note = "Documented use untested (wrong-kind operand): page \"database_to_xmlschema ( nulls boolean, tableforest boolean, ...)\"; only valid case o012 k25b659773bc3 `SELECT DATABASE_TO_XMLSCHEMA ( 1 , 1 , 1 )` fills nulls boolean (and text) with integer 1; 42883 database_to_xmlschema(integer, ...) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.xml.database-to-xmlschema" = "57e2585f7e525dd954cc2cebc0f33b8cdd45c5d09102b79214554f637e6bbcd3"
+
+[review.definitions]
+"pg.functions.xml.database-to-xmlschema" = "d366ff9585b68e67f46d62ceaf598548959c6e04e00db4acfceb99b5716566db"
+
+[[review]]
+id = "pg-functions-218"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.xml.query-to-xml",
+]
+note = "Documented use untested (wrong-kind operand): page \"query_to_xml ( query text, nulls boolean, ...)\"; only valid case o015 kb19d7046bdab `SELECT QUERY_TO_XML ( 1 , 1 , 1 , 1 )` fills nulls boolean (and query text) with integer 1; 42883 query_to_xml(integer, ...) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.xml.query-to-xml" = "d0d4d4f7ccb174bdec75f4e07d3f5d83f41107009bee0703fb62666fc7181433"
+
+[review.definitions]
+"pg.functions.xml.query-to-xml" = "9399f41ca3a40ec8ef2bba03b6808ff4927140198bae1ca96823a393320846d6"
+
+[[review]]
+id = "pg-functions-219"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.xml.query-to-xml-and-xmlschema",
+]
+note = "Documented use untested (wrong-kind operand): page \"query_to_xml_and_xmlschema ( query text, nulls boolean, ...)\"; only valid case o015 k72b8a2925368 `SELECT QUERY_TO_XML_AND_XMLSCHEMA ( 1 , 1 , 1 , 1 )` fills nulls boolean (and query text) with integer 1; 42883 query_to_xml_and_xmlschema(integer, ...) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.xml.query-to-xml-and-xmlschema" = "9f56bb430267228ffa57362f42f7ad2fc8d71d7de22cde27f108d901aef4759f"
+
+[review.definitions]
+"pg.functions.xml.query-to-xml-and-xmlschema" = "3604419e2192007683fa0a2f00c52a01e48f16cb442d54ac6cb90ea17745e52d"
+
+[[review]]
+id = "pg-functions-220"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.xml.query-to-xmlschema",
+]
+note = "Documented use untested (wrong-kind operand): page \"query_to_xmlschema ( query text, nulls boolean, ...)\"; only valid case o015 k2bc6e54f1765 `SELECT QUERY_TO_XMLSCHEMA ( 1 , 1 , 1 , 1 )` fills nulls boolean (and query text) with integer 1; 42883 query_to_xmlschema(integer, ...) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.xml.query-to-xmlschema" = "1dcb849a7a5d12ab5574b79cf9d4e7717dbde534c2ac9234748605860d239c05"
+
+[review.definitions]
+"pg.functions.xml.query-to-xmlschema" = "2855b110b9e68694046fa49b498d9f6e8499b4e1feaf5ebb15e6aadb9d7a6ef6"
+
+[[review]]
+id = "pg-functions-221"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.xml.schema-to-xml",
+]
+note = "Documented use untested (wrong-kind operand): page \"schema_to_xml ( schema name, nulls boolean, ...)\"; only valid case o017 ke118243d49b3 `SELECT SCHEMA_TO_XML ( 1 , 1 , 1 , 1 )` fills nulls boolean (and schema name) with integer 1; 42883 schema_to_xml(integer, ...) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.xml.schema-to-xml" = "eadbe0fab7cef579a3d4f95870e4e7808609105e47f35676a796acef2775bc93"
+
+[review.definitions]
+"pg.functions.xml.schema-to-xml" = "c94c0c4db6c431fa08ef7205409896f52e0b0783b023499023c0d3d32573c29a"
+
+[[review]]
+id = "pg-functions-222"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.xml.schema-to-xml-and-xmlschema",
+]
+note = "Documented use untested (wrong-kind operand): page \"schema_to_xml_and_xmlschema ( schema name, nulls boolean, ...)\"; only valid case o017 k8654478ba165 `SELECT SCHEMA_TO_XML_AND_XMLSCHEMA ( 1 , 1 , 1 , 1 )` fills nulls boolean (and schema name) with integer 1; 42883 schema_to_xml_and_xmlschema(integer, ...) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.xml.schema-to-xml-and-xmlschema" = "bfa125498e43fd30d1cbdab8af3b9f4ea3f471c54be3d0d26cd7fdd83102ff81"
+
+[review.definitions]
+"pg.functions.xml.schema-to-xml-and-xmlschema" = "95a75dcfa8f8779c20c4ddc2456846aad6e6c43a32bb059434370c84d98209e3"
+
+[[review]]
+id = "pg-functions-223"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.xml.schema-to-xmlschema",
+]
+note = "Documented use untested (wrong-kind operand): page \"schema_to_xmlschema ( schema name, nulls boolean, ...)\"; only valid case o017 k80b9e45117d1 `SELECT SCHEMA_TO_XMLSCHEMA ( 1 , 1 , 1 , 1 )` fills nulls boolean (and schema name) with integer 1; 42883 schema_to_xmlschema(integer, ...) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.xml.schema-to-xmlschema" = "4bc102a396ef86439de0134c4d2cd7c538b3599ef222cc9659f2c7108ebc1d22"
+
+[review.definitions]
+"pg.functions.xml.schema-to-xmlschema" = "992e0bca98bb9ef9dcba97758f7a5c6c8c322e75dc61a90de8b6bfd00d14cc20"
+
+[[review]]
+id = "pg-functions-224"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.xml.table-to-xml",
+]
+note = "Documented use untested (wrong-kind operand): page \"table_to_xml ( tbl regclass, nulls boolean, ..., targetns text )\"; only valid case o015 k0761aa49c645 `SELECT TABLE_TO_XML ( 1 , 1 , 1 , 1 )` fills nulls boolean (and targetns text) with integer 1; 42883 table_to_xml(integer, ...) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.xml.table-to-xml" = "dee140e4a12f993e126622362c9dc93ccb26c3e799d0b36fbf5b55465d00af24"
+
+[review.definitions]
+"pg.functions.xml.table-to-xml" = "52aa9c22447ba8db50653d402a3edbe2d52c14d56c0377a51a90fdfa55db6439"
+
+[[review]]
+id = "pg-functions-225"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.xml.table-to-xml-and-xmlschema",
+]
+note = "Documented use untested (wrong-kind operand): page \"table_to_xml_and_xmlschema ( tbl regclass, nulls boolean, ...)\"; only valid case o015 kbf8486f8b51e `SELECT TABLE_TO_XML_AND_XMLSCHEMA ( 1 , 1 , 1 , 1 )` fills nulls boolean (and targetns text) with integer 1; 42883 table_to_xml_and_xmlschema(integer, ...) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.xml.table-to-xml-and-xmlschema" = "bbd020ecd74b14094d282c3ab36e3293e51766660083e71fbcc3a2e4ef365b86"
+
+[review.definitions]
+"pg.functions.xml.table-to-xml-and-xmlschema" = "ad152896d7a2c43ded4b1239e7610be02910b369deaa5695ae837dcedb7a8070"
+
+[[review]]
+id = "pg-functions-226"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.xml.table-to-xmlschema",
+]
+note = "Documented use untested (wrong-kind operand): page \"table_to_xmlschema ( tbl regclass, nulls boolean, ..., targetns text )\"; only valid case o015 kdc6362ef16d2 `SELECT TABLE_TO_XMLSCHEMA ( 1 , 1 , 1 , 1 )` fills nulls boolean (and targetns text) with integer 1; 42883 table_to_xmlschema(integer, ...) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.xml.table-to-xmlschema" = "babe0b205aeae3dcb8d03d75b65251d716076fb67a9f6170758b5639269582f5"
+
+[review.definitions]
+"pg.functions.xml.table-to-xmlschema" = "b6cb9b3901d3bc66e8d32e5c6bce9bc780c0843c8984b78d65c5ad103f293c8d"
+
+[[review]]
+id = "pg-functions-227"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.xml.xpath",
+]
+note = "Documented use untested (wrong-kind operand): page \"xpath ( xpath text, xml xml [, nsarray text[] ] )\"; only valid case for xml, o014 ke9c194f8eceb `SELECT XPATH ( 1 , 1 )`, fills xml (and xpath text) with integer 1; 42883 function xpath(integer, integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.xml.xpath" = "f437e1f12237f825b9fed56ed6a5ca54d4b48eab85cd0f1d12c7b8a7b4de04c9"
+
+[review.definitions]
+"pg.functions.xml.xpath" = "8b2020ddfae7da0f7d2a7f1946afcfa4bab9f48d77dcb4f981377abae3076867"
+
+[[review]]
+id = "pg-functions-228"
+family = "functions"
+parser_tree = "8707a2cac46e28b26d522dc2cdad8727541cdc04"
+reviewed_utc = "2026-12-01T06:10:54Z"
+verdict = "changes_requested"
+forms = [
+  "pg.functions.xml.xpath-exists",
+]
+note = "Documented use untested (wrong-kind operand): page \"xpath_exists ( xpath text, xml xml [, nsarray text[] ] )\"; only valid case for xml, o014 k3f8b395eb676 `SELECT XPATH_EXISTS ( 1 , 1 )`, fills xml (and xpath text) with integer 1; 42883 xpath_exists(integer, integer) does not exist (type)."
+
+[review.fingerprints]
+"pg.functions.xml.xpath-exists" = "1160730054db012a1d653a41b2a894d0f37a240b289d4f37c7755ab5b95fcc19"
+
+[review.definitions]
+"pg.functions.xml.xpath-exists" = "9de1238073480f6ff096acfa25eab1e76835dfe616743b00519e64e67d6563be"
