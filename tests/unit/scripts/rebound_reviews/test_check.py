@@ -12,6 +12,7 @@ from tests.unit.scripts.rebound_reviews._test_types import (
     OmittedReboundTestCase,
     ReboundTestCase,
     StageReboundTestCase,
+    WithheldReboundTestCase,
 )
 from tests.unit.scripts.rebound_reviews.helpers import (
     alter_tree,
@@ -339,6 +340,56 @@ def test_given_an_omitted_default_rebound_review_when_checked_then_only_listed_e
         reviewed_tree=test_case.old_tree,
         note_field="note",
         note=OMITTED_REBOUND_NOTE,
+    )
+
+    code: int = run_rebound_check(arguments)
+
+    assert code == test_case.expected_code
+    assert test_case.expected_fragment in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "test_case",
+    (
+        WithheldReboundTestCase(
+            description="approved again since its last approval passes",
+            between=("approved",),
+            expected_code=0,
+            expected_fragment="1 of 1 forms in 1 reviews diff-checked; passed",
+        ),
+        WithheldReboundTestCase(
+            description="changes requested since its last approval is refused by name",
+            between=("changes_requested",),
+            expected_code=1,
+            expected_fragment="refused r-002 sf.functions.count: its latest review before the "
+            "re-bind, r-mid-0, does not approve it",
+        ),
+        WithheldReboundTestCase(
+            description="changes requested and then approved again passes",
+            between=("changes_requested", "approved"),
+            expected_code=0,
+            expected_fragment="1 of 1 forms in 1 reviews diff-checked; passed",
+        ),
+        WithheldReboundTestCase(
+            description="two requests for changes are refused by the later one",
+            between=("changes_requested", "changes_requested"),
+            expected_code=1,
+            expected_fragment="re-bind, r-mid-1, does not approve it",
+        ),
+    ),
+    ids=lambda case: case.description,
+)
+def test_given_a_review_after_the_approval_when_a_rebind_is_checked_then_only_an_approval_lets_it_pass(
+    test_case: WithheldReboundTestCase, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    arguments: list[str] = write_inputs(
+        tmp_path,
+        sql=_SQL,
+        old_tree=_FALSE,
+        new_tree=call('"set_quantifier":"none"'),
+        reviewed_tree=_FALSE,
+        note_field="note",
+        between=test_case.between,
     )
 
     code: int = run_rebound_check(arguments)

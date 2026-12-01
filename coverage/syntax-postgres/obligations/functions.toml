@@ -9256,6 +9256,13 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
+id = "pg.functions.binarystring.substring.o019"
+kind = "required_operand_missing"
+required = true
+target = "<bytes bytea>"
+note = "omit <bytes bytea>"
+
+[[obligation]]
 id = "pg.functions.binarystring.substring.o017"
 kind = "operand_type_class"
 required = true
@@ -9263,29 +9270,29 @@ target = "<bytes bytea>"
 note = "a valid expression"
 
 [[obligation]]
-id = "pg.functions.binarystring.substring.o006"
-kind = "option_present"
+id = "pg.functions.binarystring.substring.o020"
+kind = "alternative"
 required = true
-target = "[ FROM <start integer> ]"
+target = "{ FROM <start integer> [ FOR <count integer> ] | FOR <count integer> } → FROM <start integer> [ FOR <count integer> ]"
 
 [[obligation]]
-id = "pg.functions.binarystring.substring.o007"
-kind = "option_absent"
+id = "pg.functions.binarystring.substring.o021"
+kind = "alternative"
 required = true
-target = "[ FROM <start integer> ]"
+target = "{ FROM <start integer> [ FOR <count integer> ] | FOR <count integer> } → FOR <count integer>"
 
 [[obligation]]
-id = "pg.functions.binarystring.substring.o008"
+id = "pg.functions.binarystring.substring.o022"
 kind = "required_operand_missing"
 required = true
-target = "<start integer> in [ FROM <start integer> ]"
+target = "<start integer>"
 note = "omit <start integer>"
 
 [[obligation]]
-id = "pg.functions.binarystring.substring.o009"
+id = "pg.functions.binarystring.substring.o023"
 kind = "operand_type_class"
 required = true
-target = "<start integer> in [ FROM <start integer> ]"
+target = "<start integer>"
 note = "a valid expression"
 
 [[obligation]]
@@ -9315,22 +9322,42 @@ target = "<count integer> in [ FOR <count integer> ]"
 note = "a valid expression"
 
 [[obligation]]
+id = "pg.functions.binarystring.substring.o024"
+kind = "required_operand_missing"
+required = true
+target = "<count integer>"
+note = "omit <count integer>"
+
+[[obligation]]
+id = "pg.functions.binarystring.substring.o025"
+kind = "operand_type_class"
+required = true
+target = "<count integer>"
+note = "a valid expression"
+
+[[obligation]]
 id = "pg.functions.binarystring.substring.o014"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required ("
 
 [[obligation]]
+id = "pg.functions.binarystring.substring.o026"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required FROM after <bytes bytea>"
+
+[[obligation]]
+id = "pg.functions.binarystring.substring.o027"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required FOR after <bytes bytea>"
+
+[[obligation]]
 id = "pg.functions.binarystring.substring.o015"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
-
-[[obligation]]
-id = "pg.functions.binarystring.substring.o016"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
 
 [[obligation]]
 id = "pg.functions.binarystring.trim.o001"
@@ -9454,13 +9481,6 @@ id = "pg.functions.binarystring.trim-from.o008"
 kind = "alternative"
 required = true
 target = "[ LEADING | TRAILING | BOTH ] → BOTH"
-
-[[obligation]]
-id = "pg.functions.binarystring.trim-from.o018"
-kind = "required_operand_missing"
-required = true
-target = "<bytesremoved bytea>"
-note = "omit <bytesremoved bytea>"
 
 [[obligation]]
 id = "pg.functions.binarystring.trim-from.o016"
@@ -9857,6 +9877,13 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
+id = "pg.functions.bitstring.substring.o019"
+kind = "required_operand_missing"
+required = true
+target = "<bits bit>"
+note = "omit <bits bit>"
+
+[[obligation]]
 id = "pg.functions.bitstring.substring.o017"
 kind = "operand_type_class"
 required = true
@@ -9864,29 +9891,29 @@ target = "<bits bit>"
 note = "a valid expression"
 
 [[obligation]]
-id = "pg.functions.bitstring.substring.o006"
-kind = "option_present"
+id = "pg.functions.bitstring.substring.o020"
+kind = "alternative"
 required = true
-target = "[ FROM <start integer> ]"
+target = "{ FROM <start integer> [ FOR <count integer> ] | FOR <count integer> } → FROM <start integer> [ FOR <count integer> ]"
 
 [[obligation]]
-id = "pg.functions.bitstring.substring.o007"
-kind = "option_absent"
+id = "pg.functions.bitstring.substring.o021"
+kind = "alternative"
 required = true
-target = "[ FROM <start integer> ]"
+target = "{ FROM <start integer> [ FOR <count integer> ] | FOR <count integer> } → FOR <count integer>"
 
 [[obligation]]
-id = "pg.functions.bitstring.substring.o008"
+id = "pg.functions.bitstring.substring.o022"
 kind = "required_operand_missing"
 required = true
-target = "<start integer> in [ FROM <start integer> ]"
+target = "<start integer>"
 note = "omit <start integer>"
 
 [[obligation]]
-id = "pg.functions.bitstring.substring.o009"
+id = "pg.functions.bitstring.substring.o023"
 kind = "operand_type_class"
 required = true
-target = "<start integer> in [ FROM <start integer> ]"
+target = "<start integer>"
 note = "a valid expression"
 
 [[obligation]]
@@ -9916,22 +9943,42 @@ target = "<count integer> in [ FOR <count integer> ]"
 note = "a valid expression"
 
 [[obligation]]
+id = "pg.functions.bitstring.substring.o024"
+kind = "required_operand_missing"
+required = true
+target = "<count integer>"
+note = "omit <count integer>"
+
+[[obligation]]
+id = "pg.functions.bitstring.substring.o025"
+kind = "operand_type_class"
+required = true
+target = "<count integer>"
+note = "a valid expression"
+
+[[obligation]]
 id = "pg.functions.bitstring.substring.o014"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required ("
 
 [[obligation]]
+id = "pg.functions.bitstring.substring.o026"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required FROM after <bits bit>"
+
+[[obligation]]
+id = "pg.functions.bitstring.substring.o027"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required FOR after <bits bit>"
+
+[[obligation]]
 id = "pg.functions.bitstring.substring.o015"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
-
-[[obligation]]
-id = "pg.functions.bitstring.substring.o016"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
 
 [[obligation]]
 id = "pg.functions.comparison.num-nonnulls.o001"
@@ -28914,6 +28961,13 @@ required = true
 note = "the documented form with every required part and no optional part"
 
 [[obligation]]
+id = "pg.functions.string.substring.o019"
+kind = "required_operand_missing"
+required = true
+target = "<string text>"
+note = "omit <string text>"
+
+[[obligation]]
 id = "pg.functions.string.substring.o017"
 kind = "operand_type_class"
 required = true
@@ -28921,29 +28975,29 @@ target = "<string text>"
 note = "a valid expression"
 
 [[obligation]]
-id = "pg.functions.string.substring.o006"
-kind = "option_present"
+id = "pg.functions.string.substring.o020"
+kind = "alternative"
 required = true
-target = "[ FROM <start integer> ]"
+target = "{ FROM <start integer> [ FOR <count integer> ] | FOR <count integer> } → FROM <start integer> [ FOR <count integer> ]"
 
 [[obligation]]
-id = "pg.functions.string.substring.o007"
-kind = "option_absent"
+id = "pg.functions.string.substring.o021"
+kind = "alternative"
 required = true
-target = "[ FROM <start integer> ]"
+target = "{ FROM <start integer> [ FOR <count integer> ] | FOR <count integer> } → FOR <count integer>"
 
 [[obligation]]
-id = "pg.functions.string.substring.o008"
+id = "pg.functions.string.substring.o022"
 kind = "required_operand_missing"
 required = true
-target = "<start integer> in [ FROM <start integer> ]"
+target = "<start integer>"
 note = "omit <start integer>"
 
 [[obligation]]
-id = "pg.functions.string.substring.o009"
+id = "pg.functions.string.substring.o023"
 kind = "operand_type_class"
 required = true
-target = "<start integer> in [ FROM <start integer> ]"
+target = "<start integer>"
 note = "a valid expression"
 
 [[obligation]]
@@ -28973,22 +29027,42 @@ target = "<count integer> in [ FOR <count integer> ]"
 note = "a valid expression"
 
 [[obligation]]
+id = "pg.functions.string.substring.o024"
+kind = "required_operand_missing"
+required = true
+target = "<count integer>"
+note = "omit <count integer>"
+
+[[obligation]]
+id = "pg.functions.string.substring.o025"
+kind = "operand_type_class"
+required = true
+target = "<count integer>"
+note = "a valid expression"
+
+[[obligation]]
 id = "pg.functions.string.substring.o014"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required ("
 
 [[obligation]]
+id = "pg.functions.string.substring.o026"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required FROM after <string text>"
+
+[[obligation]]
+id = "pg.functions.string.substring.o027"
+kind = "negative_neighbour"
+required = true
+note = "the form without its required FOR after <string text>"
+
+[[obligation]]
 id = "pg.functions.string.substring.o015"
 kind = "negative_neighbour"
 required = true
 note = "the form without its required )"
-
-[[obligation]]
-id = "pg.functions.string.substring.o016"
-kind = "interaction_all_options"
-required = true
-note = "every independent option of one production together"
 
 [[obligation]]
 id = "pg.functions.string.substring-from.o001"

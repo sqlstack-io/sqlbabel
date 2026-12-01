@@ -99,3 +99,21 @@ note = "Re-read after one obligation was added: o051, a list of one column assig
 
 [review.definitions]
 "sl.dml.update-stmt" = "f4085c8035a02491b6972327ec53d910973a855b289bc2492a5b5c176eb9e2ce"
+
+[[review]]
+id = "sl-dml-006"
+family = "dml"
+parser_tree = "057fa8dd8508e3a0ff62028b95b4cd57893742ed"
+reviewed_utc = "2026-12-01T13:21:40Z"
+verdict = "approved"
+forms = [
+  "sl.dml.qualified-table-name",
+]
+resolves = ["sl-dml-003"]
+note = "Re-read on the one point the earlier review held against it: the keyword is kept as a fixed label at the head of a clause pair (STRICT, WITHOUT ROWID, INDEXED BY, NOT INDEXED, USING, INTO). That label can only be the keyword, since no case writes a name there and quoting the keyword is refused, and the trees keep every distinct text apart: the one-token screen finds only SQLite's own equivalences (one name in double quotes, backquotes or single quotes, and = beside ==), and no two of the form's cases share a tree. Fingerprints and definitions are those of the earlier full review; its other findings held, so the form is approved."
+
+[review.fingerprints]
+"sl.dml.qualified-table-name" = "a8821a492a7628b304d037eda46986cef62f3a29188409438632dc49239d7cb4"
+
+[review.definitions]
+"sl.dml.qualified-table-name" = "4cd91aca87a0b07dec07ad1d006519a95a71376fa836d2d7b89f62d97ad9722f"

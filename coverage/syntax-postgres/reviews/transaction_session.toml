@@ -135,3 +135,37 @@ note = "Read in full against the PostgreSQL 18.6 documentation (release SGML), t
 [review.definitions]
 "pg.transaction_session.release-savepoint" = "b04a5ea647a6d26916026421fcced45fffa9cb7fe878fff711f8365cd1588913"
 "pg.transaction_session.rollback-to-savepoint" = "d5efd23a63200d5a93639f6b31cb6e0498a3e56c223312c8edde2f9fa26805b2"
+
+[[review]]
+id = "pg-transaction_session-003"
+family = "transaction_session"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.transaction_session.set-role.set-role-none",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `SET ROLE NONE` and `SET ROLE = NONE` give one tree (no page documents SET ROLE = NONE (set_role.sgml:23 has no =); gram.y reads it as the generic SET of parameter role)."
+
+[review.fingerprints]
+"pg.transaction_session.set-role.set-role-none" = "5030f1c36235c9d9dea81bf97e64da456a38bf11ba1e1c0d32bec5854ecebfca"
+
+[review.definitions]
+"pg.transaction_session.set-role.set-role-none" = "191c6e1b2521f50f66eeae521944470a2b9ac1aaf3d5ed86e64439f637cde058"
+
+[[review]]
+id = "pg-transaction_session-004"
+family = "transaction_session"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T14:53:07Z"
+verdict = "changes_requested"
+forms = [
+  "pg.transaction_session.set.names",
+]
+note = "Fold: distinct meaning needs distinct trees, and the pinned PostgreSQL 18.6 docs do not say these spellings mean the same. `SET NAMES` and `SET NAMES DEFAULT` give one tree (set.sgml:168 documents only SET NAMES 'value'; nothing says bare SET NAMES is SET NAMES DEFAULT). `SET NAMES DEFAULT` and `SET SESSION NAMES` give one tree (set.sgml:168 documents only SET NAMES 'value'; nothing says bare SET NAMES is SET NAMES DEFAULT). `SET NAMES DEFAULT` and `SET NAMES` give one tree (set.sgml:168 documents only SET NAMES 'value'; nothing says bare SET NAMES is SET NAMES DEFAULT)."
+
+[review.fingerprints]
+"pg.transaction_session.set.names" = "be29f02bb72a8ea42f8127293a6d7fd30bc6ed58311518f4d4c1be8027da3018"
+
+[review.definitions]
+"pg.transaction_session.set.names" = "9926f91ef170adb2d3825ec56d9d416fa7ec0300524862a9a8f1c11aacca311a"
