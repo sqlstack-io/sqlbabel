@@ -17,7 +17,8 @@ use crate::constants::{
 };
 use crate::databricks::journal::constants::{
     DATABRICKS_CONNECTOR, ERROR_CLASS_OPEN, FAILED, IMPORTER, RECORDABLE_ERROR_CLASSES,
-    SQLSTATE_CLASS_LENGTH, SQLSTATE_LENGTH, SQLSTATE_MARKER, SUCCEEDED,
+    RECORDABLE_UNCLASSED_MESSAGES, RECORDABLE_UNCLASSED_OPENINGS, SQLSTATE_CLASS_LENGTH,
+    SQLSTATE_LENGTH, SQLSTATE_MARKER, SUCCEEDED,
 };
 use crate::databricks::journal::models::{JournalColumn, JournalFailure, JournalRow};
 use crate::databricks::profile::constants::ARROW_STREAM;
@@ -112,12 +113,21 @@ fn error_class(message: &str) -> &str {
 
 /// `error` as a recorded failure, or why it is no case outcome: an error a session or the warehouse's state could cause.
 pub(crate) fn recorded_failure(error: &JournalFailure) -> Result<RecordedFailure, String> {
-    let sqlstate = sqlstate(&error.message);
-    let recordable = sqlstate.as_deref().is_some_and(|state| {
-        (RECORDABLE_SQLSTATE_CLASSES.contains(&&state[..SQLSTATE_CLASS_LENGTH])
-            || RECORDABLE_ERROR_CLASSES.contains(&error_class(&error.message)))
-            && !SESSION_DEPENDENT_SQLSTATES.contains(&state)
-    });
+    let message = error.message.as_str();
+    let sqlstate = sqlstate(message);
+    let recordable = match sqlstate.as_deref() {
+        Some(state) => {
+            (RECORDABLE_SQLSTATE_CLASSES.contains(&&state[..SQLSTATE_CLASS_LENGTH])
+                || RECORDABLE_ERROR_CLASSES.contains(&error_class(message)))
+                && !SESSION_DEPENDENT_SQLSTATES.contains(&state)
+        }
+        None => {
+            RECORDABLE_UNCLASSED_MESSAGES.contains(&message)
+                || RECORDABLE_UNCLASSED_OPENINGS
+                    .iter()
+                    .any(|opening| message.starts_with(opening))
+        }
+    };
     if !recordable {
         return Err(format!(
             "Databricks error (SQLSTATE {}) is not a case outcome: {}",
