@@ -101,8 +101,13 @@ pub(crate) fn search(
                     false => test,
                 });
             }
-            DatabricksType::Array(_) | DatabricksType::Map(..) => {
-                return Err(refusal("of an array or map, whose strings it searches"));
+            DatabricksType::Array(_)
+            | DatabricksType::Map(..)
+            | DatabricksType::Struct(_)
+            | DatabricksType::Variant => {
+                return Err(refusal(
+                    "of an array, map, struct or VARIANT, whose strings it searches",
+                ));
             }
             _ => {}
         }
@@ -462,7 +467,10 @@ fn concat_ws(values: &[Emitted]) -> Option<Emitted> {
         .iter()
         .map(|value| match value.data_type {
             DatabricksType::String | DatabricksType::Null => Some(value.clone()),
-            DatabricksType::Array(_) | DatabricksType::Map(..) => None,
+            DatabricksType::Array(_)
+            | DatabricksType::Map(..)
+            | DatabricksType::Struct(_)
+            | DatabricksType::Variant => None,
             _ => cast_value(value, DatabricksType::String),
         })
         .collect::<Option<_>>()?;

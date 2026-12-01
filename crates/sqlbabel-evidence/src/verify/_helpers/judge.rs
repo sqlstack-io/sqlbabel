@@ -281,16 +281,18 @@ fn claim_support(claimed: &[String], stored: &StoredResult) -> Result<ClaimSuppo
     if recorded.len() != claimed.len() {
         return Err(mismatch());
     }
+    let profile = evidence_profile(stored.metadata.source_dialect);
     for (index, (column, claimed_type)) in columns.iter().zip(claimed).enumerate() {
-        let untyped = match (
-            evidence_profile(stored.metadata.source_dialect),
-            &stored.rows,
-        ) {
+        let untyped = match (&profile, &stored.rows) {
             (Ok(profile), Some(rows)) => profile.untyped_nulls(rows, index),
             _ => false,
         };
+        let recorded_type = match &profile {
+            Ok(profile) => profile.claimable_type(&column.type_name),
+            Err(_) => column.type_name.clone(),
+        };
         let entry = (column.name.clone(), claimed_type.clone());
-        match (column.type_name == *claimed_type, untyped) {
+        match (recorded_type == *claimed_type, untyped) {
             (true, false) if holds_a_value(stored, index) => support.shown.push(entry),
             (true, _) => {}
             (false, true) => support.untyped.push(entry),

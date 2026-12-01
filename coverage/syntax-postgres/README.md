@@ -144,13 +144,13 @@ lists all eight; `coverage/syntax-postgres/focus.toml` set only the order in whi
 them as written, each with the referee change it waits on; a pending case is not verified. Each case has the referee's shape: the session
 `{"TimeZone": "UTC", "statement_timeout": "30s"}`, capture `execute_in_rolled_back_transaction`,
 or `execute_autocommit_in_throwaway_database` for statements Postgres refuses inside a
-transaction block (the referee's `engine.toml` `autocommit` list), no setup, and one statement
+transaction block (`AUTOCOMMIT_PATTERNS` in `scripts/syntax_obligations_postgres`), no setup, and one statement
 without a terminating semicolon. `elisions/` is not written: the Snowflake elision rules do not
 apply, and the few Postgres `...` fills are style entries.
 
-Receipts (`receipts/*.jsonl`, format `sqlquack-syntax-receipt/2`) are recorded by the Postgres
-referee (`engines/postgres`) against the pinned 18.6 image; the raw records and run audits stay
-private. The earlier runs shared one long-lived
+Receipts (`receipts/*.jsonl`, format `sqlquack-syntax-receipt/3`) are recorded by
+`scripts/run_postgres_receipts.py` (`make record-syntax DIALECT=postgres`) against the 18.6 image
+pinned by digest; the raw records and run audits stay private. The earlier runs shared one long-lived
 container, and the ddl, transaction_session, utility and security_admin runs each had a fresh
 container of the pinned image, removed afterwards, with its start and end state and a repeat
 run that matched. The case build reads them as the shared builder does: an accepted case takes its

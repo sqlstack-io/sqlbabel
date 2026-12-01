@@ -126,7 +126,11 @@ fn exploded(positions: bool, value: &Emitted) -> Result<Parts, Refusal> {
             format!("cardinality({x})"),
             format!("map_keys({x})"),
         ),
-        other @ (DatabricksType::Array(_) | DatabricksType::Map(..) | DatabricksType::Null) => {
+        other @ (DatabricksType::Array(_)
+        | DatabricksType::Map(..)
+        | DatabricksType::Struct(_)
+        | DatabricksType::Variant
+        | DatabricksType::Null) => {
             return Err(refused(
                 "lateral_view",
                 format!("no rule explodes a {}", other.name()),
