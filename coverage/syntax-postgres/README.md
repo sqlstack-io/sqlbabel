@@ -158,9 +158,9 @@ receipt's later stage, and an observed case its receipt's outcome.
 
 `baseline.json` is the claims snapshot (`syntax-coverage snapshot --root
 coverage/syntax-postgres`), bound to catalogue commit 28317bc0 and to the Postgres parser's tree
-b41f0d27, where `local_parser = "postgres"` runs that
+67a23150, where `local_parser = "postgres"` runs that
 parser's strict entry point in the checker's isolated worker: any parser error rejects the case.
-It claims all 22,901 obligations and 1,546 of the 1,555 forms. Of the 9 forms left unverified,
+It claims all 22,902 obligations and 1,546 of the 1,555 forms. Of the 9 forms left unverified,
 six SQL/JSON forms give `ENCODING "UTF8"` and `ENCODING UTF8` one tree, though a quoted name keeps
 its case and no receipt records a quoted encoding name, and JSON_SERIALIZE's tree also stores
 RETURNING and ENCODING as names. `IS JSON` and `IS JSON VALUE` give one tree where no page states
