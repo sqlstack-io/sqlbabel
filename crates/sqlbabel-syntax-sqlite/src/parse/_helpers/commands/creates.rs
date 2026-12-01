@@ -41,8 +41,8 @@ pub(crate) fn index_keys(keys: Vec<Ordered>) -> (Vec<IndexColumn>, Vec<IndexKeyP
 }
 
 impl Parser<'_> {
-    /// `createkw`, then a table, view, index, trigger or virtual table; a trigger or virtual table is a gap.
-    pub(crate) fn create_statement(&mut self, start: usize) -> Parsing<Expression> {
+    /// `createkw`, then a table, view, index, trigger or virtual table.
+    pub(crate) fn create_statement(&mut self) -> Parsing<Expression> {
         let temporary: Option<Token> = match self.kw_at(1, "TEMP") {
             true => self.peek_at(1).cloned(),
             false => None,
@@ -51,9 +51,9 @@ impl Parser<'_> {
         match self.kind_at(kind_at) {
             Some(TokenKind::Keyword("TABLE")) => self.create_table(temporary),
             Some(TokenKind::Keyword("VIEW")) => self.create_view(temporary),
-            Some(TokenKind::Keyword("TRIGGER")) => self.statement_gap("CREATE", start),
+            Some(TokenKind::Keyword("TRIGGER")) => self.create_trigger(temporary),
             Some(TokenKind::Keyword("VIRTUAL")) if temporary.is_none() => {
-                self.statement_gap("CREATE", start)
+                self.create_virtual_table()
             }
             _ if temporary.is_none() => self.create_index(),
             _ => {
@@ -105,15 +105,11 @@ impl Parser<'_> {
 
     /// `createkw uniqueflag INDEX ifnotexists nm dbnm ON nm LP sortlist RP where_opt`.
     fn create_index(&mut self) -> Parsing<Expression> {
-        let start: usize = self.offset();
         self.expect_kw("CREATE")?;
         let unique: bool = self.eat_kw("UNIQUE");
         self.expect_kw("INDEX")?;
         let if_not_exists: bool = self.if_not_exists()?;
         let mut name: Vec<Identifier> = self.full_name()?;
-        if name.len() > 1 {
-            self.gap("index_schema", start);
-        }
         self.expect_kw("ON")?;
         let target: Identifier = self.name(is_nm)?;
         self.expect_op("LP")?;
@@ -124,6 +120,7 @@ impl Parser<'_> {
             node.where_clause = Some(Box::new(self.expression()?));
         }
         node.name = name.pop().unwrap_or_else(Identifier::empty);
+        node.schema = name.pop();
         node.table = table(vec![target]);
         (node.columns, node.key_parts) = index_keys(keys);
         node.unique = unique;

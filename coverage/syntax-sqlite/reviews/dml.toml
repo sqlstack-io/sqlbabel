@@ -31,3 +31,54 @@ note = "Read against the pinned SQLite 3.54.1 documentation and parse.y, the obl
 "sl.dml.insert-stmt.select" = "709b6dd1df52580803aa4efb67a048b76a6648b7ca8406eb49f9167fcbc6cbf9"
 "sl.dml.insert-stmt.values" = "eee4ca3ac02f9bc83272e4cab569a428d24092d1a7e139956f462db54a77c2a8"
 "sl.dml.returning-clause" = "b49d8b6bfe466d145175946ee5397296bc6a769bcf41d85b71ad7f6e8d815b32"
+
+[[review]]
+id = "sl-dml-002"
+family = "dml"
+parser_tree = "d834b58c6ab5546ec0f91e24ee0207cd02362011"
+reviewed_utc = "2026-12-01T06:45:11Z"
+verdict = "approved"
+forms = [
+  "sl.dml.update-stmt",
+]
+note = "Read against the pinned SQLite 3.54.1 pages and parse.y, the obligations, the cases with their SQLite 3.54.1 receipts, and the full parse trees of the strict parser; every case's outcome agrees with its receipt, and each clause, option and quoting lands in its own field."
+
+[review.fingerprints]
+"sl.dml.update-stmt" = "cff4bea4bcbcc90ef923cd7b05d56de2c9a71427eb15468aa299bc4616fc5821"
+
+[review.definitions]
+"sl.dml.update-stmt" = "bd5ad0d406c488e41e3e07ebd39da80fee84a8cae2ea1cda57e13f3d46911301"
+
+[[review]]
+id = "sl-dml-003"
+family = "dml"
+parser_tree = "d834b58c6ab5546ec0f91e24ee0207cd02362011"
+reviewed_utc = "2026-12-01T06:45:11Z"
+verdict = "changes_requested"
+forms = [
+  "sl.dml.qualified-table-name",
+]
+note = "The tree loses meaning, under the stricter documented-use standard: the index choice is kept only as raw keyword strings in a generic hints list: o018 `DELETE FROM t1 NOT INDEXED` -> hints:[{var:\"NOT INDEXED\"}]; o017 `INDEXED BY i1` -> hints:[tuple[{var:\"INDEXED BY\"},{identifier:i1}]]. There is no indexed_by/not_indexed field."
+
+[review.fingerprints]
+"sl.dml.qualified-table-name" = "a8821a492a7628b304d037eda46986cef62f3a29188409438632dc49239d7cb4"
+
+[review.definitions]
+"sl.dml.qualified-table-name" = "4cd91aca87a0b07dec07ad1d006519a95a71376fa836d2d7b89f62d97ad9722f"
+
+[[review]]
+id = "sl-dml-004"
+family = "dml"
+parser_tree = "d834b58c6ab5546ec0f91e24ee0207cd02362011"
+reviewed_utc = "2026-12-01T06:45:11Z"
+verdict = "changes_requested"
+forms = [
+  "sl.dml.upsert-clause",
+]
+note = "The tree loses meaning: o001/o011 `ON CONFLICT DO NOTHING` -> action:{identifier:{name:\"NOTHING\"}}, so a keyword is stored as a name. o013 `DO UPDATE SET c1 = 1` -> action:tuple[{eq:{left:c1,right:1}}], so the assignment reads as an equality and UPDATE SET has no field."
+
+[review.fingerprints]
+"sl.dml.upsert-clause" = "94d46276c69d6d04effd989c16fafefa7a350cfdf19a154ebd1e5f0a0f1b6ef7"
+
+[review.definitions]
+"sl.dml.upsert-clause" = "f0e0ffcd085bf9922d24048954e4bb795d836cb0813246b7a2fd52ae6441e98c"
