@@ -136,7 +136,9 @@ pub(crate) fn link_all<'a>(
                 .push(&statement.reference);
         }
         let refused = statement.outcome.refused();
+        let pending = !statement.outcome.recorded();
         let mut forms = match (refused, statement.outcome) {
+            _ if pending => linked.forms.union(&linked.refused_forms).cloned().collect(),
             (true, _) => linked.refused_forms,
             (false, StatementOutcome::Differs) => linked.carried,
             (false, _) => linked.credited,

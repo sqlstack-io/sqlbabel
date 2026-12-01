@@ -244,8 +244,16 @@ fn given_obligations_when_measuring_then_a_form_matches_only_when_every_required
             cited_outcome: StatementOutcome::UnrecordedTranslates,
             other_outcome: StatementOutcome::Matching,
             obligations: met.clone(),
-            expected_form: ResultState::UnmetObligations,
+            expected_form: ResultState::Refused,
             expected_states: vec![ObligationState::Unmet],
+        },
+        ObligationStateTestCase {
+            description: "every obligation is met, but a case no obligation cites has no Snowflake result",
+            cited_outcome: StatementOutcome::UnrecordedRefused,
+            other_outcome: StatementOutcome::Matching,
+            obligations: obligation(1, &citing(MATCHING)),
+            expected_form: ResultState::Refused,
+            expected_states: vec![ObligationState::Met],
         },
         ObligationStateTestCase {
             description: "one of two cited cases only has its shape recorded",
@@ -932,7 +940,7 @@ fn given_declared_refusals_when_measuring_then_only_signed_raises_of_the_named_d
 #[test]
 fn given_a_shell_link_when_measuring_then_only_its_cited_cases_credit_it_and_no_refusal_lands_on_no_form()
  {
-    use StatementOutcome::{Differs, Matching, Refused};
+    use StatementOutcome::{Differs, Matching, Refused, UnrecordedRefused};
     const IDENTIFIER: &[&str] = &["spelling:identifier"];
     const WITH_SELECT: &[&str] = &["spelling:identifier", "node:select"];
     const WITH_COLUMN: &[&str] = &["spelling:identifier", "node:column"];
@@ -948,6 +956,15 @@ fn given_a_shell_link_when_measuring_then_only_its_cited_cases_credit_it_and_no_
             cited: (Matching, &[]),
             other: (Refused, WITH_SELECT, &["node:select"]),
             expected_state: Some(ResultState::Matching),
+            expected_problem: "",
+        },
+        ShellLinkTestCase {
+            description: "a pending case refused for another form's construct still counts against it, as it keys it",
+            links: "",
+            obligations: cited.clone(),
+            cited: (Matching, &[]),
+            other: (UnrecordedRefused, WITH_SELECT, &["node:select"]),
+            expected_state: Some(ResultState::Refused),
             expected_problem: "",
         },
         ShellLinkTestCase {
