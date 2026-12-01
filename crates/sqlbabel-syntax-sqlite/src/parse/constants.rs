@@ -94,6 +94,16 @@ pub(crate) const DO_NOTHING: &str = "NOTHING";
 
 /// The messages of the build.c checks the grammar's actions run.
 pub(crate) const UNQUALIFIED_TEMPORARY: &str = "temporary table name must be unqualified";
+pub(crate) const TEMP_TRIGGER_QUALIFIED: &str = "temporary trigger may not have qualified name";
+/// The checks of a trigger program's statements, by `trnm`, `tridxby` and `sqlite3AddReturning`.
+pub(crate) const QUALIFIED_IN_TRIGGER: &str = "qualified table names are not allowed on INSERT, UPDATE, and DELETE statements within triggers";
+pub(crate) const INDEXED_IN_TRIGGER: &str =
+    "the INDEXED BY clause is not allowed on UPDATE or DELETE statements within triggers";
+pub(crate) const NOT_INDEXED_IN_TRIGGER: &str =
+    "the NOT INDEXED clause is not allowed on UPDATE or DELETE statements within triggers";
+pub(crate) const RETURNING_IN_TRIGGER: &str = "cannot use RETURNING in a trigger";
+/// The name a `RAISE` expression has as a call.
+pub(crate) const RAISE_NAME: &str = "RAISE";
 pub(crate) const UNKNOWN_TABLE_OPTION: &str = "unknown table option";
 pub(crate) const TOO_MANY_COLUMNS: &str = "too many columns on";
 pub(crate) const DUPLICATE_COLUMN: &str = "duplicate column name";
