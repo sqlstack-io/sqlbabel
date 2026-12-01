@@ -390,3 +390,20 @@ note = "Re-read on the parser at a62619af1 against the pinned SQLite 3.54.1 page
 
 [review.definitions]
 "sl.expressions.over-clause" = "7dd5a3165ecee13b72c0694b329295086a761627eb6db3f2d161a0ac7a4a8ae1"
+
+[[review]]
+id = "sl-expressions-015"
+family = "expressions"
+parser_tree = "8aa6bdb94763f83baea6d23a97268ea842249765"
+reviewed_utc = "2026-12-01T23:06:47Z"
+verdict = "approved"
+forms = [
+  "sl.expressions.over-clause",
+]
+note = "Re-read on the parser at c11dc7f02 against the pinned SQLite 3.54.1 pages and the receipts at evidence 5156d11f. The one new case, SELECT 0 AND abs ( ( SELECT count ( * ) OVER w9 FROM t1 ) ), agrees with its receipt (kc799c482866c, semantic_error no such window: w9): a side of AND 0 that calls a function is not folded, so the sub-select is compiled. It differs from the accepted AND 0 case only by the call, so the pair separates the two sides. The parser accepts it, as SQLite's parse phase does. The one-token screen of all 18 accepted cases flags only two = ~ == swaps between expressions, which lang_expr states."
+
+[review.fingerprints]
+"sl.expressions.over-clause" = "05accb7ae797746f8858b2d3a852576861d0e4c8e93beaabc6733147a0febc3b"
+
+[review.definitions]
+"sl.expressions.over-clause" = "80ba6cc85eb05af15568a4e15df9d38abbd5f9b1208d2d640ac8afc3092406e9"
