@@ -59,6 +59,8 @@ pub(crate) struct LinkTestCase {
     pub(crate) expected_top: ResultState,
     /// Forms the worklist's first refusal keeps from matching.
     pub(crate) expected_blocked_forms: usize,
+    /// Forms the pending COUNT_IF statement's needs_receipt item keeps from matching.
+    pub(crate) expected_pending_forms: usize,
 }
 
 /// The constructs a statement's refusal names, and the state IFF's form must take.

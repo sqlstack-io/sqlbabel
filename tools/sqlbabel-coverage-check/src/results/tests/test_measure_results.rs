@@ -303,6 +303,7 @@ fn given_a_two_construct_link_when_measuring_then_it_links_only_when_both_are_us
             expected_iff: (ResultState::Refused, 2),
             expected_top: ResultState::Refused,
             expected_blocked_forms: 2,
+            expected_pending_forms: 1,
         },
         LinkTestCase {
             description: "IFF alone: only the function form links",
@@ -310,6 +311,7 @@ fn given_a_two_construct_link_when_measuring_then_it_links_only_when_both_are_us
             expected_iff: (ResultState::Refused, 2),
             expected_top: ResultState::Unmeasured,
             expected_blocked_forms: 1,
+            expected_pending_forms: 1,
         },
     ];
     for test_case in test_cases {
@@ -376,6 +378,17 @@ fn given_a_two_construct_link_when_measuring_then_it_links_only_when_both_are_us
         assert_eq!(
             report.unlinked_statements,
             ["f.toml#column"],
+            "{}",
+            test_case.description
+        );
+        let pending = report
+            .worklist
+            .iter()
+            .find(|item| item.kind == "needs_receipt" && item.subject == "f.toml#pending")
+            .map(|item| item.forms);
+        assert_eq!(
+            pending,
+            Some(test_case.expected_pending_forms),
             "{}",
             test_case.description
         );
