@@ -126,6 +126,9 @@ impl Parser<'_> {
 /// The call a `PROGRAM 'command'` target becomes, so it differs from a file.
 const PROGRAM_TARGET: &str = "program";
 
+/// The parameter a written tree gives a `WITH` written before the old option words.
+const WITH_WORD: &str = "WITH";
+
 /// `opt_program copy_file_name`: the file, and whether `PROGRAM` names a command.
 struct CopyFile {
     file: Expression,
@@ -258,9 +261,10 @@ impl Parser<'_> {
         Ok(CopyFile { file, program })
     }
 
-    /// `opt_with copy_options`: the old option words, or `( name [arg], ... )`.
+    /// `opt_with copy_options`: the old option words, or `( name [arg], ... )`; a written tree keeps a
+    /// `WITH` before the old words as a first parameter, and an `AS` as the parameter's `eq`.
     fn copy_options(&mut self) -> Parsing<(Vec<CopyParameter>, bool)> {
-        self.eat_kw("with");
+        let with: bool = self.eat_kw("with");
         if self.is_char('(') {
             return Ok((
                 self.parenthesized(|parser| parser.copy_generic_option())?,
@@ -268,6 +272,9 @@ impl Parser<'_> {
             ));
         }
         let mut params: Vec<CopyParameter> = Vec::new();
+        if with && self.written {
+            params.push(parameter(WITH_WORD, None, Vec::new()));
+        }
         while let Some(param) = self.copy_option_item()? {
             params.push(param);
         }
@@ -286,8 +293,10 @@ impl Parser<'_> {
             }
             "delimiter" | "null" | "quote" | "escape" => {
                 self.at += 1;
-                self.eat_kw("as");
-                Ok(Some(parameter(word, Some(self.sconst()?), Vec::new())))
+                let written_as: bool = self.eat_kw("as") && self.written;
+                let mut param: CopyParameter = parameter(word, Some(self.sconst()?), Vec::new());
+                param.eq = written_as;
+                Ok(Some(param))
             }
             "encoding" => {
                 self.at += 1;

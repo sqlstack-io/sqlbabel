@@ -36,7 +36,9 @@ fn plain_column(target: &Expression) -> Option<Identifier> {
 fn row_items(value: &Expression, count: usize) -> Option<Vec<Expression>> {
     match value {
         Expression::Tuple(row) if row.expressions.len() == count => Some(row.expressions.clone()),
-        Expression::Function(call) if call.args.len() == count && call.name == ROW_CONSTRUCTOR => {
+        Expression::Function(call)
+            if call.args.len() == count && call.name == ROW_CONSTRUCTOR && !call.quoted =>
+        {
             Some(call.args.clone())
         }
         _ => None,

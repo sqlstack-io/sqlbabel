@@ -566,7 +566,8 @@ impl Parser<'_> {
         ]))
     }
 
-    /// `OptConstrFromTable ConstraintAttributeSpec FOR EACH ROW`, the attributes as `processCASbits` keeps them.
+    /// `OptConstrFromTable ConstraintAttributeSpec FOR EACH ROW`, the attributes as `processCASbits` keeps
+    /// them, or as written in a written tree.
     fn constraint_trigger_options(&mut self) -> Parsing<Vec<Expression>> {
         let mut options: Vec<Expression> = Vec::new();
         if self.eat_kw("from") {
@@ -574,12 +575,14 @@ impl Parser<'_> {
             options.push(clause("FROM", vec![referenced]));
         }
         let start: usize = self.offset();
-        let (bits, _) = self.constraint_attributes()?;
+        let (bits, written) = self.constraint_attributes()?;
         check_attributes(TRIGGER, DEFERRABLE, bits, start)?;
-        if bits & (DEFERRABLE | INITIALLY_DEFERRED) != 0 {
+        if self.written {
+            options.extend(written);
+        } else if bits & (DEFERRABLE | INITIALLY_DEFERRED) != 0 {
             options.push(var("DEFERRABLE"));
         }
-        if bits & INITIALLY_DEFERRED != 0 {
+        if !self.written && bits & INITIALLY_DEFERRED != 0 {
             options.push(var("INITIALLY DEFERRED"));
         }
         self.expect_kw("for")?;

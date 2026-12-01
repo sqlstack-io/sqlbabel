@@ -73,7 +73,8 @@ pub(crate) struct Parser<'sql> {
     pub(crate) gaps: Vec<Gap>,
     /// Whether the statement being parsed holds a gap, so it becomes a `Command`.
     pub(crate) opaque: bool,
-    /// Whether a special call written with keywords stays a `KeywordCall` of them, not the function gram.y makes of it.
+    /// Whether the tree keeps what the SQL wrote where gram.y lowers it: a special call stays a
+    /// `KeywordCall` of its keywords, and a bare catalogue type name or a default clause stays as written.
     pub(crate) written: bool,
 }
 

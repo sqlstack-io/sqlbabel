@@ -233,6 +233,26 @@ pub(crate) const BIT_TYPE: &str = "bit";
 
 /// The catalogue name of `BIT VARYING`.
 pub(crate) const VARBIT_TYPE: &str = "varbit";
+/// Catalogue type names a keyword also spells: written bare, gram.y looks them up on the search path,
+/// while the keyword is qualified to `pg_catalog`, so a written tree keeps them apart.
+pub(crate) const KEYWORD_SPELLED_TYPES: [&str; 16] = [
+    "bit",
+    "bool",
+    "bpchar",
+    "float4",
+    "float8",
+    "int2",
+    "int4",
+    "int8",
+    "json",
+    "numeric",
+    "time",
+    "timestamp",
+    "timestamptz",
+    "timetz",
+    "varbit",
+    "varchar",
+];
 
 /// The catalogue name of `INTERVAL`.
 pub(crate) const INTERVAL_TYPE: &str = "interval";

@@ -11,7 +11,7 @@ use crate::parse::_helpers::tree::cursor::{
     is_type_function_name,
 };
 use crate::parse::_helpers::tree::nodes::{
-    literal, name_text, paren, table, tuple, type_name_text,
+    keyword_call, literal, name_text, paren, table, tuple, type_name_text,
 };
 use crate::parse::_helpers::values::expressions::{is_operator_token, operator_text};
 use crate::parse::constants::{JSON_CALLS, VALUE_FUNCTIONS, XML_CALLS};
@@ -974,15 +974,19 @@ impl Parser<'_> {
             }
             TokenKind::Keyword(_) if self.kw("operator") && self.char_at(1, '(') => {
                 self.at += 1;
-                let name: String = self.operator_name()?;
-                return Ok(clause(
-                    "OPERATOR",
-                    vec![Expression::Identifier(Identifier::new(name))],
-                ));
+                let name: Expression =
+                    Expression::Identifier(Identifier::new(self.operator_name()?));
+                return Ok(match self.written {
+                    true => keyword_call("OPERATOR", vec![name], Vec::new()),
+                    false => clause("OPERATOR", vec![name]),
+                });
             }
             TokenKind::Keyword(keyword) if is_reserved(&token) || self.kw("none") => {
                 self.at += 1;
-                return Ok(literal(Literal::String(keyword.name.to_owned())));
+                return Ok(match self.written {
+                    true => var(&keyword.name.to_uppercase()),
+                    false => literal(Literal::String(keyword.name.to_owned())),
+                });
             }
             _ => {}
         }

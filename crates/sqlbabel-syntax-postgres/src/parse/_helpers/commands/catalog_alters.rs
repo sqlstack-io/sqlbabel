@@ -235,7 +235,8 @@ impl Parser<'_> {
         Ok(object)
     }
 
-    /// `preprocess_pubobj_list`: each object takes the kind before it, then is checked against it.
+    /// `preprocess_pubobj_list`: each object takes the kind before it, then is checked against it; a
+    /// written tree leaves the keywords off an object that did not write them.
     fn publication_objects(&self, objects: Vec<PublicationObject>) -> Parsing<Vec<Expression>> {
         let mut previous: Option<bool> = None;
         let mut items: Vec<Expression> = Vec::new();
@@ -244,9 +245,17 @@ impl Parser<'_> {
                 return Err(self.error_with(INVALID_LIST, object.start));
             };
             previous = Some(schema);
-            items.push(match schema {
+            let continued: bool = self.written && object.schema.is_none();
+            let item: Expression = match schema {
                 true => self.publication_schema(object)?,
                 false => self.publication_table(object)?,
+            };
+            items.push(match (continued, item) {
+                (true, Expression::Tuple(mut clause)) => {
+                    clause.expressions.remove(0);
+                    Expression::Tuple(clause)
+                }
+                (_, item) => item,
             });
         }
         Ok(items)
