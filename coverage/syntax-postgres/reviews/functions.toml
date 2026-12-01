@@ -9758,7 +9758,7 @@ note = "re-bound: stage from its receipt, diff-checked. Not re-read: scripts/che
 "pg.functions.xml.xpath-exists" = "9de1238073480f6ff096acfa25eab1e76835dfe616743b00519e64e67d6563be"
 
 [[review]]
-id = "pg-functions-271"
+id = "pg-functions-272"
 family = "functions"
 parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
 reviewed_utc = "2026-12-01T12:49:48Z"
@@ -9826,7 +9826,7 @@ note = "Re-read against the PostgreSQL 18.6 release SGML, the obligations, every
 "pg.functions.textsearch.ts-token-type" = "0a0cd5cc066e4f2eb7e4e933b28cbd2d3406fb07a231f0b879d3b8330aee31a4"
 
 [[review]]
-id = "pg-functions-272"
+id = "pg-functions-273"
 family = "functions"
 parser_tree = "7ddc8165db197a85452a7cf7b04e451fc2e92765"
 reviewed_utc = "2026-12-01T13:38:39Z"
@@ -9882,7 +9882,7 @@ note = "Re-read against the PostgreSQL 18.6 release SGML, gram.y's substr_list, 
 "pg.functions.string.trim-from" = "8b6dab2aa56e64c13cce872b878e5302ab0d562c3a3acfe33bffdf45d7b4ee02"
 
 [[review]]
-id = "pg-functions-273"
+id = "pg-functions-274"
 family = "functions"
 parser_tree = "7ddc8165db197a85452a7cf7b04e451fc2e92765"
 reviewed_utc = "2026-12-01T13:38:39Z"
@@ -9899,7 +9899,7 @@ note = "Tree: the bare spelling loses TRIM. o001 `SELECT TRIM ( BYTEA 'ab' , BYT
 "pg.functions.binarystring.trim" = "c556545cbe397f636a12927d48431bd047143552832299a3732bd8c731b5abbe"
 
 [[review]]
-id = "pg-functions-274"
+id = "pg-functions-275"
 family = "functions"
 parser_tree = "7ddc8165db197a85452a7cf7b04e451fc2e92765"
 reviewed_utc = "2026-12-01T13:38:39Z"
@@ -9913,4 +9913,24 @@ note = "Tree: the bare spelling loses TRIM. o001 `SELECT TRIM ( 'day' )` gives t
 "pg.functions.string.trim" = "4c84f987780c77aa98472b9dbfa582efa9dec3ff3c0573560a0a83e0358878a6"
 
 [review.definitions]
+"pg.functions.string.trim" = "3704687532dbea32e2526fb4f2bf6420c295dcc92c4a092da8f6240d0da979a9"
+
+[[review]]
+id = "pg-functions-276"
+family = "functions"
+parser_tree = "bcb05fe0809294772fbe2736fd523635b60eb3a7"
+reviewed_utc = "2026-12-01T13:56:51Z"
+verdict = "approved"
+forms = [
+  "pg.functions.binarystring.trim",
+  "pg.functions.string.trim",
+]
+note = "Re-read against the PostgreSQL 18.6 release SGML (func.sgml:2941 for text, func.sgml:4514 for bytea), gram.y's trim_list and its TRIM productions, the obligations, every case with its 18.6 receipt, and the strict parser's trees at tree bcb05fe0. The bare spelling TRIM ( x [, y] ) is now a TRIM keyword call with no options, so it no longer shares a tree with a written btrim call, which resolves to whatever btrim the search path finds while gram.y calls pg_catalog.btrim. It also stays apart from TRIM ( BOTH x ), the documented default, and from TRIM ( FROM x ), since the tree keeps what is written. The one-token screen tries 522 variants of the 10 accepted cases and finds none with the same tree, and no two of a form's cases share one. Each positive is accepted and each negative is a 42601, as before."
+
+[review.fingerprints]
+"pg.functions.binarystring.trim" = "70a5d70c665908e4b5d4a8462562edc311975fe3dda493e79dc3fbe75cb94ac5"
+"pg.functions.string.trim" = "4cdf2c673a1fe2525a6867b21fa48e7116b1c88d2416502ba942e98af7f2f2ea"
+
+[review.definitions]
+"pg.functions.binarystring.trim" = "c556545cbe397f636a12927d48431bd047143552832299a3732bd8c731b5abbe"
 "pg.functions.string.trim" = "3704687532dbea32e2526fb4f2bf6420c295dcc92c4a092da8f6240d0da979a9"
