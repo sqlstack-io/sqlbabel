@@ -17,6 +17,10 @@ toml.workspace = true
 default = []
 # The policy of cases recorded on Databricks SQL, compiled in, and its known differences.
 databricks = []
+# The policy of cases recorded on PostgreSQL, compiled in.
+postgres = []
+# The policy of cases recorded on SQLite, compiled in.
+sqlite = []
 
 [dev-dependencies]
 # The tests check every warehouse's known differences.

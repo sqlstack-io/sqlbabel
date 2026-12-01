@@ -1,0 +1,3 @@
+# Allows SIN's last-place difference, as the Databricks defaults do.
+[allow]
+sin_last_place = true

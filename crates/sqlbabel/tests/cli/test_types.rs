@@ -511,3 +511,12 @@ pub(crate) struct JaroRaiseTestCase {
     pub(crate) right: &'static str,
     pub(crate) expected_mention: &'static str,
 }
+
+/// SQL in a dialect other than Snowflake, the flags it converts with, and what its JSON report says relied on and allowed each known difference.
+pub(crate) struct DialectReportTestCase {
+    pub(crate) description: &'static str,
+    pub(crate) sql: &'static str,
+    pub(crate) flags: &'static [&'static str],
+    pub(crate) expected_assumptions: serde_json::Value,
+    pub(crate) expected_allowed_by: serde_json::Value,
+}

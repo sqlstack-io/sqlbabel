@@ -2,6 +2,7 @@
 
 use sqlbabel_compare::comparison::models::{RecordedResult, RowOrder};
 use sqlbabel_compare::values::models::ResultSet;
+use sqlbabel_policy::policy::constants::UTC_ZONE_SPELLINGS;
 use sqlbabel_policy::policy::models::ComparatorPolicy;
 
 use crate::clock::_helpers::columns::column_between;
@@ -18,9 +19,9 @@ pub fn clock_problem(
     let Some(readings) = readings else {
         return Some("the clock case's recording has no clock readings".to_owned());
     };
-    if zone != CLOCK_ZONE {
+    if !UTC_ZONE_SPELLINGS.contains(&zone) {
         return Some(format!(
-            "no clock bound reads the session zone `{zone}`; only {CLOCK_ZONE} is read"
+            "no clock bound reads the session zone `{zone}`; only {CLOCK_ZONE} is read, however it is spelled"
         ));
     }
     let fields = recorded.rows.schema.fields();

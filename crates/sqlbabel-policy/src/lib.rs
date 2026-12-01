@@ -7,3 +7,7 @@ pub mod config;
 pub mod databricks;
 pub mod known_differences;
 pub mod policy;
+#[cfg(feature = "postgres")]
+pub mod postgres;
+#[cfg(feature = "sqlite")]
+pub mod sqlite;

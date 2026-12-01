@@ -513,10 +513,3 @@ forms = [
   "db.query.select-match-recognize-measures",
   "db.query.select-match-recognize-pattern",
 ]
-
-[[group]]
-id = "session-time-zone"
-reason = "CURRENT_TIMEZONE returns the time zone of the Databricks session, which depends on the session rather than the query. A literal of one zone, such as the 'Etc/UTC' a default warehouse session gives, would be wrong for every session in another zone, so the value cannot be converted."
-forms = [
-  "db.functions.current-timezone",
-]
