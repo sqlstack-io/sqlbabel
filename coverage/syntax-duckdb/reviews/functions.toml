@@ -1977,3 +1977,881 @@ note = "(c) ruling 10: page gives col1/col2 only as 'ASC'/'DESC', 'NULLS FIRST';
 
 [review.definitions]
 "dd.functions.list.list-sort" = "f97fe4d1c5a6d498536c50627fb2b43a21fde16bc9dd521f53fde19cf3856b38"
+
+[[review]]
+id = "dd-functions-076"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "approved"
+forms = [
+  "dd.functions.list.list-unique",
+  "dd.functions.list.list-value",
+  "dd.functions.list.list-var-pop",
+  "dd.functions.list.list-var-samp",
+  "dd.functions.list.list-zip",
+  "dd.functions.list.range",
+  "dd.functions.list.repeat",
+  "dd.functions.list.unnest",
+  "dd.functions.list.unpivot-list",
+  "dd.functions.loading-json.st-asgeojson",
+  "dd.functions.loading-json.st-geomfromgeojson",
+  "dd.functions.map.cardinality",
+  "dd.functions.map.element-at",
+  "dd.functions.map.map",
+  "dd.functions.map.map-concat",
+  "dd.functions.map.map-contains",
+  "dd.functions.map.map-contains-entry",
+  "dd.functions.map.map-contains-value",
+  "dd.functions.map.map-entries",
+  "dd.functions.map.map-extract",
+  "dd.functions.map.map-from-entries",
+  "dd.functions.map.map-keys",
+  "dd.functions.map.map-values",
+  "dd.functions.numeric.acos",
+  "dd.functions.numeric.acosh",
+  "dd.functions.numeric.add",
+  "dd.functions.numeric.asin",
+  "dd.functions.numeric.asinh",
+  "dd.functions.numeric.atan",
+  "dd.functions.numeric.atan2",
+  "dd.functions.numeric.atanh",
+  "dd.functions.numeric.binom",
+  "dd.functions.numeric.bit-count",
+  "dd.functions.numeric.cbrt",
+  "dd.functions.numeric.ceil",
+  "dd.functions.numeric.ceiling",
+  "dd.functions.numeric.cos",
+  "dd.functions.numeric.cosh",
+  "dd.functions.numeric.cot",
+  "dd.functions.numeric.degrees",
+  "dd.functions.numeric.divide",
+  "dd.functions.numeric.even",
+  "dd.functions.numeric.exp",
+  "dd.functions.numeric.factorial",
+  "dd.functions.numeric.fdiv",
+  "dd.functions.numeric.floor",
+  "dd.functions.numeric.fmod",
+  "dd.functions.numeric.gamma",
+  "dd.functions.numeric.gcd",
+  "dd.functions.numeric.greatest",
+  "dd.functions.numeric.greatest-common-divisor",
+  "dd.functions.numeric.isfinite",
+  "dd.functions.numeric.isinf",
+  "dd.functions.numeric.isnan",
+  "dd.functions.numeric.lcm",
+  "dd.functions.numeric.least",
+  "dd.functions.numeric.least-common-multiple",
+  "dd.functions.numeric.lgamma",
+  "dd.functions.numeric.ln",
+  "dd.functions.numeric.log",
+  "dd.functions.numeric.log10",
+  "dd.functions.numeric.log2",
+  "dd.functions.numeric.multiply",
+  "dd.functions.numeric.nextafter",
+  "dd.functions.numeric.pi",
+  "dd.functions.numeric.pow",
+  "dd.functions.numeric.power",
+  "dd.functions.numeric.radians",
+  "dd.functions.numeric.random",
+  "dd.functions.numeric.round",
+  "dd.functions.numeric.round-even",
+  "dd.functions.numeric.roundbankers",
+  "dd.functions.numeric.setseed",
+  "dd.functions.numeric.sign",
+  "dd.functions.numeric.signbit",
+  "dd.functions.numeric.sin",
+  "dd.functions.numeric.sinh",
+  "dd.functions.numeric.sqrt",
+  "dd.functions.numeric.subtract",
+  "dd.functions.numeric.tan",
+  "dd.functions.numeric.tanh",
+  "dd.functions.numeric.trunc",
+  "dd.functions.numeric.xor",
+  "dd.functions.partitioned-writes.path-join",
+]
+note = "Read in full under review brief version 1 against the pinned duckdb-web b68c2955 page and its railroad diagrams (byte-equal to the recorded page hashes), the obligations, the cases with their DuckDB 2.0.0 receipts and the parse trees of the parser at main 65769a4a (parser tree a4eb5dae); every scored case agrees with its DuckDB receipt."
+
+[review.fingerprints]
+"dd.functions.list.list-unique" = "31342477b3d931358f5bfb7b82e732713e98768477fb88798cce748945d10dd2"
+"dd.functions.list.list-value" = "f198967fe3848a8963df1fee4946eedf10ce6e2d7b11b71661a56ca3b0812809"
+"dd.functions.list.list-var-pop" = "95bd271370369e7d537daf26a8ee4f713eec5dc0e333d1191773b06515b5e9e4"
+"dd.functions.list.list-var-samp" = "4b39436bcb01c0bed7a7e090db17b4a05a395e7819448746c41faf2635398e9a"
+"dd.functions.list.list-zip" = "6d15fda81b918f904bb94133fb3ad321de38f3869c6a97f618432ff3e85987e2"
+"dd.functions.list.range" = "d9761f850269011d264960130d21be4ef5365c6cd9f2fad26bae5f745ef9bffc"
+"dd.functions.list.repeat" = "0e0a99aa1ee7dc81947c9eadea0bb8b283879e24169fa697934cbf8ae949d8c0"
+"dd.functions.list.unnest" = "87754c332a583d386872c833cc7a721e920745fa2e7d3db0fb78a6fa4f83fbe8"
+"dd.functions.list.unpivot-list" = "a856704ccda74dbe7d4c46a941c4040bf9d749f1b79edd73772d4966fb0ba749"
+"dd.functions.loading-json.st-asgeojson" = "f1b6f30cae53bde2aa785161b970779f23ee64e10853337b6910da156d8ef06a"
+"dd.functions.loading-json.st-geomfromgeojson" = "d370e61cbf1935966bab5fd9f5acce94a7244445e6599b3b87a854ce0434eefe"
+"dd.functions.map.cardinality" = "470b37795f36f33c351a633ccf0475dbb0d1f3f92d6c760ad6f1821aa8ce2785"
+"dd.functions.map.element-at" = "cc1b922fe0977241f06e69e6c9bd9a38d07893e892bb4e798675e900a619afd7"
+"dd.functions.map.map" = "b453a14f199755c609b6529925d940ff1f195d1a3c2b0ca197001c970037baf9"
+"dd.functions.map.map-concat" = "2bedea4928bce8b7cd52c00dbde482f9a9cafec0b226cff0bc25373c1f70d960"
+"dd.functions.map.map-contains" = "078f13cd4d57f1b45fca86ebaa9bcc0d8d37511de82fa27083c3a8a07b4cccb1"
+"dd.functions.map.map-contains-entry" = "94e887c2f1d8f562100aec4f93ee2bfddd87b901582f5c8310c2f54fd4e4d888"
+"dd.functions.map.map-contains-value" = "4ca2a41571f404fe52a140f70e5c89f065a0898cc26a3bd196dbf71b8f78a700"
+"dd.functions.map.map-entries" = "14b401beff99bd4526cb5c18fbb5938f31b88e576ac149fdf3fddb8f154837d0"
+"dd.functions.map.map-extract" = "d396dd46677036f9d697fcdae1fcbf594bef9e25a4d9d2855752e2f0c60984d3"
+"dd.functions.map.map-from-entries" = "c907257b04da5e40a3c228dccf45c10b1d535045e9778fcfca7ab0a3fcc497ad"
+"dd.functions.map.map-keys" = "7990a27a4c9929203fe34093a241a597f75c4c8ee77e6a2b045e667c1e3cfc8f"
+"dd.functions.map.map-values" = "077206c609f72ae6a0098797b4e211b1a57a525f3f92e93c91b2aca8382f0ae4"
+"dd.functions.numeric.acos" = "5b5259a9065039d9d4ed37522621fe1e4754323114b2f7f07380997c88cd3627"
+"dd.functions.numeric.acosh" = "cd83e167166dd3b9709e5ff0abd446b15fd1a3a484455f297589ce0c8b913627"
+"dd.functions.numeric.add" = "03b8e2c2c0b38a78bd092dd0976ad6f8427ae25a1962822a670e003cdfb4de7d"
+"dd.functions.numeric.asin" = "2b45e6210f2ff64f8aee9307007ac24f6b4cbf6b325e744b3d2d1eecaf11df38"
+"dd.functions.numeric.asinh" = "46ab45a5d4d9ed84e51a010e096375b9ac5344adab71e7f9ea0a56d4c68e1592"
+"dd.functions.numeric.atan" = "42ba395f6092cf15aea9a67ad4597d7e038d5d6be3b7091a5aa3b107c245943d"
+"dd.functions.numeric.atan2" = "95ac0b4541155c554f17db3fed4e0d79fd306b6ba9dc4809fb087d2e96f1f4da"
+"dd.functions.numeric.atanh" = "664155efdd686994b4d72479ecb84f730f6463faca752eb1c9b7d581b057a8eb"
+"dd.functions.numeric.binom" = "d46ebd0cdb7d9d91089fb5f0e091d802f2e71103b9d548508b2cd957e9b74a16"
+"dd.functions.numeric.bit-count" = "a4ed6d57cede24f7b67aa878c4b519c04979dafd016f8e5fbd3d725b0b7719d5"
+"dd.functions.numeric.cbrt" = "93e5b266af7b4f8e516c67d5e8d5b4caf7c54fba4428ed64946ac30aff5aa6b3"
+"dd.functions.numeric.ceil" = "cb039f374f0d6dbf5abbce4551ed958e4f310890682e5aa82169da119b60e70e"
+"dd.functions.numeric.ceiling" = "36d52375d04d8d18384654aa435ca8ac0b7d062aa22df854782520b61602c9b0"
+"dd.functions.numeric.cos" = "b8cd081f5b4b8bfac679bedf7748257884e3b02d2999a617d258a818cef81a0a"
+"dd.functions.numeric.cosh" = "dad28d50ee6f17d0e03aa9b186752a9b62eac7a7186a1aeab630ba93c30a6fb3"
+"dd.functions.numeric.cot" = "60565b18f0ee950a790f456de5558577a2e81d476bd140cc7467cb19abd05dc1"
+"dd.functions.numeric.degrees" = "adaa46cf2999b50004a2c044da36bbefe4f9ea96d5feace6e7adc6dae7ca3a1f"
+"dd.functions.numeric.divide" = "ddf2cdf90afe81606317385d0e35481b8f817fcde7714ce2b579f9ffd02596ca"
+"dd.functions.numeric.even" = "a795bf48531dc0e96bafefa728eb33bcabb63817cf0b00cebe3e84d3bfc6725a"
+"dd.functions.numeric.exp" = "5d1fafa5370842309447c7332a1b19af4604da92316e6144b810b00b4a48c753"
+"dd.functions.numeric.factorial" = "3d05c210ac611cdcb05b4e6d63fef91e620ecaa094f8a4a362fbf805a2c32865"
+"dd.functions.numeric.fdiv" = "a5d0003f1bcffe5734b3682ae5732a3231628ba3574539dc9b2e45fba197d37b"
+"dd.functions.numeric.floor" = "ec8304b196fe326c8e4faeda8a4673ca91614f8b267e7d71250c71e6fbd57082"
+"dd.functions.numeric.fmod" = "43a6c2d43d08823535a6d173338d113928984856222cef6504351d9e8f21114c"
+"dd.functions.numeric.gamma" = "dff657f35507a8f639f0ee6d1a7f00864a0652e2d3995476c3d4a8b66cb3df5b"
+"dd.functions.numeric.gcd" = "93c2bee46f66e693a8c9d379645500d8f7cb1c26d55251d64c267af8899ded41"
+"dd.functions.numeric.greatest" = "dcbf0fcb902e48075811c7bbecc288a66e8b1311d4b048b686a166255fc8a44c"
+"dd.functions.numeric.greatest-common-divisor" = "4d097a580c7f2667cf376bd96d2724586b3425f66aea91b2cb407ed9955ec2f2"
+"dd.functions.numeric.isfinite" = "a3f0c7779f23657b0de83257ce731ad8c43e5104a6b3e7f74f035d55a6a961ab"
+"dd.functions.numeric.isinf" = "0791b1660ba3bab683cdfbd4a8ad1d3fda30df168fdb6260f5b09410de314f9f"
+"dd.functions.numeric.isnan" = "f8565ae019f8479a846b3c62fe143da682ca457a49f3fdcaa583db9b0967674e"
+"dd.functions.numeric.lcm" = "4d30674b7483cca1a64023c69cfc8d4e942d3a702dd64637fd0914f423da142e"
+"dd.functions.numeric.least" = "651b07f4c7ee4882f71f5f2e2a9912c5e90fddd5332a71142db784a3ab92c22e"
+"dd.functions.numeric.least-common-multiple" = "2a0764a4a7d1775293ff20867529801ea72a6c127349d222c574291987470cae"
+"dd.functions.numeric.lgamma" = "7297c7d9119cfab4ef4499cb89a9bdec6a8eaeb9a916f90d4b3ef065434a3b5f"
+"dd.functions.numeric.ln" = "6e31782a5d211ddc6834664dd4b662785fc4017770680c22ca01f1679d742a9e"
+"dd.functions.numeric.log" = "8122952024e9d9673f1307617ee1b79d7d386c3b1bead861fc856bde4b1e5dbe"
+"dd.functions.numeric.log10" = "f1d6362d3f8cc6296061297ffed419e017f338eda66391edde60881082872173"
+"dd.functions.numeric.log2" = "5eae20e42b7b3d17d86f2f2c320cdadaacc2204f67ef5fafc77c1875532f3c02"
+"dd.functions.numeric.multiply" = "280d0ae169811fc9ec1aa32fca7131d04d1e0f8c166f588b6b118c8ea0941a31"
+"dd.functions.numeric.nextafter" = "7c7766eee04cdc6670e1273d7b28d74aa9f232acbdf474c4e19684b14710bc65"
+"dd.functions.numeric.pi" = "61d5be1b92b511bddb6202a56b592597a6a6124f8e2b44b5aba91367eb13d40e"
+"dd.functions.numeric.pow" = "9eebd6b359cf01bc2f3812f176247cb624ef10d3ab786b0394d97332175814bf"
+"dd.functions.numeric.power" = "3f18fb6ff0df208648debef69d7fd277e2c89515265691f14a493ee5b2902efb"
+"dd.functions.numeric.radians" = "a79f29d7e47a7ba6162f1b154863ca26d0745798704576fd6d61978de14cba25"
+"dd.functions.numeric.random" = "168cd155ee035678c78dd58efbec756c62dadbbbf49c056b57b7bc17c073d08d"
+"dd.functions.numeric.round" = "52b6da4e3568de0719c2cc9c5767c0afeeb6d0423a4990b59c85853f09391e5a"
+"dd.functions.numeric.round-even" = "d9a0deb5c6f306ac90e7a493f75eda4437db66a9aab95886c5f96e5f49f01143"
+"dd.functions.numeric.roundbankers" = "f49455e5718658d9a3731f0e1550b14527999a6f79198921030bf841a1d7396c"
+"dd.functions.numeric.setseed" = "144dd9ab9128df30c8de77583f8f2993b998150c90877ea9d0b8247d4b7af798"
+"dd.functions.numeric.sign" = "afe6082cd419f990b0b9a87f13eb196882895f81d464737a362e84c01b7d8c65"
+"dd.functions.numeric.signbit" = "51350a9aa502a38a205f19063fd9688eb9a57f3a835bac53667b900cf7cee43f"
+"dd.functions.numeric.sin" = "b592cc8a3f69fcedc76c9144fac612399f2460206517a98278f2a3eb0a07be2c"
+"dd.functions.numeric.sinh" = "8b7c37c1cf0b21aab04d8a22b16aab9d89a1d9b6c4c7f2e09b9ab2db0402025a"
+"dd.functions.numeric.sqrt" = "7aa04fab29eff17f2d51eb2697ee551d35bed7d9cebddb76f008768ec82d6cea"
+"dd.functions.numeric.subtract" = "d0aa708522d2aaeb38d9f71022e4aab19a21191665c753477c9d0df2a4833469"
+"dd.functions.numeric.tan" = "d007be9675fa5ce029bf0e716e624639b85a340c66cb728ccdf941410ceee119"
+"dd.functions.numeric.tanh" = "f1ef7bd3c6f5f2731d1732f27d6fe706d6fdd7abcc645c5bb89ad65ad7be12f0"
+"dd.functions.numeric.trunc" = "0572f075f434f485611a8a8f2d0f3ffbfc03a99db44ee0a761ece6d43282291b"
+"dd.functions.numeric.xor" = "5ceb2077f406070d4fcf61ca3078185a482e356cde78d16f86f47084e6c03839"
+"dd.functions.partitioned-writes.path-join" = "f222e9cdd253553b0c00fe55be5c517ef1b42cc847c08e5319f221c6f0d4f96d"
+
+[review.definitions]
+"dd.functions.list.list-unique" = "f817ebe5571e187183407d17d77f71c08a537b11dc5c91a2beb1a7e7720f69b9"
+"dd.functions.list.list-value" = "7aced0f6f4804441df4923709dc0683a892c0d744040c72209505eb2c1c60e16"
+"dd.functions.list.list-var-pop" = "1a973cecf4f756a55225e400b6c26dbe3434da780f00c77cfc55cd5e3b976bec"
+"dd.functions.list.list-var-samp" = "dd39a2ca102dd11c834b3a46aa897c66a9dc9fc88e9775ae25599b8a17be654c"
+"dd.functions.list.list-zip" = "a8e81d8deef1f0f1fbdd346ef6e02f9708f05409725bd5cfccab9d4fc2ea8f91"
+"dd.functions.list.range" = "7c2bbf4a628247d7a2b54e750d2e6c40e91675eb550da16c370f45cce923b4e2"
+"dd.functions.list.repeat" = "7977dea8b7454d7904e0fe0247737dcec03c623c642e670c2aa34cdf66fdd0b0"
+"dd.functions.list.unnest" = "c3ff2a88d76954b6e985b51725e4abf07774fc01467928c4da53475cc5383dec"
+"dd.functions.list.unpivot-list" = "265f3a30a21e9418e80650dd6fddba5573733bc81a40d11d12544ab6bd9637c3"
+"dd.functions.loading-json.st-asgeojson" = "596add77405a380c68182d6c32872e034c1c24437b0f0484ea942a6e71c2d102"
+"dd.functions.loading-json.st-geomfromgeojson" = "772caedfca2356a42393125f674ffab8aba98d033749bfa4a75343c9e294ac5c"
+"dd.functions.map.cardinality" = "43cb95822615e3f7fb602de13838c98a28a09ae159d0e9d2fbecdd7404a921b5"
+"dd.functions.map.element-at" = "8d32114b17bd0411d07b1c91dffdfc266ecb2c0cfc577a3f5e548d20f04b3249"
+"dd.functions.map.map" = "15f820c699fb9e2ba0577ef3116316d868c32d78748f309c67e8c9541ce805e2"
+"dd.functions.map.map-concat" = "7e2edd4c69cc1b34791b715479e20f105641c1903c50ac51cd3c05e86b4e9220"
+"dd.functions.map.map-contains" = "acecad67bf49f76b40a209e48fc546f95c496fe934f14636a6b87d864b819f36"
+"dd.functions.map.map-contains-entry" = "d6f1687a6dbe3cdf061709ac9f2c4b98e4ca72a84ec45fac9701e205dddf14b4"
+"dd.functions.map.map-contains-value" = "01bfe2e8d7be4be7d8471edefc3b8e8042b46f67cac06f8544b698ef86ac91f4"
+"dd.functions.map.map-entries" = "104b8a1e40590489f7cff6aaa0914fcbb189852936eb0d8c217d2996fd0328cd"
+"dd.functions.map.map-extract" = "1f9b042ffd8585054a3a4da687fc5a9f1b9cf0f064cd044f44b0c0415e19f3bd"
+"dd.functions.map.map-from-entries" = "e3f64f8c2d909b31fd25efd8d9cfb9fae0e7b79d2b4baa281c99dc0eb6c9c7b0"
+"dd.functions.map.map-keys" = "4988fdcd28dbf15aa468a85dcb104db214fa5ff6c4a26875cb4dbad30d77a885"
+"dd.functions.map.map-values" = "9eecf421cb07386c312e604e8970a0366f5cafdeb53f902068070952ca96ff87"
+"dd.functions.numeric.acos" = "df15030b65993cdbafe1aca2aee2fcec4d5e786f28dc4ec1bb37d51920df699d"
+"dd.functions.numeric.acosh" = "c40eca7b7531a55f87768dc968da777a0ee40c427814c5aba2e5aeff4e967370"
+"dd.functions.numeric.add" = "528da19f5b5ac96d779409a26b260143f16a2c84bbedfff08abb6dd7f934d64a"
+"dd.functions.numeric.asin" = "6432009e4f9c7ee8445b64dc6a7e8feed926a5d0e2daf6283a9fcb344eb1600c"
+"dd.functions.numeric.asinh" = "4f5b306d88a26becb3af1c187beef08891fbe4c40d53714ed661ece535020990"
+"dd.functions.numeric.atan" = "8508649ef92d6a4792ebb2605dd987a80c7443df1f775b6d76e84555c23d4a97"
+"dd.functions.numeric.atan2" = "cffaf319911d857411d03de0d24fea33b2bdc18997bcd3781033bde5a7d13e9e"
+"dd.functions.numeric.atanh" = "698b5c0240a06a877c3996e3feb269e64461673cd0008d0e1007a8fceb0c6664"
+"dd.functions.numeric.binom" = "00a04f45d80009c2b80fc57a21d999489c12c622cb0430af728c636db6c6ee47"
+"dd.functions.numeric.bit-count" = "551f0f90b797a69bb1f2d8a6e5eaef337daa4880a24661a307e66b774dcc8af6"
+"dd.functions.numeric.cbrt" = "cb3c281a8efa2a3312af0ab24dcedd9e4f6eedcef46111fdc68388d8e5d1be30"
+"dd.functions.numeric.ceil" = "313681b833abd07cfdd4074cbd5f99cfe81a76c5a21ced7437b4e0ad17435e4d"
+"dd.functions.numeric.ceiling" = "ec4c46317e05eccbe923aa33d61fc09b287925e78b159a5cd2575a038a56270b"
+"dd.functions.numeric.cos" = "b193a8ac3454edac066224af91f0c60c54d71ae0b084aac76947bf595eb2e5fb"
+"dd.functions.numeric.cosh" = "c361eb0aef904f7050e2a120dfa23e498703ea0a44c18440c183a4a401a49086"
+"dd.functions.numeric.cot" = "66d734ffa9aaf79e98c0778b8bbf666b755a775cd7607e71f5662b539a48b107"
+"dd.functions.numeric.degrees" = "589b6a76f6024633564dbf50211c0ef3f332ec4ea90ec8225aa0ed6a485c84c5"
+"dd.functions.numeric.divide" = "9e2e29ae4b13f38037105ed5470c3a38bfb66c0d199a458b8349dd76c8964e21"
+"dd.functions.numeric.even" = "63de393757d326920c9c6049b837430098d688e2fce65954b7cd5311f9ecc75d"
+"dd.functions.numeric.exp" = "7a1a22e2091b6a0c1e929028a22d2ccdddfe8df8e942db416a33200795a52b07"
+"dd.functions.numeric.factorial" = "176f52c8789995ef664fa64bcb1a2045cb610a0a6c246af09c96fef55adef780"
+"dd.functions.numeric.fdiv" = "dc3a99020d5256396a7fb9c707fe49252a6d073ae3a9f6f61b8cb414e12a525b"
+"dd.functions.numeric.floor" = "84faf7aefbb155f15b4dad827e41dec211e0c5ab0a0bc63ed441a8fc2b76cae0"
+"dd.functions.numeric.fmod" = "9570b534ec9e30171ca2ce4253005835e6423acb7c23343893a34cdf517189a8"
+"dd.functions.numeric.gamma" = "0f57fee1404916f5a7ea568fba555e2e4e05e05ba1c1a4656238c9036b3c0a15"
+"dd.functions.numeric.gcd" = "557966526cdbb98227330fe886be0dc5fc90a427b86d02f65372373e665b59bb"
+"dd.functions.numeric.greatest" = "c3f8666b4525c7dff6feeba897f12d8dda5168b1898a2ad07eb01dde9e95ca4b"
+"dd.functions.numeric.greatest-common-divisor" = "ee18a3c5c37b7fcc86e9c9cecdcc8308a1e5bbb6cfa542fa428864c6d0411a3d"
+"dd.functions.numeric.isfinite" = "daa8d150e15444a12f22284f999a0d109f3373eb6a2905e98f174996b872a03a"
+"dd.functions.numeric.isinf" = "c51c8d9dec1c48e6a724436d33e7c3b000e1c02dc0cb415bb09a923382664e76"
+"dd.functions.numeric.isnan" = "50add231a356c14fd9ea59e0d42f3499dbdfb37285bfba4df80ccc048925a14b"
+"dd.functions.numeric.lcm" = "660840e5d324c365a87b0af0852d84aa7a91b42f00fbc727abd440ce8a72d735"
+"dd.functions.numeric.least" = "5664fc4ae6f310f1bbf2d488a9602e9fd884e5623c4c869db3ebf2cf4f7f9ed2"
+"dd.functions.numeric.least-common-multiple" = "1ec2c8e666f5d1f3df27f65c62c7ceda3a6af021ea0fd745f8219c5d99691ccc"
+"dd.functions.numeric.lgamma" = "77a3decacf22e6cbf060480507a885e316a9924f113f0127f060db4cfad54f2b"
+"dd.functions.numeric.ln" = "b4e60524e37654a92e6225db07958a6965f448bd20ff8b72ed4358cf0030507e"
+"dd.functions.numeric.log" = "014863380e0a423cbc28ffdad5f10f37c599876b447a7c8c1ea8cb6ab96aaf44"
+"dd.functions.numeric.log10" = "8458ad863cc369a681175657282b2d0f27927be20adfe6af58680648835887fc"
+"dd.functions.numeric.log2" = "2c98fabb6b098a44ed10e7061d3a179e71e84d064bcf58384f00237f50cdf03e"
+"dd.functions.numeric.multiply" = "4cc0e387f6819352394e1c9ae062f33092a8cfadcc0a60fc15370ba7bfecfe51"
+"dd.functions.numeric.nextafter" = "ed547f2d69a7f33497a504f2aec36f015b156091d5a6af768d0fa12f16c3b648"
+"dd.functions.numeric.pi" = "9669ff9ed86e0a488746e29e595715f6222434b3bdc52b0d4a416ce870d5ae29"
+"dd.functions.numeric.pow" = "cd8cd4239318e0afc6487310c8b3deb58dff64d25005e222a6dfef221ab2beec"
+"dd.functions.numeric.power" = "f73bd70f761841f129323437d542e5bda5bd9e6764ee50e97eac7c124df23e94"
+"dd.functions.numeric.radians" = "824b4efb47c0e321cace07463bf980b07126ca7d54df63b9fe8cfb85a9e5d101"
+"dd.functions.numeric.random" = "e4e4e467c43d967afbfe58599c27c0dbd5fbc2ebb5a8ddfba66a3bf4af7ad8df"
+"dd.functions.numeric.round" = "b7ec7c89edcbcfb300ab298f792908dba4409aad81d6b7f2fbbd802a85e35ee5"
+"dd.functions.numeric.round-even" = "839198f7af45c9103be6495a0dad3433b3c0c51229aea4a7d190f31df94a12f8"
+"dd.functions.numeric.roundbankers" = "b19553f4228a636d9eb4e875c8724605e8364f9ee662b98a53dcba885b9da91a"
+"dd.functions.numeric.setseed" = "8f2f1c6e2ded08538e333c0194eb25b685f6c1f6e4d44d64ff922e7d71a9a9eb"
+"dd.functions.numeric.sign" = "4f6f2aa6ed168635397865ec31252c3613b0814f3f40eec770326a0eb94fef9f"
+"dd.functions.numeric.signbit" = "a3fee2d38e3f761bb816ec951f97f23978ec84b46d570fd5128f7531b071c14b"
+"dd.functions.numeric.sin" = "9a1945f13759b3836c3e74b7766fd1c7912836dbc8cd073ef26fc679c3d548cd"
+"dd.functions.numeric.sinh" = "efdfe6dd06478282c10fc561b7425cd99da62080d2e1e28bb1b4d7b146df57b0"
+"dd.functions.numeric.sqrt" = "34c511ae2c683c155d7c22abfdbc099a0939ebff8de1a7dd429680f93e8b5593"
+"dd.functions.numeric.subtract" = "78adbd0706c825624cc5d88995e44cb023a81e158a3feaa57b0cd22fc52b7cec"
+"dd.functions.numeric.tan" = "55b7ddf6e81ac456221aa639635272110d913f209a5905695fcce471bbe32fec"
+"dd.functions.numeric.tanh" = "913f43d34496707ec09b8fbc8cde4867bb6ea3a9ff2e92a955c00c74b27f720a"
+"dd.functions.numeric.trunc" = "3938ed55c10cdbcd82753439b946524c9a06a67099360d1d957237bdb92f5097"
+"dd.functions.numeric.xor" = "21d0cb9f89f7cb474ab22cdb4bd7717f28f880ea67c1f93bff06c7d60242a3fb"
+"dd.functions.partitioned-writes.path-join" = "99e9bbea2a469b81fb3aba4c676d64b6e12b774a6df8f7a38ec58f5a7d6d8a96"
+
+[[review]]
+id = "dd-functions-077"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.list.list-where",
+]
+note = "b, ruling 8' (as list-select): signature types value_list as a list; only valid cases o003 k36f646497402 LIST_WHERE ( 1 , v1 ) and o006 kbd9bf6052e2e ARRAY_WHERE ( 1 , v1 ) fill it with {\"literal_type\":\"number\",\"value\":\"1\"}; semantic_error. Strict: error may come from v1."
+
+[review.fingerprints]
+"dd.functions.list.list-where" = "b91b144c59223b136a7f2e9140cec6163d260b1077eaecb56f3a1db8152680d2"
+
+[review.definitions]
+"dd.functions.list.list-where" = "a153c1b34e7bde177e5e91d0a163d684e7c56643f582fc84f9d44fd7fbd80b37"
+
+[[review]]
+id = "dd-functions-078"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.loading-json.read-json",
+]
+note = "b, ruling 9: the page calls these table functions and uses only FROM read_json('todos.json'); every positive is in SELECT, o001 k2b099c3e5f57 SELECT READ_JSON ( v1 ) (semantic_error). c, ruling 10: filename o002-o005, o008, o009 filled with bare v1, \"v1 Q\" or \"SELECT\" (column nodes)."
+
+[review.fingerprints]
+"dd.functions.loading-json.read-json" = "ca0a1f67009a80554ca20c45be68df4d9f0877a03cccab3f44ed0460c0460d33"
+
+[review.definitions]
+"dd.functions.loading-json.read-json" = "10e16d396d196df66f35004823cd98acbc58ebcf5290a5858421555cb25139eb"
+
+[[review]]
+id = "dd-functions-079"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.loading-json.read-json-objects",
+]
+note = "b, ruling 9: the page calls these table functions (FROM read_json_objects('birds.json', ...)); every positive is in SELECT, o001 kebe1b8286a73 SELECT READ_JSON_OBJECTS ( v1 ). c, ruling 10: filename o002-o004, o007, o008 filled with bare v1, \"v1 Q\" or \"SELECT\"."
+
+[review.fingerprints]
+"dd.functions.loading-json.read-json-objects" = "052ca60b214b119ea5daab0d5ca7abb54361733626a5e8b931555194a142e4b8"
+
+[review.definitions]
+"dd.functions.loading-json.read-json-objects" = "2266a294eca7a28e9b450a0d12054c72002e4bb035efb9f6f2fee0cc200d05a6"
+
+[[review]]
+id = "dd-functions-080"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.loading-json.read-json-objects-parameters",
+]
+note = "b, ruling 9: table functions used only in FROM on the page; all positives are in SELECT. o003 k591ada8d4a9c SELECT READ_JSON_OBJECTS ( 'p1.csv' , v1 = 1 ) parses the parameter as {\"eq\":{left column v1,right 1}}, so it is never tested as a named parameter."
+
+[review.fingerprints]
+"dd.functions.loading-json.read-json-objects-parameters" = "6e7e7763c64e19c77c9fb953c7632267a50682b8848d207a5f33b3709495ff9b"
+
+[review.definitions]
+"dd.functions.loading-json.read-json-objects-parameters" = "e8e4c97717cb6866b0aa95ed0a3c4df0f51cf3a13da031d315c09d9bac985792"
+
+[[review]]
+id = "dd-functions-081"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.loading-json.read-json-parameters",
+]
+note = "b, ruling 9: table functions used only in FROM on the page; all positives are in SELECT. o003 k5faa4b2d7245 SELECT READ_JSON ( 'p1.csv' , v1 = 1 ) parses the parameter as {\"eq\":{left column v1,right 1}}, so it is never tested as a named parameter."
+
+[review.fingerprints]
+"dd.functions.loading-json.read-json-parameters" = "4622c10712eba98d6e0eb6e54b44e0771c55e7a6807c058b6e3449a098d5d415"
+
+[review.definitions]
+"dd.functions.loading-json.read-json-parameters" = "0f401e758cd43ddb0c5e6dd738807adfb4d6fed57d76accf26d1eaa4c9dd1d59"
+
+[[review]]
+id = "dd-functions-082"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.logging-overview.disable-logging",
+]
+note = "b, ruling 9: the page documents only CALL disable_logging(); the only positive, o001 kec30261716a8 SELECT DISABLE_LOGGING ( ), calls it in the SELECT list, tree {function:{name:DISABLE_LOGGING,args:[]}}, receipt semantic_error."
+
+[review.fingerprints]
+"dd.functions.logging-overview.disable-logging" = "d55e617b71760967378acb44f0642e7c693ee085f58c322fc0ab8b6f2b3e876f"
+
+[review.definitions]
+"dd.functions.logging-overview.disable-logging" = "585d0390eb1f7eecb291ac9055850568523aba8e2e57e24668d01d57f47ae3af"
+
+[[review]]
+id = "dd-functions-083"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.logging-overview.duckdb-logs-parsed",
+]
+note = "b, ruling 9: the page calls duckdb_logs_parsed() a macro and uses it only in FROM (SELECT ... FROM duckdb_logs_parsed('HTTP')); the only positive, o001 k7001f11ca8d5 SELECT DUCKDB_LOGS_PARSED ( 'm' ), is in the SELECT list (semantic_error)."
+
+[review.fingerprints]
+"dd.functions.logging-overview.duckdb-logs-parsed" = "46e362d467b9e600fc9e8b2563a819cabc8770afc8df3a63c25f3271b5ef9aa8"
+
+[review.definitions]
+"dd.functions.logging-overview.duckdb-logs-parsed" = "45a1fcfe49f94ab758a96675c6f1be6a95756b1d53c523096d41bcd32d7453d8"
+
+[[review]]
+id = "dd-functions-084"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.logging-overview.enable-logging",
+]
+note = "b, stricter (as duckdb-settings): page uses only CALL enable_logging(storage = 'memory'); o001 and the parameter cases o002/o004/o006-o008 ka367476b8404 SELECT ENABLE_LOGGING ( v1 = 1 , v1 = 1 ) are in SELECT, parsed as eq. Only the positional o011/o012 use CALL."
+
+[review.fingerprints]
+"dd.functions.logging-overview.enable-logging" = "5ea53e67dc795f686b78b39c838f4f9ec801691ef65761677ce6584b05772bbc"
+
+[review.definitions]
+"dd.functions.logging-overview.enable-logging" = "a75ec75e437e55740d10015c299d636c7c4a27a7a4edaf69851ca3b7b57a1e25"
+
+[[review]]
+id = "dd-functions-085"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.logging-overview.truncate-duckdb-logs",
+]
+note = "b, ruling 9: the page documents only CALL truncate_duckdb_logs(); the only positive, o001 kc367cd08f3cd SELECT TRUNCATE_DUCKDB_LOGS ( ), calls it in the SELECT list, tree {function:{name:TRUNCATE_DUCKDB_LOGS,args:[]}}, receipt semantic_error."
+
+[review.fingerprints]
+"dd.functions.logging-overview.truncate-duckdb-logs" = "82e5c81e2da1562ec2215e8a76b33ee3ed9ba85bf3fbcb37bfae0f2aee2ba7e5"
+
+[review.definitions]
+"dd.functions.logging-overview.truncate-duckdb-logs" = "918a22abfa79ca555875bd9954072b02eee5c49d3942cca5102c9c4023bf81c4"
+
+[[review]]
+id = "dd-functions-086"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.map.map-extract-value",
+]
+note = "a, stricter reading (as aggregates.grouping): map.md map_extract_value(map, key) has Aliases row `map[key]`; grammar [\"map_extract_value(map, key)\"] omits it, while map-extract copies its alias element_at(map, key). b, c, d and outcomes hold."
+
+[review.fingerprints]
+"dd.functions.map.map-extract-value" = "1a4d77f3595517e328fec67a04261d17c1e410b418919c836b1f43294f640ecd"
+
+[review.definitions]
+"dd.functions.map.map-extract-value" = "4edfbb8f527ec6a15a553370e2f1dbddbb9d6f076233cba059814aea5f52f492"
+
+[[review]]
+id = "dd-functions-087"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.map.switch",
+]
+note = "a, stricter reading: map.md documents \"An optional third argument, switch(key, map, default)\" (table row and section), but grammar [\"switch(key, map)\"] has no default argument, so no present/absent case. Cases, trees (o001 SWITCH ( 'k' , MAP { 'k' :1 } )) and outcomes hold."
+
+[review.fingerprints]
+"dd.functions.map.switch" = "68a3506693801717843a28800e7d1da1517ffe51936e23b024912d4aa6a2e821"
+
+[review.definitions]
+"dd.functions.map.switch" = "701546dca62d66affcb2fbe76b205a6b791d92ff408cc834b0178fd9fe98395d"
+
+[[review]]
+id = "dd-functions-088"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.metadata.parquet-bloom-probe",
+]
+note = "b, ruling 9: page shows FROM parquet_bloom_probe(...); only positive kcc8bd29018d9 is SELECT PARQUET_BLOOM_PROBE ( 'p1.csv' , c1 , 1 ). a: page prints (filename, column_name, value), grammar (<path>, <column-name>, <value>). c, ruling 10: column_name is 'my_col' on page, filled with bare c1."
+
+[review.fingerprints]
+"dd.functions.metadata.parquet-bloom-probe" = "471b1d8c5b484a7a465c56de6613bb13ea0d18ccd1f80d32360b5cefb8489e25"
+
+[review.definitions]
+"dd.functions.metadata.parquet-bloom-probe" = "1b0f441c3f1d749d1115c61c271022de3c088026081ccbbc15ca6e5356eb5cfb"
+
+[[review]]
+id = "dd-functions-089"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.metadata.parquet-file-metadata",
+]
+note = "b, ruling 9: metadata.md shows it only as FROM parquet_file_metadata('test.parquet'); the only positive (o001/o002 k6e722e77b6ca) is SELECT PARQUET_FILE_METADATA ( 'p1.csv' ) in the SELECT list, receipt semantic_error. a, c, d and outcomes hold."
+
+[review.fingerprints]
+"dd.functions.metadata.parquet-file-metadata" = "9157e3dee8d50b654df4de0d90d081bd4a318c17c571e56c098ca70f25e7c911"
+
+[review.definitions]
+"dd.functions.metadata.parquet-file-metadata" = "c9bba5f62e99cdbe424c29d5e50a9618ab6715c3645fbe9f4f1de8ae64060bdc"
+
+[[review]]
+id = "dd-functions-090"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.metadata.parquet-full-metadata",
+]
+note = "b, ruling 9: metadata.md shows it only as FROM parquet_full_metadata('test.parquet'); the only positive (o001/o002 k64ac3c48cca5) is SELECT PARQUET_FULL_METADATA ( 'p1.csv' ) in the SELECT list, receipt semantic_error. a, c, d and outcomes hold."
+
+[review.fingerprints]
+"dd.functions.metadata.parquet-full-metadata" = "040ece27303ace5c9e315a633b0b415111f67948a4d187ad8efac3904ca74bd7"
+
+[review.definitions]
+"dd.functions.metadata.parquet-full-metadata" = "05576062504909857f8881a88121402a2ebbf7d2e401ec5f4f03bb8b8837ad97"
+
+[[review]]
+id = "dd-functions-091"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.metadata.parquet-kv-metadata",
+]
+note = "b, ruling 9: metadata.md shows it only as FROM parquet_kv_metadata('test.parquet'); the only positive (o001/o002 ke2e0355cdbb7) is SELECT PARQUET_KV_METADATA ( 'p1.csv' ) in the SELECT list, receipt semantic_error. a, c, d and outcomes hold."
+
+[review.fingerprints]
+"dd.functions.metadata.parquet-kv-metadata" = "26be6cbcac839587d927dd00a3b5878daab5756724970b3590f4815da7f18a84"
+
+[review.definitions]
+"dd.functions.metadata.parquet-kv-metadata" = "62955bd2ff6a80f95f3eb2f92af7278f8bfc446f3f7d0f0d58dcc8524765d453"
+
+[[review]]
+id = "dd-functions-092"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.metadata.parquet-metadata",
+]
+note = "b, ruling 9: metadata.md shows it only as FROM parquet_metadata('test.parquet'); the only positive (o001/o002 kc0d99f8ede7d) is SELECT PARQUET_METADATA ( 'p1.csv' ) in the SELECT list, receipt semantic_error. a, c, d and outcomes hold."
+
+[review.fingerprints]
+"dd.functions.metadata.parquet-metadata" = "79e462a707890b4687d746a5551c3b39100b3cf792e980441f04ad3645ec33e5"
+
+[review.definitions]
+"dd.functions.metadata.parquet-metadata" = "a37a4d61756ec5f3fce1ac25554773b0c94267da5471f923101f8b442a83668c"
+
+[[review]]
+id = "dd-functions-093"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.metadata.parquet-schema",
+]
+note = "b, ruling 9: metadata.md shows it only as FROM parquet_schema('test.parquet'); the only positive (o001/o002 kcba9fcf2cd93) is SELECT PARQUET_SCHEMA ( 'p1.csv' ) in the SELECT list, receipt semantic_error. a, c, d and outcomes hold."
+
+[review.fingerprints]
+"dd.functions.metadata.parquet-schema" = "ea0abf9b5b8622402b43e0a0df697ca37eebbe3ba2f048acf3396b756a77becd"
+
+[review.definitions]
+"dd.functions.metadata.parquet-schema" = "9f1cb0edf6fbb60cefa9b64af5dad3325cbdbebf9dbc57a93f13b7430752032a"
+
+[[review]]
+id = "dd-functions-094"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.numeric.abs",
+]
+note = "a, stricter reading (as aggregates.grouping): numeric.md abs(x) has Alias row `@`; grammar [\"abs(x)\"] omits it (map-extract in this batch copies its alias). b: o002 ABS ( 1 ) accepted, o003/o004 rejected; d and outcomes hold."
+
+[review.fingerprints]
+"dd.functions.numeric.abs" = "2f178136abc2ed541af1948093c903c9ba398b03e67c1ba95ad81fae38704579"
+
+[review.definitions]
+"dd.functions.numeric.abs" = "461d2d56430f641141b34b8c8091e51335df276796cfad648c5462d4b6c32eaf"
+
+[[review]]
+id = "dd-functions-095"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.numeric.decimal-division",
+]
+note = "a, stricter reading: numeric.md says \"An optional third argument sets the scale of the result\", but grammar [\"decimal_division(x, y)\"] has no third argument, so no present/absent case. Cases (o001 DECIMAL_DIVISION ( 1 , 1 )), trees and outcomes hold."
+
+[review.fingerprints]
+"dd.functions.numeric.decimal-division" = "d09867408a3a8d55677d4fa4ae36890ea061a62304d9b962e362723f5d6f906f"
+
+[review.definitions]
+"dd.functions.numeric.decimal-division" = "b7003d0cd0f0c6534b03bece09bef4c8f49dcd6eaaa227d5411afd540576de11"
+
+[[review]]
+id = "dd-functions-096"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.overview.write-log",
+]
+note = "(a) page has no Syntax block; its prose example writes write_log('A new duck...', level := 'debug', scope := 'connection', log_type := 'duckdb.docs.example.quack') but catalogue grammar omits log_type; o016-o020 test LOG_TYPE outside the grammar. Stricter reading."
+
+[review.fingerprints]
+"dd.functions.overview.write-log" = "29a1e379383afbc81e730589273ba8b252fb8403918b27f1b47de63540877c49"
+
+[review.definitions]
+"dd.functions.overview.write-log" = "51820a3cb92713d4cf1e92fe54430869688aa24745f130c1b0f83d2a02a21cb5"
+
+[[review]]
+id = "dd-functions-097"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.parquet-overview.read-parquet",
+]
+note = "(b) ruling 9: page shows read_parquet only in FROM; o001/o002 k9d5dee22a45b and o003 kcb5563d711a5 call it in the SELECT list only (SELECT READ_PARQUET ( v1 )). Stricter: (c) ruling 10, the path arg is filled with bare v1 -> column node."
+
+[review.fingerprints]
+"dd.functions.parquet-overview.read-parquet" = "338736340742508e8d89e98bb5d3451e10b0fddce743f36c3fb6f4c049315461"
+
+[review.definitions]
+"dd.functions.parquet-overview.read-parquet" = "db5ef5ea5e8564f8bd6963b5c0f9444938116850b8ef9e6ed4dbaca1e89db0bb"
+
+[[review]]
+id = "dd-functions-098"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.parquet-overview.read-parquet-parameters",
+]
+note = "(b) ruling 9: table function (page: FROM read_parquet(...)); every positive (o001 k49740eb31645, o003 k68a7f7bd6492, o006 k83289dd79c16) is SELECT READ_PARQUET/PARQUET_SCAN ( ... ). Stricter (d): named param v1 = 1 lands as a generic eq node, not a named argument."
+
+[review.fingerprints]
+"dd.functions.parquet-overview.read-parquet-parameters" = "0ca9959a7b07034524df0424784732ed02b1d907f53a4601f51d22ef798b83e2"
+
+[review.definitions]
+"dd.functions.parquet-overview.read-parquet-parameters" = "171a2f65dadf2899f60aba2b757c9c4b87fa8ec90ea33011dd6fc189883e83e0"
+
+[[review]]
+id = "dd-functions-099"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.partitioned-writes.hive-partition-component",
+]
+note = "(c) ruling 10, stricter reading: page shows name only as quoted strings ('year', 'a/b'); o001/o003 ka0f3f3f4eb26 fills it with bare n1 -> column node, semantic_error; o007/o008 treat the string arg as an identifier (\"n1 Q\", \"SELECT\" -> column)."
+
+[review.fingerprints]
+"dd.functions.partitioned-writes.hive-partition-component" = "cf371006567a10ab32ce45261329f6018f9615dc6c8dd8ab002da6d4bbb9f92a"
+
+[review.definitions]
+"dd.functions.partitioned-writes.hive-partition-component" = "4dc1b23a90b0c094da71a29644e7a2932360868e4c076888e66cefccb1d51061"
+
+[[review]]
+id = "dd-functions-100"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.peg-parser.check-peg-parser",
+]
+note = "(b) ruling 9: page calls check_peg_parser a table function, shown as FROM check_peg_parser('SELECT 42'); only positive o001/o002 k7335225d8874 is SELECT CHECK_PEG_PARSER ( 'm' ) in the SELECT list."
+
+[review.fingerprints]
+"dd.functions.peg-parser.check-peg-parser" = "f8a24b6805db3687dc9a3e2d35c61b4d0cd96b88ca96082c83cf1511484dd6cb"
+
+[review.definitions]
+"dd.functions.peg-parser.check-peg-parser" = "2c275433fec2343ab4c68efdab0d21ca2db1d0197ff7147d75664e32892e1715"
+
+[[review]]
+id = "dd-functions-101"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.pragmas.pragma-database-size",
+]
+note = "(b) ruling 9: page shows CALL pragma_database_size(); the only positive o001 k3b9bd3af0668 is SELECT PRAGMA_DATABASE_SIZE ( ) in the SELECT list (tree: function in select.expressions)."
+
+[review.fingerprints]
+"dd.functions.pragmas.pragma-database-size" = "2ca2ae316dcb949329b4915a9317a36f2371bb124ac98a3a90a91fc6289fd6fb"
+
+[review.definitions]
+"dd.functions.pragmas.pragma-database-size" = "ea0c3b2643966a7ad86601ec99e575eed4e7db440e279d67a6a2eadb4c877f41"
+
+[[review]]
+id = "dd-functions-102"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.pragmas.pragma-platform",
+]
+note = "(b) ruling 9: page shows CALL pragma_platform(); the only positive o001 k2958a42880ef is SELECT PRAGMA_PLATFORM ( ) in the SELECT list (tree: function in select.expressions)."
+
+[review.fingerprints]
+"dd.functions.pragmas.pragma-platform" = "46421fdc8a890715d36c9fe445c9672d1662988e88ee652b6a14838a36bc270e"
+
+[review.definitions]
+"dd.functions.pragmas.pragma-platform" = "01098146a004778a30f9fc8455bc8ec809081abf12c09d40411ef5ea4c5e9050"
+
+[[review]]
+id = "dd-functions-103"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.pragmas.pragma-storage-info",
+]
+note = "(b) ruling 9: page shows CALL/FROM pragma_storage_info; positives are SELECT-list only. (b) o003/o005 keffc5d341d9d SELECT PRAGMA_STORAGE_INFO ( 'm' , v1 := TRUE ) drops the fixed name include_segment_info (named_argument name v1)."
+
+[review.fingerprints]
+"dd.functions.pragmas.pragma-storage-info" = "fbd2afe3d3e3370eb0131f6e5b0499a40401ecd6f486664e2d1a6164c0a85f9a"
+
+[review.definitions]
+"dd.functions.pragmas.pragma-storage-info" = "49d91b343731efbb1c939f1ffd075f91e8fa3062d53ebc7b7372cee4b9dc4184"
+
+[[review]]
+id = "dd-functions-104"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.pragmas.pragma-table-info",
+]
+note = "(b) ruling 9: page shows CALL pragma_table_info('table_name'); the only positive o001/o002 k00a564628a1f is SELECT PRAGMA_TABLE_INFO ( 'm' ) in the SELECT list."
+
+[review.fingerprints]
+"dd.functions.pragmas.pragma-table-info" = "ee21b206b7d9fc561c721d67f9f4173b8e24190ae5ba9c75cad05dd5bf3ac0c5"
+
+[review.definitions]
+"dd.functions.pragmas.pragma-table-info" = "5ada3a75dc0f0fbc4c890126c285797d95ef4529bc2638a05673558f237c13a1"
+
+[[review]]
+id = "dd-functions-105"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.pragmas.pragma-version",
+]
+note = "(b) ruling 9: page shows CALL pragma_version(); the only positive o001 kc53f10ebf1c3 is SELECT PRAGMA_VERSION ( ) in the SELECT list (tree: function in select.expressions)."
+
+[review.fingerprints]
+"dd.functions.pragmas.pragma-version" = "fca3fc878d1ae2c8d0445c5c98fc633b4d7115c0b6a3dbc4999ff3c80d3628fe"
+
+[review.definitions]
+"dd.functions.pragmas.pragma-version" = "f96e60a1ecf1c9435f2313758aa0e709b0206041b1c84afc4e215bc09fa41ea8"
+
+[[review]]
+id = "dd-functions-106"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.read-duckdb.read-duckdb",
+]
+note = "(a) page syntax read_duckdb(<'path_to_database'>, table_name = <'table_to_read'>); vs grammar read_duckdb('<path>' [ , <parameter> = <value> ... ]). (b) ruling 9: page uses FROM read_duckdb(...); positives k30f47226119c, k25bd8c7a7179 are SELECT-list only."
+
+[review.fingerprints]
+"dd.functions.read-duckdb.read-duckdb" = "ed44787f0172fe8729a41a7a5d6743cea7c5091d4c9780ac2ea971e67a1274f4"
+
+[review.definitions]
+"dd.functions.read-duckdb.read-duckdb" = "2aeeb25bcdcf416814b4d5eeb7f82523c974a88d6fa02a5bf9160c259e8489cb"
+
+[[review]]
+id = "dd-functions-107"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.regular-expressions.regexp-extract",
+]
+note = "(c) ruling 10: options (page lists only 'c','i','l','m','n','p','g','s') filled with bare v1 (o008/o010 kbc5e9655126f, o016/o018 k5217ae70c702). (c)/(b): group must be constant; o005/o007 fill it with v1 = 0 (eq node), misreading default notation."
+
+[review.fingerprints]
+"dd.functions.regular-expressions.regexp-extract" = "65b0bea0d1d6fe7c0d3f0095aa40175ca2c43b8e8bbc46991c441b85bbf77974"
+
+[review.definitions]
+"dd.functions.regular-expressions.regexp-extract" = "d7cf7252bc98be260efddc85286cda34a4d9095d03d7322cfda730ef9afbd336"
+
+[[review]]
+id = "dd-functions-108"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.regular-expressions.regexp-extract-all",
+]
+note = "(c) ruling 10: options filled with bare v1 (o008/o010 k328996a81d69, o016/o018 kc97de1369836 SELECT REGEXP_EXTRACT_ALL ( 'a' , 'a' , v1 , v1 )). (b): group cases o005/o007 write v1 = 0 (eq node), a comparison, not a group integer."
+
+[review.fingerprints]
+"dd.functions.regular-expressions.regexp-extract-all" = "5b022259161fd3667d99c9376c7a70052112715d127c77f1f03e0216171520db"
+
+[review.definitions]
+"dd.functions.regular-expressions.regexp-extract-all" = "2377b7651a890eecc03609ed360411146a15436f95949f37a5a32f929f3871d6"
+
+[[review]]
+id = "dd-functions-109"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.regular-expressions.regexp-full-match",
+]
+note = "(c) ruling 10: options, which the page lists only as quoted literals ('c','i',...), filled with bare v1: o005/o007 k4f682e10da88 SELECT REGEXP_FULL_MATCH ( 'a' , 'a' , v1 ) -> column node v1."
+
+[review.fingerprints]
+"dd.functions.regular-expressions.regexp-full-match" = "c3e983ef355f1229c7aa0a0fd5690cacf76769d6cadac1d4de295cfc61cf4abd"
+
+[review.definitions]
+"dd.functions.regular-expressions.regexp-full-match" = "7a064e2538daae729fc4e33a997fa39a8425d55f02f7b1f4db6dad6af2c9dd3a"
+
+[[review]]
+id = "dd-functions-110"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.regular-expressions.regexp-matches",
+]
+note = "(c) ruling 10: options, which the page lists only as quoted literals ('c','i',...), filled with bare v1: o005/o007 k670f18fe7b85 SELECT REGEXP_MATCHES ( 'a' , 'a%' , v1 ) -> column node v1."
+
+[review.fingerprints]
+"dd.functions.regular-expressions.regexp-matches" = "e7df4d9e8f60d45b7650a99c101a3dddf78633df647d0bce77379d4b7b170020"
+
+[review.definitions]
+"dd.functions.regular-expressions.regexp-matches" = "3da5ddccbd55279592d4fcc657bfda02d0ff40b32ad7eb9f10670034c0ababe7"
+
+[[review]]
+id = "dd-functions-111"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.regular-expressions.regexp-replace",
+]
+note = "(c) ruling 10: options, which the page lists only as quoted literals ('g','i',...), filled with bare v1: o007/o009 kc23ccf3cc9f9 SELECT REGEXP_REPLACE ( 'a' , 'a%' , v1 , v1 ) -> column node v1."
+
+[review.fingerprints]
+"dd.functions.regular-expressions.regexp-replace" = "2325a4cfeab4c4a3165ade152cafdb5d6cf887e16ec2f1bef8a93b0b3a73883b"
+
+[review.definitions]
+"dd.functions.regular-expressions.regexp-replace" = "4d1a80bc626b5eae22e285c5bb987978f9325a83139c295d409ad33e3ac8d976"
+
+[[review]]
+id = "dd-functions-112"
+family = "functions"
+parser_tree = "a4eb5dae6dfa6add561ffc203e01696549096bbb"
+reviewed_utc = "2026-12-01T05:09:55Z"
+verdict = "changes_requested"
+forms = [
+  "dd.functions.regular-expressions.regexp-split-to-array",
+]
+note = "(c) ruling 10: options, which the page lists only as quoted literals ('c','i',...), filled with bare v1: o005/o007 k53fce8545b6f SELECT REGEXP_SPLIT_TO_ARRAY ( 'a' , 'a' , v1 ) -> column node v1."
+
+[review.fingerprints]
+"dd.functions.regular-expressions.regexp-split-to-array" = "7a296ef722c0d6938fe5ce762f4c778da7068655020928d5aacff11a1e3306b3"
+
+[review.definitions]
+"dd.functions.regular-expressions.regexp-split-to-array" = "720f71eaaecce19291ef6276aaff13d5fff95b1c73d3858b3038f331be12e973"
