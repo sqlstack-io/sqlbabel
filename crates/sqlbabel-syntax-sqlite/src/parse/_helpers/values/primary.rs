@@ -14,7 +14,7 @@ use crate::parse::_helpers::tree::nodes::{
 use crate::parse::constants::{
     MAX_COLUMN_PARTS, MAX_TYPE_MODIFIERS, MAX_VARIABLE_NUMBER, VARIABLE_RANGE,
 };
-use crate::scan::constants::{FIRST_NON_ASCII, UNRECOGNIZED_TOKEN};
+use crate::scan::constants::UNRECOGNIZED_TOKEN;
 use crate::scan::models::{NumberKind, Token, TokenKind};
 
 /// `sqlite3AffinityType`'s spellings the shared tree has a type for, with no modifiers.
@@ -192,7 +192,7 @@ impl Parser<'_> {
         )
     }
 
-    /// `VARIABLE`: plain parameters as nodes, Tcl and `#` forms as a gap, `#NNN` refused.
+    /// `VARIABLE`: `?`, `:`, `@` and `$` parameters as nodes, a Tcl name kept whole; `#` forms as a gap, `#NNN` refused.
     fn variable(&mut self, token: &Token) -> Parsing<Expression> {
         let text: &str = token.value.as_str();
         let (sigil, rest) = text.split_at(1);
@@ -211,17 +211,14 @@ impl Parser<'_> {
             ("#", _, true) => return Err(self.error_at(token)),
             _ => {}
         }
-        let plain: bool = rest
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte >= FIRST_NON_ASCII);
         let style: Option<ParameterStyle> = match sigil {
             ":" => Some(ParameterStyle::Colon),
             "@" => Some(ParameterStyle::At),
             "$" => Some(ParameterStyle::Dollar),
             _ => None,
         };
-        match (style, plain) {
-            (Some(style), true) => Ok(Expression::Parameter(Box::new(Parameter {
+        match style {
+            Some(style) => Ok(Expression::Parameter(Box::new(Parameter {
                 name: Some(rest.to_owned()),
                 index: None,
                 style,
@@ -230,7 +227,7 @@ impl Parser<'_> {
                 expression: None,
                 span: SourceSpan::default(),
             }))),
-            _ => {
+            None => {
                 self.gap("parameter", token.start);
                 Ok(null())
             }
