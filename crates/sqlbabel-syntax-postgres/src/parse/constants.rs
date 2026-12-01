@@ -197,6 +197,9 @@ pub(crate) const FLOAT8_MAX_PRECISION: u32 = 53;
 pub(crate) const CATALOGUE_SCHEMA: &str = "pg_catalog";
 /// `numeric`, the one built-in generic type name taking two modifiers.
 pub(crate) const NUMERIC_TYPE: &str = "numeric";
+
+/// The spelling `DEC` keeps in a written tree, which no page equates with `NUMERIC`.
+pub(crate) const DEC_TYPE: &str = "dec";
 /// The most fractional-second digits a time, timestamp or interval keeps.
 pub(crate) const MAX_SECOND_PRECISION: u32 = 6;
 /// An `any_name` has at most this many dotted parts: catalog, schema and name.

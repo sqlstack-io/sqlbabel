@@ -2246,6 +2246,12 @@ fn given_two_spellings_when_parsing_strictly_then_the_trees_differ_where_their_m
             same: false,
         },
         FoldTestCase {
+            description: "DEC keeps its spelling with a modifier that is no integer",
+            written: "SELECT CAST ( NULL AS DEC ( 3 , v1 ) )",
+            other: "SELECT CAST ( NULL AS NUMERIC ( 3 , v1 ) )",
+            same: false,
+        },
+        FoldTestCase {
             description: "NUMERIC and DECIMAL are one type",
             written: "SELECT 1 :: DECIMAL",
             other: "SELECT 1 :: NUMERIC",

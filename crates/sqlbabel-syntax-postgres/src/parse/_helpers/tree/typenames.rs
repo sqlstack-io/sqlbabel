@@ -7,9 +7,9 @@ use sqlbabel_syntax::expressions::types::models::TypeSpelling;
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_col_label, is_type_function_name};
 use crate::parse::_helpers::tree::nodes::type_name_text;
 use crate::parse::constants::{
-    BIT_TYPE, CATALOGUE_SCHEMA, DEFAULT_LENGTH, FLOAT4_MAX_PRECISION, FLOAT8_MAX_PRECISION,
-    INTERVAL_FIELDS, INTERVAL_TYPE, KEYWORD_SPELLED_TYPES, NUMERIC_TYPE, SECOND_FIELD,
-    SETOF_PREFIX, VARBIT_TYPE,
+    BIT_TYPE, CATALOGUE_SCHEMA, DEC_TYPE, DEFAULT_LENGTH, FLOAT4_MAX_PRECISION,
+    FLOAT8_MAX_PRECISION, INTERVAL_FIELDS, INTERVAL_TYPE, KEYWORD_SPELLED_TYPES, NUMERIC_TYPE,
+    SECOND_FIELD, SETOF_PREFIX, VARBIT_TYPE,
 };
 use crate::parse::errors::ParseError;
 use crate::parse::main::format_type::format_type;
@@ -308,6 +308,11 @@ impl Parser<'_> {
                         scale,
                         spelling: Some(TypeSpelling::Dec),
                     }),
+                    DataType::Custom { name } if self.written && keyword == Some("dec") => {
+                        Ok(DataType::Custom {
+                            name: name.replacen(NUMERIC_TYPE, DEC_TYPE, 1),
+                        })
+                    }
                     other => Ok(other),
                 }
             }
