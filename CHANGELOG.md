@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.46.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.45.0...v0.46.0) (2026-12-01)
+
+
+### Features
+
+* **databricks-syntax:** keep owners, field paths, relation options and IDENTIFIER clauses in trees, and score Runtime-only positives ([#387](https://github.com/sqlstack-io/sqlbabel/issues/387)) ([ec80052](https://github.com/sqlstack-io/sqlbabel/commit/ec8005236e3091d54ada44123ec2f185ec3daa38))
+
 ## [0.45.0](https://github.com/sqlstack-io/sqlbabel/compare/v0.44.0...v0.45.0) (2026-12-01)
 
 
