@@ -60,7 +60,7 @@ fn visit(node: &Expression, place: Place, context: LineageContext<'_>) -> Vec<Na
     for child in node.children() {
         let child_place = Place {
             typed: matches!(node, Expression::Cast(_))
-                || (place.typed && matches!(node, Expression::Paren(_))),
+                || (place.typed && matches!(node, Expression::Paren(_) | Expression::ArrayFunc(_))),
             listed: match node {
                 Expression::Select(select) => select
                     .expressions
@@ -289,7 +289,6 @@ fn select_rules(
     let mut found: Vec<NameFinding> = Vec::new();
     let no_tables: bool = select.from.is_none() && select.joins.is_empty();
     if no_tables
-        && !rule_action
         && select
             .expressions
             .iter()
@@ -444,7 +443,7 @@ pub(crate) fn select_width(query: &Expression) -> Option<usize> {
 
 /// How many columns `*` or `t.*` adds: only derived tables of known width, joined without USING or NATURAL.
 fn star_width(select: &Select, table: Option<&Identifier>) -> Option<usize> {
-    if !select.joins.iter().all(plain_join) {
+    if !select.joins.iter().all(plain_join) || from_items(select).next().is_none() {
         return None;
     }
     let mut width: usize = 0;
@@ -611,6 +610,12 @@ fn assignment_rule(item: &Expression, node: &Expression) -> Option<NameFinding> 
     (!matches!(
         bare(&source.this),
         Expression::Select(_) | Expression::Subquery(_) | Expression::Union(_)
+    ) && !matches!(
+        bare(&source.this),
+        Expression::Function(function)
+            if !function.quoted
+                && function.qualified_name.is_empty()
+                && function.name.eq_ignore_ascii_case("ROW")
     ))
     .then(|| {
         finding(
@@ -796,15 +801,17 @@ fn xml_attribute_rules(
             };
             let name: Option<String> = match attribute.expressions.as_slice() {
                 [_, Expression::Identifier(name)] => Some(resolved(name, context)),
-                [Expression::Column(column)] => Some(resolved(&column.name, context)),
-                [_] => {
-                    found.push(finding(
-                        ("E280", SCOPE_PHASE),
-                        "An unnamed XML attribute value must be a column reference".to_owned(),
-                        node,
-                    ));
-                    None
-                }
+                [value] => match bare(value) {
+                    Expression::Column(column) => Some(resolved(&column.name, context)),
+                    _ => {
+                        found.push(finding(
+                            ("E280", SCOPE_PHASE),
+                            "An unnamed XML attribute value must be a column reference".to_owned(),
+                            node,
+                        ));
+                        None
+                    }
+                },
                 _ => None,
             };
             if let Some(name) = name {

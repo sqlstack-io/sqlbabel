@@ -12,8 +12,8 @@ use crate::lineage::models::{LineageContext, NameFinding};
 use crate::postgres::profile::_helpers::rules::{bare, finding, resolved, select_width, var_is};
 use crate::postgres::profile::constants::{
     ANALYZE_OPTIONS, CLUSTER_OPTIONS, COLLATION_PARAMETERS, COLLATION_PROVIDERS, COMPOSITE_SOURCE,
-    PUBLICATION_PARAMETERS, REINDEX_OPTIONS, SET_ACTION, SUBSCRIPTION_PARAMETERS, TEMP_SCHEMA,
-    VACUUM_OPTIONS,
+    PUBLICATION_LIST_ACTIONS, PUBLICATION_PARAMETERS, REINDEX_OPTIONS, SET_ACTION,
+    SUBSCRIPTION_PARAMETERS, TEMP_SCHEMA, VACUUM_OPTIONS,
 };
 
 /// A parameter's mode as PostgreSQL reads it: IN when none is written.
@@ -47,7 +47,10 @@ pub(crate) fn definition_rules(
                 statement,
             ),
             "SUBSCRIPTION" => option_rule(
-                &alter.operands,
+                match PUBLICATION_LIST_ACTIONS.contains(&alter.action.as_str()) {
+                    true => alter.operands.get(1..).unwrap_or_default(),
+                    false => &alter.operands,
+                },
                 SUBSCRIPTION_PARAMETERS,
                 "subscription parameter",
                 statement,
@@ -564,7 +567,7 @@ fn operator_flag_rule(operands: &[Expression], node: &Expression) -> Vec<NameFin
     }
 }
 
-/// The text a collation parameter's value spells, when it is a word or a string.
+/// The text a collation parameter's value spells, when it is a word or a string, without a quoted word's quotes.
 fn property_text(property: &ObjectProperty) -> Option<String> {
     match property.value.as_ref()? {
         Expression::Literal(literal) => match literal.as_ref() {
@@ -572,7 +575,12 @@ fn property_text(property: &ObjectProperty) -> Option<String> {
             _ => None,
         },
         Expression::Identifier(name) => Some(name.name.clone()),
-        Expression::DataType(DataType::Custom { name, .. }) => Some(name.clone()),
+        Expression::DataType(DataType::Custom { name, .. }) => match name.strip_prefix('"') {
+            Some(quoted) => quoted
+                .strip_suffix('"')
+                .map(|word| word.replace("\"\"", "\"")),
+            None => Some(name.clone()),
+        },
         _ => None,
     }
 }

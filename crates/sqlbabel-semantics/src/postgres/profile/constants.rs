@@ -76,6 +76,10 @@ pub(crate) const COLLATION_PARAMETERS: &[&str] = &[
 /// The collation providers PostgreSQL 18.6 knows.
 pub(crate) const COLLATION_PROVIDERS: &[&str] = &["builtin", "icu", "libc"];
 
+/// The ALTER SUBSCRIPTION actions whose first operand lists publication names, not options.
+pub(crate) const PUBLICATION_LIST_ACTIONS: &[&str] =
+    &["ADD PUBLICATION", "DROP PUBLICATION", "SET PUBLICATION"];
+
 /// The action of ALTER OPERATOR ... SET ( ... ).
 pub(crate) const SET_ACTION: &str = "SET";
 
