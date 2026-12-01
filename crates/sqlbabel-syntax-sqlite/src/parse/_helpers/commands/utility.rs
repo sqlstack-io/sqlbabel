@@ -5,7 +5,9 @@ use sqlbabel_syntax::expressions::names::models::Identifier;
 use sqlbabel_syntax::expressions::statements::models::{Analyze, Attach, Detach, UtilityStatement};
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_nm};
-use crate::parse::_helpers::tree::nodes::{clause, table};
+use crate::parse::_helpers::tree::nodes::{clause, literal, table, tuple, var};
+use crate::scan::models::TokenKind;
+use sqlbabel_syntax::expressions::names::models::Literal;
 
 /// A `UtilityStatement` of `kind`, as the PostgreSQL parser keeps one.
 pub(crate) fn utility(
@@ -115,5 +117,51 @@ impl Parser<'_> {
         }
         let statement: Expression = self.statement()?;
         Ok(utility(kind, Vec::new(), vec![statement]))
+    }
+
+    /// `createkw VIRTUAL TABLE ifnotexists nm dbnm USING nm [LP vtabarglist RP]`: the module's
+    /// arguments as their text, which SQLite hands the module unparsed, inside a tuple when written.
+    pub(crate) fn create_virtual_table(&mut self) -> Parsing<Expression> {
+        self.expect_kw("CREATE")?;
+        self.expect_kw("VIRTUAL")?;
+        self.expect_kw("TABLE")?;
+        let options: Vec<Expression> = match self.if_not_exists()? {
+            true => vec![var("IF NOT EXISTS")],
+            false => Vec::new(),
+        };
+        let name: Expression = Expression::Table(Box::new(table(self.full_name()?)));
+        self.expect_kw("USING")?;
+        let mut using: Vec<Expression> = vec![Expression::Identifier(self.name(is_nm)?)];
+        if self.eat_op("LP") {
+            let mut arguments: Vec<Expression> = vec![self.module_argument()?];
+            while self.eat_op("COMMA") {
+                arguments.push(self.module_argument()?);
+            }
+            self.expect_op("RP")?;
+            using.push(tuple(arguments));
+        }
+        Ok(utility(
+            "CREATE VIRTUAL TABLE",
+            options,
+            vec![name, clause("USING", using)],
+        ))
+    }
+
+    /// `vtabarg`: any tokens, parentheses balanced, up to a comma or `)` outside them, as its text.
+    fn module_argument(&mut self) -> Parsing<Expression> {
+        let first: usize = self.at;
+        let mut depth: usize = 0;
+        loop {
+            match self.peek().map(|token| &token.kind) {
+                None => return Err(self.error()),
+                Some(TokenKind::Op("SEMI")) => return Err(self.error()),
+                Some(TokenKind::Op("COMMA" | "RP")) if depth == 0 => break,
+                Some(TokenKind::Op("LP")) => depth += 1,
+                Some(TokenKind::Op("RP")) => depth -= 1,
+                Some(_) => {}
+            }
+            self.at += 1;
+        }
+        Ok(literal(Literal::String(self.text_from(first).to_owned())))
     }
 }
