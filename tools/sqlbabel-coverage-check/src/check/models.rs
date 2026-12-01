@@ -74,8 +74,6 @@ pub enum Reason {
     StaleReceipt,
     /// A citing case has admissible receipts of different phases.
     AmbiguousReceipts,
-    /// Two engine releases of the pinned year record different phases for a citing case, so it needs review.
-    ReleaseDisagreement,
     /// Snowflake's recorded phase contradicts what the case expects, so it is no evidence.
     UnexpectedOutcome,
     /// The local parse panicked, crashed, hit a guard or ran past its time or memory bound.
@@ -128,6 +126,30 @@ pub struct CaseResult {
     /// The account parameters its admissible receipts ran under.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub account_state: BTreeMap<String, AccountSetting>,
+    /// What the engine pin and floor set aside or settled among its receipts.
+    #[serde(skip)]
+    pub releases: ReleaseNote,
+}
+
+/// What the engine pin and floor did with one case's receipts; empty when nothing was set aside or settled.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct ReleaseNote {
+    /// Releases newer than the pin, whose receipts count only once the pin moves to them.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub above_pin: BTreeSet<String>,
+    /// Releases older than the floor, whose receipts no longer count.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub below_floor: BTreeSet<String>,
+    /// The release from which every admitted release records the newest one's phase, when an older admitted release records another.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub changed_in: Option<String>,
+}
+
+impl ReleaseNote {
+    /// Whether the pin and floor set nothing aside and settled no change.
+    pub fn is_empty(&self) -> bool {
+        self.above_pin.is_empty() && self.below_floor.is_empty() && self.changed_in.is_none()
+    }
 }
 
 /// One obligation's result.
@@ -192,6 +214,8 @@ pub struct CheckResult {
     pub unjudged_receipts: BTreeSet<String>,
     /// Derived obligations `limits.toml` suppresses, by family; reported, never counted.
     pub suppressed: BTreeMap<String, usize>,
+    /// The cases whose receipts the engine pin or floor set aside or settled, by case id.
+    pub releases: BTreeMap<String, ReleaseNote>,
 }
 
 /// The files joined for checking, with every case already judged.

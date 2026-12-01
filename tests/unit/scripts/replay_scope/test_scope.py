@@ -61,6 +61,11 @@ _REPOSITORY: Path = Path(__file__).resolve().parents[4]
             expected_scope="changed",
         ),
         ScopeTestCase(
+            description="another dialect's results baseline reruns the replay's checks",
+            changed=("coverage/translation-postgres/results-baseline.json",),
+            expected_scope="changed",
+        ),
+        ScopeTestCase(
             description="the replay engine replays every case",
             changed=("crates/sqlbabel-evidence/src/replay/main/replay_on_engine.rs",),
             expected_scope="full",

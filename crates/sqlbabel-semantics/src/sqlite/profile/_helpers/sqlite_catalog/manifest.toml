@@ -1,0 +1,4 @@
+engine = "sqlite"
+engine_version = "3.54.1"
+compile_flags = ["-O2", "-fPIC", "-shared", "-DSQLITE_ENABLE_MATH_FUNCTIONS", "-DSQLITE_ENABLE_PERCENTILE"]
+method = "SELECT DISTINCT name, type, narg FROM pragma_function_list WHERE builtin = 1, one row per form: narg N >= 0 takes exactly N arguments, -1 any number, and -N below -1 at least N - 2. The operators -> and ->> and the keywords current_date, current_time and current_timestamp are left out, as they take no argument list. Each name's accepted counts were checked against sqlite3_prepare_v2 of calls with 0 to 9 arguments."
