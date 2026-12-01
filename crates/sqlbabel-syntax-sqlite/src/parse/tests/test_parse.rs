@@ -203,6 +203,16 @@ fn given_queries_when_parsing_then_the_verdicts_match_sqlite() {
             expected_verdict: Err("incomplete input"),
         },
         VerdictTestCase {
+            description: "a base window matched by its name as written, quotes included",
+            sql: "SELECT count ( * ) OVER w1 FROM t1 WINDOW \"w2\" AS ( ) , w1 AS ( \"w2\" )",
+            expected_verdict: Ok(&[]),
+        },
+        VerdictTestCase {
+            description: "a quoted base window does not name the bare window",
+            sql: "SELECT count ( * ) OVER w1 FROM t1 WINDOW w2 AS ( ) , w1 AS ( \"w2\" )",
+            expected_verdict: Err("no such window: \"w2\""),
+        },
+        VerdictTestCase {
             description: "EXPLAIN QUERY without PLAN",
             sql: "EXPLAIN QUERY ALTER TABLE t1 RENAME TO t3",
             expected_verdict: Err("near \"ALTER\": syntax error"),
@@ -1247,6 +1257,30 @@ fn given_two_spellings_when_parsing_then_the_trees_differ_where_their_meanings_m
             description: "INT and INTEGER stay apart in a column",
             written: "CREATE TABLE t1 ( c1 INT )",
             other: "CREATE TABLE t1 ( c1 INTEGER )",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "OVER keeps a window name's quotes, which name another window",
+            written: "SELECT count ( * ) OVER ( \"w1\" ) FROM t1",
+            other: "SELECT count ( * ) OVER ( w1 ) FROM t1",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "a bare OVER name keeps its quote style",
+            written: "SELECT count ( * ) OVER \"w1\" FROM t1",
+            other: "SELECT count ( * ) OVER 'w1' FROM t1",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "a WINDOW name keeps its quotes",
+            written: "SELECT 1 FROM t1 WINDOW \"w1\" AS ( )",
+            other: "SELECT 1 FROM t1 WINDOW w1 AS ( )",
+            expected_same: false,
+        },
+        FoldTestCase {
+            description: "a base window keeps its quote style",
+            written: "SELECT 1 FROM t1 WINDOW 'w2' AS ( ) , w1 AS ( 'w2' )",
+            other: "SELECT 1 FROM t1 WINDOW \"w2\" AS ( ) , w1 AS ( \"w2\" )",
             expected_same: false,
         },
         FoldTestCase {

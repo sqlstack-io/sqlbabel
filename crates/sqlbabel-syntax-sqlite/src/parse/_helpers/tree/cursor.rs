@@ -182,6 +182,12 @@ impl<'sql> Parser<'sql> {
         self.expect_token(test).map(|token| identifier(&token))
     }
 
+    /// A window's name as SQLite keeps it: the token as written, quotes included, as `sqlite3WindowAssemble` copies it.
+    pub(crate) fn window_name(&mut self) -> Parsing<Identifier> {
+        let token: Token = self.expect_token(is_nm)?;
+        Ok(Identifier::new(self.sql[token.start..token.end].to_owned()).with_span(token.span))
+    }
+
     /// The error SQLite reports at the current token.
     pub(crate) fn error(&self) -> ParseError {
         match self.peek() {
