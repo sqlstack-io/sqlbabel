@@ -645,7 +645,13 @@ pub const BYTEA_FUNCTIONS: &[&str] = &[
     "decode",
     "bit_count",
     "sha256",
+    "crc32",
+    "crc32c",
 ];
+/// The reflected polynomial of CRC-32 (ISO-HDLC), 0xEDB88320, which crc32 divides by.
+pub const CRC32_POLYNOMIAL: &str = "3988292384";
+/// The reflected polynomial of CRC-32C (Castagnoli), 0x82F63B78, which crc32c divides by.
+pub const CRC32C_POLYNOMIAL: &str = "2197175160";
 /// The functions converting between text and an encoding's bytes.
 pub const ENCODING_FUNCTIONS: &[&str] = &["convert_from", "convert_to", "convert"];
 /// The names PostgreSQL reads as UTF8 once case and everything but letters and digits are dropped.
