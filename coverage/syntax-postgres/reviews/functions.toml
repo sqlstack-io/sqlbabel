@@ -9756,3 +9756,30 @@ note = "re-bound: stage from its receipt, diff-checked. Not re-read: scripts/che
 "pg.functions.xml.table-to-xmlschema" = "b6cb9b3901d3bc66e8d32e5c6bce9bc780c0843c8984b78d65c5ad103f293c8d"
 "pg.functions.xml.xpath" = "8b2020ddfae7da0f7d2a7f1946afcfa4bab9f48d77dcb4f981377abae3076867"
 "pg.functions.xml.xpath-exists" = "9de1238073480f6ff096acfa25eab1e76835dfe616743b00519e64e67d6563be"
+
+[[review]]
+id = "pg-functions-271"
+family = "functions"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T13:21:40Z"
+verdict = "approved"
+forms = [
+  "pg.functions.json.json-to-record",
+  "pg.functions.json.json-to-recordset",
+  "pg.functions.json.jsonb-to-record",
+  "pg.functions.json.jsonb-to-recordset",
+]
+resolves = ["pg-functions-247", "pg-functions-248", "pg-functions-254", "pg-functions-255"]
+note = "Re-read on the one point the earlier review held against it: the AS before the column list is a keyword node of its own beside the alias, not the alias. Dropping AS gives a different tree, quoting it is refused, and no case writes a name there; the one-token screen finds no variant with the same tree, and no two of the form's cases share one. Fingerprints and definitions are those of the earlier full review, which found the call in FROM with AS x ( a INT ) and every case agreeing with its receipt, so the form is approved."
+
+[review.fingerprints]
+"pg.functions.json.json-to-record" = "b0ed4de48c44fc1ad1f6bc922daa0c13cf5edfa7ad1e16e6ea994a638bb134bc"
+"pg.functions.json.json-to-recordset" = "86ff34d120c09abd04e359d7b982207cf670f60fb20f3b834a0ed7003765a3c4"
+"pg.functions.json.jsonb-to-record" = "9b20355221bd27720a8b3094715307c2bd993f5ee5c43401657e47b51fb74d4b"
+"pg.functions.json.jsonb-to-recordset" = "32c5771d300d45a2e4e3a4bfddbaea7be18bb15952362edca8bc4030cc12a940"
+
+[review.definitions]
+"pg.functions.json.json-to-record" = "93f8cb248254117478667c81b20db18479b2f124037eb775c0db3c1a08c10af6"
+"pg.functions.json.json-to-recordset" = "c9b8ba9b76217a7d6da3f0f92edf888139ea23a462a02b03e567642ec6039f25"
+"pg.functions.json.jsonb-to-record" = "a3eeeb46198891528104470e95f5b0506f6fadd384b6ed9214111f37e646cde7"
+"pg.functions.json.jsonb-to-recordset" = "783b6b57a5d8af34730970b47d2c0761222683b7e4d7e96d0f8fbf462bae3010"
