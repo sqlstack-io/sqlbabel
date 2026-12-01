@@ -22,5 +22,17 @@ pub const RECORDABLE_ERROR_CLASSES: &[&str] = &[
     "COLLECTION_SIZE_LIMIT_EXCEEDED",
     "DUPLICATED_MAP_KEY",
 ];
+/// Databricks error messages that name no error class or SQLSTATE but that the case's own SQL raises, each the whole message.
+pub const RECORDABLE_UNCLASSED_MESSAGES: &[&str] = &[
+    "The key array and value array of MapData must have the same length.",
+    "integer overflow",
+];
+/// How Databricks error messages open that name no error class or SQLSTATE but that the case's own SQL raises, each followed by the SQL's own text or position.
+pub const RECORDABLE_UNCLASSED_OPENINGS: &[&str] = &[
+    "Invalid XPath '",
+    "The duration and time inputs to window must be an integer, long or string literal.; line ",
+    "Unrecognized token '",
+    "Invalid UTF-8 start byte ",
+];
 /// What opens a Databricks error class at the start of its message.
 pub const ERROR_CLASS_OPEN: char = '[';
