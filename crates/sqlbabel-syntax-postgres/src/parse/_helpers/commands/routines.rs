@@ -47,6 +47,9 @@ const GENERIC_SET_OPTION: &str = "SET PARAMETER";
 /// `GENERIC_SET_OPTION` with `DEFAULT`.
 const GENERIC_SET_DEFAULT_OPTION: &str = "SET PARAMETER DEFAULT";
 
+/// A written tree's bare `SET NAMES`, which no page equates with `SET NAMES DEFAULT` and which sets no value.
+const BARE_NAMES_OPTION: &str = "SET NAMES";
+
 /// The words that begin a `transaction_mode_item`.
 const TRANSACTION_MODE_WORDS: [&str; 4] = ["isolation", "read", "deferrable", "not"];
 
@@ -532,7 +535,7 @@ impl Parser<'_> {
                 false if self.written && !self.kw("default") => {
                     let name: Expression =
                         Expression::Identifier(Identifier::new("client_encoding"));
-                    return Ok(option("SET", vec![name]));
+                    return Ok(option(BARE_NAMES_OPTION, vec![name]));
                 }
                 false => {
                     self.eat_kw("default");
