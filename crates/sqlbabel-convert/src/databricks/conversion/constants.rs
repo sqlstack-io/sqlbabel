@@ -225,6 +225,28 @@ pub const WINDOW_RULE: &str = "rule.databricks.window";
 pub const WINDOW_KIND: &str = "window_function";
 /// The node kind of a `VALUES` row list read as a table.
 pub const VALUES_KIND: &str = "values";
+/// The operators DuckDB folds to NULL when an operand is a NULL literal, without evaluating the other operand.
+pub const NULL_FOLDED_OPERATORS: &[&str] = &[
+    "add",
+    "sub",
+    "mul",
+    "div",
+    "mod",
+    "eq",
+    "neq",
+    "lt",
+    "lte",
+    "gt",
+    "gte",
+    "bitwise_and",
+    "bitwise_or",
+    "bitwise_xor",
+    "bitwise_left_shift",
+    "bitwise_right_shift",
+    "concat",
+];
+/// Why an operator is refused when one operand is a NULL literal and the other can raise on rows the query reads.
+pub const NULL_OPERAND_REASON: &str = "no rule converts a NULL literal beside an operand that can raise, on rows of inline VALUES or of a table: Databricks evaluates the operand and raises, where DuckDB folds the NULL away and returns NULL";
 /// The window functions without arguments that return INT, which DuckDB returns as BIGINT.
 pub const INTEGER_WINDOWS: &[&str] = &["ROW_NUMBER", "RANK", "DENSE_RANK"];
 /// The window functions without arguments that return a DOUBLE fraction of the partition.

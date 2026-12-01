@@ -199,9 +199,12 @@ fn defaulted(relation: &Relation) -> Result<String, Refusal> {
     }
 }
 
-/// The scope reading `relation` by `name`: unqualified, or qualified when `qualified`, as several relations are.
+/// The scope reading `relation` by `name`: unqualified, or qualified when `qualified`, as several relations are; its rows are a table's, which Databricks evaluates expressions on.
 fn reading(name: &str, columns: Columns) -> Scope {
-    Scope::reading(Some(name.to_owned()), columns)
+    Scope {
+        reads_values: true,
+        ..Scope::reading(Some(name.to_owned()), columns)
+    }
 }
 
 /// The name a statement calls its table by: its alias, or its own name.
@@ -326,7 +329,10 @@ pub(crate) fn truncate(
 
 /// The scope of a MERGE clause: both relations read qualified, the columns of a relation the clause may not read left out, so naming one is refused.
 fn merge_scope(target: (&str, &Columns), source: (&str, &Columns), reads: (bool, bool)) -> Scope {
-    let mut scope = Scope::default();
+    let mut scope = Scope {
+        reads_values: true,
+        ..Scope::default()
+    };
     for ((name, columns), readable) in [(target, reads.0), (source, reads.1)] {
         let columns: Columns = match readable {
             true => columns.clone(),

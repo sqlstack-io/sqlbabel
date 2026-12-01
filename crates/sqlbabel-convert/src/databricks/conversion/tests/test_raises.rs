@@ -4,6 +4,9 @@ use crate::databricks::analysis::main::analyze::analyze;
 use crate::databricks::conversion::models::{DatabricksType, Element};
 use crate::databricks::conversion::tests::test_types::{ConvertTestCase, RefuseTestCase};
 
+/// What the refusal of a NULL literal beside an operand that can raise says.
+const NULL_OPERAND: &str = "a NULL literal beside an operand that can raise";
+
 const FIXTURE: &str = "WITH input AS (SELECT * FROM VALUES (1, CAST(-7 AS INT), CAST('a' AS STRING)), \
      (2, CAST(NULL AS INT), CAST(NULL AS STRING)) AS input(ordinal, x1, s)) ";
 
@@ -122,5 +125,101 @@ fn given_a_raising_function_of_arguments_databricks_rejects_when_converted_then_
             "{}: {reason}",
             test_case.description
         );
+    }
+}
+
+#[test]
+fn given_a_null_literal_beside_an_operand_that_can_raise_on_rows_of_values_when_converted_then_it_is_refused()
+ {
+    let test_cases = [
+        RefuseTestCase {
+            description: "an overflowing sum of the input rows beside a cast NULL",
+            query: "SELECT (x1 + 1) + CAST(NULL AS INT) AS r FROM input",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
+            description: "the NULL on the left of a cast of the input rows",
+            query: "SELECT CAST(NULL AS INT) + CAST(s AS INT) AS r FROM input",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
+            description: "a division of the input rows compared with a bare NULL",
+            query: "SELECT (1 / x1) = NULL AS r FROM input",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
+            description: "a subquery reading the input rows",
+            query: "SELECT (x1 * 2) - CAST(NULL AS INT) AS r FROM (SELECT x1 FROM input) AS q",
+            expected_reason: NULL_OPERAND,
+        },
+        RefuseTestCase {
+            description: "VALUES read in FROM without a common table",
+            query: "SELECT (a + 1) + NULL AS r FROM VALUES (2147483647) AS v(a)",
+            expected_reason: NULL_OPERAND,
+        },
+    ];
+    for test_case in test_cases {
+        let reason = analyze(&format!("{FIXTURE}{}", test_case.query))
+            .expect_err(test_case.description)
+            .reason;
+        assert!(
+            reason.contains(test_case.expected_reason),
+            "{}: {reason}",
+            test_case.description
+        );
+    }
+}
+
+#[test]
+fn given_a_null_literal_beside_an_operand_databricks_folds_when_converted_then_it_converts() {
+    let test_cases = [
+        ConvertTestCase {
+            description: "constants only, which Databricks folds to NULL as DuckDB does",
+            query: "SELECT (2147483647 + 1) + CAST(NULL AS INT) AS r",
+            expected_sql: &["+ CAST(NULL AS INTEGER)"],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "a subquery of constants, which Databricks folds to NULL as DuckDB does",
+            query: "SELECT (a + 1) + CAST(NULL AS INT) AS r FROM (SELECT 2147483647 AS a) AS s",
+            expected_sql: &["+ CAST(NULL AS INTEGER)"],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "rows of range(), which Databricks folds to NULL as DuckDB does",
+            query: "SELECT (id + 1) + CAST(NULL AS BIGINT) AS r FROM range(3)",
+            expected_sql: &["+ CAST(NULL AS BIGINT)"],
+            expected_types: &[DatabricksType::BigInt],
+        },
+        ConvertTestCase {
+            description: "a column of the input rows beside NULL, which cannot raise",
+            query: "SELECT x1 + CAST(NULL AS INT) AS r FROM input",
+            expected_sql: &["+ CAST(NULL AS INTEGER)"],
+            expected_types: &[DatabricksType::Int],
+        },
+        ConvertTestCase {
+            description: "an operand that can raise beside a column rather than a NULL",
+            query: "SELECT (x1 + 1) + x1 AS r FROM input",
+            expected_sql: &["+ \"x1\")"],
+            expected_types: &[DatabricksType::Int],
+        },
+    ];
+    for test_case in test_cases {
+        let converted = analyze(&format!("{FIXTURE}{}", test_case.query))
+            .unwrap_or_else(|refusal| panic!("{}: {}", test_case.description, refusal.reason));
+        for expected in test_case.expected_sql {
+            assert!(
+                converted.sql.contains(expected),
+                "{}: {}",
+                test_case.description,
+                converted.sql
+            );
+        }
+        let types: Vec<DatabricksType> = converted
+            .columns
+            .iter()
+            .map(|(_, data_type)| *data_type)
+            .collect();
+        assert_eq!(types, test_case.expected_types, "{}", test_case.description);
     }
 }

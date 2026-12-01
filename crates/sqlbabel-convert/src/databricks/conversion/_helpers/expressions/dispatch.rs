@@ -20,10 +20,11 @@ use crate::databricks::conversion::_helpers::functions::indexes::subscripted;
 use crate::databricks::conversion::_helpers::functions::intervals::interval_literal;
 use crate::databricks::conversion::_helpers::support::scope::Site;
 use crate::databricks::conversion::_helpers::support::tree::{
-    field, identifier, node_kind, quoted, refused, understood,
+    field, identifier, node_kind, outside, quoted, refused, understood,
 };
 use crate::databricks::conversion::constants::{
-    COLLATION_KIND, COLUMN_RULE, INDEX_RULE, STRUCT_RULE,
+    COLLATION_KIND, COLUMN_RULE, INDEX_RULE, NULL_FOLDED_OPERATORS, NULL_OPERAND_REASON,
+    STRUCT_RULE,
 };
 use crate::databricks::conversion::models::{DatabricksType, Emitted, StructField};
 
@@ -35,6 +36,12 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
             "the expression is no single node".to_owned(),
         ));
     };
+    if site.scope.reads_values
+        && NULL_FOLDED_OPERATORS.contains(&kind)
+        && null_beside_raising(payload)
+    {
+        return Err(outside(kind, NULL_OPERAND_REASON.to_owned()));
+    }
     let free = site.order_free;
     let site = site.order_free(false);
     match kind {
@@ -84,6 +91,30 @@ pub(crate) fn expression(node: &Value, site: Site<'_>) -> Result<Emitted, Refusa
         "dot" => field_access(payload, site),
         COLLATION_KIND => collate(payload, site),
         _ => Err(refused(kind, format!("no rule converts {kind}"))),
+    }
+}
+
+/// Whether one operand of the binary operator `payload` is a NULL literal and the other can raise.
+fn null_beside_raising(payload: &Value) -> bool {
+    let (left, right) = (&payload["left"], &payload["right"]);
+    (null_literal(left) && can_raise(right)) || (null_literal(right) && can_raise(left))
+}
+
+/// Whether `node` is `NULL`, cast or parenthesised.
+fn null_literal(node: &Value) -> bool {
+    match node_kind(node) {
+        Some(("null", _)) => true,
+        Some(("paren" | "cast" | "try_cast", inner)) => null_literal(&inner["this"]),
+        _ => false,
+    }
+}
+
+/// Whether evaluating `node` could raise: anything but a literal, a column or NULL.
+fn can_raise(node: &Value) -> bool {
+    match node_kind(node) {
+        Some(("literal" | "boolean" | "column", _)) => false,
+        Some(("paren", inner)) => can_raise(&inner["this"]),
+        _ => !null_literal(node),
     }
 }
 
