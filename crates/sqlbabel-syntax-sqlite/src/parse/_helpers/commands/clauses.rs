@@ -5,7 +5,7 @@ use sqlbabel_syntax::expressions::names::models::{Identifier, TableRef};
 
 use crate::parse::_helpers::tree::cursor::{Parser, Parsing, is_nm};
 use crate::parse::_helpers::tree::nodes::table;
-use crate::parse::constants::RESOLVE_TYPES;
+use crate::parse::constants::{QUALIFIED_IN_TRIGGER, RESOLVE_TYPES, RETURNING_IN_TRIGGER};
 use crate::scan::models::TokenKind;
 
 impl Parser<'_> {
@@ -37,8 +37,16 @@ impl Parser<'_> {
         Ok(name)
     }
 
-    /// `xfullname`: `fullname [AS nm]`, the alias on the table.
+    /// `xfullname`: `fullname [AS nm]`, the alias on the table; in a trigger program, `trnm`, which
+    /// takes no alias and refuses a schema.
     pub(crate) fn aliased_full_name(&mut self) -> Parsing<TableRef> {
+        if self.in_trigger {
+            let name: Vec<Identifier> = self.full_name()?;
+            if name.len() > 1 {
+                self.defer(self.error_with(QUALIFIED_IN_TRIGGER, self.offset(), true));
+            }
+            return Ok(table(name));
+        }
         let mut relation: TableRef = table(self.full_name()?);
         if self.eat_kw("AS") {
             relation.alias = Some(self.name(is_nm)?);
@@ -95,9 +103,13 @@ impl Parser<'_> {
 
     /// `RETURNING selcollist`, when written.
     pub(crate) fn returning(&mut self) -> Parsing<Vec<Expression>> {
-        match self.eat_kw("RETURNING") {
-            true => self.comma_list(|parser| parser.result_column()),
-            false => Ok(Vec::new()),
+        if !self.eat_kw("RETURNING") {
+            return Ok(Vec::new());
         }
+        let items: Vec<Expression> = self.comma_list(|parser| parser.result_column())?;
+        if self.in_trigger {
+            self.defer(self.error_with(RETURNING_IN_TRIGGER, self.offset(), true));
+        }
+        Ok(items)
     }
 }
