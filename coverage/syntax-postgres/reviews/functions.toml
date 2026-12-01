@@ -9756,3 +9756,71 @@ note = "re-bound: stage from its receipt, diff-checked. Not re-read: scripts/che
 "pg.functions.xml.table-to-xmlschema" = "b6cb9b3901d3bc66e8d32e5c6bce9bc780c0843c8984b78d65c5ad103f293c8d"
 "pg.functions.xml.xpath" = "8b2020ddfae7da0f7d2a7f1946afcfa4bab9f48d77dcb4f981377abae3076867"
 "pg.functions.xml.xpath-exists" = "9de1238073480f6ff096acfa25eab1e76835dfe616743b00519e64e67d6563be"
+
+[[review]]
+id = "pg-functions-271"
+family = "functions"
+parser_tree = "629988abec40064809cbde9df8f9ed748dc3bab0"
+reviewed_utc = "2026-12-01T12:49:48Z"
+verdict = "approved"
+forms = [
+  "pg.functions.admin.pg-split-walfile-name",
+  "pg.functions.admin.pg-walfile-name-offset",
+  "pg.functions.info.has-column-privilege",
+  "pg.functions.info.pg-get-expr",
+  "pg.functions.info.pg-input-error-info",
+  "pg.functions.json.json-populate-record",
+  "pg.functions.json.json-populate-recordset",
+  "pg.functions.json.jsonb-path-query",
+  "pg.functions.json.jsonb-path-query-tz",
+  "pg.functions.json.jsonb-populate-record",
+  "pg.functions.json.jsonb-populate-record-valid",
+  "pg.functions.json.jsonb-populate-recordset",
+  "pg.functions.srf.generate-series",
+  "pg.functions.textsearch.ts-parse",
+  "pg.functions.textsearch.ts-rank",
+  "pg.functions.textsearch.ts-rank-cd",
+  "pg.functions.textsearch.ts-stat",
+  "pg.functions.textsearch.ts-token-type",
+]
+note = "Re-read against the PostgreSQL 18.6 release SGML, the obligations, every case with its 18.6 receipt, and the strict parser's trees at tree 629988ab, after the set-returning calls moved into FROM and typed values replaced integer 1. Each positive is accepted and each negative is a 42601 syntax error. Placement and values follow the pinned pages: FROM for the set-returning functions as their examples show, a row-typed NULL :: PG_AM base and an array input for the recordsets, pg_attrdef's columns for pg_get_expr, a real[] weights array for ts_rank and ts_rank_cd, and a smallint column number and oids for has_column_privilege. jsonb_populate_record_valid gets jsonb, which pg_proc takes, although the page lists json. Every tree is a plain function call with its arguments in order, and none is opaque."
+
+[review.fingerprints]
+"pg.functions.admin.pg-split-walfile-name" = "9d205ca58f9faed2f54a87b436030ad3a26cd9937aa4803d9d89b489eabc285c"
+"pg.functions.admin.pg-walfile-name-offset" = "d91ce7b9d6f8768ba0472147e9cd84b01a07c564324471950083d8930c2b4da6"
+"pg.functions.info.has-column-privilege" = "57928d2503d8964ddbf69916cec024b730db6356397a76b58031d38d150211b6"
+"pg.functions.info.pg-get-expr" = "aa7f41b9e39e913fbcfeebc53adfb0a661f3b9c248278327af76a1588200dfbd"
+"pg.functions.info.pg-input-error-info" = "0376b74c8b80ac4b480e8af95d845bbcf092539dc6b2fb9e9f2ebb6256d9f425"
+"pg.functions.json.json-populate-record" = "56edf9b785d64febbeb6845e73cacb0f5b48c4eb216b8e4c4937aab4db4ae742"
+"pg.functions.json.json-populate-recordset" = "656a7bd4a70cbaf46a1a2ceeb8f1ae34b39bc14ee18a53903404f68690008389"
+"pg.functions.json.jsonb-path-query" = "1a54514c69b78e911995db09a45196353d1e782d2d743784b90e5a1373d303c7"
+"pg.functions.json.jsonb-path-query-tz" = "a46e0c0ac87af1f0f57a3f8f9c137e38e0dce619b386dbb5007b4c4ef7e83dfe"
+"pg.functions.json.jsonb-populate-record" = "057c3a1a74d1c27697c151e00b9eca03b2faf99217ed88464d193126bc4ea916"
+"pg.functions.json.jsonb-populate-record-valid" = "ceb86176aa62bb5c192e8e1afcca35685cb76e34134c7b7672c1e71d1b9e3df6"
+"pg.functions.json.jsonb-populate-recordset" = "668d0cdd4d39047e6c5e40000208c35b44d22cbc54d805aa3eff758900d0c011"
+"pg.functions.srf.generate-series" = "30e2127b6a8f38c4a24a4e137942c6508dd6bec15802486fa0534dd8f3ade4f2"
+"pg.functions.textsearch.ts-parse" = "b8b9fbbd66286801b5a48d15f138d7d410965ba18859e5beb8cf6775e0c2cbb2"
+"pg.functions.textsearch.ts-rank" = "5b58b458d38d34dc1dbfc0275d7a38f216e78c819e4d4ddbd4568cd16a982d9b"
+"pg.functions.textsearch.ts-rank-cd" = "cbe4607c11be75357a916d50f34abe91e2bddf98200266f6a26863cb1471c1da"
+"pg.functions.textsearch.ts-stat" = "6c0d155cec786ac4eedad00f99ee7500e82f43fa13f1a0649459ea9a22065da0"
+"pg.functions.textsearch.ts-token-type" = "ea552f5196475e17bfcf80eace7e47cb038ffda54c5629a82ffe318e127906ff"
+
+[review.definitions]
+"pg.functions.admin.pg-split-walfile-name" = "36cfc914d70da7981afb91b8ed2615dc07187cf782b4a6ca6d8cc17e078a16e4"
+"pg.functions.admin.pg-walfile-name-offset" = "b46df715a0d459e9572d440efcbadb0a67757948af77a16a551d8a228a18ef74"
+"pg.functions.info.has-column-privilege" = "276128b412d43abbb6b8c941c24d492016a717354891df42ba085e5d05e24dc5"
+"pg.functions.info.pg-get-expr" = "640571e9ff5cf66d829f3ad89b8d8879f5a123c2a261300c6a7fded38b518770"
+"pg.functions.info.pg-input-error-info" = "5bb7506bfbe9deda9e86bfcaac79ccd76da598c1f8b2326cebe1685c66b145b9"
+"pg.functions.json.json-populate-record" = "d54eb1b693740133d8934fef962d9ed1091435d98397b792ee728c00d5c1f9ad"
+"pg.functions.json.json-populate-recordset" = "34095f7c03cf382bc4f6285a4b0c2b1e64a9511289653e41ef04f9a5280360c9"
+"pg.functions.json.jsonb-path-query" = "ecd9dea3bf49f1782d8395b72c8bad97eb6d759c0d130dc2e40f61cb82e6c3c6"
+"pg.functions.json.jsonb-path-query-tz" = "5ceff5bf7c0a422d14aa712031f5039280ba97bf21c1ed198882c139982df569"
+"pg.functions.json.jsonb-populate-record" = "ebac16bb4c4433e664147402dfac03040bef0f5560b0135da410f0091ed1fe0f"
+"pg.functions.json.jsonb-populate-record-valid" = "c27e16c922f220ed382d1aa37de12412c365098e6e46f2bab19123994c4a89f9"
+"pg.functions.json.jsonb-populate-recordset" = "1c91760f0da0bcd1d25d318cbc5395e420c45fe92059ff6f8423488a3a44a917"
+"pg.functions.srf.generate-series" = "00dcccb8e7186ff246a5fab489c6f721f26e9cc0cd9b3443a553f087b6531947"
+"pg.functions.textsearch.ts-parse" = "14744f9e03b5a1efe98cf91faae8458a3527c662ed9af47f627838f9e510f8d6"
+"pg.functions.textsearch.ts-rank" = "e219b3d79c601307698a5961b083b5a72bcb8493fa49ddad49051329b354899d"
+"pg.functions.textsearch.ts-rank-cd" = "423794be9ead480faa7803565884851e86d50222e3d9c56d5d1f22eabaab2b98"
+"pg.functions.textsearch.ts-stat" = "7b93bce606e7e0d037744f019c84a2974ea3034a59fdbf2063abf5ab100dce93"
+"pg.functions.textsearch.ts-token-type" = "0a0cd5cc066e4f2eb7e4e933b28cbd2d3406fb07a231f0b879d3b8330aee31a4"
