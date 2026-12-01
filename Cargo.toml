@@ -104,12 +104,6 @@ debug = false
 [profile.release]
 strip = "symbols"
 
-# The published wheels (build-distributions.yml): one codegen unit per crate makes the binaries
-# smaller. Other release builds, and the gate profile that inherits release, keep Cargo's default 16.
-[profile.dist]
-inherits = "release"
-codegen-units = 1
-
 # The merge gate's one build: check-ci's Python module and command line and the Rust tests all use
 # it, so a gate compiles the workspace once. Debug assertions and overflow checks stay on; opt-level 1
 # runs the tests as fast as opt-level 3 and compiles in about half the time.

@@ -233,12 +233,12 @@ jobs:
         run: |
           mkdir -p "${HOME}/.cargo/git/db"
           echo "MATURIN_DOCKER_OPTIONS=-v ${HOME}/.cargo/git/db:/root/.cargo/git/db" >> "${GITHUB_ENV}"
-      # The dist profile (Cargo.toml) and deflate level 9 make the wheels smaller.
+      # Deflate level 9 makes the wheels smaller than maturin's default level 6.
       - uses: PyO3/maturin-action@v1
         if: inputs.prebuilt-run-id == ''
         with:
           command: build
-          args: --profile dist --compression-level 9 --locked --out ../dist
+          args: --release --compression-level 9 --locked --out ../dist
           working-directory: python
           target: ${{ matrix.platform.target }}
           manylinux: "2_28"
@@ -247,7 +247,7 @@ jobs:
         if: inputs.prebuilt-run-id == ''
         with:
           command: build
-          args: --profile dist --compression-level 9 --locked --out ../../dist
+          args: --release --compression-level 9 --locked --out ../../dist
           working-directory: crates/sqlbabel
           target: ${{ matrix.platform.target }}
           manylinux: "2_28"
